@@ -5,6 +5,7 @@ import io.ltr8.annotation.Annotations;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class SchemaNameAnnotationTest {
         return linked(id).entries();
     }
 
-    private static TsonResolvedSchema.EntryFacts factsOf(String id, String name) {
+    private static EntryFacts factsOf(String id, String name) {
         return linked(id).factsOf(name);
     }
 

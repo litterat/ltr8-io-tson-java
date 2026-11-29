@@ -5,6 +5,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.TsonSchemaLoader;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -49,8 +50,8 @@ class TsonSchemaLinkerDiagnosticsTest {
     }
 
     /** Where an entry was declared: line {@code line}, as the facts a resolved schema records. */
-    private static TsonResolvedSchema.EntryFacts declaredAt(int line) {
-        return TsonResolvedSchema.EntryFacts.at(Optional.of(new Pos(line, 3, line * 10)));
+    private static EntryFacts declaredAt(int line) {
+        return EntryFacts.at(Optional.of(new Pos(line, 3, line * 10)));
     }
 
     /** Three entries, each with a field naming a type nothing declares -- three independent failures. */

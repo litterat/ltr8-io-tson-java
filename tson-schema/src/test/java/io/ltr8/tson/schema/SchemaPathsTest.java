@@ -24,7 +24,7 @@ class SchemaPathsTest {
     private static final Top DEEP = new ValueEntry("deep_type", "a value");
 
     private static ValueEntry map(Map<String, Top> members) {
-        return new ValueEntry(TsonResolvedSchema.SCHEMA, Namespace.of(TsonResolvedSchema.SCHEMA, members));
+        return new ValueEntry(KernelNames.SCHEMA, Namespace.of(KernelNames.SCHEMA, members));
     }
 
     @Test
@@ -68,7 +68,7 @@ class SchemaPathsTest {
     @Test
     void aReadBackFormIsKeyedByPath() {
         Map<String, Object> read = new LinkedHashMap<>();
-        read.put("geo", Namespace.of(TsonResolvedSchema.SCHEMA, Map.of("address", ADDRESS)));
+        read.put("geo", Namespace.of(KernelNames.SCHEMA, Map.of("address", ADDRESS)));
         Map<String, Object> keyed = SchemaPaths.withPaths(read);
         assertEquals(List.of("geo", "geo.address"), List.copyOf(keyed.keySet()));
         assertInstanceOf(ValueEntry.class, keyed.get("geo"));

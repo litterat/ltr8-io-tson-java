@@ -4,7 +4,8 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.atom.IdentifierGrammar;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.SlotType;
+import io.ltr8.tson.schema.resolved.HeldValue;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.tson.schema.meta.TypeRef;
@@ -405,7 +406,7 @@ final class DefaultTsonReadContext implements TsonReadContext {
     }
 
     @Override
-    public void heldByName(TypeRef reference, TsonResolvedSchema.SlotType type, ValueRef<?> cell) {
+    public void heldByName(TypeRef reference, SlotType type, ValueRef<?> cell) {
         if (sink() == null) {
             return;
         }
@@ -418,7 +419,7 @@ final class DefaultTsonReadContext implements TsonReadContext {
         if (sink() == null) {
             return;
         }
-        cursor.heldByName.heldAsWritten(new TsonResolvedSchema.HeldValue(slot(), field, sibling, Optional.ofNullable(named),
+        cursor.heldByName.heldAsWritten(new HeldValue(slot(), field, sibling, Optional.ofNullable(named),
                 List.copyOf(written)));
     }
 

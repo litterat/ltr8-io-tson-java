@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -81,7 +81,7 @@ final class ParametricMaterialiser {
      * The facts of every entry this pass closes into a declaration -- the constructor its value applies and the
      * application it closes. {@code SchemaResolver}'s own map, shared.
      */
-    private final Map<String, TsonResolvedSchema.EntryFacts> facts;
+    private final Map<String, EntryFacts> facts;
 
     /**
      * The declaration each application being closed into one is closing into, keyed on §8.2's canonical
@@ -147,7 +147,7 @@ final class ParametricMaterialiser {
     private String materialising;
 
     ParametricMaterialiser(DefinitionGetter namespace, Function<String, Top> importedTypes, Supplier<String> resolving,
-                           Map<String, TsonResolvedSchema.EntryFacts> facts, Map<String, ApplyBody> applications,
+                           Map<String, EntryFacts> facts, Map<String, ApplyBody> applications,
                            Predicate<String> kernel, HeldRecursion heldRecursion, Restatements restatements) {
         this.restatements = Objects.requireNonNull(restatements, "restatements");
         this.heldRecursion = Objects.requireNonNull(heldRecursion, "heldRecursion");
@@ -540,7 +540,7 @@ final class ParametricMaterialiser {
 
     /** Records the constructor {@code name}'s value applies -- the tag resolved output writes. */
     private void note(String name, String constructor) {
-        TsonResolvedSchema.EntryFacts known = facts.getOrDefault(name, TsonResolvedSchema.EntryFacts.NONE);
+        EntryFacts known = facts.getOrDefault(name, EntryFacts.NONE);
         facts.put(name, known.withConstructor(Optional.of(constructor)));
     }
 

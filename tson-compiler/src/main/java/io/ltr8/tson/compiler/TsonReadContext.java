@@ -7,7 +7,8 @@ import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.diagnostics.Refusal;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.SlotType;
+import io.ltr8.tson.schema.resolved.HeldValue;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.unicode.IdentifierType;
@@ -276,7 +277,7 @@ public interface TsonReadContext {
      * factory was given ({@link #schemaDocument}); anywhere else it is dropped, a data document having no namespace
      * to judge it in.
      */
-    void heldByName(io.ltr8.tson.schema.meta.TypeRef reference, TsonResolvedSchema.SlotType type,
+    void heldByName(io.ltr8.tson.schema.meta.TypeRef reference, SlotType type,
                     ValueRef<?> cell);
 
     /**
@@ -293,15 +294,15 @@ public interface TsonReadContext {
     /**
      * Where a schema document's read hands each reference it produces by name: its slot, the slot's declared type,
      * the name, and the host's {@code ValueRef} cell where the host holds one -- and each dependent field's value it holds
-     * as written ({@link #heldAsWritten(TsonResolvedSchema.HeldValue)}).
+     * as written ({@link #heldAsWritten(HeldValue)}).
      */
     @FunctionalInterface
     interface HeldByName {
-        void held(List<String> slot, TsonResolvedSchema.SlotType type, io.ltr8.tson.schema.meta.TypeRef reference,
+        void held(List<String> slot, SlotType type, io.ltr8.tson.schema.meta.TypeRef reference,
                   ValueRef<?> cell);
 
         /** A dependent field's value the read held as written ({@link TsonReadContext#heldAsWritten}). */
-        default void heldAsWritten(TsonResolvedSchema.HeldValue value) {
+        default void heldAsWritten(HeldValue value) {
         }
 
         /**

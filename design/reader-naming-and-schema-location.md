@@ -143,7 +143,7 @@ is the single construction site, so there is nowhere else for a mismatched pair 
 
 **`schemaPosition` descends with the pointer** — `/person/age` carries `age`'s own line and column, not the
 enclosing declaration's, because `RecordField` carries a position of its own beside the entry's
-(`TsonResolvedSchema.EntryFacts.position`). Both are populated because `SchemaResolver.resolveSchema` threads
+(`EntryFacts.position`). Both are populated because `SchemaResolver.resolveSchema` threads
 `TsonSchemaParser.schemaPositions()` down to `DefinitionResolver` — one `SchemaPositions` carrier rather than a
 parameter per kind.
 

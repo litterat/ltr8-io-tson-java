@@ -5,6 +5,7 @@ import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.compiler.reader.*;
 import io.ltr8.tson.compiler.reader.DeferredTypeReader;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.meta.NamespaceBody;
@@ -460,7 +461,7 @@ public final class TsonSchemaCompiler {
             ValueReaderFactory factory = factoryFor.apply(TsonCompiledVocabulary.typenameOf(read));
             TsonTypeReader<?> built = factory.create(name, read,
                     new ValueReaderContext(linked, readers, namesMeaning, loaded));
-            if (body instanceof NamespaceBody && TsonResolvedSchema.SCHEMA.equals(name) && linked.isKernel(name)) {
+            if (body instanceof NamespaceBody && KernelNames.SCHEMA.equals(name) && linked.isKernel(name)) {
                 // A value of the kernel's `schema` is a schema document, a resolved form read as data: a name at a
                 // kind or reference in it resolves in that document, which these readers' closure does not hold, so
                 // its grammar is read and what it names is left to that schema's link or to ingest (§4.2, §8.1).

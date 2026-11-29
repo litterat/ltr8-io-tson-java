@@ -1,6 +1,7 @@
 package io.ltr8.tson.schema.meta;
 
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 
 import java.util.HashSet;
 import java.util.Optional;
@@ -13,7 +14,7 @@ import java.util.stream.Collectors;
  * otherwise the form that produced it.
  *
  * <p><b>Every entry is declared</b> ([TSON-SCHEMA] §8.2), so a name is an author's, and an entry with a source
- * position ({@link TsonResolvedSchema.EntryFacts#position}) is named by it. An entry with none -- one the kernel's
+ * position ({@link EntryFacts#position}) is named by it. An entry with none -- one the kernel's
  * bootstrap builds by hand, or one read from a resolved form -- is shown as the form its body is where there is one:
  * {@code [order; 1..]}, <code>{text =&gt; order}</code>, {@code [text, int32]}, {@code (text | int32)}, and
  * {@code paged<order>} for a declared application, which its key records. A type written in place is no entry,
@@ -28,8 +29,8 @@ public final class EntryDisplayName {
      * {@code name} if the author wrote it, else the form that produced this entry -- {@code application} being the
      * one its key carries ({@link TsonResolvedSchema#applicationOf(String)}).
      */
-    public static String of(String name, Top value, TsonResolvedSchema.EntryFacts facts, Optional<ApplyBody> application) {
-        return of(name, value, facts, application, ignored -> null, ignored -> TsonResolvedSchema.EntryFacts.NONE,
+    public static String of(String name, Top value, EntryFacts facts, Optional<ApplyBody> application) {
+        return of(name, value, facts, application, ignored -> null, ignored -> EntryFacts.NONE,
                 ignored -> Optional.empty());
     }
 
@@ -46,12 +47,12 @@ public final class EntryDisplayName {
     /**
      * The same over a namespace, its facts and its applications held apart -- the linker's merged view, which is
      * no one schema. A caller with no namespace to hand gets the one-level rendering ({@link #of(String, Top,
-     * TsonResolvedSchema.EntryFacts, Optional)}), which is what a reader already has and enough for the value it is
+     * EntryFacts, Optional)}), which is what a reader already has and enough for the value it is
      * reporting on.
      */
-    public static String of(String name, Top value, TsonResolvedSchema.EntryFacts facts, Optional<ApplyBody> application,
+    public static String of(String name, Top value, EntryFacts facts, Optional<ApplyBody> application,
                             Function<String, ? extends Top> namespace,
-                            Function<String, TsonResolvedSchema.EntryFacts> factsOf,
+                            Function<String, EntryFacts> factsOf,
                             Function<String, Optional<ApplyBody>> applicationOf) {
         Lookup lookup = new Lookup(namespace, factsOf, applicationOf);
         lookup.rendering().add(name);
@@ -60,15 +61,15 @@ public final class EntryDisplayName {
 
     /**
      * What the author wrote that names entry {@code name}: its own name, the sugar form, or the application it
-     * records. One level deep, as {@link #of(String, Top, TsonResolvedSchema.EntryFacts, Optional)} is.
+     * records. One level deep, as {@link #of(String, Top, EntryFacts, Optional)} is.
      */
-    public static Optional<String> authored(String name, Top value, TsonResolvedSchema.EntryFacts facts,
+    public static Optional<String> authored(String name, Top value, EntryFacts facts,
                                             Optional<ApplyBody> application) {
         return authored(name, value, facts, application,
-                new Lookup(ignored -> null, ignored -> TsonResolvedSchema.EntryFacts.NONE, ignored -> Optional.empty()));
+                new Lookup(ignored -> null, ignored -> EntryFacts.NONE, ignored -> Optional.empty()));
     }
 
-    private static Optional<String> authored(String name, Top value, TsonResolvedSchema.EntryFacts facts,
+    private static Optional<String> authored(String name, Top value, EntryFacts facts,
                                              Optional<ApplyBody> application, Lookup lookup) {
         if (value == null || facts.position().isPresent()) {
             return Optional.of(name);
@@ -92,10 +93,10 @@ public final class EntryDisplayName {
      * form ({@code { v: text  next: <itself>? }}) names itself inside its own rendering, and is shown there by
      * its entry name rather than unrolled.
      */
-    private record Lookup(Function<String, ? extends Top> namespace, Function<String, TsonResolvedSchema.EntryFacts> factsOf,
+    private record Lookup(Function<String, ? extends Top> namespace, Function<String, EntryFacts> factsOf,
                           Function<String, Optional<ApplyBody>> applicationOf, Set<String> rendering) {
 
-        Lookup(Function<String, ? extends Top> namespace, Function<String, TsonResolvedSchema.EntryFacts> factsOf,
+        Lookup(Function<String, ? extends Top> namespace, Function<String, EntryFacts> factsOf,
                Function<String, Optional<ApplyBody>> applicationOf) {
             this(namespace, factsOf, applicationOf, new HashSet<>());
         }

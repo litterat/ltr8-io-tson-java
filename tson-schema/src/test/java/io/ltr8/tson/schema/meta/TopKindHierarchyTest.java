@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -133,14 +133,14 @@ class TopKindHierarchyTest {
 
     @Test
     void anExternNamesItsConstructor() {
-        assertEquals("meta.extern", TsonResolvedSchema.constructorOf(new Extern("https://example.test/order-1.tn", "order")));
+        assertEquals("meta.extern", EntryFacts.constructorOf(new Extern("https://example.test/order-1.tn", "order")));
     }
 
     @Test
     void anIncompleteEntryNamesItsConstructor() {
         IncompleteEntry nonempty = new IncompleteEntry("meta.array", List.of("element_type"), "written", Map.of(),
                 List.of());
-        assertEquals("meta.array", TsonResolvedSchema.constructorOf(nonempty));
+        assertEquals("meta.array", EntryFacts.constructorOf(nonempty));
     }
 
     @Test

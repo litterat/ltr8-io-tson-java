@@ -46,8 +46,8 @@ class BindingCandidatesTest {
 
     /** {@code entries} in declaration order, those named in {@code declared} carrying a source position. */
     private static TsonLinkedSchema linked(Map<String, Top> entries, List<String> declared) {
-        Map<String, TsonResolvedSchema.EntryFacts> facts = new LinkedHashMap<>();
-        declared.forEach(name -> facts.put(name, new TsonResolvedSchema.EntryFacts(Optional.of(new At(facts.size() + 1)),
+        Map<String, EntryFacts> facts = new LinkedHashMap<>();
+        declared.forEach(name -> facts.put(name, new EntryFacts(Optional.of(new At(facts.size() + 1)),
                 Annotations.empty(), Optional.empty())));
         return new TsonLinkedSchema(new TsonResolvedSchema(ID, List.of(), AnnotatedMap.of(entries), false, Map.of(), facts));
     }

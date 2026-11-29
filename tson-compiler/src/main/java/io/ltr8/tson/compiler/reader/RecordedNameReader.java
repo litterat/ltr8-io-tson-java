@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.tson.schema.meta.TypeRef;
 
 import java.util.Optional;
@@ -22,7 +22,7 @@ import java.util.Optional;
 final class RecordedNameReader implements TsonTypeReader<Object> {
 
     private final TsonTypeReader<?> inner;
-    private final TsonResolvedSchema.SlotType type;
+    private final SlotType type;
     private final TsonTypeReader<?> refusing;
 
     /**
@@ -30,7 +30,7 @@ final class RecordedNameReader implements TsonTypeReader<Object> {
      * @param type     the slot's declared type, each name read here recorded with it
      * @param refusing the reader the slot's own host would have, which reports what is no name
      */
-    RecordedNameReader(TsonTypeReader<?> inner, TsonResolvedSchema.SlotType type, TsonTypeReader<?> refusing) {
+    RecordedNameReader(TsonTypeReader<?> inner, SlotType type, TsonTypeReader<?> refusing) {
         this.inner = inner;
         this.type = type;
         this.refusing = refusing;
@@ -43,7 +43,7 @@ final class RecordedNameReader implements TsonTypeReader<Object> {
         }
         Optional<String> name = ValueRefSlotReader.nameIn(ctx.peek());
         if (name.isEmpty()) {
-            boolean refused = type.role() == TsonResolvedSchema.SlotType.Role.VALUE_NAME || ctx.readsValueBody();
+            boolean refused = type.role() == SlotType.Role.VALUE_NAME || ctx.readsValueBody();
             return refused ? refusing.read(ctx) : inner.read(ctx);
         }
         return inner.read(ctx);

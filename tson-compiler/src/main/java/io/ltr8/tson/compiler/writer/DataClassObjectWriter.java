@@ -23,7 +23,7 @@ import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.resolver.AliasChain;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -463,7 +463,7 @@ public final class DataClassObjectWriter {
 
     /** {@link #writeNamespace(Namespace, TsonDataEmitter)}, a schema map nested in {@code root}. */
     private void writeNamespace(Namespace<?> namespace, TsonDataEmitter writer, Namespace<?> root) throws Throwable {
-        boolean schemaMap = TsonResolvedSchema.SCHEMA.equals(namespace.type());
+        boolean schemaMap = KernelNames.SCHEMA.equals(namespace.type());
         writer.beginMap();
         for (Map.Entry<? extends io.ltr8.annotation.Annotated<String>, ?> entry
                 : namespace.entries().annotatedEntrySet()) {
@@ -484,7 +484,7 @@ public final class DataClassObjectWriter {
             writer.mapArrow();
             Object held = entry.getValue();
             if (schemaMap && held instanceof ValueEntry nested && nested.value() instanceof Namespace<?> members
-                    && TsonResolvedSchema.SCHEMA.equals(members.type())) {
+                    && KernelNames.SCHEMA.equals(members.type())) {
                 writer.typeRef(nested.type());
                 writeNamespace(members, writer, root);
                 continue;

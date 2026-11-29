@@ -15,7 +15,7 @@ import java.util.Objects;
  * holds complete entries only.
  *
  * <p>{@link #written} is the binding record as the author wrote it, the parsed node, opaque here as {@code
- * TsonResolvedSchema.HeldValue.written} is: the schema model has no body whose required components may be absent, and a
+ * HeldValue.written} is: the schema model has no body whose required components may be absent, and a
  * tree would lose a token's form. {@link #read} is each written field as its declared type read it where it was
  * written, what the names it holds are judged by when its schema links.
  *

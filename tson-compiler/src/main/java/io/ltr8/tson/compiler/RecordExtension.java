@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.FamilySelectors;
@@ -80,7 +80,7 @@ final class RecordExtension {
      * schema's, reported against the schema itself ({@code ""}) and naming where each member came from. A
      * collision inside one import cannot reach here, since that import was refused when it linked.
      */
-    static List<Violation> check(Map<String, Top> merged, Map<String, TsonResolvedSchema.EntryFacts> facts,
+    static List<Violation> check(Map<String, Top> merged, Map<String, EntryFacts> facts,
                                  Map<String, ApplyBody> applications, Set<String> localNames,
                                  Map<String, String> origins, Map<String, Normalization> enumForms) {
         List<Violation> violations = new ArrayList<>();
@@ -103,7 +103,7 @@ final class RecordExtension {
     // ── The declaration's own obligations ────────────────────────────────
 
     private static void checkDeclaration(String name, Top def, RecordBody record,
-                                          Map<String, Top> merged, Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                          Map<String, Top> merged, Map<String, EntryFacts> facts,
                                           boolean appliesParametric, List<Violation> violations) {
         checkNothingComposesOntoFinal(name, def, merged, facts, violations);
 
@@ -140,7 +140,7 @@ final class RecordExtension {
      */
     private static void checkNothingComposesOntoFinal(String name, Top def,
                                                       Map<String, Top> merged,
-                                                      Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                                      Map<String, EntryFacts> facts,
                                                       List<Violation> violations) {
         for (String supertype : TypeChain.supertypesOf(def)) {
             Top target = merged.get(AliasChain.terminal(supertype, merged));
@@ -161,7 +161,7 @@ final class RecordExtension {
      * selector is a record would be discovered only by the subtypes failing one at a time.
      */
     private static void checkDiscriminatorField(String name, String fieldName, RecordField field,
-            List<FieldGroup> groups, Map<String, Top> merged, Map<String, TsonResolvedSchema.EntryFacts> facts,
+            List<FieldGroup> groups, Map<String, Top> merged, Map<String, EntryFacts> facts,
                     List<Violation> violations) {
         // Group membership is checked first and alone: §5.11 forces a member optional, so the state rule
         // would fire too and report the symptom beside the cause. One mistake, one verdict.
@@ -188,7 +188,7 @@ final class RecordExtension {
     // ── The family's obligations, over the closure ───────────────────────
 
     private static void checkFamily(String base, Top def, Map<String, Top> merged,
-            Map<String, TsonResolvedSchema.EntryFacts> facts,
+            Map<String, EntryFacts> facts,
             Map<String, ApplyBody> applications, Set<String> localNames, Map<String, String> origins,
             Map<String, Normalization> enumForms, List<Violation> violations) {
         // The same derivation the dispatchers read, never a second filter over the fields: a check that
@@ -231,12 +231,12 @@ final class RecordExtension {
      * A member named the way the author wrote it, the rule a reader's own messages follow: its declared name,
      * and for an entry with no source position the form or the application its key records.
      */
-    private static String shown(String name, Map<String, Top> merged, Map<String, TsonResolvedSchema.EntryFacts> facts,
+    private static String shown(String name, Map<String, Top> merged, Map<String, EntryFacts> facts,
                                 Map<String, ApplyBody> applications) {
         Top definition = merged.get(name);
         return definition == null ? name : EntryDisplayName.of(name, definition,
-                facts.getOrDefault(name, TsonResolvedSchema.EntryFacts.NONE), Optional.ofNullable(applications.get(name)),
-                merged::get, other -> facts.getOrDefault(other, TsonResolvedSchema.EntryFacts.NONE),
+                facts.getOrDefault(name, EntryFacts.NONE), Optional.ofNullable(applications.get(name)),
+                merged::get, other -> facts.getOrDefault(other, EntryFacts.NONE),
                 other -> Optional.ofNullable(applications.get(other)));
     }
 
@@ -250,7 +250,7 @@ final class RecordExtension {
      */
     private static List<Object> pinsOf(String base, String subtype, SequencedMap<String, RecordField> selectors,
                                        RecordBody record, Map<String, Top> merged,
-                                       Map<String, TsonResolvedSchema.EntryFacts> facts, Set<String> localNames,
+                                       Map<String, EntryFacts> facts, Set<String> localNames,
                                        Map<String, Normalization> enumForms,
                                        List<Violation> violations) {
         List<Object> pins = new ArrayList<>(selectors.size());
@@ -278,7 +278,7 @@ final class RecordExtension {
     }
 
     private static Object decode(RecordField selector, Token pin, Map<String, Top> merged, Map<String,
-            TsonResolvedSchema.EntryFacts> facts,
+            EntryFacts> facts,
                                  Map<String, Normalization> enumForms) {
         Optional<AtomType<?>> parser = parserFor(selector, merged, facts, enumForms);
         try {
@@ -290,13 +290,13 @@ final class RecordExtension {
 
     /** The parser for a field's type at the end of its alias chain, empty where nothing reads a token. */
     private static Optional<AtomType<?>> parserFor(RecordField field, Map<String, Top> merged, Map<String,
-            TsonResolvedSchema.EntryFacts> facts) {
+            EntryFacts> facts) {
         return parserFor(field, merged, facts, Map.of());
     }
 
     /** {@link #parserFor(RecordField, Map)}, an enum selector matching in its name type's form. */
     private static Optional<AtomType<?>> parserFor(RecordField field, Map<String, Top> merged, Map<String,
-            TsonResolvedSchema.EntryFacts> facts,
+            EntryFacts> facts,
                                                    Map<String, Normalization> enumForms) {
         String terminal;
         Top target;

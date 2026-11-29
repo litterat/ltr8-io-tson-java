@@ -48,7 +48,7 @@ import java.util.Optional;
  * namespace (§6) and round-trips into resolver output, none of which is true of a source position.
  *
  * <p>Excluded from {@link #equals}/{@link #hashCode} on the same footing as {@code annotations}, and for
- * the same reason an entry's own position is kept apart from its value ({@code TsonResolvedSchema.EntryFacts}): the
+ * the same reason an entry's own position is kept apart from its value ({@code EntryFacts}): the
  * resolver test suite compares hand-built expected values
  * against really-resolved ones, and a position in equality would stop two representations of one logical
  * field comparing equal.

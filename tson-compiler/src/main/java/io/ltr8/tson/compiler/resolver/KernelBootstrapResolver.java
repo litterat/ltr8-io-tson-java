@@ -28,6 +28,8 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.SlotType;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.ValueRef;
@@ -150,7 +152,7 @@ public final class KernelBootstrapResolver {
      */
     static TsonResolvedSchema resolve(SchemaDocument parsed, SchemaPositions positions) {
         SchemaDocument document = SchemaDesugarer.desugar(parsed, null, positions);
-        Map<String, TsonResolvedSchema.EntryFacts> facts = new LinkedHashMap<>();
+        Map<String, EntryFacts> facts = new LinkedHashMap<>();
         Map<String, Top> entries = new Bootstrap(document, positions, facts).resolve();
         return new TsonResolvedSchema(id(document), document.imports(), AnnotatedMap.of(entries), true,
                 Map.of(), facts);
@@ -196,13 +198,13 @@ public final class KernelBootstrapResolver {
         private final Set<String> preLoaded = new LinkedHashSet<>();
         private final SchemaPositions positions;
         private final Map<String, Top> entries = new LinkedHashMap<>();
-        private final Map<String, TsonResolvedSchema.EntryFacts> facts;
+        private final Map<String, EntryFacts> facts;
         private final WaitOrder order;
         private final DefinitionResolver resolver;
         private final DataBindContext context = SchemaModelNameBinder.defaultContext();
 
         Bootstrap(SchemaDocument document, SchemaPositions positions,
-                  Map<String, TsonResolvedSchema.EntryFacts> facts) {
+                  Map<String, EntryFacts> facts) {
             this.id = id(document);
             this.document = document;
             this.positions = positions;
@@ -277,7 +279,7 @@ public final class KernelBootstrapResolver {
             String name = declaration.name();
             if (declaration.typeDef() instanceof AtomRefinement refinement) {
                 Top source = order.definition(refinement.target());
-                facts.put(name, facts.getOrDefault(refinement.target(), TsonResolvedSchema.EntryFacts.NONE)
+                facts.put(name, facts.getOrDefault(refinement.target(), EntryFacts.NONE)
                         .withPosition(position));
                 List<String> supertypes = new ArrayList<>(List.of(refinement.target()));
                 if (source instanceof Type sourceType) {
@@ -286,7 +288,7 @@ public final class KernelBootstrapResolver {
                 return refinedBody(name, refinement, source).withSupertypes(List.copyOf(supertypes));
             }
             Instance instance = completion(name, (Instance) declaration.typeDef());
-            facts.put(name, TsonResolvedSchema.EntryFacts.constructedBy(instance.target()).withPosition(position));
+            facts.put(name, EntryFacts.constructedBy(instance.target()).withPosition(position));
             return instanceBody(name, instance);
         }
 
@@ -336,7 +338,7 @@ public final class KernelBootstrapResolver {
                     new TsonReadContext.HeldByName() {
 
                         @Override
-                        public void held(List<String> slot, TsonResolvedSchema.SlotType slotType,
+                        public void held(List<String> slot, SlotType slotType,
                                          TypeRef reference, ValueRef<?> cell) {
                         }
 

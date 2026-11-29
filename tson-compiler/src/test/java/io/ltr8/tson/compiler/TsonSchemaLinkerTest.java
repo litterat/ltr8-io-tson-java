@@ -27,6 +27,7 @@ import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.VoidType;
 import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.schema.EntryFacts;
 
 import org.junit.jupiter.api.Test;
 
@@ -72,13 +73,13 @@ class TsonSchemaLinkerTest {
     }
 
     /** The same, each entry's facts -- its position, its value's annotations -- given. */
-    private static TsonResolvedSchema schemaOf(Map<String, Top> entries, Map<String, TsonResolvedSchema.EntryFacts> facts) {
+    private static TsonResolvedSchema schemaOf(Map<String, Top> entries, Map<String, EntryFacts> facts) {
         return new TsonResolvedSchema("https://example.test/s.tn", List.of(), AnnotatedMap.of(entries), false, Map.of(), facts);
     }
 
     /** {@code @meta.disjoint} written after {@code =>}, on {@code name}'s value -- the entry's facts. */
-    private static Map<String, TsonResolvedSchema.EntryFacts> disjointOn(String name) {
-        return Map.of(name, TsonResolvedSchema.EntryFacts.NONE.withAnnotations(disjointMarker()));
+    private static Map<String, EntryFacts> disjointOn(String name) {
+        return Map.of(name, EntryFacts.NONE.withAnnotations(disjointMarker()));
     }
 
     /** A schema with its own identity and imports, for the origin-tracking chain below. */
@@ -431,7 +432,7 @@ class TsonSchemaLinkerTest {
                 ((Type) (RecordBody.of(RecordBody.fieldMap()))).withSupertypes(List.of("parent")));
 
         TsonResolvedSchema linked = TsonSchemaLinker.link(schemaOf(entries,
-                Map.of("parent", TsonResolvedSchema.EntryFacts.at(position).withAnnotations(doc))), null).schema();
+                Map.of("parent", EntryFacts.at(position).withAnnotations(doc))), null).schema();
 
         assertEquals(List.of("child"), TypeChain.subtypesOf(linked.entries().get("parent")));
         assertEquals(position, linked.positionOf("parent"));

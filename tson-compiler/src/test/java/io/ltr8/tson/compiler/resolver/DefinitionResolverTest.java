@@ -18,6 +18,7 @@ import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.compiler.SchemaPositions;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -139,7 +140,7 @@ class DefinitionResolverTest {
     /** The same, recording each entry's facts into {@code facts}, which outlives the resolver. */
     private static DefinitionResolver definitionResolverFor(TsonCompiledVocabulary vocabulary,
                                                             DefinitionGetter definitionGetter,
-                                                            Map<String, TsonResolvedSchema.EntryFacts> facts) {
+                                                            Map<String, EntryFacts> facts) {
         ConstructionReader reader = new ConstructionReader() {
 
             @Override
@@ -162,7 +163,7 @@ class DefinitionResolverTest {
     }
 
     /** The facts {@link #resolveSnippet} and {@link #resolveSnippetsAgainstMetaKernel} recorded. */
-    private final Map<String, TsonResolvedSchema.EntryFacts> snippetFacts = new LinkedHashMap<>();
+    private final Map<String, EntryFacts> snippetFacts = new LinkedHashMap<>();
 
     private String write(Top value) throws DataBindException {
         return mapper.toTson(value);
@@ -1555,7 +1556,7 @@ class DefinitionResolverTest {
 
     /** The same, keeping the facts resolution recorded -- a tightened constructor binds through them. */
     private static TsonCompiledVocabulary compileAsVocabulary(Map<String, Top> entries,
-                                                              Map<String, TsonResolvedSchema.EntryFacts> facts) {
+                                                              Map<String, EntryFacts> facts) {
         // Its own meta, as the real kernel is: the readers of a schema that governs schemas read names only.
         TsonResolvedSchema synthetic = new TsonResolvedSchema(TsonBundledSchemas.META_ID, List.of(),
                 io.ltr8.annotation.AnnotatedMap.of(entries), false, Map.of(), facts);
@@ -1597,7 +1598,7 @@ class DefinitionResolverTest {
         TsonCompiledSchemaLoader throwawayLoader = new TsonCompiledVocabularyRegistry(context,
                 uri -> TsonBundledSchemas.fetch(uri.contains("?") ? uri.substring(0, uri.indexOf('?')) : uri));
         Map<String, Top> entries = new LinkedHashMap<>();
-        Map<String, TsonResolvedSchema.EntryFacts> facts = new LinkedHashMap<>();
+        Map<String, EntryFacts> facts = new LinkedHashMap<>();
         for (String id : ids) {
             SchemaDocument document = new TsonSchemaParser(TsonBundledSchemas.fetch(id)).parseSchemaDocument();
             TsonResolvedSchema resolvedSchema = new SchemaResolver(throwawayLoader).resolveSchema(document);

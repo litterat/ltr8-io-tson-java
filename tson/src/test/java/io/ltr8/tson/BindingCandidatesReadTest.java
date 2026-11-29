@@ -14,6 +14,7 @@ import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -66,9 +67,9 @@ class BindingCandidatesReadTest {
     /** {@code linked} with every entry's source position dropped, as a resolved form read back holds it. */
     private static TsonLinkedSchema positionless(TsonLinkedSchema linked) {
         TsonResolvedSchema schema = linked.schema();
-        Map<String, TsonResolvedSchema.EntryFacts> facts = new LinkedHashMap<>();
+        Map<String, EntryFacts> facts = new LinkedHashMap<>();
         schema.facts().forEach((name, fact) -> facts.put(name,
-                new TsonResolvedSchema.EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
+                new EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
         return new TsonLinkedSchema(new TsonResolvedSchema(schema.id(), schema.imports(), schema.entries(),
                 schema.bootstrap(),
                 schema.valuesByName(), schema.heldValues(), schema.restatements(), facts), linked.entryOrigins(),

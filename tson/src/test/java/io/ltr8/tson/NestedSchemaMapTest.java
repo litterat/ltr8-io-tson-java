@@ -5,6 +5,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -73,7 +74,7 @@ class NestedSchemaMapTest {
                 own.put(name, value);
             }
         });
-        String written = tson.objectWriter().toTson(Namespace.of(TsonResolvedSchema.SCHEMA, own)).replaceAll("\\s+", " ");
+        String written = tson.objectWriter().toTson(Namespace.of(KernelNames.SCHEMA, own)).replaceAll("\\s+", " ");
         assertTrue(written.startsWith("!meta.schema { geo => !meta.schema { address => !meta.record "), written);
         assertTrue(written.contains("inner => !meta.schema { deep => !meta.record "), written);
         assertTrue(written.contains("\"at\" => { type: geo.address "), written);

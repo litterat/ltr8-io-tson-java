@@ -86,6 +86,9 @@ import io.ltr8.tson.schema.meta.VoidType;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.schema.EntryFacts;
+import io.ltr8.tson.schema.Restatement;
+import io.ltr8.tson.schema.resolved.ValueByName;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -302,7 +305,7 @@ public final class TsonSchemaLinker {
      * record is the case that has no declaration, and is checked by the schemaless readers instead.
      */
     private static void checkNames(DiagnosticsReceiver receiver, TsonResolvedSchema schema,
-                                   Map<String, Top> merged, Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                   Map<String, Top> merged, Map<String, EntryFacts> facts,
                                    Function<String, Top> structure, Set<String> refusedEnums,
                                    IdentifierPolicy identifiers) {
         // Each schema map is a scope of its own: the root's entries, and each nested map's members, named by their
@@ -481,23 +484,23 @@ public final class TsonSchemaLinker {
     }
 
     /** What a message calls {@code name} -- its author's own name, or the form that produced it. */
-    private static String displayName(String name, Map<String, Top> merged, Map<String, TsonResolvedSchema.EntryFacts> facts,
+    private static String displayName(String name, Map<String, Top> merged, Map<String, EntryFacts> facts,
                                       Map<String, ApplyBody> applications) {
-        return EntryDisplayName.of(name, merged.get(name), facts.getOrDefault(name, TsonResolvedSchema.EntryFacts.NONE),
+        return EntryDisplayName.of(name, merged.get(name), facts.getOrDefault(name, EntryFacts.NONE),
                 Optional.ofNullable(applications.get(name)), merged::get,
-                other -> facts.getOrDefault(other, TsonResolvedSchema.EntryFacts.NONE),
+                other -> facts.getOrDefault(other, EntryFacts.NONE),
                 other -> Optional.ofNullable(applications.get(other)));
     }
 
     /** Where {@code name} was declared, from the merged facts -- absent for an entry with no source position. */
-    private static Optional<SourcePosition> at(Map<String, TsonResolvedSchema.EntryFacts> facts, String name) {
-        return facts.getOrDefault(name, TsonResolvedSchema.EntryFacts.NONE).position();
+    private static Optional<SourcePosition> at(Map<String, EntryFacts> facts, String name) {
+        return facts.getOrDefault(name, EntryFacts.NONE).position();
     }
 
     /** The constructor {@code definition}'s value applies: its recorded tag, or the one its class is the body of. */
-    static Optional<String> constructorOf(String name, Top definition, Map<String, TsonResolvedSchema.EntryFacts> facts) {
-        return facts.getOrDefault(name, TsonResolvedSchema.EntryFacts.NONE).constructor()
-                .or(() -> Optional.of(TsonResolvedSchema.constructorOf(definition)));
+    static Optional<String> constructorOf(String name, Top definition, Map<String, EntryFacts> facts) {
+        return facts.getOrDefault(name, EntryFacts.NONE).constructor()
+                .or(() -> Optional.of(EntryFacts.constructorOf(definition)));
     }
 
     /**
@@ -609,7 +612,7 @@ public final class TsonSchemaLinker {
      */
     private static String heldDeclarationNaming(UnresolvedReference failure, String surfacedIn,
                                                  Map<String, Top> entries,
-                                                 Map<String, TsonResolvedSchema.EntryFacts> facts) {
+                                                 Map<String, EntryFacts> facts) {
         if (!failure.inPlace()) {
             return null; // the author's own text: it already names the line they wrote
         }
@@ -645,7 +648,7 @@ public final class TsonSchemaLinker {
 
     /** One entry's failure, reported when there is a receiver and rethrown as a schema error when there is not. */
     private static void reportOrThrow(DiagnosticsReceiver receiver, TsonResolvedSchema schema, String at,
-                                      Map<String, TsonResolvedSchema.EntryFacts> facts, String message,
+                                      Map<String, EntryFacts> facts, String message,
                                       RuntimeException cause) {
         if (receiver == null) {
             if (cause instanceof SchemaValidationException original && message.equals(cause.getMessage())) {
@@ -681,7 +684,7 @@ public final class TsonSchemaLinker {
         Map<String, String> origins = new LinkedHashMap<>();
         Map<String, Normalization> enumForms = new LinkedHashMap<>();
         Map<String, Top> nameTypes = new LinkedHashMap<>();
-        Map<String, TsonResolvedSchema.EntryFacts> facts = new LinkedHashMap<>();
+        Map<String, EntryFacts> facts = new LinkedHashMap<>();
         // The application each declared application closes (§8.2), off its key: an import's as its schema states
         // it, a local one's as this schema's resolution wrote it. What a message shows for an entry with no
         // source position.
@@ -871,7 +874,7 @@ public final class TsonSchemaLinker {
      * unattached, a use of it then landing nowhere.
      */
     private static void attachExterns(TsonResolvedSchema schema, Map<String, Top> merged, Set<String> localNames,
-                                      TsonSchemaLoader loader, Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                      TsonSchemaLoader loader, Map<String, EntryFacts> facts,
                                       Map<String, ExternTarget> externs, DiagnosticsReceiver receiver) {
         for (String name : localNames) {
             if (!(merged.get(name) instanceof Extern extern)) {
@@ -960,7 +963,7 @@ public final class TsonSchemaLinker {
      * judgement reads through the schema compiled.
      */
     private static void checkHeldValues(TsonLinkedSchema linked, Map<String, Top> merged,
-                                        Map<String, TsonResolvedSchema.EntryFacts> facts, Map<String, String> origins,
+                                        Map<String, EntryFacts> facts, Map<String, String> origins,
                                         Set<String> localNames, IdentifierPolicy identifiers,
                                         DataBindContext values, ExternHops hops, DiagnosticsReceiver receiver) {
         TsonResolvedSchema schema = linked.schema();
@@ -990,14 +993,14 @@ public final class TsonSchemaLinker {
      * after {@link #validateEntry}, so a body's unresolved reference is reported first and on its own.
      */
     private static void checkValuesByName(TsonResolvedSchema schema, Map<String, Top> merged,
-                                          Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                          Map<String, EntryFacts> facts,
                                           Map<String, String> origins, Set<String> localNames,
                                           DataBindContext values, ExternHops hops,
                                           DiagnosticsReceiver receiver) {
         ValuesByName judged = new ValuesByName(schema, merged, facts, origins, values, hops);
         for (String name : localNames) {
             Top definition = merged.get(name);
-            List<TsonResolvedSchema.ValueByName> held = schema.valuesByName().get(name);
+            List<ValueByName> held = schema.valuesByName().get(name);
             if (held != null && definition instanceof ValueEntry) {
                 judged.check(name, held,
                         refused -> reportOrThrow(receiver, schema, name, facts, refused.getMessage(), refused),
@@ -1027,7 +1030,7 @@ public final class TsonSchemaLinker {
      * for an uninhabited one.
      */
     private static void checkEveryEntryIsInhabited(TsonResolvedSchema schema, Map<String, Top> merged,
-                                                   Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                                   Map<String, EntryFacts> facts,
                                                    Map<String, ApplyBody> applications,
                                                    Set<String> localNames, DiagnosticsReceiver receiver) {
         Set<String> inhabited = TypeInhabitance.derive(merged);
@@ -1056,7 +1059,7 @@ public final class TsonSchemaLinker {
      * enums refused are returned, so the name checks do not judge the same members a second time.
      */
     private static Set<String> checkEnumTypes(TsonResolvedSchema schema, Map<String, Top> merged,
-                                              Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                              Map<String, EntryFacts> facts,
                                               Set<String> localNames, Function<String, Top> structure,
                                               DiagnosticsReceiver receiver) {
         Set<String> refused = new LinkedHashSet<>();
@@ -1074,7 +1077,7 @@ public final class TsonSchemaLinker {
      * do not judge the same names a second time.
      */
     private static Set<String> checkFieldNameTypes(TsonResolvedSchema schema, Map<String, Top> merged,
-                                                   Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                                   Map<String, EntryFacts> facts,
                                                    Set<String> localNames, Function<String, Top> structure,
                                                    DiagnosticsReceiver receiver) {
         Set<String> refused = new LinkedHashSet<>();
@@ -1099,7 +1102,7 @@ public final class TsonSchemaLinker {
      * could not share, and it is already the shape {@link ChoiceDisjointness} keeps.
      */
     private static void checkRecordExtension(TsonResolvedSchema schema, Map<String, Top> merged,
-                                             Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                             Map<String, EntryFacts> facts,
                                              Map<String, ApplyBody> applications,
                                              Set<String> localNames, Map<String, String> origins,
                                              Map<String, Normalization> enumForms, DiagnosticsReceiver receiver) {
@@ -1135,13 +1138,13 @@ public final class TsonSchemaLinker {
      * problem against this one.
      */
     private static void checkDisjointAssertions(TsonResolvedSchema schema, AnnotatedMap<String, Top> entries,
-                                                Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                                Map<String, EntryFacts> facts,
                                                 Set<String> localNames, DiagnosticsReceiver receiver) {
         for (String name : localNames) {
             if (!(entries.get(name) instanceof ChoiceBody choice)) {
                 continue;
             }
-            if (!AliasChain.annotates(facts.getOrDefault(name, TsonResolvedSchema.EntryFacts.NONE).annotations(), DISJOINT,
+            if (!AliasChain.annotates(facts.getOrDefault(name, EntryFacts.NONE).annotations(), DISJOINT,
                     entries) && !AliasChain.annotates(entries.getAnnotations(name), DISJOINT, entries)) {
                 continue;
             }
@@ -1164,7 +1167,7 @@ public final class TsonSchemaLinker {
      * @meta.disjoint} fails is left to {@link #checkDisjointAssertions}, which reports it on its own terms.
      */
     private static void checkTaggedVariantsAreNamed(TsonResolvedSchema schema, AnnotatedMap<String, Top> entries,
-                                                    Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                                    Map<String, EntryFacts> facts,
                                                     Set<String> localNames, DiagnosticsReceiver receiver) {
         for (String name : localNames) {
             for (ChoiceBody choice : choicesJudged(name, entries, facts)) {
@@ -1196,7 +1199,7 @@ public final class TsonSchemaLinker {
      * an extern is an extern per variant. Asked of the choices {@link #checkTaggedVariantsAreNamed} asks.
      */
     private static void checkChoiceVariantsAreDisjoint(TsonResolvedSchema schema, AnnotatedMap<String, Top> entries,
-                                                       Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                                       Map<String, EntryFacts> facts,
                                                        Set<String> localNames, ExternHops hops,
                                                        DiagnosticsReceiver receiver) {
         for (String name : localNames) {
@@ -1246,12 +1249,12 @@ public final class TsonSchemaLinker {
      * variants known (§5.4).
      */
     private static List<ChoiceBody> choicesJudged(String name, AnnotatedMap<String, Top> entries,
-                                                  Map<String, TsonResolvedSchema.EntryFacts> facts) {
+                                                  Map<String, EntryFacts> facts) {
         Top entry = entries.get(name);
         if (entry == null || ParametricEntry.isParametric(entry)) {
             return List.of();
         }
-        boolean asserted = AliasChain.annotates(facts.getOrDefault(name, TsonResolvedSchema.EntryFacts.NONE).annotations(),
+        boolean asserted = AliasChain.annotates(facts.getOrDefault(name, EntryFacts.NONE).annotations(),
                 DISJOINT, entries) || AliasChain.annotates(entries.getAnnotations(name), DISJOINT, entries);
         List<ChoiceBody> choices = new ArrayList<>();
         if (entry instanceof ChoiceBody declared && !asserted) {
@@ -1463,7 +1466,7 @@ public final class TsonSchemaLinker {
      *
      * @param structure where a constructor is looked up first: the schema's one namespace, as {@code merged} is
      */
-    private static Map<String, Top> computeKinds(Map<String, Top> merged, Map<String, TsonResolvedSchema.EntryFacts> facts,
+    private static Map<String, Top> computeKinds(Map<String, Top> merged, Map<String, EntryFacts> facts,
                                                  Function<String, Top> structure, Set<String> pending,
                                                  AtomicReference<ValuesByName> reached, ExternHops hops,
                                                  Map<String, Top> entries) {
@@ -1488,7 +1491,7 @@ public final class TsonSchemaLinker {
 
     /** One reference's index: whether its {@code of} names types, and the members or the value reach it admits. */
     private static RefBody linkReference(RefBody reference, Map<String, Top> merged,
-                                         Map<String, TsonResolvedSchema.EntryFacts> facts, Function<String, Top> structure,
+                                         Map<String, EntryFacts> facts, Function<String, Top> structure,
                                          Set<String> pending, AtomicReference<ValuesByName> reached,
                                          ExternHops hops, Map<String, Top> entries) {
         boolean namesTypes = KindMembers.namesTypes(reference.of().name(), structure);
@@ -1547,12 +1550,12 @@ public final class TsonSchemaLinker {
                                                  Map<String, String> origins,
                                                  Map<String, Normalization> enumForms,
                                                  Map<String, Top> nameTypes,
-                                                 Map<String, TsonResolvedSchema.EntryFacts> facts,
+                                                 Map<String, EntryFacts> facts,
                                                  Map<String, ApplyBody> applications,
                                                  Map<String, ExternTarget> externs) {
         Map<String, Top> merged = new LinkedHashMap<>();
         Set<String> alreadyImported = new LinkedHashSet<>();
-        for (String importUri : importer.namespaceSources()) {
+        for (String importUri : TsonResolvedSchema.namespaceSources(importer.imports())) {
             String importIdentity = CanonicalIdentity.canonicalize(importUri);
             // Listing one schema twice (or under two spellings of one identity) is redundant, not an error:
             // the second mention asks for a namespace already present and contributes nothing new.
@@ -1620,7 +1623,7 @@ public final class TsonSchemaLinker {
     private static void validateEntry(String name, Top def, Map<String, Top> namespace,
                                        Function<String, Optional<String>> constructors,
                                        Function<String, String> shown, ValuesByName byName, ExternHops hops,
-                                       List<TsonResolvedSchema.Restatement> restatements) {
+                                       List<Restatement> restatements) {
         checkParametricRecordUsesEveryParameter(name, def);
         // Every name on a chain is in the one namespace, the defining schema's closure being inside the
         // importer's (§2.2.3).
@@ -2184,13 +2187,13 @@ public final class TsonSchemaLinker {
      * all where no declaration names it, and over a subtraction's operands, which reach none. The verdict is the one
      * {@link #checkRestatedFieldTypes} gives a supertype, whether or not a declaration names the application.
      */
-    private static void checkRestatementsOffTheChain(String entryName, List<TsonResolvedSchema.Restatement> restatements,
+    private static void checkRestatementsOffTheChain(String entryName, List<Restatement> restatements,
                                                      Map<String, Top> namespace,
                                                      Function<String, Optional<String>> constructors,
                                                      Function<String, String> shown, ExternHops hops,
                                                      boolean pinsOnly) {
         Map<TypeExpr, List<String>> violations = new LinkedHashMap<>();
-        for (TsonResolvedSchema.Restatement restatement : restatements) {
+        for (Restatement restatement : restatements) {
             restatementViolation(restatement.field(), restatement.inherited(), restatement.restated(), namespace,
                     constructors, shown, hops, pinsOnly).ifPresent(violation -> violations.computeIfAbsent(
                     restatement.source(), source -> new ArrayList<>()).add(violation));

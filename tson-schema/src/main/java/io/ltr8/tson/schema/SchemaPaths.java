@@ -21,7 +21,7 @@ import java.util.Map;
  * <p><b>One map of entries, keyed by path.</b> A schema's {@link TsonResolvedSchema#entries} holds every declaration of the
  * document at every depth under its path, so each phase reads a nested member as it reads a root entry: a reference
  * to {@code geo.address} is a lookup of that key, as every name resolves from the root. The nested map's own entry,
- * {@code geo}, is a {@link ValueEntry} of {@value TsonResolvedSchema#SCHEMA} whose {@link Namespace} holds its members under
+ * {@code geo}, is a {@link ValueEntry} of {@value KernelNames#SCHEMA} whose {@link Namespace} holds its members under
  * their own names, and it is derived from the path entries wherever a schema is built ({@link #synced}), so the two
  * never disagree. Resolved output writes the nested map and not the paths; a resolved form read back holds the nested
  * map alone, and {@link #synced} keys its members under their paths.
@@ -48,7 +48,7 @@ public final class SchemaPaths {
     }
 
     /**
-     * Whether {@code value} is a schema map nested as an entry: a value of {@value TsonResolvedSchema#SCHEMA}, held as a
+     * Whether {@code value} is a schema map nested as an entry: a value of {@value KernelNames#SCHEMA}, held as a
      * {@link ValueEntry} in a schema, or the bare {@link Namespace} a resolved form read as data holds.
      */
     public static boolean isNestedMap(Object value) {
@@ -57,9 +57,9 @@ public final class SchemaPaths {
 
     /** The members {@code value} holds where it is a nested map ({@link #isNestedMap}), {@code null} otherwise. */
     private static Namespace<?> members(Object value) {
-        Object held = value instanceof ValueEntry entry && TsonResolvedSchema.SCHEMA.equals(entry.type()) ? entry.value()
+        Object held = value instanceof ValueEntry entry && KernelNames.SCHEMA.equals(entry.type()) ? entry.value()
                 : value;
-        return held instanceof Namespace<?> namespace && TsonResolvedSchema.SCHEMA.equals(namespace.type()) ? namespace
+        return held instanceof Namespace<?> namespace && KernelNames.SCHEMA.equals(namespace.type()) ? namespace
                 : null;
     }
 
@@ -95,7 +95,7 @@ public final class SchemaPaths {
                     members.put(member(name), (Top) value, flat.getAnnotations(name));
                 }
             });
-            flat.put(map, new ValueEntry(TsonResolvedSchema.SCHEMA, new Namespace<>(TsonResolvedSchema.SCHEMA, members)),
+            flat.put(map, new ValueEntry(KernelNames.SCHEMA, new Namespace<>(KernelNames.SCHEMA, members)),
                     flat.getAnnotations(map));
         }
         AnnotatedMap<String, Top> synced = new AnnotatedMap<>();
@@ -121,7 +121,7 @@ public final class SchemaPaths {
         Namespace<?> members = members(value);
         if (!flat.containsKey(name)) {
             flat.put(name, members == null || value instanceof ValueEntry ? value
-                    : new ValueEntry(TsonResolvedSchema.SCHEMA, members), annotations);
+                    : new ValueEntry(KernelNames.SCHEMA, members), annotations);
         }
         if (members != null) {
             for (Map.Entry<Annotated<String>, ?> member : members.annotatedEntrySet()) {

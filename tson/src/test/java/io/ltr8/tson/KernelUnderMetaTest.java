@@ -7,6 +7,7 @@ import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.net.Ipv4Type;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -297,7 +298,7 @@ class KernelUnderMetaTest {
         Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
         List<Diagnostic> problems = new java.util.ArrayList<>();
         tson.treeReader().withImports(List.of(TsonBundledSchemas.META_ID)).withDiagnostics(problems::add)
-                .readAs("!schema { a => !meta.record { fields: {} } }", TsonResolvedSchema.SCHEMA);
+                .readAs("!schema { a => !meta.record { fields: {} } }", KernelNames.SCHEMA);
         assertEquals(List.of(), problems);
     }
 }

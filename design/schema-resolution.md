@@ -39,7 +39,7 @@ Turning grammar-layer declarations into resolved `schema.meta` values, an entry 
   record's `parents` would change a parametric record's resolved form, which states its parents as written. A
   use-site application whose record in place would be IS-A a declared type is refused
   (`ParametricMaterialiser.refuseMembership`, §5.2), so every family member is declared.
-- **What no value holds is `TsonResolvedSchema.EntryFacts`**, never a constructor's field. `supertypes` is paths, sorted,
+- **What no value holds is `EntryFacts`**, never a constructor's field. `supertypes` is paths, sorted,
   complete to a fixed point; `parents` is the one list holding applications and a closed type keeps none
   (`closeChains`); no resolved entry carries `subtypes` (linking's); a written or declared `chain` is refused
   (`refuseWrittenChain`, `refuseDeclaredChain`).

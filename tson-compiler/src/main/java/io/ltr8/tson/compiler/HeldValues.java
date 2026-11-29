@@ -11,6 +11,9 @@ import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.tson.compiler.stream.TsonEvent;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.ValueByName;
+import io.ltr8.tson.schema.resolved.SlotType;
+import io.ltr8.tson.schema.resolved.HeldValue;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.ValueRef;
@@ -66,15 +69,15 @@ final class HeldValues {
         if (!(merged.get(entryName) instanceof ValueEntry)) {
             return;
         }
-        List<TsonResolvedSchema.HeldValue> held = linked.schema().heldValues().get(entryName);
+        List<HeldValue> held = linked.schema().heldValues().get(entryName);
         if (held == null) {
             return;
         }
-        Deque<TsonResolvedSchema.HeldValue> work = new ArrayDeque<>(held);
+        Deque<HeldValue> work = new ArrayDeque<>(held);
         while (!work.isEmpty()) {
-            TsonResolvedSchema.HeldValue value = work.poll();
+            HeldValue value = work.poll();
             String where = "'" + entryName + "' at " + ValuesByName.pointer(value.slot());
-            List<TsonResolvedSchema.ValueByName> byName = new ArrayList<>();
+            List<ValueByName> byName = new ArrayList<>();
             try {
                 judge(where, value, byName, work);
             } catch (SchemaValidationException e) {
@@ -91,8 +94,8 @@ final class HeldValues {
      * SchemaValidationException} opening with {@code where}; the references the read records go to {@code byName}
      * and the dependent values it holds to {@code work}, each slot from the entry's root.
      */
-    private void judge(String where, TsonResolvedSchema.HeldValue value, List<TsonResolvedSchema.ValueByName> byName,
-                       Deque<TsonResolvedSchema.HeldValue> work) {
+    private void judge(String where, HeldValue value, List<ValueByName> byName,
+                       Deque<HeldValue> work) {
         if (value.named().isEmpty()) {
             return; // the sibling holds no reference: its read, or its absence, is refused at the read
         }
@@ -110,16 +113,16 @@ final class HeldValues {
                 identifiers, new TsonReadContext.HeldByName() {
 
                     @Override
-                    public void held(List<String> at, TsonResolvedSchema.SlotType slotType,
+                    public void held(List<String> at, SlotType slotType,
                                      io.ltr8.tson.schema.meta.TypeRef reference,
                                      ValueRef<?> cell) {
-                        byName.add(new TsonResolvedSchema.ValueByName(under(slot, at), slotType, reference,
+                        byName.add(new ValueByName(under(slot, at), slotType, reference,
                                 Optional.ofNullable(cell)));
                     }
 
                     @Override
-                    public void heldAsWritten(TsonResolvedSchema.HeldValue nested) {
-                        work.add(new TsonResolvedSchema.HeldValue(under(slot, nested.slot()),
+                    public void heldAsWritten(HeldValue nested) {
+                        work.add(new HeldValue(under(slot, nested.slot()),
                             nested.field(), nested.sibling(),
                                 nested.named(), nested.written()));
                     }
@@ -147,7 +150,7 @@ final class HeldValues {
     }
 
     /** The value's events, as the read captured them ({@link TsonReadContext#asWritten}). */
-    private static List<TsonEvent> events(TsonResolvedSchema.HeldValue value) {
+    private static List<TsonEvent> events(HeldValue value) {
         if (!(value.written() instanceof List<?> written)) {
             throw new IllegalStateException("a held value reached the linker as "
                     + value.written().getClass().getName() + ", and the read holds one as its events");

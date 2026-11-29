@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import java.util.Optional;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
@@ -135,12 +135,12 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
      * ({@link io.ltr8.tson.compiler.TsonReadContext#heldByName}): a kind's {@code of} or a reference's {@code T},
      * named as the author wrote it where they did.
      */
-    TsonResolvedSchema.SlotType slotType() {
+    SlotType slotType() {
         if (kindOf != null) {
-            return TsonResolvedSchema.SlotType.typeName(kindOf, name);
+            return SlotType.typeName(kindOf, name);
         }
         if (refOf != null) {
-            return TsonResolvedSchema.SlotType.valueName(refOf, name);
+            return SlotType.valueName(refOf, name);
         }
         throw new IllegalStateException("'" + name + "' reads neither a kind nor a reference, so no name is held "
                 + "there");

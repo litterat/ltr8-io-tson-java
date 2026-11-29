@@ -40,7 +40,7 @@ import java.util.function.Function;
  * {@code { of: !meta.ref { of: T } }}, and a schema's own {@code nonempty_type<uuid>} is {@code { of: !nonempty_type {
  * element_type: uuid } }}. It is no field of the wrapper -- the kernel's {@code type_inline} declares {@code of} alone
  * -- so it is {@code @Unbound}, held beside the body as a declared entry's tag is held beside its value ({@code
- * TsonResolvedSchema.EntryFacts}): the body class says which kernel constructor built it, never which refinement of it.
+ * EntryFacts}): the body class says which kernel constructor built it, never which refinement of it.
  * Where
  * none is given it is the one the body class is an instance of.
  *
