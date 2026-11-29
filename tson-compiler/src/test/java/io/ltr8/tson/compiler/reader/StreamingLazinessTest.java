@@ -19,6 +19,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -80,7 +81,7 @@ class StreamingLazinessTest {
                 Map.entry("huge", RecordField.required(TypeRef.of("numbers"))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/laziness.tn",
                 List.of(), entries);
-        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));
+        TsonCompiledSchema compiled = compile(AsLinked.of(schema));
 
         // "b" is malformed (an array where an integer token is expected) -- a fail-fast read must
         // throw right there, well before "huge"'s own 50,000 elements are ever reached.

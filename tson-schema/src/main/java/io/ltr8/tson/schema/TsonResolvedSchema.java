@@ -19,79 +19,42 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A resolved schema (Part 2 §8): a value of the kernel's {@code schema}, the namespace type
- * <code>{meta.type_name =&gt; declared}</code> ({@link #entries}, a {@link Namespace} typed {@value KernelNames#SCHEMA}),
- * plus the directives its own document header carried ({@code !!id}, {@code !!import}*, §2.2)
- * -- the "produced schema" this module exists for, as opposed to {@code tson-compiler}'s grammar-only {@code
- * SchemaDocument}/{@code SchemaMap}. {@code entries}' insertion order is preserved, matching {@code
- * SchemaMap.declarations}' own ordering guarantee.
+ * A resolved schema (Part 2 §8) of one document: the resolver's output and the linker's input, and nothing else. A
+ * value of the kernel's {@code schema}, the namespace type <code>{meta.type_name =&gt; declared}</code> ({@link
+ * #entries}, a {@link Namespace} typed {@value KernelNames#SCHEMA}), plus the directives its own document header
+ * carried ({@code !!id}, {@code !!import}*, §2.2). {@code entries}' insertion order is preserved, matching {@code
+ * SchemaMap.declarations}' own ordering guarantee. What every later phase reads is the {@link TsonLinkedSchema} the
+ * linker builds from it, whose namespace holds the import closure too.
  *
  * <p><b>An entry is its value</b> ([TSON-SCHEMA] §8.1): a name maps to the body it resolves to -- a {@code
- * RecordBody} (a parametric record's included), an atom family's instance, an {@code Alias}, a {@code ValueEntry} -- and a
- * type body carries its own IS-A chain ({@code Type.chain}).
- *
- * <p><b>A schema map nested as an entry keys its members under their paths</b> ({@link SchemaPaths}): {@code
- * geo.address} is an entry of {@link #entries} beside {@code geo}, whose value, a {@code ValueEntry} of {@value
- * KernelNames#SCHEMA}, holds the same members by their own names and is rebuilt from the path entries whenever a
- * schema is built, so the two never disagree.
- *
- * <p><b>{@link #facts} holds what a value's Java shape cannot</b>, per entry ({@link EntryFacts}): where it was
- * declared, the annotations written on its value and the constructor its value applies. None of it is a field of any
- * constructor, so binding a value never fills it, and none of it is written.
+ * RecordBody} (a parametric record's included), an atom family's instance, an {@code Alias}, a {@code ValueEntry} --
+ * and a type body carries its own IS-A chain ({@code Type.chain}). A schema map nested as an entry keys its members
+ * under their paths, the map's own value kept in step ({@link SchemaPaths}). {@link #facts} holds what a value's Java
+ * shape cannot ({@link EntryFacts}).
  *
  * <p><b>An instantiation's application is a key annotation</b>, {@code @meta.application} ({@link #applicationOf}):
  * the entry's value is the closed record, which states its fields and its chain and not the head it was substituted
  * from, so the fact sits beside it, where resolved output writes it and ingest reads it as stated.
  *
- * <p><b>{@code id} is required, not {@code Optional}</b> -- the grammar itself marks {@code !!id} optional (a raw
- * parsed {@code SchemaDocument} can genuinely lack one), but a {@code TsonResolvedSchema} value -- the *resolved*,
- * actually-usable thing this module represents -- always needs a real identity. A document with no {@code !!id}
- * simply never becomes a {@code TsonResolvedSchema} at all: resolution refuses it before constructing one.
+ * <p><b>{@code id} is required, not {@code Optional}</b>: the grammar marks {@code !!id} optional, but resolution
+ * refuses a document without one before constructing this.
  *
- * <p><b>A record</b>, genuinely immutable: the compact constructor defensively copies every collection, and
- * convenience constructors cover the common case (fresh, non-bootstrap, nothing held by name) without every caller
- * spelling out the trailing components.
- *
- * <p><b>No {@code materialised} flag</b> -- "has this schema been
- * through linking" is a *type* distinction, not a runtime-checked boolean: {@code
- * TsonSchemaLinker.link} is the only thing that produces a {@link TsonLinkedSchema}, and {@link
- * TsonSchemaRegistry#register} only accepts one, so "you can't register something that hasn't been
- * linked" is enforced at compile time, not by a flag every caller has to remember to check. See
- * {@link TsonLinkedSchema}'s own Javadoc for why it's a deliberately separate, unrelated record
- * with the identical shape, not a subtype (records are implicitly final -- couldn't be one anyway)
- * and not interchangeable with this class, even though {@link TsonSchemaRegistry}'s own storage stays
- * plain {@code TsonResolvedSchema} (a {@code TsonLinkedSchema} is unwrapped back into one the moment it's
- * actually stored -- see {@link TsonSchemaRegistry#register}'s own Javadoc for why linked-ness stops
- * mattering once a schema is safely registered).
- *
- * <p><b>{@link #bootstrap()}</b> -- {@code true} <i>only</i> for a schema {@code KernelBootstrapResolver}
- * itself produced (the kernel, pre-loaded by special resolution, [TSON-SCHEMA] §3.4). A real, stored flag,
- * not derived from the identity -- a *derived* check can't tell "this schema really
- * was produced by reading meta.tn through the real bootstrap reader" apart from
- * "this schema merely happens to carry the kernel's {@code !!id}," and the whole point
- * of gating {@link TsonSchemaRegistry#register}/{@code TsonSchemaLinker.linkBootstrap} on it is to keep
- * proving, continuously, that the real reader is what produces whatever ever gets registered under
- * the kernel's own identity -- not just that something of the right shape did. This one stays a flag
- * rather than becoming a type, unlike linked-ness above: it's true for exactly one
- * object in the entire system, ever, so a dedicated type would only relocate the flag (it would
- * still need to survive linking, so {@link TsonLinkedSchema} would need to carry it too) without
- * buying any safety a universal property like linked-ness actually needs.
+ * <p><b>{@link #bootstrap()}</b> is {@code true} only for the kernel's form {@code KernelBootstrapResolver} produces
+ * ([TSON-SCHEMA] §3.4); the linked schema carries it, and says why it is a stored flag.
  *
  * <p><b>{@link #valuesByName()}</b> -- for each value entry ({@code ValueEntry}), the references that value holds
- * by name ([TSON-SCHEMA] §5.12), each with the
- * slot it fills and that slot's declared type, as the resolver's read collected them: the reader at a reference-typed
- * slot records the name it read there whatever the host class holds, so the list depends on nothing the host
- * declares. The linker resolves each and judges it against the slot's declared type. A fact the
- * resolver hands the linker, never part of §8's output: no resolved document writes it.
+ * by name ([TSON-SCHEMA] §5.12), each with the slot it fills and that slot's declared type, as the resolver's read
+ * collected them: the reader at a reference-typed slot records the name it read there whatever the host class holds,
+ * so the list depends on nothing the host declares. The linker resolves each and judges it against the slot's
+ * declared type. A fact the resolver hands the linker, never part of §8's output: no resolved document writes it.
  *
  * <p><b>{@link #heldValues()}</b> -- for each value entry, the dependent fields' values it holds as written
  * ([TSON-SCHEMA] §5.2), which the linker judges against the type each one's sibling names in this schema's namespace
  * ({@link HeldValue}). A fact the resolver hands the linker, as {@link #valuesByName()} is.
  *
  * <p><b>{@link #restatements()}</b> -- for each entry, the fields restated over a source its closed chain does not
- * reach ({@link Restatement}), judged by the linker as a restatement over a supertype is. An import's travel with its
- * entries, so a parametric record's reach each schema that applies it. A fact the resolver hands the linker, as
- * {@link #valuesByName()} is.
+ * reach ({@link Restatement}), judged by the linker as a restatement over a supertype is, and carried on the linked
+ * schema for an importer's resolution.
  */
 public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top> entries,
                                  boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
@@ -101,10 +64,9 @@ public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top>
     public TsonResolvedSchema {
         Objects.requireNonNull(id, "!!id is required");
         imports = List.copyOf(imports);
-        // A Namespace's map is an immutable copy, which is part of a registered schema being locked.
         if (!KernelNames.SCHEMA.equals(entries.type())) {
-            throw new IllegalArgumentException("a schema's entries are a value of '" + KernelNames.SCHEMA + "', not of '"
-                    + entries.type() + "'");
+            throw new IllegalArgumentException("a schema's entries are a value of '" + KernelNames.SCHEMA
+                    + "', not of '" + entries.type() + "'");
         }
         entries = SchemaPaths.synced(entries);
         Map<String, List<ValueByName>> held = new LinkedHashMap<>();

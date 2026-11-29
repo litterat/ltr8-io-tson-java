@@ -55,7 +55,7 @@ class MultiErrorCollectionTest {
                 Map.entry("items", RecordField.required(TypeRef.of("numbers"))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/multi-error.tn",
                 List.of(), entries);
-        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));
+        TsonCompiledSchema compiled = compile(AsLinked.of(schema));
 
         String dataSource = """
                 {

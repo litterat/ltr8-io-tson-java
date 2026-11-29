@@ -16,6 +16,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 
 
@@ -82,7 +83,7 @@ class MetaKernelSchemaRegistryTest {
     @Test
     void registeringTheRawBootstrapMetaKernelDirectlyIsRejected() {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
-        TsonLinkedSchema unlinked = new TsonLinkedSchema(KernelBootstrapResolver.kernelSchema());
+        TsonLinkedSchema unlinked = AsLinked.of(KernelBootstrapResolver.kernelSchema());
 
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
                 () -> registry.register(unlinked));
@@ -109,7 +110,7 @@ class MetaKernelSchemaRegistryTest {
         assertEquals(83, raw.entries().size());
         assertEquals(83, linked.entries().size());
 
-        assertThrows(SchemaValidationException.class, () -> registry.register(new TsonLinkedSchema(raw)));
+        assertThrows(SchemaValidationException.class, () -> registry.register(AsLinked.of(raw)));
         assertThrows(SchemaValidationException.class, () -> registry.register(linked));
     }
 

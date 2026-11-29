@@ -20,6 +20,7 @@ import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -65,7 +66,7 @@ class RecordClosureTest {
                 Map.entry("address", RecordField.required(TypeRef.of("addr"))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/closure.tn",
                 List.of(), entries);
-        return TsonSchemaCompiler.compile(new TsonLinkedSchema(schema), ValueReaderFactoryRegistry.tree());
+        return TsonSchemaCompiler.compile(AsLinked.of(schema), ValueReaderFactoryRegistry.tree());
     }
 
     @Test
@@ -159,7 +160,7 @@ class RecordClosureTest {
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/bind-closure.tn",
                 List.of(), entries);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonCompiledSchema compiled = TsonSchemaCompiler.compile(new TsonLinkedSchema(schema),
+        TsonCompiledSchema compiled = TsonSchemaCompiler.compile(AsLinked.of(schema),
                 ValueReaderFactoryRegistry.bind(context));
         DiagnosticsCollector problems = new DiagnosticsCollector();
 

@@ -858,8 +858,8 @@ public final class TsonSchemaLinker {
         closure.set(annotated);
         reached.set(new ValuesByName(schema, annotated, facts, origins, values, hops));
 
-        TsonLinkedSchema linked = new TsonLinkedSchema(new TsonResolvedSchema(schema.id(), schema.imports(), annotated,
-                schema.bootstrap(), schema.valuesByName(), schema.heldValues(), schema.restatements(), facts), origins,
+        TsonLinkedSchema linked = new TsonLinkedSchema(schema.id(), schema.imports(),
+                new Namespace<>(KernelNames.SCHEMA, annotated), schema.bootstrap(), facts, schema.restatements(), origins,
                 enumForms, nameTypes, externs);
         if (pending.isEmpty() && (counted == null || !counted.reported()) && HeldValues.anyHeld(schema, localNames)) {
             checkHeldValues(schema, linked, merged, facts, origins, localNames, identifiers, values, hops, receiver);

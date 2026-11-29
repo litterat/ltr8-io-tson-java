@@ -5,7 +5,6 @@ import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -56,7 +55,7 @@ class ChoiceUntaggedRecoveryTest {
         Top choiceDef = new ChoiceBody(refs, disjoint);
         entries.put("contact", choiceDef);
         ValueReaderContext context = new ValueReaderContext(
-                new TsonLinkedSchema(new TsonResolvedSchema("id", List.of(), entries)), readers);
+                new TsonLinkedSchema("id", List.of(), entries), readers);
         return ChoiceReader.FACTORY.create("contact", choiceDef, context);
     }
 

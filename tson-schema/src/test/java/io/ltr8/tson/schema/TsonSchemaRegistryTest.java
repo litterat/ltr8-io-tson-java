@@ -21,24 +21,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TsonSchemaRegistryTest {
 
-    private static TsonResolvedSchema schemaWithARecordField() {
+    private static TsonLinkedSchema schemaWithARecordField() {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("token", new VoidType());
         entries.put("set_token", RecordBody.of(RecordBody.fieldMap()));
         entries.put("container", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("members", RecordField.required(TypeRef.of("set_token"))))));
-        return new TsonResolvedSchema("https://example.test/registry-test.tn",
+        return new TsonLinkedSchema("https://example.test/registry-test.tn",
                 List.of(), entries);
     }
 
     /**
      * {@code register} accepts only a linked schema, so every call site needs one. These tests are about the
-     * registry's own storage and identity behaviour, not about linking, so they wrap directly rather than
-     * running {@code TsonSchemaLinker} (which lives in {@code tson-compiler}, a module this one cannot reach);
+     * registry's own storage and identity behaviour, not about linking, so they construct one directly rather
+     * than running {@code TsonSchemaLinker} (which lives in {@code tson-compiler}, a module this one cannot reach);
      * {@code TsonSchemaLinkerTest} covers what linking itself does.
      */
     private static TsonLinkedSchema linkedSchema() {
-        return new TsonLinkedSchema(schemaWithARecordField());
+        return schemaWithARecordField();
     }
 
     @Test
@@ -117,9 +117,8 @@ class TsonSchemaRegistryTest {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
         registry.register(linkedSchema());
 
-        TsonResolvedSchema sameIdentityDifferentScheme = new TsonResolvedSchema(
+        TsonLinkedSchema linked = new TsonLinkedSchema(
                 "http://example.test/registry-test.tn", List.of(), Map.of());
-        TsonLinkedSchema linked = new TsonLinkedSchema(sameIdentityDifferentScheme);
 
         assertThrows(SchemaValidationException.class, () -> registry.register(linked));
     }

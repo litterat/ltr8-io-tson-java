@@ -24,7 +24,7 @@ import java.util.Objects;
  * @param written     the binding record it writes, the fields every refinement and completion of it adds to
  * @param read        each field of {@code written} its declared type read, by name
  * @param bases       the incomplete entries it was built from by {@code ^}, nearest first, each past its alias hops:
- *                    what a completion of it states it closed besides it ({@code TsonResolvedSchema#completionOf})
+ *                    what a completion of it states it closed besides it ({@code TsonLinkedSchema#completionOf})
  */
 public record IncompleteEntry(String constructor, List<String> absent, Object written, Map<String, Object> read,
                               List<String> bases) implements Top {

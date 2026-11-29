@@ -13,7 +13,6 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.EntryFacts;
 import org.junit.jupiter.api.Test;
 
@@ -66,14 +65,11 @@ class BindingCandidatesReadTest {
 
     /** {@code linked} with every entry's source position dropped, as a resolved form read back holds it. */
     private static TsonLinkedSchema positionless(TsonLinkedSchema linked) {
-        TsonResolvedSchema schema = linked.schema();
         Map<String, EntryFacts> facts = new LinkedHashMap<>();
-        schema.facts().forEach((name, fact) -> facts.put(name,
+        linked.facts().forEach((name, fact) -> facts.put(name,
                 new EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
-        return new TsonLinkedSchema(new TsonResolvedSchema(schema.id(), schema.imports(), schema.entries(),
-                schema.bootstrap(),
-                schema.valuesByName(), schema.heldValues(), schema.restatements(), facts), linked.entryOrigins(),
-                linked.enumForms(), linked.nameTypes(), linked.externs());
+        return new TsonLinkedSchema(linked.id(), linked.imports(), linked.entries(), linked.bootstrap(), facts,
+                linked.restatements(), linked.entryOrigins(), linked.enumForms(), linked.nameTypes(), linked.externs());
     }
 
     private static Object read(TsonCompiledSchema compiled, String type, String value, DiagnosticsReceiver receiver) {
@@ -100,7 +96,8 @@ class BindingCandidatesReadTest {
         TsonLinkedSchema resolved = tson.resolve(SOURCES.get(HOST));
         Map<String, String> imported = new LinkedHashMap<>(resolved.entryOrigins());
         imported.values().removeIf(resolved.identity()::equals);
-        TsonLinkedSchema linked = new TsonLinkedSchema(resolved.schema(), imported, resolved.enumForms(),
+        TsonLinkedSchema linked = new TsonLinkedSchema(resolved.id(), resolved.imports(), resolved.entries(),
+                resolved.bootstrap(), resolved.facts(), resolved.restatements(), imported, resolved.enumForms(),
                 resolved.nameTypes(), resolved.externs());
 
         List<Diagnostic> problems = new ArrayList<>();

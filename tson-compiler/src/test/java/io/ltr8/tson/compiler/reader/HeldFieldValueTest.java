@@ -10,7 +10,6 @@ import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -57,7 +56,7 @@ class HeldFieldValueTest {
         entries.put("point", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("n", RecordField.defaulted(TypeRef.of("wrap"), new Token("1", Token.Form.UNQUOTED))),
                 Map.entry("m", RecordField.fixed(TypeRef.of("wrap"), new Token("2", Token.Form.UNQUOTED))))));
-        return new TsonLinkedSchema(new TsonResolvedSchema("test-schema", List.of(), entries));
+        return new TsonLinkedSchema("test-schema", List.of(), entries);
     }
 
     @Test

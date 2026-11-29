@@ -20,6 +20,7 @@ import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.Type;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 import java.math.BigInteger;
 import java.util.LinkedHashMap;
@@ -76,7 +77,7 @@ class RecordBindReaderTest {
                 Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),
                         new Token("NONE", Token.Form.UNQUOTED))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.bind(context));
 
@@ -112,8 +113,8 @@ class RecordBindReaderTest {
                 Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),
                         new Token("NONE", Token.Form.UNQUOTED))))));
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(
-                new TsonLinkedSchema(new TsonResolvedSchema("https://example.test/s.tn",
-                        List.of(), entries)),
+                new TsonLinkedSchema("https://example.test/s.tn",
+                        List.of(), entries),
                 ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext()));
 
         // stating the fixed value is fine, and the bound field still gets the narrowed Integer
@@ -206,7 +207,7 @@ class RecordBindReaderTest {
                                 RecordField.optionalVoidable(TypeRef.of("text")))))))
                 .withSupertypes(List.of("unicode.text_type")));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.bind(context));
 

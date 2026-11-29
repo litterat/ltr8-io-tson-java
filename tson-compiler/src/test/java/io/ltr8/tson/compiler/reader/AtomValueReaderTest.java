@@ -23,6 +23,7 @@ import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,7 +52,7 @@ class AtomValueReaderTest {
                 RecordField.required(TypeRef.of("field"))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
 
         @SuppressWarnings("unchecked")
@@ -158,7 +159,7 @@ class AtomValueReaderTest {
                 RecordField.required(TypeRef.of(typeName))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
 
         @SuppressWarnings("unchecked")

@@ -59,6 +59,7 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
@@ -1560,7 +1561,7 @@ class DefinitionResolverTest {
         // Its own meta, as the real kernel is: the readers of a schema that governs schemas read names only.
         TsonResolvedSchema synthetic = new TsonResolvedSchema(TsonBundledSchemas.META_ID, List.of(),
                 io.ltr8.annotation.AnnotatedMap.of(entries), false, Map.of(), facts);
-        TsonLinkedSchema linkedSynthetic = new TsonLinkedSchema(synthetic);
+        TsonLinkedSchema linkedSynthetic = AsLinked.of(synthetic);
         return new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext()).bootstrap(linkedSynthetic);
     }
 

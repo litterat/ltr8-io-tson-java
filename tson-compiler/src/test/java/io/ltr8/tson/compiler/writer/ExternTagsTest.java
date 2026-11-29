@@ -6,7 +6,6 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.EntryFacts;
 import org.junit.jupiter.api.Test;
 
@@ -49,14 +48,11 @@ class ExternTagsTest {
 
     /** {@code linked} with every entry's source position dropped, as a resolved form read back holds it. */
     private static TsonLinkedSchema positionless(TsonLinkedSchema linked) {
-        TsonResolvedSchema schema = linked.schema();
         Map<String, EntryFacts> facts = new LinkedHashMap<>();
-        schema.facts().forEach((name, fact) -> facts.put(name,
+        linked.facts().forEach((name, fact) -> facts.put(name,
                 new EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
-        return new TsonLinkedSchema(new TsonResolvedSchema(schema.id(), schema.imports(), schema.entries(),
-                schema.bootstrap(),
-                schema.valuesByName(), schema.heldValues(), schema.restatements(), facts), linked.entryOrigins(),
-                linked.enumForms(), linked.nameTypes(), linked.externs());
+        return new TsonLinkedSchema(linked.id(), linked.imports(), linked.entries(), linked.bootstrap(), facts,
+                linked.restatements(), linked.entryOrigins(), linked.enumForms(), linked.nameTypes(), linked.externs());
     }
 
     /** A positionless record bound only through an alias of it holds its boundary as the read binds it. */

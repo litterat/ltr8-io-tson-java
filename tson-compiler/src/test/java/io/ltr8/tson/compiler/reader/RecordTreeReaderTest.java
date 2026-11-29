@@ -42,7 +42,7 @@ class RecordTreeReaderTest {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("integer", integerEntry);
         entries.put("point", RecordBody.of(RecordBody.fieldMap(valueField)));
-        return new TsonLinkedSchema(new TsonResolvedSchema("test-schema", List.of(), entries));
+        return new TsonLinkedSchema("test-schema", List.of(), entries);
     }
 
     private static Top atomEntry(IntegerType body) {

@@ -15,6 +15,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -49,7 +50,7 @@ class DuplicateFieldTest {
                 Map.entry("value", RecordField.required(TypeRef.of("int8"))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/dup-field.tn",
                 List.of(), entries);
-        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));
+        TsonCompiledSchema compiled = compile(AsLinked.of(schema));
 
         // "value" appears twice: first as 999 (out of int8's own -128..127 range), then as 42 (valid).
         String dataSource = "{ value: 999  value: 42 }";
@@ -77,8 +78,8 @@ class DuplicateFieldTest {
         entries.put("int8", new IntegerType(new IntegerSize(8, true)));
         entries.put("holder", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("value", RecordField.required(TypeRef.of("int8"))))));
-        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(new TsonResolvedSchema(
-                "https://example.test/dup-field.tn", List.of(), entries)));
+        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(
+                "https://example.test/dup-field.tn", List.of(), entries));
         DiagnosticsCollector problems = new DiagnosticsCollector();
 
         compiled.get("holder").read(TestDocuments.document("{ value: 1  value: 2  value: 3 }", problems));
