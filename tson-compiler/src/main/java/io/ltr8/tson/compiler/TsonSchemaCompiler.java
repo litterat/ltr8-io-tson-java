@@ -18,6 +18,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.compiler.reader.Subsumption;
 import io.ltr8.tson.compiler.stream.EventSkip;
+import io.ltr8.tson.encoding.plan.BindingTable;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -79,22 +80,24 @@ public final class TsonSchemaCompiler {
 
     /**
      * Compiles {@code linkedSchema} against a factory set -- every body's constructor is dispatched through
-     * {@code factories} alone. A read registry compiles a schema in its mode this way, and {@link
-     * TsonCompiledVocabulary#compile} compiles vocabulary in object-binding mode, the kernel's pre-loaded
-     * stand-in ({@link TsonSchema#bootstrap()}) among it.
+     * {@code factories} alone. A read registry compiles a schema in its mode this way, loading in bind mode the
+     * schema's bindings ({@link BindingTable#strict}), which fail the compile where a class they bind cannot be
+     * described.
      */
     public static TsonCompiledSchema compile(TsonLinkedSchema linkedSchema, ValueReaderFactoryResolver factories) {
-        return compile(linkedSchema, factories, null);
+        return compile(linkedSchema, factories, null, true);
     }
 
     /**
      * {@link #compile(TsonLinkedSchema, ValueReaderFactoryResolver)}, the schema an extern names compiled by {@code
      * foreign} ([TSON-SCHEMA] §7.9): a registry's cache, so each foreign schema compiles once in its mode and is
      * shared by every importer. Null compiles each foreign schema once for this compile ({@link #onePerCompile}).
+     * {@code strict} is false for a compile the resolution core makes, which holds a class its bind context cannot
+     * describe as bound to nothing ({@link BindingTable#checkpoint}), so a consumer's class fails only a read of it.
      */
     static TsonCompiledSchema compile(TsonLinkedSchema linkedSchema, ValueReaderFactoryResolver factories,
-                                      ForeignSchemas foreign) {
-        return compileWith(linkedSchema, factories::resolve, Set.of(), false, foreign, bindingOf(factories));
+                                      ForeignSchemas foreign, boolean strict) {
+        return compileWith(linkedSchema, factories::resolve, Set.of(), false, foreign, bindingOf(factories), strict);
     }
 
     /** The context {@code factories} binds objects with, or {@code null} for a table that reads trees. */
@@ -119,7 +122,7 @@ public final class TsonSchemaCompiler {
      * with no registry, which obtains no schema by identity it has not compiled.
      */
     private static ForeignSchemas onePerCompile(Function<String, ValueReaderFactory> factoryFor,
-                                                io.ltr8.bind.DataBindContext binding) {
+                                                io.ltr8.bind.DataBindContext binding, boolean strict) {
         Map<String, TsonCompiledSchema> compiled = new java.util.HashMap<>();
         return new ForeignSchemas() {
             @Override
@@ -127,7 +130,7 @@ public final class TsonSchemaCompiler {
                 String identity = linked.identity();
                 TsonCompiledSchema done = compiled.get(identity);
                 if (done == null) {
-                    done = compileWith(linked, factoryFor, Set.of(), false, this, binding);
+                    done = compileWith(linked, factoryFor, Set.of(), false, this, binding, strict);
                     compiled.put(identity, done);
                 }
                 return done;
@@ -157,20 +160,24 @@ public final class TsonSchemaCompiler {
     static TsonCompiledSchema compileReady(TsonLinkedSchema linkedSchema, ValueReaderFactoryResolver factories,
                                            Set<String> pending, ForeignSchemas foreign) {
         return compileWith(linkedSchema, factories::resolve, Set.copyOf(pending), true, foreign,
-                bindingOf(factories));
+                bindingOf(factories), false);
     }
 
     /**
      * The shared eager walk (see the "Eager, not lazy" note) over {@code factoryFor}'s factories, {@code pending}
      * naming the declarations of a resolution in progress not yet ready, {@code checkpoint} whether this compiles
      * one ({@link #compileReady}), {@code foreign} where a foreign schema is compiled (null: once for this compile),
-     * and {@code binding} the context {@code factoryFor}'s readers bind with, {@code null} where they read trees.
+     * {@code binding} the context {@code factoryFor}'s readers bind with, {@code null} where they read trees, and
+     * {@code strict} whether its bindings load as a read's ({@link BindingTable#strict}) or a resolution's ({@link
+     * BindingTable#checkpoint}), of which the compiled schema answers nothing.
      */
     static TsonCompiledSchema compileWith(
             TsonLinkedSchema linkedSchema, Function<String, ValueReaderFactory> factoryFor, Set<String> pending,
-            boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding) {
+            boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding, boolean strict) {
+        BindingTable bindings = binding == null ? null
+                : strict ? BindingTable.strict(linkedSchema, binding) : BindingTable.checkpoint(linkedSchema, binding);
         Compilation compilation = new Compilation(linkedSchema, factoryFor, pending, checkpoint,
-                foreign != null ? foreign : onePerCompile(factoryFor, binding), binding);
+                foreign != null ? foreign : onePerCompile(factoryFor, binding, strict), binding, bindings);
         for (String name : linkedSchema.schema().entries().keySet()) {
             compilation.resolve(name);
         }
@@ -178,7 +185,7 @@ public final class TsonSchemaCompiler {
         // decoded through their types here, still before the schema is handed out (see CompiledReaders).
         compilation.readers.settle();
         TsonCompiledSchema compiled = new TsonCompiledSchema(linkedSchema, Map.copyOf(compilation.finished),
-                compilation.readers);
+                compilation.readers, bindings);
         // Hand every reader that resolves at *read* time over to the finished schema, releasing this
         // compilation -- see CompiledReaders, and the "never escape" invariant below that this preserves.
         compilation.readers.bind(compiled);
@@ -197,20 +204,22 @@ public final class TsonSchemaCompiler {
         private final TsonLinkedSchema linked;
         private final Function<String, ValueReaderFactory> factoryFor;
         private final Map<String, Set<String>> namesMeaning;
+        private final BindingTable loaded;
         private CompiledReaders readers;
 
         InlineReaders(TsonLinkedSchema linked, Function<String, ValueReaderFactory> factoryFor,
-                      Map<String, Set<String>> namesMeaning) {
+                      Map<String, Set<String>> namesMeaning, BindingTable loaded) {
             this.linked = linked;
             this.factoryFor = factoryFor;
             this.namesMeaning = namesMeaning;
+            this.loaded = loaded;
         }
 
         TsonTypeReader<?> build(TypeInline type) {
             Top read = type.of();
             ValueReaderFactory factory = factoryFor.apply(TsonCompiledVocabulary.typenameOf(read));
             TsonTypeReader<?> built = factory.create(type.text(), read,
-                    new ValueReaderContext(linked, readers, namesMeaning));
+                    new ValueReaderContext(linked, readers, namesMeaning, loaded));
             // §7.2 at the position: no tag names a type written in place, so the guard admits none.
             return Subsumption.guard(type.text(), read, built, namesMeaning, readers);
         }
@@ -262,17 +271,22 @@ public final class TsonSchemaCompiler {
         /** The context this compile's readers bind with; {@code null} where they read trees. */
         private final io.ltr8.bind.DataBindContext binding;
 
+        /** What each entry binds to under {@link #binding}, loaded before any reader is built; null for trees. */
+        private final BindingTable loaded;
+
         Compilation(TsonLinkedSchema linked, Function<String, ValueReaderFactory> factoryFor, Set<String> pending,
-                    boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding) {
+                    boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding,
+                    BindingTable loaded) {
             this.foreign = foreign;
             this.binding = binding;
+            this.loaded = loaded;
             this.pending = pending;
             this.checkpoint = checkpoint;
             this.linked = linked;
             this.schema = linked.schema();
             this.factoryFor = factoryFor;
             this.namesMeaning = Subsumption.namesMeaning(schema.entries());
-            InlineReaders inline = new InlineReaders(linked, factoryFor, namesMeaning);
+            InlineReaders inline = new InlineReaders(linked, factoryFor, namesMeaning, loaded);
             this.readers = new CompiledReaders(this::resolve, inline::build);
             inline.readers = readers;
         }
@@ -416,7 +430,7 @@ public final class TsonSchemaCompiler {
                 // No position names a parametric record bare ([TSON-SCHEMA] §5.10). See ParametricRecordReader for why
                 // the refusal is the entry's own reader rather than a check at the root.
                 return new ParametricRecordReader(name, ParametricEntry.parameterNames(definition),
-                        new ValueReaderContext(linked, readers, namesMeaning).locationOf(name));
+                        new ValueReaderContext(linked, readers, namesMeaning, loaded).locationOf(name));
             }
             Top body = definition;
             if (body instanceof Alias r) {
@@ -429,23 +443,23 @@ public final class TsonSchemaCompiler {
                                 linked.schema().applicationOf(name)));
             }
             if (body instanceof Extern) {
-                return boundary(name, new ValueReaderContext(linked, readers, namesMeaning));
+                return boundary(name, new ValueReaderContext(linked, readers, namesMeaning, loaded));
             }
             if (body instanceof ValueEntry value) {
                 // A value, which nothing is read against: a data tag naming it is the document's mistake.
                 return new ValueEntryReader(name, value.type(),
-                        new ValueReaderContext(linked, readers, namesMeaning).locationOf(name));
+                        new ValueReaderContext(linked, readers, namesMeaning, loaded).locationOf(name));
             }
             if (body instanceof io.ltr8.tson.schema.meta.IncompleteEntry incomplete) {
                 return new IncompleteEntryReader(name, incomplete,
-                        new ValueReaderContext(linked, readers, namesMeaning).locationOf(name));
+                        new ValueReaderContext(linked, readers, namesMeaning, loaded).locationOf(name));
             }
             // A namespace type's value is the map it describes (NamespaceBody#read), its keys read under its key
             // family.
             Top read = body instanceof NamespaceBody namespace ? namespace.read() : body;
             ValueReaderFactory factory = factoryFor.apply(TsonCompiledVocabulary.typenameOf(read));
             TsonTypeReader<?> built = factory.create(name, read,
-                    new ValueReaderContext(linked, readers, namesMeaning));
+                    new ValueReaderContext(linked, readers, namesMeaning, loaded));
             if (body instanceof NamespaceBody && TsonSchema.SCHEMA.equals(name) && linked.isKernel(name)) {
                 // A value of the kernel's `schema` is a schema document, a resolved form read as data: a name at a
                 // kind or reference in it resolves in that document, which these readers' closure does not hold, so

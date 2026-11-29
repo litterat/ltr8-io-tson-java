@@ -291,6 +291,32 @@ constraint that failed, never the type's name.
 
 ---
 
+## `io.ltr8.tson.encoding` (module `tson-encoding`) — which class each schema entry binds to
+
+Which class each schema type binds to, as both encodings' bind readers bind it, so a caller can ask ahead of any
+read and get the read's answer. Asked of a compiled schema; the module exports nothing else.
+
+```java
+public record TsonTypeBinding(EntryKey key, Top definition, DataClass dataClass, EntryKey boundAs);
+// boundAs: the candidate the binder bound -- the entry, an alias of a positionless one, or the constructor it is
+// composed over
+
+// on TsonCompiledSchema (tson.bindRegistry().get(uri)) and JsonCompiledSchema (json.bindRegistry().get(uri)):
+public Optional<TsonTypeBinding> binding(String writtenName); // an alias or extern answers for the entry it reaches
+public Optional<TsonTypeBinding> binding(EntryKey key);       // empty where nothing binds it
+// IllegalStateException for a schema compiled for trees (or, TSON, by the resolution core): not "unbound"
+```
+
+`TsonLinkedSchema.entryKey(writtenName)` (in `tson-schema`) is the entry a name denotes past its alias hops and its
+extern, in the schema declaring it.
+
+A class the binder names and the context cannot describe fails the bind compile -- startup, not a read; an entry
+nothing binds is absent, and reading it raises `MissingBindingException`. A parametric record is never asked of the
+binder: its applications are entries of their own. Resolving a schema and reading it as a tree never describe a
+class.
+
+---
+
 ## `io.ltr8.tson.compiler` (module `tson-compiler`) — the engine
 
 ### Readers
@@ -759,6 +785,7 @@ public final class Json {
     public List<Diagnostic> validate(String|InputStream source, String schemaUri, String rootType);
     public ProcessorPolicy processorPolicy();  public LimitsPolicy limitsPolicy();
     public DataBindContext dataBindContext();
+    public JsonCompiledSchemaRegistry bindRegistry();   // what objectReader() reads through; ISE without withSchemas
 
     public static JsonValue parse(String|InputStream source[, ProcessorPolicy policy]);  // JEP 540's spelling
     public static String toDisplayString(JsonValue value[, String indent]);

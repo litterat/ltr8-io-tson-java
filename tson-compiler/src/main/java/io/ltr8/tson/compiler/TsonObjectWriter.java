@@ -94,11 +94,13 @@ public final class TsonObjectWriter {
      * an admitted name for a subtype or a variant). A value whose class is bound to an entry the enclosing scope has
      * no name for is refused with a {@link WriteException}.
      *
-     * <p>Which entry a class is bound to is asked of this writer's bind context, by each admitted entry's declaring
-     * schema and name, once, here: derive one writer per schema and keep it.
+     * <p>Which entry a class is bound to is loaded under this writer's bind context, for each schema the boundaries
+     * are in, once, here: derive one writer per schema and keep it.
      *
      * @param schema       the governing schema, as {@code Tson.loader().resolveLinked} or {@code Tson.resolve} gives it
      * @param rootTypeName the schema's own name for the root value's type, as for {@link #describing(String, String)}
+     * @throws io.ltr8.tson.base.BindMismatchException where a class this context binds to an entry of {@code schema}
+     *                                                 or of a schema its externs reach cannot be described
      */
     public TsonObjectWriter describing(TsonLinkedSchema schema, String rootTypeName) {
         return new TsonObjectWriter(context, new DataClassObjectWriter(context, ExternTags.of(schema, context)),

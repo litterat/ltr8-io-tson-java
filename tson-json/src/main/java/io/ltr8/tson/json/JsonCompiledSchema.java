@@ -1,6 +1,9 @@
 package io.ltr8.tson.json;
 
 import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.encoding.TsonTypeBinding;
+import io.ltr8.tson.encoding.plan.BindingTable;
+import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonSchema;
 
@@ -32,9 +35,47 @@ public final class JsonCompiledSchema {
     private final TsonLinkedSchema linkedSchema;
     private final Map<String, JsonTypeReader<?>> entries;
 
+    /** What the compile's readers bind each entry to, or null where they read trees. */
+    private final BindingTable bindings;
+
     public JsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, JsonTypeReader<?>> entries) {
+        this(linkedSchema, entries, null);
+    }
+
+    /** The same, with the bindings a bind compile loaded and its readers bind by. */
+    JsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, JsonTypeReader<?>> entries, BindingTable bindings) {
         this.linkedSchema = linkedSchema;
         this.entries = Map.copyOf(entries);
+        this.bindings = bindings;
+    }
+
+    /**
+     * The host class the entry {@code writtenName} denotes binds to, past its alias hops and its extern ({@link
+     * TsonLinkedSchema#entryKey}), as this schema's readers bind it: the answer they were built from, so it cannot
+     * disagree with a read. Empty where nothing binds it, or the name is no entry.
+     *
+     * @throws IllegalStateException where this schema was compiled for trees, which binds no class
+     */
+    public Optional<TsonTypeBinding> binding(String writtenName) {
+        return bindings().get(writtenName);
+    }
+
+    /**
+     * The host class entry {@code key} binds to, as this schema's readers bind it; empty where nothing binds it, or
+     * this schema reaches no such entry.
+     *
+     * @throws IllegalStateException where this schema was compiled for trees, which binds no class
+     */
+    public Optional<TsonTypeBinding> binding(EntryKey key) {
+        return bindings().get(key);
+    }
+
+    private BindingTable bindings() {
+        if (bindings == null) {
+            throw new IllegalStateException("the schema " + linkedSchema.schema().id() + " was compiled for trees, so "
+                    + "it binds no class: ask a schema a bind registry compiled");
+        }
+        return bindings;
     }
 
     /** The reader for {@code typeName}, or a refusal naming what this schema does declare. */

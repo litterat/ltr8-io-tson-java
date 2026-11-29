@@ -10,6 +10,7 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.schema.EntryKey;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -19,6 +20,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A JSON value bound through an extern ([TSON-JSON] §8.6, [TSON-SCHEMA] §7.9): its body bound by the foreign schema's
@@ -136,6 +138,22 @@ class JsonExternBindTest {
         assertEquals(new Envelope("e", new OrderOne("x", new CardOne("n")),
                 new OrderTwo("r", List.of(new Line("s", 2)), new CardTwo("p")), 7),
                 bind(SHIP, "envelope", ENVELOPE, Envelope.class));
+    }
+
+    /**
+     * The schema a {@code Json} instance reads a body against answers, ahead of any read, the class that read binds
+     * each type to: a name through an extern is the entry it lands on, in the schema declaring it.
+     */
+    @Test
+    void theInstanceReadingABodyAnswersWhatItsSchemaBinds() {
+        Envelope read = bind(SHIP, "envelope", ENVELOPE, Envelope.class);
+        JsonCompiledSchema ship = JSON.bindRegistry().get(SHIP).orElseThrow();
+        EntryKey order = new EntryKey(identity(ORDER_2), "order");
+
+        assertEquals(Envelope.class, ship.binding("envelope").orElseThrow().dataClass().typeClass());
+        assertEquals(order, ship.binding("order_v2").orElseThrow().key());
+        assertEquals(read.b().getClass(), ship.binding(order).orElseThrow().dataClass().typeClass());
+        assertTrue(ship.binding(new EntryKey(identity(SHIP), "absent")).isEmpty());
     }
 
     @Test

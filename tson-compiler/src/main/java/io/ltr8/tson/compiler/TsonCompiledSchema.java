@@ -1,5 +1,8 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.encoding.TsonTypeBinding;
+import io.ltr8.tson.encoding.plan.BindingTable;
+import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonSchema;
 
@@ -36,16 +39,63 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     /** What builds the reader of a type written in place, or null where this schema was assembled from its entries. */
     private final TsonTypeReaderResolver readers;
 
+    /** What the compile's readers bind each entry to, or null where they read trees. */
+    private final BindingTable bindings;
+
     public TsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, TsonTypeReader<?>> entries) {
-        this(linkedSchema, entries, null);
+        this(linkedSchema, entries, null, null);
     }
 
-    /** The same, with the readers a type written in place is read through ({@link #get(TypeExpr)}). */
+    /**
+     * The same, with the readers a type written in place is read through ({@link #get(TypeExpr)}) and the bindings
+     * a bind compile loaded.
+     */
     TsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, TsonTypeReader<?>> entries,
-                       TsonTypeReaderResolver readers) {
+                       TsonTypeReaderResolver readers, BindingTable bindings) {
         this.linkedSchema = linkedSchema;
         this.entries = entries;
         this.readers = readers;
+        this.bindings = bindings;
+    }
+
+    /**
+     * The host class the entry {@code writtenName} denotes binds to, past its alias hops and its extern ({@link
+     * TsonLinkedSchema#entryKey}), as this schema's readers bind it: the answer they were built from, so it cannot
+     * disagree with a read. Empty where nothing binds it, or the name is no entry.
+     *
+     * @throws IllegalStateException where this schema was not compiled to bind ({@link #binding(EntryKey)})
+     */
+    public Optional<TsonTypeBinding> binding(String writtenName) {
+        return bindings().get(writtenName);
+    }
+
+    /**
+     * The host class entry {@code key} binds to, as this schema's readers bind it; empty where nothing binds it, or
+     * this schema reaches no such entry.
+     *
+     * @throws IllegalStateException where this schema was compiled for trees, or by a resolution, whose bindings hold
+     *                               a class its context cannot describe as bound to nothing: neither says what a
+     *                               bind read binds
+     */
+    public Optional<TsonTypeBinding> binding(EntryKey key) {
+        return bindings().get(key);
+    }
+
+    /** What this schema's readers bind each entry to, or null where they read trees. */
+    BindingTable bindingTable() {
+        return bindings;
+    }
+
+    private BindingTable bindings() {
+        if (bindings == null) {
+            throw new IllegalStateException("the schema " + schema().id() + " was compiled for trees, so it binds no "
+                    + "class: ask a schema a bind registry compiled");
+        }
+        if (!bindings.isStrict()) {
+            throw new IllegalStateException("the schema " + schema().id() + " was compiled for resolution, so what it "
+                    + "binds is not what a read binds: ask a schema a bind registry compiled");
+        }
+        return bindings;
     }
 
     /**
