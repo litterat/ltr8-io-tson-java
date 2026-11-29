@@ -30,8 +30,10 @@ are `design/namespace-types-and-value-entries.md`'s.
   union of their members, each member's origin recorded per path and a member path two documents declare being the
   ordinary collision. `carryOver` takes no import's annotations onto the map's entry, and a contributed member is
   its contributor's, never a kernel entry (`TsonBundledSchemas.isKernel` judges by origin).
-- `entryOrigins`, `enumForms`, `nameTypes` and `externs` are on `TsonLinkedSchema`, never on `TsonResolvedSchema` or a body
-  (where `schema.meta`'s hand-written `equals` and the `@Record` trap would meet them), each merged through imports.
+- **`TsonLinkedSchema` holds its own fields and wraps no `TsonResolvedSchema`**, the resolver's output and the
+  linker's input only (`schema.resolved`, exported to `tson-compiler` alone). The link facts (`entryOrigins`,
+  `enumForms`, `nameTypes`, `externs`) are on it, never on a body (where `schema.meta`'s `equals` and the `@Record`
+  trap would meet them), merged through imports. Values held by name and as written stay on the resolved form.
 - A value entry (`ValueEntry`) is refused at every position a type-ref occupies: it is a value, and nothing is typed
   by it.
 - An incomplete entry (`IncompleteEntry`, §5.5) is refused at every type-ref position, judged past alias hops, and is
@@ -78,6 +80,8 @@ Two they do not: `checkDisjointAssertions` runs after `withNameAnnotations`, sin
 on the definition and on the map key; `checkHeldValues` is last because it compiles the linked schema.
 
 ## Decisions that lost
+
+- **The linked schema wrapping the resolved one**: through every consumer, the resolver's output became API.
 
 - **Deferring §5.10's checks to an application.** Nothing ever closes `chain => <T> { tail: chain<T, T>? }`, so
   deferring would ship the mistake. Whatever no argument changes is judged at the declaration (§5.10, §5.10.1):

@@ -11,7 +11,7 @@ Turning grammar-layer declarations into resolved `schema.meta` values, an entry 
   even with no value written: a name kept with its value lost would load clean with the metadata gone
   (`SchemaAnnotationScopeTest`). Only the kernel's bootstrap skips it, building the entries the check reads.
 - **A nested map's members are entries under their paths, and the map's own value is derived** (`SchemaPaths.synced`,
-  in `TsonResolvedSchema`'s compact constructor). A phase edits the path entry; where it and the map's copy disagree the path
+  in both schema records' compact constructors). A phase edits the path entry; where it and the map's copy disagree the path
   entry is held, whichever comes first — the kernel's `meta` precedes its members, and a linked schema rebuilt from a
   partly ready namespace carries a stale copy. The open-map merge across imports is
   `design/linking-and-compilation.md`'s, and `SchemaResolver.mergeImports` mirrors the linker's deliberately.

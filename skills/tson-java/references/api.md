@@ -455,7 +455,7 @@ mistake, not an absent one.
 public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     public TsonTypeReader<?>           get(String typeName);   // throws if there is no such entry
     public Optional<TsonTypeReader<?>> find(String typeName);
-    public TsonResolvedSchema                  schema();
+    public TsonLinkedSchema            schema();               // what it was compiled from
 }
 
 public final class TsonCompiledSchemaRegistry {
@@ -564,19 +564,16 @@ only; no builders or transforms yet.
 ## `io.ltr8.tson.schema` (module `tson-schema`)
 
 ```java
-public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
-                         Map<String, List<ValueByName>> valuesByName, Map<String, EntryFacts> facts) {
-    public List<String> namespaceSources();              // the imports, deduplicated by identity
-    public record EntryFacts(Optional<SourcePosition> position, Annotations annotations,
-                             Optional<String> constructor) {}
+public record TsonLinkedSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
+                               Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
+                               Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
+                               Map<String, Top> nameTypes, Map<String, ExternTarget> externs) {
+    public TsonLinkedSchema(String id, List<String> imports, Map<String, Top> entries); // by hand: nothing to merge
     public EntryFacts factsOf(String name);              // NONE for a name with no facts
     public Optional<SourcePosition> positionOf(String name); // absent where no source was read
     public Optional<String> constructorOf(String name);  // the constructor tag the entry's value applies
     public Optional<ApplyBody> applicationOf(String name); // the @meta.application on its key (§8.2)
-}
-
-public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> entryOrigins,
-                               Map<String, Normalization> enumForms, Map<String, Top> nameTypes) {
+    public Optional<Completion> completionOf(String name); // the @meta.completion on its key (§8.1)
     public String originOf(String entryName);       // which document declared it, transitively
     public String declaringIdentity(String entryName); // originOf, canonical: what a binder is asked within
     public List<String> dependencies();             // every schema depended on directly: imports, then externs
@@ -586,6 +583,10 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
     public boolean isKernel(String entryName);      // declared by meta.tn, judged by origin
     public boolean isConstructor(String name, Top value); // IS-A the kernel's meta.top
     public Optional<NamespaceBody> namespace(String entryName); // the namespace type it is, if it is one
+}
+
+public record EntryFacts(Optional<SourcePosition> position, Annotations annotations, Optional<String> constructor) {
+    public static String constructorOf(Top value);  // the constructor a value's class is the body of
 }
 
 public final class TsonSchemaRegistry implements TsonSchemaLoader {
@@ -612,8 +613,11 @@ public final class TsonBundledSchemas {
 `policy.limit` (a positive `int64`), `policy.limits` and `policy.processor` — so a policy is stated in one shape; the
 CLI's `diagnostics.tn` imports it for its report's `policy` field. No document selects the policy it is judged under.
 
-`enumForms` and `nameTypes` are what linking alone knows about the closure's names: the form each enum matches its
-members in, and the identifier type each record with a `name_type` of its own judges its field names by.
+A linked schema is what linking produces and every later phase reads; it holds its own namespace, the import
+closure merged in, and wraps nothing. The resolver's output for one document, `TsonResolvedSchema`, is in
+`io.ltr8.tson.schema.resolved`, exported to `tson-compiler` alone: no consumer holds one. `enumForms` and `nameTypes`
+are what linking alone knows about the closure's names: the form each enum matches its members in, and the identifier
+type each record with a `name_type` of its own judges its field names by.
 
 `register` rejecting a duplicate identity, plus an unmodifiable `entries()`, **is** the "locked"
 guarantee. `CanonicalIdentity` (§2.2.1's algorithm) is `tson-base`'s, `io.ltr8.tson.base.CanonicalIdentity`:
@@ -632,9 +636,9 @@ interfaces and enums, §8's `Top` and its bodies — one package per namespace i
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key
-(`TsonResolvedSchema.applicationOf`), a `meta.apply` stated as written, each argument a name (`@meta.application:{ head: pair
+(`TsonLinkedSchema.applicationOf`), a `meta.apply` stated as written, each argument a name (`@meta.application:{ head: pair
 arguments: [box_text int32] }`); and what is not part of the value — where it was declared, its value annotations, its
-constructor tag — is in `TsonResolvedSchema.facts`. The host values the atoms read to are not
+constructor tag — is in `TsonLinkedSchema.facts`. The host values the atoms read to are not
 here (see `tson-base`'s `atom` package and `ltr8-net`). `Top` is sealed all the way down: `Type`, `Alias`,
 `Extern`, `ValueEntry` and `IncompleteEntry`. A schema's own vocabulary is a record it declares and, where it wants a
 map of them, a namespace type (`operations => !meta.namespace { key_type: meta.identifier  value_type: operation }`, a
