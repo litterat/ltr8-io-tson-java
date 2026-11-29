@@ -9,7 +9,7 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.numeric.IntegerType;

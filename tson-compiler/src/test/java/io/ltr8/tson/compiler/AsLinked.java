@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 
 import java.util.Map;
 

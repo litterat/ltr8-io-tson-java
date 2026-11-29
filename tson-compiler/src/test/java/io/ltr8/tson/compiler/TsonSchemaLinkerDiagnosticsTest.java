@@ -4,7 +4,7 @@ import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.TsonSchemaLoader;
 import io.ltr8.tson.base.SchemaValidationException;

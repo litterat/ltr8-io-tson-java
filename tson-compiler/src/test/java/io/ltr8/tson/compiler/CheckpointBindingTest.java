@@ -5,7 +5,7 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import org.junit.jupiter.api.Test;

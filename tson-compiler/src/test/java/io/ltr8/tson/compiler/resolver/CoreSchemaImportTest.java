@@ -8,7 +8,7 @@ import io.ltr8.tson.compiler.reader.Dom;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.net.CidrNetwork;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;

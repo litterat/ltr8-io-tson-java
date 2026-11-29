@@ -89,6 +89,7 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.Restatement;
 import io.ltr8.tson.schema.resolved.ValueByName;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

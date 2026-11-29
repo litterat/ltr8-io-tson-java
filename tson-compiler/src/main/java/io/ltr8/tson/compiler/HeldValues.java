@@ -10,7 +10,7 @@ import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.tson.compiler.stream.TsonEvent;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.resolved.ValueByName;
 import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.tson.schema.resolved.HeldValue;

@@ -1,15 +1,18 @@
-package io.ltr8.tson.schema;
+package io.ltr8.tson.schema.resolved;
 
 import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.annotation.Annotations;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SourcePosition;
+import io.ltr8.tson.schema.EntryFacts;
+import io.ltr8.tson.schema.KernelNames;
+import io.ltr8.tson.schema.Restatement;
+import io.ltr8.tson.schema.SchemaPaths;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.Completion;
-import io.ltr8.tson.schema.resolved.HeldValue;
-import io.ltr8.tson.schema.resolved.ValueByName;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;

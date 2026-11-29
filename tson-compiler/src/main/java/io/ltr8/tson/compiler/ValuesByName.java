@@ -17,7 +17,7 @@ import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.SchemaPaths;
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.resolved.ValueByName;
 import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.tson.schema.EntryFacts;

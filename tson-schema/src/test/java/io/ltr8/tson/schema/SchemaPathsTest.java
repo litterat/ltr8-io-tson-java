@@ -5,6 +5,7 @@ import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;

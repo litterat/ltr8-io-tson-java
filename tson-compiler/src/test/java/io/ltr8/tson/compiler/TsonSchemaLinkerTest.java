@@ -28,6 +28,7 @@ import io.ltr8.tson.schema.meta.VoidType;
 import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.EntryFacts;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 
 import org.junit.jupiter.api.Test;
 

@@ -6,6 +6,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.VoidType;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
