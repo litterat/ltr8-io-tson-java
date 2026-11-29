@@ -12,7 +12,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.Top;
@@ -89,14 +89,14 @@ class TinySchemaImportsCoreTn1Test {
         // class Javadoc for why this step can't just be another loader.load(...) call.
         SchemaDocument metaKernelDocument = new TsonSchemaParser(
                 TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
-        TsonSchema resolvedMetaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
+        TsonResolvedSchema resolvedMetaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
         registry.register(resolvedMetaKernel);
 
         loader.loadVocabulary(TsonBundledSchemas.META_ID);
         loader.resolveLinked(TsonBundledSchemas.CORE_ID); // must be registered before the tiny schema's own !!import can find it
 
         SchemaDocument tinyDocument = new TsonSchemaParser(TINY_DOCUMENT).parseSchemaDocument();
-        TsonSchema resolvedTiny = new SchemaResolver(loader).resolveSchema(tinyDocument);
+        TsonResolvedSchema resolvedTiny = new SchemaResolver(loader).resolveSchema(tinyDocument);
 
         // Imported entries are visible during resolution but never part of the resolved schema's own
         // entries() -- only the three local declarations should be here.

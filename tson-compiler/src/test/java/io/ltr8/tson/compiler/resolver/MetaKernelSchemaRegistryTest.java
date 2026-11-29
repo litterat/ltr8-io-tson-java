@@ -8,7 +8,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -48,7 +48,7 @@ class MetaKernelSchemaRegistryTest {
 
     @Test
     void linksTheRealMetaKernelSchemaWhoseSugarFormsTheDesugarPhaseAlreadyResolved() {
-        TsonSchema raw = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
 
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
 
@@ -98,7 +98,7 @@ class MetaKernelSchemaRegistryTest {
      */
     @Test
     void neitherRawNorLinkedBootstrapFormCanEverBeRegistered() {
-        TsonSchema raw = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
 
@@ -133,7 +133,7 @@ class MetaKernelSchemaRegistryTest {
 
         String source = TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID);
         SchemaDocument document = new TsonSchemaParser(source).parseSchemaDocument();
-        TsonSchema resolved = new SchemaResolver(loader).resolveSchema(document);
+        TsonResolvedSchema resolved = new SchemaResolver(loader).resolveSchema(document);
         assertFalse(resolved.bootstrap());
 
         TsonLinkedSchema registered = registry.register(TsonSchemaLinker.link(resolved, registry));

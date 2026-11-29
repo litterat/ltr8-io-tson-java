@@ -6,7 +6,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
@@ -251,7 +251,7 @@ class TypeInhabitanceTest {
         entries.put("y", RecordBody.of(
                 RecordBody.fieldMap(Map.entry("x", RecordField.required(TypeRef.of("x"))))));
 
-        TsonSchemaLinker.link(new TsonSchema("https://example.test/two.tn",
+        TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/two.tn",
                 List.of(), entries), null, problems);
 
         List<Diagnostic> reported = problems.diagnostics();

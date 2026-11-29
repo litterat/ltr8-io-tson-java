@@ -8,7 +8,7 @@ import io.ltr8.annotation.Typename;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.Alias;
@@ -131,7 +131,7 @@ public final class JsonSchemaCompiler {
     private static final class Compilation {
 
         private final TsonLinkedSchema linked;
-        private final TsonSchema schema;
+        private final TsonResolvedSchema schema;
         private final ValueReaderFactoryResolver factories;
         private final ExternReader.ForeignSchemas foreign;
 

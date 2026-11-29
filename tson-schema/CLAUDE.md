@@ -24,6 +24,6 @@ registry and identity, `design/namespace-types-and-value-entries.md` for `Namesp
   is no entry, so nothing looks one up by name, and a name and a `TypeInline` are never the same type.
 - `RecordBody`'s constructor turns the names its `parameters` declare into `ParamRef`s and refuses a `ParamRef` they do
   not declare. `RecordField.position` is `@Unbound`; an entry's position, annotations and constructor tag live beside
-  the map in `TsonSchema`'s per-entry facts, never in a body.
+  the map in `TsonResolvedSchema`'s per-entry facts, never in a body.
 - The registry never overwrites an identity. Bundled schema text comes from `spec/m/` at build time and is verified
   against `TsonBundledSchemas`' digests on every load: after editing one, run `scripts/restamp-bundled-schemas.sh`.

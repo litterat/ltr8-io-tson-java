@@ -21,13 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TsonSchemaRegistryTest {
 
-    private static TsonSchema schemaWithARecordField() {
+    private static TsonResolvedSchema schemaWithARecordField() {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("token", new VoidType());
         entries.put("set_token", RecordBody.of(RecordBody.fieldMap()));
         entries.put("container", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("members", RecordField.required(TypeRef.of("set_token"))))));
-        return new TsonSchema("https://example.test/registry-test.tn",
+        return new TsonResolvedSchema("https://example.test/registry-test.tn",
                 List.of(), entries);
     }
 
@@ -95,12 +95,12 @@ class TsonSchemaRegistryTest {
      * {@code id} is required now (2026-07-26, on the user's own explicit direction) -- a schema with
      * no {@code !!id} can no longer be constructed at all, so the rejection this test used to prove
      * at {@code register}-time is now a construction-time {@link NullPointerException} instead; see
-     * {@code TsonSchema}'s own Javadoc for why.
+     * {@code TsonResolvedSchema}'s own Javadoc for why.
      */
     @Test
     void constructingASchemaWithNoIdIsRejected() {
         assertThrows(NullPointerException.class,
-                () -> new TsonSchema(null, List.of(), Map.of()));
+                () -> new TsonResolvedSchema(null, List.of(), Map.of()));
     }
 
     @Test
@@ -117,7 +117,7 @@ class TsonSchemaRegistryTest {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
         registry.register(linkedSchema());
 
-        TsonSchema sameIdentityDifferentScheme = new TsonSchema(
+        TsonResolvedSchema sameIdentityDifferentScheme = new TsonResolvedSchema(
                 "http://example.test/registry-test.tn", List.of(), Map.of());
         TsonLinkedSchema linked = new TsonLinkedSchema(sameIdentityDifferentScheme);
 

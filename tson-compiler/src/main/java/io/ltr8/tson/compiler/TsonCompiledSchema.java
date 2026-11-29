@@ -4,7 +4,7 @@ import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 
 import java.util.Collection;
 import java.util.List;
@@ -256,11 +256,11 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     }
 
     /**
-     * The resolved {@link TsonSchema} this was compiled from -- e.g. so a caller that only has a
+     * The resolved {@link TsonResolvedSchema} this was compiled from -- e.g. so a caller that only has a
      * compiled reader (such as {@code TsonCompiledSchemaLoader}) can still reach its own resolved
      * {@code entries()} without a separate lookup.
      */
-    public TsonSchema schema() {
+    public TsonResolvedSchema schema() {
         return linkedSchema.schema();
     }
 }

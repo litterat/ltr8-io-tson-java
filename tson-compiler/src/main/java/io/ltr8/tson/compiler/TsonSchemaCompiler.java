@@ -4,9 +4,9 @@ import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.compiler.reader.*;
 import io.ltr8.tson.compiler.reader.DeferredTypeReader;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -32,7 +32,7 @@ import java.util.function.Function;
  * Compiles a {@link TsonLinkedSchema} into a {@link TsonCompiledSchema} -- the "compile" stage of
  * this project's own parse -&gt; resolve -&gt; link -&gt; register -&gt; compile -&gt; read
  * pipeline vocabulary: this class is the verb, {@link TsonCompiledSchema} is the noun it produces.
- * Requires a {@link TsonLinkedSchema}, not a bare {@code TsonSchema} -- every reference
+ * Requires a {@link TsonLinkedSchema}, not a bare {@code TsonResolvedSchema} -- every reference
  * reachable from a body must already be argument-free (materialisation closes every {@code <...>}
  * application, into the declaration that names it or in place as a type written there), and every name a body refers to must
  * actually be present in {@code linkedSchema.schema().entries()}; a referenced-but-missing name is
@@ -240,7 +240,7 @@ public final class TsonSchemaCompiler {
      */
     private static final class Compilation {
         private final TsonLinkedSchema linked;
-        private final TsonSchema schema;
+        private final TsonResolvedSchema schema;
         private final Function<String, ValueReaderFactory> factoryFor;
         private final Map<String, TsonTypeReader<?>> finished = new LinkedHashMap<>();
         private final Set<String> building = new LinkedHashSet<>();
@@ -460,7 +460,7 @@ public final class TsonSchemaCompiler {
             ValueReaderFactory factory = factoryFor.apply(TsonCompiledVocabulary.typenameOf(read));
             TsonTypeReader<?> built = factory.create(name, read,
                     new ValueReaderContext(linked, readers, namesMeaning, loaded));
-            if (body instanceof NamespaceBody && TsonSchema.SCHEMA.equals(name) && linked.isKernel(name)) {
+            if (body instanceof NamespaceBody && TsonResolvedSchema.SCHEMA.equals(name) && linked.isKernel(name)) {
                 // A value of the kernel's `schema` is a schema document, a resolved form read as data: a name at a
                 // kind or reference in it resolves in that document, which these readers' closure does not hold, so
                 // its grammar is read and what it names is left to that schema's link or to ingest (§4.2, §8.1).

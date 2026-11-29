@@ -59,7 +59,7 @@ class TsonTest {
         TsonLinkedSchema linked = tson.resolve(TINY_DOCUMENT);
         // Merged view: the two local declarations, plus core.tn's whole closure, the kernel's
         // entries among it -- TsonSchemaLinker.link copies an import's own entries in, unlike the raw resolved
-        // TsonSchema resolve()'s own resolution step produces internally, which stays local-only.
+        // TsonResolvedSchema resolve()'s own resolution step produces internally, which stays local-only.
         String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(linked.schema().id());
         assertEquals(2, linked.schema().entries().keySet().stream().filter(n -> linked.originOf(n).equals(own))
                 .count());

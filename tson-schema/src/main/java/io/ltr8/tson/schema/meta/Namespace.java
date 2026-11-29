@@ -13,7 +13,7 @@ import java.util.function.BiConsumer;
 /**
  * A value of a namespace type -- an instance of the kernel's {@code namespace} constructor ([TSON-SCHEMA] §4.1,
  * {@link NamespaceBody}) -- written and read as the map its facets describe. The kernel declares one, and every
- * resolved schema holds a value of it: the schema map is a value of {@code schema} ({@code TsonSchema.entries}). A
+ * resolved schema holds a value of it: the schema map is a value of {@code schema} ({@code TsonResolvedSchema.entries}). A
  * schema declares its own, {@code api => !meta.namespace { key_type: meta.identifier  value_type: method }}, and the
  * entry {@code myapi => !api { get_orders => { ... } }} in a schema importing it holds another, as a {@link
  * ValueEntry}. A record's fields are no namespace ({@link RecordBody#fields}).

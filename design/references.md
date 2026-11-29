@@ -15,7 +15,7 @@ may be a parameter (`ParamRef`, `design/parametric-records.md`).
   inside `geo` is the root's or unresolved.
 - **The index is derived, never written.** `RefBody.index` is `@Unbound`, excluded from equality and `toString`, and a
   written `members:` is an unknown field. The linker re-derives the verdict from `of` over the final namespace
-  whatever the read guessed: `TsonSchema.SlotType`'s `KIND`/`REFERENCE` role records only how the read read the name.
+  whatever the read guessed: `TsonResolvedSchema.SlotType`'s `KIND`/`REFERENCE` role records only how the read read the name.
 - **`of` is a name.** An application there is refused, to be declared and named (`TypeSlots`,
   `ParametricMaterialiser.nameRequired`); an unresolved name, a parametric record and a value entry are refused
   (`KindMembers.ofRefusal`). A reference is not a bound: `meta.param.bound` still refuses a constructor
@@ -48,7 +48,7 @@ may be a parameter (`ParamRef`, `design/parametric-records.md`).
   no classifier of constructors. `meta.top` is a member of `meta.ref<meta.record>` by the one predicate;
   `TypeChain.isConstructor` answers applicability, a different question, and is not consulted for membership.
 - **A recorded name carries its slot's declared type from the reader that read it** (`TsonReadContext.heldByName`,
-  `TsonSchema.SlotType`), so the linker never walks the path back through the meta's declarations, and a slot only a
+  `TsonResolvedSchema.SlotType`), so the linker never walks the path back through the meta's declarations, and a slot only a
   tagged subtype declares is judged however deep the value sits.
 - **Whether a name is judged is the slot's, never the host's.** A `String` host receives what the slot's atom reads
   through a `RecordedNameReader`, and the atom reader records the name either way, so `method: nobody.place` is refused

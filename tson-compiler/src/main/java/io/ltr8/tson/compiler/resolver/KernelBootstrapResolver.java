@@ -27,7 +27,7 @@ import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.ValueRef;
@@ -55,7 +55,7 @@ import java.util.Set;
 import java.util.function.BiPredicate;
 
 /**
- * Resolves the kernel's own source text into the {@link TsonSchema} that governs its ordinary resolution: the
+ * Resolves the kernel's own source text into the {@link TsonResolvedSchema} that governs its ordinary resolution: the
  * kernel is never resolved from a document but pre-loaded by special resolution ([TSON-SCHEMA] §3.4), its header an
  * {@code !!id} alone. Every constructor the kernel applies is declared in the kernel, so no compiled vocabulary
  * exists to read its instances through until this class has produced one.
@@ -133,11 +133,12 @@ public final class KernelBootstrapResolver {
 
     /**
      * Parses and resolves the kernel's own bundled source text (see class Javadoc). The one place in this codebase
-     * that constructs a {@link TsonSchema} with {@code bootstrap: true} -- {@link TsonSchema#bootstrap()} says why
+     * that constructs a {@link TsonResolvedSchema} with {@code bootstrap: true} -- {@link TsonResolvedSchema#bootstrap()}
+     * says why
      * that matters: {@code TsonSchemaRegistry.register} gates on it, so the kernel's own identity can only be
      * registered by something that came from here.
      */
-    public static TsonSchema kernelSchema() {
+    public static TsonResolvedSchema kernelSchema() {
         TsonSchemaParser parser = new TsonSchemaParser(TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID));
         return resolve(parser.parseSchemaDocument(), parser.schemaPositions());
     }
@@ -147,11 +148,11 @@ public final class KernelBootstrapResolver {
      * KernelBootstrapResolverTest} can hand it the kernel's declarations in another order, and see the order
      * they are written in consulted for nothing.
      */
-    static TsonSchema resolve(SchemaDocument parsed, SchemaPositions positions) {
+    static TsonResolvedSchema resolve(SchemaDocument parsed, SchemaPositions positions) {
         SchemaDocument document = SchemaDesugarer.desugar(parsed, null, positions);
-        Map<String, TsonSchema.EntryFacts> facts = new LinkedHashMap<>();
+        Map<String, TsonResolvedSchema.EntryFacts> facts = new LinkedHashMap<>();
         Map<String, Top> entries = new Bootstrap(document, positions, facts).resolve();
-        return new TsonSchema(id(document), document.imports(), AnnotatedMap.of(entries), true,
+        return new TsonResolvedSchema(id(document), document.imports(), AnnotatedMap.of(entries), true,
                 Map.of(), facts);
     }
 
@@ -195,13 +196,13 @@ public final class KernelBootstrapResolver {
         private final Set<String> preLoaded = new LinkedHashSet<>();
         private final SchemaPositions positions;
         private final Map<String, Top> entries = new LinkedHashMap<>();
-        private final Map<String, TsonSchema.EntryFacts> facts;
+        private final Map<String, TsonResolvedSchema.EntryFacts> facts;
         private final WaitOrder order;
         private final DefinitionResolver resolver;
         private final DataBindContext context = SchemaModelNameBinder.defaultContext();
 
         Bootstrap(SchemaDocument document, SchemaPositions positions,
-                  Map<String, TsonSchema.EntryFacts> facts) {
+                  Map<String, TsonResolvedSchema.EntryFacts> facts) {
             this.id = id(document);
             this.document = document;
             this.positions = positions;
@@ -276,7 +277,7 @@ public final class KernelBootstrapResolver {
             String name = declaration.name();
             if (declaration.typeDef() instanceof AtomRefinement refinement) {
                 Top source = order.definition(refinement.target());
-                facts.put(name, facts.getOrDefault(refinement.target(), TsonSchema.EntryFacts.NONE)
+                facts.put(name, facts.getOrDefault(refinement.target(), TsonResolvedSchema.EntryFacts.NONE)
                         .withPosition(position));
                 List<String> supertypes = new ArrayList<>(List.of(refinement.target()));
                 if (source instanceof Type sourceType) {
@@ -285,7 +286,7 @@ public final class KernelBootstrapResolver {
                 return refinedBody(name, refinement, source).withSupertypes(List.copyOf(supertypes));
             }
             Instance instance = completion(name, (Instance) declaration.typeDef());
-            facts.put(name, TsonSchema.EntryFacts.constructedBy(instance.target()).withPosition(position));
+            facts.put(name, TsonResolvedSchema.EntryFacts.constructedBy(instance.target()).withPosition(position));
             return instanceBody(name, instance);
         }
 
@@ -335,7 +336,7 @@ public final class KernelBootstrapResolver {
                     new TsonReadContext.HeldByName() {
 
                         @Override
-                        public void held(List<String> slot, TsonSchema.SlotType slotType,
+                        public void held(List<String> slot, TsonResolvedSchema.SlotType slotType,
                                          TypeRef reference, ValueRef<?> cell) {
                         }
 
@@ -359,7 +360,8 @@ public final class KernelBootstrapResolver {
 
         /** The readers of the kernel entries ready now, in object-binding mode under the schema model's binder. */
         private TsonCompiledSchema compile(Set<String> pending, boolean tree) {
-            TsonSchema ready = new TsonSchema(id, document.imports(), AnnotatedMap.of(new LinkedHashMap<>(entries)),
+            TsonResolvedSchema ready = new TsonResolvedSchema(id, document.imports(),
+                    AnnotatedMap.of(new LinkedHashMap<>(entries)),
                     true, Map.of(), new LinkedHashMap<>(facts));
             return TsonSchemaCompiler.compileReady(TsonSchemaLinker.linkReady(ready, null, pending),
                     ValueReaderFactoryRegistry.bind(context), pending);

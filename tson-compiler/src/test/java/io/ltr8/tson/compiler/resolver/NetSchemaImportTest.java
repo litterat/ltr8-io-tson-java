@@ -8,7 +8,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.net.Ipv4Type;
 import io.ltr8.tson.schema.meta.Top;
@@ -34,14 +34,14 @@ class NetSchemaImportTest {
      * {@code bootstrap() == true}), then net.tn's own document resolved over it -- its raw, unregistered, local-only result,
      * so {@code TsonSchemaRegistry#register}'s import merge runs one stage later, in the test.
      */
-    private static TsonSchema parseNet(TsonSchemaRegistry registry) {
+    private static TsonResolvedSchema parseNet(TsonSchemaRegistry registry) {
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledVocabularyRegistry compiledRegistry = new TsonCompiledVocabularyRegistry(context);
         TsonCompiledSchemaLoader loader = compiledRegistry;
 
         for (String id : List.of(TsonBundledSchemas.META_ID)) {
             SchemaDocument document = new TsonSchemaParser(TsonBundledSchemas.fetch(id)).parseSchemaDocument();
-            TsonSchema resolved = new SchemaResolver(loader).resolveSchema(document);
+            TsonResolvedSchema resolved = new SchemaResolver(loader).resolveSchema(document);
             registry.register(TsonSchemaLinker.link(resolved, registry));
             compiledRegistry.register(resolved);
         }
@@ -55,7 +55,7 @@ class NetSchemaImportTest {
     void mergesTheKernelIntoNetTnsOwnDeclarations() {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
 
-        TsonSchema net = parseNet(registry);
+        TsonResolvedSchema net = parseNet(registry);
         // `net`, its eleven constructors and the twelve instances at the root; the arrays its fields write --
         // `within`/`excluding` are `[cidr4]` or `[cidr6]` and `types`/`suffixes` `[text]` -- are written in place.
         assertEquals(24, net.entries().size(), "expected every net.tn declaration to resolve");
@@ -74,11 +74,12 @@ class NetSchemaImportTest {
     void registeringAConstructorWithoutItsImportedVocabularyCorrectlyFailsValidation() {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
 
-        TsonSchema net = parseNet(registry);
+        TsonResolvedSchema net = parseNet(registry);
         Top cidr4Type = net.entries().get("net.cidr4_type");
 
         // net.cidr4_type's facets are typed by the kernel's entries, which this schema, importing nothing, lacks.
-        TsonSchema withConstructorOnly = new TsonSchema(net.id(), List.of(), Map.of("net.cidr4_type", cidr4Type));
+        TsonResolvedSchema withConstructorOnly =
+                new TsonResolvedSchema(net.id(), List.of(), Map.of("net.cidr4_type", cidr4Type));
 
         assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
                 () -> registry.register(TsonSchemaLinker.link(withConstructorOnly, registry)));

@@ -15,7 +15,7 @@ import java.util.Objects;
  * holds complete entries only.
  *
  * <p>{@link #written} is the binding record as the author wrote it, the parsed node, opaque here as {@code
- * TsonSchema.HeldValue.written} is: the schema model has no body whose required components may be absent, and a
+ * TsonResolvedSchema.HeldValue.written} is: the schema model has no body whose required components may be absent, and a
  * tree would lose a token's form. {@link #read} is each written field as its declared type read it where it was
  * written, what the names it holds are judged by when its schema links.
  *
@@ -24,7 +24,7 @@ import java.util.Objects;
  * @param written     the binding record it writes, the fields every refinement and completion of it adds to
  * @param read        each field of {@code written} its declared type read, by name
  * @param bases       the incomplete entries it was built from by {@code ^}, nearest first, each past its alias hops:
- *                    what a completion of it states it closed besides it ({@code TsonSchema#completionOf})
+ *                    what a completion of it states it closed besides it ({@code TsonResolvedSchema#completionOf})
  */
 public record IncompleteEntry(String constructor, List<String> absent, Object written, Map<String, Object> read,
                               List<String> bases) implements Top {

@@ -1,7 +1,7 @@
 package io.ltr8.tson.schema.meta;
 
 import io.ltr8.tson.base.SourcePosition;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,7 +31,7 @@ class EntryDisplayNameTest {
 
     /** An entry no source was read for, rendered: one the kernel's bootstrap builds, or one read from a resolved form. */
     private static String unpositioned(String name, Top value) {
-        return EntryDisplayName.of(name, value, TsonSchema.EntryFacts.NONE, Optional.empty());
+        return EntryDisplayName.of(name, value, TsonResolvedSchema.EntryFacts.NONE, Optional.empty());
     }
 
     private static ArrayBody array(Optional<Long> min, Optional<Long> max) {
@@ -43,7 +43,7 @@ class EntryDisplayNameTest {
         Top declared = array(Optional.of(1L), Optional.empty());
 
         assertEquals("tag_list", EntryDisplayName.of("tag_list", declared,
-                TsonSchema.EntryFacts.at(Optional.of(SOMEWHERE)), Optional.empty()));
+                TsonResolvedSchema.EntryFacts.at(Optional.of(SOMEWHERE)), Optional.empty()));
     }
 
     @Test
@@ -83,14 +83,14 @@ class EntryDisplayNameTest {
         ApplyBody application = ApplyBody.of("paged", "order", "text");
 
         assertEquals("paged<order, text>", EntryDisplayName.of("paged_order_text", RecordBody.of(RecordBody.fieldMap()),
-                TsonSchema.EntryFacts.NONE, Optional.of(application)));
+                TsonResolvedSchema.EntryFacts.NONE, Optional.of(application)));
     }
 
     /** A construction's tag is a bare constructor name, which is not an application and renders as the body. */
     @Test
     void aConstructionIsNotAnApplication() {
         assertEquals("[order]", EntryDisplayName.of("x", array(Optional.empty(), Optional.empty()),
-                TsonSchema.EntryFacts.constructedBy("array"), Optional.empty()));
+                TsonResolvedSchema.EntryFacts.constructedBy("array"), Optional.empty()));
     }
 
     /** No sugar spelling and no application: the name, honestly, rather than something invented. */

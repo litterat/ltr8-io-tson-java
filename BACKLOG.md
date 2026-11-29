@@ -474,7 +474,7 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 - [ ] **Key-position annotations are lost on the resolved-form round trip.** A schema *source* carries them
   through: §6's name-position channel — `@doc` before a declared name, and the resolver's own
-  `@meta.application` — reaches `TsonSchema.entries()` as key annotations (`Namespace.getAnnotations`) and survives
+  `@meta.application` — reaches `TsonResolvedSchema.entries()` as key annotations (`Namespace.getAnnotations`) and survives
   linking and the import merge. The *document* round trip is what does not: reading a resolved-form
   `{type_name => top}` document back binds the map with no key annotations at all, and nothing writes them, so
   `ResolvedFixtureTest` cannot compare the fixtures' `@meta.application` and `@atom.ordering`/`@atom.bounded`/

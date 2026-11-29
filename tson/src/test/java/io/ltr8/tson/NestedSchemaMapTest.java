@@ -4,7 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -52,7 +52,7 @@ class NestedSchemaMapTest {
 
     @Test
     void aNestedMapsValueHoldsItsMembersByTheirOwnNames() {
-        TsonSchema schema = tson().resolve(GEO).schema();
+        TsonResolvedSchema schema = tson().resolve(GEO).schema();
         Namespace<?> geo = assertInstanceOf(Namespace.class,
                 assertInstanceOf(ValueEntry.class, schema.entries().get("geo")).value());
         assertEquals(List.of("address", "location", "inner"), List.copyOf(geo.keySet()));
@@ -66,14 +66,14 @@ class NestedSchemaMapTest {
     @Test
     void resolvedOutputWritesTheNestedMapNested() {
         Tson tson = tson();
-        TsonSchema schema = tson.resolve(GEO).schema();
+        TsonResolvedSchema schema = tson.resolve(GEO).schema();
         Map<String, Top> own = new LinkedHashMap<>();
         schema.entries().forEach((name, value) -> {
             if (name.startsWith("geo") || name.equals("place")) {
                 own.put(name, value);
             }
         });
-        String written = tson.objectWriter().toTson(Namespace.of(TsonSchema.SCHEMA, own)).replaceAll("\\s+", " ");
+        String written = tson.objectWriter().toTson(Namespace.of(TsonResolvedSchema.SCHEMA, own)).replaceAll("\\s+", " ");
         assertTrue(written.startsWith("!meta.schema { geo => !meta.schema { address => !meta.record "), written);
         assertTrue(written.contains("inner => !meta.schema { deep => !meta.record "), written);
         assertTrue(written.contains("\"at\" => { type: geo.address "), written);

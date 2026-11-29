@@ -8,7 +8,7 @@ import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -47,7 +47,7 @@ class DuplicateFieldTest {
         entries.put("int8", new IntegerType(new IntegerSize(8, true)));
         entries.put("holder", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("value", RecordField.required(TypeRef.of("int8"))))));
-        TsonSchema schema = new TsonSchema("https://example.test/dup-field.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/dup-field.tn",
                 List.of(), entries);
         TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));
 
@@ -77,7 +77,7 @@ class DuplicateFieldTest {
         entries.put("int8", new IntegerType(new IntegerSize(8, true)));
         entries.put("holder", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("value", RecordField.required(TypeRef.of("int8"))))));
-        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(new TsonSchema(
+        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(new TsonResolvedSchema(
                 "https://example.test/dup-field.tn", List.of(), entries)));
         DiagnosticsCollector problems = new DiagnosticsCollector();
 

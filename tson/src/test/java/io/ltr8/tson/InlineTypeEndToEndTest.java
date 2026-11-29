@@ -11,7 +11,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.MapBody;
@@ -111,7 +111,7 @@ class InlineTypeEndToEndTest {
     /** Each field holds the construction its sugar denotes, in place, and no entry is added for it. */
     @Test
     void everyFormResolvesToTheConstructionInPlace() {
-        TsonSchema schema = tson().resolve(SCHEMA).schema();
+        TsonResolvedSchema schema = tson().resolve(SCHEMA).schema();
         assertTrue(schema.entries().keySet().stream().noneMatch(name -> name.matches(".*_[0-9a-f]{8}")),
                 "no entry is added for a form written in place");
         RecordBody order = assertInstanceOf(RecordBody.class, schema.entries().get("order"));

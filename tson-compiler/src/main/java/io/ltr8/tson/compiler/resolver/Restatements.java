@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.TypeExpr;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.TypeSlots;
@@ -16,7 +16,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * The fields each entry restates over a source its closed chain does not reach ([TSON-SCHEMA] §5.8, §5.9), collected
- * for the linker to judge ({@link TsonSchema#restatements()}): the resolver cannot ask IS-A, the names a restated
+ * for the linker to judge ({@link TsonResolvedSchema#restatements()}): the resolver cannot ask IS-A, the names a restated
  * type holds being ready only once every entry is.
  *
  * <p><b>A parametric record's restatements travel with its applications.</b> Its own hold its parameters, and every
@@ -28,7 +28,7 @@ import java.util.function.UnaryOperator;
  */
 final class Restatements {
 
-    private final Map<String, Set<TsonSchema.Restatement>> held = new LinkedHashMap<>();
+    private final Map<String, Set<TsonResolvedSchema.Restatement>> held = new LinkedHashMap<>();
     private final Set<Transfer> transfers = new LinkedHashSet<>();
 
     /** {@code head}'s restatements, substituted by {@code bindings}, are {@code entry}'s. */
@@ -36,11 +36,11 @@ final class Restatements {
     }
 
     /** Seeded with the imports' restatements, each schema's settled when it resolved. */
-    Restatements(Map<String, List<TsonSchema.Restatement>> imported) {
+    Restatements(Map<String, List<TsonResolvedSchema.Restatement>> imported) {
         imported.forEach((name, restatements) -> held.put(name, new LinkedHashSet<>(restatements)));
     }
 
-    void restates(String entry, TsonSchema.Restatement restatement) {
+    void restates(String entry, TsonResolvedSchema.Restatement restatement) {
         held.computeIfAbsent(entry, name -> new LinkedHashSet<>()).add(restatement);
     }
 
@@ -61,27 +61,28 @@ final class Restatements {
      * the two close to one record (§8.2). A restatement whose types do not close is dropped: the application is
      * refused where it is written, and a second verdict on it would name its consequence.
      */
-    Map<String, List<TsonSchema.Restatement>> settled(UnaryOperator<TypeExpr> closing) {
+    Map<String, List<TsonResolvedSchema.Restatement>> settled(UnaryOperator<TypeExpr> closing) {
         boolean changed = true;
         while (changed) {
             changed = false;
             for (Transfer transfer : transfers) {
-                Set<TsonSchema.Restatement> from = held.get(transfer.head());
+                Set<TsonResolvedSchema.Restatement> from = held.get(transfer.head());
                 if (from == null) {
                     continue;
                 }
-                Set<TsonSchema.Restatement> into = held.computeIfAbsent(transfer.entry(), name -> new LinkedHashSet<>());
-                for (TsonSchema.Restatement restatement : List.copyOf(from)) {
+                Set<TsonResolvedSchema.Restatement> into =
+                    held.computeIfAbsent(transfer.entry(), name -> new LinkedHashSet<>());
+                for (TsonResolvedSchema.Restatement restatement : List.copyOf(from)) {
                     changed |= into.add(substituted(restatement, transfer.bindings()));
                 }
             }
         }
-        Map<String, List<TsonSchema.Restatement>> settled = new LinkedHashMap<>();
+        Map<String, List<TsonResolvedSchema.Restatement>> settled = new LinkedHashMap<>();
         held.forEach((name, restatements) -> {
-            List<TsonSchema.Restatement> closed = new ArrayList<>();
-            for (TsonSchema.Restatement restatement : restatements) {
+            List<TsonResolvedSchema.Restatement> closed = new ArrayList<>();
+            for (TsonResolvedSchema.Restatement restatement : restatements) {
                 try {
-                    closed.add(new TsonSchema.Restatement(restatement.source(), restatement.field(),
+                    closed.add(new TsonResolvedSchema.Restatement(restatement.source(), restatement.field(),
                             restatement.inherited().withType(closing.apply(restatement.inherited().type())),
                             restatement.restated().withType(closing.apply(restatement.restated().type()))));
                 } catch (SchemaValidationException | UnsupportedOperationException refused) {
@@ -93,10 +94,10 @@ final class Restatements {
         return settled;
     }
 
-    private static TsonSchema.Restatement substituted(TsonSchema.Restatement restatement,
-                                                      Map<String, TypeRef> bindings) {
+    private static TsonResolvedSchema.Restatement substituted(TsonResolvedSchema.Restatement restatement,
+                                                              Map<String, TypeRef> bindings) {
         TypeSlots.Rewrite substitute = reference -> Substitution.reference(reference, bindings);
-        return new TsonSchema.Restatement(TypeSlots.map(restatement.source(), substitute), restatement.field(),
+        return new TsonResolvedSchema.Restatement(TypeSlots.map(restatement.source(), substitute), restatement.field(),
                 restatement.inherited().withType(TypeSlots.map(restatement.inherited().type(), substitute)),
                 restatement.restated().withType(TypeSlots.map(restatement.restated().type(), substitute)));
     }

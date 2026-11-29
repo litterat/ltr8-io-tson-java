@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.tson.schema.KernelNames;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.Alias;
@@ -95,7 +95,7 @@ public final class KindMembers {
         String terminal = AliasChain.terminal(name, local);
         Top type = local.apply(terminal);
         return type != null && isMember(type, constructorOf.apply(terminal)
-                .orElseGet(() -> TsonSchema.constructorOf(type)), of, local, structure);
+                .orElseGet(() -> TsonResolvedSchema.constructorOf(type)), of, local, structure);
     }
 
     /**

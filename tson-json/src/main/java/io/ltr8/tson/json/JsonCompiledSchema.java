@@ -5,7 +5,7 @@ import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 
 import java.util.Collection;
 import java.util.List;
@@ -96,7 +96,7 @@ public final class JsonCompiledSchema {
     }
 
     /** The resolved schema this was compiled from. */
-    public TsonSchema schema() {
+    public TsonResolvedSchema schema() {
         return linkedSchema.schema();
     }
 

@@ -12,7 +12,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Top;
 import org.junit.jupiter.api.Test;
@@ -82,7 +82,7 @@ class PositionalReadErrorsTest {
         Position myRecordPosition = declarationPositions.get(myRecordDeclaration);
         entries.put("my_record", resolver.resolve(myRecordDeclaration, Optional.of(myRecordPosition)));
 
-        TsonSchema schema = new TsonSchema("test-schema", List.of(),
+        TsonResolvedSchema schema = new TsonResolvedSchema("test-schema", List.of(),
                 io.ltr8.annotation.AnnotatedMap.of(entries), false, Map.of(),
                 Map.of("my_record", resolver.factsOf("my_record")));
         TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));

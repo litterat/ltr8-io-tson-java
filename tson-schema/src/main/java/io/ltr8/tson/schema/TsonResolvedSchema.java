@@ -45,9 +45,9 @@ import java.util.Optional;
  * from, so the fact sits beside it, where resolved output writes it and ingest reads it as stated.
  *
  * <p><b>{@code id} is required, not {@code Optional}</b> -- the grammar itself marks {@code !!id} optional (a raw
- * parsed {@code SchemaDocument} can genuinely lack one), but a {@code TsonSchema} value -- the *resolved*,
+ * parsed {@code SchemaDocument} can genuinely lack one), but a {@code TsonResolvedSchema} value -- the *resolved*,
  * actually-usable thing this module represents -- always needs a real identity. A document with no {@code !!id}
- * simply never becomes a {@code TsonSchema} at all: resolution refuses it before constructing one.
+ * simply never becomes a {@code TsonResolvedSchema} at all: resolution refuses it before constructing one.
  *
  * <p><b>A record</b>, genuinely immutable: the compact constructor defensively copies every collection, and
  * convenience constructors cover the common case (fresh, non-bootstrap, nothing held by name) without every caller
@@ -61,7 +61,7 @@ import java.util.Optional;
  * {@link TsonLinkedSchema}'s own Javadoc for why it's a deliberately separate, unrelated record
  * with the identical shape, not a subtype (records are implicitly final -- couldn't be one anyway)
  * and not interchangeable with this class, even though {@link TsonSchemaRegistry}'s own storage stays
- * plain {@code TsonSchema} (a {@code TsonLinkedSchema} is unwrapped back into one the moment it's
+ * plain {@code TsonResolvedSchema} (a {@code TsonLinkedSchema} is unwrapped back into one the moment it's
  * actually stored -- see {@link TsonSchemaRegistry#register}'s own Javadoc for why linked-ness stops
  * mattering once a schema is safely registered).
  *
@@ -94,13 +94,13 @@ import java.util.Optional;
  * entries, so a parametric record's reach each schema that applies it. A fact the resolver hands the linker, as
  * {@link #valuesByName()} is.
  */
-public record TsonSchema(String id, List<String> imports, Namespace<Top> entries,
-                          boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
-                          Map<String, List<HeldValue>> heldValues, Map<String, List<Restatement>> restatements,
-                          Map<String, EntryFacts> facts) {
+public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top> entries,
+                                 boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
+                                 Map<String, List<HeldValue>> heldValues, Map<String, List<Restatement>> restatements,
+                                 Map<String, EntryFacts> facts) {
 
     /**
-     * An entry's facts beyond its value ({@link TsonSchema}'s own Javadoc). {@code position} is where the
+     * An entry's facts beyond its value ({@link TsonResolvedSchema}'s own Javadoc). {@code position} is where the
      * declaration's name sits in the schema text it was resolved from. {@code annotations} are those written after
      * {@code =>}, on the value (§6): the value's own Java shape has no slot for them, and the ones written before the
      * name are the key's ({@link #entries}). {@code constructor} is the constructor the value applies -- the tag
@@ -240,7 +240,7 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
         }
     }
 
-    public TsonSchema {
+    public TsonResolvedSchema {
         Objects.requireNonNull(id, "!!id is required");
         imports = List.copyOf(imports);
         // A Namespace's map is an immutable copy, which is part of a registered schema being locked.
@@ -271,30 +271,30 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
      * No value held by name and no facts -- a schema assembled by hand, whose entries were declared nowhere a
      * position could name.
      */
-    public TsonSchema(String id, List<String> imports, AnnotatedMap<String, Top> entries,
-                       boolean bootstrap) {
+    public TsonResolvedSchema(String id, List<String> imports, AnnotatedMap<String, Top> entries,
+                              boolean bootstrap) {
         this(id, imports, entries, bootstrap, Map.of(), Map.of());
     }
 
     /** {@code entries}, a map with each key's annotations, as the schema map: a value of {@value #SCHEMA}. */
-    public TsonSchema(String id, List<String> imports, AnnotatedMap<String, Top> entries,
-                       boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
-                       Map<String, EntryFacts> facts) {
+    public TsonResolvedSchema(String id, List<String> imports, AnnotatedMap<String, Top> entries,
+                              boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
+                              Map<String, EntryFacts> facts) {
         this(id, imports, entries, bootstrap, valuesByName, Map.of(), facts);
     }
 
     /** The same, with the dependent fields' values each value entry holds as written ({@link #heldValues()}). */
-    public TsonSchema(String id, List<String> imports, AnnotatedMap<String, Top> entries,
-                       boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
-                       Map<String, List<HeldValue>> heldValues, Map<String, EntryFacts> facts) {
+    public TsonResolvedSchema(String id, List<String> imports, AnnotatedMap<String, Top> entries,
+                              boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
+                              Map<String, List<HeldValue>> heldValues, Map<String, EntryFacts> facts) {
         this(id, imports, entries, bootstrap, valuesByName, heldValues, Map.of(), facts);
     }
 
     /** The same, with the fields each entry restates over a source its chain does not reach ({@link #restatements()}). */
-    public TsonSchema(String id, List<String> imports, AnnotatedMap<String, Top> entries,
-                       boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
-                       Map<String, List<HeldValue>> heldValues, Map<String, List<Restatement>> restatements,
-                       Map<String, EntryFacts> facts) {
+    public TsonResolvedSchema(String id, List<String> imports, AnnotatedMap<String, Top> entries,
+                              boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
+                              Map<String, List<HeldValue>> heldValues, Map<String, List<Restatement>> restatements,
+                              Map<String, EntryFacts> facts) {
         this(id, imports, new Namespace<>(SCHEMA, entries), bootstrap, valuesByName, heldValues, restatements, facts);
     }
 
@@ -304,19 +304,19 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
      * the schema map's key, so the {@link Namespace}'s {@link AnnotatedMap} is what holds them; a caller with none
      * to carry need not know.
      */
-    public TsonSchema(String id, List<String> imports, Map<String, Top> entries,
-                       boolean bootstrap) {
+    public TsonResolvedSchema(String id, List<String> imports, Map<String, Top> entries,
+                              boolean bootstrap) {
         this(id, imports, AnnotatedMap.of(entries), bootstrap);
     }
 
     /** {@code bootstrap} defaults to {@code false} -- the common case: an ordinary, non-bootstrap schema. */
-    public TsonSchema(String id, List<String> imports, Map<String, Top> entries) {
+    public TsonResolvedSchema(String id, List<String> imports, Map<String, Top> entries) {
         this(id, imports, entries, false);
     }
 
     /** This schema with {@code name}'s own annotations recorded -- everything else unchanged. */
-    public TsonSchema withNameAnnotations(String name, Annotations annotations) {
-        return new TsonSchema(id, imports, entries.withAnnotations(name, annotations), bootstrap, valuesByName,
+    public TsonResolvedSchema withNameAnnotations(String name, Annotations annotations) {
+        return new TsonResolvedSchema(id, imports, entries.withAnnotations(name, annotations), bootstrap, valuesByName,
                 heldValues, restatements, facts);
     }
 

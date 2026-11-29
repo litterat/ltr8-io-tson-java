@@ -12,7 +12,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -82,7 +82,7 @@ class SchemaResolverCompiledVocabularyTest {
 
         String metaKernelSource = TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID);
         SchemaDocument metaKernelDocument = new TsonSchemaParser(metaKernelSource).parseSchemaDocument();
-        TsonSchema metaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
+        TsonResolvedSchema metaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
         registry.register(metaKernel);
 
         loader.loadVocabulary(TsonBundledSchemas.META_ID);
@@ -92,7 +92,7 @@ class SchemaResolverCompiledVocabularyTest {
     }
 
     /**
-     * A standalone way to get a plain, registrable, non-bootstrap kernel {@link TsonSchema}
+     * A standalone way to get a plain, registrable, non-bootstrap kernel {@link TsonResolvedSchema}
      * value -- resolved via its own throwaway object-mode loader (the only mode {@code
      * bindAtomInstance}'s own {@code (Top) vocabulary.reader(...).read(...)} cast can work against, for
      * the kernel's own {@code Instance} declarations), independent of whatever mode the *caller's*
@@ -100,7 +100,7 @@ class SchemaResolverCompiledVocabularyTest {
      * registry for some *other* scenario they're testing (e.g. "meta.tn was never registered"),
      * where object mode would be beside the point.
      */
-    private static TsonSchema resolveMetaKernelOrdinarily() {
+    private static TsonResolvedSchema resolveMetaKernelOrdinarily() {
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledVocabularyRegistry throwawayRegistry =
                 new TsonCompiledVocabularyRegistry(context, TsonBundledSchemas::fetch);
@@ -189,7 +189,7 @@ class SchemaResolverCompiledVocabularyTest {
 
         // "meta.void_type" is not local to mini.tn -- reachable because its import, the kernel, contributes its
         // whole namespace.
-        TsonSchema resolved = resolver.resolveSchema(miniDocument);
+        TsonResolvedSchema resolved = resolver.resolveSchema(miniDocument);
 
         Top voidDef = resolved.entries().get("nothing");
         assertEquals(new VoidType(), voidDef);
@@ -222,7 +222,7 @@ class SchemaResolverCompiledVocabularyTest {
     @Test
     void theMarksLowerUnderAnImportThatDeclaresNoneOfThem() {
         SchemaResolver resolver = new SchemaResolver(loadMetaKernelAndMeta());
-        TsonSchema resolved = resolver.resolveSchema(new TsonSchemaParser(KERNEL_IMPORTING_MARKS)
+        TsonResolvedSchema resolved = resolver.resolveSchema(new TsonSchemaParser(KERNEL_IMPORTING_MARKS)
                 .parseSchemaDocument());
 
         RecordBody pet = assertInstanceOf(RecordBody.class, resolved.entries().get("pet"));
@@ -335,7 +335,7 @@ class SchemaResolverCompiledVocabularyTest {
         SchemaResolver resolver = new SchemaResolver(loadMetaKernelAndMeta());
         SchemaDocument miniDocument = new TsonSchemaParser(MINI_DOCUMENT_IMPORT_MERGED).parseSchemaDocument();
 
-        TsonSchema resolved = resolver.resolveSchema(miniDocument);
+        TsonResolvedSchema resolved = resolver.resolveSchema(miniDocument);
 
         // Transitive, per SchemaResolver's own induction: direct supertype + its own supertype chain.
         assertEquals(List.of("meta.atom", "meta.top", "meta.type"),
@@ -387,7 +387,7 @@ class SchemaResolverCompiledVocabularyTest {
         SchemaResolver resolver = new SchemaResolver(loadMetaKernelAndMeta());
         SchemaDocument miniDocument = new TsonSchemaParser(MINI_DOCUMENT_DIAMOND_IMPORT).parseSchemaDocument();
 
-        TsonSchema resolved = resolver.resolveSchema(miniDocument);
+        TsonResolvedSchema resolved = resolver.resolveSchema(miniDocument);
 
         assertTrue(resolved.entries().containsKey("placeholder"),
                 () -> "'unit' arrives through both imports and must unify: " + resolved.entries().keySet());
@@ -504,7 +504,7 @@ class SchemaResolverCompiledVocabularyTest {
 
         String metaKernelSource = TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID);
         SchemaDocument metaKernelDocument = new TsonSchemaParser(metaKernelSource).parseSchemaDocument();
-        TsonSchema metaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
+        TsonResolvedSchema metaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
         registry.register(metaKernel);
 
         TsonCompiledVocabulary compiled = loader.loadVocabulary(TsonBundledSchemas.META_ID);

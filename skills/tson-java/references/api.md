@@ -455,7 +455,7 @@ mistake, not an absent one.
 public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     public TsonTypeReader<?>           get(String typeName);   // throws if there is no such entry
     public Optional<TsonTypeReader<?>> find(String typeName);
-    public TsonSchema                  schema();
+    public TsonResolvedSchema                  schema();
 }
 
 public final class TsonCompiledSchemaRegistry {
@@ -564,7 +564,7 @@ only; no builders or transforms yet.
 ## `io.ltr8.tson.schema` (module `tson-schema`)
 
 ```java
-public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
+public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
                          Map<String, List<ValueByName>> valuesByName, Map<String, EntryFacts> facts) {
     public List<String> namespaceSources();              // the imports, deduplicated by identity
     public record EntryFacts(Optional<SourcePosition> position, Annotations annotations,
@@ -575,7 +575,7 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
     public Optional<ApplyBody> applicationOf(String name); // the @meta.application on its key (§8.2)
 }
 
-public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins,
+public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> entryOrigins,
                                Map<String, Normalization> enumForms, Map<String, Top> nameTypes) {
     public String originOf(String entryName);       // which document declared it, transitively
     public String declaringIdentity(String entryName); // originOf, canonical: what a binder is asked within
@@ -632,9 +632,9 @@ interfaces and enums, §8's `Top` and its bodies — one package per namespace i
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key
-(`TsonSchema.applicationOf`), a `meta.apply` stated as written, each argument a name (`@meta.application:{ head: pair
+(`TsonResolvedSchema.applicationOf`), a `meta.apply` stated as written, each argument a name (`@meta.application:{ head: pair
 arguments: [box_text int32] }`); and what is not part of the value — where it was declared, its value annotations, its
-constructor tag — is in `TsonSchema.facts`. The host values the atoms read to are not
+constructor tag — is in `TsonResolvedSchema.facts`. The host values the atoms read to are not
 here (see `tson-base`'s `atom` package and `ltr8-net`). `Top` is sealed all the way down: `Type`, `Alias`,
 `Extern`, `ValueEntry` and `IncompleteEntry`. A schema's own vocabulary is a record it declares and, where it wants a
 map of them, a namespace type (`operations => !meta.namespace { key_type: meta.identifier  value_type: operation }`, a

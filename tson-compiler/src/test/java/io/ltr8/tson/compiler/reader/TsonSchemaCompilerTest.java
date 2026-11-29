@@ -8,7 +8,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -51,7 +51,7 @@ class TsonSchemaCompilerTest {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("A", bodyA);
         entries.put("B", bodyB);
-        TsonSchema schema = new TsonSchema("test-schema", List.of(), entries);
+        TsonResolvedSchema schema = new TsonResolvedSchema("test-schema", List.of(), entries);
         TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
 
         TsonCompiledSchema compiled = compile(linkedSchema);
@@ -67,7 +67,7 @@ class TsonSchemaCompilerTest {
                 RecordBody.of(RecordBody.fieldMap(Map.entry("child", RecordField.required(TypeRef.of("Node")))));
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("Node", selfReferencing);
-        TsonSchema schema = new TsonSchema("test-schema", List.of(), entries);
+        TsonResolvedSchema schema = new TsonResolvedSchema("test-schema", List.of(), entries);
         TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
 
         TsonCompiledSchema compiled = compile(linkedSchema);
@@ -85,7 +85,7 @@ class TsonSchemaCompilerTest {
         entries.put("used", RecordBody.of(RecordBody.fieldMap()));
         entries.put("orphan", new ValueEntry("endpoints",
                 new Namespace<>("endpoints", AnnotatedMap.of(Map.of("search", "/search")))));
-        TsonSchema schema = new TsonSchema("test-schema", List.of(), entries);
+        TsonResolvedSchema schema = new TsonResolvedSchema("test-schema", List.of(), entries);
         TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
 
         TsonCompiledSchema compiled = compile(linkedSchema);
@@ -106,7 +106,7 @@ class TsonSchemaCompilerTest {
 
     @Test
     void getOnAnUnknownNameThrowsBeforeAnyCompilationHappens() {
-        TsonSchema schema = new TsonSchema("test-schema", List.of(), Map.of());
+        TsonResolvedSchema schema = new TsonResolvedSchema("test-schema", List.of(), Map.of());
         TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
         TsonCompiledSchema compiled = compile(linkedSchema);
 
@@ -119,7 +119,7 @@ class TsonSchemaCompilerTest {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("first", RecordBody.of(RecordBody.fieldMap()));
         entries.put("second", RecordBody.of(RecordBody.fieldMap()));
-        TsonSchema schema = new TsonSchema("test-schema", List.of(), entries);
+        TsonResolvedSchema schema = new TsonResolvedSchema("test-schema", List.of(), entries);
         TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));
 
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> compiled.get("frist"));

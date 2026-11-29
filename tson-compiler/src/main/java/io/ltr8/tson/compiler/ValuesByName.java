@@ -17,7 +17,7 @@ import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.SchemaPaths;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.FieldRole;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.MapBody;
@@ -57,7 +57,7 @@ import java.util.function.Function;
  * lookup for ({@code RefBody.Values}).
  *
  * <p><b>Fed by the read, not by the host.</b> The references judged are the ones the resolver's read produced by
- * name, each with its slot ({@link TsonSchema#valuesByName()}). The host class declares nothing for them, so none
+ * name, each with its slot ({@link TsonResolvedSchema#valuesByName()}). The host class declares nothing for them, so none
  * can be missed.
  *
  * <p><b>The grammar is judged here, where the name is resolved.</b> The read keeps a token of either form; this splits
@@ -69,7 +69,8 @@ import java.util.function.Function;
  * family a segment is matched against admits {@code .} ({@link NameType#dotRefusal}), so the split is the walk's.
  *
  * <p><b>One namespace holds both sides.</b> The slot's type arrives with the name: the reader that read the name was built
- * from the slot's declared type and recorded it beside the name ({@link TsonSchema.SlotType}), the slot's reference's {@code
+ * from the slot's declared type and recorded it beside the name ({@link TsonResolvedSchema.SlotType}),
+ * the slot's reference's {@code
  * of}, whatever the host class holds there. What {@code of} names decides what the name is, judged here over this namespace
  * whatever the read guessed: a constructor's values are types, so the name is a type's and a member or refused ({@link
  * KindMembers}); any other type's values are values. Both it and the name resolve in this schema's one namespace, its own
@@ -107,7 +108,7 @@ import java.util.function.Function;
 final class ValuesByName {
 
     private final Map<String, Top> merged;
-    private final Map<String, TsonSchema.EntryFacts> facts;
+    private final Map<String, TsonResolvedSchema.EntryFacts> facts;
     private final Space space;
     private final DataBindContext values;
 
@@ -115,7 +116,7 @@ final class ValuesByName {
      * @param values the bind context the schema's namespace values were bound under, which a field step reads a
      *               record value through; {@code null} where the link was given none
      */
-    ValuesByName(TsonSchema schema, Map<String, Top> merged, Map<String, TsonSchema.EntryFacts> facts,
+    ValuesByName(TsonResolvedSchema schema, Map<String, Top> merged, Map<String, TsonResolvedSchema.EntryFacts> facts,
                  Map<String, String> origins, DataBindContext values, ExternHops hops) {
         this.merged = merged;
         this.facts = facts;
@@ -190,11 +191,11 @@ final class ValuesByName {
 
     /**
      * Resolves and judges every reference by name the read collected from the body of local entry {@code entryName}
-     * ({@link TsonSchema#valuesByName()}).
+     * ({@link TsonResolvedSchema#valuesByName()}).
      */
-    void check(String entryName, List<TsonSchema.ValueByName> held, Consumer<SchemaValidationException> refused,
+    void check(String entryName, List<TsonResolvedSchema.ValueByName> held, Consumer<SchemaValidationException> refused,
                Consumer<UnsupportedOperationException> gap) {
-        for (TsonSchema.ValueByName value : held) {
+        for (TsonResolvedSchema.ValueByName value : held) {
             String where = "'" + entryName + "' at " + pointer(value.slot());
             try {
                 Object reached = judge(where, value.reference(), value.type());
@@ -264,14 +265,14 @@ final class ValuesByName {
      * names are. Refused, as {@link #check} refuses, with a message opening with {@code where}.
      */
     Object reach(String where, TypeRef reference, String of) {
-        return judge(where, reference, TsonSchema.SlotType.valueName(of, of));
+        return judge(where, reference, TsonResolvedSchema.SlotType.valueName(of, of));
     }
 
     /**
      * Judges one name by its slot, and returns what a {@code ValueRef} host receives: the value it reaches, or for a name
      * at a slot that names types nothing.
      */
-    private Object judge(String where, TypeRef reference, TsonSchema.SlotType slot) {
+    private Object judge(String where, TypeRef reference, TsonResolvedSchema.SlotType slot) {
         List<String> written = segments(where, reference);
         String name = reference.name();
         String head = written.getFirst();
@@ -421,7 +422,7 @@ final class ValuesByName {
      * or refused ({@link KindMembers}): the referent's value is of the slot's {@code of}. A value entry is refused as a
      * value, however many segments name it, and a type admits no further segment.
      */
-    private void judgeMember(String where, String name, List<String> segments, TsonSchema.SlotType slot,
+    private void judgeMember(String where, String name, List<String> segments, TsonResolvedSchema.SlotType slot,
                              Top referent, String entry) {
         String wants = where + " wants the name of a type whose value is of '" + slot.of() + "' (a member of '"
                 + slot.name() + "'), and ";

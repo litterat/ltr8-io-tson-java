@@ -22,13 +22,14 @@ import java.util.Set;
 
 /**
  * The result of {@code TsonSchemaLinker.link} ({@code tson-compiler}) -- proof, at the type level, that a
- * {@link TsonSchema} has been through import merging and reference validation, and is therefore
+ * {@link TsonResolvedSchema} has been through import merging and reference validation, and is therefore
  * self-contained (no dangling references) and safe to {@link TsonSchemaRegistry#register}.
  *
- * <p><b>Wraps a {@link TsonSchema} rather than duplicating its fields</b> -- a {@code TsonLinkedSchema} *is* a {@code
- * TsonSchema} (the post-link {@code id}/{@code imports}/{@code entries}/{@code bootstrap}), plus the
- * extra type-level fact "this one has been linked." Not a subtype ({@link TsonSchema} is a record, and records are
- * implicitly final) and not interchangeable with one -- a plain {@code TsonSchema} means "resolved, but not
+ * <p><b>Wraps a {@link TsonResolvedSchema} rather than duplicating its fields</b> -- a {@code TsonLinkedSchema}
+ * *is* a {@code
+ * TsonResolvedSchema} (the post-link {@code id}/{@code imports}/{@code entries}/{@code bootstrap}), plus the
+ * extra type-level fact "this one has been linked." Not a subtype ({@link TsonResolvedSchema} is a record, and records are
+ * implicitly final) and not interchangeable with one -- a plain {@code TsonResolvedSchema} means "resolved, but not
  * necessarily linked"; a {@code TsonLinkedSchema} means "linked." Keeping them nominally distinct means {@link
  * TsonSchemaRegistry#register} can declare it only accepts a {@code TsonLinkedSchema} and the compiler enforces "you
  * must link before you register" -- no flag to check, no way to forget.
@@ -37,8 +38,8 @@ import java.util.Set;
  * via {@link TsonSchemaRegistry#register}, so every entry is, by construction, linked; there's no other
  * kind of thing to store. {@link TsonSchemaLoader#load} returns this type for the same reason.
  *
- * <p><b>{@code entryOrigins} is a fact linking establishes that {@link TsonSchema} cannot hold.</b>
- * Merging an {@code !!import} flattens another schema's entries into this one's {@link TsonSchema#entries()},
+ * <p><b>{@code entryOrigins} is a fact linking establishes that {@link TsonResolvedSchema} cannot hold.</b>
+ * Merging an {@code !!import} flattens another schema's entries into this one's {@link TsonResolvedSchema#entries()},
  * which is what makes every reference resolvable in one namespace -- and also what erases which document each
  * entry was written in. A diagnostic against an imported entry needs that back: {@code /int32} at line 110 is
  * numeric.tn's, not the four-line schema a document named, and pairing the pointer with the importing schema's
@@ -46,8 +47,8 @@ import java.util.Set;
  * §2.2.1) of the schema that declared it, populated as the merge happens and carried transitively (an entry
  * reached through two levels of import keeps its original author, not the intermediary).
  *
- * <p>It lives here rather than on {@link TsonSchema} because it is not part of the resolved schema value the
- * spec defines -- no constructor's record has such a field, and {@link TsonSchema#facts} holds what one entry is,
+ * <p>It lives here rather than on {@link TsonResolvedSchema} because it is not part of the resolved schema value the
+ * spec defines -- no constructor's record has such a field, and {@link TsonResolvedSchema#facts} holds what one entry is,
  * not where a merge found it. It lives here rather than on the compiled schema because linking is the only
  * phase that still knows it.
  *
@@ -55,7 +56,7 @@ import java.util.Set;
  * ([TSON-SCHEMA] §5.5), with that form, which its readers match members in -- the kernel's {@code meta.identifier} is
  * NFC, a schema's own case-folding identifier {@code NFKC_CASEFOLD}. An enum not listed matches its members as
  * written. No reader can derive it: a {@code name_type} the enum's constructor pinned names an entry of the
- * closure, which the resolved {@link TsonSchema#entries()} do not hold and which linking is the last phase to see.
+ * closure, which the resolved {@link TsonResolvedSchema#entries()} do not hold and which linking is the last phase to see.
  * Like {@code entryOrigins} it is carried through {@code !!import}, each enum judged in the schema that declared it.
  *
  * <p><b>{@code nameTypes} is the third</b>, for the same reason: each record that states a {@code name_type}
@@ -66,7 +67,7 @@ import java.util.Set;
  * on in its foreign schema, which only a link holding that schema can find. Carried through {@code !!import}, an
  * imported extern attached where its own schema linked.
  */
-public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins,
+public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> entryOrigins,
                                Map<String, Normalization> enumForms, Map<String, Top> nameTypes,
                                Map<String, ExternTarget> externs) {
 
@@ -79,27 +80,27 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
     }
 
     /** A schema whose namespace holds no extern. */
-    public TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins,
+    public TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> entryOrigins,
                             Map<String, Normalization> enumForms, Map<String, Top> nameTypes) {
         this(schema, entryOrigins, enumForms, nameTypes, Map.of());
     }
 
     /** A schema whose records all have the kernel's identifiers for field names. */
-    public TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins,
+    public TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> entryOrigins,
                             Map<String, Normalization> enumForms) {
         this(schema, entryOrigins, enumForms, Map.of());
     }
 
     /** A schema whose enums all match their members as written. */
-    public TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins) {
+    public TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> entryOrigins) {
         this(schema, entryOrigins, Map.of());
     }
 
     /**
      * A schema every one of whose entries is its own -- what {@code TsonSchemaLinker} produces for a document
-     * with no {@code !!import}, and the shape a caller assembling a {@link TsonSchema} by hand wants.
+     * with no {@code !!import}, and the shape a caller assembling a {@link TsonResolvedSchema} by hand wants.
      */
-    public TsonLinkedSchema(TsonSchema schema) {
+    public TsonLinkedSchema(TsonResolvedSchema schema) {
         this(schema, Map.of());
     }
 

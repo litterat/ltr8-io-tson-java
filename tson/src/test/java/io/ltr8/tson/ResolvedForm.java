@@ -2,12 +2,11 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.compiler.TsonDataParser;
 import io.ltr8.tson.compiler.ast.ArrayValue;
 import io.ltr8.tson.compiler.ast.CoreValue;
-import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.ast.MapValue;
 import io.ltr8.tson.compiler.ast.RecordValue;
 import io.ltr8.tson.compiler.ast.TokenValue;
@@ -15,18 +14,13 @@ import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.Type;
-import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.TypeChain;
 
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -136,8 +130,8 @@ final class ResolvedForm {
      * a fixture leaves out of its entries, being compared rather than read, and {@code application} and {@code
      * completion}, which {@link #markedApplications} and {@link #markedCompletions} compare on their own terms.
      */
-    private static final Set<String> NOT_COMPARED_AT_KEYS = Set.of("doc", TsonSchema.APPLICATION,
-            TsonSchema.COMPLETION);
+    private static final Set<String> NOT_COMPARED_AT_KEYS = Set.of("doc", TsonResolvedSchema.APPLICATION,
+            TsonResolvedSchema.COMPLETION);
 
     /**
      * Each schema-map key's {@code @meta.application} in a §8 resolved-schema document, as the reference's canonical text,
@@ -151,7 +145,7 @@ final class ResolvedForm {
             String name = keyed.getKey();
             MapValue.MapEntry entry = keyed.getValue();
             entry.key().annotations().stream()
-                    .filter(annotation -> annotation.name().equals(TsonSchema.APPLICATION))
+                    .filter(annotation -> annotation.name().equals(TsonResolvedSchema.APPLICATION))
                     .forEach(annotation -> marked.put(name,
                             writtenApplication(annotation.value().orElseThrow().coreValue())));
         }
@@ -180,7 +174,7 @@ final class ResolvedForm {
         Map<String, List<String>> marked = new TreeMap<>();
         for (Map.Entry<String, MapValue.MapEntry> keyed : entries(resolvedText).entrySet()) {
             keyed.getValue().key().annotations().stream()
-                    .filter(annotation -> annotation.name().equals(TsonSchema.COMPLETION))
+                    .filter(annotation -> annotation.name().equals(TsonResolvedSchema.COMPLETION))
                     .forEach(annotation -> marked.put(keyed.getKey(),
                             writtenCompletion(annotation.value().orElseThrow().coreValue())));
         }
@@ -336,7 +330,7 @@ final class ResolvedForm {
         for (MapValue.MapEntry entry : map.entries()) {
             String path = prefix + ((TokenValue) entry.key().coreValue()).text();
             entries.put(path, entry);
-            if (entry.value().typeRef().filter(t -> t.equals("schema") || t.equals(TsonSchema.SCHEMA)).isPresent()
+            if (entry.value().typeRef().filter(t -> t.equals("schema") || t.equals(TsonResolvedSchema.SCHEMA)).isPresent()
                     && entry.value().coreValue() instanceof MapValue nested) {
                 addEntries(entries, path + ".", nested);
             }
@@ -363,7 +357,7 @@ final class ResolvedForm {
         List<String> under = imports.isEmpty() ? List.of(TsonBundledSchemas.META_ID) : imports;
         return SchemaPaths.withPaths((Map<String, Object>) tson.objectReader()
                 .withImports(under)
-                .readAs(resolvedText, TsonSchema.SCHEMA, Object.class));
+                .readAs(resolvedText, TsonResolvedSchema.SCHEMA, Object.class));
     }
 
     /**
@@ -376,7 +370,7 @@ final class ResolvedForm {
         imports.addAll(List.of(beside));
         List<io.ltr8.tson.base.Diagnostic> problems = new java.util.ArrayList<>();
         tson.treeReader().withImports(imports.isEmpty() ? List.of(TsonBundledSchemas.META_ID) : imports)
-                .withDiagnostics(problems::add).readAs(resolvedText, TsonSchema.SCHEMA);
+                .withDiagnostics(problems::add).readAs(resolvedText, TsonResolvedSchema.SCHEMA);
         return problems;
     }
 }

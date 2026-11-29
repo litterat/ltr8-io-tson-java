@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -38,7 +38,7 @@ class ChoiceReaderTest {
         entries.put("phone", RecordBody.of(RecordBody.fieldMap(Map.entry("number",
                 RecordField.required(TypeRef.of("integer"))))));
         entries.put("contact_method", new ChoiceBody(List.of(TypeRef.of("email"), TypeRef.of("phone"))));
-        TsonSchema schema = new TsonSchema("https://example.test/s.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
         TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
 

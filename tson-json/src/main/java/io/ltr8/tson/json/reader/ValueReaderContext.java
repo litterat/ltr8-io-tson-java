@@ -4,7 +4,7 @@ import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
 
@@ -59,7 +59,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver rea
         return bindings;
     }
 
-    public TsonSchema schema() {
+    public TsonResolvedSchema schema() {
         return linked.schema();
     }
 

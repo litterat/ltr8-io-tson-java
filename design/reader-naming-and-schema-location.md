@@ -40,7 +40,7 @@ Related: `design/readers-and-diagnostics.md`, `design/declared-positions.md`, `d
   `ValueReaderContext.displayName`/`authoredName` pass a name that is no entry through unchanged, since a body alone
   cannot say which constructor built it. An entry with no source position — one the kernel's bootstrap builds by hand,
   or one read from a resolved form — is shown as the form its body is, and a declared application as the application
-  its key records (`@meta.application`, `TsonSchema.applicationOf`, `paged<order>`).
+  its key records (`@meta.application`, `TsonResolvedSchema.applicationOf`, `paged<order>`).
 - **And it names itself as the *position* wrote it, not as the entry it resolved to** (`UseSite`). A field
   declared `c: pct` over `pct => small` reads with `small`'s reader, that being the type at the end of the
   chain, and a message from it would otherwise name a declaration the author did write but did not write
@@ -143,7 +143,7 @@ is the single construction site, so there is nowhere else for a mismatched pair 
 
 **`schemaPosition` descends with the pointer** — `/person/age` carries `age`'s own line and column, not the
 enclosing declaration's, because `RecordField` carries a position of its own beside the entry's
-(`TsonSchema.EntryFacts.position`). Both are populated because `SchemaResolver.resolveSchema` threads
+(`TsonResolvedSchema.EntryFacts.position`). Both are populated because `SchemaResolver.resolveSchema` threads
 `TsonSchemaParser.schemaPositions()` down to `DefinitionResolver` — one `SchemaPositions` carrier rather than a
 parameter per kind.
 

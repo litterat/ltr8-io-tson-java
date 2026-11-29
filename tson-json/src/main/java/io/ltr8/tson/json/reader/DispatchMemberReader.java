@@ -7,6 +7,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.Refusal;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Normalization;
@@ -20,7 +21,6 @@ import io.ltr8.tson.schema.meta.FieldRole;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Token;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Top;
 
 import java.util.ArrayList;
@@ -103,7 +103,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         this.displayName = displayName;
         this.schemaLocation = schemaLocation;
         this.rules = rules;
-        TsonSchema schema = context.schema();
+        TsonResolvedSchema schema = context.schema();
         Namespace<Top> entries = schema.entries();
         this.selectors = selectorFields.entrySet().stream()
                 .map(field -> selectorOf(field.getKey(), field.getValue(), context.linked())).toList();

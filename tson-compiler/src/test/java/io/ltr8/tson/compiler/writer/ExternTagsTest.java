@@ -6,7 +6,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -48,11 +48,12 @@ class ExternTagsTest {
 
     /** {@code linked} with every entry's source position dropped, as a resolved form read back holds it. */
     private static TsonLinkedSchema positionless(TsonLinkedSchema linked) {
-        TsonSchema schema = linked.schema();
-        Map<String, TsonSchema.EntryFacts> facts = new LinkedHashMap<>();
+        TsonResolvedSchema schema = linked.schema();
+        Map<String, TsonResolvedSchema.EntryFacts> facts = new LinkedHashMap<>();
         schema.facts().forEach((name, fact) -> facts.put(name,
-                new TsonSchema.EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
-        return new TsonLinkedSchema(new TsonSchema(schema.id(), schema.imports(), schema.entries(), schema.bootstrap(),
+                new TsonResolvedSchema.EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
+        return new TsonLinkedSchema(new TsonResolvedSchema(schema.id(), schema.imports(), schema.entries(),
+                schema.bootstrap(),
                 schema.valuesByName(), schema.heldValues(), schema.restatements(), facts), linked.entryOrigins(),
                 linked.enumForms(), linked.nameTypes(), linked.externs());
     }

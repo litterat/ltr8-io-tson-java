@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.compiler.stream.AnnotationStart;
 import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.stream.TokenEvent;
@@ -40,12 +40,12 @@ final class ValueRefSlotReader implements TsonTypeReader<Object> {
     private final String expected;
 
     /** The slot's declared type, {@code meta.ref<T>}, which each name read here is recorded with. */
-    private final TsonSchema.SlotType type;
+    private final TsonResolvedSchema.SlotType type;
 
     /** The reference's atom bound to the component, which reads and judges a name a data document writes. */
     private final TsonTypeReader<?> inData;
 
-    ValueRefSlotReader(String expected, TsonSchema.SlotType type, TsonTypeReader<?> inData) {
+    ValueRefSlotReader(String expected, TsonResolvedSchema.SlotType type, TsonTypeReader<?> inData) {
         this.expected = expected;
         this.type = type;
         this.inData = inData;

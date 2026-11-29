@@ -16,7 +16,7 @@ import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
 
@@ -258,7 +258,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     @Override
-    public TsonCompiledSchema compileReady(TsonSchema ready, Set<String> pending, boolean tree) {
+    public TsonCompiledSchema compileReady(TsonResolvedSchema ready, Set<String> pending, boolean tree) {
         TsonLinkedSchema linked = TsonSchemaLinker.linkReady(ready, schemaRegistry, pending);
         return tree ? TsonSchemaCompiler.compileReady(linked, ValueReaderFactoryRegistry.tree(), pending, foreignTreeSchemas)
                 : TsonCompiledVocabulary.compileReady(linked, resolver, pending, foreignBoundSchemas);
@@ -355,7 +355,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         SchemaDocument document = parser.parseSchemaDocument();
         // The library's own schemas are resolved under the default limits, as they are linked under the default
         // identifier policy: a deployment's configuration should not be able to break the standard library.
-        TsonSchema resolved = new SchemaResolver(this, LimitsPolicy.defaults())
+        TsonResolvedSchema resolved = new SchemaResolver(this, LimitsPolicy.defaults())
                 .resolveSchema(document, parser.schemaPositions());
         return schemaRegistry.register(
                 TsonSchemaLinker.link(resolved, schemaRegistry, IdentifierPolicy.defaults(), context));
@@ -638,7 +638,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         if (problems == null) {
             return link(resolver.resolveSchema(document, positions));
         }
-        TsonSchema resolved = resolver.resolveSchema(document, positions, problems);
+        TsonResolvedSchema resolved = resolver.resolveSchema(document, positions, problems);
         if (!problems.isEmpty()) {
             return null;
         }
@@ -649,15 +649,15 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     /**
      * Links {@code resolved}, a schema this registry's resolver read, against the schemas registered here, under
      * {@link #identifierPolicy} and the bind context its namespace values were bound under, which a value named
-     * through a record value's field is read by ({@link TsonSchemaLinker#link(TsonSchema,
+     * through a record value's field is read by ({@link TsonSchemaLinker#link(TsonResolvedSchema,
      * io.ltr8.tson.schema.TsonSchemaLoader, IdentifierPolicy, DataBindContext)}). Throws at the first failing entry.
      */
-    private TsonLinkedSchema link(TsonSchema resolved) {
+    private TsonLinkedSchema link(TsonResolvedSchema resolved) {
         return TsonSchemaLinker.link(resolved, schemaRegistry, identifierPolicy, context);
     }
 
-    /** {@link #link(TsonSchema)} reporting each failing entry through {@code receiver} instead of throwing. */
-    private TsonLinkedSchema link(TsonSchema resolved, DiagnosticsReceiver receiver) {
+    /** {@link #link(TsonResolvedSchema)} reporting each failing entry through {@code receiver} instead of throwing. */
+    private TsonLinkedSchema link(TsonResolvedSchema resolved, DiagnosticsReceiver receiver) {
         return TsonSchemaLinker.link(resolved, schemaRegistry, receiver, identifierPolicy, context);
     }
 
@@ -688,7 +688,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * directly), then compiles the *registered* result as vocabulary (never the raw input -- a compiled
      * reader needs linking already done), caching it where it is the kernel's.
      */
-    public synchronized TsonCompiledVocabulary register(TsonSchema schema) {
+    public synchronized TsonCompiledVocabulary register(TsonResolvedSchema schema) {
         TsonLinkedSchema registered = schemaRegistry.register(TsonSchemaLinker.link(schema, schemaRegistry,
                 IdentifierPolicy.defaults(), context));
         return compiled(registered);

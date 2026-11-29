@@ -16,7 +16,7 @@ are `design/namespace-types-and-value-entries.md`'s.
 - `CanonicalIdentity.canonicalize` reads a *reference* in any spelling of its identity; `validate` judges a
   document's own `!!id`, which must already be canonical. Neither rewrites an identity into validity.
 - One namespace per schema ([TSON-SCHEMA] §2.2.3, §3.3): its own entries plus the whole transitive closure of its
-  `!!import`s (`TsonSchema.namespaceSources`). An imported entry is carried as its own schema resolved it and never
+  `!!import`s (`TsonResolvedSchema.namespaceSources`). An imported entry is carried as its own schema resolved it and never
   re-validated against the importer's. No rule ties what a schema may declare to what it imports. An extern's
   schema is resolved and registered with the imports, and none of its names merges.
 - **Collisions are decided by an entry's origin**, never by name occurrence or by form. One schema reached by several
@@ -30,7 +30,7 @@ are `design/namespace-types-and-value-entries.md`'s.
   union of their members, each member's origin recorded per path and a member path two documents declare being the
   ordinary collision. `carryOver` takes no import's annotations onto the map's entry, and a contributed member is
   its contributor's, never a kernel entry (`TsonBundledSchemas.isKernel` judges by origin).
-- `entryOrigins`, `enumForms`, `nameTypes` and `externs` are on `TsonLinkedSchema`, never on `TsonSchema` or a body
+- `entryOrigins`, `enumForms`, `nameTypes` and `externs` are on `TsonLinkedSchema`, never on `TsonResolvedSchema` or a body
   (where `schema.meta`'s hand-written `equals` and the `@Record` trap would meet them), each merged through imports.
 - A value entry (`ValueEntry`) is refused at every position a type-ref occupies: it is a value, and nothing is typed
   by it.

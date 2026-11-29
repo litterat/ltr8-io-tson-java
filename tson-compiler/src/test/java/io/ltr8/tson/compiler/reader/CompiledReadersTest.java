@@ -4,7 +4,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,7 +36,7 @@ class CompiledReadersTest {
     }
 
     private static TsonCompiledSchema compiledWith(String name, TsonTypeReader<?> reader) {
-        TsonSchema schema = new TsonSchema("id", List.of(), Map.of());
+        TsonResolvedSchema schema = new TsonResolvedSchema("id", List.of(), Map.of());
         return new TsonCompiledSchema(new TsonLinkedSchema(schema), Map.of(name, reader));
     }
 

@@ -5,7 +5,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -53,7 +53,7 @@ class MultiErrorCollectionTest {
                 Map.entry("value", RecordField.required(TypeRef.of("integer"))),
                 Map.entry("tag", RecordField.required(TypeRef.of("integer"))),
                 Map.entry("items", RecordField.required(TypeRef.of("numbers"))))));
-        TsonSchema schema = new TsonSchema("https://example.test/multi-error.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/multi-error.tn",
                 List.of(), entries);
         TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));
 

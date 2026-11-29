@@ -4,7 +4,7 @@ import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaLoader;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -49,24 +49,24 @@ class TsonSchemaLinkerDiagnosticsTest {
     }
 
     /** Where an entry was declared: line {@code line}, as the facts a resolved schema records. */
-    private static TsonSchema.EntryFacts declaredAt(int line) {
-        return TsonSchema.EntryFacts.at(Optional.of(new Pos(line, 3, line * 10)));
+    private static TsonResolvedSchema.EntryFacts declaredAt(int line) {
+        return TsonResolvedSchema.EntryFacts.at(Optional.of(new Pos(line, 3, line * 10)));
     }
 
     /** Three entries, each with a field naming a type nothing declares -- three independent failures. */
-    private static TsonSchema threeUnresolvedReferences() {
+    private static TsonResolvedSchema threeUnresolvedReferences() {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("a", record(Map.entry("x", RecordField.required(TypeRef.of("no_such_type")))));
         entries.put("b", record(Map.entry("y", RecordField.required(TypeRef.of("also_missing")))));
         entries.put("c", record(Map.entry("z", RecordField.required(TypeRef.of("missing_too")))));
         entries.put("fine", record());
-        return new TsonSchema(ID, List.of(), AnnotatedMap.of(entries), false,
+        return new TsonResolvedSchema(ID, List.of(), AnnotatedMap.of(entries), false,
                 Map.of(), Map.of("a", declaredAt(4), "b", declaredAt(5), "c", declaredAt(6), "fine", declaredAt(7)));
     }
 
     private static final TsonSchemaLoader NO_IMPORTS = uri -> Optional.empty();
 
-    private static List<Diagnostic> linkCollecting(TsonSchema schema) {
+    private static List<Diagnostic> linkCollecting(TsonResolvedSchema schema) {
         DiagnosticsCollector collector = new DiagnosticsCollector();
         TsonLinkedSchema linked = TsonSchemaLinker.link(schema, NO_IMPORTS, collector);
         // Linking still returns a result -- it is just not a proof that linking succeeded, which is what the
@@ -113,7 +113,7 @@ class TsonSchemaLinkerDiagnosticsTest {
         entries.put("fine", record());
 
         List<Diagnostic> diagnostics = linkCollecting(
-                new TsonSchema(ID, List.of(), entries));
+                new TsonResolvedSchema(ID, List.of(), entries));
 
         assertEquals(List.of("/bad_field", "/bad_supertype"),
                 diagnostics.stream().map(d -> d.schemaPointer().orElseThrow()).sorted().toList());
@@ -122,7 +122,7 @@ class TsonSchemaLinkerDiagnosticsTest {
     /** The existing two-argument overload is untouched: first failure, original exception type. */
     @Test
     void withoutAReceiverTheFirstFailureStillThrows() {
-        TsonSchema schema = threeUnresolvedReferences();
+        TsonResolvedSchema schema = threeUnresolvedReferences();
 
         assertThrows(SchemaValidationException.class, () -> TsonSchemaLinker.link(schema, NO_IMPORTS));
     }

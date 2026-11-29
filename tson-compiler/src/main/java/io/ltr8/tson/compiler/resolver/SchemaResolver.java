@@ -25,7 +25,7 @@ import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaRefusalException;
 import io.ltr8.tson.base.SchemaFetchException;
@@ -60,7 +60,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Resolves a whole {@link SchemaDocument} into a {@link TsonSchema}: header-directive validation
+ * Resolves a whole {@link SchemaDocument} into a {@link TsonResolvedSchema}: header-directive validation
  * ({@code !!id}/{@code !!import}), merging every {@code !!import}'s entries into the
  * schema's one namespace (Part 2 §3.3) through this resolver's own {@link TsonCompiledSchemaLoader}, and
  * handing each local declaration off to a {@link DefinitionResolver} for the actual, per-declaration
@@ -141,8 +141,8 @@ public final class SchemaResolver {
      * order -- so a declaration may compose, refine or apply one declared later in the same schema, or read a value
      * or an annotation against one, with entries waiting on each other refused naming the cycle and a chain of
      * waits past §11.5's wait depth refused at its head -- and carries {@code document}'s own header directives
-     * (§2.2: {@code !!id}?/{@code !!import}*) straight into the result's {@link TsonSchema#id()}/{@link
-     * TsonSchema#imports()}.
+     * (§2.2: {@code !!id}?/{@code !!import}*) straight into the result's {@link TsonResolvedSchema#id()}/{@link
+     * TsonResolvedSchema#imports()}.
      *
      * <p><b>Two things are validated up front, before any declaration is resolved</b>, rather than
      * silently proceeding (or failing confusingly deep inside some unrelated declaration): (1)
@@ -156,7 +156,7 @@ public final class SchemaResolver {
      * which the collecting front door reports as a schema error against the document as a whole.
      *
      * <p><b>Every {@code !!import} is merged into the one namespace</b>
-     * ({@link TsonSchema#namespaceSources}) -- each import's own URI is validated the same way {@code !!id} is,
+     * ({@link TsonResolvedSchema#namespaceSources}) -- each import's own URI is validated the same way {@code !!id} is,
      * then resolved via this resolver's own {@link TsonCompiledSchemaLoader} (fetched/bootstrapped on demand) and
      * its entries merged in, *before* any local declaration is resolved. That map ({@code namespace}, exposed to
      * {@link DefinitionResolver} through a {@link WaitOrder}) is where every name resolves: a construction head, a
@@ -170,11 +170,11 @@ public final class SchemaResolver {
      * of it becomes known. <b>Merged entries keep their home namespace</b>, same as {@code
      * TsonSchemaLinker}'s own note on this: an imported entry is copied in exactly as its own schema
      * resolved it, never re-resolved or re-materialized against the importer. The result's own {@link
-     * TsonSchema#entries()} is local-only -- imported entries are visible *during* resolution but are
+     * TsonResolvedSchema#entries()} is local-only -- imported entries are visible *during* resolution but are
      * never part of what this method itself returns; a caller that wants the merged whole gets it
      * from {@code TsonSchemaRegistry.register}'s own eventual output instead.
      */
-    public TsonSchema resolveSchema(SchemaDocument document) {
+    public TsonResolvedSchema resolveSchema(SchemaDocument document) {
         return resolveSchema(document, SchemaPositions.none());
     }
 
@@ -191,12 +191,12 @@ public final class SchemaResolver {
      * without which any record holding a single {@code [T]} field would resolve with no position at all. An
      * <em>injected</em> declaration still has none, which is correct: it has no source text of its own.
      *
-     * <p>The position reaches a diagnostic two ways: {@link TsonSchema#positionOf} is what a read-time
+     * <p>The position reaches a diagnostic two ways: {@link TsonResolvedSchema#positionOf} is what a read-time
      * {@code Diagnostic}'s {@code schemaPosition} is populated from, so a value error can say where the type
      * it violated was declared; and it is what schema-side reporting will attach its own problems to.
      */
-    public TsonSchema resolveSchema(SchemaDocument document,
-                                    SchemaPositions declarationPositions) {
+    public TsonResolvedSchema resolveSchema(SchemaDocument document,
+                                            SchemaPositions declarationPositions) {
         return resolve(document, declarationPositions, null);
     }
 
@@ -228,17 +228,17 @@ public final class SchemaResolver {
      *
      * @param receiver where a failed declaration is reported; must not be {@code null}
      */
-    public TsonSchema resolveSchema(SchemaDocument document,
-                                    SchemaPositions declarationPositions,
-                                    DiagnosticsReceiver receiver) {
+    public TsonResolvedSchema resolveSchema(SchemaDocument document,
+                                            SchemaPositions declarationPositions,
+                                            DiagnosticsReceiver receiver) {
         Objects.requireNonNull(receiver, "receiver");
         return resolve(document, declarationPositions, receiver);
     }
 
     /** The shared body; {@code receiver} is {@code null} for the fail-fast overloads, which rethrow instead. */
-    private TsonSchema resolve(SchemaDocument document,
-                               SchemaPositions declarationPositions,
-                               DiagnosticsReceiver receiver) {
+    private TsonResolvedSchema resolve(SchemaDocument document,
+                                       SchemaPositions declarationPositions,
+                                       DiagnosticsReceiver receiver) {
         String id = document.id().orElseThrow(() -> new SchemaValidationException(
                 "!!id is required to register this schema under its own name, but is absent -- an id-less schema "
                         + "is a development artifact ([TSON-SCHEMA] §2.2.1, §10.1), and this schema has no name to "
@@ -253,7 +253,7 @@ public final class SchemaResolver {
         // Every entry's facts -- an import's as its schema recorded them, a local one's as resolution learns
         // them -- one map the resolver and the materialiser both write, so a constructor's tag is found
         // wherever the entry came from.
-        Map<String, TsonSchema.EntryFacts> facts = new LinkedHashMap<>();
+        Map<String, TsonResolvedSchema.EntryFacts> facts = new LinkedHashMap<>();
         // Which names denote the kernel's own entries: a kind and a constructor are judged by where a base
         // kind is defined, never by its spelling (§4.1), so a schema's own `namespace` stays an ordinary record.
         Set<String> kernelNames = new LinkedHashSet<>();
@@ -264,10 +264,10 @@ public final class SchemaResolver {
         // Which schema declared each imported entry: two schemas declaring one name collide, and a checkpoint's
         // readers are compiled over this document's own entries beside the imports.
         Map<String, String> origins = new LinkedHashMap<>();
-        Map<String, List<TsonSchema.Restatement>> importedRestatements = new LinkedHashMap<>();
+        Map<String, List<TsonResolvedSchema.Restatement>> importedRestatements = new LinkedHashMap<>();
         Map<String, Top> namespace = mergeImports(document, nameAnnotations, facts, kernelNames, origins,
                 importedRestatements);
-        nameAnnotations.forEach((name, annotations) -> TsonSchema.applicationOf(annotations)
+        nameAnnotations.forEach((name, annotations) -> TsonResolvedSchema.applicationOf(annotations)
                 .ifPresent(application -> applications.put(name, application)));
         // The kernel's own entries are the kernel's, kinds and constructors judged by origin, and its resolution reads
         // every head through its pre-loaded stand-in (§3.4).
@@ -434,7 +434,7 @@ public final class SchemaResolver {
 
         waitOrder.readyAll(name -> false);
         if (log != null && !isKernel) {
-            TsonSchema whole = readySoFar(document, namespace, origins, facts);
+            TsonResolvedSchema whole = readySoFar(document, namespace, origins, facts);
             log.whole(tree -> loader.compileReady(whole, Set.of(), tree));
         }
         // Every entry is ready: the judgements that walk a name to what it names run now (§3.4.1's sixth rule).
@@ -554,16 +554,16 @@ public final class SchemaResolver {
             ApplyBody application = materialiser.writtenApplication(name).orElse(applications.get(name));
             if (application != null) {
                 localOnly.put(name, localOnly.get(name),
-                        TsonSchema.withApplication(localOnly.getAnnotations(name), application));
+                        TsonResolvedSchema.withApplication(localOnly.getAnnotations(name), application));
             }
             // §8.1's other derived key annotation: a declared completion states the incomplete entries it closed,
             // which are in no resolved form.
             resolver.completionOf(name).ifPresent(completion -> localOnly.put(name, localOnly.get(name),
-                    TsonSchema.withCompletion(localOnly.getAnnotations(name), completion)));
+                    TsonResolvedSchema.withCompletion(localOnly.getAnnotations(name), completion)));
         }
-        Map<String, List<TsonSchema.ValueByName>> valuesByName = new LinkedHashMap<>();
-        Map<String, List<TsonSchema.HeldValue>> heldValues = new LinkedHashMap<>();
-        Map<String, TsonSchema.EntryFacts> localFacts = new LinkedHashMap<>();
+        Map<String, List<TsonResolvedSchema.ValueByName>> valuesByName = new LinkedHashMap<>();
+        Map<String, List<TsonResolvedSchema.HeldValue>> heldValues = new LinkedHashMap<>();
+        Map<String, TsonResolvedSchema.EntryFacts> localFacts = new LinkedHashMap<>();
         localOnly.forEach((name, definition) -> {
             HeldInBody held = heldByName.get(definition instanceof ValueEntry value ? value.value() : definition);
             if (held != null && !held.byName().isEmpty()) {
@@ -572,15 +572,15 @@ public final class SchemaResolver {
             if (held != null && !held.asWritten().isEmpty() && definition instanceof ValueEntry) {
                 heldValues.put(name, held.asWritten());
             }
-            TsonSchema.EntryFacts known = facts.get(name);
+            TsonResolvedSchema.EntryFacts known = facts.get(name);
             if (known != null) {
                 localFacts.put(name, known);
             }
         });
         // A declaration that failed has its verdict, and its restatements were made of what it could not finish.
-        Map<String, List<TsonSchema.Restatement>> restated = restatements.settled(materialiser::closedInPlace);
+        Map<String, List<TsonResolvedSchema.Restatement>> restated = restatements.settled(materialiser::closedInPlace);
         restated.keySet().removeIf(onDemand::failed);
-        return new TsonSchema(id, document.imports(), localOnly, false, valuesByName, heldValues, restated,
+        return new TsonResolvedSchema(id, document.imports(), localOnly, false, valuesByName, heldValues, restated,
                 localFacts);
     }
 
@@ -810,7 +810,7 @@ public final class SchemaResolver {
         private final Map<String, SchemaMap.Declaration> declarations;
         private final Set<String> imported;
         private final Problems problems;
-        private final Map<String, TsonSchema.EntryFacts> facts;
+        private final Map<String, TsonResolvedSchema.EntryFacts> facts;
 
         /** The declarations whose resolution failed and was reported. */
         private final Set<String> failed = new LinkedHashSet<>();
@@ -818,7 +818,7 @@ public final class SchemaResolver {
         private DefinitionResolver resolver;
 
         OnDemand(Map<String, SchemaMap.Declaration> declarations, Set<String> imported,
-                 Problems problems, Map<String, TsonSchema.EntryFacts> facts) {
+                 Problems problems, Map<String, TsonResolvedSchema.EntryFacts> facts) {
             this.declarations = declarations;
             this.imported = imported;
             this.problems = problems;
@@ -868,7 +868,7 @@ public final class SchemaResolver {
             }
             problems.report(declaration, error);
             failed.add(name);
-            facts.put(name, TsonSchema.EntryFacts.at(problems.positions().of(declaration)));
+            facts.put(name, TsonResolvedSchema.EntryFacts.at(problems.positions().of(declaration)));
             return unresolved(SchemaDesugarer.typeParams(declaration.typeDef()));
         }
     }
@@ -877,17 +877,18 @@ public final class SchemaResolver {
      * The entries of this document ready so far, as a schema of its own over the same imports: what the readers a
      * value read against one of them comes from are compiled over.
      */
-    private static TsonSchema readySoFar(SchemaDocument document, Map<String, Top> namespace,
-                                         Map<String, String> origins, Map<String, TsonSchema.EntryFacts> facts) {
+    private static TsonResolvedSchema readySoFar(SchemaDocument document, Map<String, Top> namespace,
+                                                 Map<String, String> origins,
+                                                 Map<String, TsonResolvedSchema.EntryFacts> facts) {
         Map<String, Top> ready = new LinkedHashMap<>();
-        Map<String, TsonSchema.EntryFacts> readyFacts = new LinkedHashMap<>();
+        Map<String, TsonResolvedSchema.EntryFacts> readyFacts = new LinkedHashMap<>();
         namespace.forEach((name, definition) -> {
             if (!origins.containsKey(name)) {
                 ready.put(name, definition);
-                readyFacts.put(name, facts.getOrDefault(name, TsonSchema.EntryFacts.NONE));
+                readyFacts.put(name, facts.getOrDefault(name, TsonResolvedSchema.EntryFacts.NONE));
             }
         });
-        return new TsonSchema(document.id().orElseThrow(), document.imports(), AnnotatedMap.of(ready), false,
+        return new TsonResolvedSchema(document.id().orElseThrow(), document.imports(), AnnotatedMap.of(ready), false,
                 Map.of(), readyFacts);
     }
 
@@ -990,20 +991,20 @@ public final class SchemaResolver {
     private static Object read(TsonTypeReader<?> reader, io.ltr8.tson.compiler.ast.DataValue value,
                                IdentifierPolicy names, Map<Object, HeldInBody> heldByName,
                                boolean valueBody, WaitOrder waits) {
-        List<TsonSchema.ValueByName> held = new ArrayList<>();
-        List<TsonSchema.HeldValue> asWritten = new ArrayList<>();
+        List<TsonResolvedSchema.ValueByName> held = new ArrayList<>();
+        List<TsonResolvedSchema.HeldValue> asWritten = new ArrayList<>();
         Object body = reader.read(TsonReadContext.schemaDocument(new ListEventSource(DataValueEvents.of(value)), names,
                 new TsonReadContext.HeldByName() {
 
                     @Override
-                    public void held(List<String> slot, TsonSchema.SlotType type,
+                    public void held(List<String> slot, TsonResolvedSchema.SlotType type,
                                      io.ltr8.tson.schema.meta.TypeRef reference,
                                      ValueRef<?> cell) {
-                        held.add(new TsonSchema.ValueByName(slot, type, reference, Optional.ofNullable(cell)));
+                        held.add(new TsonResolvedSchema.ValueByName(slot, type, reference, Optional.ofNullable(cell)));
                     }
 
                     @Override
-                    public void heldAsWritten(TsonSchema.HeldValue value) {
+                    public void heldAsWritten(TsonResolvedSchema.HeldValue value) {
                         asWritten.add(value);
                     }
 
@@ -1039,7 +1040,7 @@ public final class SchemaResolver {
      * What one read of a schema document's value hands the linker: the references it read by name, and the dependent
      * fields' values it held as written.
      */
-    private record HeldInBody(List<TsonSchema.ValueByName> byName, List<TsonSchema.HeldValue> asWritten) {
+    private record HeldInBody(List<TsonResolvedSchema.ValueByName> byName, List<TsonResolvedSchema.HeldValue> asWritten) {
     }
 
     /**
@@ -1186,7 +1187,7 @@ public final class SchemaResolver {
 
     /**
      * Stage 1 of {@link #resolveSchema(SchemaDocument)} -- the whole namespace of every {@code !!import} ({@link
-     * TsonSchema#namespaceSources}), in header order, merged as-is (never re-resolved
+     * TsonResolvedSchema#namespaceSources}), in header order, merged as-is (never re-resolved
      * against the importer). Mirrors {@code TsonSchemaLinker.mergeImports} exactly, including its transitivity and
      * its identity-based collision rule (§2.2.3), since this is the same concept applied one stage earlier: an
      * import contributes everything its namespace holds, one schema reached by
@@ -1198,9 +1199,9 @@ public final class SchemaResolver {
      * {@code facts}, so the tag of a constructor's instance another schema declared is found here as a local one's is.
      */
     private Map<String, Top> mergeImports(SchemaDocument document,
-            Map<String, Annotations> importedNameAnnotations, Map<String, TsonSchema.EntryFacts> facts,
+            Map<String, Annotations> importedNameAnnotations, Map<String, TsonResolvedSchema.EntryFacts> facts,
             Set<String> kernelNames, Map<String, String> origins,
-            Map<String, List<TsonSchema.Restatement>> restatements) {
+            Map<String, List<TsonResolvedSchema.Restatement>> restatements) {
         Map<String, Top> merged = new LinkedHashMap<>();
         Set<String> alreadyImported = new LinkedHashSet<>();
         for (String importUri : namespaceSources(document)) {
@@ -1276,9 +1277,12 @@ public final class SchemaResolver {
         }));
     }
 
-    /** {@link TsonSchema#namespaceSources} for the document before it is resolved: the same list, from its header. */
+    /**
+     * {@link TsonResolvedSchema#namespaceSources} for the document before it is resolved: the same list, from its
+     * header.
+     */
     private static List<String> namespaceSources(SchemaDocument document) {
-        return new TsonSchema(document.id().orElseThrow(), document.imports(), Map.of())
+        return new TsonResolvedSchema(document.id().orElseThrow(), document.imports(), Map.of())
                 .namespaceSources();
     }
 }

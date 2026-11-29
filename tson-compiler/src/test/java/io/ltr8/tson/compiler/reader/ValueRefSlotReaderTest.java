@@ -6,7 +6,7 @@ import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.stream.TokenEvent;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.ValueRef;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ValueRefSlotReaderTest {
 
-    private static final TsonSchema.SlotType METHOD = TsonSchema.SlotType.valueName("method", null);
+    private static final TsonResolvedSchema.SlotType METHOD = TsonResolvedSchema.SlotType.valueName("method", null);
 
     /** The atom a test of the schema-document path never reaches. */
     private static final TsonTypeReader<?> NEVER = ctx -> {

@@ -9,7 +9,7 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -63,7 +63,7 @@ class RecordClosureTest {
         entries.put("person", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("name", RecordField.required(TypeRef.of("text"))),
                 Map.entry("address", RecordField.required(TypeRef.of("addr"))))));
-        TsonSchema schema = new TsonSchema("https://example.test/closure.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/closure.tn",
                 List.of(), entries);
         return TsonSchemaCompiler.compile(new TsonLinkedSchema(schema), ValueReaderFactoryRegistry.tree());
     }
@@ -156,7 +156,7 @@ class RecordClosureTest {
                 Map.entry("members", RecordField.optionalVoidable(TypeRef.of("unicode.text_member_set"))),
                 Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),
                         new Token("NONE", Token.Form.UNQUOTED))))));
-        TsonSchema schema = new TsonSchema("https://example.test/bind-closure.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/bind-closure.tn",
                 List.of(), entries);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(new TsonLinkedSchema(schema),

@@ -12,7 +12,7 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.stream.TsonEvent;
 import io.ltr8.tson.compiler.stream.TsonEventSource;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -78,7 +78,7 @@ class StreamingLazinessTest {
                 Map.entry("a", RecordField.required(TypeRef.of("integer"))),
                 Map.entry("b", RecordField.required(TypeRef.of("integer"))),
                 Map.entry("huge", RecordField.required(TypeRef.of("numbers"))))));
-        TsonSchema schema = new TsonSchema("https://example.test/laziness.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/laziness.tn",
                 List.of(), entries);
         TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));
 

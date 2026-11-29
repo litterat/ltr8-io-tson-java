@@ -2,7 +2,7 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -49,7 +49,7 @@ final class AliasChain {
      * size squared for an answer that does not change. An entry with no aliases is absent rather than
      * present-and-singleton -- the overwhelming majority -- and {@link #admitting} adds the name itself.
      */
-    static Map<String, Set<String>> namesMeaning(TsonSchema schema) {
+    static Map<String, Set<String>> namesMeaning(TsonResolvedSchema schema) {
         Map<String, Set<String>> index = new LinkedHashMap<>();
         schema.entries().keySet().forEach(written -> terminal(schema, written).ifPresent(resolved -> {
             if (!resolved.name().equals(written)) {
@@ -99,7 +99,7 @@ final class AliasChain {
      * The entry {@code name} resolves to past its alias hops ({@link Alias#terminal}), or empty where the chain
      * closes on itself or names something the schema does not declare -- neither of which a linked schema contains.
      */
-    static Optional<Resolved> terminal(TsonSchema schema, String name) {
+    static Optional<Resolved> terminal(TsonResolvedSchema schema, String name) {
         String at = Alias.terminal(name, schema.entries()::get);
         Top definition = schema.entries().get(at);
         return definition == null || definition instanceof Alias ? Optional.empty()

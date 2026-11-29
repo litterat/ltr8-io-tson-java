@@ -14,7 +14,7 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
@@ -262,7 +262,7 @@ class BindingTableTest {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("lost", new Alias(TypeRef.of("pending")));
         entries.put("v", new VoidType());
-        TsonLinkedSchema building = new TsonLinkedSchema(new TsonSchema("https://example.test/building.tn", List.of(),
+        TsonLinkedSchema building = new TsonLinkedSchema(new TsonResolvedSchema("https://example.test/building.tn", List.of(),
                 entries));
         DataBindContext context = context(DataNameBinder.ofMap(Map.of()));
 

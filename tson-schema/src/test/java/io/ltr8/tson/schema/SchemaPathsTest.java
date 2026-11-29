@@ -24,7 +24,7 @@ class SchemaPathsTest {
     private static final Top DEEP = new ValueEntry("deep_type", "a value");
 
     private static ValueEntry map(Map<String, Top> members) {
-        return new ValueEntry(TsonSchema.SCHEMA, Namespace.of(TsonSchema.SCHEMA, members));
+        return new ValueEntry(TsonResolvedSchema.SCHEMA, Namespace.of(TsonResolvedSchema.SCHEMA, members));
     }
 
     @Test
@@ -45,7 +45,7 @@ class SchemaPathsTest {
         entries.put("geo.inner.deep", DEEP);
         entries.put("geo.inner", map(Map.of()));
         entries.put("geo", map(Map.of()));
-        TsonSchema schema = new TsonSchema("https://example.test/s.tn", List.of(), entries, false);
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries, false);
         Namespace<?> geo = assertInstanceOf(Namespace.class, ((ValueEntry) schema.entries().get("geo")).value());
         assertEquals(List.of("address", "inner"), List.copyOf(geo.keySet()));
         assertSame(ADDRESS, geo.get("address"));
@@ -58,7 +58,7 @@ class SchemaPathsTest {
     void aSchemaKeysANestedMapsMembersUnderTheirPaths() {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("geo", map(Map.of("address", ADDRESS, "inner", map(Map.of("deep", DEEP)))));
-        TsonSchema schema = new TsonSchema("https://example.test/s.tn", List.of(), entries);
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries);
         assertSame(ADDRESS, schema.entries().get("geo.address"));
         assertSame(DEEP, schema.entries().get("geo.inner.deep"));
         assertTrue(SchemaPaths.isNestedMap(schema.entries().get("geo.inner")));
@@ -68,7 +68,7 @@ class SchemaPathsTest {
     @Test
     void aReadBackFormIsKeyedByPath() {
         Map<String, Object> read = new LinkedHashMap<>();
-        read.put("geo", Namespace.of(TsonSchema.SCHEMA, Map.of("address", ADDRESS)));
+        read.put("geo", Namespace.of(TsonResolvedSchema.SCHEMA, Map.of("address", ADDRESS)));
         Map<String, Object> keyed = SchemaPaths.withPaths(read);
         assertEquals(List.of("geo", "geo.address"), List.copyOf(keyed.keySet()));
         assertInstanceOf(ValueEntry.class, keyed.get("geo"));

@@ -5,7 +5,7 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ class CheckpointBindingTest {
                 SchemaSource.ofMap(Map.of()));
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("held", RecordBody.of(RecordBody.fieldMap()));
-        TsonSchema ready = new TsonSchema("https://example.test/checkpoint.tn", List.of(), entries);
+        TsonResolvedSchema ready = new TsonResolvedSchema("https://example.test/checkpoint.tn", List.of(), entries);
 
         TsonCompiledSchema checkpoint = core.compileReady(ready, Set.of(), false);
 

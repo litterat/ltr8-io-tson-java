@@ -7,7 +7,7 @@ import java.util.Optional;
  * canonical identity ({@code [TSON-DATA] §2.2.1}) rather than the raw URI a document wrote -- the
  * same identity {@link TsonSchemaRegistry#register} keys its own entries under, so a loader and the
  * registry it's attached to always agree on what "the same schema" means. Returns a {@link
- * TsonLinkedSchema}, not a plain {@link TsonSchema}, because {@link TsonSchemaRegistry} only ever
+ * TsonLinkedSchema}, not a plain {@link TsonResolvedSchema}, because {@link TsonSchemaRegistry} only ever
  * stores linked schemas -- there's no other kind of thing a lookup by identity could find.
  *
  * <p>{@link TsonSchemaRegistry}'s own no-arg constructor uses a default implementation that only ever

@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.resolver;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ForwardReferenceResolutionTest {
 
-    private static TsonSchema resolve(String body) {
+    private static TsonResolvedSchema resolve(String body) {
         String document = """
                 !!id:"https://example.test/fwd.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
@@ -36,7 +36,7 @@ class ForwardReferenceResolutionTest {
     @Test
     void composesASupertypeDeclaredLaterInTheSameSchema() {
         // employee is declared *before* person, the supertype it composes -- fails under strict source order.
-        TsonSchema resolved = resolve("  employee => person & { }\n  person => { }");
+        TsonResolvedSchema resolved = resolve("  employee => person & { }\n  person => { }");
 
         Top employee = resolved.entries().get("employee");
         assertNotNull(employee);
@@ -47,7 +47,7 @@ class ForwardReferenceResolutionTest {
     @Test
     void mutuallyRecursiveRecordsViaFieldReferencesResolve() {
         // x and y reference each other by field type (a bare name) -- valid recursion, not a resolution cycle.
-        TsonSchema resolved = resolve("  x => { y: y }\n  y => { x: x }");
+        TsonResolvedSchema resolved = resolve("  x => { y: y }\n  y => { x: x }");
 
         assertNotNull(resolved.entries().get("x"));
         assertNotNull(resolved.entries().get("y"));
@@ -58,7 +58,7 @@ class ForwardReferenceResolutionTest {
         // item references itself by field type -- a bare name, so it never enters the resolving set the way a
         // self-composition would. Resolves fine. (Unsatisfiable with a REQUIRED field -- no finite value --
         // which resolution deliberately doesn't police -- §5.10.1's productivity rule is the linker's.)
-        TsonSchema resolved = resolve("  item => { inner: item }");
+        TsonResolvedSchema resolved = resolve("  item => { inner: item }");
 
         assertNotNull(resolved.entries().get("item"));
     }

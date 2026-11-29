@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.ParametricEntry;
@@ -82,7 +82,7 @@ final class ExternHops {
             TsonLinkedSchema in = end.in();
             Function<String, Top> there = in.schema().entries()::get;
             String head = AliasChain.terminal(in.schema().factsOf(end.name()).constructor()
-                    .orElseGet(() -> TsonSchema.constructorOf(definition)), there);
+                    .orElseGet(() -> TsonResolvedSchema.constructorOf(definition)), there);
             Top headDefinition = there.apply(head);
             Function<String, String> declaredBy = in::originOf;
             if (headDefinition == null && TsonBundledSchemas.isKernel(originOf.apply(head))) {

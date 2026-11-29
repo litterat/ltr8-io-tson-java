@@ -6,7 +6,7 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.net.Ipv4Type;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -83,7 +83,7 @@ class KernelUnderMetaTest {
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.META_ID), core.originOf("binary.bytes_type"));
         assertTrue(core.isKernel("binary.bytes_type") && core.isKernel("bytes"));
         assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("net.uuid_type"));
-        TsonSchema kernel = linked(TsonBundledSchemas.META_ID).schema();
+        TsonResolvedSchema kernel = linked(TsonBundledSchemas.META_ID).schema();
         assertTrue(kernel.entries().containsKey("meta.type_ref") && kernel.entries().containsKey("meta.map")
                 && kernel.entries().containsKey("atom.ordering"));
     }
@@ -220,7 +220,7 @@ class KernelUnderMetaTest {
     /** {@code integer} is the kernel's own entry, and a refinement of it names it bare. */
     @Test
     void aRefinementNamesTheKernelsInstanceBare() {
-        TsonSchema schema = Tson.standard().resolve("""
+        TsonResolvedSchema schema = Tson.standard().resolve("""
                 !!id:"https://example.test/r.tn"
                 !!import:"https://tson.io/2026/40/m/core.tn"
                 !schema { small => !integer ^ { min: 0 } }
@@ -297,7 +297,7 @@ class KernelUnderMetaTest {
         Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
         List<Diagnostic> problems = new java.util.ArrayList<>();
         tson.treeReader().withImports(List.of(TsonBundledSchemas.META_ID)).withDiagnostics(problems::add)
-                .readAs("!schema { a => !meta.record { fields: {} } }", TsonSchema.SCHEMA);
+                .readAs("!schema { a => !meta.record { fields: {} } }", TsonResolvedSchema.SCHEMA);
         assertEquals(List.of(), problems);
     }
 }

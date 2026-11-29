@@ -2,11 +2,10 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
-import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.suite.SuiteBindings;
 import org.junit.jupiter.api.Test;
 
@@ -48,8 +47,8 @@ class NamespaceSlotTest {
 
     @Test
     void theSchemaMapIsANamespaceValueAndARecordsFieldsAnOrderedMap() {
-        TsonSchema schema = tson().resolve(SCHEMA).schema();
-        assertEquals(TsonSchema.SCHEMA, schema.entries().type());
+        TsonResolvedSchema schema = tson().resolve(SCHEMA).schema();
+        assertEquals(TsonResolvedSchema.SCHEMA, schema.entries().type());
         RecordBody person = assertInstanceOf(RecordBody.class, schema.entries().get("person"));
         assertEquals(List.of("name", "age", "nick"), List.copyOf(person.fields().keySet()));
     }
@@ -102,7 +101,7 @@ class NamespaceSlotTest {
         Namespace<?> read = tson.objectReader().withSchema(TsonBundledSchemas.META_ID)
                 .readAs("{ person => !meta.record { fields: { name => !meta.record_field { type: text } } } }",
                         "meta.schema", Namespace.class);
-        assertEquals(TsonSchema.SCHEMA, read.type());
+        assertEquals(TsonResolvedSchema.SCHEMA, read.type());
         assertInstanceOf(RecordBody.class, read.get("person"));
     }
 }
