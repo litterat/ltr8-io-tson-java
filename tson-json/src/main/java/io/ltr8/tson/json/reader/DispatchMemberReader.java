@@ -7,7 +7,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.Refusal;
-import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Normalization;
@@ -103,8 +102,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         this.displayName = displayName;
         this.schemaLocation = schemaLocation;
         this.rules = rules;
-        TsonResolvedSchema schema = context.schema();
-        Namespace<Top> entries = schema.entries();
+        Namespace<Top> entries = context.linked().entries();
         this.selectors = selectorFields.entrySet().stream()
                 .map(field -> selectorOf(field.getKey(), field.getValue(), context.linked())).toList();
         // The family's members compose the base, so they share its name type.
@@ -146,7 +144,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         io.ltr8.unicode.Normalization form;
         switch (field.typeExpr()) {
             case io.ltr8.tson.schema.meta.TypeRef reference -> {
-                AliasChain.Resolved target = AliasChain.terminal(linked.schema(), reference.name()).orElseThrow(
+                AliasChain.Resolved target = AliasChain.terminal(linked, reference.name()).orElseThrow(
                         () -> new IllegalStateException("a discriminator typed '" + reference.name()
                                 + "' names nothing this schema declares"));
                 definition = target.definition();

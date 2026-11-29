@@ -63,11 +63,11 @@ class NetSchemaImportTest {
         TsonLinkedSchema registered = registry.register(TsonSchemaLinker.link(net, registry));
 
         // The kernel's imported entries are visible in the merged, validated namespace.
-        assertTrue(registered.schema().entries().containsKey("meta.atom"));
-        assertTrue(registered.schema().entries().containsKey("atom.specification"));
+        assertTrue(registered.entries().containsKey("meta.atom"));
+        assertTrue(registered.entries().containsKey("atom.specification"));
         // net.tn's own composition against an imported supertype resolved and validated correctly.
-        assertTrue(registered.schema().entries().containsKey("net.ipv4_type"));
-        assertEquals(Ipv4Type.UNCONSTRAINED, registered.schema().entries().get("ipv4"));
+        assertTrue(registered.entries().containsKey("net.ipv4_type"));
+        assertEquals(Ipv4Type.UNCONSTRAINED, registered.entries().get("ipv4"));
     }
 
     @Test

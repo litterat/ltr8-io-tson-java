@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.tson.schema.TsonResolvedSchema;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.EntryFacts;
 
 import java.util.HashSet;
@@ -27,7 +27,7 @@ public final class EntryDisplayName {
 
     /**
      * {@code name} if the author wrote it, else the form that produced this entry -- {@code application} being the
-     * one its key carries ({@link TsonResolvedSchema#applicationOf(String)}).
+     * one its key carries ({@link TsonLinkedSchema#applicationOf(String)}).
      */
     public static String of(String name, Top value, EntryFacts facts, Optional<ApplyBody> application) {
         return of(name, value, facts, application, ignored -> null, ignored -> EntryFacts.NONE,
@@ -38,7 +38,7 @@ public final class EntryDisplayName {
      * The same, resolving the names <em>inside</em> a form through {@code schema} as well, so a form built over
      * another entry with no position renders whole.
      */
-    public static String of(String name, TsonResolvedSchema schema) {
+    public static String of(String name, TsonLinkedSchema schema) {
         Top value = schema.entries().get(name);
         return value == null ? name : of(name, value, schema.factsOf(name), schema.applicationOf(name),
                 schema.entries()::get, schema::factsOf, schema::applicationOf);

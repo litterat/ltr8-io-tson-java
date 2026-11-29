@@ -120,13 +120,13 @@ class NamespaceEntryTest {
         assertEquals(List.of(), problems(id));
         TsonLinkedSchema linked = registry().resolveLinked(id);
 
-        Namespace<?> myapi = assertInstanceOf(Namespace.class, valueOf(linked.schema().entries().get("myapi")));
+        Namespace<?> myapi = assertInstanceOf(Namespace.class, valueOf(linked.entries().get("myapi")));
         assertEquals("api", myapi.type());
         assertEquals(List.of("get_orders", "place_order"), List.copyOf(myapi.entries().keySet()));
         assertEquals(new Method(null, TypeRef.of("order_list"), null, null), myapi.entries().get("get_orders"));
         assertEquals(new Method(TypeRef.of("order"), TypeRef.of("order"), null, null),
                 myapi.entries().get("place_order"));
-        assertEquals(Optional.of("api"), linked.schema().factsOf("myapi").constructor());
+        assertEquals(Optional.of("api"), linked.factsOf("myapi").constructor());
     }
 
     /** A key's annotations are the entry's, kept beside the key as a schema map's are. */
@@ -136,7 +136,7 @@ class NamespaceEntryTest {
                 documented => !api { @doc:"lists the orders" list => { response: order_list } }""");
         assertEquals(List.of(), problems(id));
         Namespace<?> documented = assertInstanceOf(Namespace.class,
-                valueOf(registry().resolveLinked(id).schema().entries().get("documented")));
+                valueOf(registry().resolveLinked(id).entries().get("documented")));
         AnnotatedMap<String, ?> entries = documented.entries();
         assertTrue(entries.getAnnotations("list").has("doc"), entries.annotatedKeys().toString());
     }
@@ -154,11 +154,11 @@ class NamespaceEntryTest {
         assertEquals(List.of(), problems(id));
         TsonLinkedSchema linked = registry().resolveLinked(id);
 
-        Namespace<?> routes = assertInstanceOf(Namespace.class, valueOf(linked.schema().entries().get("routes")));
+        Namespace<?> routes = assertInstanceOf(Namespace.class, valueOf(linked.entries().get("routes")));
         Route orders = assertInstanceOf(Route.class, routes.entries().get("orders"));
         assertEquals("myapi.get_orders", orders.handler().name());
         assertTrue(orders.handler().isResolved(), "delivered at link");
-        Namespace<?> myapi = (Namespace<?>) valueOf(linked.schema().entries().get("myapi"));
+        Namespace<?> myapi = (Namespace<?>) valueOf(linked.entries().get("myapi"));
         assertSame(myapi.entries().get("get_orders"), orders.handler().get());
     }
 
@@ -292,9 +292,9 @@ class NamespaceEntryTest {
     }
 
     private static List<String> members(TsonLinkedSchema linked, String kind) {
-        String terminal = linked.schema().entries().get(kind) instanceof Alias alias
+        String terminal = linked.entries().get(kind) instanceof Alias alias
                 ? alias.target().name() : kind;
-        return assertInstanceOf(RefBody.class, linked.schema().entries().get(terminal)).memberNames();
+        return assertInstanceOf(RefBody.class, linked.entries().get(terminal)).memberNames();
     }
 
     // ── Resolved output ───────────────────────────────────────────────────────────────────────────────
@@ -306,7 +306,7 @@ class NamespaceEntryTest {
     @Test
     void resolvedOutputWritesTheEntryAsWrittenAndReadsItBack() {
         TsonCompiledVocabularyRegistry registry = registry();
-        Object myapi = registry.resolveLinked(schema("written", "")).schema().entries().get("myapi");
+        Object myapi = registry.resolveLinked(schema("written", "")).entries().get("myapi");
 
         String written = new TsonObjectWriter(SuiteBindings.context()).toTson(myapi);
         String flat = written.replaceAll("\\s+", " ");

@@ -1214,7 +1214,7 @@ public final class SchemaResolver {
                 continue;
             }
             TsonLinkedSchema imported = loader.resolveLinked(importUri);
-            for (Map.Entry<String, Top> entry : imported.schema().entries().entrySet()) {
+            for (Map.Entry<String, Top> entry : imported.entries().entrySet()) {
                 String name = entry.getKey();
                 String origin = imported.originOf(name);
                 String incumbent = origins.get(name);
@@ -1236,8 +1236,8 @@ public final class SchemaResolver {
                     continue;
                 }
                 merged.put(name, entry.getValue());
-                facts.put(name, imported.schema().factsOf(name));
-                Optional.ofNullable(imported.schema().restatements().get(name))
+                facts.put(name, imported.factsOf(name));
+                Optional.ofNullable(imported.restatements().get(name))
                         .ifPresent(restated -> restatements.put(name, restated));
                 if (imported.isKernel(name)) {
                     kernelNames.add(name);
@@ -1247,7 +1247,7 @@ public final class SchemaResolver {
                 // being dropped at the import boundary, where the hop would lose them for a second reason. A
                 // schema map's are its declaring document's contribution, and travel nowhere.
                 if (!SchemaPaths.isNestedMap(entry.getValue())) {
-                    importedNameAnnotations.put(name, imported.schema().entries().getAnnotations(name));
+                    importedNameAnnotations.put(name, imported.entries().getAnnotations(name));
                 }
                 origins.put(name, origin);
             }

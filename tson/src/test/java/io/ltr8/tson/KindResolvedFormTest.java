@@ -36,7 +36,7 @@ class KindResolvedFormTest {
     void theResolvedFormWritesOfAloneAndReadsBack() {
         Tson tson = tson();
         RefBody linked = assertInstanceOf(RefBody.class,
-                tson.resolve(SCHEMA).schema().entries().get("any_id"));
+                tson.resolve(SCHEMA).entries().get("any_id"));
         assertEquals(List.of("customer_id", "stock_id", "uuid"), linked.memberNames());
 
         String written = tson.objectWriter().toTson(linked);

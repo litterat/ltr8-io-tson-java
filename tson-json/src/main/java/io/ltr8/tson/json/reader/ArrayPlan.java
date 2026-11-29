@@ -32,7 +32,7 @@ record ArrayPlan(String displayName, JsonSchemaLocation schemaLocation, boolean 
 
     static ArrayPlan of(String name, Top definition, ValueReaderContext context) {
         ArrayBody body = (ArrayBody) definition;
-        String displayName = EntryDisplayName.of(name, context.schema());
+        String displayName = EntryDisplayName.of(name, context.linked());
         return new ArrayPlan(displayName, context.locationOf(name),
                 body.voidable(), body.uniqueItems(), body.minItems(), body.maxItems(),
                 context.readers().resolve(body.elementType()), new ArrayDiagnostics(displayName),

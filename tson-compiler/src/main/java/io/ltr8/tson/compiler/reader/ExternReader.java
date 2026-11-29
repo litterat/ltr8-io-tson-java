@@ -181,7 +181,7 @@ public final class ExternReader implements TsonTypeReader<Object> {
     private String refusal(String tag) {
         String admits = "a tag is admitted where it reaches the target, a subtype of it, or a variant of it ("
                 + admissible + ") ([TSON-SCHEMA] §7.9)";
-        return outer.schema().entries().containsKey(tag)
+        return outer.entries().containsKey(tag)
                 ? "'" + tag + "' is not admissible at a '" + name + "' position, which is " + describe()
                         + ": the tag is read in the enclosing scope, where '" + tag + "' reaches another type, and "
                         + admits
@@ -190,7 +190,7 @@ public final class ExternReader implements TsonTypeReader<Object> {
     }
 
     private void report(TsonReadContext ctx, String message, String expected, String actual) {
-        boolean unresolved = !outer.schema().entries().containsKey(actual);
+        boolean unresolved = !outer.entries().containsKey(actual);
         ctx.report(unresolved ? Diagnostic.Code.UNKNOWN_TYPE_REF : Diagnostic.Code.TYPE_MISMATCH, message, expected,
                 "!" + actual);
     }
@@ -203,7 +203,7 @@ public final class ExternReader implements TsonTypeReader<Object> {
     }
 
     private String describe() {
-        return outer.schema().entries().get(name) instanceof Extern extern ? Externs.describe(extern) : "an extern";
+        return outer.entries().get(name) instanceof Extern extern ? Externs.describe(extern) : "an extern";
     }
 
     /**

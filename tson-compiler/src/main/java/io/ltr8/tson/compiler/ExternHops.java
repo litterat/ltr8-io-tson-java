@@ -38,7 +38,7 @@ final class ExternHops {
     }
 
     static ExternHops of(TsonLinkedSchema linked) {
-        return new ExternHops(linked.schema().entries()::get, linked::originOf, linked.externs());
+        return new ExternHops(linked.entries()::get, linked::originOf, linked.externs());
     }
 
     /** Whether the namespace holds an extern at all: every answer below is the plain one where it holds none. */
@@ -80,8 +80,8 @@ final class ExternHops {
                 return false;
             }
             TsonLinkedSchema in = end.in();
-            Function<String, Top> there = in.schema().entries()::get;
-            String head = AliasChain.terminal(in.schema().factsOf(end.name()).constructor()
+            Function<String, Top> there = in.entries()::get;
+            String head = AliasChain.terminal(in.factsOf(end.name()).constructor()
                     .orElseGet(() -> EntryFacts.constructorOf(definition)), there);
             Top headDefinition = there.apply(head);
             Function<String, String> declaredBy = in::originOf;
@@ -112,6 +112,6 @@ final class ExternHops {
      * outer optional where {@code name} lands through no extern.
      */
     Optional<Optional<DiscriminationClass>> discrimination(String name) {
-        return landing(name).map(end -> DiscriminationClass.of(end.name(), end.in().schema().entries()::get));
+        return landing(name).map(end -> DiscriminationClass.of(end.name(), end.in().entries()::get));
     }
 }

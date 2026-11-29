@@ -41,7 +41,7 @@ class MetaTn1CompiledEndToEndTest {
         TsonResolvedSchema kernel = new SchemaResolver(loader).resolveSchema(kernelDocument);
         TsonLinkedSchema linkedKernel = registry.register(TsonSchemaLinker.link(kernel, registry));
         // Registered with the compiled registry too, which compiles it as the kernel's vocabulary.
-        compiledRegistry.register(linkedKernel.schema());
+        compiledRegistry.register(kernel);
 
         SchemaDocument metaDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(TsonBundledSchemas.NUMERIC_ID))
                 .parseSchemaDocument();
@@ -68,10 +68,10 @@ class MetaTn1CompiledEndToEndTest {
         TsonLinkedSchema meta = registerMeta();
         TsonCompiledSchema compiled = rawCompile(meta);
 
-        for (String name : meta.schema().entries().keySet()) {
+        for (String name : meta.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(106, meta.schema().entries().size());
+        assertEquals(106, meta.entries().size());
     }
 
     @Test

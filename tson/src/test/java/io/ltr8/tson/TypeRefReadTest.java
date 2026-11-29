@@ -95,7 +95,7 @@ class TypeRefReadTest {
     void aDeclaredApplicationIsNamedByItsEntry() {
         TypeRef read = reference(read("!typed { t: outer }").get("t"));
         assertEquals("outer", read.text());
-        Top outer = tson().bindRegistry().core().resolveLinked(IDS).schema().entries().get("outer");
+        Top outer = tson().bindRegistry().core().resolveLinked(IDS).entries().get("outer");
         assertEquals(outer, read.referent().orElseThrow());
     }
 
@@ -189,7 +189,7 @@ class TypeRefReadTest {
 
         Typed typed = tson.objectReader().read("!!import:\"" + IDS + "\"\n!typed { t: inner }", Typed.class);
 
-        assertEquals(tson.bindRegistry().core().resolveLinked(IDS).schema().entries().get("inner"),
+        assertEquals(tson.bindRegistry().core().resolveLinked(IDS).entries().get("inner"),
                 typed.t().referent().orElseThrow());
         assertThrows(ReadException.class, () -> tson.objectReader()
                 .read("!!import:\"" + IDS + "\"\n!typed { t: box<text> }", Typed.class));

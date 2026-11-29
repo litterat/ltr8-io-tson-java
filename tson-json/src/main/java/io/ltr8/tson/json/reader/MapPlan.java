@@ -46,7 +46,7 @@ record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean vo
     static MapPlan of(String name, Top definition, ValueReaderContext context) {
         MapBody body = (MapBody) definition;
         // The name the author wrote, or, for an entry no source was read for, its form: `{text => int32}`.
-        String displayName = EntryDisplayName.of(name, context.schema());
+        String displayName = EntryDisplayName.of(name, context.linked());
         AtomType<?> keyParser = scalarKeyParser(context.linked(), body.keyType().name()).orElse(null);
         return new MapPlan(displayName, context.locationOf(name),
                 body.voidable(), body.ordered(), body.minItems(), body.maxItems(), keyParser,

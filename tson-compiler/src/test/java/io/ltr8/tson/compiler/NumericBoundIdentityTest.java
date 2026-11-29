@@ -52,7 +52,7 @@ class NumericBoundIdentityTest {
     private static List<String> derivedEntries(TsonCompiledSchema compiled) {
         String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(compiled.schema().id());
         return compiled.schema().entries().keySet().stream().filter(n -> n.matches(".*_[0-9a-f]{8}"))
-                .filter(n -> compiled.linkedSchema().originOf(n).equals(own)).toList();
+                .filter(n -> compiled.schema().originOf(n).equals(own)).toList();
     }
 
     /**

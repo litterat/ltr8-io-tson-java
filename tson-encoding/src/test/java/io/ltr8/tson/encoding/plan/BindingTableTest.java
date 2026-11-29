@@ -254,7 +254,7 @@ class BindingTableTest {
         assertThrows(MissingBindingException.class, () -> table.require(key("u")));
 
         assertEquals(atLoad, asks.get());
-        assertTrue(atLoad <= HOST_SCHEMA.schema().entries().size(), atLoad + " asks");
+        assertTrue(atLoad <= HOST_SCHEMA.entries().size(), atLoad + " asks");
     }
 
     @Test

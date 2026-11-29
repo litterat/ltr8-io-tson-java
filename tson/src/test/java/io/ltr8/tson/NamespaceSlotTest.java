@@ -2,12 +2,12 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.suite.SuiteBindings;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -43,12 +43,12 @@ class NamespaceSlotTest {
     }
 
     private static RecordBody person(Tson tson) {
-        return assertInstanceOf(RecordBody.class, tson.resolve(SCHEMA).schema().entries().get("person"));
+        return assertInstanceOf(RecordBody.class, tson.resolve(SCHEMA).entries().get("person"));
     }
 
     @Test
     void theSchemaMapIsANamespaceValueAndARecordsFieldsAnOrderedMap() {
-        TsonResolvedSchema schema = tson().resolve(SCHEMA).schema();
+        TsonLinkedSchema schema = tson().resolve(SCHEMA);
         assertEquals(KernelNames.SCHEMA, schema.entries().type());
         RecordBody person = assertInstanceOf(RecordBody.class, schema.entries().get("person"));
         assertEquals(List.of("name", "age", "nick"), List.copyOf(person.fields().keySet()));

@@ -35,7 +35,7 @@ final class RecordDispatch {
             if (!(definition instanceof RecordBody body)) {
                 return concrete.create(name, definition, context);
             }
-            String displayName = EntryDisplayName.of(name, context.schema());
+            String displayName = EntryDisplayName.of(name, context.linked());
             // A record written in place has no name, so no tag names it ([TSON-SCHEMA] §7.2).
             Set<String> selfNames = context.tagOf(name).isPresent()
                     ? Subsumption.admitting(List.of(name), context.namesMeaning()) : Set.of();

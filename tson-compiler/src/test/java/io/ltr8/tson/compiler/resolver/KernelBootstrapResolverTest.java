@@ -39,6 +39,7 @@ import java.util.TreeSet;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -192,12 +193,11 @@ class KernelBootstrapResolverTest {
      */
     @Test
     void theBootstrapComesOutAsTheKernelsOrdinaryResolution() {
-        TsonResolvedSchema bootstrap = TsonSchemaLinker.linkBootstrap(KernelBootstrapResolver.kernelSchema())
-                .schema();
-        TsonResolvedSchema ordinary =
+        TsonLinkedSchema bootstrap = TsonSchemaLinker.linkBootstrap(KernelBootstrapResolver.kernelSchema());
+        TsonLinkedSchema ordinary =
                 TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
                         SchemaSource.registeredOnly()).schemaRegistry().get(TsonBundledSchemas.META_ID)
-                .orElseThrow().schema();
+                .orElseThrow();
 
         assertEquals(List.copyOf(ordinary.entries().keySet()), List.copyOf(bootstrap.entries().keySet()));
         for (String name : ordinary.entries().keySet()) {

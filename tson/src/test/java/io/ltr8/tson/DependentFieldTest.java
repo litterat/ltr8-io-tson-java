@@ -196,7 +196,7 @@ class DependentFieldTest {
                   point   => { x: int32  y: int32 }
                   any     => { kind: meta.type_ref  v?: kind! }
                   rec     => { kind: meta.ref<meta.record>  v?: kind! }""");
-        var entries = tson(schema).resolve(schema).schema().entries();
+        var entries = tson(schema).resolve(schema).entries();
         RecordBody any = (RecordBody) entries.get("any");
         RecordBody rec = (RecordBody) entries.get("rec");
         assertEquals(any.fields().get("v").type(), rec.fields().get("v").type());

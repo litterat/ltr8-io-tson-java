@@ -107,7 +107,7 @@ class TsonSchemaLinkerTest {
                 schemaOf("https://example.test/a.tn", List.of("https://example.test/b.tn"),
                         Map.of("a_type", emptyRecord())), registry);
 
-        assertEquals(Set.of("c_type", "b_type", "a_type"), a.schema().entries().keySet());
+        assertEquals(Set.of("c_type", "b_type", "a_type"), a.entries().keySet());
         assertEquals("example.test/c.tn", a.originOf("c_type"), "declared two imports away");
         assertEquals("example.test/b.tn", a.originOf("b_type"));
         assertEquals("example.test/a.tn", a.originOf("a_type"));
@@ -211,8 +211,8 @@ class TsonSchemaLinkerTest {
         TsonLinkedSchema result = TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), annotated, false, Map.of(), Map.of()), null);
 
-        assertEquals(otherOfToken, result.schema().applicationOf("generic").orElseThrow());
-        assertEquals(3, result.schema().entries().size(),
+        assertEquals(otherOfToken, result.applicationOf("generic").orElseThrow());
+        assertEquals(3, result.entries().size(),
                 "link adds no entry for an application an entry's key records");
     }
 
@@ -332,7 +332,7 @@ class TsonSchemaLinkerTest {
     void acceptsANonDisjointChoiceThatAssertsNothing() {
         TsonLinkedSchema linked = TsonSchemaLinker.link(schemaOf(nonDisjointChoice()), null);
 
-        assertEquals(Optional.of(false), ((ChoiceBody) linked.schema().entries().get("contact")).disjoint());
+        assertEquals(Optional.of(false), ((ChoiceBody) linked.entries().get("contact")).disjoint());
     }
 
     /** A verified assertion is silent -- distinct discrimination classes, so the derivation returns true. */
@@ -344,7 +344,7 @@ class TsonSchemaLinkerTest {
         entries.put("contact", choiceEntry(new ChoiceBody(List.of(TypeRef.of("label"), TypeRef.of("count")))));
 
         TsonLinkedSchema linked = TsonSchemaLinker.link(schemaOf(entries, disjointOn("contact")), null);
-        assertEquals(Optional.of(true), ((ChoiceBody) linked.schema().entries().get("contact")).disjoint());
+        assertEquals(Optional.of(true), ((ChoiceBody) linked.entries().get("contact")).disjoint());
     }
 
     /**
@@ -380,7 +380,7 @@ class TsonSchemaLinkerTest {
         entries.put("contact", choiceEntry(new ChoiceBody(List.of(TypeRef.of("even"), TypeRef.of("small")))));
 
         TsonLinkedSchema linked = TsonSchemaLinker.link(schemaOf(entries), null); // no exception
-        assertEquals(Optional.of(false), ((ChoiceBody) linked.schema().entries().get("contact")).disjoint());
+        assertEquals(Optional.of(false), ((ChoiceBody) linked.entries().get("contact")).disjoint());
     }
 
     /** §5.4: a variant MUST NOT resolve to {@code void} -- {@code (T | void)} spells optionality as a choice. */
@@ -431,8 +431,8 @@ class TsonSchemaLinkerTest {
         entries.put("child",
                 ((Type) (RecordBody.of(RecordBody.fieldMap()))).withSupertypes(List.of("parent")));
 
-        TsonResolvedSchema linked = TsonSchemaLinker.link(schemaOf(entries,
-                Map.of("parent", EntryFacts.at(position).withAnnotations(doc))), null).schema();
+        TsonLinkedSchema linked = TsonSchemaLinker.link(schemaOf(entries,
+                Map.of("parent", EntryFacts.at(position).withAnnotations(doc))), null);
 
         assertEquals(List.of("child"), TypeChain.subtypesOf(linked.entries().get("parent")));
         assertEquals(position, linked.positionOf("parent"));
@@ -474,7 +474,7 @@ class TsonSchemaLinkerTest {
 
         TsonLinkedSchema result = TsonSchemaLinker.link(local, loader);
 
-        assertEquals(Set.of("imported_a", "local_a"), result.schema().entries().keySet());
+        assertEquals(Set.of("imported_a", "local_a"), result.entries().keySet());
     }
 
     @Test
@@ -540,9 +540,9 @@ class TsonSchemaLinkerTest {
         TsonLinkedSchema result = TsonSchemaLinker.link(schemaOf(entries), null);
 
         assertEquals(Set.of("success_response", "failure_response"),
-                Set.copyOf(TypeChain.subtypesOf(result.schema().entries().get("response"))));
-        assertTrue(TypeChain.subtypesOf(result.schema().entries().get("success_response")).isEmpty());
-        assertTrue(TypeChain.subtypesOf(result.schema().entries().get("token")).isEmpty());
+                Set.copyOf(TypeChain.subtypesOf(result.entries().get("response"))));
+        assertTrue(TypeChain.subtypesOf(result.entries().get("success_response")).isEmpty());
+        assertTrue(TypeChain.subtypesOf(result.entries().get("token")).isEmpty());
     }
 
     @Test
@@ -558,8 +558,8 @@ class TsonSchemaLinkerTest {
 
         TsonLinkedSchema result = TsonSchemaLinker.link(schemaOf(entries), null);
 
-        assertEquals(Set.of("mid", "leaf"), Set.copyOf(TypeChain.subtypesOf(result.schema().entries().get("top"))));
-        assertEquals(Set.of("leaf"), Set.copyOf(TypeChain.subtypesOf(result.schema().entries().get("mid"))));
+        assertEquals(Set.of("mid", "leaf"), Set.copyOf(TypeChain.subtypesOf(result.entries().get("top"))));
+        assertEquals(Set.of("leaf"), Set.copyOf(TypeChain.subtypesOf(result.entries().get("mid"))));
     }
 
     @Test
@@ -586,7 +586,7 @@ class TsonSchemaLinkerTest {
 
         // This importer's own merged view: the pre-existing subtype plus the newly-local one.
         assertEquals(Set.of("imported_child", "local_child"),
-                Set.copyOf(TypeChain.subtypesOf(result.schema().entries().get("imported_base"))));
+                Set.copyOf(TypeChain.subtypesOf(result.entries().get("imported_base"))));
 
         // The originally-registered "imported" schema itself is untouched -- it never learns of local_child.
         assertEquals(Set.of("imported_child"), Set.copyOf(TypeChain.subtypesOf(imported.entries().get("imported_base"))));
@@ -648,8 +648,8 @@ class TsonSchemaLinkerTest {
 
         TsonLinkedSchema linked = TsonSchemaLinker.link(local, loader);
 
-        assertTrue(linked.schema().entries().containsKey("shared_name"));
-        assertTrue(linked.schema().entries().containsKey("b_type"));
+        assertTrue(linked.entries().containsKey("shared_name"));
+        assertTrue(linked.entries().containsKey("b_type"));
         // The declaring schema, not the intermediary that passed it along.
         assertEquals(CanonicalIdentity.canonicalize("https://example.test/shared.tn"),
                 linked.originOf("shared_name"));
@@ -660,7 +660,7 @@ class TsonSchemaLinkerTest {
     void anImportLinksIntoTheImportersNamespace() {
         TsonLinkedSchema linked = linkImporting();
 
-        assertEquals(Set.of("imported_a", "local_a"), linked.schema().entries().keySet());
+        assertEquals(Set.of("imported_a", "local_a"), linked.entries().keySet());
     }
 
     /** {@code importer.tn}, importing {@code import.tn}. */

@@ -189,7 +189,7 @@ class InlineTypeRulesTest {
     void anApplicationRestatedAtAnOperandIsAbsorbed() {
         assertEquals(List.of(), problems("  x => box<text> & { w: text }"));
         RecordBody x = assertInstanceOf(RecordBody.class, Tson.standard().resolve(schema("  x => box<text> & { w: text }"))
-                .schema().entries().get("x"));
+                .entries().get("x"));
         assertEquals(List.of("v", "w"), List.copyOf(x.fields().keySet()));
         assertFalse(x.fields().get("w").optional(), "the restatement made 'w' required");
         assertFalse(TypeChain.supertypesOf(x).contains("box"), "nothing is IS-A a parametric record");
@@ -200,7 +200,7 @@ class InlineTypeRulesTest {
     void anAbsorbedOperandReachesTheDeclaredApplication() {
         String declarations = "  tb => pet_box<text>\n  x => pet_box<text> & { legs: int32 }";
         assertEquals(List.of(), problems(declarations));
-        Top x = Tson.standard().resolve(schema(declarations)).schema().entries().get("x");
+        Top x = Tson.standard().resolve(schema(declarations)).entries().get("x");
         List<String> supertypes = TypeChain.supertypesOf(x);
         assertTrue(supertypes.contains("animal"), supertypes::toString);
         assertTrue(supertypes.contains("tb"), supertypes::toString);
@@ -223,7 +223,7 @@ class InlineTypeRulesTest {
                   vt     => vip<text>
                 """;
         assertEquals(List.of(), problems(declarations));
-        var entries = Tson.standard().resolve(schema(declarations)).schema().entries();
+        var entries = Tson.standard().resolve(schema(declarations)).entries();
         RecordBody x = assertInstanceOf(RecordBody.class, entries.get("x"));
         assertEquals(List.of("legs", "v"), List.copyOf(x.fields().keySet()));
         assertFalse(x.fields().get("legs").optional(), "the restatement made 'legs' required");

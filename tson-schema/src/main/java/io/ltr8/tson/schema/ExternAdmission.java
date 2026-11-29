@@ -69,11 +69,11 @@ public record ExternAdmission(ExternTarget.Landing landing, Map<String, Admitted
         Map<String, String> variants = variantsOf(landing);
         Map<String, Admitted> admitted = new LinkedHashMap<>();
         Map<String, List<String>> selectsNone = new LinkedHashMap<>();
-        for (String written : linked.schema().entries().keySet()) {
+        for (String written : linked.entries().keySet()) {
             String terminal = linked.terminal(written);
             Optional<ExternTarget.Landing> through = linked.landing(written);
             Top reached = through.map(ExternTarget.Landing::definition)
-                    .orElse(linked.schema().entries().get(terminal));
+                    .orElse(linked.entries().get(terminal));
             if (reached == null || through.isEmpty() && reached instanceof Extern) {
                 continue;
             }

@@ -1571,7 +1571,7 @@ class DefinitionResolverTest {
     private static TsonCompiledVocabulary compiledKernel() {
         TsonResolvedSchema metaKernel = KernelBootstrapResolver.kernelSchema();
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(metaKernel);
-        return compileAsVocabulary(linked.schema().entries().entries(), linked.schema().facts());
+        return compileAsVocabulary(linked.entries().entries(), linked.facts());
     }
 
     /**
@@ -1604,8 +1604,8 @@ class DefinitionResolverTest {
             TsonResolvedSchema resolvedSchema = new SchemaResolver(throwawayLoader).resolveSchema(document);
             TsonLinkedSchema registered = registry.register(TsonSchemaLinker.link(resolvedSchema, registry));
             // Every registered schema's entries together: the libraries are siblings over meta.tn.
-            registered.schema().entries().entries().forEach(entries::putIfAbsent);
-            facts.putAll(registered.schema().facts());
+            registered.entries().entries().forEach(entries::putIfAbsent);
+            facts.putAll(registered.facts());
         }
         return compileAsVocabulary(entries, facts);
     }

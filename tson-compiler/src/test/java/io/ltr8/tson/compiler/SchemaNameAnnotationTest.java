@@ -4,7 +4,6 @@ import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.annotation.Annotations;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
@@ -35,8 +34,8 @@ class SchemaNameAnnotationTest {
         return linked(id).factsOf(name);
     }
 
-    private static TsonResolvedSchema linked(String id) {
-        return linkedSchema(id).schema();
+    private static io.ltr8.tson.schema.TsonLinkedSchema linked(String id) {
+        return linkedSchema(id);
     }
 
     private static io.ltr8.tson.schema.TsonLinkedSchema linkedSchema(String id) {
@@ -75,7 +74,7 @@ class SchemaNameAnnotationTest {
     @Test
     void everyCoreDeclarationKeepsItsDocumentationThroughLinking() {
         io.ltr8.tson.schema.TsonLinkedSchema linked = linkedSchema(TsonBundledSchemas.CORE_ID);
-        Namespace<Top> core = linked.schema().entries();
+        Namespace<Top> core = linked.entries();
         String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(TsonBundledSchemas.CORE_ID);
 
         List<String> declared = core.keySet().stream().filter(k -> linked.originOf(k).equals(own))

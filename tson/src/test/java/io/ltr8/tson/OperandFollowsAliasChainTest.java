@@ -68,7 +68,7 @@ class OperandFollowsAliasChainTest {
                   sub => ali & { extra: text }
                 """);
 
-        List<String> supertypes = TypeChain.supertypesOf(linked.schema().entries().get("sub"));
+        List<String> supertypes = TypeChain.supertypesOf(linked.entries().get("sub"));
         assertTrue(supertypes.contains("ali"), () -> "the name the author wrote: " + supertypes);
         assertTrue(supertypes.contains("rec"), () -> "and the type at the end of its chain: " + supertypes);
     }
@@ -83,9 +83,9 @@ class OperandFollowsAliasChainTest {
                   sub => a2 & { extra: text }
                 """);
 
-        assertTrue(TypeChain.supertypesOf(linked.schema().entries().get("sub")).contains("rec"),
+        assertTrue(TypeChain.supertypesOf(linked.entries().get("sub")).contains("rec"),
                 () -> "the terminal is reached through both hops: "
-                        + TypeChain.supertypesOf(linked.schema().entries().get("sub")));
+                        + TypeChain.supertypesOf(linked.entries().get("sub")));
     }
 
     @Test
@@ -96,10 +96,10 @@ class OperandFollowsAliasChainTest {
                   sub => ali & { x?: int32 = 1 }
                 """);
 
-        assertEquals(1, TypeChain.supertypesOf(linked.schema().entries().get("sub")).stream()
+        assertEquals(1, TypeChain.supertypesOf(linked.entries().get("sub")).stream()
                         .filter(name -> name.equals("rec")).count(),
                 () -> "a restatement reaches the same terminal: "
-                        + TypeChain.supertypesOf(linked.schema().entries().get("sub")));
+                        + TypeChain.supertypesOf(linked.entries().get("sub")));
     }
 
     /** §5.9 still leaves the chain empty -- what changes is only that the operand resolves at all. */
@@ -111,7 +111,7 @@ class OperandFollowsAliasChainTest {
                   sub => ali - { y }
                 """);
 
-        assertEquals(List.of(), TypeChain.supertypesOf(linked.schema().entries().get("sub")),
+        assertEquals(List.of(), TypeChain.supertypesOf(linked.entries().get("sub")),
                 "subtraction revokes IS-A for every parent (§5.9)");
     }
 
@@ -133,8 +133,8 @@ class OperandFollowsAliasChainTest {
 
         assertEquals(List.of("item", "extra"), fieldNames(linked, "sub"),
                 "the operand's own field, then the composition's");
-        assertTrue(TypeChain.supertypesOf(linked.schema().entries().get("sub")).contains("bx"),
-                () -> "and IS-A the operand: " + TypeChain.supertypesOf(linked.schema().entries().get("sub")));
+        assertTrue(TypeChain.supertypesOf(linked.entries().get("sub")).contains("bx"),
+                () -> "and IS-A the operand: " + TypeChain.supertypesOf(linked.entries().get("sub")));
     }
 
     /** A body that only restates: a vocabulary to tighten is a vocabulary however the entry came by it. */
@@ -147,8 +147,8 @@ class OperandFollowsAliasChainTest {
                 """);
 
         assertEquals(List.of("item"), fieldNames(linked, "sub"), "a restatement adds no field (§5.8)");
-        assertTrue(TypeChain.supertypesOf(linked.schema().entries().get("sub")).contains("bx"),
-                () -> "and preserves IS-A: " + TypeChain.supertypesOf(linked.schema().entries().get("sub")));
+        assertTrue(TypeChain.supertypesOf(linked.entries().get("sub")).contains("bx"),
+                () -> "and preserves IS-A: " + TypeChain.supertypesOf(linked.entries().get("sub")));
     }
 
     // ── Refused: the chain ends at a body with no fields ─────────────────
@@ -189,7 +189,7 @@ class OperandFollowsAliasChainTest {
 
     /** The field names of an entry's record body, in declaration order. */
     private static List<String> fieldNames(TsonLinkedSchema linked, String entry) {
-        return ((RecordBody) linked.schema().entries().get(entry)).fields().keySet().stream()
+        return ((RecordBody) linked.entries().get(entry)).fields().keySet().stream()
                 .toList();
     }
 }

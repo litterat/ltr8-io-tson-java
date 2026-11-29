@@ -93,7 +93,7 @@ class ValueRefHostShapeTest {
 
     /** The value under the key {@code one} of the namespace entry {@code entry}. */
     private static Object held(String id, String entry) {
-        return ((Namespace<?>) ((ValueEntry) registry().resolveLinked(id).schema().entries().get(entry)).value()).get("one");
+        return ((Namespace<?>) ((ValueEntry) registry().resolveLinked(id).entries().get(entry)).value()).get("one");
     }
 
     private static void refused(String id, String... expected) {

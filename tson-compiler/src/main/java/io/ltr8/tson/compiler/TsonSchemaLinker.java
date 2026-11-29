@@ -862,7 +862,7 @@ public final class TsonSchemaLinker {
                 schema.bootstrap(), schema.valuesByName(), schema.heldValues(), schema.restatements(), facts), origins,
                 enumForms, nameTypes, externs);
         if (pending.isEmpty() && (counted == null || !counted.reported()) && HeldValues.anyHeld(schema, localNames)) {
-            checkHeldValues(linked, merged, facts, origins, localNames, identifiers, values, hops, receiver);
+            checkHeldValues(schema, linked, merged, facts, origins, localNames, identifiers, values, hops, receiver);
         }
         return linked;
     }
@@ -910,7 +910,7 @@ public final class TsonSchemaLinker {
     /** Why the foreign entry {@code target} names is no type an extern may name, or empty where it is one. */
     private static Optional<String> externRefusal(ExternTarget target) {
         TsonLinkedSchema foreign = target.foreign();
-        Function<String, Top> there = foreign.schema().entries()::get;
+        Function<String, Top> there = foreign.entries()::get;
         String name = target.type();
         Top definition = there.apply(name);
         if (definition == null) {
@@ -962,13 +962,12 @@ public final class TsonSchemaLinker {
      * against the entry that holds the value. Runs last, over a schema whose link is otherwise clean, since the
      * judgement reads through the schema compiled.
      */
-    private static void checkHeldValues(TsonLinkedSchema linked, Map<String, Top> merged,
+    private static void checkHeldValues(TsonResolvedSchema schema, TsonLinkedSchema linked, Map<String, Top> merged,
                                         Map<String, EntryFacts> facts, Map<String, String> origins,
                                         Set<String> localNames, IdentifierPolicy identifiers,
                                         DataBindContext values, ExternHops hops, DiagnosticsReceiver receiver) {
-        TsonResolvedSchema schema = linked.schema();
         ValuesByName names = new ValuesByName(schema, merged, facts, origins, values, hops);
-        HeldValues held = new HeldValues(linked, merged, identifiers);
+        HeldValues held = new HeldValues(linked, schema.heldValues(), merged, identifiers);
         for (String name : localNames) {
             held.check(name, names,
                     (entry, refused) -> reportOrThrow(receiver, schema, entry, facts, refused.getMessage(), refused),
@@ -1285,7 +1284,7 @@ public final class TsonSchemaLinker {
             for (String importUri : schema.imports()) {
                 Optional<TsonLinkedSchema> imported = loader.load(CanonicalIdentity.canonicalize(importUri));
                 if (imported.isPresent()) {
-                    result = carryOver(result, imported.get().schema().entries(), true);
+                    result = carryOver(result, imported.get().entries(), true);
                 }
             }
         }
@@ -1565,7 +1564,7 @@ public final class TsonSchemaLinker {
             TsonLinkedSchema imported = (loader == null ? Optional.<TsonLinkedSchema>empty()
                     : loader.load(importIdentity)).orElseThrow(() -> new SchemaValidationException(
                     "!!import '" + importUri + "' is not registered"));
-            for (Map.Entry<String, Top> entry : imported.schema().entries().entrySet()) {
+            for (Map.Entry<String, Top> entry : imported.entries().entrySet()) {
                 String name = entry.getKey();
                 // The import's own answer, not importIdentity: an entry it reached through an import of its
                 // own belongs to whoever declared it, however many hops away that is.
@@ -1589,8 +1588,8 @@ public final class TsonSchemaLinker {
                     continue;
                 }
                 merged.put(name, entry.getValue());
-                facts.put(name, imported.schema().factsOf(name));
-                imported.schema().applicationOf(name).ifPresent(application -> applications.put(name, application));
+                facts.put(name, imported.factsOf(name));
+                imported.applicationOf(name).ifPresent(application -> applications.put(name, application));
                 origins.put(name, origin);
                 Normalization form = imported.enumForms().get(name);
                 if (form != null) {

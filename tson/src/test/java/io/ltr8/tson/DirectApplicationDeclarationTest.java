@@ -42,7 +42,7 @@ class DirectApplicationDeclarationTest {
     }
 
     private static List<String> named(TsonLinkedSchema linked, String prefix) {
-        return linked.schema().entries().keySet().stream().filter(n -> n.startsWith(prefix)).toList();
+        return linked.entries().keySet().stream().filter(n -> n.startsWith(prefix)).toList();
     }
 
     // ── The declaration is the entry ─────────────────────────────────────
@@ -54,7 +54,7 @@ class DirectApplicationDeclarationTest {
                   bx  => box<text>
                 """);
 
-        Top bx = linked.schema().entries().get("bx");
+        Top bx = linked.entries().get("bx");
         RecordBody body = assertInstanceOf(RecordBody.class, bx,
                 "the declaration is the instantiation, its body the closed record, not a hop to one");
         assertEquals(List.of("item"), body.fields().keySet().stream().toList());
@@ -66,7 +66,7 @@ class DirectApplicationDeclarationTest {
         var application = resolve("dad2", """
                   box => <V> { item: V }
                   bx  => box<text>
-                """).schema().applicationOf("bx");
+                """).applicationOf("bx");
 
         assertEquals("box", application.orElseThrow().head().name());
         assertEquals(1, application.orElseThrow().arguments().size(),
@@ -86,11 +86,11 @@ class DirectApplicationDeclarationTest {
                 """);
 
         assertEquals(List.of(), named(linked, "box_"),
-                () -> "one entry for one declaration: " + linked.schema().entries().keySet());
-        RecordBody holder = (RecordBody) linked.schema().entries().get("holder");
+                () -> "one entry for one declaration: " + linked.entries().keySet());
+        RecordBody holder = (RecordBody) linked.entries().get("holder");
         io.ltr8.tson.schema.meta.TypeInline f = assertInstanceOf(io.ltr8.tson.schema.meta.TypeInline.class,
                 holder.fields().get("f").type(), "the field holds the record in place, not the name 'bx'");
-        assertEquals(linked.schema().entries().get("bx"), f.of(), "one shape");
+        assertEquals(linked.entries().get("bx"), f.of(), "one shape");
     }
 
     /**
@@ -108,11 +108,11 @@ class DirectApplicationDeclarationTest {
                   by  => box<text>
                 """);
 
-        assertInstanceOf(RecordBody.class, linked.schema().entries().get("bx"));
-        assertInstanceOf(RecordBody.class, linked.schema().entries().get("by"));
-        assertEquals("box", linked.schema().applicationOf("bx").orElseThrow().head().name());
-        assertEquals("box", linked.schema().applicationOf("by").orElseThrow().head().name());
-        assertEquals(java.util.List.of(), TypeChain.subtypesOf(linked.schema().entries().get("box")),
+        assertInstanceOf(RecordBody.class, linked.entries().get("bx"));
+        assertInstanceOf(RecordBody.class, linked.entries().get("by"));
+        assertEquals("box", linked.applicationOf("bx").orElseThrow().head().name());
+        assertEquals("box", linked.applicationOf("by").orElseThrow().head().name());
+        assertEquals(java.util.List.of(), TypeChain.subtypesOf(linked.entries().get("box")),
                 "a parametric record is in no index");
     }
 
@@ -136,7 +136,7 @@ class DirectApplicationDeclarationTest {
     void theFamilyBaseIndexesTheDeclaredMemberNames() {
         TsonLinkedSchema linked = resolve("dad6", FAMILY);
 
-        assertEquals(List.of("dogs", "cats"), TypeChain.subtypesOf(linked.schema().entries().get("pet")),
+        assertEquals(List.of("dogs", "cats"), TypeChain.subtypesOf(linked.entries().get("pet")),
                 "the members are the declarations");
     }
 

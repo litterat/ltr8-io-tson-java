@@ -149,7 +149,7 @@ class ValuesByNameTest {
     @Test
     void anInterfaceHoldsItsRequestByName() {
         TsonLinkedSchema linked = registry().resolveLinked("https://example.test/orders.tn");
-        Namespace<?> orders = assertInstanceOf(Namespace.class, valueOf(linked.schema().entries().get("orders")));
+        Namespace<?> orders = assertInstanceOf(Namespace.class, valueOf(linked.entries().get("orders")));
         assertEquals(new Method(TypeRef.of("place_order_request"), TypeRef.of("order"), null, null),
                 orders.get("place_order"));
     }
@@ -161,7 +161,7 @@ class ValuesByNameTest {
                 routes => !bindings { post_orders => { method: orders.place_order  verb: POST  route: "/orders" } }""");
         assertEquals(List.of(), problems(id));
         Binding binding = assertInstanceOf(Binding.class,
-                ((Namespace<?>) valueOf(registry().resolveLinked(id).schema().entries().get("routes"))).get("post_orders"));
+                ((Namespace<?>) valueOf(registry().resolveLinked(id).entries().get("routes"))).get("post_orders"));
         assertEquals("orders.place_order", binding.method().name());
         assertEquals("POST", binding.verb());
         assertEquals("/orders", binding.route());
@@ -254,7 +254,7 @@ class ValuesByNameTest {
                 p      => !pairings { x => { primary: { request: order } } }
                 routes => !bindings { b => { method: p.x.primary  verb: POST  route: "/" } }""");
         assertEquals(List.of(), problems(id));
-        Map<String, Top> entries = registry().resolveLinked(id).schema().entries().entries();
+        Map<String, Top> entries = registry().resolveLinked(id).entries().entries();
         Binding b = assertInstanceOf(Binding.class, ((Namespace<?>) valueOf(entries.get("routes"))).get("b"));
         Pairing x = assertInstanceOf(Pairing.class, ((Namespace<?>) valueOf(entries.get("p"))).get("x"));
         assertTrue(b.method().isResolved(), "delivered at link");
@@ -376,7 +376,7 @@ class ValuesByNameTest {
         TsonCompiledVocabularyRegistry registry = registry();
         String id = api("written", """
                 routes => !bindings { post_orders => { method: orders.place_order  verb: POST  route: "/orders" } }""");
-        Object body = registry.resolveLinked(id).schema().entries().get("routes");
+        Object body = registry.resolveLinked(id).entries().get("routes");
 
         String written = new TsonObjectWriter(SuiteBindings.context()).toTson(body);
         assertTrue(written.replaceAll("\\s+", " ").contains("method: orders.place_order"), written);
@@ -413,7 +413,7 @@ class ValuesByNameTest {
                 routes => !bindings { b => { method: orders.place_order  verb: POST  route: "/orders" } }""");
 
         Binding b = assertInstanceOf(Binding.class,
-                ((Namespace<?>) valueOf(registry().resolveLinked(id).schema().entries().get("routes"))).get("b"));
+                ((Namespace<?>) valueOf(registry().resolveLinked(id).entries().get("routes"))).get("b"));
 
         assertEquals("orders.place_order", b.method().name());
         assertTrue(b.method().isResolved(), "delivered at link");
@@ -457,7 +457,7 @@ class ValuesByNameTest {
                 l => !labels { x => { text: p.x.value } }""");
         assertEquals(List.of(), problems(id));
         assertInstanceOf(PinnedSetting.class,
-                ((Namespace<?>) valueOf(registry().resolveLinked(id).schema().entries().get("p"))).get("x"));
+                ((Namespace<?>) valueOf(registry().resolveLinked(id).entries().get("p"))).get("x"));
     }
 
     @Test

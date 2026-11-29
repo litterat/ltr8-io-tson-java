@@ -97,7 +97,7 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
     static boolean elementsAreNames(ArrayBody body, ValueReaderContext context) {
         // A type written in place is a container, a tuple, a choice, a reference or a record, never an identifier family.
         return body.uniqueItems() && body.elementType() instanceof io.ltr8.tson.schema.meta.TypeRef element
-                && AliasChain.terminalDefinition(element.name(), context.schema().entries()::get)
+                && AliasChain.terminalDefinition(element.name(), context.linked().entries()::get)
                 .map(definition -> definition instanceof IdentifierType)
                 .orElse(false);
     }

@@ -60,7 +60,7 @@ class UnregisteredConstructorTest {
     /** The declaring schema itself is fine, and stays usable. */
     @Test
     void theDeclaringSchemaStillLoadsAndStillDeclaresTheConstructor() {
-        assertTrue(core().resolveLinked("https://example.test/meta-unreg.tn").schema().entries()
+        assertTrue(core().resolveLinked("https://example.test/meta-unreg.tn").entries()
                 .containsKey("operation"));
         assertTrue(core().loadVocabulary("https://example.test/meta-unreg.tn").schema().entries()
                 .containsKey("operation"));
@@ -69,7 +69,7 @@ class UnregisteredConstructorTest {
     /** And applying it holds the instance as a tree, rather than refusing the schema for a missing class. */
     @Test
     void applyingItHoldsTheInstanceAsATree() {
-        Top search = core().resolveLinked("https://example.test/api-unreg.tn").schema().entries().get("search");
+        Top search = core().resolveLinked("https://example.test/api-unreg.tn").entries().get("search");
 
         ValueEntry entry = assertInstanceOf(ValueEntry.class, search);
         assertEquals("operation", entry.type());

@@ -49,7 +49,7 @@ class TsonTest {
                   my_thing => uuid
                 }
                 """);
-        assertTrue(linked.schema().entries().containsKey("uuid"));
+        assertTrue(linked.entries().containsKey("uuid"));
     }
 
     @Test
@@ -60,12 +60,12 @@ class TsonTest {
         // Merged view: the two local declarations, plus core.tn's whole closure, the kernel's
         // entries among it -- TsonSchemaLinker.link copies an import's own entries in, unlike the raw resolved
         // TsonResolvedSchema resolve()'s own resolution step produces internally, which stays local-only.
-        String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(linked.schema().id());
-        assertEquals(2, linked.schema().entries().keySet().stream().filter(n -> linked.originOf(n).equals(own))
+        String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(linked.id());
+        assertEquals(2, linked.entries().keySet().stream().filter(n -> linked.originOf(n).equals(own))
                 .count());
-        assertTrue(linked.schema().entries().containsKey("meta.record_field"));
-        assertTrue(linked.schema().entries().containsKey("my_int"));
-        assertTrue(linked.schema().entries().containsKey("my_percentage"));
+        assertTrue(linked.entries().containsKey("meta.record_field"));
+        assertTrue(linked.entries().containsKey("my_int"));
+        assertTrue(linked.entries().containsKey("my_percentage"));
 
         TsonCompiledSchema compiled = tson.treeRegistry().compile(linked);
 
@@ -91,8 +91,8 @@ class TsonTest {
         TsonLinkedSchema linked = Tson.standard().resolve(TINY_DOCUMENT);
 
         // Declared on lines 5 and 6 of TINY_DOCUMENT (1-based, counting the three header lines and `{`).
-        assertEquals(5, linked.schema().positionOf("my_int").orElseThrow().line());
-        assertEquals(6, linked.schema().positionOf("my_percentage").orElseThrow().line());
+        assertEquals(5, linked.positionOf("my_int").orElseThrow().line());
+        assertEquals(6, linked.positionOf("my_percentage").orElseThrow().line());
     }
 
     /** An imported entry keeps its *own* schema's position, not one relative to the importer. */
@@ -101,7 +101,7 @@ class TsonTest {
         TsonLinkedSchema linked = Tson.standard().resolve(TINY_DOCUMENT);
 
         // int32 comes from core.tn, which declares it far below this three-line document could reach.
-        int int32Line = linked.schema().positionOf("int32").orElseThrow().line();
+        int int32Line = linked.positionOf("int32").orElseThrow().line();
         assertTrue(int32Line > 10, "expected core.tn's own line for int32, got " + int32Line);
     }
 

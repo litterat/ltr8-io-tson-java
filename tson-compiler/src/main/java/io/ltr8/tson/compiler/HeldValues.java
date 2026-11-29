@@ -50,12 +50,15 @@ import java.util.function.BiConsumer;
 final class HeldValues {
 
     private final TsonLinkedSchema linked;
+    private final Map<String, List<HeldValue>> heldValues;
     private final Map<String, Top> merged;
     private final IdentifierPolicy identifiers;
     private TsonCompiledSchema compiled;
 
-    HeldValues(TsonLinkedSchema linked, Map<String, Top> merged, IdentifierPolicy identifiers) {
+    HeldValues(TsonLinkedSchema linked, Map<String, List<HeldValue>> heldValues, Map<String, Top> merged,
+               IdentifierPolicy identifiers) {
         this.linked = linked;
+        this.heldValues = heldValues;
         this.merged = merged;
         this.identifiers = identifiers;
     }
@@ -69,7 +72,7 @@ final class HeldValues {
         if (!(merged.get(entryName) instanceof ValueEntry)) {
             return;
         }
-        List<HeldValue> held = linked.schema().heldValues().get(entryName);
+        List<HeldValue> held = heldValues.get(entryName);
         if (held == null) {
             return;
         }

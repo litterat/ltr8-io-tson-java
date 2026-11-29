@@ -47,11 +47,11 @@ class TsonSchemaRegistryTest {
         TsonLinkedSchema registered = registry.register(linkedSchema());
 
         // register only stores what it was handed, entries untouched.
-        assertEquals(3, registered.schema().entries().size());
+        assertEquals(3, registered.entries().size());
 
         Optional<TsonLinkedSchema> found = registry.get("https://example.test/registry-test.tn");
         assertTrue(found.isPresent());
-        assertEquals(registered.schema().entries().keySet(), found.get().schema().entries().keySet());
+        assertEquals(registered.entries().keySet(), found.get().entries().keySet());
     }
 
     @Test

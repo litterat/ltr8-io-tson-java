@@ -442,7 +442,7 @@ class SchemaResolverCompiledVocabularyTest {
 
         assertNotNull(registry.loadVocabulary(TsonBundledSchemas.META_ID));
         assertNotNull(registry.resolveLinked(TsonBundledSchemas.POLICY_ID));
-        assertTrue(registry.resolveLinked("https://example.test/orders.tn").schema().entries().containsKey("order"));
+        assertTrue(registry.resolveLinked("https://example.test/orders.tn").entries().containsKey("order"));
     }
 
     // ── TsonCompiledVocabularyRegistry's own bootstrap behavior ──

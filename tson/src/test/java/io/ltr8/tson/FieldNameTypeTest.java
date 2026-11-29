@@ -270,9 +270,9 @@ class FieldNameTypeTest {
               labelled => node & { label: text }
               tightened => node & { "$ref": text }
             """));
-        assertEquals("json_name", ((io.ltr8.tson.schema.meta.RecordBody) schema.schema().entries().get("labelled"))
+        assertEquals("json_name", ((io.ltr8.tson.schema.meta.RecordBody) schema.entries().get("labelled"))
                 .nameTypeName());
-        assertEquals("json_name", ((io.ltr8.tson.schema.meta.RecordBody) schema.schema().entries().get("tightened"))
+        assertEquals("json_name", ((io.ltr8.tson.schema.meta.RecordBody) schema.entries().get("tightened"))
                 .nameTypeName());
     }
 

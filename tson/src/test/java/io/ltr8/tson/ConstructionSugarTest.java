@@ -48,7 +48,7 @@ class ConstructionSugarTest {
 
     /** The entry a record field's type names. */
     private static String fieldType(TsonLinkedSchema linked, String record, String field) {
-        return ((RecordBody) linked.schema().entries().get(record)).fields().get(field).typeExpr().text();
+        return ((RecordBody) linked.entries().get(record)).fields().get(field).typeExpr().text();
     }
 
     private static void assertRefused(List<Diagnostic> problems, String fragment) {
@@ -91,12 +91,12 @@ class ConstructionSugarTest {
     void aDeclaredConstructionIsTheConstruction() {
         TsonLinkedSchema linked = resolve("declared",
                 "  uuid_list => meta.array<uuid>\n  written => !meta.array { element_type: uuid }");
-        Top declared = linked.schema().entries().get("uuid_list");
-        assertEquals(linked.schema().entries().get("written"), declared);
+        Top declared = linked.entries().get("uuid_list");
+        assertEquals(linked.entries().get("written"), declared);
         assertInstanceOf(ArrayBody.class, declared);
         assertEquals(List.of(), TypeChain.supertypesOf(declared), "an instance is not IS-A its constructor");
-        assertEquals(Optional.of("meta.array"), linked.schema().factsOf("uuid_list").constructor());
-        assertEquals(Optional.empty(), linked.schema().applicationOf("uuid_list"));
+        assertEquals(Optional.of("meta.array"), linked.factsOf("uuid_list").constructor());
+        assertEquals(Optional.empty(), linked.applicationOf("uuid_list"));
     }
 
     /**
@@ -134,7 +134,7 @@ class ConstructionSugarTest {
     /** The type written in place at a record field. */
     private static TypeInline inlineAt(TsonLinkedSchema linked, String record, String field) {
         return assertInstanceOf(TypeInline.class,
-                ((RecordBody) linked.schema().entries().get(record)).fields().get(field).typeExpr());
+                ((RecordBody) linked.entries().get(record)).fields().get(field).typeExpr());
     }
 
     /** Inside a parametric record the construction is held with the field and closed with each application. */

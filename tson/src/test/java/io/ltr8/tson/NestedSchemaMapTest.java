@@ -4,13 +4,13 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.schema.TsonResolvedSchema;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonRecord;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -53,7 +53,7 @@ class NestedSchemaMapTest {
 
     @Test
     void aNestedMapsValueHoldsItsMembersByTheirOwnNames() {
-        TsonResolvedSchema schema = tson().resolve(GEO).schema();
+        TsonLinkedSchema schema = tson().resolve(GEO);
         Namespace<?> geo = assertInstanceOf(Namespace.class,
                 assertInstanceOf(ValueEntry.class, schema.entries().get("geo")).value());
         assertEquals(List.of("address", "location", "inner"), List.copyOf(geo.keySet()));
@@ -67,7 +67,7 @@ class NestedSchemaMapTest {
     @Test
     void resolvedOutputWritesTheNestedMapNested() {
         Tson tson = tson();
-        TsonResolvedSchema schema = tson.resolve(GEO).schema();
+        TsonLinkedSchema schema = tson.resolve(GEO);
         Map<String, Top> own = new LinkedHashMap<>();
         schema.entries().forEach((name, value) -> {
             if (name.startsWith("geo") || name.equals("place")) {

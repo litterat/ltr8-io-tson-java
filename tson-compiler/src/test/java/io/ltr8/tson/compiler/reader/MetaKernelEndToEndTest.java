@@ -63,7 +63,7 @@ class MetaKernelEndToEndTest {
     void everyRealEntryCompilesCleanly() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
-        TsonResolvedSchema registered = linked.schema();
+        TsonLinkedSchema registered = linked;
         TsonCompiledSchema compiled = rawCompile(linked);
 
         for (String name : registered.entries().keySet()) {

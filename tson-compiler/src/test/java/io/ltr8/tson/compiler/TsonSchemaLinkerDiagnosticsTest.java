@@ -72,7 +72,7 @@ class TsonSchemaLinkerDiagnosticsTest {
         TsonLinkedSchema linked = TsonSchemaLinker.link(schema, NO_IMPORTS, collector);
         // Linking still returns a result -- it is just not a proof that linking succeeded, which is what the
         // receiver's own report count tells the caller.
-        assertTrue(linked.schema().entries().containsKey("fine"));
+        assertTrue(linked.entries().containsKey("fine"));
         return collector.diagnostics();
     }
 

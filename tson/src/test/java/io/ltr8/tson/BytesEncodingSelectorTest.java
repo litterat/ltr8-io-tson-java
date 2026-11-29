@@ -136,7 +136,7 @@ class BytesEncodingSelectorTest {
     /** Two types differing only in alphabet are two types, which is what a reader of either needs. */
     @Test
     void twoAlphabetsAreTwoTypes() {
-        var entries = Tson.standard().resolve(SCHEMA).schema().entries();
+        var entries = Tson.standard().resolve(SCHEMA).entries();
         assertNotEquals(entries.get("hexdigest"), entries.get("b32"));
     }
 

@@ -100,7 +100,7 @@ class NamespaceTypeTest {
 
         assertEquals(Optional.of(NamespaceBody.of(TypeRef.of("header_name"), TypeRef.of("text"), false)),
                 meta.namespace("headers"));
-        assertEquals(Optional.of("meta.namespace"), meta.schema().constructorOf("headers"));
+        assertEquals(Optional.of("meta.namespace"), meta.constructorOf("headers"));
         assertEquals(Optional.empty(), meta.namespace("header_name"));
     }
 
@@ -171,7 +171,7 @@ class NamespaceTypeTest {
         TsonLinkedSchema meta = tson("").bindRegistry().core().resolveLinked(META);
 
         assertEquals(Optional.empty(), meta.namespace("meta.field_map"));
-        MapBody fields = assertInstanceOf(MapBody.class, meta.schema().entries().get("meta.field_map"));
+        MapBody fields = assertInstanceOf(MapBody.class, meta.entries().get("meta.field_map"));
         assertEquals(TypeRef.of("text"), fields.keyType());
         assertEquals(TypeRef.of("meta.record_field"), fields.valueType());
         assertTrue(fields.ordered());

@@ -206,7 +206,7 @@ public final class TsonCompiledSchemaRegistry {
     };
 
     private TsonCompiledSchema foreign(TsonLinkedSchema linked) {
-        return compiledFor(CanonicalIdentity.canonicalize(linked.schema().id()), linked);
+        return compiledFor(CanonicalIdentity.canonicalize(linked.id()), linked);
     }
 
     /**
@@ -222,7 +222,7 @@ public final class TsonCompiledSchemaRegistry {
             return false;
         }
         boolean refused = false;
-        for (Map.Entry<String, Top> entry : linked.schema().entries().entrySet()) {
+        for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
             if (!(entry.getValue() instanceof ValueEntry value) || !(value.value() instanceof TsonValue)) {
                 continue;
             }
@@ -236,7 +236,7 @@ public final class TsonCompiledSchemaRegistry {
             }
             receiver.report(TsonDiagnostics.ofSchemaBindMismatch(
                     linked.originOf(name), name, unbound,
-                    linked.schema().positionOf(name)));
+                    linked.positionOf(name)));
             refused = true;
         }
         return refused;

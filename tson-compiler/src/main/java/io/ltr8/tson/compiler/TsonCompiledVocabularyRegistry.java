@@ -280,7 +280,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
 
         @Override
         public TsonCompiledSchema compiled(TsonLinkedSchema linked) {
-            String identity = CanonicalIdentity.canonicalize(linked.schema().id());
+            String identity = CanonicalIdentity.canonicalize(linked.id());
             TsonCompiledSchema cached = compiled.get(identity);
             if (cached != null) {
                 return cached;
@@ -675,7 +675,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * half.
      */
     public TsonLinkedSchema register(TsonLinkedSchema linked, String sourceText) {
-        String id = linked.schema().id();
+        String id = linked.id();
         recordAndVerify(sourceText, id, CanonicalIdentity.canonicalize(id));
         return schemaRegistry.register(linked);
     }
@@ -704,7 +704,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * shares.
      */
     private synchronized TsonCompiledVocabulary compiled(TsonLinkedSchema registered) {
-        if (!KERNEL_IDENTITY.equals(CanonicalIdentity.canonicalize(registered.schema().id()))) {
+        if (!KERNEL_IDENTITY.equals(CanonicalIdentity.canonicalize(registered.id()))) {
             return TsonCompiledVocabulary.compile(registered, resolver);
         }
         if (kernel == null) {

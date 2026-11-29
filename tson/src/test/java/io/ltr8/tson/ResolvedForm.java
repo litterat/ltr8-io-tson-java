@@ -88,7 +88,7 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, Top> own = new LinkedHashMap<>();
-        linked.schema().entries().forEach((name, definition) -> {
+        linked.entries().forEach((name, definition) -> {
             if (linked.originOf(name).equals(canonical) && !incomplete(name, linked)) {
                 own.put(name, contribution(name, definition, linked, canonical));
             }
@@ -98,7 +98,7 @@ final class ResolvedForm {
 
     /** Whether the entry {@code path} names is an incomplete entry, or an alias whose chain ends at one. */
     private static boolean incomplete(String path, io.ltr8.tson.schema.TsonLinkedSchema linked) {
-        return io.ltr8.tson.compiler.resolver.AliasChain.terminalDefinition(path, linked.schema().entries()::get)
+        return io.ltr8.tson.compiler.resolver.AliasChain.terminalDefinition(path, linked.entries()::get)
                 .orElse(null) instanceof IncompleteEntry;
     }
 
@@ -157,9 +157,9 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, String> marked = new TreeMap<>();
-        linked.schema().entries().keySet().forEach(name -> {
+        linked.entries().keySet().forEach(name -> {
             if (linked.originOf(name).equals(canonical)) {
-                linked.schema().applicationOf(name).ifPresent(application ->
+                linked.applicationOf(name).ifPresent(application ->
                         marked.put(name, application(application)));
             }
         });
@@ -186,9 +186,9 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, List<String>> marked = new TreeMap<>();
-        linked.schema().entries().keySet().forEach(name -> {
+        linked.entries().keySet().forEach(name -> {
             if (linked.originOf(name).equals(canonical)) {
-                linked.schema().completionOf(name).ifPresent(completion -> marked.put(name, completion.of()));
+                linked.completionOf(name).ifPresent(completion -> marked.put(name, completion.of()));
             }
         });
         return marked;
@@ -255,7 +255,7 @@ final class ResolvedForm {
     /** The same, from this resolver: the annotations on the keys of the schema's own entries. */
     static Map<String, List<String>> ourKeyAnnotations(Tson tson, String id) {
         var linked = tson.bindRegistry().core().resolveLinked(id);
-        var entries = linked.schema().entries();
+        var entries = linked.entries();
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, List<String>> keys = new TreeMap<>();
         entries.forEach((name, definition) -> {
@@ -299,11 +299,11 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, List<String>> values = new TreeMap<>();
-        linked.schema().entries().keySet().forEach(name -> {
+        linked.entries().keySet().forEach(name -> {
             if (!linked.originOf(name).equals(canonical)) {
                 return;
             }
-            List<String> recorded = linked.schema().factsOf(name).annotations().values().stream()
+            List<String> recorded = linked.factsOf(name).annotations().values().stream()
                     .filter(annotation -> !NOT_COMPARED_AT_KEYS.contains(annotation.name()))
                     .map(annotation -> "@" + annotation.name()
                             + annotation.value().map(value -> ":" + value).orElse(""))

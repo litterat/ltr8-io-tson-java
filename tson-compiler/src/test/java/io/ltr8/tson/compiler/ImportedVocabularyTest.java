@@ -143,14 +143,14 @@ class ImportedVocabularyTest {
     @Test
     void theVocabularyDeclaresANamespaceOfOperations() {
         TsonLinkedSchema vocabulary = core(consumerContext()).resolveLinked(META_HTTP);
-        Top operations = vocabulary.schema().entries().get("operations");
+        Top operations = vocabulary.entries().get("operations");
 
         assertInstanceOf(io.ltr8.tson.schema.meta.NamespaceBody.class, operations);
         assertEquals(List.of(), TypeChain.supertypesOf(operations), "construction grants no IS-A");
         assertFalse(vocabulary.isConstructor("operations", operations),
                 "a namespace type is a type: `!operations { ... }` builds a value of it");
-        assertInstanceOf(io.ltr8.tson.schema.meta.RecordBody.class, vocabulary.schema().entries().get("operation"));
-        assertFalse(vocabulary.isConstructor("operation", vocabulary.schema().entries().get("operation")),
+        assertInstanceOf(io.ltr8.tson.schema.meta.RecordBody.class, vocabulary.entries().get("operation"));
+        assertFalse(vocabulary.isConstructor("operation", vocabulary.entries().get("operation")),
                 "the record its values are is a type too");
     }
 
@@ -167,7 +167,7 @@ class ImportedVocabularyTest {
         assertTrue(thrown.getMessage().contains("the body is no value of the type 'meta.record_field'")
                 && thrown.getMessage().contains("unknown field 'name'"), thrown.getMessage());
         assertInstanceOf(ValueEntry.class, linked("component-value", "  good => !meta.record_field { type: text }")
-                .schema().entries().get("good"));
+                .entries().get("good"));
     }
 
     // ── Binding the record to the consumer's class ───────────────────────────────────────────────
@@ -203,8 +203,8 @@ class ImportedVocabularyTest {
     void anOperationValueIsRetrievedFromTheLinkedSchema() {
         TsonLinkedSchema schema = linked("retrieve", SEARCH);
 
-        Namespace<?> api = assertInstanceOf(Namespace.class, ((ValueEntry) schema.schema().entries().get("api")).value());
-        assertEquals(Optional.of("operations"), schema.schema().constructorOf("api"), "§8.2 records what built it");
+        Namespace<?> api = assertInstanceOf(Namespace.class, ((ValueEntry) schema.entries().get("api")).value());
+        assertEquals(Optional.of("operations"), schema.constructorOf("api"), "§8.2 records what built it");
 
         Operation operation = assertInstanceOf(Operation.class, api.get("search"));
         assertEquals("/search", operation.path());
@@ -213,8 +213,8 @@ class ImportedVocabularyTest {
         assertEquals(TypeRef.of("search_response"), operation.response());
 
         // The types it names are entries of the same schema, so a consumer can follow them straight through.
-        assertTrue(schema.schema().entries().containsKey(operation.request().name()));
-        assertTrue(schema.schema().entries().containsKey(operation.response().name()));
+        assertTrue(schema.entries().containsKey(operation.request().name()));
+        assertTrue(schema.entries().containsKey(operation.response().name()));
     }
 
     /** Every operation in a schema is found by asking for the entries built with {@code operations}. */
@@ -227,7 +227,7 @@ class ImportedVocabularyTest {
                   }""");
 
         Map<String, Operation> operations = new LinkedHashMap<>();
-        schema.schema().entries().forEach((name, entry) -> {
+        schema.entries().forEach((name, entry) -> {
             if (entry instanceof ValueEntry held && held.value() instanceof Namespace<?> namespace
                     && namespace.type().equals("operations")) {
                 namespace.entries().forEach((key, value) -> operations.put(name + "." + key, (Operation) value));
@@ -270,7 +270,7 @@ class ImportedVocabularyTest {
     void aValueThatNamesItsReferencesLinks() {
         Namespace<?> hooks = assertInstanceOf(Namespace.class, ((ValueEntry) linked("withrefs", """
                 hooks => !webhooks { hook => { path: "/hook"  delivers: [ search_request ] } }""")
-                .schema().entries().get("hooks")).value());
+                .entries().get("hooks")).value());
         assertNotNull(hooks.get("hook"));
     }
 
@@ -363,7 +363,7 @@ class ImportedVocabularyTest {
 
         for (Reference reference : references) {
             TsonLinkedSchema schema = linked("scope" + reference.label(), SEARCH + "\n  " + reference.declaration());
-            assertTrue(schema.schema().entries().containsKey("x"), reference.label());
+            assertTrue(schema.entries().containsKey("x"), reference.label());
         }
         SchemaValidationException arity = assertThrows(SchemaValidationException.class,
                 () -> linked("scopearity", SEARCH + "\n  x => pair<text>"));
@@ -382,7 +382,7 @@ class ImportedVocabularyTest {
     /** §8.1's resolved output writes the entry as written: the constructor's tag, then the map of operations. */
     @Test
     void resolvedOutputCarriesTheOperations() {
-        Top entry = linked("write", SEARCH).schema().entries().get("api");
+        Top entry = linked("write", SEARCH).entries().get("api");
 
         String written = new TsonObjectWriter(consumerContext()).toTson(entry).replaceAll("\\s+", " ");
 

@@ -163,7 +163,7 @@ class TypeNameSlotGapsTest {
         String id = schema("family", "api => !gap_api { GET => !gap_op { request: order } }");
         assertEquals(List.of(), problems(id));
         Namespace<?> api = assertInstanceOf(Namespace.class,
-                valueOf(registry().resolveLinked(id).schema().entries().get("api")));
+                valueOf(registry().resolveLinked(id).entries().get("api")));
         assertEquals("order", assertInstanceOf(GapOp.class, api.get("GET")).request().name());
     }
 

@@ -35,7 +35,7 @@ final class DispatchDeclaredReader implements JsonTypeReader<Object> {
         if (!(definition instanceof DeclaredType)) {
             throw new IllegalStateException("'" + name + "' is not declared_type-shaped: " + definition);
         }
-        return new DispatchDeclaredReader(EntryDisplayName.of(name, context.schema()), context,
+        return new DispatchDeclaredReader(EntryDisplayName.of(name, context.linked()), context,
                 context.locationOf(name));
     };
 
@@ -54,7 +54,7 @@ final class DispatchDeclaredReader implements JsonTypeReader<Object> {
         this.displayName = displayName;
         this.schemaLocation = schemaLocation;
         Map<String, Route> routes = new LinkedHashMap<>();
-        for (String entry : context.schema().entries().keySet()) {
+        for (String entry : context.linked().entries().keySet()) {
             routes.put(entry, Route.to(context, entry));
         }
         this.closure = Map.copyOf(routes);

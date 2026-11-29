@@ -68,10 +68,10 @@ class ValueEntryTest {
     void aValueOfAnImportedRecordTypeIsAValueEntryBoundToTheConsumersClass() {
         TsonLinkedSchema linked = bound().bindRegistry().core().resolveLinked(API);
 
-        ValueEntry entry = assertInstanceOf(ValueEntry.class, linked.schema().entries().get("create_order"));
+        ValueEntry entry = assertInstanceOf(ValueEntry.class, linked.entries().get("create_order"));
         assertEquals("operation", entry.type());
         assertEquals(new Op("/orders", TypeRef.of("order"), TypeRef.of("order")), entry.value());
-        assertEquals(Optional.of("operation"), linked.schema().constructorOf("create_order"));
+        assertEquals(Optional.of("operation"), linked.constructorOf("create_order"));
     }
 
     /** One context: the class that binds the schema's value entry binds a data document's value of the same type. */
@@ -98,7 +98,7 @@ class ValueEntryTest {
         assertEquals(List.of(), tson.validateSchema(DOCUMENTS.get(API)));
 
         ValueEntry entry = assertInstanceOf(ValueEntry.class,
-                tson.bindRegistry().core().resolveLinked(API).schema().entries().get("create_order"));
+                tson.bindRegistry().core().resolveLinked(API).entries().get("create_order"));
         TsonRecord tree = assertInstanceOf(TsonRecord.class, entry.value());
         assertEquals("/orders", tree.get("path").asString().orElseThrow());
         assertNotNull(tson.treeRegistry().get(API));

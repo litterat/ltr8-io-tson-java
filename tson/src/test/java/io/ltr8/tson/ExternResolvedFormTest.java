@@ -29,7 +29,7 @@ class ExternResolvedFormTest {
     @Test
     void theEntryIsWrittenAsWrittenAndReadsBack() {
         Tson tson = world.tson();
-        Extern resolved = assertInstanceOf(Extern.class, envelope(tson).schema().entries().get("order_v1"));
+        Extern resolved = assertInstanceOf(Extern.class, envelope(tson).entries().get("order_v1"));
         assertEquals(new Extern(ORDER_1, "order"), resolved);
 
         String written = tson.objectWriter().toTson(resolved);
@@ -40,7 +40,7 @@ class ExternResolvedFormTest {
     @Test
     void aUseIsWrittenByTheLocalName() {
         RecordBody envelope = assertInstanceOf(RecordBody.class,
-                envelope(world.tson()).schema().entries().get("envelope"));
+                envelope(world.tson()).entries().get("envelope"));
         assertEquals("order_v1", assertInstanceOf(TypeRef.class, envelope.fields().get("body").type()).name());
     }
 }

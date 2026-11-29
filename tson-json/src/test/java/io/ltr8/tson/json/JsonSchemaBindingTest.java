@@ -42,7 +42,7 @@ class JsonSchemaBindingTest {
     private static Json json() {
         Tson tson = Tson.standard();
         TsonLinkedSchema linked = tson.resolve(SCHEMA);
-        assertEquals(ID, linked.schema().id());
+        assertEquals(ID, linked.id());
         return Json.standard().withSchemas(tson.schemaRegistry());
     }
 

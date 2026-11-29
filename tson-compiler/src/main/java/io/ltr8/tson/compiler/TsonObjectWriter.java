@@ -104,7 +104,7 @@ public final class TsonObjectWriter {
      */
     public TsonObjectWriter describing(TsonLinkedSchema schema, String rootTypeName) {
         return new TsonObjectWriter(context, new DataClassObjectWriter(context, ExternTags.of(schema, context)),
-                header.describing(schema.schema().id()), Optional.of(rootTypeName));
+                header.describing(schema.id()), Optional.of(rootTypeName));
     }
 
     /**

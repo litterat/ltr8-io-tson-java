@@ -24,7 +24,7 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
     private final Map<String, TsonTypeReader<?>> constructors;
 
     private TsonCompiledVocabulary(TsonCompiledSchema base) {
-        super(base.linkedSchema(), base.entries(), null, base.bindingTable());
+        super(base.schema(), base.entries(), null, base.bindingTable());
         this.constructors = buildConstructors(this);
     }
 
@@ -91,7 +91,7 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
     private static Map<String, TsonTypeReader<?>> buildConstructors(TsonCompiledSchema compiledSchema) {
         Map<String, TsonTypeReader<?>> constructors = new HashMap<>();
         for (Map.Entry<String, Top> entry : compiledSchema.schema().entries().entrySet()) {
-            if (!compiledSchema.linkedSchema().isConstructor(entry.getKey(), entry.getValue())) {
+            if (!compiledSchema.schema().isConstructor(entry.getKey(), entry.getValue())) {
                 continue;
             }
             String name = entry.getKey();

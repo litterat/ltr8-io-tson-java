@@ -110,7 +110,7 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
      * refinement of either.
      */
     static boolean keysAreNames(MapBody body, ValueReaderContext context) {
-        return AliasChain.terminalDefinition(body.keyType().name(), context.schema().entries()::get)
+        return AliasChain.terminalDefinition(body.keyType().name(), context.linked().entries()::get)
                 .map(key -> key instanceof IdentifierType)
                 .orElse(false);
     }

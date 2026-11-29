@@ -104,15 +104,14 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     /** The validation both registration paths share; returns the canonical identity to key on. */
     private static String checkRegistrable(TsonLinkedSchema schema) {
-        TsonResolvedSchema unwrapped = schema.schema();
-        if (unwrapped.bootstrap()) {
-            throw new SchemaValidationException("'" + unwrapped.id() + "' is the kernel's pre-loaded form "
+        if (schema.bootstrap()) {
+            throw new SchemaValidationException("'" + schema.id() + "' is the kernel's pre-loaded form "
                     + "(bootstrap() == true) -- the kernel's own identity "
                     + "must be registered via a schema resolved ordinarily, which never sets bootstrap, "
                     + "never the bootstrap-produced form directly, "
                     + "materialized or not");
         }
-        return CanonicalIdentity.canonicalize(unwrapped.id());
+        return CanonicalIdentity.canonicalize(schema.id());
     }
 
     @Override

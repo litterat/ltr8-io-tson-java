@@ -73,7 +73,7 @@ class CoreSchemaImportTest {
         Optional<TsonLinkedSchema> registered = schemaRegistry.get(TsonBundledSchemas.CORE_ID);
         assertTrue(registered.isPresent(), "expected core.tn to be registered");
 
-        TsonResolvedSchema core = registered.get().schema();
+        TsonLinkedSchema core = registered.get();
         String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(TsonBundledSchemas.CORE_ID);
         assertEquals(6, core.entries().keySet().stream().filter(name -> registered.get().originOf(name).equals(own))
                 .count(), "expected every core.tn declaration to resolve");
@@ -101,8 +101,8 @@ class CoreSchemaImportTest {
     @Test
     void theNetworkFamiliesAreNetTnsAndNotCores() {
         TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
-        TsonResolvedSchema net = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow().schema();
-        TsonResolvedSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow().schema();
+        TsonLinkedSchema net = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
+        TsonLinkedSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
 
         Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
                 "uri_reference", "uri", "uuid");
@@ -132,7 +132,7 @@ class CoreSchemaImportTest {
     @Test
     void noCoreEntryCompilesToAnErrorReader() {
         Loaded loaded = loadMetaKernelMetaAndCore();
-        TsonResolvedSchema core = loaded.schemaRegistry().get(TsonBundledSchemas.CORE_ID).orElseThrow().schema();
+        TsonLinkedSchema core = loaded.schemaRegistry().get(TsonBundledSchemas.CORE_ID).orElseThrow();
 
         // core.tn's readers are compiled per mode in a read registry, exactly as they are when a user schema
         // imports it. DOM mode is enough to check which entries error.
@@ -154,7 +154,7 @@ class CoreSchemaImportTest {
     @Test
     void noNetEntryCompilesToAnErrorReader() {
         Loaded loaded = loadMetaKernelMetaAndCore();
-        TsonResolvedSchema net = loaded.schemaRegistry().get(TsonBundledSchemas.NET_ID).orElseThrow().schema();
+        TsonLinkedSchema net = loaded.schemaRegistry().get(TsonBundledSchemas.NET_ID).orElseThrow();
         TsonCompiledSchema compiledNet =
                 TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonBundledSchemas.NET_ID);
 

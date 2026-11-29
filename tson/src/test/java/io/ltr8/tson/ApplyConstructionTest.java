@@ -16,6 +16,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -52,7 +53,7 @@ class ApplyConstructionTest {
 
     private static Map<String, Top> entries(String declarations) {
         Map<String, Top> entries = new LinkedHashMap<>();
-        var resolved = Tson.standard().resolve(schema(declarations)).schema();
+        var resolved = Tson.standard().resolve(schema(declarations));
         resolved.entries().keySet().forEach(name -> entries.put(name, resolved.entries().get(name)));
         return entries;
     }
@@ -110,7 +111,7 @@ class ApplyConstructionTest {
     /** A declaration naming an application records it on its key as the record {@code meta.apply}, each argument a name. */
     @Test
     void theAnnotationIsTheApplicationAsARecord() {
-        TsonResolvedSchema resolved = Tson.standard().resolve(schema("  text_pair => pair<text int32>")).schema();
+        TsonLinkedSchema resolved = Tson.standard().resolve(schema("  text_pair => pair<text int32>"));
         assertEquals(Optional.of(ApplyBody.of("pair", "text", "int32")), resolved.applicationOf("text_pair"));
     }
 

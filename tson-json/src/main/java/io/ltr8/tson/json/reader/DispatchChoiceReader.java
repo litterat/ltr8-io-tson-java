@@ -50,7 +50,7 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
 
     static final ValueReaderFactory FACTORY = (name, definition, context) -> {
         ChoiceBody body = (ChoiceBody) definition;
-        return new DispatchChoiceReader(EntryDisplayName.of(name, context.schema()), body,
+        return new DispatchChoiceReader(EntryDisplayName.of(name, context.linked()), body,
                 context, context.locationOf(name));
     };
 
@@ -89,7 +89,7 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
         List<TypeRef> named = body.variants().stream().flatMap(variant -> TypeExpr.named(variant).stream()).toList();
         Map<TypeRef, AliasChain.Resolved> terminals = new LinkedHashMap<>();
         for (TypeRef variant : named) {
-            AliasChain.terminal(context.schema(), variant.name()).ifPresent(resolved -> terminals.put(variant, resolved));
+            AliasChain.terminal(context.linked(), variant.name()).ifPresent(resolved -> terminals.put(variant, resolved));
         }
         ChoiceSelection selection = ChoiceSelection.of(context.linked(), named,
                 variant -> terminals.containsKey(variant)
@@ -109,7 +109,7 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
         });
         this.routes = Map.copyOf(table);
         this.selectsNone = selection.selectsNone();
-        this.inScope = context.schema().entries()::containsKey;
+        this.inScope = context.linked().entries()::containsKey;
     }
 
     /**

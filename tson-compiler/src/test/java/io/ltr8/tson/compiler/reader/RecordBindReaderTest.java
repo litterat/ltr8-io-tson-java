@@ -160,10 +160,10 @@ class RecordBindReaderTest {
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
         TsonCompiledSchema compiled = compiled();
 
-        for (String name : linked.schema().entries().keySet()) {
+        for (String name : linked.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(83, linked.schema().entries().size());
+        assertEquals(83, linked.entries().size());
     }
 
     @Test

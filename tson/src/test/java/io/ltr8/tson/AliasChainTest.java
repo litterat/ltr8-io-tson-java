@@ -43,7 +43,7 @@ class AliasChainTest {
 
     private static Top kernelEntry(String name) {
         return tson().bindRegistry().core()
-                .resolveLinked(TsonBundledSchemas.META_ID).schema().entries().get(name);
+                .resolveLinked(TsonBundledSchemas.META_ID).entries().get(name);
     }
 
     /** The kernel's own case: {@code meta.param.name} is declared {@code meta.param_name} and stays it. */
@@ -67,7 +67,7 @@ class AliasChainTest {
 
     private static Top resolve(String body, String entry) {
         return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()))
-                .resolve(schema(body)).schema().entries().get(entry);
+                .resolve(schema(body)).entries().get(entry);
     }
 
     private static List<Diagnostic> validate(String document) {
