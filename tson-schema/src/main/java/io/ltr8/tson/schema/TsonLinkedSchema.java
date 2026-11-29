@@ -2,7 +2,11 @@ package io.ltr8.tson.schema;
 
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Alias;
+import io.ltr8.tson.schema.meta.ApplyBody;
+import io.ltr8.tson.schema.meta.Completion;
+import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.meta.NamespaceBody;
@@ -104,13 +108,57 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
         this(schema, Map.of());
     }
 
+    public String id() {
+        return schema.id();
+    }
+
+    public List<String> imports() {
+        return schema.imports();
+    }
+
+    public Namespace<Top> entries() {
+        return schema.entries();
+    }
+
+    public boolean bootstrap() {
+        return schema.bootstrap();
+    }
+
+    public Map<String, EntryFacts> facts() {
+        return schema.facts();
+    }
+
+    public Map<String, List<Restatement>> restatements() {
+        return schema.restatements();
+    }
+
+    public EntryFacts factsOf(String name) {
+        return schema.factsOf(name);
+    }
+
+    public Optional<SourcePosition> positionOf(String name) {
+        return schema.positionOf(name);
+    }
+
+    public Optional<ApplyBody> applicationOf(String name) {
+        return schema.applicationOf(name);
+    }
+
+    public Optional<Completion> completionOf(String name) {
+        return schema.completionOf(name);
+    }
+
+    public Optional<String> constructorOf(String name) {
+        return schema.constructorOf(name);
+    }
+
     /**
      * The canonical identities of the schemas this schema's own externs name, in declaration order, each once: its
      * dependencies beside its {@code !!import}s, none of whose names enters its namespace ([TSON-SCHEMA] §3.4.1).
      */
     public List<String> externSchemas() {
         String own = identity();
-        return schema.entries().keySet().stream()
+        return entries().keySet().stream()
                 .filter(name -> externs.containsKey(name) && originOf(name).equals(own))
                 .map(name -> externs.get(name).schema())
                 .distinct().toList();
@@ -123,7 +171,7 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      * extern names loads with the imports ([TSON-SCHEMA] §3.4.1) though none of its names enters this namespace.
      */
     public List<String> dependencies() {
-        return java.util.stream.Stream.concat(schema.imports().stream().map(CanonicalIdentity::canonicalize),
+        return java.util.stream.Stream.concat(imports().stream().map(CanonicalIdentity::canonicalize),
                 externSchemas().stream()).distinct().toList();
     }
 
@@ -133,7 +181,7 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      */
     public Optional<ExternTarget.Landing> landing(String name) {
         String terminal = terminal(name);
-        if (!(schema.entries().get(terminal) instanceof Extern)) {
+        if (!(entries().get(terminal) instanceof Extern)) {
             return Optional.empty();
         }
         ExternTarget target = externs.get(terminal);
@@ -145,7 +193,7 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      * namespace, an extern not followed.
      */
     public String terminal(String name) {
-        return Alias.terminal(name, schema.entries()::get);
+        return Alias.terminal(name, entries()::get);
     }
 
     /**
@@ -156,7 +204,7 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
         Optional<ExternTarget.Landing> landing = landing(writtenName);
         TsonLinkedSchema holder = landing.map(ExternTarget.Landing::in).orElse(this);
         String entry = holder.terminal(landing.map(ExternTarget.Landing::name).orElse(writtenName));
-        return holder.schema.entries().containsKey(entry)
+        return holder.entries().containsKey(entry)
                 ? Optional.of(new EntryKey(holder.declaringIdentity(entry), entry)) : Optional.empty();
     }
 
@@ -178,12 +226,12 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
             return landing.get().in().bindingCandidates(landing.get().name());
         }
         String entry = terminal(name);
-        if (!schema.entries().containsKey(entry)) {
+        if (!entries().containsKey(entry)) {
             return List.of(new EntryKey(declaringIdentity(entry), entry));
         }
         List<EntryKey> candidates = new ArrayList<>();
-        if (schema.positionOf(entry).isEmpty()) {
-            schema.entries().forEach((written, definition) -> {
+        if (positionOf(entry).isEmpty()) {
+            entries().forEach((written, definition) -> {
                 if (definition instanceof Alias && terminal(written).equals(entry)) {
                     candidates.add(new EntryKey(declaringIdentity(written), written));
                 }
@@ -212,10 +260,10 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      * IS-A nothing.
      */
     public Optional<Top> nameType(String name, Top definition) {
-        if (schema.entries().containsKey(name) || !(definition instanceof RecordBody record)) {
+        if (entries().containsKey(name) || !(definition instanceof RecordBody record)) {
             return nameType(name);
         }
-        return record.nameType().map(stated -> schema.entries().get(terminal(stated)));
+        return record.nameType().map(stated -> entries().get(terminal(stated)));
     }
 
     /** {@link #nameForm(String)} for the record a reader is built for under {@code name} ({@link #nameType(String,
@@ -229,7 +277,7 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      * as the map it describes -- or empty for any other entry.
      */
     public Optional<NamespaceBody> namespace(String entryName) {
-        return schema.entries().get(entryName) instanceof NamespaceBody namespace ? Optional.of(namespace)
+        return entries().get(entryName) instanceof NamespaceBody namespace ? Optional.of(namespace)
                 : Optional.empty();
     }
 
@@ -257,7 +305,7 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      * never merged in from anywhere else.
      */
     public String originOf(String entryName) {
-        return entryOrigins.getOrDefault(entryName, schema.id());
+        return entryOrigins.getOrDefault(entryName, id());
     }
 
     /**
@@ -276,9 +324,9 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      */
     public String identity() {
         try {
-            return CanonicalIdentity.canonicalize(schema.id());
+            return CanonicalIdentity.canonicalize(id());
         } catch (SchemaValidationException alreadyAnIdentity) {
-            return schema.id();
+            return id();
         }
     }
 
@@ -289,7 +337,7 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      * kernel's being {@code meta.namespace} and {@code meta.top}.
      */
     public boolean isKernel(String entryName) {
-        return schema.entries().containsKey(entryName) && TsonBundledSchemas.isKernel(originOf(entryName));
+        return entries().containsKey(entryName) && TsonBundledSchemas.isKernel(originOf(entryName));
     }
 
     /** Whether entry {@code name}, whose value is {@code value}, IS-A the kernel's {@code top} ({@link
@@ -313,20 +361,20 @@ public record TsonLinkedSchema(TsonResolvedSchema schema, Map<String, String> en
      * record} is open work of its own.
      */
     public Optional<String> composedOver(String name) {
-        if (!(schema.entries().get(name) instanceof RecordBody record) || record.isParametric()
+        if (!(entries().get(name) instanceof RecordBody record) || record.isParametric()
                 || !isConstructor(name, record)) {
             return Optional.empty();
         }
         Set<String> supertypes = terminals(TypeChain.supertypesOf(record));
         List<String> direct = supertypes.stream()
                 .filter(supertype -> supertypes.stream().noneMatch(other -> !other.equals(supertype)
-                        && terminals(TypeChain.supertypesOf(schema.entries().get(other))).contains(supertype)))
+                        && terminals(TypeChain.supertypesOf(entries().get(other))).contains(supertype)))
                 .toList();
         if (direct.size() != 1) {
             return Optional.empty();
         }
         String parentName = direct.getFirst();
-        if (!(schema.entries().get(parentName) instanceof RecordBody parent)
+        if (!(entries().get(parentName) instanceof RecordBody parent)
                 || parent.extension() == RecordExtensionType.ABSTRACT
                 || !TypeChain.supertypesOf(parent).contains(KernelNames.of("type")) || !isKernel(KernelNames.of("type"))
                 || parentName.equals(KernelNames.of("record")) && isKernel(parentName)
