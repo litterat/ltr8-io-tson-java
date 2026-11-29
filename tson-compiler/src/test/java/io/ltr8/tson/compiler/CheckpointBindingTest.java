@@ -17,10 +17,9 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A resolution's checkpoint binds under the consumer's context with bindings it does not hand out: a class that
+ * A resolution's checkpoint binds under the consumer's context with bindings it answers nothing from: a class that
  * cannot be described fails the read reaching its entry, never the resolution.
  */
 class CheckpointBindingTest {
@@ -30,7 +29,7 @@ class CheckpointBindingTest {
     }
 
     @Test
-    void aCheckpointHandsOutNoBindingAndDefersAClassThatCannotBeDescribed() {
+    void aCheckpointAnswersNoBindingAndDefersAClassThatCannotBeDescribed() {
         DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(
                 Map.of("held", Unreadable.class)).orElse(SchemaModelNameBinder.INSTANCE)).build();
         TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(context,
@@ -41,7 +40,9 @@ class CheckpointBindingTest {
 
         TsonCompiledSchema checkpoint = core.compileReady(ready, Set.of(), false);
 
-        assertTrue(checkpoint.binding().isEmpty());
+        IllegalStateException unanswered = assertThrows(IllegalStateException.class, () -> checkpoint.binding("held"));
+        assertEquals("the schema https://example.test/checkpoint.tn was compiled for resolution, so what it binds is "
+                + "not what a read binds: ask a schema a bind registry compiled", unanswered.getMessage());
         MissingBindingException missing = assertThrows(MissingBindingException.class,
                 () -> checkpoint.get("held").read(TestDocuments.document("{}")));
         assertEquals("'held' of example.test/checkpoint.tn binds " + Unreadable.class.getName() + ", which cannot be "

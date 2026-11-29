@@ -434,8 +434,8 @@ public final class JsonObjectReader {
                     schema.get().declaredTypeNames(), typeName);
             return null;
         }
-        Class<?> bound = schema.get().binding().flatMap(binding -> binding.get(typeName))
-                .<Class<?>>map(binding -> binding.dataClass().typeClass()).orElse(null);
+        Class<?> bound = schema.get().binding(typeName).<Class<?>>map(binding -> binding.dataClass().typeClass())
+                .orElse(null);
         if (bound != null && !type.isAssignableFrom(bound)) {
             report(Diagnostic.Code.TYPE_MISMATCH, "the schema's type `" + typeName + "` binds to " + bound.getName()
                     + ", which is not assignable to the requested " + type.getName(), type.getName(), bound.getName());

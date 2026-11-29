@@ -20,7 +20,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -142,19 +141,19 @@ class JsonExternBindTest {
     }
 
     /**
-     * A compiled schema joins its binding and its readers by entry identity: its own entries, and through its externs
-     * the foreign schemas' readers, the compiled schemas its registry shares.
+     * The schema a {@code Json} instance reads a body against answers, ahead of any read, the class that read binds
+     * each type to: a name through an extern is the entry it lands on, in the schema declaring it.
      */
     @Test
-    void aCompiledSchemaReadsAnEntryByItsKeyInTheSchemaHoldingIt() {
-        JsonCompiledSchemaRegistry registry = JsonCompiledSchemaRegistry.bind(TSON.schemaRegistry(), BINDING);
-        JsonCompiledSchema ship = registry.get(SHIP).orElseThrow();
+    void theInstanceReadingABodyAnswersWhatItsSchemaBinds() {
+        Envelope read = bind(SHIP, "envelope", ENVELOPE, Envelope.class);
+        JsonCompiledSchema ship = JSON.bindRegistry().get(SHIP).orElseThrow();
         EntryKey order = new EntryKey(identity(ORDER_2), "order");
 
-        assertSame(ship.get("envelope"), ship.reader(new EntryKey(identity(SHIP), "envelope")).orElseThrow());
-        assertSame(registry.get(ORDER_2).orElseThrow().get("order"), ship.reader(order).orElseThrow());
-        assertEquals(OrderTwo.class, ship.binding().orElseThrow().require(order).dataClass().typeClass());
-        assertTrue(ship.reader(new EntryKey(identity(SHIP), "absent")).isEmpty());
+        assertEquals(Envelope.class, ship.binding("envelope").orElseThrow().dataClass().typeClass());
+        assertEquals(order, ship.binding("order_v2").orElseThrow().key());
+        assertEquals(read.b().getClass(), ship.binding(order).orElseThrow().dataClass().typeClass());
+        assertTrue(ship.binding(new EntryKey(identity(SHIP), "absent")).isEmpty());
     }
 
     @Test

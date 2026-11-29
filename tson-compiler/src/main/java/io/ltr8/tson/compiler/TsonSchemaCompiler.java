@@ -18,9 +18,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.compiler.reader.Subsumption;
 import io.ltr8.tson.compiler.stream.EventSkip;
-import io.ltr8.tson.encoding.TsonSchemaBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
-import io.ltr8.tson.encoding.plan.EntryBindings;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -83,7 +81,8 @@ public final class TsonSchemaCompiler {
     /**
      * Compiles {@code linkedSchema} against a factory set -- every body's constructor is dispatched through
      * {@code factories} alone. A read registry compiles a schema in its mode this way, loading in bind mode the
-     * schema's {@link TsonSchemaBinding}, which fails the compile where a class it binds cannot be described.
+     * schema's bindings ({@link BindingTable#strict}), which fail the compile where a class they bind cannot be
+     * described.
      */
     public static TsonCompiledSchema compile(TsonLinkedSchema linkedSchema, ValueReaderFactoryResolver factories) {
         return compile(linkedSchema, factories, null, true);
@@ -169,18 +168,16 @@ public final class TsonSchemaCompiler {
      * naming the declarations of a resolution in progress not yet ready, {@code checkpoint} whether this compiles
      * one ({@link #compileReady}), {@code foreign} where a foreign schema is compiled (null: once for this compile),
      * {@code binding} the context {@code factoryFor}'s readers bind with, {@code null} where they read trees, and
-     * {@code strict} whether its bindings load as a read's ({@link TsonSchemaBinding#load}) or a resolution's ({@link
-     * BindingTable#checkpoint}), which the compiled schema does not hand out.
+     * {@code strict} whether its bindings load as a read's ({@link BindingTable#strict}) or a resolution's ({@link
+     * BindingTable#checkpoint}), of which the compiled schema answers nothing.
      */
     static TsonCompiledSchema compileWith(
             TsonLinkedSchema linkedSchema, Function<String, ValueReaderFactory> factoryFor, Set<String> pending,
             boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding, boolean strict) {
-        TsonSchemaBinding loaded = binding != null && strict ? TsonSchemaBinding.load(linkedSchema, binding) : null;
-        EntryBindings bindings = loaded != null || binding == null ? loaded
-                : BindingTable.checkpoint(linkedSchema, binding);
-        Obtained obtained = new Obtained(foreign != null ? foreign : onePerCompile(factoryFor, binding, strict));
-        Compilation compilation = new Compilation(linkedSchema, factoryFor, pending, checkpoint, obtained, binding,
-                bindings);
+        BindingTable bindings = binding == null ? null
+                : strict ? BindingTable.strict(linkedSchema, binding) : BindingTable.checkpoint(linkedSchema, binding);
+        Compilation compilation = new Compilation(linkedSchema, factoryFor, pending, checkpoint,
+                foreign != null ? foreign : onePerCompile(factoryFor, binding, strict), binding, bindings);
         for (String name : linkedSchema.schema().entries().keySet()) {
             compilation.resolve(name);
         }
@@ -188,35 +185,11 @@ public final class TsonSchemaCompiler {
         // decoded through their types here, still before the schema is handed out (see CompiledReaders).
         compilation.readers.settle();
         TsonCompiledSchema compiled = new TsonCompiledSchema(linkedSchema, Map.copyOf(compilation.finished),
-                compilation.readers, loaded, Map.copyOf(obtained.byIdentity));
+                compilation.readers, bindings);
         // Hand every reader that resolves at *read* time over to the finished schema, releasing this
         // compilation -- see CompiledReaders, and the "never escape" invariant below that this preserves.
         compilation.readers.bind(compiled);
         return compiled;
-    }
-
-    /** The foreign schemas one compile obtains from {@code source}, kept by canonical identity for the compiled one. */
-    private static final class Obtained implements ForeignSchemas {
-        private final ForeignSchemas source;
-        private final Map<String, TsonCompiledSchema> byIdentity = new LinkedHashMap<>();
-
-        Obtained(ForeignSchemas source) {
-            this.source = source;
-        }
-
-        @Override
-        public TsonCompiledSchema compiled(TsonLinkedSchema linked) {
-            TsonCompiledSchema compiled = source.compiled(linked);
-            byIdentity.putIfAbsent(linked.identity(), compiled);
-            return compiled;
-        }
-
-        @Override
-        public Optional<TsonCompiledSchema> compiled(String identity) {
-            Optional<TsonCompiledSchema> compiled = source.compiled(identity);
-            compiled.ifPresent(found -> byIdentity.putIfAbsent(identity, found));
-            return compiled;
-        }
     }
 
     /**
@@ -231,11 +204,11 @@ public final class TsonSchemaCompiler {
         private final TsonLinkedSchema linked;
         private final Function<String, ValueReaderFactory> factoryFor;
         private final Map<String, Set<String>> namesMeaning;
-        private final EntryBindings loaded;
+        private final BindingTable loaded;
         private CompiledReaders readers;
 
         InlineReaders(TsonLinkedSchema linked, Function<String, ValueReaderFactory> factoryFor,
-                      Map<String, Set<String>> namesMeaning, EntryBindings loaded) {
+                      Map<String, Set<String>> namesMeaning, BindingTable loaded) {
             this.linked = linked;
             this.factoryFor = factoryFor;
             this.namesMeaning = namesMeaning;
@@ -299,11 +272,11 @@ public final class TsonSchemaCompiler {
         private final io.ltr8.bind.DataBindContext binding;
 
         /** What each entry binds to under {@link #binding}, loaded before any reader is built; null for trees. */
-        private final EntryBindings loaded;
+        private final BindingTable loaded;
 
         Compilation(TsonLinkedSchema linked, Function<String, ValueReaderFactory> factoryFor, Set<String> pending,
                     boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding,
-                    EntryBindings loaded) {
+                    BindingTable loaded) {
             this.foreign = foreign;
             this.binding = binding;
             this.loaded = loaded;

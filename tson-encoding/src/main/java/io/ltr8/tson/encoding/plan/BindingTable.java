@@ -12,18 +12,21 @@ import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The answers a binding holds, loaded once: each entry the schema reaches that the binder binds, with its class
- * described, and for each it does not, why. A query never consults the context, so a table is immutable once
- * loaded and may be queried from any thread.
+ * Which host class each entry of a linked schema binds to under one {@link DataBindContext}, loaded once: each entry
+ * the schema reaches that the binder binds, with its class described, and for each it does not, why. Both stacks'
+ * bind readers are built from one, and a compiled schema answers from the one its compile loaded. A query never
+ * consults the context, so a table is immutable once loaded and may be queried from any thread.
+ *
+ * <p>Loading asks the binder for every entry the schema reaches, its imports merged in and its externs' landings
+ * included: each entry's binding candidates ({@link TsonLinkedSchema#bindingCandidates}) in order, each candidate
+ * once. A parametric record is not asked: nothing reads one bare, and its applications are entries of their own.
  *
  * <p><b>Two loads, one table.</b> A strict load ({@link #strict}) is a deployment's: a class the binder names and the
  * context cannot describe fails it, since every read of that entry would. A checkpoint's ({@link #checkpoint}) is a
@@ -31,30 +34,28 @@ import java.util.Optional;
  * entry is passed over and a class that cannot be described is held as absent, the read reaching it failing --
  * a consumer's class must not fail resolving a schema, nor a tree read of it.
  */
-public final class BindingTable implements EntryBindings {
+public final class BindingTable {
 
     private final TsonLinkedSchema schema;
-    private final DataBindContext context;
+    private final boolean strict;
     private final Map<EntryKey, TsonTypeBinding> bound;
     private final Map<String, EntryKey> keys;
     private final Map<EntryKey, String> absent;
-    private final Map<Class<?>, List<TsonTypeBinding>> byClass;
 
-    private BindingTable(TsonLinkedSchema schema, DataBindContext context, Map<EntryKey, TsonTypeBinding> bound,
-                         Map<String, EntryKey> keys, Map<EntryKey, String> absent,
-                         Map<Class<?>, List<TsonTypeBinding>> byClass) {
+    private BindingTable(TsonLinkedSchema schema, boolean strict, Map<EntryKey, TsonTypeBinding> bound,
+                         Map<String, EntryKey> keys, Map<EntryKey, String> absent) {
         this.schema = schema;
-        this.context = context;
+        this.strict = strict;
         this.bound = bound;
         this.keys = keys;
         this.absent = absent;
-        this.byClass = byClass;
     }
 
     /**
      * {@code schema}'s bindings under {@code context}, for a compile of it that reads data.
      *
-     * @throws BindMismatchException where the binder names a class the context cannot describe, or fails
+     * @throws BindMismatchException where the binder names a class the context cannot describe, or fails asked; the
+     *                               message names the entry, the class, why, and the fix
      * @throws IllegalStateException where an alias chain of {@code schema} reaches no entry
      */
     public static BindingTable strict(TsonLinkedSchema schema, DataBindContext context) {
@@ -66,26 +67,31 @@ public final class BindingTable implements EntryBindings {
         return load(schema, context, false);
     }
 
-    public TsonLinkedSchema schema() {
-        return schema;
+    /** Whether this table was loaded {@link #strict}, as a compile reading data loads it. */
+    public boolean isStrict() {
+        return strict;
     }
 
-    public DataBindContext context() {
-        return context;
-    }
-
-    @Override
+    /** The binding of entry {@code key}; empty where nothing binds it, or the schema reaches no such entry. */
     public Optional<TsonTypeBinding> get(EntryKey key) {
         return Optional.ofNullable(bound.get(key));
     }
 
-    @Override
+    /**
+     * The binding of the entry {@code writtenName} denotes past its alias hops and its extern ({@link
+     * TsonLinkedSchema#entryKey}); empty where nothing binds it, or the name reaches no entry.
+     */
     public Optional<TsonTypeBinding> get(String writtenName) {
         EntryKey key = keys.get(writtenName);
         return key == null ? Optional.empty() : get(key);
     }
 
-    @Override
+    /**
+     * The binding of entry {@code key}: the one {@link MissingBindingException} both encodings report where nothing
+     * binds it, saying the names the binder was asked and its own account of what it does bind.
+     *
+     * @throws IllegalArgumentException where the schema reaches no entry {@code key}
+     */
     public TsonTypeBinding require(EntryKey key) {
         TsonTypeBinding binding = bound.get(key);
         if (binding != null) {
@@ -99,32 +105,6 @@ public final class BindingTable implements EntryBindings {
         throw new MissingBindingException(reason);
     }
 
-    /**
-     * The binding of the one entry {@code type} is bound as.
-     *
-     * @throws BindMismatchException where several binding candidates bind {@code type}
-     */
-    public Optional<TsonTypeBinding> get(Class<?> type) {
-        List<TsonTypeBinding> bindings = byClass.getOrDefault(type, List.of());
-        if (bindings.isEmpty()) {
-            return Optional.empty();
-        }
-        List<EntryKey> boundAs = bindings.stream().map(TsonTypeBinding::boundAs).distinct().toList();
-        if (boundAs.size() > 1) {
-            throw new BindMismatchException(type.getName() + " is bound as " + boundAs.size() + " entries ("
-                    + String.join(", ", boundAs.stream().map(BindingTable::named).toList()) + "), so which of them a "
-                    + "value of it is cannot be told from its class: bind each to a class of its own, or ask "
-                    + "bindingsOf(" + type.getSimpleName() + ") and choose among them");
-        }
-        return Optional.of(bindings.stream().filter(binding -> binding.key().equals(binding.boundAs())).findFirst()
-                .orElse(bindings.getFirst()));
-    }
-
-    /** Every entry bound to {@code type}, in the schema's declaration order. */
-    public List<TsonTypeBinding> bindingsOf(Class<?> type) {
-        return byClass.getOrDefault(type, List.of());
-    }
-
     private static BindingTable load(TsonLinkedSchema schema, DataBindContext context, boolean strict) {
         Objects.requireNonNull(schema, "schema");
         Objects.requireNonNull(context, "context");
@@ -132,7 +112,6 @@ public final class BindingTable implements EntryBindings {
         Map<EntryKey, TsonTypeBinding> bound = new HashMap<>();
         Map<String, EntryKey> keys = new HashMap<>();
         Map<EntryKey, String> absent = new HashMap<>();
-        Map<Class<?>, List<TsonTypeBinding>> byClass = new LinkedHashMap<>();
         for (String name : schema.schema().entries().keySet()) {
             Optional<EntryKey> reached = schema.entryKey(name);
             if (reached.isEmpty()) {
@@ -164,11 +143,8 @@ public final class BindingTable implements EntryBindings {
                 }
             }
             switch (answer) {
-                case Answer.Bound found -> {
-                    TsonTypeBinding binding = new TsonTypeBinding(key, definition, found.dataClass(), found.as());
-                    bound.put(key, binding);
-                    byClass.computeIfAbsent(found.dataClass().typeClass(), type -> new ArrayList<>()).add(binding);
-                }
+                case Answer.Bound found ->
+                        bound.put(key, new TsonTypeBinding(key, definition, found.dataClass(), found.as()));
                 case Answer.Refused refused -> {
                     String reason = named(key, refused.as()) + " " + refused.reason();
                     if (strict) {
@@ -184,10 +160,7 @@ public final class BindingTable implements EntryBindings {
                 case null -> throw new IllegalStateException("'" + name + "' has no binding candidate");
             }
         }
-        Map<Class<?>, List<TsonTypeBinding>> classes = new HashMap<>();
-        byClass.forEach((type, bindings) -> classes.put(type, List.copyOf(bindings)));
-        return new BindingTable(schema, context, Map.copyOf(bound), Map.copyOf(keys), Map.copyOf(absent),
-                Map.copyOf(classes));
+        return new BindingTable(schema, strict, Map.copyOf(bound), Map.copyOf(keys), Map.copyOf(absent));
     }
 
     /** What the binder answers for one candidate, held for the length of a load. */

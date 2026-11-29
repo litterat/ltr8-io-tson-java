@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     // What both encodings join when a document is read into Java objects: a linked schema and the binding engine
-    // that describes host classes. `api`, because the public view hands back their types (`EntryKey`, `Top`,
+    // that describes host classes. `api`, because `TsonTypeBinding` holds their types (`EntryKey`, `Top`,
     // `DataClass`), and the two stacks above already depend on both, so no module gains a dependency it lacked.
     // `tson-base` arrives through them.
     api(project(":tson-schema"))

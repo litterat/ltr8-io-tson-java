@@ -1,7 +1,7 @@
 package io.ltr8.tson.json;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.tson.encoding.TsonSchemaBinding;
+import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.json.reader.*;
 import io.ltr8.tson.json.reader.ValueReaderFactory;
 import io.ltr8.annotation.Typename;
@@ -61,46 +61,21 @@ public final class JsonSchemaCompiler {
      * {@link #compile(TsonLinkedSchema, ValueReaderFactoryResolver)}, the schema a value through an extern is read in
      * compiled by {@code foreign} ([TSON-SCHEMA] §7.9): a registry's cache, so each foreign schema compiles once in
      * its mode and is shared by every importer. Null compiles each foreign schema once for this compile. In bind
-     * mode the schema's {@link TsonSchemaBinding} is loaded first, which fails the compile where a class it binds
-     * cannot be described.
+     * mode the schema's bindings are loaded first ({@link BindingTable#strict}), which fail the compile where a class
+     * they bind cannot be described.
      */
     static JsonCompiledSchema compile(TsonLinkedSchema linkedSchema, ValueReaderFactoryResolver factories,
                                       ExternReader.ForeignSchemas foreign) {
         DataBindContext context = factories instanceof ValueReaderFactoryRegistry registry ? registry.binding() : null;
-        TsonSchemaBinding binding = context == null ? null : TsonSchemaBinding.load(linkedSchema, context);
-        Obtained obtained = new Obtained(foreign != null ? foreign : onePerCompile(factories));
-        Compilation compilation = new Compilation(linkedSchema, factories, obtained, binding);
+        BindingTable binding = context == null ? null : BindingTable.strict(linkedSchema, context);
+        Compilation compilation = new Compilation(linkedSchema, factories,
+                foreign != null ? foreign : onePerCompile(factories), binding);
         for (String name : linkedSchema.schema().entries().keySet()) {
             compilation.resolve(name);
         }
-        JsonCompiledSchema compiled = new JsonCompiledSchema(linkedSchema, compilation.finished, binding,
-                Map.copyOf(obtained.byIdentity));
+        JsonCompiledSchema compiled = new JsonCompiledSchema(linkedSchema, compilation.finished, binding);
         compilation.readers.bind(compiled);
         return compiled;
-    }
-
-    /** The foreign schemas one compile obtains from {@code source}, kept by canonical identity for the compiled one. */
-    private static final class Obtained implements ExternReader.ForeignSchemas {
-        private final ExternReader.ForeignSchemas source;
-        private final Map<String, JsonCompiledSchema> byIdentity = new LinkedHashMap<>();
-
-        Obtained(ExternReader.ForeignSchemas source) {
-            this.source = source;
-        }
-
-        @Override
-        public JsonCompiledSchema compiled(TsonLinkedSchema linked) {
-            JsonCompiledSchema compiled = source.compiled(linked);
-            byIdentity.putIfAbsent(linked.identity(), compiled);
-            return compiled;
-        }
-
-        @Override
-        public Optional<JsonCompiledSchema> compiled(String identity) {
-            Optional<JsonCompiledSchema> compiled = source.compiled(identity);
-            compiled.ifPresent(found -> byIdentity.putIfAbsent(identity, found));
-            return compiled;
-        }
     }
 
     /**
@@ -136,10 +111,10 @@ public final class JsonSchemaCompiler {
     private static final class InlineReaders {
         private final TsonLinkedSchema linked;
         private final ValueReaderFactoryResolver factories;
-        private final TsonSchemaBinding binding;
+        private final BindingTable binding;
         private CompiledReaders readers;
 
-        InlineReaders(TsonLinkedSchema linked, ValueReaderFactoryResolver factories, TsonSchemaBinding binding) {
+        InlineReaders(TsonLinkedSchema linked, ValueReaderFactoryResolver factories, BindingTable binding) {
             this.linked = linked;
             this.factories = factories;
             this.binding = binding;
@@ -161,7 +136,7 @@ public final class JsonSchemaCompiler {
         private final ExternReader.ForeignSchemas foreign;
 
         /** What each entry binds to, loaded before any reader is built; null for tree mode. */
-        private final TsonSchemaBinding binding;
+        private final BindingTable binding;
         private final Map<String, JsonTypeReader<?>> finished = new LinkedHashMap<>();
         private final Set<String> building = new LinkedHashSet<>();
 
@@ -169,7 +144,7 @@ public final class JsonSchemaCompiler {
         private final CompiledReaders readers;
 
         Compilation(TsonLinkedSchema linked, ValueReaderFactoryResolver factories,
-                    ExternReader.ForeignSchemas foreign, TsonSchemaBinding binding) {
+                    ExternReader.ForeignSchemas foreign, BindingTable binding) {
             this.linked = linked;
             this.schema = linked.schema();
             this.factories = factories;

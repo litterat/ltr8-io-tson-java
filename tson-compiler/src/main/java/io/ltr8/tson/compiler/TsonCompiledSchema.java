@@ -1,16 +1,15 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.encoding.TsonSchemaBinding;
+import io.ltr8.tson.encoding.TsonTypeBinding;
+import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonSchema;
 
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * The "compile" stage's own noun -- an already-built, immutable {@code Map<String,
@@ -40,75 +39,63 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     /** What builds the reader of a type written in place, or null where this schema was assembled from its entries. */
     private final TsonTypeReaderResolver readers;
 
-    /** What the compile's readers bind each entry to, or null where they read trees or bind for a resolution. */
-    private final TsonSchemaBinding binding;
-
-    /** The compiled schemas a value through an extern is read in, by canonical identity, each in this one's mode. */
-    private final Map<String, TsonCompiledSchema> foreign;
+    /** What the compile's readers bind each entry to, or null where they read trees. */
+    private final BindingTable bindings;
 
     public TsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, TsonTypeReader<?>> entries) {
-        this(linkedSchema, entries, null, null, Map.of());
+        this(linkedSchema, entries, null, null);
     }
 
     /**
-     * The same, with the readers a type written in place is read through ({@link #get(TypeExpr)}), the binding a
-     * bind compile loaded, and the compiled schemas its externs obtained.
+     * The same, with the readers a type written in place is read through ({@link #get(TypeExpr)}) and the bindings
+     * a bind compile loaded.
      */
     TsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, TsonTypeReader<?>> entries,
-                       TsonTypeReaderResolver readers, TsonSchemaBinding binding,
-                       Map<String, TsonCompiledSchema> foreign) {
+                       TsonTypeReaderResolver readers, BindingTable bindings) {
         this.linkedSchema = linkedSchema;
         this.entries = entries;
         this.readers = readers;
-        this.binding = binding;
-        this.foreign = foreign;
+        this.bindings = bindings;
     }
 
     /**
-     * The binding this schema's compile loaded and its readers bind by: which host class each entry binds to. Empty
-     * for a schema compiled for tree mode, assembled from its entries, or compiled by a resolution, whose readers
-     * bind under bindings it does not hand out.
+     * The host class the entry {@code writtenName} denotes binds to, past its alias hops and its extern ({@link
+     * TsonLinkedSchema#entryKey}), as this schema's readers bind it: the answer they were built from, so it cannot
+     * disagree with a read. Empty where nothing binds it, or the name is no entry.
+     *
+     * @throws IllegalStateException where this schema was not compiled to bind ({@link #binding(EntryKey)})
      */
-    public Optional<TsonSchemaBinding> binding() {
-        return Optional.ofNullable(binding);
+    public Optional<TsonTypeBinding> binding(String writtenName) {
+        return bindings().get(writtenName);
     }
 
     /**
-     * The reader of entry {@code key}: this schema's own where the entry is in its namespace and declared by the
-     * schema {@code key} names -- an import's entries are merged in -- and otherwise the one a schema its externs
-     * reach reads it with ([TSON-SCHEMA] §7.9). Empty where neither holds it.
+     * The host class entry {@code key} binds to, as this schema's readers bind it; empty where nothing binds it, or
+     * this schema reaches no such entry.
+     *
+     * @throws IllegalStateException where this schema was compiled for trees, or by a resolution, whose bindings hold
+     *                               a class its context cannot describe as bound to nothing: neither says what a
+     *                               bind read binds
      */
-    public Optional<TsonTypeReader<?>> reader(EntryKey key) {
-        return reader(key, new HashSet<>());
+    public Optional<TsonTypeBinding> binding(EntryKey key) {
+        return bindings().get(key);
     }
 
-    private Optional<TsonTypeReader<?>> reader(EntryKey key, Set<String> seen) {
-        if (!seen.add(linkedSchema.identity())) {
-            return Optional.empty();
-        }
-        TsonTypeReader<?> own = entries.get(key.name());
-        if (own != null && linkedSchema.declaringIdentity(key.name()).equals(key.declaringSchema())) {
-            return Optional.of(own);
-        }
-        TsonCompiledSchema declaring = foreign.get(key.declaringSchema());
-        if (declaring != null) {
-            Optional<TsonTypeReader<?>> there = declaring.reader(key, seen);
-            if (there.isPresent()) {
-                return there;
-            }
-        }
-        for (TsonCompiledSchema reached : foreign.values()) {
-            Optional<TsonTypeReader<?>> there = reached.reader(key, seen);
-            if (there.isPresent()) {
-                return there;
-            }
-        }
-        return Optional.empty();
+    /** What this schema's readers bind each entry to, or null where they read trees. */
+    BindingTable bindingTable() {
+        return bindings;
     }
 
-    /** The compiled schemas this one's externs obtained, by canonical identity. */
-    Map<String, TsonCompiledSchema> foreignSchemas() {
-        return foreign;
+    private BindingTable bindings() {
+        if (bindings == null) {
+            throw new IllegalStateException("the schema " + schema().id() + " was compiled for trees, so it binds no "
+                    + "class: ask a schema a bind registry compiled");
+        }
+        if (!bindings.isStrict()) {
+            throw new IllegalStateException("the schema " + schema().id() + " was compiled for resolution, so what it "
+                    + "binds is not what a read binds: ask a schema a bind registry compiled");
+        }
+        return bindings;
     }
 
     /**

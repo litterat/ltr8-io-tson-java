@@ -36,7 +36,7 @@ dependencies {
 
     // Which host class each schema entry binds to, the answer bind mode's readers are built from -- the one
     // `tson-compiler` builds its own on, so the two encodings bind by one implementation without this module
-    // depending on that engine. `JsonCompiledSchema.binding()` hands it back, hence `api`.
+    // depending on that engine. `JsonCompiledSchema.binding(...)` returns its `TsonTypeBinding`, hence `api`.
     api(project(":tson-encoding"))
 
     // Named directly now -- `@Typename`, read off a resolved body to learn which constructor it instantiates

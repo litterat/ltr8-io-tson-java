@@ -1,7 +1,7 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.encoding.TsonTypeBinding;
-import io.ltr8.tson.encoding.plan.EntryBindings;
+import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonSchema;
@@ -19,14 +19,14 @@ import java.util.Set;
  * for its own children. Handed to every {@link ValueReaderFactory}.
  */
 public record ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver readers,
-                                 Map<String, Set<String>> namesMeaning, EntryBindings bindings) {
+                                 Map<String, Set<String>> namesMeaning, BindingTable bindings) {
 
     /**
      * The alias index derived rather than supplied, and {@code bindings} those a bind compile loaded, null for tree
      * mode. A compile passes its own index, built once: deriving it per factory walks every alias chain again for
      * every entry.
      */
-    public ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver readers, EntryBindings bindings) {
+    public ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver readers, BindingTable bindings) {
         this(linked, readers, AliasChain.namesMeaning(linked.schema()), bindings);
     }
 
@@ -51,7 +51,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver rea
         return loaded(name).get(name);
     }
 
-    private EntryBindings loaded(String name) {
+    private BindingTable loaded(String name) {
         if (bindings == null) {
             throw new IllegalStateException("a bind-mode reader asked what '" + name + "' binds to, in a compile "
                     + "that loaded no binding");

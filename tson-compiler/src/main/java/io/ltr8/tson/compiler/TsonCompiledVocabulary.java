@@ -24,7 +24,7 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
     private final Map<String, TsonTypeReader<?>> constructors;
 
     private TsonCompiledVocabulary(TsonCompiledSchema base) {
-        super(base.linkedSchema(), base.entries(), null, null, base.foreignSchemas());
+        super(base.linkedSchema(), base.entries(), null, base.bindingTable());
         this.constructors = buildConstructors(this);
     }
 

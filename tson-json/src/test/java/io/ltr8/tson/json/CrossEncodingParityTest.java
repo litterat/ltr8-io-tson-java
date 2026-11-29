@@ -12,8 +12,8 @@ import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.encoding.TsonSchemaBinding;
 import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonNull;
@@ -1513,26 +1513,30 @@ class CrossEncodingParityTest {
     }
 
     /**
-     * Each encoding's bind compile hands back the binding its readers were built from, and the two answer alike; a
-     * tree compile binds nothing and has none.
+     * Each encoding's bind compile answers the binding its readers were built from, and the two answer alike; a tree
+     * compile binds nothing, and says so rather than answering that nothing is bound.
      */
     @Test
-    void bothCompiledSchemasHandBackTheBindingTheirReadsBindBy() {
+    void bothCompiledSchemasAnswerTheBindingTheirReadsBindBy() {
         DataBindContext context = binding("small", Small.class);
         Tson tson = Tson.of(bindConfig().withDataBindContext(context));
         Tson plain = Tson.of(bindConfig());
         plain.resolve(BIND_SCHEMA);
         JsonCompiledSchema json = JsonCompiledSchemaRegistry.bind(plain.schemaRegistry(), context).get(BIND_ID)
                 .orElseThrow();
+        TsonCompiledSchema compiled = tson.bindRegistry().get(BIND_ID);
 
-        for (TsonSchemaBinding loaded : List.of(tson.bindRegistry().get(BIND_ID).binding().orElseThrow(),
-                json.binding().orElseThrow())) {
-            assertEquals(Small.class, loaded.get("pct").orElseThrow().dataClass().typeClass());
-            assertTrue(loaded.get("person").isEmpty());
-        }
-        assertTrue(tson.treeRegistry().get(BIND_ID).binding().isEmpty());
-        assertTrue(JsonCompiledSchemaRegistry.tree(plain.schemaRegistry()).get(BIND_ID).orElseThrow().binding()
-                .isEmpty());
+        assertEquals(Small.class, compiled.binding("pct").orElseThrow().dataClass().typeClass());
+        assertEquals(Small.class, json.binding("pct").orElseThrow().dataClass().typeClass());
+        assertTrue(compiled.binding("person").isEmpty());
+        assertTrue(json.binding("person").isEmpty());
+        IllegalStateException tsonTree = assertThrows(IllegalStateException.class,
+                () -> tson.treeRegistry().get(BIND_ID).binding("pct"));
+        IllegalStateException jsonTree = assertThrows(IllegalStateException.class,
+                () -> JsonCompiledSchemaRegistry.tree(plain.schemaRegistry()).get(BIND_ID).orElseThrow().binding("pct"));
+        assertEquals("the schema " + BIND_ID + " was compiled for trees, so it binds no class: ask a schema a bind "
+                + "registry compiled", tsonTree.getMessage());
+        assertEquals(tsonTree.getMessage(), jsonTree.getMessage());
     }
 
     @Test

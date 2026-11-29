@@ -29,7 +29,6 @@ import static io.ltr8.tson.ExternWorld.ORDER_2;
 import static io.ltr8.tson.ExternWorld.extern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -163,7 +162,7 @@ public class ExternBindTest {
     void aSubtypeAtTheBoundaryIsTaggedWithTheEnclosingScopesName() {
         Tson tson = home();
         Home home = new Home("o", new Dog("rex", true), List.of(new Dog("fido", false)));
-        String written = tson.objectWriter().describing(tson.bindRegistry().get(HOME), "home").toTson(home);
+        String written = tson.objectWriter().describing(tson.loader().resolveLinked(HOME), "home").toTson(home);
         assertTrue(written.contains("pet: !dog_x"), written);
         assertEquals(List.of(), tson.validate(written), written);
         assertEquals(home, tson.objectReader().read(written, Home.class), written);
@@ -202,38 +201,17 @@ public class ExternBindTest {
     }
 
     /**
-     * A compiled schema joins its binding and its readers by entry identity: its own entries, an import's merged in,
-     * and through its externs the foreign schemas' readers, the compiled schemas its registry shares.
+     * A compiled schema answers the class each entry binds to as its readers bind it: a name through an extern is the
+     * entry it lands on, in the schema declaring it.
      */
     @Test
-    void aCompiledSchemaReadsAnEntryByItsKeyInTheSchemaHoldingIt() {
-        Tson tson = shipping();
-        TsonCompiledSchema ship = tson.bindRegistry().get(SHIP);
+    void aCompiledSchemaAnswersTheBindingOfAnEntryThroughItsExtern() {
+        TsonCompiledSchema ship = shipping().bindRegistry().get(SHIP);
         EntryKey order = new EntryKey(identity(ORDER_2), "order");
 
-        assertSame(ship.get("envelope"), ship.reader(new EntryKey(identity(SHIP), "envelope")).orElseThrow());
-        assertSame(ship.get("text"), ship.reader(new EntryKey("tson.io/2026/40/m/meta.tn", "text")).orElseThrow());
-        assertSame(tson.bindRegistry().get(ORDER_2).get("order"), ship.reader(order).orElseThrow());
-        assertEquals(OrderTwo.class, ship.binding().orElseThrow().get("order_v2").orElseThrow().dataClass()
-                .typeClass());
-        assertTrue(ship.reader(new EntryKey(identity(SHIP), "absent")).isEmpty());
-    }
-
-    @Test
-    void aWriterDescribesOnlyASchemaCompiledToBindUnderItsOwnContext() {
-        Tson tson = home();
-        Tson other = home();
-
-        IllegalArgumentException tree = assertThrows(IllegalArgumentException.class,
-                () -> tson.objectWriter().describing(tson.treeRegistry().get(HOME), "home"));
-        IllegalArgumentException foreign = assertThrows(IllegalArgumentException.class,
-                () -> tson.objectWriter().describing(other.bindRegistry().get(HOME), "home"));
-
-        assertEquals("the schema " + HOME + " was not compiled to bind, so it says no class's entry: describe a "
-                + "schema a bind registry compiled", tree.getMessage());
-        assertEquals("the schema " + HOME + " was compiled to bind under another bind context than this writer's, so "
-                + "its entries' classes are not the ones this writer writes: describe a schema the bind registry "
-                + "sharing this writer's context compiled", foreign.getMessage());
+        assertEquals(order, ship.binding("order_v2").orElseThrow().key());
+        assertEquals(OrderTwo.class, ship.binding(order).orElseThrow().dataClass().typeClass());
+        assertTrue(ship.binding(new EntryKey(identity(SHIP), "absent")).isEmpty());
     }
 
     @Test

@@ -1,7 +1,9 @@
 package io.ltr8.tson.compiler.writer;
 
-import io.ltr8.tson.encoding.TsonSchemaBinding;
+import io.ltr8.bind.DataBindContext;
+import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.ExternAdmission;
+import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Extern;
@@ -12,10 +14,13 @@ import io.ltr8.tson.schema.meta.TypeExpr;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 
-import java.util.Collection;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The tags a bound value carries where it is written at a position typed by an extern ([TSON-SCHEMA] §7.9), keyed by
@@ -23,13 +28,14 @@ import java.util.Map;
  * the value names the entry it is bound to, and the tag is the enclosing scope's name reaching that entry: the extern
  * for its target, and for a subtype or a variant the name {@link ExternAdmission} admits for it.
  *
- * <p><b>A class maps to an entry by asking forward</b>, for each entry the boundary admits, what the binding a read
- * binds by answers ({@link TsonSchemaBinding}), so a write inverts exactly what the read would bind. Nothing on the
- * class names its entry.
+ * <p><b>A class maps to an entry by asking forward</b>, for each entry the boundary admits, what a strict load of the
+ * scope's bindings answers ({@link BindingTable}), the implementation a read binds by, so a write inverts exactly what
+ * the read would bind. Nothing on the class names its entry.
  *
- * <p>Built once per compiled schema a writer describes, from its binding and that of every foreign schema an extern
- * reaches, so a nested boundary is tagged in the scope enclosing it; a write looks up its record and component and
- * allocates nothing.
+ * <p>Built once per schema a writer describes, from its link and every foreign schema an extern reaches, so a nested
+ * boundary is tagged in the scope enclosing it; a write looks up its record and component and allocates nothing.
+ * Each scope's bindings are loaded here, beside the ones a bind registry's compile of it loads: every class it binds
+ * described a second time, once per writer derived.
  */
 public final class ExternTags {
 
@@ -64,27 +70,40 @@ public final class ExternTags {
     }
 
     /**
-     * Every boundary of the schemas {@code scopes} answer for -- a compiled schema's and those of every schema its
-     * externs reach, each as its own compile bound it. A record nothing binds holds no boundary a bound object could
-     * reach.
+     * Every boundary of {@code linked} and of each schema its externs reach, its classes as {@code context} binds
+     * them. A record nothing binds holds no boundary a bound object could reach.
+     *
+     * @throws io.ltr8.tson.base.BindMismatchException where a class {@code context} binds to an entry of a scope
+     *                                                 cannot be described
      */
-    public static ExternTags of(Collection<TsonSchemaBinding> scopes) {
+    public static ExternTags of(TsonLinkedSchema linked, DataBindContext context) {
         Map<Class<?>, Map<String, Boundary>> byRecord = new HashMap<>();
-        for (TsonSchemaBinding binding : scopes) {
-            TsonLinkedSchema scope = binding.schema();
+        Deque<TsonLinkedSchema> pending = new ArrayDeque<>();
+        Set<String> seen = new HashSet<>();
+        pending.add(linked);
+        while (!pending.isEmpty()) {
+            TsonLinkedSchema scope = pending.poll();
+            if (!seen.add(scope.identity())) {
+                continue;
+            }
+            for (ExternTarget target : scope.externs().values()) {
+                pending.add(target.foreign());
+                target.landing().ifPresent(landing -> pending.add(landing.in()));
+            }
+            BindingTable bindings = BindingTable.strict(scope, context);
             Map<String, Boundary> boundaries = new HashMap<>();
             scope.schema().entries().forEach((name, definition) -> {
                 if (!(definition instanceof RecordBody record) || record.isParametric()) {
                     return;
                 }
-                Class<?> bound = bound(binding, name);
+                Class<?> bound = bound(bindings, name);
                 if (bound == null) {
                     return;
                 }
                 for (Map.Entry<String, RecordField> field : record.fields().entrySet()) {
                     String extern = externOf(field.getValue().type(), scope);
                     if (extern != null) {
-                        Boundary boundary = boundaries.computeIfAbsent(extern, at -> boundary(scope, at, binding));
+                        Boundary boundary = boundaries.computeIfAbsent(extern, at -> boundary(scope, at, bindings));
                         byRecord.computeIfAbsent(bound, key -> new HashMap<>()).putIfAbsent(field.getKey(), boundary);
                     }
                 }
@@ -113,20 +132,20 @@ public final class ExternTags {
         };
     }
 
-    private static Boundary boundary(TsonLinkedSchema scope, String extern, TsonSchemaBinding binding) {
+    private static Boundary boundary(TsonLinkedSchema scope, String extern, BindingTable bindings) {
         ExternAdmission admission = ExternAdmission.of(scope, extern);
         Map<Class<?>, String> tags = new LinkedHashMap<>();
         admission.admitted().forEach((written, reach) -> {
             if (!reach.same()) {
                 return;
             }
-            Class<?> bound = bound(binding, written);
+            Class<?> bound = bound(bindings, written);
             if (bound != null) {
                 tags.putIfAbsent(bound, extern);
             }
         });
         admission.admitted().forEach((written, reach) -> {
-            Class<?> bound = bound(binding, written);
+            Class<?> bound = bound(bindings, written);
             if (bound != null) {
                 tags.putIfAbsent(bound, written);
             }
@@ -134,8 +153,7 @@ public final class ExternTags {
         return new Boundary(extern, Map.copyOf(tags), String.join(" | ", admission.admitted().keySet()));
     }
 
-    /** The class {@code binding} binds entry {@code name} to, as a read binds it, or {@code null}. */
-    private static Class<?> bound(TsonSchemaBinding binding, String name) {
-        return binding.get(name).<Class<?>>map(entry -> entry.dataClass().typeClass()).orElse(null);
+    private static Class<?> bound(BindingTable bindings, String writtenName) {
+        return bindings.get(writtenName).<Class<?>>map(binding -> binding.dataClass().typeClass()).orElse(null);
     }
 }

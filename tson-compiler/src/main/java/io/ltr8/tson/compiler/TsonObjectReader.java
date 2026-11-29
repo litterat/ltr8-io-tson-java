@@ -815,11 +815,9 @@ public final class TsonObjectReader {
         }
         String terminal = compiled.linkedSchema().terminal(name);
         String namespace = compiled.linkedSchema().namespace(terminal).isPresent() ? terminal : null;
-        // The class the root's reader binds, as the compile's binding answers it; null where none is (an atom root),
-        // and the before-read type check falls to the post-read cast.
-        String root = name;
-        Class<?> bound = compiled.binding().flatMap(binding -> binding.get(root))
-                .<Class<?>>map(binding -> binding.dataClass().typeClass()).orElse(null);
+        // Null where nothing binds the root (an atom root), and the before-read type check falls to the post-read cast.
+        Class<?> bound = compiled.binding(name).<Class<?>>map(binding -> binding.dataClass().typeClass())
+                .orElse(null);
         return new RootReader(reader, name, compiled.rootDeclaration(name), namespace, bound);
     }
 

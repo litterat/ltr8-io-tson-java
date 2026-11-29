@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.encoding.TsonTypeBinding;
-import io.ltr8.tson.encoding.plan.EntryBindings;
+import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
@@ -26,7 +26,7 @@ import java.util.Set;
  * gains a field here instead of every factory's signature churning.
  */
 public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver readers,
-                                 Map<String, Set<String>> namesMeaning, EntryBindings bindings) {
+                                 Map<String, Set<String>> namesMeaning, BindingTable bindings) {
 
     /** A context a tree-mode compile builds within, which binds nothing. */
     public ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver readers,
@@ -62,7 +62,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
         return loaded(name).get(name).map(binding -> binding.dataClass().typeClass());
     }
 
-    private EntryBindings loaded(String name) {
+    private BindingTable loaded(String name) {
         if (bindings == null) {
             throw new IllegalStateException("a bind-mode reader asked what '" + name + "' binds to, in a compile "
                     + "that loaded no binding");

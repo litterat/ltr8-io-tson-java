@@ -121,6 +121,22 @@ public final class Json {
         return config.dataBindContext();
     }
 
+    /**
+     * The bind-mode compiled schemas every {@link #objectReader()} from this instance reads through, over its bind
+     * context: {@code bindRegistry().get(uri)} is the schema a bound read of {@code uri} uses, and its {@code
+     * binding(name)} the class that read binds each type to. {@code Tson.bindRegistry()} is the TSON front door's
+     * counterpart.
+     *
+     * @throws IllegalStateException where this instance was given no schemas ({@link #withSchemas})
+     */
+    public JsonCompiledSchemaRegistry bindRegistry() {
+        if (objects == null) {
+            throw new IllegalStateException("this Json names no schema, so it compiles none: give it a loader "
+                    + "(withSchemas) first");
+        }
+        return objects;
+    }
+
     /** Everything a read off this instance will admit and spend. */
     public ProcessorPolicy processorPolicy() {
         return config.processorPolicy();
