@@ -206,9 +206,10 @@ sends them. A FIXED field is exempt, the schema settling its value. The same com
   `DataBindContext.getDescriptor(String)` raises `UnboundNameException` for a name the binder maps to no class, and
   a plain `DataBindException` for a class it cannot analyse.
 - To know before any read which class each type binds to — a startup check that every request type binds — take
-  the compiled schema's `binding()` (`TsonSchemaBinding`): `get(name)` is the `TsonTypeBinding` or empty,
-  `require(key)` says why nothing binds it, and `get(Class)` is the entry a class is bound as. It is the answer
-  the readers were built from, so it cannot disagree with a read.
+  the bind-mode compiled schema (`tson.bindRegistry().get(uri)`, `json.bindRegistry().get(uri)`): `binding(name)`
+  or `binding(entryKey)` is the `TsonTypeBinding` or empty. It is the answer the readers were built from, so it
+  cannot disagree with a read. A schema compiled for trees throws `IllegalStateException` rather than answer
+  empty.
 
 **A bound class refusing a value is a diagnostic, not an exception.** A constructor's own check, a bridge, or a
 collection's `put` throwing for what a read hands it — a compact constructor rejecting a value, a

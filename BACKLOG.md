@@ -309,7 +309,7 @@ encodings ([TSON-JSON] §6.1.1).
   drops every tag, so `JsonTreeWriter` writes the value back untagged. A value at an abstract position, a
   non-disjoint choice, a declared position, or a boundary naming a subtype or a variant ([TSON-JSON] §8.6) therefore
   writes JSON that does not read back. The work is a schema-directed JSON object writer, the peer of
-  `TsonObjectWriter.describing(compiled, root)`, writing each `$type` in the scope it is read in, the boundary's by
+  `TsonObjectWriter.describing(linked, root)`, writing each `$type` in the scope it is read in, the boundary's by
   the enclosing scope's name (`tson-schema`'s `ExternAdmission` says which), and one per value, a subtype by its
   own name and never inside a wrapper's `$value` ([TSON-JSON] §3.3).
 - [ ] **Relax [TSON-JSON] §3.3's leading-member rule, for Revision 41.** §3.3 requires `$type` (after any `$import`)
@@ -422,7 +422,7 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
 
 - [ ] **The encoding-neutral reader parts move into `tson-encoding`, in a package exported to the two stacks
   only** (`io.ltr8.tson.encoding.plan`, `exports … to io.ltr8.tson.compiler, io.ltr8.tson.json`). Which class an
-  entry binds to is there already (`TsonSchemaBinding`); everything else above the event level is encoding-neutral
+  entry binds to is there already (`BindingTable`); everything else above the event level is encoding-neutral
   and exists twice, guarded by `CrossEncodingParityTest` rather than by being one thing. The JSON shape (a plan, one
   loop per encoding, a builder per mode) is what shares; `tson-compiler`'s base class with hooks shares only by
   making both stacks extend it. In order of value:

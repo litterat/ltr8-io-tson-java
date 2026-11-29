@@ -15,10 +15,11 @@ choices. Current form only; history lives in git.
 - `ErrorReader` reports `NOT_IMPLEMENTED` and skips the value. Two causes are deliberately not reported that way: a
   `MissingBindingException` is thrown from it unwrapped, and a `BindMismatchException` fails the compile -- but at a
   checkpoint (`compileReady`), where it is the read's that reaches the entry.
-- A read registry's bind compile loads `TsonSchemaBinding.load`, strict: a class the binder names and the context
-  cannot describe fails the compile. A checkpoint, and every compile the resolution core makes, loads
+- A read registry's bind compile loads `BindingTable.strict`: a class the binder names and the context cannot
+  describe fails the compile. A checkpoint, and every compile the resolution core makes, loads
   `BindingTable.checkpoint` instead, which holds that class as absent with its reason, so a consumer's class fails
-  only a read reaching it, never `Tson.resolve` or a tree read; such a compiled schema hands out no `binding()`.
+  only a read reaching it, never `Tson.resolve` or a tree read. Such a compiled schema's `binding(...)` throws, as a
+  tree compile's does: "not compiled to bind" must never read as "unbound".
 - A parametric record never reaches a factory: a `RecordBody` with `parameters` is no type (§5.10) and compiles
   to a `ParametricRecordReader`. A value entry (`ValueEntry`) never
   reaches one either: it compiles to a `ValueEntryReader`, which refuses a data tag naming it as `TYPE_MISMATCH`.
@@ -62,8 +63,7 @@ choices. Current form only; history lives in git.
   encodings asks `TsonLinkedSchema.bindingCandidates`.
 - A bind compile loads its bindings before it builds a reader, and every factory and the root pre-check take which
   class an entry binds to from them; none asks the bind context for an entry itself. The compiled schema keeps the
-  foreign compiled schemas its externs obtained, by identity (`reader(EntryKey)`), and the writer's extern tags read
-  their bindings and its own, never loading one.
+  table and answers `binding(...)` from it.
 
 Related: `design/linking-and-compilation.md`, `design/choice-disjointness.md`, `design/compiled-registries.md`,
 `design/readers-and-diagnostics.md`, `design/schema-resolution.md`.
