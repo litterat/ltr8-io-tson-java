@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.schema.meta.TypeChain;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class ClosedOperandFamilyTest {
 
     @Test
     void theMemberIsIndexedUnderTheFamilyBaseItComposes() {
-        TsonLinkedSchema linked = Tson.standard().resolve(schema("cof1", SEALED));
+        TsonSchema linked = Tson.standard().resolve(schema("cof1", SEALED));
 
         assertEquals(java.util.List.of("dog", "cat"), TypeChain.subtypesOf(linked.entries().get("pet")),
                 "the base's members are the declarations that compose it");

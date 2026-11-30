@@ -12,7 +12,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonObject;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -61,7 +61,7 @@ class JsonRecordInPlaceReadTest {
     public record Flat(String p, List<String> ps, Map<String, String> byName) {
     }
 
-    private static final TsonLinkedSchema LINKED = Tson.standard().resolve(SCHEMA);
+    private static final TsonSchema LINKED = Tson.standard().resolve(SCHEMA);
 
     private static JsonCompiledSchema bound(Map<String, Class<?>> bindings) {
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings))
@@ -138,7 +138,7 @@ class JsonRecordInPlaceReadTest {
 
     // ── A record body written at a type slot (§5.2) ─────────────────────────────────────────────
 
-    private static final TsonLinkedSchema WRITTEN = Tson.standard().resolve("""
+    private static final TsonSchema WRITTEN = Tson.standard().resolve("""
             !!id:"https://example.test/json-records-written-in-place.tn"
             !!import:"https://tson.io/2026/40/m/meta.tn"
             !!import:"https://tson.io/2026/40/m/core.tn"

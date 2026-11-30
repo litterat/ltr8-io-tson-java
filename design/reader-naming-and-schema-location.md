@@ -40,7 +40,7 @@ Related: `design/readers-and-diagnostics.md`, `design/declared-positions.md`, `d
   `ValueReaderContext.displayName`/`authoredName` pass a name that is no entry through unchanged, since a body alone
   cannot say which constructor built it. An entry with no source position — one the kernel's bootstrap builds by hand,
   or one read from a resolved form — is shown as the form its body is, and a declared application as the application
-  its key records (`@meta.application`, `TsonLinkedSchema.applicationOf`, `paged<order>`).
+  its key records (`@meta.application`, `TsonSchema.applicationOf`, `paged<order>`).
 - **And it names itself as the *position* wrote it, not as the entry it resolved to** (`UseSite`). A field
   declared `c: pct` over `pct => small` reads with `small`'s reader, that being the type at the end of the
   chain, and a message from it would otherwise name a declaration the author did write but did not write
@@ -137,7 +137,7 @@ RFC 6901 pointer into it. The constraint is not lost with the leaf: `message` st
   anchor alone.
 
 The upshot is that `schemaId` and `schemaPosition` are always the *same* declaration's and can never disagree
-about which file to open. The seed for a non-record comes from `TsonLinkedSchema.originOf`, not from the
+about which file to open. The seed for a non-record comes from `TsonSchema.originOf`, not from the
 schema being read against, which is what keeps that true for an imported declaration; `ValueReaderContext.locationOf`
 is the single construction site, so there is nowhere else for a mismatched pair to come from.
 

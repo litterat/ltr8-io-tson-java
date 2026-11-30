@@ -7,7 +7,7 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.net.Ipv4Type;
@@ -60,7 +60,7 @@ class NetSchemaImportTest {
         // `within`/`excluding` are `[cidr4]` or `[cidr6]` and `types`/`suffixes` `[text]` -- are written in place.
         assertEquals(24, net.entries().size(), "expected every net.tn declaration to resolve");
 
-        TsonLinkedSchema registered = registry.register(TsonSchemaLinker.link(net, registry));
+        TsonSchema registered = registry.register(TsonSchemaLinker.link(net, registry));
 
         // The kernel's imported entries are visible in the merged, validated namespace.
         assertTrue(registered.entries().containsKey("meta.atom"));

@@ -61,7 +61,7 @@ public record ExternAdmission(ExternTarget.Landing landing, Map<String, Admitted
     }
 
     /** The names {@code linked}'s scope admits at a position typed by its extern {@code extern}. */
-    public static ExternAdmission of(TsonLinkedSchema linked, String extern) {
+    public static ExternAdmission of(TsonSchema linked, String extern) {
         ExternTarget.Landing landing = linked.landing(extern).orElseThrow(() ->
                 new IllegalStateException("'" + extern + "' is an extern the linker attached to no entry, and a "
                         + "schema holding one does not link"));
@@ -129,7 +129,7 @@ public record ExternAdmission(ExternTarget.Landing landing, Map<String, Admitted
         Map<String, String> variants = new LinkedHashMap<>();
         for (TypeExpr variant : choice.variants()) {
             if (variant instanceof TypeRef reference) {
-                TsonLinkedSchema in = landing.in();
+                TsonSchema in = landing.in();
                 variants.putIfAbsent(in.landing(reference.name()).map(ExternAdmission::identityOf).orElseGet(() -> {
                     String terminal = in.terminal(reference.name());
                     return in.declaringIdentity(terminal) + "#" + terminal;

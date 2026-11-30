@@ -5,7 +5,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Completion;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -39,7 +39,7 @@ class CompletionAnnotationTest {
         return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(DOCUMENTS))));
     }
 
-    private static TsonLinkedSchema resolved(String body) {
+    private static TsonSchema resolved(String body) {
         return tson().resolve("""
                 !!id:"https://example.test/completions.tn"
                 !!import:"https://example.test/open-lib.tn"
@@ -48,13 +48,13 @@ class CompletionAnnotationTest {
                 """ + body + "\n}\n");
     }
 
-    private static Optional<List<String>> closed(TsonLinkedSchema schema, String name) {
+    private static Optional<List<String>> closed(TsonSchema schema, String name) {
         return schema.completionOf(name).map(Completion::of);
     }
 
     @Test
     void eachSpellingOfADeclaredCompletionStatesWhatItClosedNearestFirst() {
-        TsonLinkedSchema schema = resolved("""
+        TsonSchema schema = resolved("""
                   capped     => !nonempty ^ { max_items: 5 }
                   braced     => !capped { element_type: text }
                   positional => !capped text
@@ -66,7 +66,7 @@ class CompletionAnnotationTest {
 
     @Test
     void anAliasHopIsNotListed() {
-        TsonLinkedSchema schema = resolved("""
+        TsonSchema schema = resolved("""
                   open_list => nonempty
                   tags      => open_list<text>
                   labels    => set<text>
@@ -78,7 +78,7 @@ class CompletionAnnotationTest {
 
     @Test
     void noneIsStatedInPlaceOnARefinementOrOnAConstruction() {
-        TsonLinkedSchema schema = resolved("""
+        TsonSchema schema = resolved("""
                   tags     => nonempty<text>
                   few_tags => !tags ^ { max_items: 3 }
                   holder   => { a: nonempty<text> }

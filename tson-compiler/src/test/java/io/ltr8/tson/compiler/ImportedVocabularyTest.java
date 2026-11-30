@@ -6,7 +6,7 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.consumer.Operation;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -130,7 +130,7 @@ class ImportedVocabularyTest {
         return id;
     }
 
-    private static TsonLinkedSchema linked(String label, String declarations) {
+    private static TsonSchema linked(String label, String declarations) {
         return core(consumerContext()).resolveLinked(api(label, declarations));
     }
 
@@ -142,7 +142,7 @@ class ImportedVocabularyTest {
      */
     @Test
     void theVocabularyDeclaresANamespaceOfOperations() {
-        TsonLinkedSchema vocabulary = core(consumerContext()).resolveLinked(META_HTTP);
+        TsonSchema vocabulary = core(consumerContext()).resolveLinked(META_HTTP);
         Top operations = vocabulary.entries().get("operations");
 
         assertInstanceOf(io.ltr8.tson.schema.meta.NamespaceBody.class, operations);
@@ -194,14 +194,14 @@ class ImportedVocabularyTest {
     }
 
     /**
-     * <b>The value is retrievable from the linked schema.</b> A consumer holding a {@link TsonLinkedSchema}
+     * <b>The value is retrievable from the linked schema.</b> A consumer holding a {@link TsonSchema}
      * reads an operation out of it as an ordinary Java object -- which is the point of the whole exercise:
      * the operations are addressable, and their request/response types resolve in the same registry as the
      * types they name.
      */
     @Test
     void anOperationValueIsRetrievedFromTheLinkedSchema() {
-        TsonLinkedSchema schema = linked("retrieve", SEARCH);
+        TsonSchema schema = linked("retrieve", SEARCH);
 
         Namespace<?> api = assertInstanceOf(Namespace.class, ((ValueEntry) schema.entries().get("api")).value());
         assertEquals(Optional.of("operations"), schema.constructorOf("api"), "§8.2 records what built it");
@@ -220,7 +220,7 @@ class ImportedVocabularyTest {
     /** Every operation in a schema is found by asking for the entries built with {@code operations}. */
     @Test
     void everyOperationInASchemaIsEnumerable() {
-        TsonLinkedSchema schema = linked("enumerate", SEARCH + """
+        TsonSchema schema = linked("enumerate", SEARCH + """
 
                   more => !operations {
                     create => { path: "/items"  method: "POST"  request: search_request  response: search_response }
@@ -362,7 +362,7 @@ class ImportedVocabularyTest {
                 new Reference("applied", "x => envelope<text>"));
 
         for (Reference reference : references) {
-            TsonLinkedSchema schema = linked("scope" + reference.label(), SEARCH + "\n  " + reference.declaration());
+            TsonSchema schema = linked("scope" + reference.label(), SEARCH + "\n  " + reference.declaration());
             assertTrue(schema.entries().containsKey("x"), reference.label());
         }
         SchemaValidationException arity = assertThrows(SchemaValidationException.class,

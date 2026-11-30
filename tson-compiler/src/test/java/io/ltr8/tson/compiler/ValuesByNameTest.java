@@ -7,7 +7,7 @@ import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.consumer.Pairing;
 import io.ltr8.tson.compiler.consumer.PinnedSetting;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -148,7 +148,7 @@ class ValuesByNameTest {
     /** The interface reads: {@code request} keeps the name as written, {@code response} is a type reference. */
     @Test
     void anInterfaceHoldsItsRequestByName() {
-        TsonLinkedSchema linked = registry().resolveLinked("https://example.test/orders.tn");
+        TsonSchema linked = registry().resolveLinked("https://example.test/orders.tn");
         Namespace<?> orders = assertInstanceOf(Namespace.class, valueOf(linked.entries().get("orders")));
         assertEquals(new Method(TypeRef.of("place_order_request"), TypeRef.of("order"), null, null),
                 orders.get("place_order"));

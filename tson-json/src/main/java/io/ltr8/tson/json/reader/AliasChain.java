@@ -1,7 +1,7 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.schema.ExternTarget;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -48,7 +48,7 @@ final class AliasChain {
      * size squared for an answer that does not change. An entry with no aliases is absent rather than
      * present-and-singleton -- the overwhelming majority -- and {@link #admitting} adds the name itself.
      */
-    static Map<String, Set<String>> namesMeaning(TsonLinkedSchema linked) {
+    static Map<String, Set<String>> namesMeaning(TsonSchema linked) {
         Map<String, Set<String>> index = new LinkedHashMap<>();
         linked.entries().keySet().forEach(written -> terminal(linked, written).ifPresent(resolved -> {
             if (!resolved.name().equals(written)) {
@@ -80,11 +80,11 @@ final class AliasChain {
      * namespace holds it, the foreign one where the chain reaches an extern ([TSON-SCHEMA] §5.13). What a question
      * asked of the type's shape -- its class, a map key's form -- asks, the shape being the target's.
      */
-    record Landed(TsonLinkedSchema in, String name, Top definition) {
+    record Landed(TsonSchema in, String name, Top definition) {
     }
 
     /** {@code name}'s landing in {@code linked}, past its aliases and its extern, or empty where it reaches nothing. */
-    static Optional<Landed> landed(TsonLinkedSchema linked, String name) {
+    static Optional<Landed> landed(TsonSchema linked, String name) {
         Optional<ExternTarget.Landing> landing = linked.landing(name);
         if (landing.isPresent()) {
             ExternTarget.Landing end = landing.get();
@@ -95,11 +95,11 @@ final class AliasChain {
     }
 
     /**
-     * The entry {@code name} resolves to past its alias hops ({@link TsonLinkedSchema#terminal}), or empty where the
+     * The entry {@code name} resolves to past its alias hops ({@link TsonSchema#terminal}), or empty where the
      * chain closes on itself or names something the schema does not declare -- neither of which a linked schema
      * contains.
      */
-    static Optional<Resolved> terminal(TsonLinkedSchema linked, String name) {
+    static Optional<Resolved> terminal(TsonSchema linked, String name) {
         String at = linked.terminal(name);
         Top definition = linked.entries().get(at);
         return definition == null || definition instanceof Alias ? Optional.empty()

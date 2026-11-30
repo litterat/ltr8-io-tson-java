@@ -5,7 +5,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.MapBody;
@@ -73,7 +73,7 @@ class IncompleteEntryTest {
                 """ + body + "\n}\n";
     }
 
-    private static TsonLinkedSchema resolved(String body) {
+    private static TsonSchema resolved(String body) {
         return tson().resolve(schema(body));
     }
 
@@ -89,7 +89,7 @@ class IncompleteEntryTest {
 
     @Test
     void aConstructionLeftOpenIsAnIncompleteEntryAndNoType() {
-        TsonLinkedSchema linked = resolved("nonempty => !meta.array ^ { min_items: 1 }");
+        TsonSchema linked = resolved("nonempty => !meta.array ^ { min_items: 1 }");
 
         IncompleteEntry nonempty = assertInstanceOf(IncompleteEntry.class, linked.entries().get("nonempty"));
         assertEquals("meta.array", nonempty.constructor());
@@ -98,7 +98,7 @@ class IncompleteEntryTest {
 
     @Test
     void aCompletionIsThePlainConstructionAndCarriesNoChain() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 nonempty => !meta.array ^ { min_items: 1 }
                 tags     => nonempty<text>
                 braced   => !nonempty { element_type: text }
@@ -114,7 +114,7 @@ class IncompleteEntryTest {
 
     @Test
     void aRefinementOfAnIncompleteEntryAccumulatesWhatItWrites() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 keyed  => !meta.map ^ { key_type: text }
                 capped => !keyed ^ { max_items: 9 }
                 counts => capped<int32>
@@ -131,7 +131,7 @@ class IncompleteEntryTest {
 
     @Test
     void aRefinementMayWriteARequiredFieldWhileAnotherStaysAbsent() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 open  => !meta.map ^ { voidable: true }
                 keyed => !open ^ { key_type: text }
                 names => keyed<uuid>
@@ -157,7 +157,7 @@ class IncompleteEntryTest {
 
     @Test
     void aBracketedCompletionFillsTheOneAbsentField() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 names  => !meta.enum_type ^ { name_type: meta.identifier }
                 status => !names [OPEN DONE]
                 """);
@@ -171,7 +171,7 @@ class IncompleteEntryTest {
 
     @Test
     void aPositionalCompletionIsTheValueOfTheOneAbsentField() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 nonempty => !meta.array ^ { min_items: 1 }
                 spelled  => !nonempty text
                 applied  => nonempty<text>
@@ -188,7 +188,7 @@ class IncompleteEntryTest {
 
     @Test
     void anAliasOfAnIncompleteEntryIsAnotherNameForIt() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 nonempty => !meta.array ^ { min_items: 1 }
                 filled   => nonempty
                 tags     => filled<text>
@@ -209,7 +209,7 @@ class IncompleteEntryTest {
 
     @Test
     void aCompletionWrittenOutInAPayloadEqualsTheConstructionWrittenThere() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 nonempty => !meta.array ^ { min_items: 1 }
                 spelled  => !meta.map { key_type: text  value_type: { of: !nonempty { element_type: int32 } } }
                 sugar    => {text => [int32; 1..]}
@@ -221,7 +221,7 @@ class IncompleteEntryTest {
     @Test
     void anImportedIncompleteEntryIsRefinedAndCompleted() {
         Tson tson = tson();
-        TsonLinkedSchema linked = tson.bindRegistry().core().resolveLinked(USE);
+        TsonSchema linked = tson.bindRegistry().core().resolveLinked(USE);
 
         ArrayBody tags = assertInstanceOf(ArrayBody.class, linked.entries().get("tags"));
         assertEquals(Optional.of(1L), tags.minItems());
@@ -235,7 +235,7 @@ class IncompleteEntryTest {
     @Test
     void theResolvedFormLeavesOutAnIncompleteEntryAndAnAliasOfOne() {
         Tson tson = tson();
-        TsonLinkedSchema linked = tson.resolve(schema("""
+        TsonSchema linked = tson.resolve(schema("""
                 nonempty => !meta.array ^ { min_items: 1 }
                 filled   => nonempty
                 tags     => filled<text>
@@ -252,7 +252,7 @@ class IncompleteEntryTest {
     @Test
     void theResolvedFormLeavesOutANestedMapsAliasOfAnIncompleteEntry() {
         Tson tson = tson();
-        TsonLinkedSchema linked = tson.resolve(schema("""
+        TsonSchema linked = tson.resolve(schema("""
                 geo => !schema { ne => !meta.array ^ { min_items: 1 }  ali => geo.ne  tags => geo.ali<text> }
                 """));
 
@@ -324,7 +324,7 @@ class IncompleteEntryTest {
 
     @Test
     void aConstructionLeftOpenMayWriteAPinsOwnValueInAnySpelling() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 indexed => !meta.array ^ { access_pattern: INDEX }
                 quoted  => !meta.array ^ { access_pattern: "INDEX" }
                 one     => meta.array & { min_items?: = 1 }
@@ -470,7 +470,7 @@ class IncompleteEntryTest {
 
     @Test
     void aRefinementOfAnArrayTypeNarrowsByFacetAndKeepsIsA() {
-        TsonLinkedSchema linked = resolved("""
+        TsonSchema linked = resolved("""
                 tags => [text; 1..]
                 more => !tags ^ { min_items: 2  max_items: 8  unique_items: true  voidable: false }
                 set2 => set<text>

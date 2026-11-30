@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.ChoiceSelection;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeExpr;
@@ -112,7 +112,7 @@ final class ChoiceReader {
      * {@code disjoint: true} already implies it -- a hand-assembled definition can state {@code true} over variants
      * the classes contradict, and the safe reading of that disagreement is no recovery.
      */
-    private static Map<DiscriminationClass, TypeExpr> untaggedRecovery(ChoiceBody body, TsonLinkedSchema linked) {
+    private static Map<DiscriminationClass, TypeExpr> untaggedRecovery(ChoiceBody body, TsonSchema linked) {
         if (!body.disjoint().equals(Optional.of(true))) {
             return Map.of();
         }

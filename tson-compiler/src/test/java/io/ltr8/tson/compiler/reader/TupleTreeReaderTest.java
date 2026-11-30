@@ -4,7 +4,7 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.TextType;
@@ -35,7 +35,7 @@ class TupleTreeReaderTest {
         entries.put("pair", body);
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
+        TsonSchema linkedSchema = AsLinked.of(schema);
         return TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
     }
 

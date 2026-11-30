@@ -4,7 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.TypeRef;
@@ -96,7 +96,7 @@ class NamespaceTypeTest {
 
     @Test
     void theLinkedSchemaRecordsTheMapAndItsConstructor() {
-        TsonLinkedSchema meta = tson("").bindRegistry().core().resolveLinked(META);
+        TsonSchema meta = tson("").bindRegistry().core().resolveLinked(META);
 
         assertEquals(Optional.of(NamespaceBody.of(TypeRef.of("header_name"), TypeRef.of("text"), false)),
                 meta.namespace("headers"));
@@ -168,7 +168,7 @@ class NamespaceTypeTest {
      */
     @Test
     void aRecordsFieldMapIsAnOrderedMapKeyedByText() {
-        TsonLinkedSchema meta = tson("").bindRegistry().core().resolveLinked(META);
+        TsonSchema meta = tson("").bindRegistry().core().resolveLinked(META);
 
         assertEquals(Optional.empty(), meta.namespace("meta.field_map"));
         MapBody fields = assertInstanceOf(MapBody.class, meta.entries().get("meta.field_map"));

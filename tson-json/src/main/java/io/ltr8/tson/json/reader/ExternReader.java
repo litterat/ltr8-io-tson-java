@@ -9,7 +9,7 @@ import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.json.JsonCompiledSchema;
 import io.ltr8.tson.schema.ExternAdmission;
 import io.ltr8.tson.schema.ExternTarget;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
@@ -55,7 +55,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
      */
     public interface ForeignSchemas {
 
-        JsonCompiledSchema compiled(TsonLinkedSchema linked);
+        JsonCompiledSchema compiled(TsonSchema linked);
 
         /** The schema of canonical identity {@code identity}, compiled; empty where this compile cannot obtain it. */
         Optional<JsonCompiledSchema> compiled(String identity);
@@ -69,7 +69,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
     private final String admissible;
     private final boolean mapTyped;
     private final ScopeCrossing crossing;
-    private final TsonLinkedSchema outer;
+    private final TsonSchema outer;
 
     /**
      * The boundary at a position typed by the extern {@code name}: every name of {@code context}'s namespace that
@@ -78,7 +78,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
      */
     public static JsonTypeReader<?> of(String name, ValueReaderContext context, ForeignSchemas foreign,
                                        ScopeCrossing crossing) {
-        TsonLinkedSchema linked = context.linked();
+        TsonSchema linked = context.linked();
         ExternAdmission admission = ExternAdmission.of(linked, name);
         ExternTarget.Landing landing = admission.landing();
         Crossing own = crossing(linked, name, landing, foreign);
@@ -105,7 +105,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
         return new ExternReader(name, context, own, admitted, narrower, TagMembers.keyed(target), crossing);
     }
 
-    private static Crossing crossing(TsonLinkedSchema linked, String extern, ExternTarget.Landing landing,
+    private static Crossing crossing(TsonSchema linked, String extern, ExternTarget.Landing landing,
                                      ForeignSchemas foreign) {
         ExternTarget target = linked.externs().get(extern);
         return new Crossing(foreign.compiled(target.foreign()).get(target.type()),
@@ -119,7 +119,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
      * a subtype or a variant of its target: read in the position's foreign schema, or in the namespace its target lands
      * in, where either holds that entry, else in the schema declaring it ([TSON-SCHEMA] §7.9).
      */
-    private static Crossing imported(TsonLinkedSchema linked, String position, ExternTarget.Landing landing,
+    private static Crossing imported(TsonSchema linked, String position, ExternTarget.Landing landing,
                                      ExternAdmission.Admitted reach, ForeignSchemas foreign) {
         String entry = reach.entry();
         String declaredBy = reach.declaringSchema();
@@ -127,7 +127,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
         boolean namesASubtype = ExternAdmission.namesASubtype(reach.reached());
         boolean record = readsARecord(reach.reached());
         boolean keyed = TagMembers.keyed(reach.reached());
-        for (TsonLinkedSchema in : List.of(linked.externs().get(position).foreign(), landing.in())) {
+        for (TsonSchema in : List.of(linked.externs().get(position).foreign(), landing.in())) {
             if (in.entries().containsKey(entry) && in.declaringIdentity(entry).equals(declaredBy)) {
                 return new Crossing(foreign.compiled(in).get(entry), new ForeignScope(position, through,
                         in.identity()), namesASubtype, record, keyed);
@@ -157,7 +157,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
 
     private ExternReader(String name, JsonSchemaLocation location, Crossing own, Map<String, Crossing> admitted,
                          String admissible, String narrower, boolean mapTyped, ScopeCrossing crossing,
-                         TsonLinkedSchema outer) {
+                         TsonSchema outer) {
         this.name = name;
         this.location = location;
         this.own = own;

@@ -13,7 +13,7 @@ import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -98,7 +98,7 @@ class JsonBindContainerReadTest {
     public record Holder(Pair pair, Loose loose) {
     }
 
-    private static final TsonLinkedSchema LINKED = Tson.standard().resolve(SCHEMA);
+    private static final TsonSchema LINKED = Tson.standard().resolve(SCHEMA);
 
     public record Point(int x, int y) {
     }

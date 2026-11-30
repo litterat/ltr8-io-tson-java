@@ -22,13 +22,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TsonSchemaRegistryTest {
 
-    private static TsonLinkedSchema schemaWithARecordField() {
+    private static TsonSchema schemaWithARecordField() {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("token", new VoidType());
         entries.put("set_token", RecordBody.of(RecordBody.fieldMap()));
         entries.put("container", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("members", RecordField.required(TypeRef.of("set_token"))))));
-        return new TsonLinkedSchema("https://example.test/registry-test.tn",
+        return new TsonSchema("https://example.test/registry-test.tn",
                 List.of(), entries);
     }
 
@@ -38,19 +38,19 @@ class TsonSchemaRegistryTest {
      * than running {@code TsonSchemaLinker} (which lives in {@code tson-compiler}, a module this one cannot reach);
      * {@code TsonSchemaLinkerTest} covers what linking itself does.
      */
-    private static TsonLinkedSchema linkedSchema() {
+    private static TsonSchema linkedSchema() {
         return schemaWithARecordField();
     }
 
     @Test
     void registerStoresTheSchemaAndTheResultIsFindableByItsRawId() {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
-        TsonLinkedSchema registered = registry.register(linkedSchema());
+        TsonSchema registered = registry.register(linkedSchema());
 
         // register only stores what it was handed, entries untouched.
         assertEquals(3, registered.entries().size());
 
-        Optional<TsonLinkedSchema> found = registry.get("https://example.test/registry-test.tn");
+        Optional<TsonSchema> found = registry.get("https://example.test/registry-test.tn");
         assertTrue(found.isPresent());
         assertEquals(registered.entries().keySet(), found.get().entries().keySet());
     }
@@ -72,7 +72,7 @@ class TsonSchemaRegistryTest {
     @Test
     void registerRejectsADuplicateIdentityWhereRegisterIfAbsentTakesTheEntryAlreadyThere() {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
-        TsonLinkedSchema first = registry.register(linkedSchema());
+        TsonSchema first = registry.register(linkedSchema());
 
         assertThrows(SchemaValidationException.class, () -> registry.register(linkedSchema()));
         assertSame(first, registry.registerIfAbsent(linkedSchema()), "the winner's entry, not the newcomer's");
@@ -81,7 +81,7 @@ class TsonSchemaRegistryTest {
     @Test
     void registerIfAbsentStoresWhenTheIdentityIsFree() {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
-        TsonLinkedSchema stored = registry.registerIfAbsent(linkedSchema());
+        TsonSchema stored = registry.registerIfAbsent(linkedSchema());
 
         assertSame(stored, registry.get("https://example.test/registry-test.tn").orElseThrow());
     }
@@ -118,7 +118,7 @@ class TsonSchemaRegistryTest {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
         registry.register(linkedSchema());
 
-        TsonLinkedSchema linked = new TsonLinkedSchema(
+        TsonSchema linked = new TsonSchema(
                 "http://example.test/registry-test.tn", List.of(), Map.of());
 
         assertThrows(SchemaValidationException.class, () -> registry.register(linked));

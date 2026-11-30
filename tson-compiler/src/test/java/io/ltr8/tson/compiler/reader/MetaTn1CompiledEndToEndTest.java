@@ -9,7 +9,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -30,7 +30,7 @@ class MetaTn1CompiledEndToEndTest {
      * ({@code boolean => !enum [...]}) read through the loader's object-binding-mode stand-in, then registered;
      * then numeric.tn resolved over it and registered. The outer compile this test exercises stays tree mode.
      */
-    private static TsonLinkedSchema registerMeta() {
+    private static TsonSchema registerMeta() {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledVocabularyRegistry compiledRegistry = new TsonCompiledVocabularyRegistry(context);
@@ -39,7 +39,7 @@ class MetaTn1CompiledEndToEndTest {
         SchemaDocument kernelDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(
                 TsonBundledSchemas.META_ID)).parseSchemaDocument();
         TsonResolvedSchema kernel = new SchemaResolver(loader).resolveSchema(kernelDocument);
-        TsonLinkedSchema linkedKernel = registry.register(TsonSchemaLinker.link(kernel, registry));
+        TsonSchema linkedKernel = registry.register(TsonSchemaLinker.link(kernel, registry));
         // Registered with the compiled registry too, which compiles it as the kernel's vocabulary.
         compiledRegistry.register(kernel);
 
@@ -55,7 +55,7 @@ class MetaTn1CompiledEndToEndTest {
      * registry directly, not through any compiled vocabulary (mirrors {@code
      * MetaKernelEndToEndTest#rawCompile}).
      */
-    private static TsonCompiledSchema rawCompile(TsonLinkedSchema linked) {
+    private static TsonCompiledSchema rawCompile(TsonSchema linked) {
         return TsonSchemaCompiler.compile(linked, ValueReaderFactoryRegistry.tree());
     }
 
@@ -65,7 +65,7 @@ class MetaTn1CompiledEndToEndTest {
      */
     @Test
     void everyRealMetaEntryCompilesCleanly() {
-        TsonLinkedSchema meta = registerMeta();
+        TsonSchema meta = registerMeta();
         TsonCompiledSchema compiled = rawCompile(meta);
 
         for (String name : meta.entries().keySet()) {
@@ -76,7 +76,7 @@ class MetaTn1CompiledEndToEndTest {
 
     @Test
     void readsTheOrderingEnumsMembersAgainstRealData() {
-        TsonLinkedSchema meta = registerMeta();
+        TsonSchema meta = registerMeta();
         TsonCompiledSchema compiled = rawCompile(meta);
 
         Object result = Dom.of((TsonValue) compiled.get("atom.ordering")

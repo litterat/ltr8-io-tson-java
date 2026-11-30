@@ -3,7 +3,7 @@ package io.ltr8.tson.json.reader;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.json.JsonSchemaLocation;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
 
@@ -17,7 +17,7 @@ import java.util.Set;
  * The compilation environment beyond one entry: the schema being compiled and how a composite reaches the readers
  * for its own children. Handed to every {@link ValueReaderFactory}.
  */
-public record ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver readers,
+public record ValueReaderContext(TsonSchema linked, TypeReaderResolver readers,
                                  Map<String, Set<String>> namesMeaning, BindingTable bindings) {
 
     /**
@@ -25,12 +25,12 @@ public record ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver rea
      * mode. A compile passes its own index, built once: deriving it per factory walks every alias chain again for
      * every entry.
      */
-    public ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver readers, BindingTable bindings) {
+    public ValueReaderContext(TsonSchema linked, TypeReaderResolver readers, BindingTable bindings) {
         this(linked, readers, AliasChain.namesMeaning(linked), bindings);
     }
 
     /** A context a tree-mode compile builds within, which binds nothing. */
-    public ValueReaderContext(TsonLinkedSchema linked, TypeReaderResolver readers) {
+    public ValueReaderContext(TsonSchema linked, TypeReaderResolver readers) {
         this(linked, readers, null);
     }
 

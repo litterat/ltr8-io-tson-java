@@ -6,7 +6,7 @@ import io.ltr8.tson.json.tree.JsonBoolean;
 import io.ltr8.tson.json.tree.JsonNumber;
 import io.ltr8.tson.json.tree.JsonString;
 import io.ltr8.tson.json.tree.JsonValue;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Token;
@@ -34,7 +34,7 @@ record FieldValue(AtomType<?> parser, AtomForm form, Object pinned, JsonValue no
      * answers for -- the kernel's {@code value} and {@code void}, which have no content grammar of their own
      * -- so the entry becomes a gap rather than compiling a check it could not perform.
      */
-    static FieldValue of(TsonLinkedSchema linked, String fieldTypeName, Token token) {
+    static FieldValue of(TsonSchema linked, String fieldTypeName, Token token) {
         String name = fieldTypeName;
         Top body = null;
         for (int hops = 0; hops < MAX_ALIAS_HOPS; hops++) {

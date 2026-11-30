@@ -15,7 +15,7 @@ import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.atom.JsonAtoms;
 import io.ltr8.tson.json.stream.JsonEvent;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.FieldRole;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
@@ -137,7 +137,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         this.extension = new RecordExtensionDiagnostics(displayName, String.join(" | ", subtypes));
     }
 
-    private static Selector selectorOf(String name, RecordField field, TsonLinkedSchema linked) {
+    private static Selector selectorOf(String name, RecordField field, TsonSchema linked) {
         // A selector is an atom or an enum the linker judged; one written in place (a reference) is read by its body,
         // and has no entry an enum's form is recorded under.
         Top definition;

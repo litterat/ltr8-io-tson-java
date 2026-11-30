@@ -7,7 +7,7 @@ import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.atom.JsonAtoms;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.ChoiceSelection;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -142,7 +142,7 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
      * containing one non-disjoint, so this is unreachable in a linked schema -- and treating it as "the tag is
      * required" is the safe reading if it ever is reached.
      */
-    private static Map<DiscriminationClass, TypeExpr> variantsByClass(TsonLinkedSchema linked, ChoiceBody body) {
+    private static Map<DiscriminationClass, TypeExpr> variantsByClass(TsonSchema linked, ChoiceBody body) {
         if (!body.disjoint().orElse(false)) {
             return Map.of();
         }

@@ -4,7 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.stream.JsonEvent;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.Top;
@@ -262,7 +262,7 @@ final class TagMembers {
     }
 
     /** {@link #keyed(Top)} of what {@code name} lands on, past its aliases and its extern. */
-    static boolean keyed(TsonLinkedSchema linked, String name) {
+    static boolean keyed(TsonSchema linked, String name) {
         return AliasChain.landed(linked, name).map(landed -> keyed(landed.definition())).orElse(false);
     }
 

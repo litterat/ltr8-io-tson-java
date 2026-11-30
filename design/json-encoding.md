@@ -7,7 +7,7 @@ for. The layers are in the sibling notes; the packages in `io.ltr8.tson.json`'s 
 
 - `tson-json` does not build on `tson-compiler`'s `TsonEventSource`: it has its own lexer, structural layer, tree and
   readers, because a pull-only event source has no channel for the position to say record-or-map or what `null` is.
-- Compiling JSON readers from a `TsonLinkedSchema` adds no dependency on `tson-compiler`: the linked schema is a
+- Compiling JSON readers from a `TsonSchema` adds no dependency on `tson-compiler`: the linked schema is a
   `tson-schema` value, only its production the TSON engine's. That keeps the deferral below free.
 - One `ProcessorConfig` value serves both front doors, so a deployment states its settings once; a diagnostics receiver
   belongs to a read, not a deployment, so neither front door has `withDiagnostics` (each reader has).

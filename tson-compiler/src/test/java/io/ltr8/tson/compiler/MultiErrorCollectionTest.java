@@ -4,7 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.numeric.IntegerSize;
@@ -39,7 +39,7 @@ class MultiErrorCollectionTest {
         return (int) source.substring(0, index).chars().filter(c -> c == '\n').count() + 1;
     }
 
-    private static TsonCompiledSchema compile(TsonLinkedSchema linkedSchema) {
+    private static TsonCompiledSchema compile(TsonSchema linkedSchema) {
         TsonCompiledVocabularyRegistry core = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
         return TsonCompiledSchemaRegistry.tree(core).compile(linkedSchema);
     }

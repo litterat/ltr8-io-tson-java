@@ -5,7 +5,7 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.EntryFacts;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * {@link ExternTags} finds a record's class as a read binds it ({@link TsonLinkedSchema#bindingCandidates}), so a
+ * {@link ExternTags} finds a record's class as a read binds it ({@link TsonSchema#bindingCandidates}), so a
  * boundary is tagged wherever the read would bind the record holding it.
  */
 class ExternTagsTest {
@@ -47,18 +47,18 @@ class ExternTagsTest {
     }
 
     /** {@code linked} with every entry's source position dropped, as a resolved form read back holds it. */
-    private static TsonLinkedSchema positionless(TsonLinkedSchema linked) {
+    private static TsonSchema positionless(TsonSchema linked) {
         Map<String, EntryFacts> facts = new LinkedHashMap<>();
         linked.facts().forEach((name, fact) -> facts.put(name,
                 new EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
-        return new TsonLinkedSchema(linked.id(), linked.imports(), linked.entries(), linked.bootstrap(), facts,
+        return new TsonSchema(linked.id(), linked.imports(), linked.entries(), linked.bootstrap(), facts,
                 linked.restatements(), linked.entryOrigins(), linked.enumForms(), linked.nameTypes(), linked.externs());
     }
 
     /** A positionless record bound only through an alias of it holds its boundary as the read binds it. */
     @Test
     void aRecordBoundThroughAnAliasOfAPositionlessEntryHoldsItsBoundary() {
-        TsonLinkedSchema linked = positionless(TsonCompiledVocabularyRegistry.withStandardLibrary(
+        TsonSchema linked = positionless(TsonCompiledVocabularyRegistry.withStandardLibrary(
                 SchemaModelNameBinder.defaultContext(), SchemaSource.ofMap(SOURCES)).resolveLinked(HOST));
         DataBindContext context = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("ships", H.class, "x", X.class))).build();

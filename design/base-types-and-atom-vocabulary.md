@@ -122,7 +122,7 @@ governs what may be *declared* — each member a value of it, none two of one va
 linker asks (`EnumLabels`). The one fact a reader needs from it is the name type's `normalization`: the token and each
 member are compared in that form, so under a case-folding name type `Content-Type` is the member written
 `content-type`. The type may be an imported entry, which only linking resolves, so the linker records each
-enum's form (`EnumLabels.labelForm`, `TsonLinkedSchema.enumForms`) and every site that builds an enum parser passes it
+enum's form (`EnumLabels.labelForm`, `TsonSchema.enumForms`) and every site that builds an enum parser passes it
 to `AtomParsers.forType(body, form)` — both encodings' atom readers, map keys, pins and selectors, and the linker's own
 default and pin checks. `unicode.text_type.members` is an ordinary facet on the shared parser, which `TextParser` checks
 last, as the numeric tiers do: a member set names the whole value space, so the other facets hold vacuously where it is

@@ -2,7 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.compiler.TsonContentHash;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -43,7 +43,7 @@ class ExternLoadingTest {
     @Test
     void theLinkedSchemaListsItsExternsSchemasBesideItsImports() {
         Tson tson = world.tson();
-        TsonLinkedSchema linked = tson.resolve(ExternWorld.text("https://example.test/subject.tn",
+        TsonSchema linked = tson.resolve(ExternWorld.text("https://example.test/subject.tn",
                 extern("a", ORDER_1, "order") + extern("b", ORDER_2, "order") + extern("c", ORDER_1, "card")));
         assertEquals(List.of(CanonicalIdentity.canonicalize(ORDER_1), CanonicalIdentity.canonicalize(ORDER_2)),
                 linked.externSchemas());
@@ -53,7 +53,7 @@ class ExternLoadingTest {
     @Test
     void theDependencyListIsEveryImportThenEveryExternsSchemaEachOnce() {
         world.schema("https://example.test/shared.tn", "money => { cents: int64 }\n");
-        TsonLinkedSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
+        TsonSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
                 extern("a", ORDER_1, "order") + extern("b", ORDER_2, "order") + extern("c", ORDER_1, "card"),
                 "https://example.test/shared.tn"));
         assertEquals(List.of(CanonicalIdentity.canonicalize(ExternWorld.CORE),

@@ -7,7 +7,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -37,19 +37,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class RecordTreeReaderTest {
 
-    private static TsonLinkedSchema pointSchema(Top integerEntry,
-                                                Map.Entry<String, RecordField> valueField) {
+    private static TsonSchema pointSchema(Top integerEntry,
+                                          Map.Entry<String, RecordField> valueField) {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("integer", integerEntry);
         entries.put("point", RecordBody.of(RecordBody.fieldMap(valueField)));
-        return new TsonLinkedSchema("test-schema", List.of(), entries);
+        return new TsonSchema("test-schema", List.of(), entries);
     }
 
     private static Top atomEntry(IntegerType body) {
         return body;
     }
 
-    private static TsonCompiledSchema compile(TsonLinkedSchema linkedSchema) {
+    private static TsonCompiledSchema compile(TsonSchema linkedSchema) {
         return TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
     }
 

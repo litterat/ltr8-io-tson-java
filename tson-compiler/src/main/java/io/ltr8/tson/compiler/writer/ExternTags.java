@@ -4,7 +4,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.ExternAdmission;
 import io.ltr8.tson.schema.ExternTarget;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.MapBody;
@@ -76,13 +76,13 @@ public final class ExternTags {
      * @throws io.ltr8.tson.base.BindMismatchException where a class {@code context} binds to an entry of a scope
      *                                                 cannot be described
      */
-    public static ExternTags of(TsonLinkedSchema linked, DataBindContext context) {
+    public static ExternTags of(TsonSchema linked, DataBindContext context) {
         Map<Class<?>, Map<String, Boundary>> byRecord = new HashMap<>();
-        Deque<TsonLinkedSchema> pending = new ArrayDeque<>();
+        Deque<TsonSchema> pending = new ArrayDeque<>();
         Set<String> seen = new HashSet<>();
         pending.add(linked);
         while (!pending.isEmpty()) {
-            TsonLinkedSchema scope = pending.poll();
+            TsonSchema scope = pending.poll();
             if (!seen.add(scope.identity())) {
                 continue;
             }
@@ -118,7 +118,7 @@ public final class ExternTags {
      * The extern a value of {@code type} crosses, past its alias chain, or through the element or value type of a
      * container written in place, each element being a value at the boundary; {@code null} where it crosses none.
      */
-    private static String externOf(TypeExpr type, TsonLinkedSchema scope) {
+    private static String externOf(TypeExpr type, TsonSchema scope) {
         return switch (type) {
             case TypeRef reference -> {
                 String terminal = scope.terminal(reference.name());
@@ -132,7 +132,7 @@ public final class ExternTags {
         };
     }
 
-    private static Boundary boundary(TsonLinkedSchema scope, String extern, BindingTable bindings) {
+    private static Boundary boundary(TsonSchema scope, String extern, BindingTable bindings) {
         ExternAdmission admission = ExternAdmission.of(scope, extern);
         Map<Class<?>, String> tags = new LinkedHashMap<>();
         admission.admitted().forEach((written, reach) -> {

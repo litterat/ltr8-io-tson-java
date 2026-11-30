@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 
 import java.util.Map;
@@ -14,12 +14,12 @@ public final class AsLinked {
     private AsLinked() {
     }
 
-    public static TsonLinkedSchema of(TsonResolvedSchema schema) {
+    public static TsonSchema of(TsonResolvedSchema schema) {
         return of(schema, Map.of());
     }
 
-    public static TsonLinkedSchema of(TsonResolvedSchema schema, Map<String, String> entryOrigins) {
-        return new TsonLinkedSchema(schema.id(), schema.imports(), schema.entries(), schema.bootstrap(),
+    public static TsonSchema of(TsonResolvedSchema schema, Map<String, String> entryOrigins) {
+        return new TsonSchema(schema.id(), schema.imports(), schema.entries(), schema.bootstrap(),
                 schema.facts(), schema.restatements(), entryOrigins, Map.of(), Map.of(), Map.of());
     }
 }

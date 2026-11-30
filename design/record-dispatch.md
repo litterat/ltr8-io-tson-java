@@ -51,7 +51,7 @@ play.
   resolved output's `myapi => !api { … }` is read at the schema map's `declared` position, whose reader delivers a
   `Namespace` (`DeclaredReader`, `design/declared-positions.md`, `design/namespace-types-and-value-entries.md`).
 - **ABSTRACT naming selectors** is `RecordMemberDispatchReader`: those fields are read and the value looked up. Their
-  keys are matched in the base's name form (`TsonLinkedSchema.nameForm`): its members take its name type, and an
+  keys are matched in the base's name form (`TsonSchema.nameForm`): its members take its name type, and an
   application of a parametric record takes its head's.
 
 **One reader for both modes**, on `ChoiceReader`'s reasoning — dispatch reads the type-ref without consuming

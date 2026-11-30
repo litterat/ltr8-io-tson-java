@@ -7,7 +7,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.tree.TsonValue;
@@ -34,7 +34,7 @@ class MetaKernelEndToEndTest {
 
     private static TsonCompiledSchema compiled() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
-        TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
+        TsonSchema linked = TsonSchemaLinker.linkBootstrap(raw);
         return rawCompile(linked);
     }
 
@@ -46,7 +46,7 @@ class MetaKernelEndToEndTest {
      * their own). Mirrors {@link TsonCompiledVocabularyRegistry#bootstrap}'s own first
      * step exactly, without the final re-wrap that method's own return value would otherwise force.
      */
-    private static TsonCompiledSchema rawCompile(TsonLinkedSchema linked) {
+    private static TsonCompiledSchema rawCompile(TsonSchema linked) {
         return TsonSchemaCompiler.compile(linked, ValueReaderFactoryRegistry.tree());
     }
 
@@ -62,8 +62,8 @@ class MetaKernelEndToEndTest {
     @Test
     void everyRealEntryCompilesCleanly() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
-        TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
-        TsonLinkedSchema registered = linked;
+        TsonSchema linked = TsonSchemaLinker.linkBootstrap(raw);
+        TsonSchema registered = linked;
         TsonCompiledSchema compiled = rawCompile(linked);
 
         for (String name : registered.entries().keySet()) {

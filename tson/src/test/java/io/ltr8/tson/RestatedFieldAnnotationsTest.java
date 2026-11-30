@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.annotation.Annotation;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 
@@ -72,7 +72,7 @@ class RestatedFieldAnnotationsTest {
             """.formatted(ID);
 
     private static RecordField field(String type, String name) {
-        TsonLinkedSchema linked = Tson.standard().resolve(SCHEMA);
+        TsonSchema linked = Tson.standard().resolve(SCHEMA);
         RecordBody body = (RecordBody) linked.entries().get(type);
         return body.fields().entrySet().stream().filter(f -> f.getKey().equals(name))
                 .map(java.util.Map.Entry::getValue).findFirst().orElseThrow();

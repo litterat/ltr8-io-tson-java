@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.EntryKey;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 
 import java.util.Collection;
 import java.util.List;
@@ -12,12 +12,12 @@ import java.util.Optional;
 
 /**
  * The "compile" stage's own noun -- an already-built, immutable {@code Map<String,
- * TsonTypeReader<?>>} paired with the {@link TsonLinkedSchema} it was compiled from, produced by
+ * TsonTypeReader<?>>} paired with the {@link TsonSchema} it was compiled from, produced by
  * {@link TsonSchemaCompiler#compile} and never constructed directly outside this package. Holds no
  * build logic of its own; all the actual compile-time work (the eager walk, cycle detection,
  * per-entry build-failure deferral) lives in {@link TsonSchemaCompiler} itself, matching the
  * verb/noun split this project's own pipeline vocabulary uses everywhere else ({@code
- * TsonSchemaLinker}/{@code TsonLinkedSchema}).
+ * TsonSchemaLinker}/{@code TsonSchema}).
  *
  * <p>The compile output for *any* resolved schema. A schema compiled as vocabulary -- the readers another
  * schema's resolution reads its construction heads and annotation values through -- is the {@link
@@ -32,7 +32,7 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     /** How many declared names {@link #unknownTypeMessage} spells out before summarizing the rest. */
     private static final int NAMES_IN_MESSAGE = 8;
 
-    private final TsonLinkedSchema linkedSchema;
+    private final TsonSchema linkedSchema;
     private final Map<String, TsonTypeReader<?>> entries;
 
     /** What builds the reader of a type written in place, or null where this schema was assembled from its entries. */
@@ -41,7 +41,7 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     /** What the compile's readers bind each entry to, or null where they read trees. */
     private final BindingTable bindings;
 
-    public TsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, TsonTypeReader<?>> entries) {
+    public TsonCompiledSchema(TsonSchema linkedSchema, Map<String, TsonTypeReader<?>> entries) {
         this(linkedSchema, entries, null, null);
     }
 
@@ -49,7 +49,7 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
      * The same, with the readers a type written in place is read through ({@link #get(TypeExpr)}) and the bindings
      * a bind compile loaded.
      */
-    TsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, TsonTypeReader<?>> entries,
+    TsonCompiledSchema(TsonSchema linkedSchema, Map<String, TsonTypeReader<?>> entries,
                        TsonTypeReaderResolver readers, BindingTable bindings) {
         this.linkedSchema = linkedSchema;
         this.entries = entries;
@@ -59,7 +59,7 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
 
     /**
      * The host class the entry {@code writtenName} denotes binds to, past its alias hops and its extern ({@link
-     * TsonLinkedSchema#entryKey}), as this schema's readers bind it: the answer they were built from, so it cannot
+     * TsonSchema#entryKey}), as this schema's readers bind it: the answer they were built from, so it cannot
      * disagree with a read. Empty where nothing binds it, or the name is no entry.
      *
      * @throws IllegalStateException where this schema was not compiled to bind ({@link #binding(EntryKey)})
@@ -115,7 +115,7 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
         };
     }
 
-    /** Whether {@code name} denotes the kernel's own entry of that name ({@link TsonLinkedSchema#isKernel}). */
+    /** Whether {@code name} denotes the kernel's own entry of that name ({@link TsonSchema#isKernel}). */
     public boolean isKernel(String name) {
         return linkedSchema.isKernel(name);
     }
@@ -248,7 +248,7 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     }
 
     /** The linked schema this was compiled from. */
-    public TsonLinkedSchema schema() {
+    public TsonSchema schema() {
         return linkedSchema;
     }
 }

@@ -44,7 +44,7 @@ Turning grammar-layer declarations into resolved `schema.meta` values, an entry 
   (`closeChains`); no resolved entry carries `subtypes` (linking's); a written or declared `chain` is refused
   (`refuseWrittenChain`, `refuseDeclaredChain`).
 - **A base kind and a constructor are judged by where `top` and the base kinds are defined, never by spelling**
-  (`TypeChain.isConstructor(name, value, kernel)`, `TsonLinkedSchema.isKernel`). No entry carries a kind (§5.5).
+  (`TypeChain.isConstructor(name, value, kernel)`, `TsonSchema.isKernel`). No entry carries a kind (§5.5).
 - **A resolved field is four facts, not a state** (`RecordField`), and a restatement moves along three orders, never
   a state matrix (`DefinitionResolver.refines`); nothing stores what omission yields, so it is asked of
   `RecordField.omitted`. A modifier-only tightening inherits the type and with it the voidability; the name's `?` is

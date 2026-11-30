@@ -64,14 +64,14 @@ module has a real `module-info.java`; module names mirror each module's root exp
   because *what do I get back from `!rational`?* is a question about the type system rather than about §8's model, and
   they depend on nothing. The model reads them structurally — `RationalType`'s
   `min`/`max`/`multiple_of` are `Rational` values — a pull from above rather than a reason to live above. Plus the schema
-  registry (`TsonSchemaRegistry`/`TsonLinkedSchema`/`TsonSchemaLoader`),
+  registry (`TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`),
   `TsonBundledSchemas`, `KernelNames` (the kernel's machinery is named by its path under one of six maps,
   `meta.record`, `unicode.text_type`; its root holds the eleven names an author writes), and
   `SchemaPaths`, which keeps a nested schema map's value in step with its members' path entries wherever a
   schema record is built, the writer and the test side included. **`schema.resolved` is exported to
   `tson-compiler` alone**: `TsonResolvedSchema`, one document as the resolver produced it, and the facts its reads
   hand the linker (`ValueByName`, `HeldValue`, `SlotType`). It is the linker's input and nothing else's; every phase
-  after link reads `TsonLinkedSchema`, which holds its own fields, so no consumer or other module's main code can
+  after link reads `TsonSchema`, which holds its own fields, so no consumer or other module's main code can
   hold the resolver's output. The linker's public `link` overloads take one, an accepted `-Xlint:exports` warning.
   **The linker is not here** — it is an
   engine, not a value model, so `TsonSchemaLinker`/`ChoiceDisjointness` live in `tson-compiler` with the rest of the
@@ -111,7 +111,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-compiler`, so the join in either stack is that stack's alone, which is how the two encodings came to bind
   the same schema differently. It cannot go lower: it names `ltr8-bind`'s descriptors, which `tson-schema` must not.
   Not `tson-atom` either, which is the atom vocabulary and would become a miscellany. **Which entry a name is asked
-  as stays in `tson-schema`** (`TsonLinkedSchema.bindingCandidates`, `entryKey`), being a fact of the linked schema
+  as stays in `tson-schema`** (`TsonSchema.bindingCandidates`, `entryKey`), being a fact of the linked schema
   that a writer or a tree read needs without binding anything.
 - **`tson-tree`** — **only** `io.ltr8.tson.tree` (the data-document *value* model — `TsonValue` and its
   pure immutable node types, structure-preserving and query-ergonomic, the read output of tree mode). A

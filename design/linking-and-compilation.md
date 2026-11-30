@@ -1,7 +1,7 @@
 # Linking and registration
 
 `TsonSchemaLinker` (pass 2: import merge, reference validation, §5.10's link-time rules, values by name, held values),
-`TsonLinkedSchema`, `TsonSchemaRegistry` and `CanonicalIdentity`. The linker's other checks have notes of their own:
+`TsonSchema`, `TsonSchemaRegistry` and `CanonicalIdentity`. The linker's other checks have notes of their own:
 `design/kinds-and-name-types.md`, `design/inhabitance-and-record-extension.md`, `design/choice-disjointness.md`,
 `design/name-hygiene.md` and `design/externs.md`. Namespace types, value entries and the walk a value's name takes
 are `design/namespace-types-and-value-entries.md`'s.
@@ -30,7 +30,7 @@ are `design/namespace-types-and-value-entries.md`'s.
   union of their members, each member's origin recorded per path and a member path two documents declare being the
   ordinary collision. `carryOver` takes no import's annotations onto the map's entry, and a contributed member is
   its contributor's, never a kernel entry (`TsonBundledSchemas.isKernel` judges by origin).
-- **`TsonLinkedSchema` holds its own fields and wraps no `TsonResolvedSchema`**, the resolver's output and the
+- **`TsonSchema` holds its own fields and wraps no `TsonResolvedSchema`**, the resolver's output and the
   linker's input only (`schema.resolved`, exported to `tson-compiler` alone). The link facts (`entryOrigins`,
   `enumForms`, `nameTypes`, `externs`) are on it, never on a body (where `schema.meta`'s `equals` and the `@Record`
   trap would meet them), merged through imports. Values held by name and as written stay on the resolved form.

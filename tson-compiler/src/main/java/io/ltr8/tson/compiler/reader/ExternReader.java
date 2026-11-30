@@ -14,7 +14,7 @@ import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.resolver.Externs;
 import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.stream.TypeRef;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonArray;
@@ -63,7 +63,7 @@ public final class ExternReader implements TsonTypeReader<Object> {
     private final String narrower;
     private final String admissible;
     private final ScopeCrossing crossing;
-    private final TsonLinkedSchema outer;
+    private final TsonSchema outer;
     private final DataBindContext binding;
 
     /**

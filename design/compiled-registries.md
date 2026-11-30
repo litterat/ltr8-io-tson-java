@@ -35,7 +35,7 @@ Two registries over one shared resolution core, the compiled-side counterparts t
 - **`TsonCompiledVocabularyRegistry`** is the shared **resolution core**, and *is* the on-demand
   `TsonCompiledSchemaLoader`. It owns the paired `TsonSchemaRegistry`, a bind-mode resolver, a
   `SchemaSource`, content-hash verification, and the kernel's bootstrap. Its loader interface:
-  `resolveLinked(uri) → TsonLinkedSchema` (an `!!import` target, or a user schema —
+  `resolveLinked(uri) → TsonSchema` (an `!!import` target, or a user schema —
   fetched/resolved/linked/registered), `compileReady(ready, pending, tree)`, a checkpoint of a resolution in progress in
   either mode, neither registered nor cached, which every value a schema document reads is read at
   (`design/resolver-vocabulary-and-bootstrap.md`), and `loadVocabulary(uri) → TsonCompiledVocabulary`, a schema's

@@ -14,7 +14,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.schema.EntryKey;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ValueEntry;
 
 import java.util.ArrayList;
@@ -128,7 +128,7 @@ public class ExternBindTest {
     @Test
     void aSchemaDocumentsValueEntryBindsAForeignValueAtAnExternTypedField() {
         Tson tson = shipping();
-        TsonLinkedSchema samples = tson.loader().resolveLinked(SAMPLES);
+        TsonSchema samples = tson.loader().resolveLinked(SAMPLES);
         ValueEntry sample = assertInstanceOf(ValueEntry.class, samples.entries().get("sample"));
         assertEquals(new Envelope("s", new OrderOne("x", new CardOne("n")),
                 new OrderTwo("r", List.of(), new CardTwo("p"))), sample.value());
@@ -188,7 +188,7 @@ public class ExternBindTest {
                 identity(HOME), DataNameBinder.ofMap(Map.of("home", Kennel.class)),
                 identity(PETS), DataNameBinder.ofMap(Map.of("pet", Kept.class, "dog", Kennelled.class))),
                 DataNameBinder.ofMap(Map.of())));
-        TsonLinkedSchema linked = tson.loader().resolveLinked(HOME);
+        TsonSchema linked = tson.loader().resolveLinked(HOME);
 
         BindMismatchException compiled = assertThrows(BindMismatchException.class, () -> tson.bindRegistry().get(HOME));
         BindMismatchException derived = assertThrows(BindMismatchException.class,
@@ -217,7 +217,7 @@ public class ExternBindTest {
     @Test
     void aSubtypeTheEnclosingScopeHasNoNameForIsRefused() {
         Tson tson = home();
-        TsonLinkedSchema linked = tson.loader().resolveLinked(HOME);
+        TsonSchema linked = tson.loader().resolveLinked(HOME);
         WriteException refused = assertThrows(WriteException.class, () -> tson.objectWriter()
                 .describing(linked, "home").toTson(new Home("o", new Cat("tom", true), List.of())));
         assertTrue(refused.getMessage().contains("is written at a 'pet_x' position, and the enclosing scope has no "

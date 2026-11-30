@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
@@ -38,7 +38,7 @@ class ConstructionSugarTest {
         return HEADER.formatted(label, body);
     }
 
-    private static TsonLinkedSchema resolve(String label, String body) {
+    private static TsonSchema resolve(String label, String body) {
         return Tson.standard().resolve(schema(label, body));
     }
 
@@ -47,7 +47,7 @@ class ConstructionSugarTest {
     }
 
     /** The entry a record field's type names. */
-    private static String fieldType(TsonLinkedSchema linked, String record, String field) {
+    private static String fieldType(TsonSchema linked, String record, String field) {
         return ((RecordBody) linked.entries().get(record)).fields().get(field).typeExpr().text();
     }
 
@@ -59,7 +59,7 @@ class ConstructionSugarTest {
 
     @Test
     void anArrayConstructionIsTheEntryItsSugarLiftsTo() {
-        TsonLinkedSchema linked = resolve("array", "  post => { a: meta.array<uuid>  b: [uuid] }");
+        TsonSchema linked = resolve("array", "  post => { a: meta.array<uuid>  b: [uuid] }");
         // A use-site construction is written in place, the same construction its sugar is, and no entry.
         String a = fieldType(linked, "post", "a");
         assertEquals(fieldType(linked, "post", "b"), a);
@@ -68,19 +68,19 @@ class ConstructionSugarTest {
 
     @Test
     void aMapConstructionTakesItsArgumentsInFieldOrder() {
-        TsonLinkedSchema linked = resolve("map", "  post => { a: meta.map<text int32>  b: {text => int32} }");
+        TsonSchema linked = resolve("map", "  post => { a: meta.map<text int32>  b: {text => int32} }");
         assertEquals(fieldType(linked, "post", "b"), fieldType(linked, "post", "a"));
     }
 
     @Test
     void aConstructionThroughAnAliasOfItsConstructorIsTheSameEntry() {
-        TsonLinkedSchema linked = resolve("alias", "  list => meta.array\n  post => { a: list<uuid>  b: [uuid] }");
+        TsonSchema linked = resolve("alias", "  list => meta.array\n  post => { a: list<uuid>  b: [uuid] }");
         assertEquals(fieldType(linked, "post", "b"), fieldType(linked, "post", "a"));
     }
 
     @Test
     void aNestedConstructionClosesInnermostFirst() {
-        TsonLinkedSchema linked = resolve("nested",
+        TsonSchema linked = resolve("nested",
                 "  post => { a: meta.array<meta.array<uuid>>  b: [[uuid]]  c: [meta.array<uuid>] }");
         assertEquals(fieldType(linked, "post", "b"), fieldType(linked, "post", "a"));
         assertEquals(fieldType(linked, "post", "b"), fieldType(linked, "post", "c"));
@@ -89,7 +89,7 @@ class ConstructionSugarTest {
     /** A declaration is the construction: the value states its constructor, and no application is recorded. */
     @Test
     void aDeclaredConstructionIsTheConstruction() {
-        TsonLinkedSchema linked = resolve("declared",
+        TsonSchema linked = resolve("declared",
                 "  uuid_list => meta.array<uuid>\n  written => !meta.array { element_type: uuid }");
         Top declared = linked.entries().get("uuid_list");
         assertEquals(linked.entries().get("written"), declared);
@@ -105,7 +105,7 @@ class ConstructionSugarTest {
      */
     @Test
     void aCompletionInPlaceIsTheConstructionWrittenInPlace() {
-        TsonLinkedSchema linked = resolve("completed", """
+        TsonSchema linked = resolve("completed", """
                   nonempty => !meta.array ^ { min_items: 1 }
                   post => { a: nonempty<uuid>  b: [uuid; 1..] }
                 """);
@@ -121,7 +121,7 @@ class ConstructionSugarTest {
      */
     @Test
     void anAliasOfAnIncompleteEntryCompletesItPastItsAlias() {
-        TsonLinkedSchema linked = resolve("aliased", """
+        TsonSchema linked = resolve("aliased", """
                   bag => set
                   post => { a: set<text>  b: bag<text>  c: [text] }
                 """);
@@ -132,7 +132,7 @@ class ConstructionSugarTest {
     }
 
     /** The type written in place at a record field. */
-    private static TypeInline inlineAt(TsonLinkedSchema linked, String record, String field) {
+    private static TypeInline inlineAt(TsonSchema linked, String record, String field) {
         return assertInstanceOf(TypeInline.class,
                 ((RecordBody) linked.entries().get(record)).fields().get(field).typeExpr());
     }
@@ -140,7 +140,7 @@ class ConstructionSugarTest {
     /** Inside a parametric record the construction is held with the field and closed with each application. */
     @Test
     void aConstructionOverAParametricRecordsParameterClosesWithTheApplication() {
-        TsonLinkedSchema linked = resolve("template", """
+        TsonSchema linked = resolve("template", """
                   page      => <T> { items: meta.array<T> }
                   page_uuid => page<uuid>
                   post      => { p: page_uuid  b: [uuid] }

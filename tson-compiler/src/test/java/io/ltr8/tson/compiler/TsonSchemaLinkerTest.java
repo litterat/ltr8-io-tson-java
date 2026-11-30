@@ -104,7 +104,7 @@ class TsonSchemaLinkerTest {
                 schemaOf("https://example.test/b.tn", List.of("https://example.test/c.tn"),
                         Map.of("b_type", emptyRecord())), registry));
 
-        TsonLinkedSchema a = TsonSchemaLinker.link(
+        TsonSchema a = TsonSchemaLinker.link(
                 schemaOf("https://example.test/a.tn", List.of("https://example.test/b.tn"),
                         Map.of("a_type", emptyRecord())), registry);
 
@@ -115,13 +115,13 @@ class TsonSchemaLinkerTest {
     }
 
     /**
-     * A hand-assembled {@link TsonLinkedSchema} -- one that never went through the linker, so nothing ever
+     * A hand-assembled {@link TsonSchema} -- one that never went through the linker, so nothing ever
      * recorded an origin -- answers with its own identity rather than nothing at all, since an entry with no
      * recorded origin was never merged in from anywhere.
      */
     @Test
     void anUnmergedEntryOriginatesInTheSchemaHoldingIt() {
-        TsonLinkedSchema linked = AsLinked.of(schemaOf(Map.of("local", emptyRecord())));
+        TsonSchema linked = AsLinked.of(schemaOf(Map.of("local", emptyRecord())));
 
         assertEquals("https://example.test/s.tn", linked.originOf("local"));
     }
@@ -209,7 +209,7 @@ class TsonSchemaLinkerTest {
         AnnotatedMap<String, Top> annotated = AnnotatedMap.of(entries)
                 .withAnnotations("generic", TsonResolvedSchema.withApplication(io.ltr8.annotation.Annotations.empty(),
                         otherOfToken));
-        TsonLinkedSchema result = TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/s.tn",
+        TsonSchema result = TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), annotated, false, Map.of(), Map.of()), null);
 
         assertEquals(otherOfToken, result.applicationOf("generic").orElseThrow());
@@ -331,7 +331,7 @@ class TsonSchemaLinkerTest {
     /** The same choice without the assertion is legal: §5.4 permits a non-disjoint choice, it only needs the tag. */
     @Test
     void acceptsANonDisjointChoiceThatAssertsNothing() {
-        TsonLinkedSchema linked = TsonSchemaLinker.link(schemaOf(nonDisjointChoice()), null);
+        TsonSchema linked = TsonSchemaLinker.link(schemaOf(nonDisjointChoice()), null);
 
         assertEquals(Optional.of(false), ((ChoiceBody) linked.entries().get("contact")).disjoint());
     }
@@ -344,7 +344,7 @@ class TsonSchemaLinkerTest {
         entries.put("count", new IntegerType(new IntegerSize(32, true)));
         entries.put("contact", choiceEntry(new ChoiceBody(List.of(TypeRef.of("label"), TypeRef.of("count")))));
 
-        TsonLinkedSchema linked = TsonSchemaLinker.link(schemaOf(entries, disjointOn("contact")), null);
+        TsonSchema linked = TsonSchemaLinker.link(schemaOf(entries, disjointOn("contact")), null);
         assertEquals(Optional.of(true), ((ChoiceBody) linked.entries().get("contact")).disjoint());
     }
 
@@ -380,7 +380,7 @@ class TsonSchemaLinkerTest {
                 Optional.of(BigInteger.TEN), Optional.empty(), Optional.empty())));
         entries.put("contact", choiceEntry(new ChoiceBody(List.of(TypeRef.of("even"), TypeRef.of("small")))));
 
-        TsonLinkedSchema linked = TsonSchemaLinker.link(schemaOf(entries), null); // no exception
+        TsonSchema linked = TsonSchemaLinker.link(schemaOf(entries), null); // no exception
         assertEquals(Optional.of(false), ((ChoiceBody) linked.entries().get("contact")).disjoint());
     }
 
@@ -432,7 +432,7 @@ class TsonSchemaLinkerTest {
         entries.put("child",
                 ((Type) (RecordBody.of(RecordBody.fieldMap()))).withSupertypes(List.of("parent")));
 
-        TsonLinkedSchema linked = TsonSchemaLinker.link(schemaOf(entries,
+        TsonSchema linked = TsonSchemaLinker.link(schemaOf(entries,
                 Map.of("parent", EntryFacts.at(position).withAnnotations(doc))), null);
 
         assertEquals(List.of("child"), TypeChain.subtypesOf(linked.entries().get("parent")));
@@ -462,8 +462,8 @@ class TsonSchemaLinkerTest {
 
     @Test
     void mergesImportedEntriesBeforeLocalOnesAndValidatesTheWhole() {
-        TsonLinkedSchema imported = AsLinked.of(schemaOf(Map.of("imported_a", emptyRecord())));
-        Map<String, TsonLinkedSchema> byIdentity =
+        TsonSchema imported = AsLinked.of(schemaOf(Map.of("imported_a", emptyRecord())));
+        Map<String, TsonSchema> byIdentity =
                 Map.of(CanonicalIdentity.canonicalize("https://example.test/import.tn"), imported);
         TsonSchemaLoader loader = id -> Optional.ofNullable(byIdentity.get(id));
 
@@ -473,7 +473,7 @@ class TsonSchemaLinkerTest {
         TsonResolvedSchema local = new TsonResolvedSchema("https://example.test/importer.tn",
                 List.of("https://example.test/import.tn"), localEntries);
 
-        TsonLinkedSchema result = TsonSchemaLinker.link(local, loader);
+        TsonSchema result = TsonSchemaLinker.link(local, loader);
 
         assertEquals(Set.of("imported_a", "local_a"), result.entries().keySet());
     }
@@ -498,9 +498,9 @@ class TsonSchemaLinkerTest {
     }
 
     /** Links a schema declaring {@code name} locally against an import declaring the same name. */
-    private static TsonLinkedSchema link(String name, Top importedEntry, Top localEntry) {
-        TsonLinkedSchema imported = AsLinked.of(schemaOf(Map.of(name, importedEntry)));
-        Map<String, TsonLinkedSchema> byIdentity =
+    private static TsonSchema link(String name, Top importedEntry, Top localEntry) {
+        TsonSchema imported = AsLinked.of(schemaOf(Map.of(name, importedEntry)));
+        Map<String, TsonSchema> byIdentity =
                 Map.of(CanonicalIdentity.canonicalize("https://example.test/import.tn"), imported);
         TsonSchemaLoader loader = id -> Optional.ofNullable(byIdentity.get(id));
 
@@ -513,9 +513,9 @@ class TsonSchemaLinkerTest {
     /** A local declaration of a name an import declares collides (§2.2.3): no hiding and no redefinition. */
     @Test
     void aLocalDeclarationCollidesWithAnImportedName() {
-        TsonLinkedSchema library = new TsonLinkedSchema("https://example.test/lib.tn",
+        TsonSchema library = new TsonSchema("https://example.test/lib.tn",
                 List.of(), Map.of("record", emptyRecord()));
-        Map<String, TsonLinkedSchema> byIdentity =
+        Map<String, TsonSchema> byIdentity =
                 Map.of(CanonicalIdentity.canonicalize("https://example.test/lib.tn"), library);
         TsonSchemaLoader loader = id -> Optional.ofNullable(byIdentity.get(id));
 
@@ -538,7 +538,7 @@ class TsonSchemaLinkerTest {
         entries.put("failure_response", ((Type) (RecordBody.of(RecordBody.fieldMap(Map.entry("error",
                 RecordField.required(TypeRef.of("token"))))))).withSupertypes(List.of("response")));
 
-        TsonLinkedSchema result = TsonSchemaLinker.link(schemaOf(entries), null);
+        TsonSchema result = TsonSchemaLinker.link(schemaOf(entries), null);
 
         assertEquals(Set.of("success_response", "failure_response"),
                 Set.copyOf(TypeChain.subtypesOf(result.entries().get("response"))));
@@ -557,7 +557,7 @@ class TsonSchemaLinkerTest {
         entries.put("leaf", ((Type) (RecordBody.of(RecordBody.fieldMap()))).withSupertypes(List.of("mid",
                 "top")).withSubtypes(List.of()));
 
-        TsonLinkedSchema result = TsonSchemaLinker.link(schemaOf(entries), null);
+        TsonSchema result = TsonSchemaLinker.link(schemaOf(entries), null);
 
         assertEquals(Set.of("mid", "leaf"), Set.copyOf(TypeChain.subtypesOf(result.entries().get("top"))));
         assertEquals(Set.of("leaf"), Set.copyOf(TypeChain.subtypesOf(result.entries().get("mid"))));
@@ -573,7 +573,7 @@ class TsonSchemaLinkerTest {
         importedEntries.put("imported_child",
                 ((Type) (RecordBody.of(RecordBody.fieldMap()))).withSupertypes(List.of("imported_base")));
         TsonResolvedSchema imported = schemaOf(importedEntries);
-        Map<String, TsonLinkedSchema> byIdentity = Map.of(
+        Map<String, TsonSchema> byIdentity = Map.of(
                 CanonicalIdentity.canonicalize("https://example.test/import.tn"), AsLinked.of(imported));
         TsonSchemaLoader loader = id -> Optional.ofNullable(byIdentity.get(id));
 
@@ -583,7 +583,7 @@ class TsonSchemaLinkerTest {
         TsonResolvedSchema local = new TsonResolvedSchema("https://example.test/importer.tn",
                 List.of("https://example.test/import.tn"), localEntries);
 
-        TsonLinkedSchema result = TsonSchemaLinker.link(local, loader);
+        TsonSchema result = TsonSchemaLinker.link(local, loader);
 
         // This importer's own merged view: the pre-existing subtype plus the newly-local one.
         assertEquals(Set.of("imported_child", "local_child"),
@@ -599,13 +599,13 @@ class TsonSchemaLinkerTest {
         // collision: one name cannot denote two types in a flat namespace, so it is still rejected under the
         // identity-based rule (§2.2.3). The ids have to differ for this to be the case under
         // test at all; two copies claiming one id are one schema reached twice, which unifies (below).
-        TsonLinkedSchema importedOne = AsLinked.of(
+        TsonSchema importedOne = AsLinked.of(
                 schemaOf("https://example.test/import-one.tn", List.of(), Map.of("shared_name", emptyRecord())),
                 Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/import-one.tn")));
-        TsonLinkedSchema importedTwo = AsLinked.of(
+        TsonSchema importedTwo = AsLinked.of(
                 schemaOf("https://example.test/import-two.tn", List.of(), Map.of("shared_name", emptyRecord())),
                 Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/import-two.tn")));
-        Map<String, TsonLinkedSchema> byIdentity = Map.of(
+        Map<String, TsonSchema> byIdentity = Map.of(
                 CanonicalIdentity.canonicalize("https://example.test/import-one.tn"), importedOne,
                 CanonicalIdentity.canonicalize("https://example.test/import-two.tn"), importedTwo);
         TsonSchemaLoader loader = id -> Optional.ofNullable(byIdentity.get(id));
@@ -633,13 +633,13 @@ class TsonSchemaLinkerTest {
         // The origins map link() really produces: every entry recorded under the canonical identity of the
         // schema that declared it, its own locals included. The one-arg constructor would leave it empty and
         // fall back to the raw !!id, which is not what a registered schema ever looks like.
-        TsonLinkedSchema sharedLinked = AsLinked.of(shared,
+        TsonSchema sharedLinked = AsLinked.of(shared,
                 Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/shared.tn")));
-        TsonLinkedSchema viaB = AsLinked.of(
+        TsonSchema viaB = AsLinked.of(
                 schemaOf("https://example.test/b.tn", List.of("https://example.test/shared.tn"),
                         Map.of("shared_name", emptyRecord(), "b_type", emptyRecord())),
                 Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/shared.tn")));
-        Map<String, TsonLinkedSchema> byIdentity = Map.of(
+        Map<String, TsonSchema> byIdentity = Map.of(
                 CanonicalIdentity.canonicalize("https://example.test/shared.tn"), sharedLinked,
                 CanonicalIdentity.canonicalize("https://example.test/b.tn"), viaB);
         TsonSchemaLoader loader = id -> Optional.ofNullable(byIdentity.get(id));
@@ -647,7 +647,7 @@ class TsonSchemaLinkerTest {
         TsonResolvedSchema local = new TsonResolvedSchema("https://example.test/importer.tn",
                 List.of("https://example.test/shared.tn", "https://example.test/b.tn"), Map.of());
 
-        TsonLinkedSchema linked = TsonSchemaLinker.link(local, loader);
+        TsonSchema linked = TsonSchemaLinker.link(local, loader);
 
         assertTrue(linked.entries().containsKey("shared_name"));
         assertTrue(linked.entries().containsKey("b_type"));
@@ -659,16 +659,16 @@ class TsonSchemaLinkerTest {
     /** An import's entries join the importer's one namespace beside its own ([TSON-SCHEMA] §2.2.3). */
     @Test
     void anImportLinksIntoTheImportersNamespace() {
-        TsonLinkedSchema linked = linkImporting();
+        TsonSchema linked = linkImporting();
 
         assertEquals(Set.of("imported_a", "local_a"), linked.entries().keySet());
     }
 
     /** {@code importer.tn}, importing {@code import.tn}. */
-    private static TsonLinkedSchema linkImporting() {
-        TsonLinkedSchema imported = new TsonLinkedSchema("https://example.test/import.tn",
+    private static TsonSchema linkImporting() {
+        TsonSchema imported = new TsonSchema("https://example.test/import.tn",
                 List.of(), Map.of("imported_a", emptyRecord()));
-        Map<String, TsonLinkedSchema> byIdentity =
+        Map<String, TsonSchema> byIdentity =
                 Map.of(CanonicalIdentity.canonicalize("https://example.test/import.tn"), imported);
         TsonSchemaLoader loader = id -> Optional.ofNullable(byIdentity.get(id));
 

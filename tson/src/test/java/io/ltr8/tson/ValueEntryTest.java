@@ -7,7 +7,7 @@ import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonRecord;
@@ -66,7 +66,7 @@ class ValueEntryTest {
 
     @Test
     void aValueOfAnImportedRecordTypeIsAValueEntryBoundToTheConsumersClass() {
-        TsonLinkedSchema linked = bound().bindRegistry().core().resolveLinked(API);
+        TsonSchema linked = bound().bindRegistry().core().resolveLinked(API);
 
         ValueEntry entry = assertInstanceOf(ValueEntry.class, linked.entries().get("create_order"));
         assertEquals("operation", entry.type());

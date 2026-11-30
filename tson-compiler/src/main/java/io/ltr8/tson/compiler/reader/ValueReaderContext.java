@@ -4,7 +4,7 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -24,11 +24,11 @@ import java.util.Set;
  * <p>A context object rather than a widening parameter list: a factory that later needs a further handle
  * gains a field here instead of every factory's signature churning.
  */
-public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver readers,
+public record ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver readers,
                                  Map<String, Set<String>> namesMeaning, BindingTable bindings) {
 
     /** A context a tree-mode compile builds within, which binds nothing. */
-    public ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver readers,
+    public ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver readers,
                               Map<String, Set<String>> namesMeaning) {
         this(linked, readers, namesMeaning, null);
     }
@@ -38,7 +38,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
      * its own, built once: {@link Subsumption#namesMeaning} walks every entry's alias chain, so deriving
      * it per factory would be the schema's size squared for an answer that does not change.
      */
-    public ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver readers) {
+    public ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver readers) {
         this(linked, readers, Subsumption.namesMeaning(linked.entries()));
     }
 
@@ -71,7 +71,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
 
     /**
      * The {@link SchemaLocation} the reader for entry {@code name} offers as its own declaration. The only
-     * place one is built: the identity has to come from {@link TsonLinkedSchema#originOf} so that it and the
+     * place one is built: the identity has to come from {@link TsonSchema#originOf} so that it and the
      * position are the same document's -- an imported entry's line belongs to the schema that declared it,
      * never to the one importing it.
      */

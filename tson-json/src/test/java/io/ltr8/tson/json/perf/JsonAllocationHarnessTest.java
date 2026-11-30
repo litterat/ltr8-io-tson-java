@@ -16,7 +16,7 @@ import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.JsonTreeReader;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.perf.AllocationProbe;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -97,7 +97,7 @@ class JsonAllocationHarnessTest {
             AllocationProbe.sink = reader.read(DOCUMENT, Order.class);
         }
         Tson tson = Tson.standard();
-        TsonLinkedSchema linked = tson.resolve(SCHEMA);
+        TsonSchema linked = tson.resolve(SCHEMA);
         schemaReader = Json.standard().withSchemas(tson.schemaRegistry()).treeReader().withSchema(SCHEMA_ID);
         DataBindContext binding = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class)))

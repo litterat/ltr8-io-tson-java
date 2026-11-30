@@ -8,7 +8,7 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.Top;
@@ -93,7 +93,7 @@ class NamespaceRefinementTest {
 
     @Test
     void theRefinedTypeIsANamespaceTypeWithTheSourceInItsChain() {
-        TsonLinkedSchema linked = tson().bindRegistry().core().resolveLinked(API);
+        TsonSchema linked = tson().bindRegistry().core().resolveLinked(API);
 
         NamespaceBody small = linked.namespace("small").orElseThrow();
         assertEquals(List.of("api"), small.supertypes());

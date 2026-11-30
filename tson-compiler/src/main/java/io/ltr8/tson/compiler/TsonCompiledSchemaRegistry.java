@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.CountingReceiver;
 import io.ltr8.tson.base.MissingBindingException;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -10,7 +11,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.tree.TsonValue;
 
 import java.nio.charset.StandardCharsets;
@@ -98,7 +98,7 @@ public final class TsonCompiledSchemaRegistry {
      */
     public TsonCompiledSchema get(String uri) {
         String identity = CanonicalIdentity.canonicalize(uri);
-        TsonLinkedSchema linked = core.resolveLinked(uri, identity, null);
+        TsonSchema linked = core.resolveLinked(uri, identity, null);
         refuseUnbound(linked, null);
         return compiledFor(identity, linked);
     }
@@ -114,7 +114,7 @@ public final class TsonCompiledSchemaRegistry {
      */
     public TsonCompiledSchema get(String uri, DiagnosticsReceiver receiver) {
         String identity = CanonicalIdentity.canonicalize(uri);
-        TsonLinkedSchema linked = core.resolveLinked(uri, identity, receiver);
+        TsonSchema linked = core.resolveLinked(uri, identity, receiver);
         if (linked == null || refuseUnbound(linked, receiver)) {
             return null;
         }
@@ -147,7 +147,7 @@ public final class TsonCompiledSchemaRegistry {
             return cached;
         }
         CountingReceiver counting = new CountingReceiver(receiver);
-        TsonLinkedSchema linked = TsonSchemaLinker.link(new TsonResolvedSchema(identity, imports, Map.of()),
+        TsonSchema linked = TsonSchemaLinker.link(new TsonResolvedSchema(identity, imports, Map.of()),
                 core.schemaRegistry(), counting, core.identifierPolicy());
         return counting.reported() || refuseUnbound(linked, receiver) ? null : compiledFor(identity, linked);
     }
@@ -173,7 +173,7 @@ public final class TsonCompiledSchemaRegistry {
      * which a compile inside {@code computeIfAbsent} could not do on one map. On the miss the race is harmless --
      * two threads compiling one schema, the first entry kept and handed to both.
      */
-    private TsonCompiledSchema compiledFor(String identity, TsonLinkedSchema linked) {
+    private TsonCompiledSchema compiledFor(String identity, TsonSchema linked) {
         TsonCompiledSchema cached = compiled.get(identity);
         if (cached != null) {
             return cached;
@@ -187,7 +187,7 @@ public final class TsonCompiledSchemaRegistry {
      * Compiles an already-resolved, already-linked schema in this registry's mode, uncached; a schema one of its
      * externs names is compiled once, through this registry's cache, and shared.
      */
-    public TsonCompiledSchema compile(TsonLinkedSchema linked) {
+    public TsonCompiledSchema compile(TsonSchema linked) {
         refuseUnbound(linked, null);
         return TsonSchemaCompiler.compile(linked, factories, foreignSchemas, true);
     }
@@ -195,7 +195,7 @@ public final class TsonCompiledSchemaRegistry {
     /** This registry's cache, as a compile obtains the schema a foreign value is read in. */
     private final TsonSchemaCompiler.ForeignSchemas foreignSchemas = new TsonSchemaCompiler.ForeignSchemas() {
         @Override
-        public TsonCompiledSchema compiled(TsonLinkedSchema linked) {
+        public TsonCompiledSchema compiled(TsonSchema linked) {
             return foreign(linked);
         }
 
@@ -205,7 +205,7 @@ public final class TsonCompiledSchemaRegistry {
         }
     };
 
-    private TsonCompiledSchema foreign(TsonLinkedSchema linked) {
+    private TsonCompiledSchema foreign(TsonSchema linked) {
         return compiledFor(CanonicalIdentity.canonicalize(linked.id()), linked);
     }
 
@@ -217,7 +217,7 @@ public final class TsonCompiledSchemaRegistry {
      * {@code receiver}, or the first thrown where it is {@code null}; true where one was reported. A tree registry
      * refuses nothing.
      */
-    private boolean refuseUnbound(TsonLinkedSchema linked, DiagnosticsReceiver receiver) {
+    private boolean refuseUnbound(TsonSchema linked, DiagnosticsReceiver receiver) {
         if (mode != Mode.BIND) {
             return false;
         }

@@ -27,7 +27,7 @@ public final class Tson {
     public ProcessorPolicy  processorPolicy();   // the §8.2 policies, the limits, the Unicode data version
     public LimitsPolicy     limitsPolicy();
 
-    public TsonLinkedSchema resolve(String schemaText);          // parse→resolve→link→REGISTER; fail-fast
+    public TsonSchema resolve(String schemaText);          // parse→resolve→link→REGISTER; fail-fast
     public List<Diagnostic> validateSchema(String schemaText);   // the same, collecting — and registers when sound
     public List<Diagnostic> validate(String data);
     public List<Diagnostic> validate(InputStream data);
@@ -307,7 +307,7 @@ public Optional<TsonTypeBinding> binding(EntryKey key);       // empty where not
 // IllegalStateException for a schema compiled for trees (or, TSON, by the resolution core): not "unbound"
 ```
 
-`TsonLinkedSchema.entryKey(writtenName)` (in `tson-schema`) is the entry a name denotes past its alias hops and its
+`TsonSchema.entryKey(writtenName)` (in `tson-schema`) is the entry a name denotes past its alias hops and its
 extern, in the schema declaring it.
 
 A class the binder names and the context cannot describe fails the bind compile -- startup, not a read; an entry
@@ -396,7 +396,7 @@ public final class TsonObjectWriter {
     public TsonObjectWriter();
     public TsonObjectWriter(DataBindContext context);
     public TsonObjectWriter describing(String schemaUri, String rootTypeName);   // both, always
-    public TsonObjectWriter describing(TsonLinkedSchema schema, String rootTypeName); // + tags at an extern
+    public TsonObjectWriter describing(TsonSchema schema, String rootTypeName); // + tags at an extern
     public TsonObjectWriter identifiedBy(String documentId);
     public String toTson(Object|TsonObjectDocument<?> value);
     public void   write(Object|TsonObjectDocument<?> value, OutputStream|Appendable out);
@@ -455,7 +455,7 @@ mistake, not an absent one.
 public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     public TsonTypeReader<?>           get(String typeName);   // throws if there is no such entry
     public Optional<TsonTypeReader<?>> find(String typeName);
-    public TsonLinkedSchema            schema();               // what it was compiled from
+    public TsonSchema            schema();               // what it was compiled from
 }
 
 public final class TsonCompiledSchemaRegistry {
@@ -464,7 +464,7 @@ public final class TsonCompiledSchemaRegistry {
     public TsonCompiledSchema get(String uri);
     public TsonCompiledSchema get(String uri, DiagnosticsReceiver receiver);
     public TsonCompiledSchema get(List<String> imports, DiagnosticsReceiver receiver); // one namespace, once per set
-    public TsonCompiledSchema compile(TsonLinkedSchema linked);
+    public TsonCompiledSchema compile(TsonSchema linked);
     public TsonCompiledVocabularyRegistry core();
 }
 
@@ -564,11 +564,11 @@ only; no builders or transforms yet.
 ## `io.ltr8.tson.schema` (module `tson-schema`)
 
 ```java
-public record TsonLinkedSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
+public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
                                Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
                                Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
                                Map<String, Top> nameTypes, Map<String, ExternTarget> externs) {
-    public TsonLinkedSchema(String id, List<String> imports, Map<String, Top> entries); // by hand: nothing to merge
+    public TsonSchema(String id, List<String> imports, Map<String, Top> entries); // by hand: nothing to merge
     public EntryFacts factsOf(String name);              // NONE for a name with no facts
     public Optional<SourcePosition> positionOf(String name); // absent where no source was read
     public Optional<String> constructorOf(String name);  // the constructor tag the entry's value applies
@@ -590,11 +590,11 @@ public record EntryFacts(Optional<SourcePosition> position, Annotations annotati
 }
 
 public final class TsonSchemaRegistry implements TsonSchemaLoader {
-    public TsonLinkedSchema register(TsonLinkedSchema schema);          // duplicate identity is an error
-    public TsonLinkedSchema registerIfAbsent(TsonLinkedSchema schema);
-    public Optional<TsonLinkedSchema> get(String uri);
-    public Optional<TsonLinkedSchema> getByCanonicalIdentity(String id);
-    public Optional<TsonLinkedSchema> load(String canonicalIdentity);
+    public TsonSchema register(TsonSchema schema);          // duplicate identity is an error
+    public TsonSchema registerIfAbsent(TsonSchema schema);
+    public Optional<TsonSchema> get(String uri);
+    public Optional<TsonSchema> getByCanonicalIdentity(String id);
+    public Optional<TsonSchema> load(String canonicalIdentity);
 }
 
 public final class TsonBundledSchemas {
@@ -636,9 +636,9 @@ interfaces and enums, §8's `Top` and its bodies — one package per namespace i
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key
-(`TsonLinkedSchema.applicationOf`), a `meta.apply` stated as written, each argument a name (`@meta.application:{ head: pair
+(`TsonSchema.applicationOf`), a `meta.apply` stated as written, each argument a name (`@meta.application:{ head: pair
 arguments: [box_text int32] }`); and what is not part of the value — where it was declared, its value annotations, its
-constructor tag — is in `TsonLinkedSchema.facts`. The host values the atoms read to are not
+constructor tag — is in `TsonSchema.facts`. The host values the atoms read to are not
 here (see `tson-base`'s `atom` package and `ltr8-net`). `Top` is sealed all the way down: `Type`, `Alias`,
 `Extern`, `ValueEntry` and `IncompleteEntry`. A schema's own vocabulary is a record it declares and, where it wants a
 map of them, a namespace type (`operations => !meta.namespace { key_type: meta.identifier  value_type: operation }`, a

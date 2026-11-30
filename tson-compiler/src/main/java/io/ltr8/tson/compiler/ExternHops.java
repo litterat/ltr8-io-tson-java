@@ -4,7 +4,7 @@ import io.ltr8.tson.compiler.reader.DiscriminationClass;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
@@ -37,7 +37,7 @@ final class ExternHops {
         this.targets = targets;
     }
 
-    static ExternHops of(TsonLinkedSchema linked) {
+    static ExternHops of(TsonSchema linked) {
         return new ExternHops(linked.entries()::get, linked::originOf, linked.externs());
     }
 
@@ -79,7 +79,7 @@ final class ExternHops {
                     || definition instanceof IncompleteEntry) {
                 return false;
             }
-            TsonLinkedSchema in = end.in();
+            TsonSchema in = end.in();
             Function<String, Top> there = in.entries()::get;
             String head = AliasChain.terminal(in.factsOf(end.name()).constructor()
                     .orElseGet(() -> EntryFacts.constructorOf(definition)), there);

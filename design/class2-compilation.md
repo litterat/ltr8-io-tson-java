@@ -42,7 +42,7 @@ choices. Current form only; history lives in git.
   for a name that is no entry rather than re-render from the body. It carries no tag in a tree
   (`ValueReaderContext.tagOf`, `RecordTreeReader` included), a record dispatcher in front of a record in place admits
   no tag naming it (`RecordDispatch`), and its §7.2 guard admits none. A record in place judges its field names by
-  the name type its body states (`TsonLinkedSchema.nameType(String, Top)`), having no entry the linker indexed.
+  the name type its body states (`TsonSchema.nameType(String, Top)`), having no entry the linker indexed.
   `tson-json` builds its own the same way (`JsonSchemaCompiler.InlineReaders`).
 - In bind mode **a record in place binds by the component that holds it** (`RecordInPlaceBindReader`): no binding map
   can name it (§8.2) and a record has no natural host form, so the factory builds a reader that builds nothing, and
@@ -60,7 +60,7 @@ choices. Current form only; history lives in git.
   constructor, never under the `@Typename` of the body's class: a schema's own constructor of arrays writes
   `{ of: !list_type { … } }`.
 - A bind lookup redirects through an alias only for an entry with no source position, and every bind lookup in both
-  encodings asks `TsonLinkedSchema.bindingCandidates`.
+  encodings asks `TsonSchema.bindingCandidates`.
 - A bind compile loads its bindings before it builds a reader, and every factory and the root pre-check take which
   class an entry binds to from them; none asks the bind context for an entry itself. The compiled schema keeps the
   table and answers `binding(...)` from it.
@@ -70,7 +70,7 @@ Related: `design/linking-and-compilation.md`, `design/choice-disjointness.md`, `
 
 ## Class 2 compilation (`tson-compiler/TsonSchemaCompiler.java`, `.../reader/`)
 
-`TsonSchemaCompiler.compile` turns a `TsonLinkedSchema` into a `TsonCompiledSchema` — one `TsonTypeReader`
+`TsonSchemaCompiler.compile` turns a `TsonSchema` into a `TsonCompiledSchema` — one `TsonTypeReader`
 per entry, wired as real Java references rather than name lookups at read time (except where
 `DeferredTypeReader` closes a cycle with one lazy lookup). `TsonTypeReader<T>` is the single-method front
 door a caller holds — **strictly one method**, `T read(TsonReadContext)`. Source form, document framing
@@ -168,7 +168,7 @@ keeps `TsonValue` free for `tson-tree`'s own root type.
   record's container-typed fields) differ per mode. `ValueReaderFactoryResolver` (the `constructor
   name → factory` dispatch interface) lives in the unexported `reader` package — a consumer picks a mode
   by which registry they hold, never by naming it.
-- **A bind lookup asks under the name the author wrote** (`TsonLinkedSchema.bindingCandidates`, in `tson-schema` so
+- **A bind lookup asks under the name the author wrote** (`TsonSchema.bindingCandidates`, in `tson-schema` so
   both encodings, the root pre-checks, the natural element hosts and the writer's extern tags take one answer). An
   entry with a source position was declared, so its own name is that name and an alias naming it never redirects its
   binding: otherwise an alias added anywhere in a closure would silently rebind its target. An entry with none — one

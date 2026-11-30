@@ -19,7 +19,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * {@link TsonLinkedSchema#bindingCandidates}: which entries a binder is asked for a type a schema names, and in what
+ * {@link TsonSchema#bindingCandidates}: which entries a binder is asked for a type a schema names, and in what
  * order, and the identity each is asked within.
  */
 class BindingCandidatesTest {
@@ -50,11 +50,11 @@ class BindingCandidatesTest {
     }
 
     /** {@code entries} in declaration order, those named in {@code declared} carrying a source position. */
-    private static TsonLinkedSchema linked(Map<String, Top> entries, List<String> declared) {
+    private static TsonSchema linked(Map<String, Top> entries, List<String> declared) {
         Map<String, EntryFacts> facts = new LinkedHashMap<>();
         declared.forEach(name -> facts.put(name, new EntryFacts(Optional.of(new At(facts.size() + 1)),
                 Annotations.empty(), Optional.empty())));
-        return new TsonLinkedSchema(ID, List.of(), namespace(entries), false, facts, Map.of(), Map.of(), Map.of(),
+        return new TsonSchema(ID, List.of(), namespace(entries), false, facts, Map.of(), Map.of(), Map.of(),
                 Map.of(), Map.of());
     }
 
@@ -74,7 +74,7 @@ class BindingCandidatesTest {
 
     @Test
     void aDeclaredEntryIsAskedUnderItsOwnNameAloneThroughEveryAliasOfIt() {
-        TsonLinkedSchema linked = linked(chain(), List.of("far", "t", "near", "other", "u"));
+        TsonSchema linked = linked(chain(), List.of("far", "t", "near", "other", "u"));
 
         assertEquals(keys("t"), linked.bindingCandidates("t"));
         assertEquals(keys("t"), linked.bindingCandidates("near"));
@@ -84,7 +84,7 @@ class BindingCandidatesTest {
     /** Every name whose chain ends at a positionless entry means it (§8.3), two hops as one, in declaration order. */
     @Test
     void aPositionlessEntryIsAskedUnderEveryNameReachingItThenItsOwn() {
-        TsonLinkedSchema linked = linked(chain(), List.of());
+        TsonSchema linked = linked(chain(), List.of());
 
         assertEquals(keys("far", "near", "other", "t"), linked.bindingCandidates("t"));
         assertEquals(keys("far", "near", "other", "t"), linked.bindingCandidates("far"));
@@ -99,7 +99,7 @@ class BindingCandidatesTest {
     @Test
     void anImportedEntryIsAskedInTheIdentityOfTheSchemaDeclaringIt() {
         Map<String, Top> entries = new LinkedHashMap<>(chain());
-        TsonLinkedSchema linked = new TsonLinkedSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
+        TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
                 Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), Map.of());
 
         assertEquals(List.of(new EntryKey("example.test/lib.tn", "u")), linked.bindingCandidates("u"));
@@ -110,11 +110,11 @@ class BindingCandidatesTest {
     void anExternIsAskedAsTheEntryItLandsOnByItsCanonicalIdentity() {
         Map<String, Top> foreignEntries = new LinkedHashMap<>();
         foreignEntries.put("x", new VoidType());
-        TsonLinkedSchema foreign = new TsonLinkedSchema("https://example.test/foreign.tn", List.of(), foreignEntries);
+        TsonSchema foreign = new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries);
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
         entries.put("z", aliasOf("y"));
-        TsonLinkedSchema linked = new TsonLinkedSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
+        TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
                 Map.of(), Map.of(), Map.of(), Map.of("y", new ExternTarget(foreign, "x")));
 
         assertEquals("example.test/foreign.tn", linked.landing("y").orElseThrow().declaringSchema());
@@ -125,12 +125,12 @@ class BindingCandidatesTest {
     void anEntryKeyIsTheEntryAtTheEndOfTheChainInItsDeclaringSchema() {
         Map<String, Top> foreignEntries = new LinkedHashMap<>();
         foreignEntries.put("x", new VoidType());
-        TsonLinkedSchema foreign = new TsonLinkedSchema("https://example.test/foreign.tn", List.of(), foreignEntries);
+        TsonSchema foreign = new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries);
         Map<String, Top> entries = new LinkedHashMap<>(chain());
         entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
         entries.put("z", aliasOf("y"));
         entries.put("lost", aliasOf("nowhere"));
-        TsonLinkedSchema linked = new TsonLinkedSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
+        TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
                 Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), Map.of("y", new ExternTarget(foreign, "x")));
 
         assertEquals(Optional.of(new EntryKey(IDENTITY, "t")), linked.entryKey("far"));
@@ -142,7 +142,7 @@ class BindingCandidatesTest {
 
     @Test
     void theTerminalIsTheEntryAtTheEndOfTheAliasHops() {
-        TsonLinkedSchema linked = linked(chain(), List.of());
+        TsonSchema linked = linked(chain(), List.of());
 
         assertEquals("t", linked.terminal("far"));
         assertEquals("u", linked.terminal("u"));

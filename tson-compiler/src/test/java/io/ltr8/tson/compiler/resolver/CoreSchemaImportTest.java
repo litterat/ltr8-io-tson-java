@@ -7,7 +7,7 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.reader.Dom;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.net.CidrNetwork;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.tree.TsonValue;
@@ -70,10 +70,10 @@ class CoreSchemaImportTest {
     void resolvesAndRegistersEveryRealCoreTn1Declaration() {
         TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
 
-        Optional<TsonLinkedSchema> registered = schemaRegistry.get(TsonBundledSchemas.CORE_ID);
+        Optional<TsonSchema> registered = schemaRegistry.get(TsonBundledSchemas.CORE_ID);
         assertTrue(registered.isPresent(), "expected core.tn to be registered");
 
-        TsonLinkedSchema core = registered.get();
+        TsonSchema core = registered.get();
         String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(TsonBundledSchemas.CORE_ID);
         assertEquals(6, core.entries().keySet().stream().filter(name -> registered.get().originOf(name).equals(own))
                 .count(), "expected every core.tn declaration to resolve");
@@ -101,18 +101,18 @@ class CoreSchemaImportTest {
     @Test
     void theNetworkFamiliesAreNetTnsAndNotCores() {
         TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
-        TsonLinkedSchema net = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
-        TsonLinkedSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
+        TsonSchema net = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
+        TsonSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
 
         Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
                 "uri_reference", "uri", "uuid");
         String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(TsonBundledSchemas.NET_ID);
-        TsonLinkedSchema linkedNet = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
+        TsonSchema linkedNet = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
         assertEquals(network, net.entries().keySet().stream().filter(name -> linkedNet.originOf(name).equals(own))
                 .filter(name -> !name.equals("net") && !name.startsWith("net.") && !name.startsWith("array_"))
                 .collect(java.util.stream.Collectors.toSet()));
         assertTrue(net.entries().containsKey("net.ipv4_type"));
-        TsonLinkedSchema linkedCore = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
+        TsonSchema linkedCore = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
         assertTrue(network.stream().allMatch(name -> linkedCore.originOf(name).equals(own)),
                 "core.tn holds net.tn's names as net.tn's");
     }
@@ -132,7 +132,7 @@ class CoreSchemaImportTest {
     @Test
     void noCoreEntryCompilesToAnErrorReader() {
         Loaded loaded = loadMetaKernelMetaAndCore();
-        TsonLinkedSchema core = loaded.schemaRegistry().get(TsonBundledSchemas.CORE_ID).orElseThrow();
+        TsonSchema core = loaded.schemaRegistry().get(TsonBundledSchemas.CORE_ID).orElseThrow();
 
         // core.tn's readers are compiled per mode in a read registry, exactly as they are when a user schema
         // imports it. DOM mode is enough to check which entries error.
@@ -154,7 +154,7 @@ class CoreSchemaImportTest {
     @Test
     void noNetEntryCompilesToAnErrorReader() {
         Loaded loaded = loadMetaKernelMetaAndCore();
-        TsonLinkedSchema net = loaded.schemaRegistry().get(TsonBundledSchemas.NET_ID).orElseThrow();
+        TsonSchema net = loaded.schemaRegistry().get(TsonBundledSchemas.NET_ID).orElseThrow();
         TsonCompiledSchema compiledNet =
                 TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonBundledSchemas.NET_ID);
 

@@ -99,7 +99,7 @@ public final class Json {
      *
      * <p><b>Obtaining a schema is the TSON engine's job, and that is why this costs no dependency.</b> A
      * schema document is TSON text, so parsing, resolving and linking one belongs where that engine lives;
-     * what crosses here is a {@code TsonLinkedSchema}, a value model in {@code tson-schema}. An application
+     * what crosses here is a {@code TsonSchema}, a value model in {@code tson-schema}. An application
      * reading both encodings resolves its schemas once through {@code Tson} and hands
      * {@code tson.schemaRegistry()} -- or its own loader over one -- to this.
      *

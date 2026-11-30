@@ -17,7 +17,7 @@ import java.util.Set;
  * and of any further externs, in the namespace that holds it, so an extern, an import of the entry it names and an
  * extern of that extern are one type (§8.3).
  */
-public record ExternTarget(TsonLinkedSchema foreign, String type) {
+public record ExternTarget(TsonSchema foreign, String type) {
 
     /** The canonical identity of the schema the extern names. */
     public String schema() {
@@ -29,7 +29,7 @@ public record ExternTarget(TsonLinkedSchema foreign, String type) {
      * schema whose link refused such a hop is never attached, so this answers for a well-formed chain.
      */
     public Optional<Landing> landing() {
-        TsonLinkedSchema in = foreign;
+        TsonSchema in = foreign;
         String name = type;
         Set<String> seen = new HashSet<>();
         while (seen.add(in.originOf(name) + "#" + name)) {
@@ -54,7 +54,7 @@ public record ExternTarget(TsonLinkedSchema foreign, String type) {
      * An entry reached through externs: {@code name} in the namespace of {@code in}. Its identity is the schema that
      * declared it and its path there ([TSON-SCHEMA] §8.3).
      */
-    public record Landing(TsonLinkedSchema in, String name) {
+    public record Landing(TsonSchema in, String name) {
 
         public Top definition() {
             return in.entries().get(name);

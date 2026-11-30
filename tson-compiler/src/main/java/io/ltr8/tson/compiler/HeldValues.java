@@ -9,7 +9,7 @@ import io.ltr8.tson.compiler.reader.DependentFieldReader;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.tson.compiler.stream.TsonEvent;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.resolved.ValueByName;
 import io.ltr8.tson.schema.resolved.SlotType;
@@ -49,13 +49,13 @@ import java.util.function.BiConsumer;
  */
 final class HeldValues {
 
-    private final TsonLinkedSchema linked;
+    private final TsonSchema linked;
     private final Map<String, List<HeldValue>> heldValues;
     private final Map<String, Top> merged;
     private final IdentifierPolicy identifiers;
     private TsonCompiledSchema compiled;
 
-    HeldValues(TsonLinkedSchema linked, Map<String, List<HeldValue>> heldValues, Map<String, Top> merged,
+    HeldValues(TsonSchema linked, Map<String, List<HeldValue>> heldValues, Map<String, Top> merged,
                IdentifierPolicy identifiers) {
         this.linked = linked;
         this.heldValues = heldValues;

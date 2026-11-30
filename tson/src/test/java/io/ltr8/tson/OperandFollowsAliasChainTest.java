@@ -2,7 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.TypeChain;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class OperandFollowsAliasChainTest {
                 """.formatted(id, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations);
     }
 
-    private static TsonLinkedSchema resolve(String id, String declarations) {
+    private static TsonSchema resolve(String id, String declarations) {
         return Tson.standard().resolve(schema(id, declarations));
     }
 
@@ -62,7 +62,7 @@ class OperandFollowsAliasChainTest {
      */
     @Test
     void aCompositionThroughAnAliasToARecordIsAdmitted() {
-        TsonLinkedSchema linked = resolve("ofc1", """
+        TsonSchema linked = resolve("ofc1", """
                   rec => { x: int32 }
                   ali => rec
                   sub => ali & { extra: text }
@@ -76,7 +76,7 @@ class OperandFollowsAliasChainTest {
     /** The walk is a walk, not one hop. */
     @Test
     void aCompositionThroughTwoAliasHopsIsAdmitted() {
-        TsonLinkedSchema linked = resolve("ofc2", """
+        TsonSchema linked = resolve("ofc2", """
                   rec => { x: int32 }
                   a1  => rec
                   a2  => a1
@@ -90,7 +90,7 @@ class OperandFollowsAliasChainTest {
 
     @Test
     void aRestatementThroughAnAliasToARecordIsAdmitted() {
-        TsonLinkedSchema linked = resolve("ofc3", """
+        TsonSchema linked = resolve("ofc3", """
                   rec => { x: int32 }
                   ali => rec
                   sub => ali & { x?: int32 = 1 }
@@ -105,7 +105,7 @@ class OperandFollowsAliasChainTest {
     /** §5.9 still leaves the chain empty -- what changes is only that the operand resolves at all. */
     @Test
     void aSubtractionThroughAnAliasToARecordIsAdmitted() {
-        TsonLinkedSchema linked = resolve("ofc4", """
+        TsonSchema linked = resolve("ofc4", """
                   rec => { x: int32  y: int32 }
                   ali => rec
                   sub => ali - { y }
@@ -125,7 +125,7 @@ class OperandFollowsAliasChainTest {
      */
     @Test
     void aCompositionThroughAnAliasToARecordInstantiationIsAdmitted() {
-        TsonLinkedSchema linked = resolve("ofc5", """
+        TsonSchema linked = resolve("ofc5", """
                   box => <V> { item: V }
                   bx  => box<text>
                   sub => bx & { extra: text }
@@ -140,7 +140,7 @@ class OperandFollowsAliasChainTest {
     /** A body that only restates: a vocabulary to tighten is a vocabulary however the entry came by it. */
     @Test
     void aRestatementThroughAnAliasToARecordInstantiationIsAdmitted() {
-        TsonLinkedSchema linked = resolve("ofc8", """
+        TsonSchema linked = resolve("ofc8", """
                   box => <V> { item: V }
                   bx  => box<text>
                   sub => bx & { item?: text = "x" }
@@ -188,7 +188,7 @@ class OperandFollowsAliasChainTest {
     }
 
     /** The field names of an entry's record body, in declaration order. */
-    private static List<String> fieldNames(TsonLinkedSchema linked, String entry) {
+    private static List<String> fieldNames(TsonSchema linked, String entry) {
         return ((RecordBody) linked.entries().get(entry)).fields().keySet().stream()
                 .toList();
     }

@@ -11,6 +11,7 @@ import io.ltr8.tson.compiler.ast.MapValue;
 import io.ltr8.tson.compiler.ast.RecordValue;
 import io.ltr8.tson.compiler.ast.TokenValue;
 
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.Type;
@@ -97,7 +98,7 @@ final class ResolvedForm {
     }
 
     /** Whether the entry {@code path} names is an incomplete entry, or an alias whose chain ends at one. */
-    private static boolean incomplete(String path, io.ltr8.tson.schema.TsonLinkedSchema linked) {
+    private static boolean incomplete(String path, TsonSchema linked) {
         return io.ltr8.tson.compiler.resolver.AliasChain.terminalDefinition(path, linked.entries()::get)
                 .orElse(null) instanceof IncompleteEntry;
     }
@@ -106,7 +107,7 @@ final class ResolvedForm {
      * A schema map as the document declares it: an open map is the union of what each document of the closure
      * contributes, and a document's resolved output writes its own members alone.
      */
-    private static Top contribution(String name, Top definition, io.ltr8.tson.schema.TsonLinkedSchema linked,
+    private static Top contribution(String name, Top definition, TsonSchema linked,
                                     String canonical) {
         if (!(definition instanceof io.ltr8.tson.schema.meta.ValueEntry entry) || !SchemaPaths.isNestedMap(entry)
                 || !(entry.value() instanceof io.ltr8.tson.schema.meta.Namespace<?> members)) {

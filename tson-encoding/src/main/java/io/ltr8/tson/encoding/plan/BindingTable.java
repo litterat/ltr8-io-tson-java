@@ -8,7 +8,7 @@ import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.ExternTarget;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -25,7 +25,7 @@ import java.util.Optional;
  * consults the context, so a table is immutable once loaded and may be queried from any thread.
  *
  * <p>Loading asks the binder for every entry the schema reaches, its imports merged in and its externs' landings
- * included: each entry's binding candidates ({@link TsonLinkedSchema#bindingCandidates}) in order, each candidate
+ * included: each entry's binding candidates ({@link TsonSchema#bindingCandidates}) in order, each candidate
  * once. A parametric record is not asked: nothing reads one bare, and its applications are entries of their own.
  *
  * <p><b>Two loads, one table.</b> A strict load ({@link #strict}) is a deployment's: a class the binder names and the
@@ -36,13 +36,13 @@ import java.util.Optional;
  */
 public final class BindingTable {
 
-    private final TsonLinkedSchema schema;
+    private final TsonSchema schema;
     private final boolean strict;
     private final Map<EntryKey, TsonTypeBinding> bound;
     private final Map<String, EntryKey> keys;
     private final Map<EntryKey, String> absent;
 
-    private BindingTable(TsonLinkedSchema schema, boolean strict, Map<EntryKey, TsonTypeBinding> bound,
+    private BindingTable(TsonSchema schema, boolean strict, Map<EntryKey, TsonTypeBinding> bound,
                          Map<String, EntryKey> keys, Map<EntryKey, String> absent) {
         this.schema = schema;
         this.strict = strict;
@@ -58,12 +58,12 @@ public final class BindingTable {
      *                               message names the entry, the class, why, and the fix
      * @throws IllegalStateException where an alias chain of {@code schema} reaches no entry
      */
-    public static BindingTable strict(TsonLinkedSchema schema, DataBindContext context) {
+    public static BindingTable strict(TsonSchema schema, DataBindContext context) {
         return load(schema, context, true);
     }
 
     /** {@code schema}'s bindings under {@code context}, for a compile of a resolution in progress. */
-    public static BindingTable checkpoint(TsonLinkedSchema schema, DataBindContext context) {
+    public static BindingTable checkpoint(TsonSchema schema, DataBindContext context) {
         return load(schema, context, false);
     }
 
@@ -79,7 +79,7 @@ public final class BindingTable {
 
     /**
      * The binding of the entry {@code writtenName} denotes past its alias hops and its extern ({@link
-     * TsonLinkedSchema#entryKey}); empty where nothing binds it, or the name reaches no entry.
+     * TsonSchema#entryKey}); empty where nothing binds it, or the name reaches no entry.
      */
     public Optional<TsonTypeBinding> get(String writtenName) {
         EntryKey key = keys.get(writtenName);
@@ -105,7 +105,7 @@ public final class BindingTable {
         throw new MissingBindingException(reason);
     }
 
-    private static BindingTable load(TsonLinkedSchema schema, DataBindContext context, boolean strict) {
+    private static BindingTable load(TsonSchema schema, DataBindContext context, boolean strict) {
         Objects.requireNonNull(schema, "schema");
         Objects.requireNonNull(context, "context");
         Map<EntryKey, Answer> asked = new HashMap<>();

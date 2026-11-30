@@ -50,7 +50,7 @@ is why they are the linker's. Current form only; history lives in git.
 - The enum and record checks run before `checkNames`; an entry they refuse is not judged by name again.
 - `FieldNames` never sees two fields of one spelling (`meta.record.fields` is a map, and its reader refuses the repeat), so
   its duplicate check is two spellings that are one value of the record's name type, and nothing else.
-- `enumForms` and `nameTypes` are recorded on `TsonLinkedSchema` because no reader can recompute them.
+- `enumForms` and `nameTypes` are recorded on `TsonSchema` because no reader can recompute them.
 
 Related: `design/linking-and-compilation.md` (the link order), `design/references.md` (what a reference's `of` decides),
 `design/name-hygiene.md` (the per-name rules a name type's profile feeds),
@@ -159,7 +159,7 @@ atom, string-class like any other (`design/choice-disjointness.md`).
   among them, is not judged by name.
 - **The form is recorded, because no reader can recompute it.** An enum matches its members in its name type's
   `normalization` ([TSON-SCHEMA] §5.5). No reader resolves a name type, so the linker records each enum whose form is
-  not `NONE` in `TsonLinkedSchema.enumForms` (`EnumLabels.labelForm`), each judged in the schema that declares it. Every
+  not `NONE` in `TsonSchema.enumForms` (`EnumLabels.labelForm`), each judged in the schema that declares it. Every
   site that builds an enum parser passes the form to `AtomParsers.forType(body, form)`; the linker's own field-value
   check asks `labelForm`, and `RecordExtension`'s pin check reads the map.
 
@@ -181,7 +181,7 @@ field-name scope read it as they read a closed record. A parameter is never a fi
   member, a composition's restated or removed field, a discriminator. Only a document's names are matched in the
   type's form.
 - **Recorded for the readers.** Each record, parametric or closed, whose body states a name type is recorded in
-  `TsonLinkedSchema.nameTypes` with the definition it resolves to (`FieldNames.readBy`), because its readers judge a
+  `TsonSchema.nameTypes` with the definition it resolves to (`FieldNames.readBy`), because its readers judge a
   document's names by it and cannot resolve it themselves. A parametric record is read against by no reader, but its member
   dispatch matches its selectors' keys in that form, as its members do; a composition takes an applied operand's
   name type as it takes a closed supertype's.

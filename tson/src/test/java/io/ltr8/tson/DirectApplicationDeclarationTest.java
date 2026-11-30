@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -37,11 +37,11 @@ class DirectApplicationDeclarationTest {
                 """.formatted(id, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations);
     }
 
-    private static TsonLinkedSchema resolve(String id, String declarations) {
+    private static TsonSchema resolve(String id, String declarations) {
         return Tson.standard().resolve(schema(id, declarations));
     }
 
-    private static List<String> named(TsonLinkedSchema linked, String prefix) {
+    private static List<String> named(TsonSchema linked, String prefix) {
         return linked.entries().keySet().stream().filter(n -> n.startsWith(prefix)).toList();
     }
 
@@ -49,7 +49,7 @@ class DirectApplicationDeclarationTest {
 
     @Test
     void aDeclaredApplicationIsTheRecordItClosesTo() {
-        TsonLinkedSchema linked = resolve("dad1", """
+        TsonSchema linked = resolve("dad1", """
                   box => <V> { item: V }
                   bx  => box<text>
                 """);
@@ -79,7 +79,7 @@ class DirectApplicationDeclarationTest {
      */
     @Test
     void aUseSiteWritingTheSameApplicationClosesInPlace() {
-        TsonLinkedSchema linked = resolve("dad4", """
+        TsonSchema linked = resolve("dad4", """
                   box    => <V> { item: V }
                   bx     => box<text>
                   holder => { f: box<text> }
@@ -102,7 +102,7 @@ class DirectApplicationDeclarationTest {
      */
     @Test
     void twoDeclarationsOfOneApplicationAreTwoEntries() {
-        TsonLinkedSchema linked = resolve("dad5", """
+        TsonSchema linked = resolve("dad5", """
                   box => <V> { item: V }
                   bx  => box<text>
                   by  => box<text>
@@ -134,7 +134,7 @@ class DirectApplicationDeclarationTest {
      */
     @Test
     void theFamilyBaseIndexesTheDeclaredMemberNames() {
-        TsonLinkedSchema linked = resolve("dad6", FAMILY);
+        TsonSchema linked = resolve("dad6", FAMILY);
 
         assertEquals(List.of("dogs", "cats"), TypeChain.subtypesOf(linked.entries().get("pet")),
                 "the members are the declarations");

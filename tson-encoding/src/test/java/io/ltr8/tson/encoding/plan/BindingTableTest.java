@@ -13,7 +13,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.schema.EntryKey;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
@@ -74,7 +74,7 @@ class BindingTableTest {
     public record Box<V>(V item) {
     }
 
-    private static final TsonLinkedSchema HOST_SCHEMA = Tson.of(ProcessorConfig.defaults()
+    private static final TsonSchema HOST_SCHEMA = Tson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(SOURCES)))).resolve(SOURCES.get(HOST));
 
     private static DataBindContext context(DataNameBinder binder) {
@@ -221,7 +221,7 @@ class BindingTableTest {
     @Test
     void aConstructorComposedOverItsParentIsBoundAsIt() {
         DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonLinkedSchema composed = Tson.of(ProcessorConfig.defaults().withDataBindContext(context)).resolve("""
+        TsonSchema composed = Tson.of(ProcessorConfig.defaults().withDataBindContext(context)).resolve("""
                 !!id:"https://example.test/composed.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
                 !!import:"https://tson.io/2026/40/m/core.tn"
@@ -261,7 +261,7 @@ class BindingTableTest {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("lost", new Alias(TypeRef.of("pending")));
         entries.put("v", new VoidType());
-        TsonLinkedSchema building = new TsonLinkedSchema("https://example.test/building.tn", List.of(), entries);
+        TsonSchema building = new TsonSchema("https://example.test/building.tn", List.of(), entries);
         DataBindContext context = context(DataNameBinder.ofMap(Map.of()));
 
         assertTrue(BindingTable.checkpoint(building, context).get("lost").isEmpty());

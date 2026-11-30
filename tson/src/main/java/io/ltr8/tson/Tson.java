@@ -12,7 +12,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.tree.TsonValue;
@@ -246,7 +246,7 @@ public final class Tson {
      * compiling in a chosen mode is a registry's job ({@link #treeRegistry()}/{@link #bindRegistry()}), independent of
      * the object-binding mode this always used internally.
      */
-    public TsonLinkedSchema resolve(String schemaText) {
+    public TsonSchema resolve(String schemaText) {
         TsonSchemaParser parser = new TsonSchemaParser(schemaText);
         SchemaDocument document = parser.parseSchemaDocument();
         return core.register(core.resolveAndLink(document, parser.schemaPositions()), schemaText);
@@ -335,7 +335,7 @@ public final class Tson {
             }
             SchemaDocument document = parsed.get();
 
-            TsonLinkedSchema linked = core.resolveAndLink(document, parser.schemaPositions(), problems);
+            TsonSchema linked = core.resolveAndLink(document, parser.schemaPositions(), problems);
             if (linked == null) {
                 return problems.diagnostics();
             }
