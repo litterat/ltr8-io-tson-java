@@ -1,7 +1,7 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.json.stream.JsonEvent;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.numeric.DecimalType;
@@ -41,23 +41,23 @@ enum DiscriminationClass {
     BOOLEAN, NUMBER, STRING, BRACE, BRACKET;
 
     /** The class {@code name} resolves to, following its alias chain, or empty for a type §5.4 gives none. */
-    static Optional<DiscriminationClass> of(TsonLinkedSchema linked, String name) {
+    static Optional<DiscriminationClass> of(TsonSchema linked, String name) {
         // An extern is classified at the entry it lands on, in the namespace that holds it ([TSON-SCHEMA] §5.13).
         return AliasChain.landed(linked, name).flatMap(landed -> classify(landed.in(), landed.definition()));
     }
 
     /**
-     * The class of what a type slot holds: a name's, as {@link #of(TsonLinkedSchema, String)} gives it, or a type
+     * The class of what a type slot holds: a name's, as {@link #of(TsonSchema, String)} gives it, or a type
      * written in place classified by its own body.
      */
-    static Optional<DiscriminationClass> of(TsonLinkedSchema linked, io.ltr8.tson.schema.meta.TypeExpr type) {
+    static Optional<DiscriminationClass> of(TsonSchema linked, io.ltr8.tson.schema.meta.TypeExpr type) {
         return switch (type) {
             case io.ltr8.tson.schema.meta.TypeRef reference -> of(linked, reference.name());
             case io.ltr8.tson.schema.meta.TypeInline inline -> classify(linked, inline.of());
         };
     }
 
-    private static Optional<DiscriminationClass> classify(TsonLinkedSchema linked, Top definition) {
+    private static Optional<DiscriminationClass> classify(TsonSchema linked, Top definition) {
         return switch (definition) {
             case IntegerType ignored -> Optional.of(NUMBER);
             case DecimalType ignored -> Optional.of(NUMBER);

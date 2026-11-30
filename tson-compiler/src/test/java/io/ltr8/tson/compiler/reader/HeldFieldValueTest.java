@@ -9,7 +9,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -47,7 +47,7 @@ class HeldFieldValueTest {
      * linked schema puts a pin's type on the build stack today; this schema is compiled unlinked because a
      * record with one required field (§5.6's positional form) is the type a token can fill whose reader does.
      */
-    private static TsonLinkedSchema pinTypedByAnEntryStillBuilding() {
+    private static TsonSchema pinTypedByAnEntryStillBuilding() {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("int32", new IntegerType(new IntegerSize(32, true)));
         entries.put("wrap", RecordBody.of(RecordBody.fieldMap(
@@ -56,7 +56,7 @@ class HeldFieldValueTest {
         entries.put("point", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("n", RecordField.defaulted(TypeRef.of("wrap"), new Token("1", Token.Form.UNQUOTED))),
                 Map.entry("m", RecordField.fixed(TypeRef.of("wrap"), new Token("2", Token.Form.UNQUOTED))))));
-        return new TsonLinkedSchema("test-schema", List.of(), entries);
+        return new TsonSchema("test-schema", List.of(), entries);
     }
 
     @Test

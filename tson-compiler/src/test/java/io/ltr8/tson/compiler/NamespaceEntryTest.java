@@ -4,7 +4,7 @@ import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -118,7 +118,7 @@ class NamespaceEntryTest {
     void anInstanceOfANamespaceConstructorIsANamespaceValue() {
         String id = schema("reads", "");
         assertEquals(List.of(), problems(id));
-        TsonLinkedSchema linked = registry().resolveLinked(id);
+        TsonSchema linked = registry().resolveLinked(id);
 
         Namespace<?> myapi = assertInstanceOf(Namespace.class, valueOf(linked.entries().get("myapi")));
         assertEquals("api", myapi.type());
@@ -152,7 +152,7 @@ class NamespaceEntryTest {
         String id = schema("walk", """
                 routes => !router { orders => { verb: GET  path: "/orders"  handler: myapi.get_orders } }""");
         assertEquals(List.of(), problems(id));
-        TsonLinkedSchema linked = registry().resolveLinked(id);
+        TsonSchema linked = registry().resolveLinked(id);
 
         Namespace<?> routes = assertInstanceOf(Namespace.class, valueOf(linked.entries().get("routes")));
         Route orders = assertInstanceOf(Route.class, routes.entries().get("orders"));
@@ -223,7 +223,7 @@ class NamespaceEntryTest {
     void theNamespaceConstructorBuildsANamespaceType() {
         String id = schema("constructed", "more => !meta.namespace { key_type: meta.identifier  value_type: text }");
         assertEquals(List.of(), problems(id));
-        TsonLinkedSchema linked = registry().resolveLinked(id);
+        TsonSchema linked = registry().resolveLinked(id);
         assertTrue(linked.namespace("more").isPresent());
     }
 
@@ -270,7 +270,7 @@ class NamespaceEntryTest {
      */
     @Test
     void aNamespaceTypeIsAMemberOfItsKindsAndANamespaceEntryOfNone() {
-        TsonLinkedSchema linked = registry().resolveLinked(schema("kinds", """
+        TsonSchema linked = registry().resolveLinked(schema("kinds", """
                 namespaces => meta.ref<meta.namespace>
                 types      => meta.ref<meta.type>
                 records    => meta.ref<meta.record>"""));
@@ -291,7 +291,7 @@ class NamespaceEntryTest {
         assertEquals(List.of(), problems(schema("kind-of-api", "apis => meta.ref<api>")));
     }
 
-    private static List<String> members(TsonLinkedSchema linked, String kind) {
+    private static List<String> members(TsonSchema linked, String kind) {
         String terminal = linked.entries().get(kind) instanceof Alias alias
                 ? alias.target().name() : kind;
         return assertInstanceOf(RefBody.class, linked.entries().get(terminal)).memberNames();

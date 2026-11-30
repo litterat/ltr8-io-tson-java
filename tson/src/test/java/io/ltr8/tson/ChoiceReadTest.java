@@ -4,7 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
@@ -155,13 +155,13 @@ class ChoiceReadTest {
         return (TsonValue) reader.read(TestDocuments.document("{ loose: " + loose + "  tight: " + tight + " }"));
     }
 
-    private static boolean disjoint(TsonLinkedSchema linked, String name) {
+    private static boolean disjoint(TsonSchema linked, String name) {
         return ((ChoiceBody) linked.entries().get(name)).disjoint().orElseThrow();
     }
 
     @Test
     void aChoiceListingAFloatAdmittingSpecialsIsNotDisjoint() {
-        TsonLinkedSchema linked = Tson.standard().resolve(STRADDLING);
+        TsonSchema linked = Tson.standard().resolve(STRADDLING);
 
         assertFalse(disjoint(linked, "loose"));
         assertTrue(disjoint(linked, "tight"));

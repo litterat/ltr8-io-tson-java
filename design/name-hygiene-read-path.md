@@ -100,7 +100,7 @@ Only a schemaless record, with no field list to be unknown against, reports a na
 name of an ordinary document allocates nothing. The rule is the reading record's, passed on the one pull
 (`TsonReadContext.nextFieldName`), so a record nested in a relaxed one keeps identifier names. A name it admits is
 matched against the declared ones in the type's `normalization` (`FieldNameRule.form`, from
-`TsonLinkedSchema.nameForm`), the equality the linker judged them distinct under; under NFC, every name's form
+`TsonSchema.nameForm`), the equality the linker judged them distinct under; under NFC, every name's form
 already, the index is the declared names themselves. A lookahead — `RecordMemberDispatchReader`'s discriminator scan —
 crosses a member's names before the member is chosen, so a field name pulled while one is running is held in the
 cursor's `unjudged` set and judged when a reader outside any lookahead reads it. The set is allocated only when a

@@ -4,6 +4,7 @@ import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.unicode.Nfc;
 import io.ltr8.tson.compiler.TsonReadContext;
@@ -15,7 +16,6 @@ import io.ltr8.tson.compiler.stream.FieldName;
 import io.ltr8.tson.compiler.stream.RecordEnd;
 import io.ltr8.tson.compiler.stream.RecordStart;
 import io.ltr8.tson.compiler.stream.TokenEvent;
-import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.schema.meta.FieldRole;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
@@ -125,7 +125,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
     }
 
     private static Selector selectorOf(String name, RecordField field, Namespace<Top> entries,
-                                       TsonLinkedSchema linked) {
+                                       TsonSchema linked) {
         // A selector is an atom or an enum the linker judged; one written in place (a reference) is read by its body,
         // and has no entry an enum's form is recorded under.
         AtomType<?> parser = (switch (field.typeExpr()) {

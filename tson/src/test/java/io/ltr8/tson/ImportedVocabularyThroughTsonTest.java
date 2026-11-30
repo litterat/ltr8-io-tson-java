@@ -10,7 +10,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.consumer.Operation;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.TypeRef;
@@ -99,7 +99,7 @@ class ImportedVocabularyThroughTsonTest {
     /** The point of the whole exercise: each resolved value of the namespace <em>is</em> the consumer's own class. */
     @Test
     void aConsumersImportedRecordBindsThroughTheDefaults() {
-        TsonLinkedSchema linked = tson().resolve(API_SCHEMA);
+        TsonSchema linked = tson().resolve(API_SCHEMA);
 
         Namespace<?> api = assertInstanceOf(Namespace.class, ((ValueEntry) linked.entries().get("api")).value());
         Operation search = assertInstanceOf(Operation.class, api.get("search"));

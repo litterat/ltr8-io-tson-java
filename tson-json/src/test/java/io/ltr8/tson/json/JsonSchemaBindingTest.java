@@ -4,8 +4,7 @@ import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.json.tree.JsonValue;
-import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchemaLoader;
+import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,7 +40,7 @@ class JsonSchemaBindingTest {
      */
     private static Json json() {
         Tson tson = Tson.standard();
-        TsonLinkedSchema linked = tson.resolve(SCHEMA);
+        TsonSchema linked = tson.resolve(SCHEMA);
         assertEquals(ID, linked.id());
         return Json.standard().withSchemas(tson.schemaRegistry());
     }
@@ -114,7 +113,7 @@ class JsonSchemaBindingTest {
 
     @Test
     void aFailedBindingHandsBackNoTree() {
-        assertNull(Json.standard().withSchemas(uri -> Optional.<TsonLinkedSchema>empty())
+        assertNull(Json.standard().withSchemas(uri -> Optional.<TsonSchema>empty())
                 .treeReader().withDiagnostics(d -> { }).withSchema(ID).readAs("{}", "person"));
     }
 

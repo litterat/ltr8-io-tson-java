@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.annotation.Typename;
 import io.ltr8.tson.compiler.reader.ErrorReader;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.reader.ValueReaderFactory;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -33,7 +33,7 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
      * factory for its class's constructor; a body no factory backs stands in as an {@link ErrorReader} ({@link
      * #unbuildable}), so the schema compiles and only reading a value against that entry fails.
      */
-    static TsonCompiledVocabulary compile(TsonLinkedSchema linked, ValueReaderFactoryResolver resolver) {
+    static TsonCompiledVocabulary compile(TsonSchema linked, ValueReaderFactoryResolver resolver) {
         return compileWith(linked, resolver, Set.of(), false, null);
     }
 
@@ -41,12 +41,12 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
      * {@link #compile} of a schema whose resolution is in progress, {@code pending} naming its declarations not yet
      * ready ({@link TsonSchemaCompiler#compileReady}), a schema an extern names compiled by {@code foreign}.
      */
-    static TsonCompiledVocabulary compileReady(TsonLinkedSchema linked, ValueReaderFactoryResolver resolver,
+    static TsonCompiledVocabulary compileReady(TsonSchema linked, ValueReaderFactoryResolver resolver,
                                                Set<String> pending, TsonSchemaCompiler.ForeignSchemas foreign) {
         return compileWith(linked, resolver, pending, true, foreign);
     }
 
-    private static TsonCompiledVocabulary compileWith(TsonLinkedSchema linked, ValueReaderFactoryResolver resolver,
+    private static TsonCompiledVocabulary compileWith(TsonSchema linked, ValueReaderFactoryResolver resolver,
                                                       Set<String> pending, boolean checkpoint,
                                                       TsonSchemaCompiler.ForeignSchemas foreign) {
         return new TsonCompiledVocabulary(TsonSchemaCompiler.compileWith(linked, name -> {

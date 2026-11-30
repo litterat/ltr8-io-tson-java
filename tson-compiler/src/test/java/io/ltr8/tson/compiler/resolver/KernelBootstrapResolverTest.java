@@ -10,6 +10,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -39,7 +40,7 @@ import java.util.TreeSet;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -193,8 +194,8 @@ class KernelBootstrapResolverTest {
      */
     @Test
     void theBootstrapComesOutAsTheKernelsOrdinaryResolution() {
-        TsonLinkedSchema bootstrap = TsonSchemaLinker.linkBootstrap(KernelBootstrapResolver.kernelSchema());
-        TsonLinkedSchema ordinary =
+        TsonSchema bootstrap = TsonSchemaLinker.linkBootstrap(KernelBootstrapResolver.kernelSchema());
+        TsonSchema ordinary =
                 TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
                         SchemaSource.registeredOnly()).schemaRegistry().get(TsonBundledSchemas.META_ID)
                 .orElseThrow();

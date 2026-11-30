@@ -2,7 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.MapBody;
@@ -48,7 +48,7 @@ class ConstructionOnTheWrittenFormTest {
         return SCHEMA.formatted(label, body);
     }
 
-    private static TsonLinkedSchema resolve(String label, String body) {
+    private static TsonSchema resolve(String label, String body) {
         Tson tson = Tson.standard();
         assertEquals(List.of(), tson.validateSchema(schema(label + "-check", body)));
         return tson.resolve(schema(label, body));
@@ -58,7 +58,7 @@ class ConstructionOnTheWrittenFormTest {
         return Tson.standard().validateSchema(schema(label, body));
     }
 
-    private static TypeExpr fieldType(TsonLinkedSchema linked, String record, String field) {
+    private static TypeExpr fieldType(TsonSchema linked, String record, String field) {
         return ((RecordBody) linked.entries().get(record)).fields().get(field).type();
     }
 
@@ -72,7 +72,7 @@ class ConstructionOnTheWrittenFormTest {
     /** {@code x => [meta.array<box<text>>]} is the sugar a field writes, and resolves to what the field holds. */
     @Test
     void aSugarBodiedDeclarationHoldingAConstructorsApplicationIsTheFieldSpelling() {
-        TsonLinkedSchema linked = resolve("sugar-body", """
+        TsonSchema linked = resolve("sugar-body", """
                   x => [meta.array<box<text>>]
                   k => { f: [meta.array<box<text>>] }""");
 
@@ -90,7 +90,7 @@ class ConstructionOnTheWrittenFormTest {
      */
     @Test
     void aConstructorsApplicationThreeDeepClosesWhenItsParametricRecordIsApplied() {
-        TsonLinkedSchema linked = resolve("three-deep", """
+        TsonSchema linked = resolve("three-deep", """
                   k  => { f: meta.map<text meta.array<meta.array<box<text>>>> }
                   s  => { f: {text => [[box<text>]]} }
                   w  => <T> { f: meta.map<text meta.array<meta.array<box<T>>>> }
@@ -107,7 +107,7 @@ class ConstructionOnTheWrittenFormTest {
     /** {@code { of: !meta.apply { head: meta.array  arguments: [text] } }} means what {@code [text]} means (§5.10). */
     @Test
     void anExplicitApplicationOverAConstructorStillConstructs() {
-        TsonLinkedSchema linked = resolve("explicit", """
+        TsonSchema linked = resolve("explicit", """
                   g  => { f: [text] }
                   e  => !meta.record { fields: { f => { type: { of: !meta.apply { head: meta.array \
                 arguments: [text] } } } } }

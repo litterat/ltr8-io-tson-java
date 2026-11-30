@@ -125,7 +125,7 @@ spec-required case:
   then refinable by `^` as its source constructor's are (§5.7). An instance of a constructor composing `atom`,
   `product` or `sum` directly stays refused: it is a type of a new form, which a processor backs with readers and
   writers of its own. A composition of `record` adding no field (`strict => meta.record & { extension?: = FINAL }`)
-  is refused the same way: `TsonLinkedSchema.composedOver` leaves `meta.record` out, since `refuseWrittenParameters`
+  is refused the same way: `TsonSchema.composedOver` leaves `meta.record` out, since `refuseWrittenParameters`
   and `parametricInstance` ask their questions of a `!meta.record` head by name, and `!strict { parameters: … }`
   would skip them.
 - [ ] **A field of an incomplete entry typed by a type written in place is read only where the entry is completed**

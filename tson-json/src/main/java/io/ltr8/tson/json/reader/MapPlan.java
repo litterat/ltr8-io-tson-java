@@ -6,7 +6,7 @@ import io.ltr8.tson.base.diagnostics.MapDiagnostics;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.json.JsonTypeReader;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.unicode.IdentifierType;
@@ -65,7 +65,7 @@ record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean vo
     }
 
     /** {@code K}'s identifier profile when it is an identifier family, else {@code null}. */
-    private static IdentifierProfile keyProfile(TsonLinkedSchema linked, String keyTypeName) {
+    private static IdentifierProfile keyProfile(TsonSchema linked, String keyTypeName) {
         return AliasChain.landed(linked, keyTypeName)
                 .map(terminal -> terminal.definition() instanceof IdentifierType identifier
                         ? identifier.profile() : null)
@@ -81,7 +81,7 @@ record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean vo
      * Whether {@code body} takes the object form -- [TSON-SCHEMA] §5.4 asks the same question to give a map its
      * discrimination class, so a map in pairs form has none.
      */
-    static boolean isObjectForm(TsonLinkedSchema linked, MapBody body) {
+    static boolean isObjectForm(TsonSchema linked, MapBody body) {
         return scalarKeyParser(linked, body.keyType().name()).isPresent();
     }
 
@@ -91,7 +91,7 @@ record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean vo
      * takes the pairs form. The kernel's {@code value} and {@code void} fall to pairs by declining a parser rather
      * than by being listed: neither has a content grammar for a key token to face.
      */
-    private static Optional<AtomType<?>> scalarKeyParser(TsonLinkedSchema linked, String keyTypeName) {
+    private static Optional<AtomType<?>> scalarKeyParser(TsonSchema linked, String keyTypeName) {
         // A key type that is an extern is the target's, its parser and its enum's form the foreign schema's (§5.13).
         AliasChain.Landed terminal = AliasChain.landed(linked, keyTypeName).orElseThrow(() ->
                 new IllegalStateException("'" + keyTypeName + "' does not resolve -- linking should have refused it"));

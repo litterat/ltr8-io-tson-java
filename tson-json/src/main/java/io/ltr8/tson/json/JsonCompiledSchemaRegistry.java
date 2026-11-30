@@ -5,7 +5,7 @@ import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.json.reader.ExternReader;
 import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.reader.ValueReaderFactoryResolver;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaLoader;
 
 import java.util.Map;
@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * of {@code tson-compiler}'s {@code TsonCompiledSchemaRegistry}.
  *
  * <p><b>Schemas are obtained, never authored.</b> A schema document is TSON text, so resolving one is the
- * TSON engine's job; what crosses into this module is a {@link TsonLinkedSchema}, which is a value model in
+ * TSON engine's job; what crosses into this module is a {@link TsonSchema}, which is a value model in
  * {@code tson-schema}. That is why naming a schema here costs no dependency on {@code tson-compiler} -- the
  * same argument that keeps the compiled reader stack free of it. An application typically hands
  * {@code tson.schemaRegistry()}, or its own loader over one.
@@ -49,7 +49,7 @@ public final class JsonCompiledSchemaRegistry {
     /** The schemas a value through an extern is read in, compiled and shared through this registry's cache. */
     private final ExternReader.ForeignSchemas foreign = new ExternReader.ForeignSchemas() {
         @Override
-        public JsonCompiledSchema compiled(TsonLinkedSchema linked) {
+        public JsonCompiledSchema compiled(TsonSchema linked) {
             return JsonCompiledSchemaRegistry.this.compiled(linked);
         }
 
@@ -107,7 +107,7 @@ public final class JsonCompiledSchemaRegistry {
      * lock and keeps whichever copy lands first: a compile reaches this again for each schema an extern names
      * ([TSON-SCHEMA] §7.9), which {@code computeIfAbsent} cannot.
      */
-    private JsonCompiledSchema compiled(TsonLinkedSchema linked) {
+    private JsonCompiledSchema compiled(TsonSchema linked) {
         String identity = linked.identity();
         JsonCompiledSchema hit = compiled.get(identity);
         if (hit != null) {

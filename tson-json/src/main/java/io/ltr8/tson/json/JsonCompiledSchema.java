@@ -4,7 +4,7 @@ import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.EntryKey;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 
 import java.util.Collection;
 import java.util.List;
@@ -15,7 +15,7 @@ import java.util.Optional;
  * A linked schema with one {@link JsonTypeReader} compiled per entry -- the compile stage's noun, produced by
  * {@link JsonSchemaCompiler#compile} and holding no build logic of its own.
  *
- * <p><b>What crosses from the schema pipeline is {@link TsonLinkedSchema}, and that is the whole of it.</b>
+ * <p><b>What crosses from the schema pipeline is {@link TsonSchema}, and that is the whole of it.</b>
  * Resolution, linking and registration are encoding-neutral -- they run over {@code schema.meta} values and
  * have never heard of an encoding -- so this module consumes their output and none of their machinery. That
  * output lives in {@code tson-schema}, a module requiring only {@code tson-base} and one {@code tson-atom}
@@ -31,18 +31,18 @@ public final class JsonCompiledSchema {
     /** How many declared names {@link #unknownTypeMessage} spells out before summarizing the rest. */
     private static final int NAMES_IN_MESSAGE = 8;
 
-    private final TsonLinkedSchema linkedSchema;
+    private final TsonSchema linkedSchema;
     private final Map<String, JsonTypeReader<?>> entries;
 
     /** What the compile's readers bind each entry to, or null where they read trees. */
     private final BindingTable bindings;
 
-    public JsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, JsonTypeReader<?>> entries) {
+    public JsonCompiledSchema(TsonSchema linkedSchema, Map<String, JsonTypeReader<?>> entries) {
         this(linkedSchema, entries, null);
     }
 
     /** The same, with the bindings a bind compile loaded and its readers bind by. */
-    JsonCompiledSchema(TsonLinkedSchema linkedSchema, Map<String, JsonTypeReader<?>> entries, BindingTable bindings) {
+    JsonCompiledSchema(TsonSchema linkedSchema, Map<String, JsonTypeReader<?>> entries, BindingTable bindings) {
         this.linkedSchema = linkedSchema;
         this.entries = Map.copyOf(entries);
         this.bindings = bindings;
@@ -50,7 +50,7 @@ public final class JsonCompiledSchema {
 
     /**
      * The host class the entry {@code writtenName} denotes binds to, past its alias hops and its extern ({@link
-     * TsonLinkedSchema#entryKey}), as this schema's readers bind it: the answer they were built from, so it cannot
+     * TsonSchema#entryKey}), as this schema's readers bind it: the answer they were built from, so it cannot
      * disagree with a read. Empty where nothing binds it, or the name is no entry.
      *
      * @throws IllegalStateException where this schema was compiled for trees, which binds no class
@@ -95,7 +95,7 @@ public final class JsonCompiledSchema {
     }
 
     /** The linked schema this was compiled from -- what {@link JsonSchemaCompiler} was handed. */
-    public TsonLinkedSchema schema() {
+    public TsonSchema schema() {
         return linkedSchema;
     }
 

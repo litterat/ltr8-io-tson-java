@@ -24,7 +24,7 @@ import io.ltr8.tson.compiler.reader.NamespaceInstanceReader;
 import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.resolved.ValueByName;
 import io.ltr8.tson.schema.resolved.SlotType;
@@ -371,7 +371,7 @@ public final class SchemaResolver {
             /**
              * An instance of the constructor {@code type}: the schema model's body where the head is a bundled
              * schema's, whose names always bind to it, or composed over one with no field added, which binds as its
-             * parent ({@link io.ltr8.tson.schema.TsonLinkedSchema#composedOver}). Any other constructor's instance
+             * parent ({@link TsonSchema#composedOver}). Any other constructor's instance
              * builds no body this library models, so it is held as the value it is, as a value entry's payload is
              * ([TSON-SCHEMA] §4.1): as the object the bind context binds the head to, or, where none does, as a tree,
              * so the schema loads and validates without host classes and a schema obtained to bind refuses it. A
@@ -905,7 +905,7 @@ public final class SchemaResolver {
 
     /**
      * An instance of {@code type}, a constructor of types no bundled schema declares and none it composes binds as
-     * ({@link io.ltr8.tson.schema.TsonLinkedSchema#composedOver}): an entry it builds is a type, a type's body is one
+     * ({@link TsonSchema#composedOver}): an entry it builds is a type, a type's body is one
      * of the kernel's, and this library has no factory for the bodies it describes.
      */
     private static UnsupportedOperationException unmodelledType(String type, RuntimeException cause) {
@@ -1213,7 +1213,7 @@ public final class SchemaResolver {
             if (!alreadyImported.add(CanonicalIdentity.canonicalize(importUri))) {
                 continue;
             }
-            TsonLinkedSchema imported = loader.resolveLinked(importUri);
+            TsonSchema imported = loader.resolveLinked(importUri);
             for (Map.Entry<String, Top> entry : imported.entries().entrySet()) {
                 String name = entry.getKey();
                 String origin = imported.originOf(name);

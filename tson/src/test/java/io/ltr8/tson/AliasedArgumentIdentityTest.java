@@ -1,7 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,7 +34,7 @@ class AliasedArgumentIdentityTest {
 
     private static final String ID = "https://example.test/argument-identity.tn";
 
-    private static TsonLinkedSchema resolve() {
+    private static TsonSchema resolve() {
         return Tson.standard().resolve("""
                 !!id:"%s"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
@@ -71,28 +70,28 @@ class AliasedArgumentIdentityTest {
      * {@code user_id} to {@code uuid} happens in the application each records, so {@code box<user_id>} and
      * {@code box<uuid>} agree there even though each declaration keeps its own name.
      */
-    private static String applicationOf(TsonLinkedSchema linked, String alias) {
+    private static String applicationOf(TsonSchema linked, String alias) {
         return linked.applicationOf(alias).orElseThrow().toString();
     }
 
     /** The rule: an application of a rename is an application of the name it renames. */
     @Test
     void applyingAnAliasAndApplyingItsTargetRecordOneApplication() {
-        TsonLinkedSchema linked = resolve();
+        TsonSchema linked = resolve();
         assertEquals(applicationOf(linked, "by_target"), applicationOf(linked, "by_alias"));
     }
 
     /** Two aliases of one type are one type, so their applications are too. */
     @Test
     void twoAliasesOfOneTypeRecordOneApplication() {
-        TsonLinkedSchema linked = resolve();
+        TsonSchema linked = resolve();
         assertEquals(applicationOf(linked, "by_alias"), applicationOf(linked, "by_sibling"));
     }
 
     /** Transitively -- what is dereferenced is the end of the chain, not one hop of it. */
     @Test
     void aChainOfAliasesRecordsTheSameApplication() {
-        TsonLinkedSchema linked = resolve();
+        TsonSchema linked = resolve();
         assertEquals(applicationOf(linked, "by_target"), applicationOf(linked, "by_chain"));
     }
 
@@ -102,14 +101,14 @@ class AliasedArgumentIdentityTest {
      */
     @Test
     void applyingARefinementRecordsItsOwnApplication() {
-        TsonLinkedSchema linked = resolve();
+        TsonSchema linked = resolve();
         assertNotEquals(applicationOf(linked, "by_target"), applicationOf(linked, "by_narrow"));
     }
 
     /** And a fresh instance of the constructor is related to neither, so neither is its application. */
     @Test
     void applyingAFreshTypeRecordsItsOwnApplication() {
-        TsonLinkedSchema linked = resolve();
+        TsonSchema linked = resolve();
         assertNotEquals(applicationOf(linked, "by_target"), applicationOf(linked, "by_fresh"));
         assertNotEquals(applicationOf(linked, "by_narrow"), applicationOf(linked, "by_fresh"));
     }

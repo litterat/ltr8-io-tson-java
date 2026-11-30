@@ -7,7 +7,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  */
 class DuplicateFieldTest {
 
-    private static TsonCompiledSchema compile(TsonLinkedSchema linkedSchema) {
+    private static TsonCompiledSchema compile(TsonSchema linkedSchema) {
         TsonCompiledVocabularyRegistry core = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
         return TsonCompiledSchemaRegistry.tree(core).compile(linkedSchema);
     }
@@ -78,7 +78,7 @@ class DuplicateFieldTest {
         entries.put("int8", new IntegerType(new IntegerSize(8, true)));
         entries.put("holder", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("value", RecordField.required(TypeRef.of("int8"))))));
-        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(
+        TsonCompiledSchema compiled = compile(new TsonSchema(
                 "https://example.test/dup-field.tn", List.of(), entries));
         DiagnosticsCollector problems = new DiagnosticsCollector();
 

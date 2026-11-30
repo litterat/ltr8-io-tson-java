@@ -4,7 +4,7 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -59,7 +59,7 @@ class VariantTreeReaderTest {
 
     private static TsonCompiledSchema compiled() {
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry();
-        TsonLinkedSchema registered = schemaRegistry.register(TsonSchemaLinker.link(compileableSchema(), schemaRegistry));
+        TsonSchema registered = schemaRegistry.register(TsonSchemaLinker.link(compileableSchema(), schemaRegistry));
         return TsonSchemaCompiler.compile(registered, ValueReaderFactoryRegistry.tree());
     }
 

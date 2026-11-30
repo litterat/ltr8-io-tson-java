@@ -24,7 +24,7 @@ state their contracts in their Javadoc.
   and `DiscriminationClass` gives it no class, both right only because nothing may name one as a type.
 - **IS-A `meta.map` is a fact about kinds, not bodies.** `NamespaceBody` and `MapBody` are distinct classes, so every
   reader, compiler and walk that dispatches on the body (`TsonSchemaCompiler`, `JsonSchemaCompiler`, `DeclaredReader`,
-  `MapBindReader` through `TsonLinkedSchema.namespace`, `ValuesByName`, `TypeInhabitance`, `DiscriminationClass`) needs
+  `MapBindReader` through `TsonSchema.namespace`, `ValuesByName`, `TypeInhabitance`, `DiscriminationClass`) needs
   a namespace arm; the IS-A edge is read only where kind membership asks (`KindMembers`).
 - **A qualified name enters a `NamespaceBody` and nothing else** (§5.12). `meta.ref<meta.map>` holds namespace types and
   plain map types alike, so the walk asks the body: `{text => method}` and a record's `meta.field_map` are never

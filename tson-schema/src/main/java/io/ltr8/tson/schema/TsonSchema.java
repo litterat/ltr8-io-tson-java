@@ -36,7 +36,7 @@ import java.util.Set;
  *
  * <p><b>Linked is a type, not a flag.</b> {@link TsonSchemaRegistry#register} accepts only this type, and {@link
  * TsonSchemaLoader#load} returns it, so "link before you register" is checked by the compiler, not remembered by a
- * caller. A schema assembled by hand ({@link #TsonLinkedSchema(String, List, Map)}) is for a caller with nothing to
+ * caller. A schema assembled by hand ({@link #TsonSchema(String, List, Map)}) is for a caller with nothing to
  * merge or judge.
  *
  * <p><b>{@code entries}</b> is a value of {@value KernelNames#SCHEMA} with each key's annotations, and {@code facts}
@@ -77,12 +77,12 @@ import java.util.Set;
  * on in its foreign schema, which only a link holding that schema can find. Carried through {@code !!import}, an
  * imported extern attached where its own schema linked.
  */
-public record TsonLinkedSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
-                               Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
-                               Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                               Map<String, Top> nameTypes, Map<String, ExternTarget> externs) {
+public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
+                         Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
+                         Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
+                         Map<String, Top> nameTypes, Map<String, ExternTarget> externs) {
 
-    public TsonLinkedSchema {
+    public TsonSchema {
         Objects.requireNonNull(id, "!!id is required");
         imports = List.copyOf(imports);
         // A Namespace's map is an immutable copy, which is part of a registered schema being locked.
@@ -111,7 +111,7 @@ public record TsonLinkedSchema(String id, List<String> imports, Namespace<Top> e
      * A schema assembled by hand, every one of whose entries is its own: no facts, no restatements, no fact of a
      * link, and not the kernel's bootstrap.
      */
-    public TsonLinkedSchema(String id, List<String> imports, Map<String, Top> entries) {
+    public TsonSchema(String id, List<String> imports, Map<String, Top> entries) {
         this(id, imports, new Namespace<>(KernelNames.SCHEMA, AnnotatedMap.of(entries)), false, Map.of(), Map.of(),
                 Map.of(), Map.of(), Map.of(), Map.of());
     }
@@ -205,7 +205,7 @@ public record TsonLinkedSchema(String id, List<String> imports, Namespace<Top> e
      */
     public Optional<EntryKey> entryKey(String writtenName) {
         Optional<ExternTarget.Landing> landing = landing(writtenName);
-        TsonLinkedSchema holder = landing.map(ExternTarget.Landing::in).orElse(this);
+        TsonSchema holder = landing.map(ExternTarget.Landing::in).orElse(this);
         String entry = holder.terminal(landing.map(ExternTarget.Landing::name).orElse(writtenName));
         return holder.entries().containsKey(entry)
                 ? Optional.of(new EntryKey(holder.declaringIdentity(entry), entry)) : Optional.empty();

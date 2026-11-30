@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.base.SourcePosition;
 
 import java.util.Optional;
@@ -32,7 +32,7 @@ import java.util.Optional;
  *   same atom inside {@code person} leaves person.tn's anchor alone.</li>
  * </ul>
  *
- * <p>A declaration's own seed pairs {@link TsonLinkedSchema#originOf} with that declaration's position, not
+ * <p>A declaration's own seed pairs {@link TsonSchema#originOf} with that declaration's position, not
  * the identity of the schema being read against, so the two stay matched wherever the declaration lives.
  *
  * <p>{@code position} is {@link Optional} and the other two are not, which is the honest asymmetry: a

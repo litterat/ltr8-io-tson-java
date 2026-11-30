@@ -5,6 +5,7 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.compiler.reader.ValueIdentity;
 import io.ltr8.tson.compiler.resolver.NameType;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.FieldGroup;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -49,7 +50,7 @@ final class FieldNames {
 
     /**
      * The definition {@code record}'s field names are read by, where its field name type is not the kernel's
-     * default -- what {@link io.ltr8.tson.schema.TsonLinkedSchema#nameTypes} carries to its readers. A parametric
+     * default -- what {@link TsonSchema#nameTypes} carries to its readers. A parametric
      * record's too: no reader reads a value against it, and its member dispatch matches the selectors' keys in
      * the form its members read them. Empty for the default, which every reader applies without being told, and
      * for a type that resolves to nothing.

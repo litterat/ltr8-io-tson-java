@@ -18,7 +18,7 @@ import java.util.Map;
  * members. Every value of the kernel's {@code schema} namespace type declares as the document's root does, and a
  * member's identity is its path from the root, {@code geo.address}.
  *
- * <p><b>One map of entries, keyed by path.</b> A schema's {@link TsonLinkedSchema#entries} holds every declaration
+ * <p><b>One map of entries, keyed by path.</b> A schema's {@link TsonSchema#entries} holds every declaration
  * of the document at every depth under its path, so each phase reads a nested member as it reads a root entry: a reference
  * to {@code geo.address} is a lookup of that key, as every name resolves from the root. The nested map's own entry,
  * {@code geo}, is a {@link ValueEntry} of {@value KernelNames#SCHEMA} whose {@link Namespace} holds its members under

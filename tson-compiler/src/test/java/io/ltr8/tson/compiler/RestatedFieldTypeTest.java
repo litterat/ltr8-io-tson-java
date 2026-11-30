@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +21,7 @@ class RestatedFieldTypeTest {
 
     private static final String ID = "https://example.test/restated.tn";
 
-    private static TsonLinkedSchema link(String body) {
+    private static TsonSchema link(String body) {
         String schema = """
                 !!id:"https://example.test/restated.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
@@ -82,7 +82,7 @@ class RestatedFieldTypeTest {
 
     @Test
     void narrowingToASubtypeIsAdmitted() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 {
                   person    => { name: text }
                   employee  => person & { badge: text }
@@ -115,7 +115,7 @@ class RestatedFieldTypeTest {
     /** A reference narrowed to a refinement of it, as the kernel's `meta.namespace` narrows `meta.map`'s `key_type`. */
     @Test
     void aReferenceRefinementIsANarrowingOfItsSource() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 {
                   slot  => { of: meta.type_ref }
                   names => slot & { of: meta.identifier_ref }
@@ -197,7 +197,7 @@ class RestatedFieldTypeTest {
 
     @Test
     void anAbsorbedFieldNarrowsToASubtype() {
-        TsonLinkedSchema linked = link("{\n" + PET_OF + "  dog => pet_of<dog_type> & { pet: puppy_type }\n}\n");
+        TsonSchema linked = link("{\n" + PET_OF + "  dog => pet_of<dog_type> & { pet: puppy_type }\n}\n");
 
         RecordBody dog = assertInstanceOf(RecordBody.class, linked.entries().get("dog"));
         assertEquals("puppy_type", dog.fields().get("pet").typeExpr().text());

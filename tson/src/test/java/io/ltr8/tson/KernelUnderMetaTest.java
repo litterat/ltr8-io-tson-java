@@ -5,7 +5,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.net.Ipv4Type;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -53,7 +53,7 @@ class KernelUnderMetaTest {
                 """.formatted(imports, body));
     }
 
-    private static TsonLinkedSchema linked(String id) {
+    private static TsonSchema linked(String id) {
         return Tson.standard().schemaRegistry().get(id).orElseThrow();
     }
 
@@ -75,7 +75,7 @@ class KernelUnderMetaTest {
         assertEquals(Set.of("deprecated", "title", "comment", "examples", "read_only", "write_only"),
                 rootNames(TsonBundledSchemas.CORE_ID));
 
-        TsonLinkedSchema core = linked(TsonBundledSchemas.CORE_ID);
+        TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NET_ID), core.originOf("net.uuid_type"));
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NUMERIC_ID), core.originOf("int32"));
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.TEMPORAL_ID),
@@ -83,7 +83,7 @@ class KernelUnderMetaTest {
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.META_ID), core.originOf("binary.bytes_type"));
         assertTrue(core.isKernel("binary.bytes_type") && core.isKernel("bytes"));
         assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("net.uuid_type"));
-        TsonLinkedSchema kernel = linked(TsonBundledSchemas.META_ID);
+        TsonSchema kernel = linked(TsonBundledSchemas.META_ID);
         assertTrue(kernel.entries().containsKey("meta.type_ref") && kernel.entries().containsKey("meta.map")
                 && kernel.entries().containsKey("atom.ordering"));
     }
@@ -102,7 +102,7 @@ class KernelUnderMetaTest {
 
     /** The names a document declares at its root, its own maps aside. */
     private static Set<String> rootNames(String id) {
-        TsonLinkedSchema linked = linked(id);
+        TsonSchema linked = linked(id);
         String own = CanonicalIdentity.canonicalize(id);
         Set<String> names = new java.util.TreeSet<>();
         linked.entries().forEach((name, value) -> {
@@ -119,7 +119,7 @@ class KernelUnderMetaTest {
      */
     @Test
     void metaIsOneOpenNamespaceAcrossItsContributors() {
-        TsonLinkedSchema linked = Tson.standard().resolve("""
+        TsonSchema linked = Tson.standard().resolve("""
                 !!id:"https://example.test/contributes.tn"
                 !!import:"https://tson.io/2026/40/m/core.tn"
                 !schema { meta => !schema { code_type => unicode.text_type & { max_length?: = 4 } } }
@@ -137,7 +137,7 @@ class KernelUnderMetaTest {
      */
     @Test
     void aLibraryAddsToTheKernelsMapOfItsName() {
-        TsonLinkedSchema core = linked(TsonBundledSchemas.CORE_ID);
+        TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
         Namespace<?> numeric = (Namespace<?>) ((ValueEntry) core.entries().get("numeric")).value();
         assertTrue(numeric.containsKey("integer_type") && numeric.containsKey("decimal_type"),
                 numeric.keySet()::toString);
@@ -220,7 +220,7 @@ class KernelUnderMetaTest {
     /** {@code integer} is the kernel's own entry, and a refinement of it names it bare. */
     @Test
     void aRefinementNamesTheKernelsInstanceBare() {
-        TsonLinkedSchema schema = Tson.standard().resolve("""
+        TsonSchema schema = Tson.standard().resolve("""
                 !!id:"https://example.test/r.tn"
                 !!import:"https://tson.io/2026/40/m/core.tn"
                 !schema { small => !integer ^ { min: 0 } }

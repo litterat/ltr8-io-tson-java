@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
@@ -27,7 +27,7 @@ class ClosedBodyReferencesTest {
 
     private static final String ID = "https://example.test/closed-body-refs.tn";
 
-    private static TsonLinkedSchema linked(String declarations, List<Diagnostic> problems) {
+    private static TsonSchema linked(String declarations, List<Diagnostic> problems) {
         String text = """
                 !!id:"https://example.test/closed-body-refs.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
@@ -47,15 +47,15 @@ class ClosedBodyReferencesTest {
     }
 
     /** The schema linked clean: no problem reported, and its entries in hand. */
-    private static TsonLinkedSchema clean(String declarations) {
+    private static TsonSchema clean(String declarations) {
         List<Diagnostic> problems = new ArrayList<>();
-        TsonLinkedSchema linked = linked(declarations, problems);
+        TsonSchema linked = linked(declarations, problems);
         assertEquals(List.of(), problems);
         assertNotNull(linked);
         return linked;
     }
 
-    private static Top entry(TsonLinkedSchema linked, String name) {
+    private static Top entry(TsonSchema linked, String name) {
         return linked.entries().get(name);
     }
 

@@ -7,7 +7,7 @@ import io.ltr8.tson.json.reader.ValueReaderFactory;
 import io.ltr8.annotation.Typename;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.Alias;
@@ -31,7 +31,7 @@ import java.util.Set;
  * Deciding per value would be a per-document cost and a per-document opportunity to differ; deciding once per
  * entry makes the wire decision an alias hop, which is what §8.3 asks for in so many words.
  *
- * <p><b>What it consumes is a value model.</b> {@link TsonLinkedSchema} is a {@code tson-schema} record, and
+ * <p><b>What it consumes is a value model.</b> {@link TsonSchema} is a {@code tson-schema} record, and
  * the resolution, linking and registration that produce it are encoding-neutral and stay in {@code
  * tson-compiler}. Nothing here names a type from that engine.
  *
@@ -46,24 +46,24 @@ public final class JsonSchemaCompiler {
     }
 
     /** Compiles every entry in tree mode; unreadable constructors become gaps. */
-    public static JsonCompiledSchema compile(TsonLinkedSchema linkedSchema) {
+    public static JsonCompiledSchema compile(TsonSchema linkedSchema) {
         return compile(linkedSchema, ValueReaderFactoryRegistry.tree());
     }
 
     /** Compiles every entry, dispatching each resolved body to {@code factories} by its constructor name. */
-    public static JsonCompiledSchema compile(TsonLinkedSchema linkedSchema,
+    public static JsonCompiledSchema compile(TsonSchema linkedSchema,
                                              ValueReaderFactoryResolver factories) {
         return compile(linkedSchema, factories, null);
     }
 
     /**
-     * {@link #compile(TsonLinkedSchema, ValueReaderFactoryResolver)}, the schema a value through an extern is read in
+     * {@link #compile(TsonSchema, ValueReaderFactoryResolver)}, the schema a value through an extern is read in
      * compiled by {@code foreign} ([TSON-SCHEMA] §7.9): a registry's cache, so each foreign schema compiles once in
      * its mode and is shared by every importer. Null compiles each foreign schema once for this compile. In bind
      * mode the schema's bindings are loaded first ({@link BindingTable#strict}), which fail the compile where a class
      * they bind cannot be described.
      */
-    static JsonCompiledSchema compile(TsonLinkedSchema linkedSchema, ValueReaderFactoryResolver factories,
+    static JsonCompiledSchema compile(TsonSchema linkedSchema, ValueReaderFactoryResolver factories,
                                       ExternReader.ForeignSchemas foreign) {
         DataBindContext context = factories instanceof ValueReaderFactoryRegistry registry ? registry.binding() : null;
         BindingTable binding = context == null ? null : BindingTable.strict(linkedSchema, context);
@@ -85,7 +85,7 @@ public final class JsonSchemaCompiler {
         Map<String, JsonCompiledSchema> compiled = new HashMap<>();
         return new ExternReader.ForeignSchemas() {
             @Override
-            public JsonCompiledSchema compiled(TsonLinkedSchema linked) {
+            public JsonCompiledSchema compiled(TsonSchema linked) {
                 JsonCompiledSchema done = compiled.get(linked.identity());
                 if (done == null) {
                     done = compile(linked, factories, this);
@@ -108,12 +108,12 @@ public final class JsonSchemaCompiler {
      * the linked schema and the readers' handle, never the {@link Compilation}.
      */
     private static final class InlineReaders {
-        private final TsonLinkedSchema linked;
+        private final TsonSchema linked;
         private final ValueReaderFactoryResolver factories;
         private final BindingTable binding;
         private CompiledReaders readers;
 
-        InlineReaders(TsonLinkedSchema linked, ValueReaderFactoryResolver factories, BindingTable binding) {
+        InlineReaders(TsonSchema linked, ValueReaderFactoryResolver factories, BindingTable binding) {
             this.linked = linked;
             this.factories = factories;
             this.binding = binding;
@@ -129,7 +129,7 @@ public final class JsonSchemaCompiler {
     /** One compile's own state: what is finished, what is in flight, and the factories it dispatches through. */
     private static final class Compilation {
 
-        private final TsonLinkedSchema linked;
+        private final TsonSchema linked;
         private final ValueReaderFactoryResolver factories;
         private final ExternReader.ForeignSchemas foreign;
 
@@ -141,7 +141,7 @@ public final class JsonSchemaCompiler {
         /** How a factory reaches another entry's reader -- rebound once, when this ends. */
         private final CompiledReaders readers;
 
-        Compilation(TsonLinkedSchema linked, ValueReaderFactoryResolver factories,
+        Compilation(TsonSchema linked, ValueReaderFactoryResolver factories,
                     ExternReader.ForeignSchemas foreign, BindingTable binding) {
             this.linked = linked;
             this.factories = factories;

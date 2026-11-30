@@ -33,7 +33,7 @@ public record ChoiceSelection(Map<String, TypeRef> selects, Set<String> named, M
      * names of the namespace meaning a variant past its alias chain and {@code subtypes} the names of the entries IS-A
      * it.
      */
-    public static ChoiceSelection of(TsonLinkedSchema linked, List<TypeRef> variants,
+    public static ChoiceSelection of(TsonSchema linked, List<TypeRef> variants,
                                      Function<TypeRef, Collection<String>> naming,
                                      Function<TypeRef, Collection<String>> subtypes) {
         Map<TypeRef, ExternAdmission> externs = new LinkedHashMap<>();

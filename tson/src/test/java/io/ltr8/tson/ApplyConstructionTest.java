@@ -5,6 +5,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -16,7 +17,6 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
-import io.ltr8.tson.schema.TsonLinkedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -111,7 +111,7 @@ class ApplyConstructionTest {
     /** A declaration naming an application records it on its key as the record {@code meta.apply}, each argument a name. */
     @Test
     void theAnnotationIsTheApplicationAsARecord() {
-        TsonLinkedSchema resolved = Tson.standard().resolve(schema("  text_pair => pair<text int32>"));
+        TsonSchema resolved = Tson.standard().resolve(schema("  text_pair => pair<text int32>"));
         assertEquals(Optional.of(ApplyBody.of("pair", "text", "int32")), resolved.applicationOf("text_pair"));
     }
 

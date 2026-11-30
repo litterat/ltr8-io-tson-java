@@ -8,7 +8,7 @@ import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.Restatement;
 import io.ltr8.tson.schema.SchemaPaths;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ApplyBody;
@@ -26,7 +26,7 @@ import java.util.Optional;
  * value of the kernel's {@code schema}, the namespace type <code>{meta.type_name =&gt; declared}</code> ({@link
  * #entries}, a {@link Namespace} typed {@value KernelNames#SCHEMA}), plus the directives its own document header
  * carried ({@code !!id}, {@code !!import}*, §2.2). {@code entries}' insertion order is preserved, matching {@code
- * SchemaMap.declarations}' own ordering guarantee. What every later phase reads is the {@link TsonLinkedSchema} the
+ * SchemaMap.declarations}' own ordering guarantee. What every later phase reads is the {@link TsonSchema} the
  * linker builds from it, whose namespace holds the import closure too.
  *
  * <p><b>An entry is its value</b> ([TSON-SCHEMA] §8.1): a name maps to the body it resolves to -- a {@code

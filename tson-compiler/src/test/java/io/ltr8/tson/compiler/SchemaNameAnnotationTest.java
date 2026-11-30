@@ -5,6 +5,7 @@ import io.ltr8.annotation.Annotations;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.EntryFacts;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import org.junit.jupiter.api.Test;
@@ -34,11 +35,11 @@ class SchemaNameAnnotationTest {
         return linked(id).factsOf(name);
     }
 
-    private static io.ltr8.tson.schema.TsonLinkedSchema linked(String id) {
+    private static TsonSchema linked(String id) {
         return linkedSchema(id);
     }
 
-    private static io.ltr8.tson.schema.TsonLinkedSchema linkedSchema(String id) {
+    private static TsonSchema linkedSchema(String id) {
         TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
                 SchemaModelNameBinder.defaultContext(), uri -> {
                     throw new IllegalStateException("unexpected fetch: " + uri);
@@ -73,7 +74,7 @@ class SchemaNameAnnotationTest {
      */
     @Test
     void everyCoreDeclarationKeepsItsDocumentationThroughLinking() {
-        io.ltr8.tson.schema.TsonLinkedSchema linked = linkedSchema(TsonBundledSchemas.CORE_ID);
+        TsonSchema linked = linkedSchema(TsonBundledSchemas.CORE_ID);
         Namespace<Top> core = linked.entries();
         String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(TsonBundledSchemas.CORE_ID);
 

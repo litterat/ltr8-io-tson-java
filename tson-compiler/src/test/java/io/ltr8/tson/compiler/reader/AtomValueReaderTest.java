@@ -4,7 +4,7 @@ import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.base.atom.Rational;
 import io.ltr8.tson.schema.binary.BytesType;
@@ -52,7 +52,7 @@ class AtomValueReaderTest {
                 RecordField.required(TypeRef.of("field"))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
+        TsonSchema linkedSchema = AsLinked.of(schema);
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
 
         @SuppressWarnings("unchecked")
@@ -159,7 +159,7 @@ class AtomValueReaderTest {
                 RecordField.required(TypeRef.of(typeName))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
+        TsonSchema linkedSchema = AsLinked.of(schema);
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
 
         @SuppressWarnings("unchecked")

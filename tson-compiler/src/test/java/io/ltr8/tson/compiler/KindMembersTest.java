@@ -4,7 +4,7 @@ import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.resolver.KindMembers;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -47,11 +47,11 @@ class KindMembersTest {
             !schema
             """;
 
-    private static TsonLinkedSchema link(String body) {
+    private static TsonSchema link(String body) {
         return link(HEADER + body, "");
     }
 
-    private static TsonLinkedSchema link(String schema, String imported) {
+    private static TsonSchema link(String schema, String imported) {
         return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), uri -> {
             if (CanonicalIdentity.sameIdentity(uri, ID)) {
                 return schema;
@@ -63,7 +63,7 @@ class KindMembersTest {
         }).resolveLinked(ID);
     }
 
-    private static RefBody kind(TsonLinkedSchema linked, String name) {
+    private static RefBody kind(TsonSchema linked, String name) {
         return assertInstanceOf(RefBody.class, linked.entries().get(name));
     }
 
@@ -88,7 +88,7 @@ class KindMembersTest {
 
     @Test
     void theInlineSpellingIsTheSameInstanceInPlace() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 {
                   stock_id => !net.uuid_type {}
                   order    => { id: meta.ref<net.uuid_type> }
@@ -124,7 +124,7 @@ class KindMembersTest {
      */
     @Test
     void anInstantiationIsAMemberOfItsConstructorsKindAndAParametricRecordOfNone() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 {
                   tags   => set<text>
                   arrays => !meta.ref { of: meta.array }
@@ -175,7 +175,7 @@ class KindMembersTest {
      */
     @Test
     void aKindIsAMemberOfItselfWhereTheWalkSaysSo() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 {
                   shape => (text | int32)
                   atoms => !meta.ref { of: meta.atom }
@@ -193,7 +193,7 @@ class KindMembersTest {
 
     @Test
     void aMemberDeclaredInAnImportIsAMember() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 !!id:"https://example.test/kinds.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
                 !!import:"https://example.test/kind-ids.tn"
@@ -238,7 +238,7 @@ class KindMembersTest {
      */
     @Test
     void typeRefHoldsTheNamespaceTypesAndTheConstructors() {
-        TsonLinkedSchema kernel = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
+        TsonSchema kernel = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
                 uri -> {
                     throw new IllegalStateException("unexpected fetch: " + uri);
                 }).resolveLinked(TsonBundledSchemas.META_ID);
@@ -279,7 +279,7 @@ class KindMembersTest {
      */
     @Test
     void aNamespaceTypeIsAMapAndNoRecord() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 !!id:"https://example.test/kinds.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
                 !schema {
@@ -313,7 +313,7 @@ class KindMembersTest {
      */
     @Test
     void aReferenceRefinementNarrowsOfAndIsAItsSource() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 {
                   api        => !meta.namespace { key_type: meta.identifier  value_type: text }
                   products   => !meta.ref { of: meta.product }
@@ -497,7 +497,7 @@ class KindMembersTest {
      */
     @Test
     void theKernelsIdentifierRefHoldsItsIdentifierFamilies() {
-        TsonLinkedSchema meta = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
+        TsonSchema meta = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
                 uri -> { throw new IllegalStateException("unexpected fetch: " + uri); })
                 .resolveLinked("https://tson.io/2026/40/m/meta.tn");
 
@@ -512,7 +512,7 @@ class KindMembersTest {
      */
     @Test
     void anIdentifierInstanceIsANameType() {
-        TsonLinkedSchema linked = link("""
+        TsonSchema linked = link("""
                 {
                   spaced   => !unicode.identifier_type { continue_add: "-"  medial: " " }
                   cities   => !meta.enum_type { name_type: spaced  members: ["New York" Sydney] }

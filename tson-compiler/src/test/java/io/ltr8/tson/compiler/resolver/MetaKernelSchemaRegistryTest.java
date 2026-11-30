@@ -7,7 +7,7 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -33,8 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * tson-compiler} at all).
  *
  * <p>Uses {@link TsonSchemaLinker#linkBootstrap}, not {@link TsonSchemaLinker#link} directly, to turn
- * the raw bootstrap output into a usable {@link TsonLinkedSchema} -- {@code register} refuses
- * <i>any</i> self-referential {@link TsonLinkedSchema} whose {@code schema().bootstrap() ==
+ * the raw bootstrap output into a usable {@link TsonSchema} -- {@code register} refuses
+ * <i>any</i> self-referential {@link TsonSchema} whose {@code schema().bootstrap() ==
  * true}, no matter how it got linked (tightened 2026-07-27, on the user's own explicit direction,
  * from an earlier version that only rejected the unlinked form -- see {@code TsonSchemaRegistry}'s own
  * Javadoc). {@code registeringTheRawBootstrapMetaKernelDirectlyIsRejected} and {@code
@@ -51,7 +51,7 @@ class MetaKernelSchemaRegistryTest {
     void linksTheRealMetaKernelSchemaWhoseSugarFormsTheDesugarPhaseAlreadyResolved() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
 
-        TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
+        TsonSchema linked = TsonSchemaLinker.linkBootstrap(raw);
 
         // The linker adds no entry: every entry is one the kernel declares.
         assertEquals(raw.entries().keySet(), linked.entries().keySet());
@@ -76,14 +76,14 @@ class MetaKernelSchemaRegistryTest {
 
     /**
      * The raw bootstrap output, wrapped (not genuinely linked -- {@code register} only takes a
-     * {@link TsonLinkedSchema} now, so there's no other way to even attempt this) is refused --
+     * {@link TsonSchema} now, so there's no other way to even attempt this) is refused --
      * the kernel declares every constructor it applies, so nothing can resolve it the ordinary way,
      * whatever form it is in.
      */
     @Test
     void registeringTheRawBootstrapMetaKernelDirectlyIsRejected() {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
-        TsonLinkedSchema unlinked = AsLinked.of(KernelBootstrapResolver.kernelSchema());
+        TsonSchema unlinked = AsLinked.of(KernelBootstrapResolver.kernelSchema());
 
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
                 () -> registry.register(unlinked));
@@ -101,7 +101,7 @@ class MetaKernelSchemaRegistryTest {
     void neitherRawNorLinkedBootstrapFormCanEverBeRegistered() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
-        TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
+        TsonSchema linked = TsonSchemaLinker.linkBootstrap(raw);
 
         assertTrue(raw.bootstrap());
         assertTrue(linked.bootstrap());
@@ -137,7 +137,7 @@ class MetaKernelSchemaRegistryTest {
         TsonResolvedSchema resolved = new SchemaResolver(loader).resolveSchema(document);
         assertFalse(resolved.bootstrap());
 
-        TsonLinkedSchema registered = registry.register(TsonSchemaLinker.link(resolved, registry));
+        TsonSchema registered = registry.register(TsonSchemaLinker.link(resolved, registry));
         assertEquals(83, registered.entries().size());
         assertThrows(SchemaValidationException.class, () -> registry.register(registered));
     }

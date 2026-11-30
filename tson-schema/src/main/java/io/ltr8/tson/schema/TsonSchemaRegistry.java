@@ -9,10 +9,10 @@ import java.util.Optional;
 /**
  * A store of linked schemas keyed by canonical identity ({@code [TSON-DATA] §2.2.1}), mirroring
  * Part 2 §10.1's "schema library" concept. {@link #register} only accepts a {@link
- * TsonLinkedSchema} -- proof, at the type level, that {@code TsonSchemaLinker.link} already ran (import
+ * TsonSchema} -- proof, at the type level, that {@code TsonSchemaLinker.link} already ran (import
  * merging, subtype and kind indexes, reference validation) -- and does nothing
  * but store it; once admitted, a schema is never overwritten or removed -- together with {@link
- * TsonLinkedSchema#entries()} already being an unmodifiable map, this registration-time rejection of
+ * TsonSchema#entries()} already being an unmodifiable map, this registration-time rejection of
  * re-registering the same identity *is* the "locked, no mutations allowed" guarantee.
  *
  * <p><b>Linking and storing are two operations, not one</b>, following the pipeline's own compiler
@@ -31,13 +31,13 @@ import java.util.Optional;
  * the schema's own {@code !!id}) and {@link #get} (from whatever raw URI a caller has, e.g. off a
  * document's {@code !!import} list) canonicalize internally.
  *
- * <p><b>{@link #register} refuses any schema whose {@link TsonLinkedSchema#bootstrap()} is {@code true}</b> -- the
+ * <p><b>{@link #register} refuses any schema whose {@link TsonSchema#bootstrap()} is {@code true}</b> -- the
  * kernel's pre-loaded form ([TSON-SCHEMA] §3.4). {@code bootstrap()} is a real, stored flag that only {@code
  * KernelBootstrapResolver.kernelSchema()} ever sets, so this guard keeps proving, continuously,
  * that the kernel's own identity can only ever be registered by something that genuinely came
  * from the real bootstrap reader -- not just something shaped like it. {@code
  * TsonSchemaLinker.linkBootstrap} is the one sanctioned way to turn the raw bootstrap form into a
- * {@link TsonLinkedSchema} without this rejection -- it lives there because it's a linking operation,
+ * {@link TsonSchema} without this rejection -- it lives there because it's a linking operation,
  * not a storage one, and this registry never stores its own result anyway
  * (a caller that also needs it *persisted* under its own identity still can't register that result
  * directly -- it's still {@code bootstrap() == true}); the one way the kernel's own identity can
@@ -55,7 +55,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      * putIfAbsent} being atomic rather than by excluding readers. No iteration order is exposed, so nothing
      * depends on the map's own.
      */
-    private final Map<String, TsonLinkedSchema> schemas = new ConcurrentHashMap<>();
+    private final Map<String, TsonSchema> schemas = new ConcurrentHashMap<>();
     private final TsonSchemaLoader loader;
 
     /** Default loader: resolves an import only if it's already registered -- nothing is ever fetched. */
@@ -71,7 +71,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
         this.loader = loader != null ? loader : this::getByCanonicalIdentity;
     }
 
-    public TsonLinkedSchema register(TsonLinkedSchema schema) {
+    public TsonSchema register(TsonSchema schema) {
         String identity = checkRegistrable(schema);
         if (schemas.putIfAbsent(identity, schema) != null) {
             throw new SchemaValidationException("a schema is already registered under '" + identity + "'");
@@ -96,14 +96,14 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      * still an error and "no overwrite" is half of what makes a registry locked. Nothing here overwrites
      * either: the first entry for an identity is the only one that ever exists.
      */
-    public TsonLinkedSchema registerIfAbsent(TsonLinkedSchema schema) {
+    public TsonSchema registerIfAbsent(TsonSchema schema) {
         String identity = checkRegistrable(schema);
-        TsonLinkedSchema existing = schemas.putIfAbsent(identity, schema);
+        TsonSchema existing = schemas.putIfAbsent(identity, schema);
         return existing != null ? existing : schema;
     }
 
     /** The validation both registration paths share; returns the canonical identity to key on. */
-    private static String checkRegistrable(TsonLinkedSchema schema) {
+    private static String checkRegistrable(TsonSchema schema) {
         if (schema.bootstrap()) {
             throw new SchemaValidationException("'" + schema.id() + "' is the kernel's pre-loaded form "
                     + "(bootstrap() == true) -- the kernel's own identity "
@@ -115,11 +115,11 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     }
 
     @Override
-    public Optional<TsonLinkedSchema> load(String canonicalIdentity) {
+    public Optional<TsonSchema> load(String canonicalIdentity) {
         return getByCanonicalIdentity(canonicalIdentity);
     }
 
-    public Optional<TsonLinkedSchema> get(String uri) {
+    public Optional<TsonSchema> get(String uri) {
         return getByCanonicalIdentity(CanonicalIdentity.canonicalize(uri));
     }
 
@@ -132,7 +132,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      * cache above that. One canonicalization now happens at the top of a read and is passed down. {@link
      * #get} stays the door for anyone holding a URI as written.
      */
-    public Optional<TsonLinkedSchema> getByCanonicalIdentity(String canonicalIdentity) {
+    public Optional<TsonSchema> getByCanonicalIdentity(String canonicalIdentity) {
         return Optional.ofNullable(schemas.get(canonicalIdentity));
     }
 }

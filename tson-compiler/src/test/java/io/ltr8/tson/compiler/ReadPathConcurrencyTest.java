@@ -4,7 +4,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
@@ -96,7 +96,7 @@ class ReadPathConcurrencyTest {
             for (TsonCompiledSchema each : compiled) {
                 assertSame(compiled.get(0), each, "one compiled schema, shared by every thread");
             }
-            TsonLinkedSchema linked = core.schemaRegistry().get(ID).orElseThrow();
+            TsonSchema linked = core.schemaRegistry().get(ID).orElseThrow();
             assertSame(linked, core.resolveLinked(ID), "and one registered linked form, not two");
         }
     }

@@ -2,7 +2,7 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 
 import java.util.Map;
 
@@ -22,7 +22,7 @@ public final class DeferredTypeReader implements JsonTypeReader<Object>, ExactRe
     private final boolean keyed;
 
     /** The edge closing a cycle at {@code name}, an entry of {@code linked}, read from {@code finished}. */
-    public DeferredTypeReader(TsonLinkedSchema linked, String name, Map<String, JsonTypeReader<?>> finished) {
+    public DeferredTypeReader(TsonSchema linked, String name, Map<String, JsonTypeReader<?>> finished) {
         this.name = name;
         this.finished = finished;
         this.keyed = TagMembers.keyed(linked, name);

@@ -1,6 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.RefBody;
 
@@ -44,7 +44,7 @@ class ExternIdentityTest {
 
     @Test
     void aKindsMembersListTheExternsLandingOnItsMembers() {
-        TsonLinkedSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
+        TsonSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
                 extern("o1", ORDER_1, "order") + extern("cnt", LIB, "count") + "own => { a: text }\n"
                         + "records => meta.ref<meta.record>"));
         RefBody records = assertInstanceOf(RefBody.class, linked.entries().get("records"));
@@ -75,7 +75,7 @@ class ExternIdentityTest {
 
     @Test
     void anExternIsClassifiedForDisjointnessAtTheEntryItLandsOn() {
-        TsonLinkedSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
+        TsonSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
                 extern("o1", ORDER_1, "order") + extern("o2", ORDER_2, "order") + extern("cnt", LIB, "count")
                         + "two => (o1 | o2)\nmixed => (o1 | cnt)"));
         assertEquals(Optional.of(false),

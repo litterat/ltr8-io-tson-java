@@ -9,7 +9,7 @@ import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.compiler.TsonDataParser;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
 import io.ltr8.tson.compiler.ast.RecordValue;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.RefBody;
@@ -255,7 +255,7 @@ class Class2ConformanceSuiteTest {
         }
     }
 
-    private static void assertLinkedNamespaceMatches(RecordValue expected, TsonLinkedSchema linked) {
+    private static void assertLinkedNamespaceMatches(RecordValue expected, TsonSchema linked) {
         var entries = linked.entries();
 
         if (hasField(expected, "binds")) {

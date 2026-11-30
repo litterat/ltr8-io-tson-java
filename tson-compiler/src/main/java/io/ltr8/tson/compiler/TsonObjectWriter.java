@@ -7,7 +7,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
 import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
 import io.ltr8.tson.compiler.writer.ExternTags;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -74,7 +74,7 @@ public final class TsonObjectWriter {
      * plain writer keeps writing a bare value and a caller opts in per writer, exactly as the readers derive.
      *
      * <p>Both strings are the caller's to supply, and nothing is checked against the schema. A caller holding the
-     * schema linked uses {@link #describing(TsonLinkedSchema, String)}, which a schema typing a position by an
+     * schema linked uses {@link #describing(TsonSchema, String)}, which a schema typing a position by an
      * extern needs.
      *
      * @param schemaUri    the governing schema's identity, written as the {@code !!import} argument
@@ -102,7 +102,7 @@ public final class TsonObjectWriter {
      * @throws io.ltr8.tson.base.BindMismatchException where a class this context binds to an entry of {@code schema}
      *                                                 or of a schema its externs reach cannot be described
      */
-    public TsonObjectWriter describing(TsonLinkedSchema schema, String rootTypeName) {
+    public TsonObjectWriter describing(TsonSchema schema, String rootTypeName) {
         return new TsonObjectWriter(context, new DataClassObjectWriter(context, ExternTags.of(schema, context)),
                 header.describing(schema.id()), Optional.of(rootTypeName));
     }

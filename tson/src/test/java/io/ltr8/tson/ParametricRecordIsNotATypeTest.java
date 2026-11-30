@@ -2,7 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.TypeExpr;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordExtensionType;
@@ -38,7 +38,7 @@ class ParametricRecordIsNotATypeTest {
             !schema
             """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
 
-    private static TsonLinkedSchema linked(String id, String declarations) {
+    private static TsonSchema linked(String id, String declarations) {
         return Tson.standard().resolve(HEADER.formatted(id) + "{\n" + declarations + "}");
     }
 
@@ -138,7 +138,7 @@ class ParametricRecordIsNotATypeTest {
     /** The base indexes the members; the parametric record is in no index and IS-A-ed by nothing. */
     @Test
     void theBaseIndexesTheMembersAndNotTheParametricRecord() {
-        TsonLinkedSchema schema = linked("r4", RECORD_FAMILY);
+        TsonSchema schema = linked("r4", RECORD_FAMILY);
 
         assertEquals(List.of("cat", "dog"),
                 TypeChain.subtypesOf(schema.entries().get("pet")).stream().sorted().toList());
@@ -158,7 +158,7 @@ class ParametricRecordIsNotATypeTest {
                   bt     => box<int32>
                   holder => { any: boxed }
                 """;
-        TsonLinkedSchema schema = linked("r5", declarations);
+        TsonSchema schema = linked("r5", declarations);
 
         assertEquals(List.of("boxed"), TypeChain.supertypesOf(schema.entries().get("bt")));
         assertEquals(List.of(), TypeChain.subtypesOf(schema.entries().get("box")));
@@ -171,7 +171,7 @@ class ParametricRecordIsNotATypeTest {
     /** No application indexes under its head, whatever the head's body. */
     @Test
     void noApplicationIndexesUnderItsHead() {
-        TsonLinkedSchema schema = linked("r7", """
+        TsonSchema schema = linked("r7", """
                   box    => <V> { item: V }
                   a_box  => box<text>
                   b_box  => box<int32>
@@ -225,7 +225,7 @@ class ParametricRecordIsNotATypeTest {
      */
     @Test
     void theApplicationCarriesTheParametricRecordsExtensionAndSelector() {
-        TsonLinkedSchema schema = linked("a4", APPLIED_FAMILY);
+        TsonSchema schema = linked("a4", APPLIED_FAMILY);
 
         RecordBody base = (RecordBody) schema.entries().get("tpet_text");
         assertEquals(RecordExtensionType.ABSTRACT, base.extension());
@@ -257,7 +257,7 @@ class ParametricRecordIsNotATypeTest {
 
     // ── A field naming no parameter is one type in every application ───────
 
-    private static TypeExpr fieldType(TsonLinkedSchema schema, String entry, String field) {
+    private static TypeExpr fieldType(TsonSchema schema, String entry, String field) {
         return switch (schema.entries().get(entry)) {
             case RecordBody record -> record.fields().get(field).type();
             default -> throw new AssertionError(entry + " is no record");
@@ -270,7 +270,7 @@ class ParametricRecordIsNotATypeTest {
      */
     @Test
     void aClosedApplicationInAParametricRecordIsOneTypeInEveryApplication() {
-        TsonLinkedSchema schema = linked("c1", """
+        TsonSchema schema = linked("c1", """
                   box  => <T> { v: T }
                   pet  => <V> { tag: box<text>  tags: [box<text>]  name: V }
                   cat  => pet<text>

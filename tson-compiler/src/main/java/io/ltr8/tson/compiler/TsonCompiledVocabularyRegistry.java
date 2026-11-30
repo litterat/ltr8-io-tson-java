@@ -15,7 +15,7 @@ import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -214,7 +214,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * {@code TsonSchemaLinker#linkBootstrap} for that case. Also compiles an already-resolved entry set that never went
      * through this registry's own fetch/resolve pipeline.
      */
-    public TsonCompiledVocabulary bootstrap(TsonLinkedSchema linked) {
+    public TsonCompiledVocabulary bootstrap(TsonSchema linked) {
         return TsonCompiledVocabulary.compile(linked, resolver);
     }
 
@@ -259,7 +259,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
 
     @Override
     public TsonCompiledSchema compileReady(TsonResolvedSchema ready, Set<String> pending, boolean tree) {
-        TsonLinkedSchema linked = TsonSchemaLinker.linkReady(ready, schemaRegistry, pending);
+        TsonSchema linked = TsonSchemaLinker.linkReady(ready, schemaRegistry, pending);
         return tree ? TsonSchemaCompiler.compileReady(linked, ValueReaderFactoryRegistry.tree(), pending, foreignTreeSchemas)
                 : TsonCompiledVocabulary.compileReady(linked, resolver, pending, foreignBoundSchemas);
     }
@@ -279,7 +279,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         }
 
         @Override
-        public TsonCompiledSchema compiled(TsonLinkedSchema linked) {
+        public TsonCompiledSchema compiled(TsonSchema linked) {
             String identity = CanonicalIdentity.canonicalize(linked.id());
             TsonCompiledSchema cached = compiled.get(identity);
             if (cached != null) {
@@ -314,7 +314,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * packaged bytes alone, and a linked form is immutable. A registry still compiles the kernel's vocabulary itself,
      * against its own bind context.
      */
-    private record StandardLibrary(List<TsonLinkedSchema> schemas, Map<String, String> contentHashes) {
+    private record StandardLibrary(List<TsonSchema> schemas, Map<String, String> contentHashes) {
 
         /** Unsynchronized: two threads meeting here load equal libraries, and either may be the one kept. */
         private static volatile StandardLibrary loaded;
@@ -335,7 +335,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         private static StandardLibrary load() {
             TsonCompiledVocabularyRegistry loader = new TsonCompiledVocabularyRegistry(
                     SchemaModelNameBinder.over(AtomContext.defaultContext()));
-            List<TsonLinkedSchema> schemas = new ArrayList<>();
+            List<TsonSchema> schemas = new ArrayList<>();
             for (String id : TsonBundledSchemas.IDS) {
                 schemas.add(loader.registerBundled(id));
             }
@@ -348,7 +348,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * {@code source}), records its content hash (so a later hash-pinned reference to it is verified), resolves it
      * against this registry and registers it.
      */
-    private TsonLinkedSchema registerBundled(String id) {
+    private TsonSchema registerBundled(String id) {
         String sourceText = TsonBundledSchemas.fetch(id);
         recordAndVerify(sourceText, id, CanonicalIdentity.canonicalize(id));
         TsonSchemaParser parser = new TsonSchemaParser(sourceText);
@@ -411,7 +411,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * #loadVocabulary} owns (the kernel's stand-in is never registered, so it has no linked form here to hand back).
      */
     @Override
-    public TsonLinkedSchema resolveLinked(String uri) {
+    public TsonSchema resolveLinked(String uri) {
         return resolveLinked(uri, null);
     }
 
@@ -430,7 +430,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * the diagnostics that say why. A caller passing {@code null} for {@code receiver} gets the fail-fast
      * behaviour of the other overload, which never returns {@code null}.
      */
-    public TsonLinkedSchema resolveLinked(String uri, DiagnosticsReceiver receiver) {
+    public TsonSchema resolveLinked(String uri, DiagnosticsReceiver receiver) {
         return resolveLinked(uri, CanonicalIdentity.canonicalize(uri), receiver);
     }
 
@@ -443,7 +443,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * canonicalization at the top of a read now serves all three. Not a shortcut past anything else: the
      * resolution and the {@code ?sha256=} pin verification below run exactly as they did.
      */
-    public TsonLinkedSchema resolveLinked(String uri, String identity, DiagnosticsReceiver receiver) {
+    public TsonSchema resolveLinked(String uri, String identity, DiagnosticsReceiver receiver) {
         return resolveLinked(uri, identity, receiver, IMPORT);
     }
 
@@ -454,12 +454,12 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * this library pre-loads its own kernel alone, and an extern's schema holds the importer's.
      */
     @Override
-    public TsonLinkedSchema resolveLinkedForExtern(String uri, String entry) {
+    public TsonSchema resolveLinkedForExtern(String uri, String entry) {
         return resolveLinked(uri, CanonicalIdentity.canonicalize(uri), null, entry);
     }
 
-    private TsonLinkedSchema resolveLinked(String uri, String identity, DiagnosticsReceiver receiver, String edge) {
-        Optional<TsonLinkedSchema> cached = schemaRegistry.getByCanonicalIdentity(identity);
+    private TsonSchema resolveLinked(String uri, String identity, DiagnosticsReceiver receiver, String edge) {
+        Optional<TsonSchema> cached = schemaRegistry.getByCanonicalIdentity(identity);
         if (cached.isPresent()) {
             verifyPin(uri, identity);
             return cached.get();
@@ -483,7 +483,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * import or extern reaching that identity, its own or one further down, closes a cycle ([TSON-SCHEMA] §2.2.3,
      * §3.4.1, §5.13) rather than fetching the identity from the source as another document.
      */
-    public TsonLinkedSchema resolveAndLink(SchemaDocument document, SchemaPositions positions) {
+    public TsonSchema resolveAndLink(SchemaDocument document, SchemaPositions positions) {
         return inFlightAsItself(document, () -> resolvedAndLinked(document, positions, null));
     }
 
@@ -491,19 +491,19 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * {@link #resolveAndLink(SchemaDocument, SchemaPositions)} reporting each problem to {@code problems}, linking
      * only if resolution reported nothing, and returning {@code null} when anything was reported.
      */
-    public TsonLinkedSchema resolveAndLink(SchemaDocument document, SchemaPositions positions,
-                                           DiagnosticsCollector problems) {
+    public TsonSchema resolveAndLink(SchemaDocument document, SchemaPositions positions,
+                                     DiagnosticsCollector problems) {
         Objects.requireNonNull(problems, "problems");
         return inFlightAsItself(document, () -> resolvedAndLinked(document, positions, problems));
     }
 
     /** A document with no {@code !!id} has no identity to be in flight under; resolution refuses it. */
-    private TsonLinkedSchema inFlightAsItself(SchemaDocument document, Supplier<TsonLinkedSchema> work) {
+    private TsonSchema inFlightAsItself(SchemaDocument document, Supplier<TsonSchema> work) {
         return document.id().isEmpty() ? work.get()
                 : inFlight(CanonicalIdentity.canonicalize(document.id().get()), IMPORT, work);
     }
 
-    private TsonLinkedSchema inFlight(String identity, String edge, Supplier<TsonLinkedSchema> work) {
+    private TsonSchema inFlight(String identity, String edge, Supplier<TsonSchema> work) {
         Map<String, String> chain = resolving.get();
         if (chain.containsKey(identity)) {
             throw referenceCycle(chain, identity, edge);
@@ -602,7 +602,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /** {@link #resolveLinked(String, DiagnosticsReceiver)}'s body, with the cycle guard already held. */
-    private TsonLinkedSchema resolveUncached(String uri, String identity, DiagnosticsReceiver receiver) {
+    private TsonSchema resolveUncached(String uri, String identity, DiagnosticsReceiver receiver) {
         String sourceText = fetch(uri);
         // Record this identity's content hash (first resolution) and verify this reference's pin against
         // it -- §2.2.1's MUST-verify rule. A transitive pinned !!import is verified likewise when
@@ -618,7 +618,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         Optional<SchemaDocument> parsed = parser.parseSchemaDocument(problems);
         if (parsed.isPresent()) {
             crossCheckId(parsed.get(), uri, identity);
-            TsonLinkedSchema linked = resolvedAndLinked(parsed.get(), parser.schemaPositions(), problems);
+            TsonSchema linked = resolvedAndLinked(parsed.get(), parser.schemaPositions(), problems);
             if (linked != null) {
                 return schemaRegistry.registerIfAbsent(linked);
             }
@@ -632,8 +632,8 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * resolution reported nothing, and {@code null} when anything was reported. {@code problems} is {@code null} to
      * throw at the first problem instead.
      */
-    private TsonLinkedSchema resolvedAndLinked(SchemaDocument document, SchemaPositions positions,
-                                               DiagnosticsCollector problems) {
+    private TsonSchema resolvedAndLinked(SchemaDocument document, SchemaPositions positions,
+                                         DiagnosticsCollector problems) {
         SchemaResolver resolver = new SchemaResolver(this);
         if (problems == null) {
             return link(resolver.resolveSchema(document, positions));
@@ -642,7 +642,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         if (!problems.isEmpty()) {
             return null;
         }
-        TsonLinkedSchema linked = link(resolved, problems);
+        TsonSchema linked = link(resolved, problems);
         return problems.isEmpty() ? linked : null;
     }
 
@@ -652,12 +652,12 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * through a record value's field is read by ({@link TsonSchemaLinker#link(TsonResolvedSchema,
      * io.ltr8.tson.schema.TsonSchemaLoader, IdentifierPolicy, DataBindContext)}). Throws at the first failing entry.
      */
-    private TsonLinkedSchema link(TsonResolvedSchema resolved) {
+    private TsonSchema link(TsonResolvedSchema resolved) {
         return TsonSchemaLinker.link(resolved, schemaRegistry, identifierPolicy, context);
     }
 
     /** {@link #link(TsonResolvedSchema)} reporting each failing entry through {@code receiver} instead of throwing. */
-    private TsonLinkedSchema link(TsonResolvedSchema resolved, DiagnosticsReceiver receiver) {
+    private TsonSchema link(TsonResolvedSchema resolved, DiagnosticsReceiver receiver) {
         return TsonSchemaLinker.link(resolved, schemaRegistry, receiver, identifierPolicy, context);
     }
 
@@ -674,7 +674,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * clean. Pairing the two here is what keeps the registering caller from having to remember the second
      * half.
      */
-    public TsonLinkedSchema register(TsonLinkedSchema linked, String sourceText) {
+    public TsonSchema register(TsonSchema linked, String sourceText) {
         String id = linked.id();
         recordAndVerify(sourceText, id, CanonicalIdentity.canonicalize(id));
         return schemaRegistry.register(linked);
@@ -689,7 +689,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * reader needs linking already done), caching it where it is the kernel's.
      */
     public synchronized TsonCompiledVocabulary register(TsonResolvedSchema schema) {
-        TsonLinkedSchema registered = schemaRegistry.register(TsonSchemaLinker.link(schema, schemaRegistry,
+        TsonSchema registered = schemaRegistry.register(TsonSchemaLinker.link(schema, schemaRegistry,
                 IdentifierPolicy.defaults(), context));
         return compiled(registered);
     }
@@ -703,7 +703,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * equivalent instances, with whichever readers were built against the loser holding a reference nothing else
      * shares.
      */
-    private synchronized TsonCompiledVocabulary compiled(TsonLinkedSchema registered) {
+    private synchronized TsonCompiledVocabulary compiled(TsonSchema registered) {
         if (!KERNEL_IDENTITY.equals(CanonicalIdentity.canonicalize(registered.id()))) {
             return TsonCompiledVocabulary.compile(registered, resolver);
         }

@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.TypeRef;
@@ -20,7 +20,7 @@ class ExternResolvedFormTest {
 
     private final ExternWorld world = new ExternWorld();
 
-    private TsonLinkedSchema envelope(Tson tson) {
+    private TsonSchema envelope(Tson tson) {
         tson.resolve(ExternWorld.text("https://example.test/envelope.tn",
                 extern("order_v1", ORDER_1, "order") + "envelope => { id: text  body: order_v1 }"));
         return tson.schemaRegistry().get("https://example.test/envelope.tn").orElseThrow();

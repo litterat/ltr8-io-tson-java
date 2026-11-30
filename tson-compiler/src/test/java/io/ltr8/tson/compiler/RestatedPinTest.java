@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -18,7 +18,7 @@ class RestatedPinTest {
 
     private static final String ID = "https://example.test/pin.tn";
 
-    private static TsonLinkedSchema link(String body) {
+    private static TsonSchema link(String body) {
         String schema = """
                 !!id:"https://example.test/pin.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"

@@ -15,7 +15,7 @@ What `!C { … }` builds, how its head resolves, and why a parametric record is 
   a checkpoint of the document writing it (`design/resolver-vocabulary-and-bootstrap.md`).
 - An instance of a constructor meta.tn, numeric.tn, temporal.tn or net.tn declares is the schema model's body, and so is
   an instance of a constructor composed over one of those constructors of types with no field added, which binds as its
-  one direct parent (`TsonLinkedSchema.composedOver`): derived from the entries, so a resolved form read back binds alike,
+  one direct parent (`TsonSchema.composedOver`): derived from the entries, so a resolved form read back binds alike,
   and never over `meta.record`, whose construction's checks are asked of `!meta.record` by name. An instance of any
   other constructor is held as a `ValueEntry` where the head composes `meta.top` and not `meta.type` (its instances are
   no types), and refused as `NOT_IMPLEMENTED` where it composes `meta.type` (`SchemaResolver.constructed`).

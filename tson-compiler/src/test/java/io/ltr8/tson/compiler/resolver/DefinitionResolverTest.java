@@ -15,7 +15,7 @@ import io.ltr8.tson.compiler.TsonCompiledVocabulary;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.SchemaPositions;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.EntryFacts;
@@ -1561,7 +1561,7 @@ class DefinitionResolverTest {
         // Its own meta, as the real kernel is: the readers of a schema that governs schemas read names only.
         TsonResolvedSchema synthetic = new TsonResolvedSchema(TsonBundledSchemas.META_ID, List.of(),
                 io.ltr8.annotation.AnnotatedMap.of(entries), false, Map.of(), facts);
-        TsonLinkedSchema linkedSynthetic = AsLinked.of(synthetic);
+        TsonSchema linkedSynthetic = AsLinked.of(synthetic);
         return new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext()).bootstrap(linkedSynthetic);
     }
 
@@ -1571,7 +1571,7 @@ class DefinitionResolverTest {
      */
     private static TsonCompiledVocabulary compiledKernel() {
         TsonResolvedSchema metaKernel = KernelBootstrapResolver.kernelSchema();
-        TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(metaKernel);
+        TsonSchema linked = TsonSchemaLinker.linkBootstrap(metaKernel);
         return compileAsVocabulary(linked.entries().entries(), linked.facts());
     }
 
@@ -1603,7 +1603,7 @@ class DefinitionResolverTest {
         for (String id : ids) {
             SchemaDocument document = new TsonSchemaParser(TsonBundledSchemas.fetch(id)).parseSchemaDocument();
             TsonResolvedSchema resolvedSchema = new SchemaResolver(throwawayLoader).resolveSchema(document);
-            TsonLinkedSchema registered = registry.register(TsonSchemaLinker.link(resolvedSchema, registry));
+            TsonSchema registered = registry.register(TsonSchemaLinker.link(resolvedSchema, registry));
             // Every registered schema's entries together: the libraries are siblings over meta.tn.
             registered.entries().entries().forEach(entries::putIfAbsent);
             facts.putAll(registered.facts());

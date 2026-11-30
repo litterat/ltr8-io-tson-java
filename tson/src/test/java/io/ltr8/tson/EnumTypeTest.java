@@ -5,7 +5,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.EnumBody;
 import org.junit.jupiter.api.Test;
 
@@ -129,7 +129,7 @@ class EnumTypeTest {
     /** A name type is one by the entry it reaches, not by spelling (§5.2), and the refinement states the source's. */
     @Test
     void aRefinementRestatesTheNameTypeThroughAnAlias() {
-        TsonLinkedSchema linked = Tson.standard().resolve(schema("restated", """
+        TsonSchema linked = Tson.standard().resolve(schema("restated", """
                 { live   => !status ^ { name_type: label  members: [OPEN ACTIVE] }
                   status => !enum [OPEN ACTIVE DONE]
                   label  => meta.type_name }"""));

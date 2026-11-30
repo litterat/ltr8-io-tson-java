@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.tree.TsonValue;
@@ -30,7 +30,7 @@ class CompiledSchemaTreeReadTest {
 
     private static TsonCompiledSchema compiled() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
-        TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
+        TsonSchema linked = TsonSchemaLinker.linkBootstrap(raw);
         return TsonSchemaCompiler.compile(linked, ValueReaderFactoryRegistry.tree());
     }
 

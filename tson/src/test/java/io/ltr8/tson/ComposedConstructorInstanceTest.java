@@ -4,7 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.NamespaceBody;
@@ -71,7 +71,7 @@ class ComposedConstructorInstanceTest {
     @ValueSource(strings = {"  names => my_list<text>", "  names => !my_list { element_type: text }",
             "  names => !my_list text", "  names => !my_list { element_type: text  min_items: 1 }"})
     void eachSpellingIsTheParentsBodyWithThePinInIt(String declaration) {
-        TsonLinkedSchema linked = tson().resolve(schema(declaration));
+        TsonSchema linked = tson().resolve(schema(declaration));
         ArrayBody names = assertInstanceOf(ArrayBody.class, linked.entries().get("names"));
 
         assertEquals(TypeRef.of("text"), names.elementType());
@@ -179,7 +179,7 @@ class ComposedConstructorInstanceTest {
                   even     => numeric.integer_type & { multiple_of?: = 2 }
                   evens    => !even {}""";
         Tson tson = loaded(body);
-        TsonLinkedSchema linked = tson().resolve(schema(body));
+        TsonSchema linked = tson().resolve(schema(body));
         var entries = linked.entries();
         assertEquals(Optional.of(1L), assertInstanceOf(MapBody.class, entries.get("counts")).minItems());
         assertEquals(Optional.of(1L), assertInstanceOf(NamespaceBody.class, entries.get("ops")).minItems());

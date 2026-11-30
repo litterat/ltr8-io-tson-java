@@ -555,10 +555,10 @@ vocabulary — parse → resolve → link → register → compile → read:
    still a bare, unverified name at this point.
 4. **Link** (`TsonSchemaLinker`) — the whole-schema pass: merges `!!import`s, populates `subtypes`, derives
    choice disjointness, and validates that every reference in the schema actually resolves to something.
-   Produces a `TsonLinkedSchema` — proof, in the type system, that this pass has run, not a runtime flag to
+   Produces a `TsonSchema` — proof, in the type system, that this pass has run, not a runtime flag to
    remember to check.
 5. **Register** (`TsonSchemaRegistry`) — stores a linked schema under its own canonical `!!id` (only
-   ever accepts a `TsonLinkedSchema` — there's no way to register something that skipped linking), so a
+   ever accepts a `TsonSchema` — there's no way to register something that skipped linking), so a
    later schema can find it via its own `!!import`. Once registered, a schema is locked: never
    mutated or removed.
 6. **Compile** (`TsonSchemaCompiler`) — turns a registered schema's `Map<String, Top>` into

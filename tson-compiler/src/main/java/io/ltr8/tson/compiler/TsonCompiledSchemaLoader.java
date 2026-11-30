@@ -4,7 +4,7 @@ import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 
 import java.util.Set;
@@ -43,14 +43,14 @@ public interface TsonCompiledSchemaLoader {
      *                          invalid once fetched (a malformed {@code !!id}, an unresolvable reference, a
      *                          content-hash mismatch, ...); the specific type depends on where it failed.
      */
-    TsonLinkedSchema resolveLinked(String uri);
+    TsonSchema resolveLinked(String uri);
 
     /**
      * {@link #resolveLinked} for the schema the extern {@code entry} of the schema resolving names ([TSON-SCHEMA]
      * §5.13): the same source, policy and pin verification as an import's, the edge an extern's, which a cycle and a
      * second kernel are reported through.
      */
-    default TsonLinkedSchema resolveLinkedForExtern(String uri, String entry) {
+    default TsonSchema resolveLinkedForExtern(String uri, String entry) {
         return resolveLinked(uri);
     }
 

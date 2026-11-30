@@ -6,7 +6,7 @@ import io.ltr8.tson.compiler.TsonCompiledVocabulary;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonLinkedSchema;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
 import java.math.BigInteger;
@@ -42,7 +42,7 @@ class TsonTest {
      */
     @Test
     void anImportedTypeLibrarysNamesResolve() {
-        TsonLinkedSchema linked = Tson.standard().resolve("""
+        TsonSchema linked = Tson.standard().resolve("""
                 !!id:"https://example.test/oops.tn"
                 !!import:"https://tson.io/2026/40/m/core.tn"
                 !schema {
@@ -56,7 +56,7 @@ class TsonTest {
     void resolvesAndCompilesATinySchemaThatImportsCoreTn1() {
         Tson tson = Tson.standard();
 
-        TsonLinkedSchema linked = tson.resolve(TINY_DOCUMENT);
+        TsonSchema linked = tson.resolve(TINY_DOCUMENT);
         // Merged view: the two local declarations, plus core.tn's whole closure, the kernel's
         // entries among it -- TsonSchemaLinker.link copies an import's own entries in, unlike the raw resolved
         // TsonResolvedSchema resolve()'s own resolution step produces internally, which stays local-only.
@@ -88,7 +88,7 @@ class TsonTest {
      */
     @Test
     void resolvingKeepsEachDeclarationsOwnSourcePosition() {
-        TsonLinkedSchema linked = Tson.standard().resolve(TINY_DOCUMENT);
+        TsonSchema linked = Tson.standard().resolve(TINY_DOCUMENT);
 
         // Declared on lines 5 and 6 of TINY_DOCUMENT (1-based, counting the three header lines and `{`).
         assertEquals(5, linked.positionOf("my_int").orElseThrow().line());
@@ -98,7 +98,7 @@ class TsonTest {
     /** An imported entry keeps its *own* schema's position, not one relative to the importer. */
     @Test
     void anImportedEntryKeepsThePositionItsOwnSchemaGaveIt() {
-        TsonLinkedSchema linked = Tson.standard().resolve(TINY_DOCUMENT);
+        TsonSchema linked = Tson.standard().resolve(TINY_DOCUMENT);
 
         // int32 comes from core.tn, which declares it far below this three-line document could reach.
         int int32Line = linked.positionOf("int32").orElseThrow().line();

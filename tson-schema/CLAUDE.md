@@ -2,7 +2,7 @@
 
 The resolved-schema model (pure records, sealed interfaces, enums — §8's model), one package per namespace its entries
 are declared in (`schema.meta`, `unicode`, `numeric`, `net`, `binary`, `temporal`; the unexported `schema.atom` holds the
-families' shared facet mechanics), `TsonSchemaRegistry`/`TsonLinkedSchema`/`TsonSchemaLoader`,
+families' shared facet mechanics), `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`,
 `TsonBundledSchemas`, and `schema.resolved`, exported to `tson-compiler` alone. Read
 `design/linking-and-compilation.md` for the registry and identity, `design/namespace-types-and-value-entries.md` for
 `NamespaceBody`, `Namespace` and `ValueEntry`, `design/parametric-records.md` for a parametric record (`RecordBody`
@@ -25,7 +25,7 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 - `RecordBody`'s constructor turns the names its `parameters` declare into `ParamRef`s and refuses a `ParamRef` they do
   not declare. `RecordField.position` is `@Unbound`; an entry's position, annotations and constructor tag live beside
   the map in the schema's per-entry `EntryFacts`, never in a body.
-- `TsonResolvedSchema` (`schema.resolved`) is the resolver's output and the linker's input only. `TsonLinkedSchema`
+- `TsonResolvedSchema` (`schema.resolved`) is the resolver's output and the linker's input only. `TsonSchema`
   holds its own fields, wraps none, and is what everything after link reads; a type it exposes is never in
   `schema.resolved`.
 - The registry never overwrites an identity. Bundled schema text comes from `spec/m/` at build time and is verified
