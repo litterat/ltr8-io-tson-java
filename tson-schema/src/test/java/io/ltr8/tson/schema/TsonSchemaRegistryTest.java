@@ -6,6 +6,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.VoidType;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -21,24 +22,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TsonSchemaRegistryTest {
 
-    private static TsonSchema schemaWithARecordField() {
+    private static TsonLinkedSchema schemaWithARecordField() {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("token", new VoidType());
         entries.put("set_token", RecordBody.of(RecordBody.fieldMap()));
         entries.put("container", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("members", RecordField.required(TypeRef.of("set_token"))))));
-        return new TsonSchema("https://example.test/registry-test.tn",
+        return new TsonLinkedSchema("https://example.test/registry-test.tn",
                 List.of(), entries);
     }
 
     /**
      * {@code register} accepts only a linked schema, so every call site needs one. These tests are about the
-     * registry's own storage and identity behaviour, not about linking, so they wrap directly rather than
-     * running {@code TsonSchemaLinker} (which lives in {@code tson-compiler}, a module this one cannot reach);
+     * registry's own storage and identity behaviour, not about linking, so they construct one directly rather
+     * than running {@code TsonSchemaLinker} (which lives in {@code tson-compiler}, a module this one cannot reach);
      * {@code TsonSchemaLinkerTest} covers what linking itself does.
      */
     private static TsonLinkedSchema linkedSchema() {
-        return new TsonLinkedSchema(schemaWithARecordField());
+        return schemaWithARecordField();
     }
 
     @Test
@@ -47,11 +48,11 @@ class TsonSchemaRegistryTest {
         TsonLinkedSchema registered = registry.register(linkedSchema());
 
         // register only stores what it was handed, entries untouched.
-        assertEquals(3, registered.schema().entries().size());
+        assertEquals(3, registered.entries().size());
 
         Optional<TsonLinkedSchema> found = registry.get("https://example.test/registry-test.tn");
         assertTrue(found.isPresent());
-        assertEquals(registered.schema().entries().keySet(), found.get().schema().entries().keySet());
+        assertEquals(registered.entries().keySet(), found.get().entries().keySet());
     }
 
     @Test
@@ -95,12 +96,12 @@ class TsonSchemaRegistryTest {
      * {@code id} is required now (2026-07-26, on the user's own explicit direction) -- a schema with
      * no {@code !!id} can no longer be constructed at all, so the rejection this test used to prove
      * at {@code register}-time is now a construction-time {@link NullPointerException} instead; see
-     * {@code TsonSchema}'s own Javadoc for why.
+     * {@code TsonResolvedSchema}'s own Javadoc for why.
      */
     @Test
     void constructingASchemaWithNoIdIsRejected() {
         assertThrows(NullPointerException.class,
-                () -> new TsonSchema(null, List.of(), Map.of()));
+                () -> new TsonResolvedSchema(null, List.of(), Map.of()));
     }
 
     @Test
@@ -117,9 +118,8 @@ class TsonSchemaRegistryTest {
         TsonSchemaRegistry registry = new TsonSchemaRegistry();
         registry.register(linkedSchema());
 
-        TsonSchema sameIdentityDifferentScheme = new TsonSchema(
+        TsonLinkedSchema linked = new TsonLinkedSchema(
                 "http://example.test/registry-test.tn", List.of(), Map.of());
-        TsonLinkedSchema linked = new TsonLinkedSchema(sameIdentityDifferentScheme);
 
         assertThrows(SchemaValidationException.class, () -> registry.register(linked));
     }

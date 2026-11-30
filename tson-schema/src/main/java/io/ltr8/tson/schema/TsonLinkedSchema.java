@@ -1,8 +1,13 @@
 package io.ltr8.tson.schema;
 
+import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Alias;
+import io.ltr8.tson.schema.meta.ApplyBody;
+import io.ltr8.tson.schema.meta.Completion;
+import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.meta.NamespaceBody;
@@ -13,6 +18,8 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.unicode.Normalization;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,41 +28,45 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The result of {@code TsonSchemaLinker.link} ({@code tson-compiler}) -- proof, at the type level, that a
- * {@link TsonSchema} has been through import merging and reference validation, and is therefore
- * self-contained (no dangling references) and safe to {@link TsonSchemaRegistry#register}.
+ * A linked schema: what {@code TsonSchemaLinker.link} ({@code tson-compiler}) produces, and what every phase after it
+ * reads -- the registry stores it, both encodings compile it, readers and writers ask it. Its namespace is
+ * self-contained ([TSON-SCHEMA] §2.2.3): {@link #entries} holds the schema's own entries and every entry of its
+ * {@code !!import} closure, each reference resolved and judged. The resolver's output for one document is another
+ * type, which the linker alone reads.
  *
- * <p><b>Wraps a {@link TsonSchema} rather than duplicating its fields</b> -- a {@code TsonLinkedSchema} *is* a {@code
- * TsonSchema} (the post-link {@code id}/{@code imports}/{@code entries}/{@code bootstrap}), plus the
- * extra type-level fact "this one has been linked." Not a subtype ({@link TsonSchema} is a record, and records are
- * implicitly final) and not interchangeable with one -- a plain {@code TsonSchema} means "resolved, but not
- * necessarily linked"; a {@code TsonLinkedSchema} means "linked." Keeping them nominally distinct means {@link
- * TsonSchemaRegistry#register} can declare it only accepts a {@code TsonLinkedSchema} and the compiler enforces "you
- * must link before you register" -- no flag to check, no way to forget.
+ * <p><b>Linked is a type, not a flag.</b> {@link TsonSchemaRegistry#register} accepts only this type, and {@link
+ * TsonSchemaLoader#load} returns it, so "link before you register" is checked by the compiler, not remembered by a
+ * caller. A schema assembled by hand ({@link #TsonLinkedSchema(String, List, Map)}) is for a caller with nothing to
+ * merge or judge.
  *
- * <p><b>{@link TsonSchemaRegistry} stores this type directly</b> -- every entry it ever holds arrived
- * via {@link TsonSchemaRegistry#register}, so every entry is, by construction, linked; there's no other
- * kind of thing to store. {@link TsonSchemaLoader#load} returns this type for the same reason.
+ * <p><b>{@code entries}</b> is a value of {@value KernelNames#SCHEMA} with each key's annotations, and {@code facts}
+ * what each entry's value cannot hold ({@link EntryFacts}), an import's as its own schema recorded them. A schema map
+ * nested as an entry keys its members under their paths, the map's own value kept in step ({@link SchemaPaths}).
  *
- * <p><b>{@code entryOrigins} is a fact linking establishes that {@link TsonSchema} cannot hold.</b>
- * Merging an {@code !!import} flattens another schema's entries into this one's {@link TsonSchema#entries()},
- * which is what makes every reference resolvable in one namespace -- and also what erases which document each
- * entry was written in. A diagnostic against an imported entry needs that back: {@code /int32} at line 110 is
- * numeric.tn's, not the four-line schema a document named, and pairing the pointer with the importing schema's
- * identity would send a consumer to the wrong file. So the map is name -&gt; the canonical identity ([TSON-DATA]
- * §2.2.1) of the schema that declared it, populated as the merge happens and carried transitively (an entry
- * reached through two levels of import keeps its original author, not the intermediary).
+ * <p><b>{@code bootstrap}</b> is {@code true} only for the kernel's pre-loaded form ([TSON-SCHEMA] §3.4), which the
+ * registry refuses. A stored flag rather than a check of the identity: the kernel's identity is then only ever
+ * registered from a schema the real reader produced, not from one that merely carries its {@code !!id}. It stays a
+ * flag, unlike linked-ness, because it is true of one object only, and a type would only relocate it.
  *
- * <p>It lives here rather than on {@link TsonSchema} because it is not part of the resolved schema value the
- * spec defines -- no constructor's record has such a field, and {@link TsonSchema#facts} holds what one entry is,
- * not where a merge found it. It lives here rather than on the compiled schema because linking is the only
- * phase that still knows it.
+ * <p><b>{@code restatements}</b> holds, per entry, the fields restated over a source its closed chain does not reach
+ * ({@link Restatement}): an importer's resolution takes them with the entries, so a parametric record's reach each
+ * schema that applies it.
+ *
+ * <p><b>{@code entryOrigins} is the first fact only linking establishes.</b> Merging an {@code !!import} flattens
+ * another schema's entries into this one's, which is what makes every reference resolvable in one namespace -- and
+ * also what erases which document each entry was written in. A diagnostic against an imported entry needs that back:
+ * {@code /int32} at line 110 is numeric.tn's, not the four-line schema a document named, and pairing the pointer with
+ * the importing schema's identity would send a consumer to the wrong file. So the map is name -&gt; the canonical
+ * identity ([TSON-DATA] §2.2.1) of the schema that declared it, populated as the merge happens and carried
+ * transitively (an entry reached through two levels of import keeps its original author, not the intermediary). It
+ * is no fact of an entry's value -- no constructor's record has such a field, and {@code facts} hold what one entry
+ * is, not where a merge found it.
  *
  * <p><b>{@code enumForms} is the second</b>: each enum whose name type's {@code normalization} is not {@code NONE}
  * ([TSON-SCHEMA] §5.5), with that form, which its readers match members in -- the kernel's {@code meta.identifier} is
  * NFC, a schema's own case-folding identifier {@code NFKC_CASEFOLD}. An enum not listed matches its members as
  * written. No reader can derive it: a {@code name_type} the enum's constructor pinned names an entry of the
- * closure, which the resolved {@link TsonSchema#entries()} do not hold and which linking is the last phase to see.
+ * closure, which a resolved document does not hold and which linking is the last phase to see.
  * Like {@code entryOrigins} it is carried through {@code !!import}, each enum judged in the schema that declared it.
  *
  * <p><b>{@code nameTypes} is the third</b>, for the same reason: each record that states a {@code name_type}
@@ -66,41 +77,82 @@ import java.util.Set;
  * on in its foreign schema, which only a link holding that schema can find. Carried through {@code !!import}, an
  * imported extern attached where its own schema linked.
  */
-public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins,
-                               Map<String, Normalization> enumForms, Map<String, Top> nameTypes,
-                               Map<String, ExternTarget> externs) {
+public record TsonLinkedSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
+                               Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
+                               Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
+                               Map<String, Top> nameTypes, Map<String, ExternTarget> externs) {
 
     public TsonLinkedSchema {
-        Objects.requireNonNull(schema, "schema");
+        Objects.requireNonNull(id, "!!id is required");
+        imports = List.copyOf(imports);
+        // A Namespace's map is an immutable copy, which is part of a registered schema being locked.
+        if (!KernelNames.SCHEMA.equals(entries.type())) {
+            throw new IllegalArgumentException("a schema's entries are a value of '" + KernelNames.SCHEMA
+                    + "', not of '" + entries.type() + "'");
+        }
+        entries = SchemaPaths.synced(entries);
+        Map<String, EntryFacts> kept = new LinkedHashMap<>();
+        facts.forEach((name, fact) -> {
+            if (!fact.isEmpty()) {
+                kept.put(name, fact);
+            }
+        });
+        facts = Collections.unmodifiableMap(kept);
+        Map<String, List<Restatement>> restated = new LinkedHashMap<>();
+        restatements.forEach((name, fields) -> restated.put(name, List.copyOf(fields)));
+        restatements = Collections.unmodifiableMap(restated);
         entryOrigins = Map.copyOf(entryOrigins);
         enumForms = Map.copyOf(enumForms);
         nameTypes = Map.copyOf(nameTypes);
         externs = Map.copyOf(externs);
     }
 
-    /** A schema whose namespace holds no extern. */
-    public TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins,
-                            Map<String, Normalization> enumForms, Map<String, Top> nameTypes) {
-        this(schema, entryOrigins, enumForms, nameTypes, Map.of());
+    /**
+     * A schema assembled by hand, every one of whose entries is its own: no facts, no restatements, no fact of a
+     * link, and not the kernel's bootstrap.
+     */
+    public TsonLinkedSchema(String id, List<String> imports, Map<String, Top> entries) {
+        this(id, imports, new Namespace<>(KernelNames.SCHEMA, AnnotatedMap.of(entries)), false, Map.of(), Map.of(),
+                Map.of(), Map.of(), Map.of(), Map.of());
     }
 
-    /** A schema whose records all have the kernel's identifiers for field names. */
-    public TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins,
-                            Map<String, Normalization> enumForms) {
-        this(schema, entryOrigins, enumForms, Map.of());
-    }
-
-    /** A schema whose enums all match their members as written. */
-    public TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigins) {
-        this(schema, entryOrigins, Map.of());
+    /** {@code name}'s facts, {@link EntryFacts#NONE} for an entry with none or a name this schema lacks. */
+    public EntryFacts factsOf(String name) {
+        return facts.getOrDefault(name, EntryFacts.NONE);
     }
 
     /**
-     * A schema every one of whose entries is its own -- what {@code TsonSchemaLinker} produces for a document
-     * with no {@code !!import}, and the shape a caller assembling a {@link TsonSchema} by hand wants.
+     * Where {@code name} was declared -- absent where no source text was read: the kernel's bootstrap entries, a
+     * resolved form read as data, a hand-built schema.
      */
-    public TsonLinkedSchema(TsonSchema schema) {
-        this(schema, Map.of());
+    public Optional<SourcePosition> positionOf(String name) {
+        return factsOf(name).position();
+    }
+
+    /**
+     * The application {@code name} is the instantiation of ([TSON-SCHEMA] §8.2): the {@code @meta.application} its key
+     * carries. Empty for an entry that closes none, a construction among them.
+     */
+    public Optional<ApplyBody> applicationOf(String name) {
+        return entries.getAnnotations(name).value(KernelNames.APPLICATION, ApplyBody.class);
+    }
+
+    /**
+     * The incomplete entries {@code name}'s declaration completed ([TSON-SCHEMA] §8.1): the {@code @meta.completion}
+     * its key carries. Empty for an entry that completes none.
+     */
+    public Optional<Completion> completionOf(String name) {
+        return entries.getAnnotations(name).value(KernelNames.COMPLETION, Completion.class);
+    }
+
+    /**
+     * The constructor {@code name}'s value applies: the one its facts record, and otherwise the one its Java class is
+     * the body of ({@link EntryFacts#constructorOf(Top)}).
+     */
+    public Optional<String> constructorOf(String name) {
+        Top value = entries.get(name);
+        return factsOf(name).constructor()
+                .or(() -> value == null ? Optional.empty() : Optional.of(EntryFacts.constructorOf(value)));
     }
 
     /**
@@ -109,7 +161,7 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      */
     public List<String> externSchemas() {
         String own = identity();
-        return schema.entries().keySet().stream()
+        return entries().keySet().stream()
                 .filter(name -> externs.containsKey(name) && originOf(name).equals(own))
                 .map(name -> externs.get(name).schema())
                 .distinct().toList();
@@ -122,7 +174,7 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      * extern names loads with the imports ([TSON-SCHEMA] §3.4.1) though none of its names enters this namespace.
      */
     public List<String> dependencies() {
-        return java.util.stream.Stream.concat(schema.imports().stream().map(CanonicalIdentity::canonicalize),
+        return java.util.stream.Stream.concat(imports().stream().map(CanonicalIdentity::canonicalize),
                 externSchemas().stream()).distinct().toList();
     }
 
@@ -132,7 +184,7 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      */
     public Optional<ExternTarget.Landing> landing(String name) {
         String terminal = terminal(name);
-        if (!(schema.entries().get(terminal) instanceof Extern)) {
+        if (!(entries().get(terminal) instanceof Extern)) {
             return Optional.empty();
         }
         ExternTarget target = externs.get(terminal);
@@ -144,7 +196,7 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      * namespace, an extern not followed.
      */
     public String terminal(String name) {
-        return Alias.terminal(name, schema.entries()::get);
+        return Alias.terminal(name, entries()::get);
     }
 
     /**
@@ -155,7 +207,7 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
         Optional<ExternTarget.Landing> landing = landing(writtenName);
         TsonLinkedSchema holder = landing.map(ExternTarget.Landing::in).orElse(this);
         String entry = holder.terminal(landing.map(ExternTarget.Landing::name).orElse(writtenName));
-        return holder.schema.entries().containsKey(entry)
+        return holder.entries().containsKey(entry)
                 ? Optional.of(new EntryKey(holder.declaringIdentity(entry), entry)) : Optional.empty();
     }
 
@@ -177,12 +229,12 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
             return landing.get().in().bindingCandidates(landing.get().name());
         }
         String entry = terminal(name);
-        if (!schema.entries().containsKey(entry)) {
+        if (!entries().containsKey(entry)) {
             return List.of(new EntryKey(declaringIdentity(entry), entry));
         }
         List<EntryKey> candidates = new ArrayList<>();
-        if (schema.positionOf(entry).isEmpty()) {
-            schema.entries().forEach((written, definition) -> {
+        if (positionOf(entry).isEmpty()) {
+            entries().forEach((written, definition) -> {
                 if (definition instanceof Alias && terminal(written).equals(entry)) {
                     candidates.add(new EntryKey(declaringIdentity(written), written));
                 }
@@ -211,10 +263,10 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      * IS-A nothing.
      */
     public Optional<Top> nameType(String name, Top definition) {
-        if (schema.entries().containsKey(name) || !(definition instanceof RecordBody record)) {
+        if (entries().containsKey(name) || !(definition instanceof RecordBody record)) {
             return nameType(name);
         }
-        return record.nameType().map(stated -> schema.entries().get(terminal(stated)));
+        return record.nameType().map(stated -> entries().get(terminal(stated)));
     }
 
     /** {@link #nameForm(String)} for the record a reader is built for under {@code name} ({@link #nameType(String,
@@ -228,7 +280,7 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      * as the map it describes -- or empty for any other entry.
      */
     public Optional<NamespaceBody> namespace(String entryName) {
-        return schema.entries().get(entryName) instanceof NamespaceBody namespace ? Optional.of(namespace)
+        return entries().get(entryName) instanceof NamespaceBody namespace ? Optional.of(namespace)
                 : Optional.empty();
     }
 
@@ -256,7 +308,7 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      * never merged in from anywhere else.
      */
     public String originOf(String entryName) {
-        return entryOrigins.getOrDefault(entryName, schema.id());
+        return entryOrigins.getOrDefault(entryName, id());
     }
 
     /**
@@ -275,9 +327,9 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      */
     public String identity() {
         try {
-            return CanonicalIdentity.canonicalize(schema.id());
+            return CanonicalIdentity.canonicalize(id());
         } catch (SchemaValidationException alreadyAnIdentity) {
-            return schema.id();
+            return id();
         }
     }
 
@@ -288,7 +340,7 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      * kernel's being {@code meta.namespace} and {@code meta.top}.
      */
     public boolean isKernel(String entryName) {
-        return schema.entries().containsKey(entryName) && TsonBundledSchemas.isKernel(originOf(entryName));
+        return entries().containsKey(entryName) && TsonBundledSchemas.isKernel(originOf(entryName));
     }
 
     /** Whether entry {@code name}, whose value is {@code value}, IS-A the kernel's {@code top} ({@link
@@ -312,20 +364,20 @@ public record TsonLinkedSchema(TsonSchema schema, Map<String, String> entryOrigi
      * record} is open work of its own.
      */
     public Optional<String> composedOver(String name) {
-        if (!(schema.entries().get(name) instanceof RecordBody record) || record.isParametric()
+        if (!(entries().get(name) instanceof RecordBody record) || record.isParametric()
                 || !isConstructor(name, record)) {
             return Optional.empty();
         }
         Set<String> supertypes = terminals(TypeChain.supertypesOf(record));
         List<String> direct = supertypes.stream()
                 .filter(supertype -> supertypes.stream().noneMatch(other -> !other.equals(supertype)
-                        && terminals(TypeChain.supertypesOf(schema.entries().get(other))).contains(supertype)))
+                        && terminals(TypeChain.supertypesOf(entries().get(other))).contains(supertype)))
                 .toList();
         if (direct.size() != 1) {
             return Optional.empty();
         }
         String parentName = direct.getFirst();
-        if (!(schema.entries().get(parentName) instanceof RecordBody parent)
+        if (!(entries().get(parentName) instanceof RecordBody parent)
                 || parent.extension() == RecordExtensionType.ABSTRACT
                 || !TypeChain.supertypesOf(parent).contains(KernelNames.of("type")) || !isKernel(KernelNames.of("type"))
                 || parentName.equals(KernelNames.of("record")) && isKernel(parentName)

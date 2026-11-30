@@ -25,7 +25,7 @@ record TuplePlan(String displayName, JsonSchemaLocation schemaLocation, boolean[
             voidable[i] = body.elements().get(i).voidable();
             slots[i] = context.readers().resolve(body.elements().get(i).elementType());
         }
-        String displayName = EntryDisplayName.of(name, context.schema());
+        String displayName = EntryDisplayName.of(name, context.linked());
         return new TuplePlan(displayName, context.locationOf(name), voidable, slots,
                 new TupleDiagnostics(displayName, arity));
     }

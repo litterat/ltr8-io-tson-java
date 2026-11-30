@@ -8,10 +8,8 @@ import io.ltr8.tson.compiler.reader.ValueIdentity;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.unicode.IdentifierType;
-import io.ltr8.tson.schema.TsonSchema;
-import io.ltr8.tson.schema.meta.Atom;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.tson.schema.meta.TypeChain;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -61,7 +59,7 @@ final class EnumLabels {
     }
 
     /** Every violation among {@code localNames}, in their order. */
-    static List<Violation> check(Map<String, Top> merged, Map<String, TsonSchema.EntryFacts> facts,
+    static List<Violation> check(Map<String, Top> merged, Map<String, EntryFacts> facts,
                                  Set<String> localNames, Function<String, Top> structure) {
         List<Violation> violations = new ArrayList<>();
         for (String name : localNames) {

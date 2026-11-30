@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.compiler.stream.DocumentStart;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.compiler.ast.Annotation;
@@ -514,7 +514,7 @@ public final class TsonSchemaParser extends TsonDataParser {
 
         // A nested schema map is tagged `!schema`, the kernel root's alias the root's tag names, or by its target's
         // path, `!meta.schema`, as resolved output writes it: one grammar for both (see nestedSchemaMap).
-        if ((DocumentStart.SCHEMA_TAG.equals(target) || TsonSchema.SCHEMA.equals(target))
+        if ((DocumentStart.SCHEMA_TAG.equals(target) || KernelNames.SCHEMA.equals(target))
                 && check(TokenType.LBRACE)) {
             return nestedSchemaMap(typeParams);
         }

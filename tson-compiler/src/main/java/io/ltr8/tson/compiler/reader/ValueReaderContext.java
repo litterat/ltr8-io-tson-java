@@ -5,7 +5,6 @@ import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -40,7 +39,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
      * it per factory would be the schema's size squared for an answer that does not change.
      */
     public ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver readers) {
-        this(linked, readers, Subsumption.namesMeaning(linked.schema().entries()));
+        this(linked, readers, Subsumption.namesMeaning(linked.entries()));
     }
 
     /**
@@ -70,11 +69,6 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
         return bindings;
     }
 
-    /** The resolved schema being compiled -- what a factory reaching a sibling entry wants. */
-    public TsonSchema schema() {
-        return linked.schema();
-    }
-
     /**
      * The {@link SchemaLocation} the reader for entry {@code name} offers as its own declaration. The only
      * place one is built: the identity has to come from {@link TsonLinkedSchema#originOf} so that it and the
@@ -82,7 +76,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
      * never to the one importing it.
      */
     public SchemaLocation locationOf(String name) {
-        return SchemaLocation.of(linked.originOf(name), name, schema().positionOf(name));
+        return SchemaLocation.of(linked.originOf(name), name, linked.positionOf(name));
     }
 
     /**
@@ -90,7 +84,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
      * written in place, which has no entry and no name a document could write as a tag.
      */
     public java.util.Optional<String> tagOf(String name) {
-        return schema().entries().containsKey(name) ? java.util.Optional.of(name) : java.util.Optional.empty();
+        return linked.entries().containsKey(name) ? java.util.Optional.of(name) : java.util.Optional.empty();
     }
 
     /**
@@ -100,10 +94,10 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
      * io.ltr8.tson.schema.meta.TypeInline#text()}), which its body alone could not say.
      */
     public String displayName(String name, Top definition) {
-        if (!schema().entries().containsKey(name)) {
+        if (!linked.entries().containsKey(name)) {
             return name;
         }
-        return EntryDisplayName.of(name, definition, schema().factsOf(name), schema().applicationOf(name));
+        return EntryDisplayName.of(name, definition, linked.factsOf(name), linked.applicationOf(name));
     }
 
     /**
@@ -112,10 +106,10 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
      * named by its form, as {@link #displayName} names it.
      */
     public String authoredName(String name, Top definition) {
-        if (!schema().entries().containsKey(name)) {
+        if (!linked.entries().containsKey(name)) {
             return name;
         }
-        return EntryDisplayName.authored(name, definition, schema().factsOf(name), schema().applicationOf(name))
+        return EntryDisplayName.authored(name, definition, linked.factsOf(name), linked.applicationOf(name))
                 .orElse(null);
     }
 
@@ -135,7 +129,7 @@ public record ValueReaderContext(TsonLinkedSchema linked, TsonTypeReaderResolver
     public List<String> instantiableSubtypesOf(String name, Top definition) {
         return subtypesOf(name, definition).stream()
                 .filter(subtype -> {
-                    io.ltr8.tson.schema.meta.Top entry = schema().entries().get(subtype);
+                    io.ltr8.tson.schema.meta.Top entry = linked.entries().get(subtype);
                     return switch (entry) {
                         case io.ltr8.tson.schema.meta.RecordBody record ->
                                 record.extension() != io.ltr8.tson.schema.meta.RecordExtensionType.ABSTRACT;

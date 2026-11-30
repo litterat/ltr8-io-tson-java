@@ -37,7 +37,7 @@ class FamilyJoinersTest {
     private static Map<String, Top> ready() {
         TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
                 SchemaModelNameBinder.defaultContext(), SchemaSource.ofMap(Map.of("https://example.test/family.tn", LIB)));
-        return new LinkedHashMap<>(core.resolveLinked("https://example.test/family.tn").schema().entries().entries());
+        return new LinkedHashMap<>(core.resolveLinked("https://example.test/family.tn").entries().entries());
     }
 
     private static Map<String, SchemaMap.Declaration> declarations(String body) {

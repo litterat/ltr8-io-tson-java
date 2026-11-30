@@ -139,7 +139,7 @@ public final class DependentFieldReader implements TsonTypeReader<Object> {
             TsonReadContext.skipUnjudged(ctx);
             return null;
         }
-        return switch (typeNamed(named, context == null ? null : context.schema().entries()::get)) {
+        return switch (typeNamed(named, context == null ? null : context.linked().entries()::get)) {
             case TypeNamed.Entry entry -> readers.resolve(entry.name()).read(ctx);
             case TypeNamed.InPlace inline -> readers.resolve(inline.type()).read(ctx);
             case TypeNamed.None none -> {

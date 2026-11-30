@@ -156,7 +156,7 @@ class ChoiceReadTest {
     }
 
     private static boolean disjoint(TsonLinkedSchema linked, String name) {
-        return ((ChoiceBody) linked.schema().entries().get(name)).disjoint().orElseThrow();
+        return ((ChoiceBody) linked.entries().get(name)).disjoint().orElseThrow();
     }
 
     @Test

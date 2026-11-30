@@ -7,7 +7,6 @@ import io.ltr8.tson.json.tree.JsonNumber;
 import io.ltr8.tson.json.tree.JsonString;
 import io.ltr8.tson.json.tree.JsonValue;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Token;
@@ -36,11 +35,10 @@ record FieldValue(AtomType<?> parser, AtomForm form, Object pinned, JsonValue no
      * -- so the entry becomes a gap rather than compiling a check it could not perform.
      */
     static FieldValue of(TsonLinkedSchema linked, String fieldTypeName, Token token) {
-        TsonSchema schema = linked.schema();
         String name = fieldTypeName;
         Top body = null;
         for (int hops = 0; hops < MAX_ALIAS_HOPS; hops++) {
-            Top definition = schema.entries().get(name);
+            Top definition = linked.entries().get(name);
             if (definition == null) {
                 throw new IllegalStateException("'" + name + "' is not declared -- linking should have refused this");
             }

@@ -56,7 +56,7 @@ class ClosedBodyReferencesTest {
     }
 
     private static Top entry(TsonLinkedSchema linked, String name) {
-        return linked.schema().entries().get(name);
+        return linked.entries().get(name);
     }
 
     /** The schema compiled for reading, its source the one {@link #linked} resolves. */

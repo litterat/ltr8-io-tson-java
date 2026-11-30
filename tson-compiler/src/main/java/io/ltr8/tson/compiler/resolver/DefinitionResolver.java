@@ -62,7 +62,8 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.annotation.Annotation;
 import io.ltr8.annotation.Annotations;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.Restatement;
+import io.ltr8.tson.schema.EntryFacts;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -82,7 +83,7 @@ import java.util.stream.Stream;
  * Resolves one declaration from a {@link SchemaMap} (the grammar-layer AST) into the value its entry maps to
  * ([TSON-SCHEMA] §4.1, §8.1) -- a type body carrying its own IS-A chain (a parametric record's included), an {@code
  * Alias} or a constructor's instance -- and records the entry's facts that no value holds
- * ({@link TsonSchema.EntryFacts}). Per-declaration work only: ordering, imports, materialisation and everything else
+ * ({@link EntryFacts}). Per-declaration work only: ordering, imports, materialisation and everything else
  * that needs the whole schema is {@link SchemaResolver}'s. {@link #resolveTypeDef} dispatches on the shape of
  * the declaration, every sugar form having been rewritten by {@link SchemaDesugarer} first:
  *
@@ -258,12 +259,12 @@ final class DefinitionResolver {
     private final SchemaPositions positions;
 
     /**
-     * Each entry's facts as resolution learns them ({@link TsonSchema.EntryFacts}) -- where it was declared, the
+     * Each entry's facts as resolution learns them ({@link EntryFacts}) -- where it was declared, the
      * annotations on its value, the constructor its value applies. {@code SchemaResolver}'s own map, holding the
      * imported entries' facts as well, so an atom refinement finds the constructor of a source another schema
      * declared.
      */
-    private final Map<String, TsonSchema.EntryFacts> facts;
+    private final Map<String, EntryFacts> facts;
 
     /** What each declared completion closed ({@link #completionOf}). */
     private final Map<String, Completion> completions = new LinkedHashMap<>();
@@ -291,7 +292,7 @@ final class DefinitionResolver {
     DefinitionResolver(ConstructionReader constructionReader, AnnotationValueReader annotationValueReader,
                        DefinitionGetter vocabularyDefinitions, DefinitionGetter namespaceDefinitions,
                        ApplicationCloser applicationCloser, SchemaPositions positions,
-                       Map<String, TsonSchema.EntryFacts> facts, Predicate<String> kernel,
+                       Map<String, EntryFacts> facts, Predicate<String> kernel,
                        Predicate<String> vocabularyKernel, Restatements restatements) {
         this.restatements = restatements;
         this.kernel = Objects.requireNonNull(kernel, "kernel");
@@ -333,7 +334,7 @@ final class DefinitionResolver {
         Top resolved = withBounds(declaration,
                 withExtension(declaration, resolveTypeDef(declaration.name(), declaration.typeDef())));
         Annotations annotations = annotationsOf(declaration.name(), declaration.typeDefAnnotations());
-        TsonSchema.EntryFacts known = factsOf(declaration.name());
+        EntryFacts known = factsOf(declaration.name());
         facts.put(declaration.name(), known.withPosition(declarationPosition.or(known::position))
                 .withAnnotations(annotations));
         return resolved;
@@ -364,8 +365,8 @@ final class DefinitionResolver {
     }
 
     /** {@code name}'s facts as resolution has recorded them so far. */
-    TsonSchema.EntryFacts factsOf(String name) {
-        return facts.getOrDefault(name, TsonSchema.EntryFacts.NONE);
+    EntryFacts factsOf(String name) {
+        return facts.getOrDefault(name, EntryFacts.NONE);
     }
 
     /** Records that {@code name}'s value applies {@code constructor} -- the tag resolved output writes. */
@@ -550,8 +551,8 @@ final class DefinitionResolver {
             // A schema map nested as an entry: a value of `schema` whose members are declarations of this document
             // under their paths, each resolved as any entry is. Its namespace is built from them wherever the
             // schema is (`SchemaPaths.synced`), so it holds none here and waits on none.
-            case SchemaMapDef ignored -> new ValueEntry(TsonSchema.SCHEMA,
-                    Namespace.of(TsonSchema.SCHEMA, Map.<String, Top>of()));
+            case SchemaMapDef ignored -> new ValueEntry(KernelNames.SCHEMA,
+                    Namespace.of(KernelNames.SCHEMA, Map.<String, Top>of()));
         };
     }
 
@@ -883,13 +884,13 @@ final class DefinitionResolver {
         if (vocabularyDefinitions.definition(annotation) == null || !vocabularyKernel.test(annotation)) {
             return;
         }
-        if (TsonSchema.APPLICATION.equals(annotation)) {
+        if (KernelNames.APPLICATION.equals(annotation)) {
             throw new SchemaValidationException("'" + name + "': '@meta.application' is written, which a declaration "
                     + "never writes -- it is the application an entry is the instantiation of, which the resolver "
                     + "states on the key of every entry that closes one (§8.2). Write the application itself: '"
                     + name + " => head<arguments>'");
         }
-        if (TsonSchema.COMPLETION.equals(annotation)) {
+        if (KernelNames.COMPLETION.equals(annotation)) {
             throw new SchemaValidationException("'" + name + "': '@meta.completion' is written, which a declaration "
                     + "never writes -- it is the incomplete entries an entry's declaration completed, which the "
                     + "resolver states on the key of every declared completion (§8.1). Write the completion itself: '"
@@ -1438,7 +1439,7 @@ final class DefinitionResolver {
 
     /** The tag {@code source}'s value carries, and failing a recorded one the constructor its class is the body of. */
     private String tagOf(String sourceName, Top source) {
-        return factsOf(sourceName).constructor().orElseGet(() -> TsonSchema.constructorOf(source));
+        return factsOf(sourceName).constructor().orElseGet(() -> EntryFacts.constructorOf(source));
     }
 
     /** The constructor {@code incomplete} builds, ready since {@code incomplete} was. */
@@ -2081,7 +2082,7 @@ final class DefinitionResolver {
         for (String field : bodyNames) {
             io.ltr8.tson.schema.meta.TypeExpr source = offTheChain.get(field);
             if (source != null && inherited.containsKey(field) && fields.containsKey(field)) {
-                restatements.restates(name, new TsonSchema.Restatement(asParameters(source, parameters), field,
+                restatements.restates(name, new Restatement(asParameters(source, parameters), field,
                         asParameters(inherited.get(field).field(), parameters),
                         asParameters(fields.get(field).field(), parameters)));
             }

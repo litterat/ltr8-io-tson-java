@@ -10,7 +10,7 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.tree.TsonValue;
@@ -38,14 +38,14 @@ class MetaTn1CompiledEndToEndTest {
 
         SchemaDocument kernelDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(
                 TsonBundledSchemas.META_ID)).parseSchemaDocument();
-        TsonSchema kernel = new SchemaResolver(loader).resolveSchema(kernelDocument);
+        TsonResolvedSchema kernel = new SchemaResolver(loader).resolveSchema(kernelDocument);
         TsonLinkedSchema linkedKernel = registry.register(TsonSchemaLinker.link(kernel, registry));
         // Registered with the compiled registry too, which compiles it as the kernel's vocabulary.
-        compiledRegistry.register(linkedKernel.schema());
+        compiledRegistry.register(kernel);
 
         SchemaDocument metaDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(TsonBundledSchemas.NUMERIC_ID))
                 .parseSchemaDocument();
-        TsonSchema meta = new SchemaResolver(loader).resolveSchema(metaDocument);
+        TsonResolvedSchema meta = new SchemaResolver(loader).resolveSchema(metaDocument);
         return registry.register(TsonSchemaLinker.link(meta, registry));
     }
 
@@ -68,10 +68,10 @@ class MetaTn1CompiledEndToEndTest {
         TsonLinkedSchema meta = registerMeta();
         TsonCompiledSchema compiled = rawCompile(meta);
 
-        for (String name : meta.schema().entries().keySet()) {
+        for (String name : meta.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(106, meta.schema().entries().size());
+        assertEquals(106, meta.entries().size());
     }
 
     @Test

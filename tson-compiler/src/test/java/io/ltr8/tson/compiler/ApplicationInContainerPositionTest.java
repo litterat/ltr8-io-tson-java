@@ -79,7 +79,7 @@ class ApplicationInContainerPositionTest {
         String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(compiled.schema().id());
         return compiled.schema().entries().entrySet().stream()
                 .filter(e -> compiled.schema().positionOf(e.getKey()).isEmpty())
-                .filter(e -> compiled.linkedSchema().originOf(e.getKey()).equals(own))
+                .filter(e -> compiled.schema().originOf(e.getKey()).equals(own))
                 .map(java.util.Map.Entry::getKey).sorted().toList();
     }
 

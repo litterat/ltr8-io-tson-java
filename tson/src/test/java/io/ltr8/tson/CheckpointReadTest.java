@@ -97,7 +97,7 @@ class CheckpointReadTest {
 
     private static Top entry(String document, String name) {
         String id = document.substring(document.indexOf('"') + 1, document.indexOf('"', document.indexOf('"') + 1));
-        return tson(document).treeRegistry().core().resolveLinked(id).schema().entries().get(name);
+        return tson(document).treeRegistry().core().resolveLinked(id).entries().get(name);
     }
 
     // ── An annotation's name, in the reading document's namespace ─────────

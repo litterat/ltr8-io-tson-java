@@ -89,7 +89,7 @@ class ValueThroughFieldTest {
     /** The shop with a route naming {@code endpoint}, resolved and linked. */
     private static Map<String, ?> linked(String endpoint) {
         return tson().resolve(shop("""
-                web => !routes { r => { endpoint: %s  verb: POST } }""".formatted(endpoint))).schema().entries()
+                web => !routes { r => { endpoint: %s  verb: POST } }""".formatted(endpoint))).entries()
                 .entries();
     }
 
@@ -149,7 +149,7 @@ class ValueThroughFieldTest {
     void aRecordsFieldMapIsBoundAndNotEnteredByName() {
         Tson tson = tson();
         Map<String, ?> entries = tson.resolve(shop("""
-                point => !shapes { p => { fields: { x => { type: int64 } } } }""")).schema().entries().entries();
+                point => !shapes { p => { fields: { x => { type: int64 } } } }""")).entries().entries();
         Shape shape = assertInstanceOf(Shape.class,
                 assertInstanceOf(Namespace.class, valueOf(entries.get("point"))).get("p"));
         assertEquals(TypeRef.of("int64"), assertInstanceOf(RecordField.class, shape.fields().get("x")).type());
@@ -209,7 +209,7 @@ class ValueThroughFieldTest {
                 loose => !unbounds { x => { endpoints: { e => { response: order } } } }
                 web   => !routes { r => { endpoint: loose.x.endpoints.e  verb: POST } }""")));
 
-        Route route = route(tson.bindRegistry().core().resolveLinked("https://example.test/shop.tn").schema()
+        Route route = route(tson.bindRegistry().core().resolveLinked("https://example.test/shop.tn")
                 .entries().entries());
         assertEquals("loose.x.endpoints.e", route.endpoint().name());
         // A tree delivered where the host's class is no tree: the schema holds it, and only a bound read refuses it.

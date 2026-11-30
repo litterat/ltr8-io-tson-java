@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.ParametricEntry;
@@ -38,7 +38,7 @@ final class ExternHops {
     }
 
     static ExternHops of(TsonLinkedSchema linked) {
-        return new ExternHops(linked.schema().entries()::get, linked::originOf, linked.externs());
+        return new ExternHops(linked.entries()::get, linked::originOf, linked.externs());
     }
 
     /** Whether the namespace holds an extern at all: every answer below is the plain one where it holds none. */
@@ -80,9 +80,9 @@ final class ExternHops {
                 return false;
             }
             TsonLinkedSchema in = end.in();
-            Function<String, Top> there = in.schema().entries()::get;
-            String head = AliasChain.terminal(in.schema().factsOf(end.name()).constructor()
-                    .orElseGet(() -> TsonSchema.constructorOf(definition)), there);
+            Function<String, Top> there = in.entries()::get;
+            String head = AliasChain.terminal(in.factsOf(end.name()).constructor()
+                    .orElseGet(() -> EntryFacts.constructorOf(definition)), there);
             Top headDefinition = there.apply(head);
             Function<String, String> declaredBy = in::originOf;
             if (headDefinition == null && TsonBundledSchemas.isKernel(originOf.apply(head))) {
@@ -112,6 +112,6 @@ final class ExternHops {
      * outer optional where {@code name} lands through no extern.
      */
     Optional<Optional<DiscriminationClass>> discrimination(String name) {
-        return landing(name).map(end -> DiscriminationClass.of(end.name(), end.in().schema().entries()::get));
+        return landing(name).map(end -> DiscriminationClass.of(end.name(), end.in().entries()::get));
     }
 }

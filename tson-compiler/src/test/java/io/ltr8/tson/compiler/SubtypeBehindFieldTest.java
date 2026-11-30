@@ -108,7 +108,7 @@ class SubtypeBehindFieldTest {
     void aSoundNameBehindARecordFieldResolves() {
         assertEquals(List.of(), problems("field-sound", behindAField("order")));
         Namespace<?> resources = assertInstanceOf(Namespace.class, ((ValueEntry) registry()
-                .resolveLinked("https://example.test/sb-field-sound.tn").schema().entries().get("r")).value());
+                .resolveLinked("https://example.test/sb-field-sound.tn").entries().get("r")).value());
         SbResource resource = assertInstanceOf(SbResource.class, resources.get("o"));
         assertEquals("order", assertInstanceOf(SbOp.class, resource.endpoints().get("get")).request().name());
     }

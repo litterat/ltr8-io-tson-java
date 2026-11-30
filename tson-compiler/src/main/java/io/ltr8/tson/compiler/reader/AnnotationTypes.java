@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 
 import java.util.Optional;
 
@@ -22,7 +22,7 @@ import java.util.Optional;
  * Class 1 read preserves annotations without validating them, [TSON-DATA] §3.1), the second is an unresolved
  * reference worth a diagnostic.
  */
-record AnnotationTypes(boolean capture, Optional<TsonSchema> schema, TsonTypeReaderResolver readers) {
+record AnnotationTypes(boolean capture, Optional<TsonLinkedSchema> schema, TsonTypeReaderResolver readers) {
 
     /** No governing schema: every annotation is preserved as authored, none is resolved or checked. */
     static final AnnotationTypes UNVALIDATED = new AnnotationTypes(true, Optional.empty(), name -> null);
@@ -42,7 +42,7 @@ record AnnotationTypes(boolean capture, Optional<TsonSchema> schema, TsonTypeRea
      * the compilation that built it.
      */
     static AnnotationTypes of(ValueReaderContext context) {
-        return new AnnotationTypes(true, Optional.of(context.schema()), context.readers());
+        return new AnnotationTypes(true, Optional.of(context.linked()), context.readers());
     }
 
     /**

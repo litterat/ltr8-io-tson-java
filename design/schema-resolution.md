@@ -11,7 +11,7 @@ Turning grammar-layer declarations into resolved `schema.meta` values, an entry 
   even with no value written: a name kept with its value lost would load clean with the metadata gone
   (`SchemaAnnotationScopeTest`). Only the kernel's bootstrap skips it, building the entries the check reads.
 - **A nested map's members are entries under their paths, and the map's own value is derived** (`SchemaPaths.synced`,
-  in `TsonSchema`'s compact constructor). A phase edits the path entry; where it and the map's copy disagree the path
+  in both schema records' compact constructors). A phase edits the path entry; where it and the map's copy disagree the path
   entry is held, whichever comes first — the kernel's `meta` precedes its members, and a linked schema rebuilt from a
   partly ready namespace carries a stale copy. The open-map merge across imports is
   `design/linking-and-compilation.md`'s, and `SchemaResolver.mergeImports` mirrors the linker's deliberately.
@@ -39,7 +39,7 @@ Turning grammar-layer declarations into resolved `schema.meta` values, an entry 
   record's `parents` would change a parametric record's resolved form, which states its parents as written. A
   use-site application whose record in place would be IS-A a declared type is refused
   (`ParametricMaterialiser.refuseMembership`, §5.2), so every family member is declared.
-- **What no value holds is `TsonSchema.EntryFacts`**, never a constructor's field. `supertypes` is paths, sorted,
+- **What no value holds is `EntryFacts`**, never a constructor's field. `supertypes` is paths, sorted,
   complete to a fixed point; `parents` is the one list holding applications and a closed type keeps none
   (`closeChains`); no resolved entry carries `subtypes` (linking's); a written or declared `chain` is refused
   (`refuseWrittenChain`, `refuseDeclaredChain`).
@@ -51,7 +51,7 @@ Turning grammar-layer declarations into resolved `schema.meta` values, an entry 
   always its own.
 - **A restated type narrows, judged at link** (`TsonSchemaLinker.checkRestatedFieldTypes`, §5.8): the resolver binds
   a restatement before the names it holds are ready. Every restatement no closed record on the chain holds (over an
-  applied operand, or under a subtraction) is carried to link (`TsonSchema.restatements`, `Restatements`), so the
+  applied operand, or under a subtraction) is carried to link (`TsonResolvedSchema.restatements`, `Restatements`), so the
   verdict never turns on whether a declaration names the application. A changed pin is judged there too
   (`changedPin`, by `ValueIdentity`, so `= 255` restates `= 0xFF`): reading a value needs its type ready.
 - **A restated field's annotations concatenate, restatement first** (§5.8): an annotation name is repeatable

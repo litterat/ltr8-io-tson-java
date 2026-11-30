@@ -5,7 +5,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Param;
@@ -16,6 +16,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -52,7 +53,7 @@ class ApplyConstructionTest {
 
     private static Map<String, Top> entries(String declarations) {
         Map<String, Top> entries = new LinkedHashMap<>();
-        var resolved = Tson.standard().resolve(schema(declarations)).schema();
+        var resolved = Tson.standard().resolve(schema(declarations));
         resolved.entries().keySet().forEach(name -> entries.put(name, resolved.entries().get(name)));
         return entries;
     }
@@ -110,7 +111,7 @@ class ApplyConstructionTest {
     /** A declaration naming an application records it on its key as the record {@code meta.apply}, each argument a name. */
     @Test
     void theAnnotationIsTheApplicationAsARecord() {
-        TsonSchema resolved = Tson.standard().resolve(schema("  text_pair => pair<text int32>")).schema();
+        TsonLinkedSchema resolved = Tson.standard().resolve(schema("  text_pair => pair<text int32>"));
         assertEquals(Optional.of(ApplyBody.of("pair", "text", "int32")), resolved.applicationOf("text_pair"));
     }
 
@@ -140,7 +141,7 @@ class ApplyConstructionTest {
         refused("  r => { f: meta.ref<box> }", "box");
     }
 
-    private static TsonSchema closedHolding(ApplyBody application, boolean parametric) {
+    private static TsonResolvedSchema closedHolding(ApplyBody application, boolean parametric) {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("text", io.ltr8.tson.schema.unicode.TextType.UNCONSTRAINED);
         entries.put("box", new RecordBody(null, List.of(new Param("T")), RecordBody.fieldMap(Map.entry("v",
@@ -149,7 +150,7 @@ class ApplyConstructionTest {
                 Map.entry("f", RecordField.required(application.inPlace())),
                 Map.entry("u", RecordField.required(TypeRef.of(parametric ? "U" : "text")))), null,
                 RecordExtensionType.OPEN, null, Optional.empty()));
-        return new TsonSchema("https://example.test/held.tn", List.of(), AnnotatedMap.of(entries), false, Map.of(),
+        return new TsonResolvedSchema("https://example.test/held.tn", List.of(), AnnotatedMap.of(entries), false, Map.of(),
                 Map.of());
     }
 

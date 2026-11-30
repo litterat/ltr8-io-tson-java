@@ -141,9 +141,9 @@ class ParametricRecordIsNotATypeTest {
         TsonLinkedSchema schema = linked("r4", RECORD_FAMILY);
 
         assertEquals(List.of("cat", "dog"),
-                TypeChain.subtypesOf(schema.schema().entries().get("pet")).stream().sorted().toList());
-        assertEquals(List.of(), TypeChain.subtypesOf(schema.schema().entries().get("pet_of")));
-        assertEquals(List.of("pet"), TypeChain.supertypesOf(schema.schema().entries().get("dog")));
+                TypeChain.subtypesOf(schema.entries().get("pet")).stream().sorted().toList());
+        assertEquals(List.of(), TypeChain.subtypesOf(schema.entries().get("pet_of")));
+        assertEquals(List.of("pet"), TypeChain.supertypesOf(schema.entries().get("dog")));
     }
 
     /**
@@ -160,8 +160,8 @@ class ParametricRecordIsNotATypeTest {
                 """;
         TsonLinkedSchema schema = linked("r5", declarations);
 
-        assertEquals(List.of("boxed"), TypeChain.supertypesOf(schema.schema().entries().get("bt")));
-        assertEquals(List.of(), TypeChain.subtypesOf(schema.schema().entries().get("box")));
+        assertEquals(List.of("boxed"), TypeChain.supertypesOf(schema.entries().get("bt")));
+        assertEquals(List.of(), TypeChain.subtypesOf(schema.entries().get("box")));
         assertEquals(List.of(), read("r5", declarations, "!holder { any: !bt { v: 1 } }"));
         List<Diagnostic> untagged = read("r5", declarations, "!holder { any: { v: 1 } }");
         assertEquals(1, untagged.size(), untagged::toString);
@@ -182,9 +182,9 @@ class ParametricRecordIsNotATypeTest {
                 """);
 
         for (String record : List.of("box", "pet", "arr")) {
-            assertEquals(List.of(), TypeChain.subtypesOf(schema.schema().entries().get(record)), record);
+            assertEquals(List.of(), TypeChain.subtypesOf(schema.entries().get(record)), record);
         }
-        assertEquals(List.of(), TypeChain.supertypesOf(schema.schema().entries().get("a_box")));
+        assertEquals(List.of(), TypeChain.supertypesOf(schema.entries().get("a_box")));
     }
 
     /** A use-site application whose head composes a declared base would be an unnameable member: refused. */
@@ -227,13 +227,13 @@ class ParametricRecordIsNotATypeTest {
     void theApplicationCarriesTheParametricRecordsExtensionAndSelector() {
         TsonLinkedSchema schema = linked("a4", APPLIED_FAMILY);
 
-        RecordBody base = (RecordBody) schema.schema().entries().get("tpet_text");
+        RecordBody base = (RecordBody) schema.entries().get("tpet_text");
         assertEquals(RecordExtensionType.ABSTRACT, base.extension());
         assertEquals(List.of("kind"), base.discriminators());
         assertEquals(List.of("tcat", "tdog"), TypeChain.subtypesOf(base).stream().sorted().toList());
-        RecordBody record = (RecordBody) schema.schema().entries().get("tpet");
+        RecordBody record = (RecordBody) schema.entries().get("tpet");
         assertEquals(List.of(), TypeChain.subtypesOf(record));
-        assertFalse(TypeChain.supertypesOf(schema.schema().entries().get("tdog")).contains("tpet"));
+        assertFalse(TypeChain.supertypesOf(schema.entries().get("tdog")).contains("tpet"));
     }
 
     /** A parametric record with a selector, applied with no member composing it, is a base with nothing to select. */
@@ -258,7 +258,7 @@ class ParametricRecordIsNotATypeTest {
     // ── A field naming no parameter is one type in every application ───────
 
     private static TypeExpr fieldType(TsonLinkedSchema schema, String entry, String field) {
-        return switch (schema.schema().entries().get(entry)) {
+        return switch (schema.entries().get(entry)) {
             case RecordBody record -> record.fields().get(field).type();
             default -> throw new AssertionError(entry + " is no record");
         };

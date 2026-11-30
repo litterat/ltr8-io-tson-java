@@ -60,7 +60,7 @@ class ComposedConstructorInstanceTest {
     }
 
     private static Top entry(String body, String name) {
-        return tson().resolve(schema(body)).schema().entries().get(name);
+        return tson().resolve(schema(body)).entries().get(name);
     }
 
     private static List<Diagnostic> problems(String body) {
@@ -72,12 +72,12 @@ class ComposedConstructorInstanceTest {
             "  names => !my_list text", "  names => !my_list { element_type: text  min_items: 1 }"})
     void eachSpellingIsTheParentsBodyWithThePinInIt(String declaration) {
         TsonLinkedSchema linked = tson().resolve(schema(declaration));
-        ArrayBody names = assertInstanceOf(ArrayBody.class, linked.schema().entries().get("names"));
+        ArrayBody names = assertInstanceOf(ArrayBody.class, linked.entries().get("names"));
 
         assertEquals(TypeRef.of("text"), names.elementType());
         assertEquals(Optional.of(1L), names.minItems());
         assertEquals(List.of(), TypeChain.supertypesOf(names), "construction grants no supertypes (§5.5)");
-        assertEquals(Optional.of("my_list"), linked.schema().factsOf("names").constructor(),
+        assertEquals(Optional.of("my_list"), linked.factsOf("names").constructor(),
                 "the instance is my_list's, the construction tagged by the head written");
     }
 
@@ -180,7 +180,7 @@ class ComposedConstructorInstanceTest {
                   evens    => !even {}""";
         Tson tson = loaded(body);
         TsonLinkedSchema linked = tson().resolve(schema(body));
-        var entries = linked.schema().entries();
+        var entries = linked.entries();
         assertEquals(Optional.of(1L), assertInstanceOf(MapBody.class, entries.get("counts")).minItems());
         assertEquals(Optional.of(1L), assertInstanceOf(NamespaceBody.class, entries.get("ops")).minItems());
         assertEquals(Optional.of(3L), assertInstanceOf(TextType.class, entries.get("code")).maxLength());

@@ -29,7 +29,7 @@ class PolicySchemaTest {
     @Test
     void restrictionLevelMirrorsTokenPolicyLevel() {
         EnumBody declared = assertInstanceOf(EnumBody.class, Tson.standard().bindRegistry().core()
-                .resolveLinked(TsonBundledSchemas.POLICY_ID).schema().entries().get("policy.restriction_level"));
+                .resolveLinked(TsonBundledSchemas.POLICY_ID).entries().get("policy.restriction_level"));
 
         assertEquals(Arrays.stream(RestrictionLevel.values()).map(Enum::name).toList(), declared.members());
     }
@@ -37,7 +37,7 @@ class PolicySchemaTest {
     /** [TSON-DATA] §8.2 names the token policy so that two reports agree on what it is called. */
     @Test
     void theTokenPolicyRecordCarriesThePolicysName() {
-        var entries = Tson.standard().bindRegistry().core().resolveLinked(TsonBundledSchemas.POLICY_ID).schema()
+        var entries = Tson.standard().bindRegistry().core().resolveLinked(TsonBundledSchemas.POLICY_ID)
                 .entries();
 
         assertTrue(entries.containsKey("policy.token_policy"), entries::toString);

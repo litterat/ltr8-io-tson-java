@@ -112,7 +112,7 @@ public final class BindingTable {
         Map<EntryKey, TsonTypeBinding> bound = new HashMap<>();
         Map<String, EntryKey> keys = new HashMap<>();
         Map<EntryKey, String> absent = new HashMap<>();
-        for (String name : schema.schema().entries().keySet()) {
+        for (String name : schema.entries().keySet()) {
             Optional<EntryKey> reached = schema.entryKey(name);
             if (reached.isEmpty()) {
                 if (strict) {
@@ -126,7 +126,7 @@ public final class BindingTable {
             if (bound.containsKey(key) || absent.containsKey(key)) {
                 continue;
             }
-            Top definition = schema.landing(name).map(ExternTarget.Landing::in).orElse(schema).schema().entries()
+            Top definition = schema.landing(name).map(ExternTarget.Landing::in).orElse(schema).entries()
                     .get(key.name());
             if (definition instanceof RecordBody record && record.isParametric()) {
                 absent.put(key, "'" + key.name() + "' is a parametric record, which nothing reads bare "

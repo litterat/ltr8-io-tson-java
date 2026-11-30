@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.resolver;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.unicode.Normalization;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.EntryFacts;
 
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.meta.FieldRole;
@@ -82,7 +82,7 @@ public final class NameType {
      * Whether {@code type}, {@code entry}'s resolved name type, is a member of the kind its {@code name_type} slot
      * is typed by -- read off {@code constructor}, the one {@code entry}'s value applies: {@code meta.identifier_ref}
      * for both of the kernel's slots. A referent that resolved to nothing is no member. The referent's own
-     * constructor is its body's ({@link TsonSchema#constructorOf}), the resolved value being all a name type is
+     * constructor is its body's ({@link EntryFacts#constructorOf}), the resolved value being all a name type is
      * resolved to here.
      */
     public static boolean admits(Top entry, Optional<String> constructor, Resolved type, Function<String, Top> local,
@@ -92,7 +92,7 @@ public final class NameType {
         }
         String of = slotKind(entry, constructor, local, structure).map(reference -> reference.of().name())
                 .orElse(IDENTIFIER_TYPE);
-        return KindMembers.isMember(type.definition(), TsonSchema.constructorOf(type.definition()), of,
+        return KindMembers.isMember(type.definition(), EntryFacts.constructorOf(type.definition()), of,
                 type.lookup(), structure);
     }
 
@@ -104,7 +104,7 @@ public final class NameType {
     private static Optional<RefBody> slotKind(Top entry, Optional<String> constructor, Function<String, Top> local,
                                               Function<String, Top> structure) {
         Function<String, Top> constructors = fallingBackTo(structure, local);
-        Optional<String> head = constructor.or(() -> Optional.of(TsonSchema.constructorOf(entry)));
+        Optional<String> head = constructor.or(() -> Optional.of(EntryFacts.constructorOf(entry)));
         return head.flatMap(name -> slotKindOf(constructors.apply(AliasChain.terminal(name, constructors)),
                 constructors));
     }

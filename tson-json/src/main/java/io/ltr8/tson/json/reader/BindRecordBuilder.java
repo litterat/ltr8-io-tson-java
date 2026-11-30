@@ -70,7 +70,7 @@ final class BindRecordBuilder implements RecordBuilder {
      */
     static ValueReaderFactory inPlace(DataBindContext binding) {
         ValueReaderFactory named = factory(binding);
-        return (name, definition, context) -> context.schema().entries().containsKey(name)
+        return (name, definition, context) -> context.linked().entries().containsKey(name)
                 ? named.create(name, definition, context)
                 : new RecordInPlaceReader(name, definition, context);
     }
@@ -209,7 +209,7 @@ final class BindRecordBuilder implements RecordBuilder {
                         + ", which is not a member");
             }
         }
-        String displayName = EntryDisplayName.of(name, context.schema());
+        String displayName = EntryDisplayName.of(name, context.linked());
         if (!outside.isEmpty()) {
             throw new BindMismatchException("'" + displayName + "' and " + union.typeClass().getName()
                     + " do not agree: " + String.join("; ", outside));

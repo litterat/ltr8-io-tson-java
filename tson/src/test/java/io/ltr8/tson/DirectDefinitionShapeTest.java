@@ -33,7 +33,7 @@ class DirectDefinitionShapeTest {
 
     @Test
     void aSugarFormAtDeclarationPositionIsTheEntryItself() {
-        var schema = resolve("dd1", "  text_list => [text]\n").schema();
+        var schema = resolve("dd1", "  text_list => [text]\n");
         Top textList = schema.entries().get("text_list");
 
         assertInstanceOf(io.ltr8.tson.schema.meta.ArrayBody.class, textList,

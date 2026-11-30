@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.tson.schema.meta.TupleBody;
@@ -13,6 +13,7 @@ import io.ltr8.tson.schema.meta.TupleElement;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -32,9 +33,9 @@ class TupleTreeReaderTest {
         entries.put("integer", IntegerType.UNCONSTRAINED);
         entries.put("text", TextType.UNCONSTRAINED);
         entries.put("pair", body);
-        TsonSchema schema = new TsonSchema("https://example.test/s.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         return TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
     }
 

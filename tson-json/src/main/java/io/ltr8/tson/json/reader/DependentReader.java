@@ -61,7 +61,7 @@ final class DependentReader implements JsonTypeReader<Object> {
                     + "', which names a field and no type";
             case TypeRef reference -> {
                 entry = reference.name();
-                Top body = AliasChain.terminal(context.schema(), entry).map(AliasChain.Resolved::definition)
+                Top body = AliasChain.terminal(context.linked(), entry).map(AliasChain.Resolved::definition)
                         .orElse(null);
                 if (body == null) {
                     refusal = "'" + reference.text() + "', which names no type this schema closes";

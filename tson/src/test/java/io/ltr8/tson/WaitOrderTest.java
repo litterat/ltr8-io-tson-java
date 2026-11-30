@@ -77,7 +77,7 @@ class WaitOrderTest {
             assertEquals(List.of(), tson.validateSchema(schema(declarations)));
 
             ArrayBody counts = assertInstanceOf(ArrayBody.class,
-                    tson.schemaRegistry().get(ID).orElseThrow().schema().entries().get("counts"));
+                    tson.schemaRegistry().get(ID).orElseThrow().entries().get("counts"));
             assertEquals(TypeRef.of("int32"), counts.elementType());
             assertFalse(counts.ordered());
             assertEquals(List.of(), validate(tson, "!counts [1 2]"));
@@ -98,7 +98,7 @@ class WaitOrderTest {
                   origin => !line { from: { x: 1  y: 2 }  to: { x: 3  y: 4 } }
                 """)) {
             ValueEntry origin = assertInstanceOf(ValueEntry.class,
-                    tson(declarations).resolve(schema(declarations)).schema().entries().get("origin"));
+                    tson(declarations).resolve(schema(declarations)).entries().get("origin"));
             assertEquals("line", origin.type());
             TsonRecord from = assertInstanceOf(TsonRecord.class,
                     assertInstanceOf(TsonRecord.class, origin.value()).get("from"));
@@ -266,7 +266,7 @@ class WaitOrderTest {
         assertEquals(List.of(), tson.validateSchema(schema(STEPS)));
 
         ValueEntry s = assertInstanceOf(ValueEntry.class,
-                tson.bindRegistry().core().resolveLinked(ID).schema().entries().get("s"));
+                tson.bindRegistry().core().resolveLinked(ID).entries().get("s"));
         assertEquals("step", s.type());
         assertInstanceOf(TsonRecord.class, s.value());
         assertNotNull(tson.treeRegistry().get(ID));
@@ -289,7 +289,7 @@ class WaitOrderTest {
                 .nameBinder(DataNameBinder.ofMap(Map.of("step", Step.class))).build()), STEPS);
 
         ValueEntry s = assertInstanceOf(ValueEntry.class,
-                tson.bindRegistry().core().resolveLinked(ID).schema().entries().get("s"));
+                tson.bindRegistry().core().resolveLinked(ID).entries().get("s"));
         assertEquals(new Step(TypeRef.of("order")), s.value());
         assertNotNull(tson.bindRegistry().get(ID));
     }

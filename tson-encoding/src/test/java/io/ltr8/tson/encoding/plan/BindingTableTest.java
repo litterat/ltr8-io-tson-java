@@ -14,7 +14,6 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
@@ -254,7 +253,7 @@ class BindingTableTest {
         assertThrows(MissingBindingException.class, () -> table.require(key("u")));
 
         assertEquals(atLoad, asks.get());
-        assertTrue(atLoad <= HOST_SCHEMA.schema().entries().size(), atLoad + " asks");
+        assertTrue(atLoad <= HOST_SCHEMA.entries().size(), atLoad + " asks");
     }
 
     @Test
@@ -262,8 +261,7 @@ class BindingTableTest {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("lost", new Alias(TypeRef.of("pending")));
         entries.put("v", new VoidType());
-        TsonLinkedSchema building = new TsonLinkedSchema(new TsonSchema("https://example.test/building.tn", List.of(),
-                entries));
+        TsonLinkedSchema building = new TsonLinkedSchema("https://example.test/building.tn", List.of(), entries);
         DataBindContext context = context(DataNameBinder.ofMap(Map.of()));
 
         assertTrue(BindingTable.checkpoint(building, context).get("lost").isEmpty());

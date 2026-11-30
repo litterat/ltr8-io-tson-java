@@ -2,12 +2,11 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.compiler.TsonDataParser;
 import io.ltr8.tson.compiler.ast.ArrayValue;
 import io.ltr8.tson.compiler.ast.CoreValue;
-import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.ast.MapValue;
 import io.ltr8.tson.compiler.ast.RecordValue;
 import io.ltr8.tson.compiler.ast.TokenValue;
@@ -15,18 +14,13 @@ import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.Type;
-import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.TypeChain;
 
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -94,7 +88,7 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, Top> own = new LinkedHashMap<>();
-        linked.schema().entries().forEach((name, definition) -> {
+        linked.entries().forEach((name, definition) -> {
             if (linked.originOf(name).equals(canonical) && !incomplete(name, linked)) {
                 own.put(name, contribution(name, definition, linked, canonical));
             }
@@ -104,7 +98,7 @@ final class ResolvedForm {
 
     /** Whether the entry {@code path} names is an incomplete entry, or an alias whose chain ends at one. */
     private static boolean incomplete(String path, io.ltr8.tson.schema.TsonLinkedSchema linked) {
-        return io.ltr8.tson.compiler.resolver.AliasChain.terminalDefinition(path, linked.schema().entries()::get)
+        return io.ltr8.tson.compiler.resolver.AliasChain.terminalDefinition(path, linked.entries()::get)
                 .orElse(null) instanceof IncompleteEntry;
     }
 
@@ -136,8 +130,8 @@ final class ResolvedForm {
      * a fixture leaves out of its entries, being compared rather than read, and {@code application} and {@code
      * completion}, which {@link #markedApplications} and {@link #markedCompletions} compare on their own terms.
      */
-    private static final Set<String> NOT_COMPARED_AT_KEYS = Set.of("doc", TsonSchema.APPLICATION,
-            TsonSchema.COMPLETION);
+    private static final Set<String> NOT_COMPARED_AT_KEYS = Set.of("doc", KernelNames.APPLICATION,
+            KernelNames.COMPLETION);
 
     /**
      * Each schema-map key's {@code @meta.application} in a §8 resolved-schema document, as the reference's canonical text,
@@ -151,7 +145,7 @@ final class ResolvedForm {
             String name = keyed.getKey();
             MapValue.MapEntry entry = keyed.getValue();
             entry.key().annotations().stream()
-                    .filter(annotation -> annotation.name().equals(TsonSchema.APPLICATION))
+                    .filter(annotation -> annotation.name().equals(KernelNames.APPLICATION))
                     .forEach(annotation -> marked.put(name,
                             writtenApplication(annotation.value().orElseThrow().coreValue())));
         }
@@ -163,9 +157,9 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, String> marked = new TreeMap<>();
-        linked.schema().entries().keySet().forEach(name -> {
+        linked.entries().keySet().forEach(name -> {
             if (linked.originOf(name).equals(canonical)) {
-                linked.schema().applicationOf(name).ifPresent(application ->
+                linked.applicationOf(name).ifPresent(application ->
                         marked.put(name, application(application)));
             }
         });
@@ -180,7 +174,7 @@ final class ResolvedForm {
         Map<String, List<String>> marked = new TreeMap<>();
         for (Map.Entry<String, MapValue.MapEntry> keyed : entries(resolvedText).entrySet()) {
             keyed.getValue().key().annotations().stream()
-                    .filter(annotation -> annotation.name().equals(TsonSchema.COMPLETION))
+                    .filter(annotation -> annotation.name().equals(KernelNames.COMPLETION))
                     .forEach(annotation -> marked.put(keyed.getKey(),
                             writtenCompletion(annotation.value().orElseThrow().coreValue())));
         }
@@ -192,9 +186,9 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, List<String>> marked = new TreeMap<>();
-        linked.schema().entries().keySet().forEach(name -> {
+        linked.entries().keySet().forEach(name -> {
             if (linked.originOf(name).equals(canonical)) {
-                linked.schema().completionOf(name).ifPresent(completion -> marked.put(name, completion.of()));
+                linked.completionOf(name).ifPresent(completion -> marked.put(name, completion.of()));
             }
         });
         return marked;
@@ -261,7 +255,7 @@ final class ResolvedForm {
     /** The same, from this resolver: the annotations on the keys of the schema's own entries. */
     static Map<String, List<String>> ourKeyAnnotations(Tson tson, String id) {
         var linked = tson.bindRegistry().core().resolveLinked(id);
-        var entries = linked.schema().entries();
+        var entries = linked.entries();
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, List<String>> keys = new TreeMap<>();
         entries.forEach((name, definition) -> {
@@ -305,11 +299,11 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = CanonicalIdentity.canonicalize(id);
         Map<String, List<String>> values = new TreeMap<>();
-        linked.schema().entries().keySet().forEach(name -> {
+        linked.entries().keySet().forEach(name -> {
             if (!linked.originOf(name).equals(canonical)) {
                 return;
             }
-            List<String> recorded = linked.schema().factsOf(name).annotations().values().stream()
+            List<String> recorded = linked.factsOf(name).annotations().values().stream()
                     .filter(annotation -> !NOT_COMPARED_AT_KEYS.contains(annotation.name()))
                     .map(annotation -> "@" + annotation.name()
                             + annotation.value().map(value -> ":" + value).orElse(""))
@@ -336,7 +330,7 @@ final class ResolvedForm {
         for (MapValue.MapEntry entry : map.entries()) {
             String path = prefix + ((TokenValue) entry.key().coreValue()).text();
             entries.put(path, entry);
-            if (entry.value().typeRef().filter(t -> t.equals("schema") || t.equals(TsonSchema.SCHEMA)).isPresent()
+            if (entry.value().typeRef().filter(t -> t.equals("schema") || t.equals(KernelNames.SCHEMA)).isPresent()
                     && entry.value().coreValue() instanceof MapValue nested) {
                 addEntries(entries, path + ".", nested);
             }
@@ -363,7 +357,7 @@ final class ResolvedForm {
         List<String> under = imports.isEmpty() ? List.of(TsonBundledSchemas.META_ID) : imports;
         return SchemaPaths.withPaths((Map<String, Object>) tson.objectReader()
                 .withImports(under)
-                .readAs(resolvedText, TsonSchema.SCHEMA, Object.class));
+                .readAs(resolvedText, KernelNames.SCHEMA, Object.class));
     }
 
     /**
@@ -376,7 +370,7 @@ final class ResolvedForm {
         imports.addAll(List.of(beside));
         List<io.ltr8.tson.base.Diagnostic> problems = new java.util.ArrayList<>();
         tson.treeReader().withImports(imports.isEmpty() ? List.of(TsonBundledSchemas.META_ID) : imports)
-                .withDiagnostics(problems::add).readAs(resolvedText, TsonSchema.SCHEMA);
+                .withDiagnostics(problems::add).readAs(resolvedText, KernelNames.SCHEMA);
         return problems;
     }
 }

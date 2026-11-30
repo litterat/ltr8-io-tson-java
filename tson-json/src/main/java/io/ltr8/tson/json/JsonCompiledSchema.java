@@ -5,7 +5,6 @@ import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 
 import java.util.Collection;
 import java.util.List;
@@ -72,7 +71,7 @@ public final class JsonCompiledSchema {
 
     private BindingTable bindings() {
         if (bindings == null) {
-            throw new IllegalStateException("the schema " + linkedSchema.schema().id() + " was compiled for trees, so "
+            throw new IllegalStateException("the schema " + linkedSchema.id() + " was compiled for trees, so "
                     + "it binds no class: ask a schema a bind registry compiled");
         }
         return bindings;
@@ -95,13 +94,8 @@ public final class JsonCompiledSchema {
         return Optional.ofNullable(entries.get(typeName));
     }
 
-    /** The resolved schema this was compiled from. */
-    public TsonSchema schema() {
-        return linkedSchema.schema();
-    }
-
     /** The linked schema this was compiled from -- what {@link JsonSchemaCompiler} was handed. */
-    public TsonLinkedSchema linkedSchema() {
+    public TsonLinkedSchema schema() {
         return linkedSchema;
     }
 

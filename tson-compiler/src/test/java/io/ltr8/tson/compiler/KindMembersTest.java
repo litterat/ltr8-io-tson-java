@@ -64,7 +64,7 @@ class KindMembersTest {
     }
 
     private static RefBody kind(TsonLinkedSchema linked, String name) {
-        return assertInstanceOf(RefBody.class, linked.schema().entries().get(name));
+        return assertInstanceOf(RefBody.class, linked.entries().get(name));
     }
 
     private static final String IDS = """
@@ -94,7 +94,7 @@ class KindMembersTest {
                   order    => { id: meta.ref<net.uuid_type> }
                 }
                 """);
-        RecordBody order = assertInstanceOf(RecordBody.class, linked.schema().entries().get("order"));
+        RecordBody order = assertInstanceOf(RecordBody.class, linked.entries().get("order"));
         // `meta.ref<C>` at a field is the reference written in place, linked where it stands.
         RefBody inline = assertInstanceOf(RefBody.class,
                 assertInstanceOf(io.ltr8.tson.schema.meta.TypeInline.class, order.fields().get("id").type()).of());
@@ -433,7 +433,7 @@ class KindMembersTest {
                 !schema {
                   uuid_type => text
                 }
-                """, "").schema().entries().containsKey("uuid_type"));
+                """, "").entries().containsKey("uuid_type"));
         SchemaValidationException e = assertThrows(SchemaValidationException.class, () -> link("""
                 !!id:"https://example.test/kinds.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
@@ -462,7 +462,7 @@ class KindMembersTest {
 
     @Test
     void theResolvedFormWritesTheMembers() {
-        Namespace<Top> entries = link(IDS).schema().entries();
+        Namespace<Top> entries = link(IDS).entries();
 
         assertEquals(List.of("customer_id", "stock_id", "uuid", "v4_stock_id"),
                 ((RefBody) entries.get("any_id")).memberNames());
@@ -519,10 +519,10 @@ class KindMembersTest {
                 }
                 """);
 
-        assertTrue(KindMembers.isMember("spaced", "unicode.identifier_type", linked.schema().entries()::get,
-                linked.schema()::constructorOf, name -> null));
+        assertTrue(KindMembers.isMember("spaced", "unicode.identifier_type", linked.entries()::get,
+                linked::constructorOf, name -> null));
         assertEquals(List.of("New York", "Sydney"), ((io.ltr8.tson.schema.meta.EnumBody)
-                linked.schema().entries().get("cities")).members());
+                linked.entries().get("cities")).members());
     }
 
     /**

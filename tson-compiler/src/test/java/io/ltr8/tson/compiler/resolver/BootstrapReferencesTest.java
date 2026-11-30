@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
@@ -37,7 +37,7 @@ class BootstrapReferencesTest {
     /** The kernel's own references, stated as written -- the fixture's own spelling. */
     @Test
     void aUseSiteNamesWhatWasWrittenOnTheBootstrapRouteToo() {
-        TsonSchema kernel = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema kernel = KernelBootstrapResolver.kernelSchema();
 
         RecordField name = field(kernel.entries().get("meta.param"), "name");
         assertEquals("meta.param_name", name.typeExpr().text());

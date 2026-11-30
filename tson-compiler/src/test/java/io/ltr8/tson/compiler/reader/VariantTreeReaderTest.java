@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class VariantTreeReaderTest {
 
-    private static TsonSchema compileableSchema() {
+    private static TsonResolvedSchema compileableSchema() {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("integer", IntegerType.UNCONSTRAINED);
         // No type parameter: this fixture is about subtypes dispatch, and the `T` it used to carry was
@@ -54,7 +54,7 @@ class VariantTreeReaderTest {
                 RecordField.required(TypeRef.of("integer"))))));
         entries.put("triangle",
                 ((Type) (RecordBody.of(RecordBody.fieldMap()))).withSupertypes(List.of("shape")));
-        return new TsonSchema("https://example.test/s.tn", List.of(), entries);
+        return new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries);
     }
 
     private static TsonCompiledSchema compiled() {

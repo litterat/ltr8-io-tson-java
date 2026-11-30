@@ -8,7 +8,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * End-to-end proof of the compiled-schema-reader sketch against the real {@link RecordTreeReader} and
  * {@link AtomTypeReader#INTEGER_TYPE} -- a real (hand-built, but shaped exactly like a materialized
- * {@link TsonSchema} would be) schema compiled with the real DOM-mode factory registry, read against
+ * {@link TsonResolvedSchema} would be) schema compiled with the real DOM-mode factory registry, read against
  * real TSON data source text through the real compiled reader.
  */
 class RecordTreeReaderTest {
@@ -42,7 +42,7 @@ class RecordTreeReaderTest {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("integer", integerEntry);
         entries.put("point", RecordBody.of(RecordBody.fieldMap(valueField)));
-        return new TsonLinkedSchema(new TsonSchema("test-schema", List.of(), entries));
+        return new TsonLinkedSchema("test-schema", List.of(), entries);
     }
 
     private static Top atomEntry(IntegerType body) {

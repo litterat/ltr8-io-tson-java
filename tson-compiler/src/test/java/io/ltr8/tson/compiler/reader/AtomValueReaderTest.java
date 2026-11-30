@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.base.atom.Rational;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.temporal.DateTimeType;
@@ -23,6 +23,7 @@ import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,9 +50,9 @@ class AtomValueReaderTest {
         entries.put("field", atomEntry);
         entries.put("holder", RecordBody.of(RecordBody.fieldMap(Map.entry("value",
                 RecordField.required(TypeRef.of("field"))))));
-        TsonSchema schema = new TsonSchema("https://example.test/s.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
 
         @SuppressWarnings("unchecked")
@@ -134,7 +135,7 @@ class AtomValueReaderTest {
      */
     @Test
     void iriUsesTheRealMetaKernelResolvedEntryIncludingItsSchemaComposedRfcCitation() {
-        TsonSchema metaKernel = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema metaKernel = KernelBootstrapResolver.kernelSchema();
         Map<String, Object> result = readAgainstRealEntry("iri", metaKernel.entries().get("iri"),
                 "{ value: \"https://example.com/a/b?x=1#frag\" }");
 
@@ -144,7 +145,7 @@ class AtomValueReaderTest {
 
     @Test
     void regexUsesTheRealMetaKernelResolvedEntryIncludingItsSchemaComposedRfcCitation() {
-        TsonSchema metaKernel = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema metaKernel = KernelBootstrapResolver.kernelSchema();
         Map<String, Object> result = readAgainstRealEntry("regex", metaKernel.entries().get("regex"),
                 "{ value: \"[a-z]+\" }");
 
@@ -156,9 +157,9 @@ class AtomValueReaderTest {
         entries.put(typeName, realEntry);
         entries.put("holder", RecordBody.of(RecordBody.fieldMap(Map.entry("value",
                 RecordField.required(TypeRef.of(typeName))))));
-        TsonSchema schema = new TsonSchema("https://example.test/s.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
 
         @SuppressWarnings("unchecked")

@@ -134,7 +134,7 @@ class EnumTypeTest {
                   status => !enum [OPEN ACTIVE DONE]
                   label  => meta.type_name }"""));
 
-        EnumBody live = assertInstanceOf(EnumBody.class, linked.schema().entries().get("live"));
+        EnumBody live = assertInstanceOf(EnumBody.class, linked.entries().get("live"));
         assertEquals(EnumBody.IDENTIFIER, live.nameType());
         assertEquals(List.of("OPEN", "ACTIVE"), live.members());
     }

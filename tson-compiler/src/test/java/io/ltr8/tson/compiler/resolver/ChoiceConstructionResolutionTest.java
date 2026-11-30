@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
@@ -43,7 +43,7 @@ class ChoiceConstructionResolutionTest {
         SchemaResolver resolver = kernelImportingResolver();
         SchemaDocument document = new TsonSchemaParser(CHOICE_DOCUMENT).parseSchemaDocument();
 
-        TsonSchema resolved = resolver.resolveSchema(document);
+        TsonResolvedSchema resolved = resolver.resolveSchema(document);
 
         Top contact = resolved.entries().get("contact");
         ChoiceBody body = assertInstanceOf(ChoiceBody.class, contact);

@@ -813,8 +813,8 @@ public final class TsonObjectReader {
             return abandon(ctx, Diagnostic.Code.UNKNOWN_TYPE, compiled.unknownTypeMessage(name),
                     compiled.declaredTypeNames(), name);
         }
-        String terminal = compiled.linkedSchema().terminal(name);
-        String namespace = compiled.linkedSchema().namespace(terminal).isPresent() ? terminal : null;
+        String terminal = compiled.schema().terminal(name);
+        String namespace = compiled.schema().namespace(terminal).isPresent() ? terminal : null;
         // Null where nothing binds the root (an atom root), and the before-read type check falls to the post-read cast.
         Class<?> bound = compiled.binding(name).<Class<?>>map(binding -> binding.dataClass().typeClass())
                 .orElse(null);

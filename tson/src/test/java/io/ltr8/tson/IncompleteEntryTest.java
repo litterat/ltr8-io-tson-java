@@ -91,7 +91,7 @@ class IncompleteEntryTest {
     void aConstructionLeftOpenIsAnIncompleteEntryAndNoType() {
         TsonLinkedSchema linked = resolved("nonempty => !meta.array ^ { min_items: 1 }");
 
-        IncompleteEntry nonempty = assertInstanceOf(IncompleteEntry.class, linked.schema().entries().get("nonempty"));
+        IncompleteEntry nonempty = assertInstanceOf(IncompleteEntry.class, linked.entries().get("nonempty"));
         assertEquals("meta.array", nonempty.constructor());
         assertEquals(List.of("element_type"), nonempty.absent());
     }
@@ -104,12 +104,12 @@ class IncompleteEntryTest {
                 braced   => !nonempty { element_type: text }
                 written  => !meta.array { element_type: text  min_items: 1 }
                 """);
-        Top written = linked.schema().entries().get("written");
+        Top written = linked.entries().get("written");
 
-        assertEquals(written, linked.schema().entries().get("tags"));
-        assertEquals(written, linked.schema().entries().get("braced"));
-        assertEquals(TypeChain.EMPTY, ((ArrayBody) linked.schema().entries().get("tags")).chain());
-        assertEquals(Optional.of("meta.array"), linked.schema().constructorOf("tags"));
+        assertEquals(written, linked.entries().get("tags"));
+        assertEquals(written, linked.entries().get("braced"));
+        assertEquals(TypeChain.EMPTY, ((ArrayBody) linked.entries().get("tags")).chain());
+        assertEquals(Optional.of("meta.array"), linked.constructorOf("tags"));
     }
 
     @Test
@@ -120,9 +120,9 @@ class IncompleteEntryTest {
                 counts => capped<int32>
                 """);
 
-        IncompleteEntry capped = assertInstanceOf(IncompleteEntry.class, linked.schema().entries().get("capped"));
+        IncompleteEntry capped = assertInstanceOf(IncompleteEntry.class, linked.entries().get("capped"));
         assertEquals(List.of("value_type"), capped.absent());
-        MapBody counts = assertInstanceOf(MapBody.class, linked.schema().entries().get("counts"));
+        MapBody counts = assertInstanceOf(MapBody.class, linked.entries().get("counts"));
         assertEquals("text", counts.keyType().name());
         assertEquals("int32", counts.valueType().text());
         assertEquals(Optional.of(9L), counts.maxItems());
@@ -138,8 +138,8 @@ class IncompleteEntryTest {
                 """);
 
         assertEquals(List.of("value_type"),
-                assertInstanceOf(IncompleteEntry.class, linked.schema().entries().get("keyed")).absent());
-        assertInstanceOf(MapBody.class, linked.schema().entries().get("names"));
+                assertInstanceOf(IncompleteEntry.class, linked.entries().get("keyed")).absent());
+        assertInstanceOf(MapBody.class, linked.entries().get("names"));
     }
 
     @Test
@@ -162,7 +162,7 @@ class IncompleteEntryTest {
                 status => !names [OPEN DONE]
                 """);
 
-        assertEquals(Optional.of("meta.enum_type"), linked.schema().constructorOf("status"));
+        assertEquals(Optional.of("meta.enum_type"), linked.constructorOf("status"));
         refused("""
                 open  => !meta.map ^ { voidable: true }
                 pairs => !open [text int32]
@@ -178,8 +178,8 @@ class IncompleteEntryTest {
                 braced   => !nonempty { element_type: text }
                 """);
 
-        assertEquals(linked.schema().entries().get("braced"), linked.schema().entries().get("spelled"));
-        assertEquals(linked.schema().entries().get("braced"), linked.schema().entries().get("applied"));
+        assertEquals(linked.entries().get("braced"), linked.entries().get("spelled"));
+        assertEquals(linked.entries().get("braced"), linked.entries().get("applied"));
         refused("""
                 open => !meta.map ^ { voidable: true }
                 one  => !open text
@@ -194,7 +194,7 @@ class IncompleteEntryTest {
                 tags     => filled<text>
                 """);
 
-        assertEquals(Optional.of(1L), ((ArrayBody) linked.schema().entries().get("tags")).minItems());
+        assertEquals(Optional.of(1L), ((ArrayBody) linked.entries().get("tags")).minItems());
     }
 
     @Test
@@ -202,7 +202,7 @@ class IncompleteEntryTest {
         RecordBody holder = (RecordBody) resolved("""
                 nonempty => !meta.array ^ { min_items: 1 }
                 holder   => { a: nonempty<text>  b: [text; 1..] }
-                """).schema().entries().get("holder");
+                """).entries().get("holder");
 
         assertEquals(holder.fields().get("b").type(), holder.fields().get("a").type());
     }
@@ -215,7 +215,7 @@ class IncompleteEntryTest {
                 sugar    => {text => [int32; 1..]}
                 """);
 
-        assertEquals(linked.schema().entries().get("sugar"), linked.schema().entries().get("spelled"));
+        assertEquals(linked.entries().get("sugar"), linked.entries().get("spelled"));
     }
 
     @Test
@@ -223,11 +223,11 @@ class IncompleteEntryTest {
         Tson tson = tson();
         TsonLinkedSchema linked = tson.bindRegistry().core().resolveLinked(USE);
 
-        ArrayBody tags = assertInstanceOf(ArrayBody.class, linked.schema().entries().get("tags"));
+        ArrayBody tags = assertInstanceOf(ArrayBody.class, linked.entries().get("tags"));
         assertEquals(Optional.of(1L), tags.minItems());
         assertEquals(Optional.of(2L), tags.maxItems());
-        assertInstanceOf(MapBody.class, linked.schema().entries().get("counts"));
-        assertInstanceOf(IncompleteEntry.class, linked.schema().entries().get("nonempty"));
+        assertInstanceOf(MapBody.class, linked.entries().get("counts"));
+        assertInstanceOf(IncompleteEntry.class, linked.entries().get("nonempty"));
     }
 
     // ── The resolved form ─────────────────────────────────────────────────────
@@ -241,7 +241,7 @@ class IncompleteEntryTest {
                 tags     => filled<text>
                 """));
 
-        String written = tson.objectWriter().toTson(linked.schema().entries());
+        String written = tson.objectWriter().toTson(linked.entries());
         assertFalse(written.contains("nonempty =>"), written);
         assertFalse(written.contains("filled =>"), written);
         assertTrue(written.contains("tags => !meta.array"), written);
@@ -256,7 +256,7 @@ class IncompleteEntryTest {
                 geo => !schema { ne => !meta.array ^ { min_items: 1 }  ali => geo.ne  tags => geo.ali<text> }
                 """));
 
-        String written = tson.objectWriter().toTson(linked.schema().entries());
+        String written = tson.objectWriter().toTson(linked.entries());
         String geoMap = written.substring(written.indexOf("geo => !meta.schema"));
         geoMap = geoMap.substring(0, geoMap.indexOf('}', geoMap.indexOf("tags =>")));
         assertEquals(List.of("tags"), java.util.regex.Pattern.compile("(\\w+) =>").matcher(geoMap).results()
@@ -332,7 +332,7 @@ class IncompleteEntryTest {
                 """);
 
         for (String name : List.of("indexed", "quoted", "hex")) {
-            IncompleteEntry entry = assertInstanceOf(IncompleteEntry.class, linked.schema().entries().get(name));
+            IncompleteEntry entry = assertInstanceOf(IncompleteEntry.class, linked.entries().get(name));
             assertEquals(List.of("element_type"), entry.absent(), name);
         }
     }
@@ -366,7 +366,7 @@ class IncompleteEntryTest {
                 applied => indexed<text>
                 written => !meta.array { access_pattern: INDEX  element_type: text }
                 bare    => !meta.array { element_type: text }
-                """).schema().entries();
+                """).entries();
 
         for (String name : List.of("braced", "applied", "written")) {
             assertEquals(entries.get("bare"), entries.get(name), name);
@@ -381,7 +381,7 @@ class IncompleteEntryTest {
                 refined  => !nonempty ^ { access_pattern: INDEX }
                 applied  => refined<text>
                 bare     => !meta.array { element_type: text  min_items: 1 }
-                """).schema().entries();
+                """).entries();
 
         assertEquals(entries.get("bare"), entries.get("braced"));
         assertEquals(entries.get("bare"), entries.get("applied"));
@@ -477,12 +477,12 @@ class IncompleteEntryTest {
                 few  => !set2 ^ { max_items: 3 }
                 """);
 
-        ArrayBody more = assertInstanceOf(ArrayBody.class, linked.schema().entries().get("more"));
+        ArrayBody more = assertInstanceOf(ArrayBody.class, linked.entries().get("more"));
         assertEquals(List.of("tags"), more.supertypes());
         assertEquals(Optional.of(2L), more.minItems());
         assertTrue(more.uniqueItems());
-        assertEquals(List.of("more"), ((ArrayBody) linked.schema().entries().get("tags")).subtypes());
-        ArrayBody few = assertInstanceOf(ArrayBody.class, linked.schema().entries().get("few"));
+        assertEquals(List.of("more"), ((ArrayBody) linked.entries().get("tags")).subtypes());
+        ArrayBody few = assertInstanceOf(ArrayBody.class, linked.entries().get("few"));
         assertEquals(List.of("set2"), few.supertypes());
         assertFalse(few.ordered());
     }
@@ -492,7 +492,7 @@ class IncompleteEntryTest {
         MapBody small = assertInstanceOf(MapBody.class, resolved("""
                 index => {text => int32}
                 small => !index ^ { max_items: 3  key_type: text }
-                """).schema().entries().get("small"));
+                """).entries().get("small"));
 
         assertEquals(List.of("index"), small.supertypes());
         assertEquals(Optional.of(3L), small.maxItems());
@@ -510,7 +510,7 @@ class IncompleteEntryTest {
                 index  => {text => int32}
                 count  => int32
                 keyed  => !index ^ { key_type: label  value_type: count }
-                """).schema().entries();
+                """).entries();
 
         ArrayBody viaal = assertInstanceOf(ArrayBody.class, entries.get("viaal"));
         assertEquals(TypeRef.of("text"), viaal.elementType());
@@ -528,7 +528,7 @@ class IncompleteEntryTest {
                 names   => [text]
                 heading => label
                 label   => text
-                """).schema().entries().get("refined"));
+                """).entries().get("refined"));
 
         assertEquals(TypeRef.of("text"), refined.elementType());
         assertTrue(refined.uniqueItems());
@@ -553,7 +553,7 @@ class IncompleteEntryTest {
                   names => [text]
                   r     => !names ^ { element_type: label  max_items: 3 }
                 }
-                """).schema().entries().get("r");
+                """).entries().get("r");
         assertEquals(TypeRef.of("text"), assertInstanceOf(ArrayBody.class, refined).elementType());
     }
 

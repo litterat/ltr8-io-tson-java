@@ -110,7 +110,7 @@ final class RecordPlan {
         RecordBody body = (RecordBody) definition;
         this.name = name;
         this.schemaLocation = context.locationOf(name);
-        this.displayName = EntryDisplayName.of(name, context.schema());
+        this.displayName = EntryDisplayName.of(name, context.linked());
         this.selfNames = Set.copyOf(context.admitting(List.of(name)));
         int count = body.fields().size();
         this.declaredNames = body.fields().keySet().toArray(String[]::new);

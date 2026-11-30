@@ -93,9 +93,9 @@ class RestatedFieldTypeTest {
                 }
                 """);
 
-        RecordBody staffed = assertInstanceOf(RecordBody.class, linked.schema().entries().get("staffed"));
+        RecordBody staffed = assertInstanceOf(RecordBody.class, linked.entries().get("staffed"));
         assertEquals("employee", staffed.fields().get("lead").typeExpr().text());
-        RecordBody counted = assertInstanceOf(RecordBody.class, linked.schema().entries().get("counted"));
+        RecordBody counted = assertInstanceOf(RecordBody.class, linked.entries().get("counted"));
         assertEquals("count", counted.fields().get("size").typeExpr().text());
     }
 
@@ -122,9 +122,9 @@ class RestatedFieldTypeTest {
                 }
                 """);
 
-        RecordBody namespace = assertInstanceOf(RecordBody.class, linked.schema().entries().get("meta.namespace"));
+        RecordBody namespace = assertInstanceOf(RecordBody.class, linked.entries().get("meta.namespace"));
         assertEquals("meta.identifier_ref", namespace.fields().get("key_type").typeExpr().text());
-        RecordBody map = assertInstanceOf(RecordBody.class, linked.schema().entries().get("meta.map"));
+        RecordBody map = assertInstanceOf(RecordBody.class, linked.entries().get("meta.map"));
         assertEquals("meta.type_ref", map.fields().get("key_type").typeExpr().text());
     }
 
@@ -199,7 +199,7 @@ class RestatedFieldTypeTest {
     void anAbsorbedFieldNarrowsToASubtype() {
         TsonLinkedSchema linked = link("{\n" + PET_OF + "  dog => pet_of<dog_type> & { pet: puppy_type }\n}\n");
 
-        RecordBody dog = assertInstanceOf(RecordBody.class, linked.schema().entries().get("dog"));
+        RecordBody dog = assertInstanceOf(RecordBody.class, linked.entries().get("dog"));
         assertEquals("puppy_type", dog.fields().get("pet").typeExpr().text());
     }
 

@@ -31,7 +31,7 @@ class ParametricRecordExtensionTest {
             """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
 
     private static Namespace<Top> entries(String id, String declarations) {
-        return Tson.standard().resolve(HEADER.formatted(id) + "{\n" + declarations + "}").schema().entries();
+        return Tson.standard().resolve(HEADER.formatted(id) + "{\n" + declarations + "}").entries();
     }
 
     private static String refusal(String id, String declarations) {

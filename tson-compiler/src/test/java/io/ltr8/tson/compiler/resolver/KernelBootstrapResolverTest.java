@@ -10,7 +10,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.RegexType;
@@ -39,6 +39,7 @@ import java.util.TreeSet;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
+import io.ltr8.tson.schema.TsonLinkedSchema;
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -57,18 +58,18 @@ class KernelBootstrapResolverTest {
 
     @Test
     void headerDirectivesCarryThroughFromTheDocument() {
-        TsonSchema schema = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         // The kernel's header is its !!id alone: it imports nothing, and is pre-loaded rather than resolved (§3.4).
         assertTrue(CanonicalIdentity.canonicalize(schema.id()).endsWith("/m/meta.tn"));
         assertEquals(List.of(), schema.imports());
-        // kernelSchema() is the one and only place that ever sets this -- see TsonSchema's own Javadoc.
+        // kernelSchema() is the one and only place that ever sets this -- see TsonResolvedSchema's own Javadoc.
         assertTrue(schema.bootstrap());
     }
 
     @Test
     void resolvesTheOrdinarilyResolvableDeclarations() {
-        TsonSchema schema = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         // A sample spanning every construct DefinitionResolver already handles on its own.
         for (String name : List.of("meta.top", "meta.atom", "meta.product", "meta.sum", "meta.alias",
@@ -80,7 +81,7 @@ class KernelBootstrapResolverTest {
 
     @Test
     void voidAndIdentifierEachResolveToTheirOwnConstructorsBody() {
-        TsonSchema schema = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         Map<String, Top> expected = Map.of("void", new VoidType(), "meta.identifier", IdentifierType.IDENTIFIER);
         Map<String, String> constructors = Map.of("void", "meta.void_type", "meta.identifier",
@@ -95,7 +96,7 @@ class KernelBootstrapResolverTest {
 
     @Test
     void integerResolvesToAnUnconstrainedIntegerTypeBody() {
-        TsonSchema schema = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         Top integer = schema.entries().get("integer");
         assertEquals(IntegerType.UNCONSTRAINED, integer);
@@ -105,7 +106,7 @@ class KernelBootstrapResolverTest {
     void booleanResolvesEvenThoughEnumItselfIsDeclaredLaterInTheFile() {
         // boolean => !enum [true false] appears near the top of the file and enum much later: the order is the
         // entries' waits, never the order they are written in. It completes `enum`, so it is that construction.
-        TsonSchema schema = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         Top booleanDef = schema.entries().get("boolean");
         assertEquals(new EnumBody(List.of("true", "false")), booleanDef);
@@ -113,7 +114,7 @@ class KernelBootstrapResolverTest {
 
     @Test
     void everyEnumInstanceInTheFixtureResolves() {
-        TsonSchema schema = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         assertEquals(new EnumBody(List.of("INDEX", "NAMED")), schema.entries().get("meta.product_access_type"));
         assertEquals(new EnumBody(List.of("FIXED", "VARIABLE")), schema.entries().get("meta.product_size_type"));
@@ -124,7 +125,7 @@ class KernelBootstrapResolverTest {
 
     @Test
     void textIriRegexResolveToTheirUnconstrainedTypeBodies() {
-        TsonSchema schema = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         Top text = schema.entries().get("text");
         assertEquals(TextType.UNCONSTRAINED, text);
@@ -151,7 +152,7 @@ class KernelBootstrapResolverTest {
      */
     @Test
     void theFixtureDeclarationsResolveWithNoEntryAdded() {
-        TsonSchema schema = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         assertEquals(83, schema.entries().size());
         io.ltr8.tson.schema.meta.RecordBody chain =
@@ -192,11 +193,11 @@ class KernelBootstrapResolverTest {
      */
     @Test
     void theBootstrapComesOutAsTheKernelsOrdinaryResolution() {
-        TsonSchema bootstrap = TsonSchemaLinker.linkBootstrap(KernelBootstrapResolver.kernelSchema())
-                .schema();
-        TsonSchema ordinary = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
+        TsonLinkedSchema bootstrap = TsonSchemaLinker.linkBootstrap(KernelBootstrapResolver.kernelSchema());
+        TsonLinkedSchema ordinary =
+                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
                         SchemaSource.registeredOnly()).schemaRegistry().get(TsonBundledSchemas.META_ID)
-                .orElseThrow().schema();
+                .orElseThrow();
 
         assertEquals(List.copyOf(ordinary.entries().keySet()), List.copyOf(bootstrap.entries().keySet()));
         for (String name : ordinary.entries().keySet()) {
@@ -235,7 +236,7 @@ class KernelBootstrapResolverTest {
         Map<String, SchemaMap.Declaration> permuted = new LinkedHashMap<>();
         reorder.apply(new ArrayList<>(document.body().declarations().keySet()))
                 .forEach(name -> permuted.put(name, document.body().declarations().get(name)));
-        TsonSchema schema = KernelBootstrapResolver.resolve(new SchemaDocument(document.id(), document.imports(),
+        TsonResolvedSchema schema = KernelBootstrapResolver.resolve(new SchemaDocument(document.id(), document.imports(),
                 new SchemaMap(document.body().annotations(), permuted)), parser.schemaPositions());
         Map<String, String> outcome = new TreeMap<>();
         // A nested map is derived from its members' entries, in the order they are declared: its names are compared.

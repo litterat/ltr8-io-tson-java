@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.CountingReceiver;
 import io.ltr8.tson.base.MissingBindingException;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -11,8 +12,6 @@ import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.tree.TsonValue;
-
-import io.ltr8.tson.schema.TsonSchema;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -148,7 +147,7 @@ public final class TsonCompiledSchemaRegistry {
             return cached;
         }
         CountingReceiver counting = new CountingReceiver(receiver);
-        TsonLinkedSchema linked = TsonSchemaLinker.link(new TsonSchema(identity, imports, Map.of()),
+        TsonLinkedSchema linked = TsonSchemaLinker.link(new TsonResolvedSchema(identity, imports, Map.of()),
                 core.schemaRegistry(), counting, core.identifierPolicy());
         return counting.reported() || refuseUnbound(linked, receiver) ? null : compiledFor(identity, linked);
     }
@@ -207,7 +206,7 @@ public final class TsonCompiledSchemaRegistry {
     };
 
     private TsonCompiledSchema foreign(TsonLinkedSchema linked) {
-        return compiledFor(CanonicalIdentity.canonicalize(linked.schema().id()), linked);
+        return compiledFor(CanonicalIdentity.canonicalize(linked.id()), linked);
     }
 
     /**
@@ -223,7 +222,7 @@ public final class TsonCompiledSchemaRegistry {
             return false;
         }
         boolean refused = false;
-        for (Map.Entry<String, Top> entry : linked.schema().entries().entrySet()) {
+        for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
             if (!(entry.getValue() instanceof ValueEntry value) || !(value.value() instanceof TsonValue)) {
                 continue;
             }
@@ -237,7 +236,7 @@ public final class TsonCompiledSchemaRegistry {
             }
             receiver.report(TsonDiagnostics.ofSchemaBindMismatch(
                     linked.originOf(name), name, unbound,
-                    linked.schema().positionOf(name)));
+                    linked.positionOf(name)));
             refused = true;
         }
         return refused;

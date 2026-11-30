@@ -8,7 +8,7 @@ import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class MetaKernelEndToEndTest {
 
     private static TsonCompiledSchema compiled() {
-        TsonSchema raw = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
         return rawCompile(linked);
     }
@@ -61,9 +61,9 @@ class MetaKernelEndToEndTest {
      */
     @Test
     void everyRealEntryCompilesCleanly() {
-        TsonSchema raw = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
-        TsonSchema registered = linked.schema();
+        TsonLinkedSchema registered = linked;
         TsonCompiledSchema compiled = rawCompile(linked);
 
         for (String name : registered.entries().keySet()) {

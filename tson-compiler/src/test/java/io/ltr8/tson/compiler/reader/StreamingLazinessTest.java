@@ -12,13 +12,14 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.stream.TsonEvent;
 import io.ltr8.tson.compiler.stream.TsonEventSource;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -78,9 +79,9 @@ class StreamingLazinessTest {
                 Map.entry("a", RecordField.required(TypeRef.of("integer"))),
                 Map.entry("b", RecordField.required(TypeRef.of("integer"))),
                 Map.entry("huge", RecordField.required(TypeRef.of("numbers"))))));
-        TsonSchema schema = new TsonSchema("https://example.test/laziness.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/laziness.tn",
                 List.of(), entries);
-        TsonCompiledSchema compiled = compile(new TsonLinkedSchema(schema));
+        TsonCompiledSchema compiled = compile(AsLinked.of(schema));
 
         // "b" is malformed (an array where an integer token is expected) -- a fail-fast read must
         // throw right there, well before "huge"'s own 50,000 elements are ever reached.

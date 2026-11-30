@@ -9,7 +9,7 @@ import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -20,6 +20,7 @@ import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.Type;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Test;
 import java.math.BigInteger;
 import java.util.LinkedHashMap;
@@ -44,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RecordBindReaderTest {
 
     private static TsonCompiledSchema compiled() {
-        TsonSchema raw = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         return TsonSchemaCompiler.compile(linked, ValueReaderFactoryRegistry.bind(context));
@@ -75,8 +76,8 @@ class RecordBindReaderTest {
                 Map.entry("members", RecordField.optionalVoidable(TypeRef.of("unicode.text_member_set"))),
                 Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),
                         new Token("NONE", Token.Form.UNQUOTED))))));
-        TsonSchema schema = new TsonSchema("https://example.test/s.tn", List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.bind(context));
 
@@ -112,8 +113,8 @@ class RecordBindReaderTest {
                 Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),
                         new Token("NONE", Token.Form.UNQUOTED))))));
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(
-                new TsonLinkedSchema(new TsonSchema("https://example.test/s.tn",
-                        List.of(), entries)),
+                new TsonLinkedSchema("https://example.test/s.tn",
+                        List.of(), entries),
                 ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext()));
 
         // stating the fixed value is fine, and the bound field still gets the narrowed Integer
@@ -156,14 +157,14 @@ class RecordBindReaderTest {
         // (atom/product/sum/top, which resolve to real but deliberately non-record
         // sealed interfaces) -- gets a compiled reader; TsonSchemaCompiler's own eager walk builds
         // the whole schema regardless of whether any given entry is ever actually read.
-        TsonSchema raw = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(raw);
         TsonCompiledSchema compiled = compiled();
 
-        for (String name : linked.schema().entries().keySet()) {
+        for (String name : linked.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(83, linked.schema().entries().size());
+        assertEquals(83, linked.entries().size());
     }
 
     @Test
@@ -205,8 +206,8 @@ class RecordBindReaderTest {
                         Map.entry("spec",
                                 RecordField.optionalVoidable(TypeRef.of("text")))))))
                 .withSupertypes(List.of("unicode.text_type")));
-        TsonSchema schema = new TsonSchema("https://example.test/s.tn", List.of(), entries);
-        TsonLinkedSchema linkedSchema = new TsonLinkedSchema(schema);
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries);
+        TsonLinkedSchema linkedSchema = AsLinked.of(schema);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.bind(context));
 

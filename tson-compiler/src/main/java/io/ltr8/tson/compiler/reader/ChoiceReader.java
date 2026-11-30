@@ -69,7 +69,7 @@ final class ChoiceReader {
                 "is a choice -- a value at this position requires an explicit type annotation (!typeName) "
                         + "naming one of its declared variants to disambiguate",
                 variantNames, Map.copyOf(selects), choices(body, context), Map.copyOf(selectsNone), context.readers(),
-                untaggedRecovery(body, context.linked()), context.schema().entries()::containsKey);
+                untaggedRecovery(body, context.linked()), context.linked().entries()::containsKey);
     };
 
     /**
@@ -79,7 +79,7 @@ final class ChoiceReader {
      */
     private static Map<String, TypeExpr> selection(ChoiceBody body, ValueReaderContext context,
                                                    Map<String, List<String>> ambiguous) {
-        var entries = context.schema().entries();
+        var entries = context.linked().entries();
         List<TypeRef> named = body.variants().stream().flatMap(variant -> TypeExpr.named(variant).stream()).toList();
         ChoiceSelection selection = ChoiceSelection.of(context.linked(), named,
                 variant -> Subsumption.admitting(List.of(AliasChain.terminal(variant.name(), entries::get)),
@@ -96,7 +96,7 @@ final class ChoiceReader {
 
     /** The variants that are choices at the end of their alias chains (§8.3), an extern not followed. */
     private static Set<TypeExpr> choices(ChoiceBody body, ValueReaderContext context) {
-        var entries = context.schema().entries();
+        var entries = context.linked().entries();
         Set<TypeExpr> choices = new LinkedHashSet<>();
         for (TypeRef variant : body.variants().stream().flatMap(v -> TypeExpr.named(v).stream()).toList()) {
             if (entries.get(AliasChain.terminal(variant.name(), entries::get)) instanceof ChoiceBody) {
@@ -121,9 +121,9 @@ final class ChoiceReader {
             // An extern variant is classified at the entry it lands on, in the namespace that holds it (§5.13).
             Optional<DiscriminationClass> variantClass = variant instanceof TypeRef reference
                     ? linked.landing(reference.name()).map(end -> DiscriminationClass.of(end.name(),
-                            end.in().schema().entries()::get)).orElseGet(() -> DiscriminationClass.of(variant,
-                            linked.schema().entries()::get))
-                    : DiscriminationClass.of(variant, linked.schema().entries()::get);
+                            end.in().entries()::get)).orElseGet(() -> DiscriminationClass.of(variant,
+                            linked.entries()::get))
+                    : DiscriminationClass.of(variant, linked.entries()::get);
             if (variantClass.isEmpty() || byClass.putIfAbsent(variantClass.get(), variant) != null) {
                 return Map.of(); // a classless variant, or two variants sharing a class -> keep the tag
             }

@@ -38,12 +38,12 @@ final class DeclaredReader implements TsonTypeReader<Object> {
             throw new IllegalStateException("'" + name + "' is not declared_type-shaped: " + definition);
         }
         Set<String> namespaces = new HashSet<>();
-        context.schema().entries().forEach((entry, value) -> {
+        context.linked().entries().forEach((entry, value) -> {
             if (value instanceof NamespaceBody) {
                 namespaces.add(entry);
             }
         });
-        return new DeclaredReader(context.displayName(name, definition), context.schema().entries().keySet(),
+        return new DeclaredReader(context.displayName(name, definition), context.linked().entries().keySet(),
                 namespaces, context.readers());
     };
 

@@ -8,7 +8,6 @@ import io.ltr8.annotation.Typename;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.Alias;
@@ -70,7 +69,7 @@ public final class JsonSchemaCompiler {
         BindingTable binding = context == null ? null : BindingTable.strict(linkedSchema, context);
         Compilation compilation = new Compilation(linkedSchema, factories,
                 foreign != null ? foreign : onePerCompile(factories), binding);
-        for (String name : linkedSchema.schema().entries().keySet()) {
+        for (String name : linkedSchema.entries().keySet()) {
             compilation.resolve(name);
         }
         JsonCompiledSchema compiled = new JsonCompiledSchema(linkedSchema, compilation.finished, binding);
@@ -131,7 +130,6 @@ public final class JsonSchemaCompiler {
     private static final class Compilation {
 
         private final TsonLinkedSchema linked;
-        private final TsonSchema schema;
         private final ValueReaderFactoryResolver factories;
         private final ExternReader.ForeignSchemas foreign;
 
@@ -146,7 +144,6 @@ public final class JsonSchemaCompiler {
         Compilation(TsonLinkedSchema linked, ValueReaderFactoryResolver factories,
                     ExternReader.ForeignSchemas foreign, BindingTable binding) {
             this.linked = linked;
-            this.schema = linked.schema();
             this.factories = factories;
             this.foreign = foreign;
             this.binding = binding;
@@ -164,7 +161,7 @@ public final class JsonSchemaCompiler {
                 return new DeferredTypeReader(linked, name, finished);
             }
             try {
-                Top definition = schema.entries().get(name);
+                Top definition = linked.entries().get(name);
                 if (definition == null) {
                     throw new IllegalStateException("'" + name + "' is referenced but not present in the schema -- "
                             + "linking should already have rejected this before compilation ever started");

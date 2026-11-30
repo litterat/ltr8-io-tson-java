@@ -147,7 +147,7 @@ class AtomTargetAdmissionTest {
     void aClassThatCannotBeDescribedFailsNoResolutionAndNoTreeRead() {
         Tson tson = tson("  t => { u: uri }", UriAsUrl.class);
 
-        assertEquals(ID, tson.loader().resolveLinked(ID).schema().id());
+        assertEquals(ID, tson.loader().resolveLinked(ID).id());
         assertEquals(List.of(), tson.validate(doc("!t { u: \"https://x.test/p\" }")));
         assertNotNull(tson.treeReader().read(doc("!t { u: \"https://x.test/p\" }")));
     }

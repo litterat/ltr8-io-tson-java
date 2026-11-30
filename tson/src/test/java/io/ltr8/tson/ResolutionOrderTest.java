@@ -10,7 +10,7 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.SchemaPaths;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import org.junit.jupiter.api.Test;
@@ -89,7 +89,7 @@ class ResolutionOrderTest {
      * Everything a resolution says of each entry, keyed and sorted by name so declaration order drops out. A nested
      * map's members are entries under their paths, compared there, so the map itself is its sorted member names.
      */
-    private static Map<String, String> outcome(TsonSchema schema) {
+    private static Map<String, String> outcome(TsonResolvedSchema schema) {
         Map<String, String> outcome = new TreeMap<>();
         schema.entries().forEach((name, value) -> outcome.put(name, (SchemaPaths.isNestedMap(value)
                 ? "!schema " + new TreeSet<>(((Namespace<?>) ((ValueEntry) value).value()).keySet()) : value)

@@ -53,8 +53,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   **It also describes an interface**, as a `DataProtocol` of `DataExchange`s whose requests, responses and errors are
   its descriptors, so a call arriving as data is dispatched to a method; it knows no schema and carries no transport.
 - **`tson-schema`** — the resolved-schema *value* model — pure records/sealed interfaces/enums, §8's `Top` and its
-  bodies, `TsonSchema`; `Top` is sealed all the way down, a schema's value entry arriving as a `ValueEntry` whose value
-  binds to the consumer's classes or is held as a tree. One package per namespace its entries are declared in, so a
+  bodies; `Top` is sealed all the way down, a schema's value entry arriving as a `ValueEntry`
+  whose value binds to the consumer's classes or is held as a tree.
+  One package per namespace its entries are declared in, so a
   kernel name binds by its path (`numeric.integer_type` to `schema.numeric.IntegerType`): `schema.meta` (`Top`, the
   constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`,
   `schema.net`, `schema.binary` and `schema.temporal` (the atom families), and the unexported `schema.atom` (the
@@ -67,7 +68,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `TsonBundledSchemas`, `KernelNames` (the kernel's machinery is named by its path under one of six maps,
   `meta.record`, `unicode.text_type`; its root holds the eleven names an author writes), and
   `SchemaPaths`, which keeps a nested schema map's value in step with its members' path entries wherever a
-  `TsonSchema` is built, the writer and the test side included. **The linker is not here** — it is an
+  schema record is built, the writer and the test side included. **`schema.resolved` is exported to
+  `tson-compiler` alone**: `TsonResolvedSchema`, one document as the resolver produced it, and the facts its reads
+  hand the linker (`ValueByName`, `HeldValue`, `SlotType`). It is the linker's input and nothing else's; every phase
+  after link reads `TsonLinkedSchema`, which holds its own fields, so no consumer or other module's main code can
+  hold the resolver's output. The linker's public `link` overloads take one, an accepted `-Xlint:exports` warning.
+  **The linker is not here** — it is an
   engine, not a value model, so `TsonSchemaLinker`/`ChoiceDisjointness` live in `tson-compiler` with the rest of the
   pipeline; what stays is storage and the identity algorithm lookups compare by. Depends on `ltr8-annotation`, `tson-base`
   (`requires transitive`) and `ltr8-regex` — the last so that `unicode.text_type`'s member-against-pattern coherence sits on
@@ -174,7 +180,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   nothing).
 
 **JPMS enforcement is real, not just convention.** An unexported package is genuinely unreachable from
-other modules (verified by scratch-importing across a boundary and watching it fail). Internal dispatch
+other modules (verified by scratch-importing across a boundary and watching it fail). Main code only: tests compile
+and run on the class path, so a test reaches an unexported or qualified-exported package (`tson`'s tests drive
+`tson-compiler`'s resolver and hand the linker a resolved schema). Internal dispatch
 types kept in unexported packages but referenced by a public method signature produce an accepted
 `-Xlint:exports` warning (e.g. `ValueReaderFactoryResolver`); this is deliberate, not a defect. No `opens`
 directives — binding only ever touches public constructors/methods.

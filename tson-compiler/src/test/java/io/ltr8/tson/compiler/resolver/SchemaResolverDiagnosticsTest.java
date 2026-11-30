@@ -9,7 +9,7 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.base.SchemaValidationException;
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +71,7 @@ class SchemaResolverDiagnosticsTest {
         TsonSchemaParser parser = new TsonSchemaParser(schemaText);
         SchemaDocument document = parser.parseSchemaDocument();
         DiagnosticsCollector collector = new DiagnosticsCollector();
-        TsonSchema resolved = new SchemaResolver(standardLibrary())
+        TsonResolvedSchema resolved = new SchemaResolver(standardLibrary())
                 .resolveSchema(document, parser.schemaPositions(), collector);
         // Even a schema that failed comes back whole -- placeholders stand in for the broken entries, which is
         // what lets the good ones resolve rather than the run stopping at the first bad one.

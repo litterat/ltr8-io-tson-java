@@ -5,7 +5,7 @@ import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 
 import java.util.Set;
 
@@ -69,7 +69,7 @@ public interface TsonCompiledSchemaLoader {
      * §3.4.1's wait order). In object-binding mode under this loader's bind context where {@code tree} is false, and
      * in tree mode, holding each value as a {@code TsonValue}, where it is true. Neither registered nor cached.
      */
-    TsonCompiledSchema compileReady(TsonSchema ready, Set<String> pending, boolean tree);
+    TsonCompiledSchema compileReady(TsonResolvedSchema ready, Set<String> pending, boolean tree);
 
     /**
      * The limits the schemas this loader resolves are resolved under: [TSON-SCHEMA] §11.5's, the wait depth among

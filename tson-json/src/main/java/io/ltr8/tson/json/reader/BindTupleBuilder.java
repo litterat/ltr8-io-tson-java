@@ -35,7 +35,7 @@ final class BindTupleBuilder implements TupleBuilder {
     static final ValueReaderFactory FACTORY = (name, definition, context) -> {
         TuplePlan plan = TuplePlan.of(name, definition, context);
         TupleReader natural = new TupleReader(plan, plan.schemaSlots(), new BindTupleBuilder(null));
-        if (!context.schema().entries().containsKey(name)) {
+        if (!context.linked().entries().containsKey(name)) {
             return natural;
         }
         DataClass bound;
@@ -48,7 +48,7 @@ final class BindTupleBuilder implements TupleBuilder {
             throw new BindMismatchException("'" + name + "' is a tuple, and " + bound.typeClass().getName()
                     + ", which is bound to it, is not tuple-shaped");
         }
-        String displayName = "'" + EntryDisplayName.of(name, context.schema()) + "'";
+        String displayName = "'" + EntryDisplayName.of(name, context.linked()) + "'";
         List<String> mismatches = new ArrayList<>();
         JsonTypeReader<?> reader = forTarget(natural, tuple, displayName, mismatches);
         if (!mismatches.isEmpty()) {

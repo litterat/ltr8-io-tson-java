@@ -11,7 +11,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ParametricEntry;
@@ -106,7 +106,7 @@ class TypeInPlaceSubstitutionTest {
     }
 
     private static io.ltr8.tson.schema.meta.Namespace<Top> entries() {
-        return tson().resolve(SCHEMA).schema().entries();
+        return tson().resolve(SCHEMA).entries();
     }
 
     private static String document(String root, String body) {
@@ -209,7 +209,7 @@ class TypeInPlaceSubstitutionTest {
      */
     @Test
     void theExplicitSpellingAndTheSugarAreOneResolvedForm() {
-        var entries = Tson.standard().resolve(SPELLINGS).schema().entries();
+        var entries = Tson.standard().resolve(SPELLINGS).entries();
         RecordBody explicit = (RecordBody) entries.get("explicit");
         RecordBody sugar = (RecordBody) entries.get("sugar");
         for (String field : List.of("a", "m", "s", "r", "b")) {
@@ -225,7 +225,7 @@ class TypeInPlaceSubstitutionTest {
      */
     @Test
     void noConstructorsApplicationStandsInResolvedOutput() {
-        var entries = Tson.standard().resolve(SPELLINGS).schema().entries();
+        var entries = Tson.standard().resolve(SPELLINGS).entries();
         for (String name : entries.keySet()) {
             Top value = entries.get(name);
             List<ApplyBody> held = new ArrayList<>();
@@ -335,7 +335,7 @@ class TypeInPlaceSubstitutionTest {
         assertEquals(TypeRef.of("T"), m.fields().get("cursor").type());
 
         SchemaValidationException refused = assertThrows(SchemaValidationException.class,
-                () -> TsonSchemaLinker.link(new TsonSchema("https://example.test/read.tn", List.of(),
+                () -> TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/read.tn", List.of(),
                         Map.<String, Top>of("r", r)), null));
         assertTrue(refused.getMessage().contains("unresolved reference 'T'"), refused.getMessage());
     }

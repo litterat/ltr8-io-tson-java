@@ -61,7 +61,7 @@ final class DispatchFactories {
     }
 
     private static String displayName(String name, Top definition, ValueReaderContext context) {
-        return EntryDisplayName.of(name, context.schema());
+        return EntryDisplayName.of(name, context.linked());
     }
 
     private static RecordDiagnostics rules(String name, Top definition, RecordBody body,

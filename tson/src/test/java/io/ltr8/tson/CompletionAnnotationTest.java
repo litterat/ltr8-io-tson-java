@@ -49,7 +49,7 @@ class CompletionAnnotationTest {
     }
 
     private static Optional<List<String>> closed(TsonLinkedSchema schema, String name) {
-        return schema.schema().completionOf(name).map(Completion::of);
+        return schema.completionOf(name).map(Completion::of);
     }
 
     @Test
@@ -87,10 +87,10 @@ class CompletionAnnotationTest {
         assertEquals(Optional.empty(), closed(schema, "few_tags"));
         assertEquals(Optional.empty(), closed(schema, "holder"));
         assertEquals(Optional.empty(), closed(schema, "written"));
-        assertEquals(schema.schema().entries().get("written"),
-                TypeChain.withoutChain(schema.schema().entries().get("tags")),
+        assertEquals(schema.entries().get("written"),
+                TypeChain.withoutChain(schema.entries().get("tags")),
                 "the value is untouched: a completion equals the construction written directly");
-        assertTrue(schema.schema().entries().get("holder") instanceof RecordBody);
+        assertTrue(schema.entries().get("holder") instanceof RecordBody);
     }
 
     @Test

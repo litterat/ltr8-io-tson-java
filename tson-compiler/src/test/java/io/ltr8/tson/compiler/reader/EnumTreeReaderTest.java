@@ -6,7 +6,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -45,7 +45,7 @@ class EnumTreeReaderTest {
         entries.put("flag_holder", RecordBody.of(RecordBody.fieldMap(Map.entry("flag",
                 RecordField.required(TypeRef.of("boolean"))))));
         // The schema imports nothing: its own entries, the kernel's verbatim plus one, are its whole namespace.
-        TsonSchema schema = new TsonSchema("https://example.test/flag.tn",
+        TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/flag.tn",
                 List.of(), entries);
 
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry();

@@ -160,7 +160,7 @@ class NetSchemaTest {
      */
     @Test
     void theSchemalessNamesAreNetTnsOwn() {
-        var net = Tson.standard().bindRegistry().core().resolveLinked(TsonBundledSchemas.NET_ID).schema().entries();
+        var net = Tson.standard().bindRegistry().core().resolveLinked(TsonBundledSchemas.NET_ID).entries();
         assertEquals(HostnameType.UNCONSTRAINED, net.get("hostname"));
         assertEquals(HostType.UNCONSTRAINED, net.get("host"));
         assertTrue(BuiltinTypeVocabulary.lookup("hostname").isPresent());

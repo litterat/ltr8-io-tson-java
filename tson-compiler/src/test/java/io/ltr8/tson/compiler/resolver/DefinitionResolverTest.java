@@ -17,7 +17,8 @@ import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLinkedSchema;
 import io.ltr8.tson.compiler.SchemaPositions;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -58,6 +59,7 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
@@ -139,7 +141,7 @@ class DefinitionResolverTest {
     /** The same, recording each entry's facts into {@code facts}, which outlives the resolver. */
     private static DefinitionResolver definitionResolverFor(TsonCompiledVocabulary vocabulary,
                                                             DefinitionGetter definitionGetter,
-                                                            Map<String, TsonSchema.EntryFacts> facts) {
+                                                            Map<String, EntryFacts> facts) {
         ConstructionReader reader = new ConstructionReader() {
 
             @Override
@@ -162,7 +164,7 @@ class DefinitionResolverTest {
     }
 
     /** The facts {@link #resolveSnippet} and {@link #resolveSnippetsAgainstMetaKernel} recorded. */
-    private final Map<String, TsonSchema.EntryFacts> snippetFacts = new LinkedHashMap<>();
+    private final Map<String, EntryFacts> snippetFacts = new LinkedHashMap<>();
 
     private String write(Top value) throws DataBindException {
         return mapper.toTson(value);
@@ -1555,11 +1557,11 @@ class DefinitionResolverTest {
 
     /** The same, keeping the facts resolution recorded -- a tightened constructor binds through them. */
     private static TsonCompiledVocabulary compileAsVocabulary(Map<String, Top> entries,
-                                                              Map<String, TsonSchema.EntryFacts> facts) {
+                                                              Map<String, EntryFacts> facts) {
         // Its own meta, as the real kernel is: the readers of a schema that governs schemas read names only.
-        TsonSchema synthetic = new TsonSchema(TsonBundledSchemas.META_ID, List.of(),
+        TsonResolvedSchema synthetic = new TsonResolvedSchema(TsonBundledSchemas.META_ID, List.of(),
                 io.ltr8.annotation.AnnotatedMap.of(entries), false, Map.of(), facts);
-        TsonLinkedSchema linkedSynthetic = new TsonLinkedSchema(synthetic);
+        TsonLinkedSchema linkedSynthetic = AsLinked.of(synthetic);
         return new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext()).bootstrap(linkedSynthetic);
     }
 
@@ -1568,9 +1570,9 @@ class DefinitionResolverTest {
      * {@code TsonParserFactoryRegistry} has a genuinely linked schema to validate against), then compiled.
      */
     private static TsonCompiledVocabulary compiledKernel() {
-        TsonSchema metaKernel = KernelBootstrapResolver.kernelSchema();
+        TsonResolvedSchema metaKernel = KernelBootstrapResolver.kernelSchema();
         TsonLinkedSchema linked = TsonSchemaLinker.linkBootstrap(metaKernel);
-        return compileAsVocabulary(linked.schema().entries().entries(), linked.schema().facts());
+        return compileAsVocabulary(linked.entries().entries(), linked.facts());
     }
 
     /**
@@ -1597,14 +1599,14 @@ class DefinitionResolverTest {
         TsonCompiledSchemaLoader throwawayLoader = new TsonCompiledVocabularyRegistry(context,
                 uri -> TsonBundledSchemas.fetch(uri.contains("?") ? uri.substring(0, uri.indexOf('?')) : uri));
         Map<String, Top> entries = new LinkedHashMap<>();
-        Map<String, TsonSchema.EntryFacts> facts = new LinkedHashMap<>();
+        Map<String, EntryFacts> facts = new LinkedHashMap<>();
         for (String id : ids) {
             SchemaDocument document = new TsonSchemaParser(TsonBundledSchemas.fetch(id)).parseSchemaDocument();
-            TsonSchema resolvedSchema = new SchemaResolver(throwawayLoader).resolveSchema(document);
+            TsonResolvedSchema resolvedSchema = new SchemaResolver(throwawayLoader).resolveSchema(document);
             TsonLinkedSchema registered = registry.register(TsonSchemaLinker.link(resolvedSchema, registry));
             // Every registered schema's entries together: the libraries are siblings over meta.tn.
-            registered.schema().entries().entries().forEach(entries::putIfAbsent);
-            facts.putAll(registered.schema().facts());
+            registered.entries().entries().forEach(entries::putIfAbsent);
+            facts.putAll(registered.facts());
         }
         return compileAsVocabulary(entries, facts);
     }

@@ -91,7 +91,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
     RecordMemberDispatchReader(String base, Set<String> selfNames, String displayName,
                                SequencedMap<String, RecordField> selectorFields, Set<String> subtypes,
                                ValueReaderContext context, TsonTypeReaderResolver readerFor) {
-        Namespace<Top> entries = context.schema().entries();
+        Namespace<Top> entries = context.linked().entries();
         this.base = base;
         this.selfNames = Set.copyOf(selfNames);
         this.readerFor = readerFor;

@@ -4,7 +4,7 @@ import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ChoiceSugarResolutionTest {
 
     /** Importing the kernel, which declares the {@code choice} constructor; its compiled form bootstraps on demand. */
-    private static TsonSchema resolve(String body) {
+    private static TsonResolvedSchema resolve(String body) {
         String document = """
                 !!id:"https://example.test/choice-sugar.tn"
                 !!import:"https://tson.io/2026/40/m/meta.tn"
@@ -54,7 +54,7 @@ class ChoiceSugarResolutionTest {
      */
     @Test
     void aDeclaredChoiceIsAnEntryCarryingAChoiceBody() {
-        TsonSchema schema = resolve("  contact => (text | integer)");
+        TsonResolvedSchema schema = resolve("  contact => (text | integer)");
 
         Top contact = schema.entries().get("contact");
         assertInstanceOf(ChoiceBody.class, contact);
@@ -67,7 +67,7 @@ class ChoiceSugarResolutionTest {
     /** More than two variants: §5.4 sets a floor of two, not a ceiling, and the array field takes them positionally. */
     @Test
     void aDeclaredChoiceKeepsEveryVariantInOrder() {
-        TsonSchema schema = resolve("  scalar => (text | integer | boolean)");
+        TsonResolvedSchema schema = resolve("  scalar => (text | integer | boolean)");
 
         assertEquals(List.of("text", "integer", "boolean"), variantNames(schema.entries().get("scalar")));
     }

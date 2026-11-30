@@ -12,7 +12,7 @@ import java.util.Optional;
  * TsonLinkedSchema} -- proof, at the type level, that {@code TsonSchemaLinker.link} already ran (import
  * merging, subtype and kind indexes, reference validation) -- and does nothing
  * but store it; once admitted, a schema is never overwritten or removed -- together with {@link
- * TsonSchema#entries()} already being an unmodifiable map, this registration-time rejection of
+ * TsonLinkedSchema#entries()} already being an unmodifiable map, this registration-time rejection of
  * re-registering the same identity *is* the "locked, no mutations allowed" guarantee.
  *
  * <p><b>Linking and storing are two operations, not one</b>, following the pipeline's own compiler
@@ -31,7 +31,7 @@ import java.util.Optional;
  * the schema's own {@code !!id}) and {@link #get} (from whatever raw URI a caller has, e.g. off a
  * document's {@code !!import} list) canonicalize internally.
  *
- * <p><b>{@link #register} refuses any schema whose {@link TsonSchema#bootstrap()} is {@code true}</b> -- the
+ * <p><b>{@link #register} refuses any schema whose {@link TsonLinkedSchema#bootstrap()} is {@code true}</b> -- the
  * kernel's pre-loaded form ([TSON-SCHEMA] §3.4). {@code bootstrap()} is a real, stored flag that only {@code
  * KernelBootstrapResolver.kernelSchema()} ever sets, so this guard keeps proving, continuously,
  * that the kernel's own identity can only ever be registered by something that genuinely came
@@ -104,15 +104,14 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     /** The validation both registration paths share; returns the canonical identity to key on. */
     private static String checkRegistrable(TsonLinkedSchema schema) {
-        TsonSchema unwrapped = schema.schema();
-        if (unwrapped.bootstrap()) {
-            throw new SchemaValidationException("'" + unwrapped.id() + "' is the kernel's pre-loaded form "
+        if (schema.bootstrap()) {
+            throw new SchemaValidationException("'" + schema.id() + "' is the kernel's pre-loaded form "
                     + "(bootstrap() == true) -- the kernel's own identity "
                     + "must be registered via a schema resolved ordinarily, which never sets bootstrap, "
                     + "never the bootstrap-produced form directly, "
                     + "materialized or not");
         }
-        return CanonicalIdentity.canonicalize(unwrapped.id());
+        return CanonicalIdentity.canonicalize(schema.id());
     }
 
     @Override

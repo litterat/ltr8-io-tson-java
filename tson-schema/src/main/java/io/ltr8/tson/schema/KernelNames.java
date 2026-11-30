@@ -37,6 +37,15 @@ public final class KernelNames {
     /** A path under {@value #MAP}: its first segment and its dot. */
     public static final String PREFIX = MAP + ".";
 
+    /** The kernel's {@code schema}, the namespace type the schema map is a value of. */
+    public static final String SCHEMA = PREFIX + "schema";
+
+    /** The kernel's {@code application} annotation, derived and never author-written (§8.2). */
+    public static final String APPLICATION = PREFIX + "application";
+
+    /** The kernel's {@code completion} annotation, derived and never author-written (§8.1). */
+    public static final String COMPLETION = PREFIX + "completion";
+
     /** The path of the type system's member {@code member}: {@code record} gives {@code meta.record}. */
     public static String of(String member) {
         return PREFIX + member;

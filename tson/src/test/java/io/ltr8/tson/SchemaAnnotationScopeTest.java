@@ -93,7 +93,7 @@ class SchemaAnnotationScopeTest {
                     %s}
                     """.formatted(body)));
 
-            var local = tson.schemaRegistry().get("https://example.test/local-annotations.tn").orElseThrow().schema();
+            var local = tson.schemaRegistry().get("https://example.test/local-annotations.tn").orElseThrow();
             assertEquals(Optional.of("POST"), local.entries().getAnnotations("order").value("method", String.class));
             assertEquals(Optional.of("GET"), local.factsOf("item").annotations().value("method", String.class));
         }
@@ -132,7 +132,7 @@ class SchemaAnnotationScopeTest {
                 }
                 """));
 
-        var schema = tson.schemaRegistry().get("https://example.test/imported-annotations.tn").orElseThrow().schema();
+        var schema = tson.schemaRegistry().get("https://example.test/imported-annotations.tn").orElseThrow();
         assertEquals(Optional.of(201), schema.factsOf("order").annotations().value("status", Integer.class));
     }
 
@@ -196,7 +196,7 @@ class SchemaAnnotationScopeTest {
 
         assertEquals(List.of(), tson.validateSchema(schema));
 
-        var importing = tson.schemaRegistry().get("https://example.test/meta-governed.tn").orElseThrow().schema();
+        var importing = tson.schemaRegistry().get("https://example.test/meta-governed.tn").orElseThrow();
         Namespace<Top> entries = importing.entries();
         assertEquals(Optional.of("POST"), entries.getAnnotations("order").value("method", String.class));
         assertEquals(Optional.of("GET"), importing.factsOf("item").annotations().value("method", String.class));

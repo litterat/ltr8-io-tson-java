@@ -4,7 +4,6 @@ import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 
 import java.util.Collection;
 import java.util.List;
@@ -122,16 +121,9 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
     }
 
     /**
-     * The {@link TsonLinkedSchema} this was compiled from -- package-private, so the {@link
-     * TsonCompiledVocabulary} subtype can pass it to {@code super} when built from an existing base schema.
-     */
-    TsonLinkedSchema linkedSchema() {
-        return linkedSchema;
-    }
-
-    /**
-     * The compiled readers, by entry name -- package-private, same reason as {@link #linkedSchema()}. The map
-     * is already immutable ({@link TsonSchemaCompiler} copies it before construction).
+     * The compiled readers, by entry name -- package-private, so the {@link TsonCompiledVocabulary} subtype can pass
+     * them to {@code super} when built from an existing base schema. The map is already immutable ({@link
+     * TsonSchemaCompiler} copies it before construction).
      */
     Map<String, TsonTypeReader<?>> entries() {
         return entries;
@@ -255,12 +247,8 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
         return Optional.ofNullable(entries.get(typeName));
     }
 
-    /**
-     * The resolved {@link TsonSchema} this was compiled from -- e.g. so a caller that only has a
-     * compiled reader (such as {@code TsonCompiledSchemaLoader}) can still reach its own resolved
-     * {@code entries()} without a separate lookup.
-     */
-    public TsonSchema schema() {
-        return linkedSchema.schema();
+    /** The linked schema this was compiled from. */
+    public TsonLinkedSchema schema() {
+        return linkedSchema;
     }
 }

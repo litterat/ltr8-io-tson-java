@@ -2,7 +2,6 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -49,9 +48,9 @@ final class AliasChain {
      * size squared for an answer that does not change. An entry with no aliases is absent rather than
      * present-and-singleton -- the overwhelming majority -- and {@link #admitting} adds the name itself.
      */
-    static Map<String, Set<String>> namesMeaning(TsonSchema schema) {
+    static Map<String, Set<String>> namesMeaning(TsonLinkedSchema linked) {
         Map<String, Set<String>> index = new LinkedHashMap<>();
-        schema.entries().keySet().forEach(written -> terminal(schema, written).ifPresent(resolved -> {
+        linked.entries().keySet().forEach(written -> terminal(linked, written).ifPresent(resolved -> {
             if (!resolved.name().equals(written)) {
                 index.computeIfAbsent(resolved.name(), ignored -> new LinkedHashSet<>()).add(written);
             }
@@ -91,17 +90,18 @@ final class AliasChain {
             ExternTarget.Landing end = landing.get();
             return Optional.of(new Landed(end.in(), end.name(), end.definition()));
         }
-        return terminal(linked.schema(), name).map(resolved -> new Landed(linked, resolved.name(),
+        return terminal(linked, name).map(resolved -> new Landed(linked, resolved.name(),
                 resolved.definition()));
     }
 
     /**
-     * The entry {@code name} resolves to past its alias hops ({@link Alias#terminal}), or empty where the chain
-     * closes on itself or names something the schema does not declare -- neither of which a linked schema contains.
+     * The entry {@code name} resolves to past its alias hops ({@link TsonLinkedSchema#terminal}), or empty where the
+     * chain closes on itself or names something the schema does not declare -- neither of which a linked schema
+     * contains.
      */
-    static Optional<Resolved> terminal(TsonSchema schema, String name) {
-        String at = Alias.terminal(name, schema.entries()::get);
-        Top definition = schema.entries().get(at);
+    static Optional<Resolved> terminal(TsonLinkedSchema linked, String name) {
+        String at = linked.terminal(name);
+        Top definition = linked.entries().get(at);
         return definition == null || definition instanceof Alias ? Optional.empty()
                 : Optional.of(new Resolved(at, definition));
     }

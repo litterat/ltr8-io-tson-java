@@ -4,9 +4,9 @@ import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.compiler.reader.*;
 import io.ltr8.tson.compiler.reader.DeferredTypeReader;
+import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.TsonLinkedSchema;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -32,18 +32,17 @@ import java.util.function.Function;
  * Compiles a {@link TsonLinkedSchema} into a {@link TsonCompiledSchema} -- the "compile" stage of
  * this project's own parse -&gt; resolve -&gt; link -&gt; register -&gt; compile -&gt; read
  * pipeline vocabulary: this class is the verb, {@link TsonCompiledSchema} is the noun it produces.
- * Requires a {@link TsonLinkedSchema}, not a bare {@code TsonSchema} -- every reference
+ * Requires a {@link TsonLinkedSchema}, not a bare {@code TsonResolvedSchema} -- every reference
  * reachable from a body must already be argument-free (materialisation closes every {@code <...>}
  * application, into the declaration that names it or in place as a type written there), and every name a body refers to must
- * actually be present in {@code linkedSchema.schema().entries()}; a referenced-but-missing name is
+ * actually be present in {@code linkedSchema.entries()}; a referenced-but-missing name is
  * treated as a bug, not a normal failure (see {@link Compilation#resolve}'s own {@code
  * IllegalStateException}).
  *
- * <p><b>Eager, not lazy.</b> {@link #compile} walks every one of {@code linkedSchema.schema()
- * .entries()} and resolves each before returning, so a caller that only ever reads a handful of a
- * large schema's own types still gets the same assurance that every other entry compiles too, and
- * any genuinely broken entry is discovered at compile time rather than piecemeal whenever some
- * future caller happens to {@code get} it.
+ * <p><b>Eager, not lazy.</b> {@link #compile} walks every one of {@code linkedSchema.entries()} and resolves each before
+ * returning, so a caller that only ever reads a handful of a large schema's own types still gets the same
+ * assurance that every other entry compiles too, and any genuinely broken entry is discovered at compile time rather
+ * than piecemeal whenever some future caller happens to {@code get} it.
  *
  * <p>A build failure for one specific entry doesn't abort the whole walk -- {@link
  * Compilation#resolve} catches it and substitutes an {@link ErrorReader}, so the schema as a whole
@@ -178,7 +177,7 @@ public final class TsonSchemaCompiler {
                 : strict ? BindingTable.strict(linkedSchema, binding) : BindingTable.checkpoint(linkedSchema, binding);
         Compilation compilation = new Compilation(linkedSchema, factoryFor, pending, checkpoint,
                 foreign != null ? foreign : onePerCompile(factoryFor, binding, strict), binding, bindings);
-        for (String name : linkedSchema.schema().entries().keySet()) {
+        for (String name : linkedSchema.entries().keySet()) {
             compilation.resolve(name);
         }
         // Every reader exists now, so the values readers hold as written -- a field's default or pin -- are
@@ -240,7 +239,6 @@ public final class TsonSchemaCompiler {
      */
     private static final class Compilation {
         private final TsonLinkedSchema linked;
-        private final TsonSchema schema;
         private final Function<String, ValueReaderFactory> factoryFor;
         private final Map<String, TsonTypeReader<?>> finished = new LinkedHashMap<>();
         private final Set<String> building = new LinkedHashSet<>();
@@ -283,9 +281,8 @@ public final class TsonSchemaCompiler {
             this.pending = pending;
             this.checkpoint = checkpoint;
             this.linked = linked;
-            this.schema = linked.schema();
             this.factoryFor = factoryFor;
-            this.namesMeaning = Subsumption.namesMeaning(schema.entries());
+            this.namesMeaning = Subsumption.namesMeaning(linked.entries());
             InlineReaders inline = new InlineReaders(linked, factoryFor, namesMeaning, loaded);
             this.readers = new CompiledReaders(this::resolve, inline::build);
             inline.readers = readers;
@@ -303,7 +300,7 @@ public final class TsonSchemaCompiler {
                 return new DeferredTypeReader<>(name, finished);
             }
             try {
-                Top definition = schema.entries().get(name);
+                Top definition = linked.entries().get(name);
                 if (definition == null) {
                     throw new IllegalStateException("'" + name + "' is referenced but not present in the schema -- "
                             + "TsonSchemaLinker should already have rejected this before compilation ever started");
@@ -409,7 +406,7 @@ public final class TsonSchemaCompiler {
             String through = linked.declaringIdentity(position);
             boolean namesASubtype = ExternAdmission.namesASubtype(definition);
             for (TsonLinkedSchema in : List.of(linked.externs().get(position).foreign(), landing.in())) {
-                if (in.schema().entries().containsKey(entry) && in.declaringIdentity(entry).equals(declaredBy)) {
+                if (in.entries().containsKey(entry) && in.declaringIdentity(entry).equals(declaredBy)) {
                     return new ExternReader.Crossing(foreign.compiled(in).get(entry), new ForeignScope(position,
                             through, in.identity()), namesASubtype);
                 }
@@ -439,8 +436,8 @@ public final class TsonSchemaCompiler {
                 // so the target's reader is named for the entry doing the referring -- which is what a use
                 // site naming `pct` over `pct => small` needs.
                 return UseSite.named(resolve(r.target().name()),
-                        EntryDisplayName.of(name, definition, linked.schema().factsOf(name),
-                                linked.schema().applicationOf(name)));
+                        EntryDisplayName.of(name, definition, linked.factsOf(name),
+                                linked.applicationOf(name)));
             }
             if (body instanceof Extern) {
                 return boundary(name, new ValueReaderContext(linked, readers, namesMeaning, loaded));
@@ -460,7 +457,7 @@ public final class TsonSchemaCompiler {
             ValueReaderFactory factory = factoryFor.apply(TsonCompiledVocabulary.typenameOf(read));
             TsonTypeReader<?> built = factory.create(name, read,
                     new ValueReaderContext(linked, readers, namesMeaning, loaded));
-            if (body instanceof NamespaceBody && TsonSchema.SCHEMA.equals(name) && linked.isKernel(name)) {
+            if (body instanceof NamespaceBody && KernelNames.SCHEMA.equals(name) && linked.isKernel(name)) {
                 // A value of the kernel's `schema` is a schema document, a resolved form read as data: a name at a
                 // kind or reference in it resolves in that document, which these readers' closure does not hold, so
                 // its grammar is read and what it names is left to that schema's link or to ingest (§4.2, §8.1).

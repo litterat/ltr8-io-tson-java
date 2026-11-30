@@ -2,13 +2,13 @@ package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Param;
 import io.ltr8.tson.schema.meta.ParamRef;
 import io.ltr8.tson.schema.meta.TypeExpr;
@@ -81,7 +81,7 @@ final class ParametricMaterialiser {
      * The facts of every entry this pass closes into a declaration -- the constructor its value applies and the
      * application it closes. {@code SchemaResolver}'s own map, shared.
      */
-    private final Map<String, TsonSchema.EntryFacts> facts;
+    private final Map<String, EntryFacts> facts;
 
     /**
      * The declaration each application being closed into one is closing into, keyed on §8.2's canonical
@@ -147,7 +147,7 @@ final class ParametricMaterialiser {
     private String materialising;
 
     ParametricMaterialiser(DefinitionGetter namespace, Function<String, Top> importedTypes, Supplier<String> resolving,
-                           Map<String, TsonSchema.EntryFacts> facts, Map<String, ApplyBody> applications,
+                           Map<String, EntryFacts> facts, Map<String, ApplyBody> applications,
                            Predicate<String> kernel, HeldRecursion heldRecursion, Restatements restatements) {
         this.restatements = Objects.requireNonNull(restatements, "restatements");
         this.heldRecursion = Objects.requireNonNull(heldRecursion, "heldRecursion");
@@ -540,7 +540,7 @@ final class ParametricMaterialiser {
 
     /** Records the constructor {@code name}'s value applies -- the tag resolved output writes. */
     private void note(String name, String constructor) {
-        TsonSchema.EntryFacts known = facts.getOrDefault(name, TsonSchema.EntryFacts.NONE);
+        EntryFacts known = facts.getOrDefault(name, EntryFacts.NONE);
         facts.put(name, known.withConstructor(Optional.of(constructor)));
     }
 

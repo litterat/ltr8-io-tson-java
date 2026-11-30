@@ -128,7 +128,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
         boolean record = readsARecord(reach.reached());
         boolean keyed = TagMembers.keyed(reach.reached());
         for (TsonLinkedSchema in : List.of(linked.externs().get(position).foreign(), landing.in())) {
-            if (in.schema().entries().containsKey(entry) && in.declaringIdentity(entry).equals(declaredBy)) {
+            if (in.entries().containsKey(entry) && in.declaringIdentity(entry).equals(declaredBy)) {
                 return new Crossing(foreign.compiled(in).get(entry), new ForeignScope(position, through,
                         in.identity()), namesASubtype, record, keyed);
             }
@@ -236,7 +236,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
             // At the value and not at `/$type`, as every tag refusal here is: §9.4 holds both encodings to one
             // pointer for a rule they share, and TSON's tag has no pointer step of its own.
             if (!NameHygiene.refuses(ctx, tag)) {
-                boolean unresolved = !outer.schema().entries().containsKey(tag);
+                boolean unresolved = !outer.entries().containsKey(tag);
                 ctx.report(unresolved ? Diagnostic.Code.UNKNOWN_TYPE_REF : Diagnostic.Code.TYPE_MISMATCH,
                         refusal(tag, unresolved), admissible, tag);
             }
@@ -276,7 +276,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
     }
 
     private String describe() {
-        return outer.schema().entries().get(name) instanceof Extern extern
+        return outer.entries().get(name) instanceof Extern extern
                 ? "an extern of '" + extern.type() + "' in '" + extern.schema() + "'"
                 : "an extern";
     }

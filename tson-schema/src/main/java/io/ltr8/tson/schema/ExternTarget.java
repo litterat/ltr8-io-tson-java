@@ -21,7 +21,7 @@ public record ExternTarget(TsonLinkedSchema foreign, String type) {
 
     /** The canonical identity of the schema the extern names. */
     public String schema() {
-        return CanonicalIdentity.canonicalize(foreign.schema().id());
+        return CanonicalIdentity.canonicalize(foreign.id());
     }
 
     /**
@@ -33,7 +33,7 @@ public record ExternTarget(TsonLinkedSchema foreign, String type) {
         String name = type;
         Set<String> seen = new HashSet<>();
         while (seen.add(in.originOf(name) + "#" + name)) {
-            Top definition = in.schema().entries().get(name);
+            Top definition = in.entries().get(name);
             if (definition instanceof Alias alias) {
                 name = alias.target().name();
             } else if (definition instanceof Extern) {
@@ -57,7 +57,7 @@ public record ExternTarget(TsonLinkedSchema foreign, String type) {
     public record Landing(TsonLinkedSchema in, String name) {
 
         public Top definition() {
-            return in.schema().entries().get(name);
+            return in.entries().get(name);
         }
 
         /** The canonical identity of the schema declaring the entry ([TSON-DATA] §2.2.1). */
