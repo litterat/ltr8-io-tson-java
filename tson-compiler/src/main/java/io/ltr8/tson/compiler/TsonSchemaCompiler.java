@@ -398,7 +398,9 @@ public final class TsonSchemaCompiler {
         /**
          * The crossing at the extern {@code position} for {@code entry}, a name of this namespace that is no extern and
          * reaches a subtype or a variant of its target: read in the position's foreign schema, or in the namespace its
-         * target lands in, where either holds that entry, else in the schema declaring it.
+         * target lands in, where either holds that entry, else in the schema declaring it. Where that is the schema
+         * being compiled, the entry is read by this compile's own reader for it: obtaining the schema would compile it
+         * again, from inside this compile, without end.
          */
         private ExternReader.Crossing imported(String position, ExternTarget.Landing landing, String entry,
                                                String identity, Top definition) {
@@ -410,6 +412,10 @@ public final class TsonSchemaCompiler {
                     return new ExternReader.Crossing(foreign.compiled(in).get(entry), new ForeignScope(position,
                             through, in.identity()), namesASubtype);
                 }
+            }
+            if (declaredBy.equals(linked.identity())) {
+                return new ExternReader.Crossing(readers.resolve(entry), new ForeignScope(position, through, declaredBy),
+                        namesASubtype);
             }
             TsonTypeReader<?> reader = foreign.compiled(declaredBy).<TsonTypeReader<?>>map(compiled -> compiled.get(entry))
                     .orElseGet(() -> ctx -> {
