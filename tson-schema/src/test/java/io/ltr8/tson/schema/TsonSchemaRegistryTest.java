@@ -204,44 +204,31 @@ class TsonSchemaRegistryTest {
     }
 
     @Test
-    void aSchemaLinkedInAnUnrelatedRegistryIsRefused() {
+    void aSchemaIsRegisteredOnlyWhereItWasLinked() {
         TsonSchemaRegistry one = new TsonSchemaRegistry(ProcessorConfig.defaults());
         TsonSchemaRegistry other = new TsonSchemaRegistry(ProcessorConfig.defaults());
-        TsonSchemaRegistry siblingFork = one.fork();
+        TsonSchemaRegistry fork = one.fork();
 
         assertThrows(IllegalArgumentException.class, () -> one.register(schema(A, other)));
         assertThrows(IllegalArgumentException.class, () -> one.registerIfAbsent(schema(A, other)));
-        assertThrows(IllegalArgumentException.class, () -> one.register(schema(A, siblingFork)),
-                "a base is not a fork of its fork");
+        assertThrows(IllegalArgumentException.class, () -> one.register(schema(A, fork)));
         assertTrue(one.get(A).isEmpty());
     }
 
-    @Test
-    void aSchemaLinkedInABaseIsAcceptedWhereItsDependenciesAreTheBases() {
-        TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
-        base.register(schema(A, base));
-        TsonSchemaRegistry fork = base.fork().fork();
-
-        TsonSchema b = fork.register(schema(B, base, A));
-
-        assertSame(b, fork.get(B).orElseThrow());
-    }
-
     /**
-     * A schema linked in the base against a schema registered there after the fork was taken would leave the fork
-     * holding a schema it does not close over.
+     * A fork has its base's schemas from the fork alone: one linked in the base since may depend on schemas the
+     * fork does not hold.
      */
     @Test
-    void aSchemaLinkedInABaseAgainstWhatTheForkLacksIsRefused() {
+    void aSchemaLinkedInAForksBaseIsRefusedByTheFork() {
         TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
-        TsonSchemaRegistry fork = base.fork();
         base.register(schema(A, base));
+        TsonSchemaRegistry fork = base.fork();
 
         assertThrows(IllegalArgumentException.class, () -> fork.register(schema(B, base, A)));
-
-        fork.register(schema(A, fork));
-        assertThrows(IllegalArgumentException.class, () -> fork.register(schema(B, base, A)),
-                "the fork's own schema under that identity is not the one it linked against");
+        assertThrows(IllegalArgumentException.class, () -> fork.registerIfAbsent(schema(B, base, A)));
+        assertTrue(fork.get(B).isEmpty());
+        assertSame(fork.register(schema(B, fork, A)), fork.get(B).orElseThrow());
     }
 
     /**

@@ -28,7 +28,7 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 - `TsonResolvedSchema` (`schema.resolved`) is the resolver's output and the linker's input only. `TsonSchema`
   holds its own fields, wraps none, and is what everything after link reads; a type it exposes is never in
   `schema.resolved`.
-- `register` refuses a schema linked in neither the registry nor a base it was forked from: a schema built by hand
-  names the registry it is registered in.
+- `register` refuses a schema linked in another registry, a fork's base included: a schema built by hand names the
+  registry it is registered in.
 - The registry never overwrites an identity. Bundled schema text comes from `spec/m/` at build time and is verified
   against `TsonBundledSchemas`' digests on every load: after editing one, run `scripts/restamp-bundled-schemas.sh`.

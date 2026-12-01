@@ -59,8 +59,8 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      */
     private final Map<String, TsonSchema> schemas;
     private final ProcessorConfig config;
-    /** The registry this one was forked from, null for a root. */
-    private final TsonSchemaRegistry base;
+    /** Whether this registry was forked from another: only a root is forked under another config. */
+    private final boolean forked;
 
     /**
      * Held by every registration, {@link #lock} and {@link #fork}. A schema is registered after the schemas it
@@ -72,12 +72,12 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     /** An empty root registry, whose schemas are linked under {@code config}. */
     public TsonSchemaRegistry(ProcessorConfig config) {
-        this(Objects.requireNonNull(config, "config"), null, new ConcurrentHashMap<>());
+        this(Objects.requireNonNull(config, "config"), false, new ConcurrentHashMap<>());
     }
 
-    private TsonSchemaRegistry(ProcessorConfig config, TsonSchemaRegistry base, Map<String, TsonSchema> schemas) {
+    private TsonSchemaRegistry(ProcessorConfig config, boolean forked, Map<String, TsonSchema> schemas) {
         this.config = config;
-        this.base = base;
+        this.forked = forked;
         this.schemas = schemas;
     }
 
@@ -110,7 +110,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      */
     public TsonSchemaRegistry fork(ProcessorConfig config) {
         Objects.requireNonNull(config, "config");
-        if (base != null) {
+        if (forked) {
             throw new IllegalStateException("this registry is a fork, and a fork takes its base's config with its "
                     + "schemas, which were linked under it: fork the root registry under the other config instead");
         }
@@ -119,7 +119,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     private TsonSchemaRegistry forkUnder(ProcessorConfig config) {
         synchronized (registration) {
-            return new TsonSchemaRegistry(config, this, new ConcurrentHashMap<>(schemas));
+            return new TsonSchemaRegistry(config, true, new ConcurrentHashMap<>(schemas));
         }
     }
 
@@ -138,11 +138,12 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     }
 
     /**
-     * Stores {@code schema}, linked in this registry or in a registry this one was forked from.
+     * Stores {@code schema}, which was linked in this registry. A schema linked in another is refused, a fork's
+     * base among them: what a fork holds of its base's it has from {@link #fork}, and a schema linked in the base
+     * since may depend on schemas the fork does not hold.
      *
      * @throws SchemaValidationException if a schema is already registered under its identity
-     * @throws IllegalArgumentException if it was linked in another registry, or in a base against a schema it
-     *     depends on that this registry does not hold
+     * @throws IllegalArgumentException if it was linked in another registry
      * @throws IllegalStateException if this registry is locked
      */
     public TsonSchema register(TsonSchema schema) {
@@ -198,43 +199,19 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     }
 
     /**
-     * Refuses what would leave this registry holding a schema it does not close over. A schema linked here found
-     * every schema it depends on here, and none is ever replaced. One linked in a base found them in the base,
-     * which may have registered them after this fork was taken, or registered another schema under an identity
-     * this one holds: each must be here, and be the one it linked against.
+     * A schema linked here found every schema it depends on here, and none is ever replaced, so admitting only
+     * those keeps this registry closed.
      */
     private void checkAdmissible(TsonSchema schema) {
         if (locked) {
             throw new IllegalStateException("'" + schema.id() + "' cannot be registered in " + this
                     + ": the registry is locked and registers nothing more; register it in a fork of it instead");
         }
-        TsonSchemaRegistry linkedIn = schema.registry();
-        if (linkedIn == this) {
-            return;
+        if (schema.registry() != this) {
+            throw new IllegalArgumentException("'" + schema.id() + "' was linked in " + schema.registry()
+                    + " and cannot be registered in " + this + ": a schema is registered where it was linked, the "
+                    + "registry holding what it depends on");
         }
-        if (!forkedFrom(linkedIn)) {
-            throw new IllegalArgumentException("'" + schema.id() + "' was linked in " + linkedIn + " and cannot be "
-                    + "registered in " + this + ", which is neither that registry nor a fork of it: a schema is "
-                    + "registered where it was linked, the registry holding what it depends on");
-        }
-        for (String dependency : schema.dependencies()) {
-            TsonSchema held = schemas.get(dependency);
-            if (held == null || held != linkedIn.schemas.get(dependency)) {
-                throw new IllegalArgumentException("'" + schema.id() + "' was linked in " + linkedIn + ", a base "
-                        + "of " + this + ", against a schema '" + dependency + "' this registry "
-                        + (held == null ? "does not hold" : "holds another of")
-                        + ": link it in this registry instead");
-            }
-        }
-    }
-
-    private boolean forkedFrom(TsonSchemaRegistry registry) {
-        for (TsonSchemaRegistry r = base; r != null; r = r.base) {
-            if (r == registry) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Override

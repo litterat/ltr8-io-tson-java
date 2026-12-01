@@ -69,9 +69,9 @@ are `design/namespace-types-and-value-entries.md`'s.
   nothing pending, by reading each through the tree-mode compile of the linked schema; local value entries only.
   The held value stays the schemaless tree: no default of the named type is injected into it.
 - `TsonSchemaRegistry` never overwrites an identity and exposes no way to remove or enumerate one: it is
-  append-only, and `lock()` ends the appending. It refuses a schema linked in neither it nor a registry it was
-  forked from, since the registry a schema was linked in is the one holding what it depends on; one linked in a base
-  is admitted only where every schema it depends on is here and is the base's. It refuses a `bootstrap() == true`
+  append-only, and `lock()` ends the appending. It registers a schema only where it was linked, the registry holding
+  what it depends on: a fork has its base's schemas from the fork alone, and one linked in the base since is refused,
+  since it may depend on what the fork lacks. It refuses a `bootstrap() == true`
   schema; `linkBootstrap` is the one way to link the kernel's bootstrap output, and its result is never registered.
 - `linkReady` is the one partial link (§3.4.1): a reference to a pending declaration passes there and nowhere
   else, every pending name is a member of each reference naming types, and no reference gets a value lookup
