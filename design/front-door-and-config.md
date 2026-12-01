@@ -26,6 +26,9 @@ the registries a `Tson` holds, and `validate`. Current form only; history lives 
   `io.ltr8.tson.schema.numeric.IntegerType`), and never the consumer's; every other name is the consumer's, a member a
   consumer's schema contributes to an open map included, and so is one that mangles to a model class no entry declares
   (`meta.token`). `Tson.dataBindContext()` is that context, not the configured instance.
+- `Tson.fork()` takes its registry's config as it is, the composed context included, and never goes back through
+  `Tson.of`: composing the kernel's names over a composed context builds a second context, with its own descriptor
+  cache and its own open unions, so a class would be described twice. A fork and its base share that context.
 
 Related: `design/facades-and-tree.md` (the readers a `Tson` hands out), `design/writers-and-document-header.md`
 (`TsonDocumentPeek`, the writers), `design/tree-model.md`, `design/linking-and-compilation.md` (registries),
@@ -33,9 +36,9 @@ Related: `design/facades-and-tree.md` (the readers a `Tson` hands out), `design/
 
 ## Front door: `Tson` (`tson` module) and `ProcessorConfig` (`tson-base`)
 
-A small module over `tson-compiler`, the consumer entry point. `Tson.standard()` registers the six bundled schemas
-(the kernel meta.tn, then numeric.tn, temporal.tn, net.tn, core.tn and policy.tn) in a governed environment and returns an
-immutable `Tson`.
+A small module over `tson-compiler`, the consumer entry point. `Tson.standard()` and `Tson.of(config)` fork the
+standard library (the kernel meta.tn, then numeric.tn, temporal.tn, net.tn, core.tn and policy.tn) under the config
+and return an immutable `Tson`; `tson.fork()` forks its registry.
 
 ```java
 Tson tson = Tson.standard();

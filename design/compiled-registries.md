@@ -8,9 +8,12 @@ form only; history lives in git.
 
 - The core compiles a schema as vocabulary only when a resolution reads through it, lazily and once per identity;
   data reads compile per mode in a read registry.
-- The six bundled schemas are linked once per process and every core registers the same linked forms. No
-  configuration reaches them, the bind context included: one that did would make them a function of the first core
-  built. Each core still compiles the kernel's vocabulary against its own context.
+- The six bundled schemas are linked once per process, in a locked registry holding only them, and every core's
+  registry is a fork of it, holding the same linked forms. No configuration reaches them, the bind context
+  included: one that did would make them a function of the first core built. Each core still compiles the kernel's
+  vocabulary against its own context.
+- A fork copies its base's schemas by reference under the base's registration lock, so it is closed whenever it is
+  taken; it has its base's config, and only a root forks under another. It shares no compiled form with its base.
 - The read mode is which registry you hold, not a compile parameter; resolution is always bind-anchored and delegated to
   the core.
 - An import cycle is caught by a per-thread in-flight set, not a cache lookup and not a registry-wide set; it throws even
@@ -43,9 +46,9 @@ Two registries over one shared resolution core, the compiled-side counterparts t
   **compiled vocabulary**. Only the kernel's is cached: its pre-loaded stand-in, which the kernel's own resolution reads
   every head through, and its registered compile once something asks for it. No resolution compiles anything into the
   core.
-  `withStandardLibrary(config)` builds a core over a fresh registry under `config`, with the six bundled schemas
-  registered; that config's identifier policy and `LimitsPolicy` are what user schemas link and resolve under
-  (`limits()`, whose wait depth `SchemaResolver` counts).
+  `withStandardLibrary(config)` builds a core over the standard library's registry forked under `config`; that
+  config's identifier policy and `LimitsPolicy` are what user schemas link and resolve under (`limits()`, whose
+  wait depth `SchemaResolver` counts).
   The bundled schemas resolve under the defaults and bind through the schema model's own context whatever is configured,
   so a deployment cannot break them, and that is what lets one linked library serve every core. The kernel,
   meta.tn, is always read from `TsonBundledSchemas`, whatever the `SchemaSource`: it is the revision the library was built
@@ -126,10 +129,11 @@ Two registries over one shared resolution core, the compiled-side counterparts t
   registered its schemas at startup, which is what this design asks for, both hit essentially every time.
   So neither hit is allowed to serialize: `TsonSchemaRegistry` holds a `ConcurrentHashMap` and its lookups
   are plain reads rather than `synchronized` methods, and the compiled cache does a `get` before
-  `computeIfAbsent`, which takes a bin lock only for a key sitting behind the first node. The
-  no-overwrite rule is unaffected — it is `putIfAbsent` rather than "check and put under a monitor", which
-  is the same guarantee stated atomically, and `register` refuses a second registration of one
-  identity. **Measured against a monitor, the gain is small on a 16-CPU machine** (~6% at 32 threads, nothing
+  `computeIfAbsent`, which takes a bin lock only for a key sitting behind the first node. Registration
+  takes the registry's monitor, which `fork` takes to copy the map and no lookup takes: a schema is
+  registered after what it imports, and an unexcluded copy of a concurrent map walks its bins in index
+  order, so it can see the later entry and miss the earlier (`TsonSchemaRegistryTest` reproduces it).
+  **Measured against a monitor, the gain is small on a 16-CPU machine** (~6% at 32 threads, nothing
   below that): the critical section is a map lookup, and a JVM absorbs an uncontended monitor well. It is
   lock-free because a monitor on the read path is a ceiling that arrives with the core count rather than a
   cost that shows up in a profile, and because the section can only grow.

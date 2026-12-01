@@ -22,9 +22,7 @@ import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -54,11 +52,10 @@ import java.util.function.Supplier;
  * A reference's {@code ?sha256=} pin is verified along the way against the content fetched and against the schema it
  * resolves to ({@link TsonSchema#verifyPin}, [TSON-DATA] §2.2.1, [TSON-SCHEMA] §10.2).
  *
- * <p><b>{@link #withStandardLibrary} is the ordinary entry point</b>: it builds a registry under a config, with the six
- * bundled schemas ({@link TsonBundledSchemas#IDS}) already loaded -- fetched straight from {@link
- * TsonBundledSchemas}, so it works whatever the configured source. The plain constructors leave the
- * registry empty, for a caller that populates it itself. Any schema governed by (or importing) the
- * bundled schemas then reuses what's already in {@link #get} rather than recompiling its chain.
+ * <p><b>{@link #withStandardLibrary} is the ordinary entry point</b>: it builds a core over a fork of the standard
+ * library under a config, the six bundled schemas ({@link TsonBundledSchemas#IDS}) already in it -- read straight
+ * from {@link TsonBundledSchemas}, so it works whatever the configured source. The plain constructors leave the
+ * registry empty, for a caller that populates it itself.
  *
  * <p><b>Keyed by canonical identity</b> ({@link CanonicalIdentity#canonicalize}, scheme and query
  * stripped), matching the paired {@link TsonSchemaRegistry}. So two differently-spelled-but-equivalent
@@ -174,15 +171,13 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * A core over a fresh registry under {@code config}, with this library's six bundled schemas ({@link
-     * TsonBundledSchemas#IDS}) already registered. This is the ordinary way to get a working core; the plain
-     * constructors leave the registry empty (for a caller that populates it itself, e.g. a test bootstrapping in
-     * isolation).
+     * A core over a fork of the standard library under {@code config}: a registry holding this library's six bundled
+     * schemas ({@link TsonBundledSchemas#IDS}), the objects every such registry holds, linked once per process in a
+     * locked registry of their own. This is the ordinary way to get a working core; the plain constructors leave the
+     * registry empty (for a caller that populates it itself, e.g. a test bootstrapping in isolation).
      */
     public static TsonCompiledVocabularyRegistry withStandardLibrary(ProcessorConfig config) {
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(config));
-        registry.loadStandardLibrary();
-        return registry;
+        return new TsonCompiledVocabularyRegistry(StandardLibrary.registry().fork(config));
     }
 
     /** {@link #withStandardLibrary(ProcessorConfig)} under the defaults with {@code context} and {@code source}. */
@@ -239,31 +234,32 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * Registers this library's six bundled schema documents, so any schema importing them resolves. Nothing is
-     * compiled here.
-     */
-    private void loadStandardLibrary() {
-        StandardLibrary.loaded().schemas().forEach(schemaRegistry::register);
-    }
-
-    /**
-     * The six bundled schemas, linked once and registered in every registry {@link #withStandardLibrary} builds.
+     * The registry holding the six bundled schemas and nothing else, linked once per process and locked: the root
+     * every registry {@link #withStandardLibrary} builds is forked from.
      *
      * <p><b>Shared because no configuration reaches them.</b> They resolve under the default limits, link under the
      * default identifier policy and bind through the schema model's own context, so they are a function of the
-     * packaged bytes alone, and a linked form is immutable. A registry still compiles the kernel's vocabulary itself,
+     * packaged bytes alone, and a linked form is immutable. A core still compiles the kernel's vocabulary itself,
      * against its own bind context.
      */
-    private record StandardLibrary(List<TsonSchema> schemas) {
+    private static final class StandardLibrary {
 
-        /** Unsynchronized: two threads meeting here load equal libraries, and either may be the one kept. */
-        private static volatile StandardLibrary loaded;
+        /**
+         * Loaded once, under the class's monitor on a miss: a library loaded twice would hand two cores different
+         * objects for one bundled schema.
+         */
+        private static volatile TsonSchemaRegistry loaded;
 
-        static StandardLibrary loaded() {
-            StandardLibrary library = loaded;
+        static TsonSchemaRegistry registry() {
+            TsonSchemaRegistry library = loaded;
             if (library == null) {
-                library = load();
-                loaded = library;
+                synchronized (StandardLibrary.class) {
+                    library = loaded;
+                    if (library == null) {
+                        library = load();
+                        loaded = library;
+                    }
+                }
             }
             return library;
         }
@@ -272,14 +268,14 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
          * Each document in dependency order, its own {@code !!import} targets registered by the time they are needed;
          * the kernel is resolved against its pre-loaded stand-in ({@link #loadVocabulary}).
          */
-        private static StandardLibrary load() {
+        private static TsonSchemaRegistry load() {
             TsonCompiledVocabularyRegistry loader = new TsonCompiledVocabularyRegistry(
                     SchemaModelNameBinder.over(AtomContext.defaultContext()));
-            List<TsonSchema> schemas = new ArrayList<>();
             for (String id : TsonBundledSchemas.IDS) {
-                schemas.add(loader.registerBundled(id));
+                loader.registerBundled(id);
             }
-            return new StandardLibrary(List.copyOf(schemas));
+            loader.schemaRegistry.lock();
+            return loader.schemaRegistry;
         }
     }
 

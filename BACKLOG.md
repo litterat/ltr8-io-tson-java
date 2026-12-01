@@ -97,9 +97,9 @@ spec-required case:
 - [ ] **Automatic reference-closure resolution** ([TSON-SCHEMA] §2.2.3, §3.4.1) — no code
   collects a schema's transitive `!!import` closure, topologically orders it, and resolves it
   dependencies-first; every caller (`TinySchemaImportsCoreTn1Test` included) has to
-  already know and hand-sequence the correct registration order itself. Distinct from what
-  `TsonCompiledVocabularyRegistry.withStandardLibrary` already does, which is scoped to just the six bundled
-  schemas in a known order, not a general algorithm. Cycle detection is available to build on:
+  already know and hand-sequence the correct registration order itself. Distinct from how the standard library is
+  loaded once per process (`TsonCompiledVocabularyRegistry`'s `StandardLibrary`), which is scoped to just the six
+  bundled schemas in a known order, not a general algorithm. Cycle detection is available to build on:
   `resolveLinked` holds a per-thread in-flight set reporting §2.2.3's cycle by the path that closes it.
 - [ ] **Read a resolved form by the wait order over its own entries** ([TSON-SCHEMA] §3.4.1, §8.1's
   "Reading a resolved form"; the proposal's "Resolved forms"). A resolved form is read as a value of the kernel's

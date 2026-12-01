@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -136,5 +137,152 @@ class TsonSchemaRegistryTest {
     @Test
     void aRegistryRequiresAConfig() {
         assertThrows(NullPointerException.class, () -> new TsonSchemaRegistry(null));
+    }
+
+    // ── Fork and lock ──
+
+    private static final String A = "https://example.test/a.tn";
+    private static final String B = "https://example.test/b.tn";
+
+    private static TsonSchema schema(String id, TsonSchemaRegistry linkedIn, String... imports) {
+        return new TsonSchema(id, List.of(imports), Map.of(), linkedIn);
+    }
+
+    @Test
+    void aForkHoldsItsBasesSchemasAsTheSameObjectsUnderItsBasesConfig() {
+        ProcessorConfig config = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
+        TsonSchemaRegistry base = new TsonSchemaRegistry(config);
+        TsonSchema a = base.register(schema(A, base));
+
+        TsonSchemaRegistry fork = base.fork();
+
+        assertSame(a, fork.get(A).orElseThrow());
+        assertSame(config, fork.config());
+    }
+
+    @Test
+    void aForkAndItsBaseEachRegisterWhatTheOtherDoesNotSee() {
+        TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry fork = base.fork();
+
+        fork.register(schema(A, fork));
+        base.register(schema(B, base));
+
+        assertTrue(base.get(A).isEmpty());
+        assertTrue(fork.get(B).isEmpty());
+    }
+
+    @Test
+    void aForkIsForkedUnderAnotherConfigOnlyFromARoot() {
+        ProcessorConfig other = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
+        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchema a = root.register(schema(A, root));
+
+        TsonSchemaRegistry fork = root.fork(other);
+
+        assertSame(other, fork.config());
+        assertSame(a, fork.get(A).orElseThrow());
+        assertTrue(assertThrows(IllegalStateException.class, () -> fork.fork(other)).getMessage()
+                .contains("a fork takes its base's config"));
+        assertSame(other, fork.fork().config());
+    }
+
+    @Test
+    void aLockedRegistryRegistersNothingAndForksAnUnlockedRegistry() {
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        registry.lock();
+
+        assertTrue(registry.isLocked());
+        assertThrows(IllegalStateException.class, () -> registry.register(schema(A, registry)));
+        assertThrows(IllegalStateException.class, () -> registry.registerIfAbsent(schema(A, registry)));
+        assertTrue(registry.get(A).isEmpty());
+
+        TsonSchemaRegistry fork = registry.fork();
+        assertFalse(fork.isLocked());
+        fork.register(schema(A, fork));
+        assertTrue(fork.get(A).isPresent());
+    }
+
+    @Test
+    void aSchemaLinkedInAnUnrelatedRegistryIsRefused() {
+        TsonSchemaRegistry one = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry other = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry siblingFork = one.fork();
+
+        assertThrows(IllegalArgumentException.class, () -> one.register(schema(A, other)));
+        assertThrows(IllegalArgumentException.class, () -> one.registerIfAbsent(schema(A, other)));
+        assertThrows(IllegalArgumentException.class, () -> one.register(schema(A, siblingFork)),
+                "a base is not a fork of its fork");
+        assertTrue(one.get(A).isEmpty());
+    }
+
+    @Test
+    void aSchemaLinkedInABaseIsAcceptedWhereItsDependenciesAreTheBases() {
+        TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        base.register(schema(A, base));
+        TsonSchemaRegistry fork = base.fork().fork();
+
+        TsonSchema b = fork.register(schema(B, base, A));
+
+        assertSame(b, fork.get(B).orElseThrow());
+    }
+
+    /**
+     * A schema linked in the base against a schema registered there after the fork was taken would leave the fork
+     * holding a schema it does not close over.
+     */
+    @Test
+    void aSchemaLinkedInABaseAgainstWhatTheForkLacksIsRefused() {
+        TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry fork = base.fork();
+        base.register(schema(A, base));
+
+        assertThrows(IllegalArgumentException.class, () -> fork.register(schema(B, base, A)));
+
+        fork.register(schema(A, fork));
+        assertThrows(IllegalArgumentException.class, () -> fork.register(schema(B, base, A)),
+                "the fork's own schema under that identity is not the one it linked against");
+    }
+
+    /**
+     * A fork taken while its base registers a chain, each link importing the one before, holds no link without its
+     * predecessor. An unsynchronised copy of the map walks its bins in index order, so it misses an entry put into a
+     * bin it has passed and sees one put into a bin ahead of it; the filler makes each copy long enough for that to
+     * happen within a few rounds when the copy is not excluded from registration.
+     */
+    @Test
+    void aForkTakenWhileItsBaseRegistersIsClosed() throws Exception {
+        int links = 1_000;
+        for (int round = 0; round < 20; round++) {
+            TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
+            for (int i = 0; i < 4_000; i++) {
+                base.register(schema("https://example.test/filler-" + i + ".tn", base));
+            }
+            String[] chain = new String[links];
+            for (int i = 0; i < links; i++) {
+                chain[i] = "https://example.test/r" + round + "/link-" + i + ".tn";
+            }
+            AtomicBoolean done = new AtomicBoolean();
+            Thread writer = new Thread(() -> {
+                for (int i = 0; i < links; i++) {
+                    base.register(i == 0 ? schema(chain[i], base) : schema(chain[i], base, chain[i - 1]));
+                }
+                done.set(true);
+            });
+            writer.start();
+            try {
+                while (!done.get()) {
+                    TsonSchemaRegistry fork = base.fork();
+                    for (int i = 1; i < links; i++) {
+                        if (fork.get(chain[i]).isPresent() && fork.get(chain[i - 1]).isEmpty()) {
+                            throw new AssertionError("round " + round + ": the fork holds " + chain[i]
+                                    + " without " + chain[i - 1] + ", which it imports");
+                        }
+                    }
+                }
+            } finally {
+                writer.join();
+            }
+        }
     }
 }

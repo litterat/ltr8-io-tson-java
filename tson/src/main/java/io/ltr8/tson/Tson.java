@@ -28,8 +28,8 @@ import java.util.Optional;
  * config wiring), the way Retrofit sits on top of OkHttp or Apache HttpClient5 sits on top of
  * HttpCore5. Doesn't reimplement anything -- every method here just constructs/returns the real
  * {@code tson-compiler}/{@code tson-schema} class underneath. Built via {@link #of(ProcessorConfig)}, or
- * {@link #standard()} for the defaults, which registers the six bundled schemas (meta, numeric, temporal,
- * net, core, policy) in a fresh, governed environment:
+ * {@link #standard()} for the defaults, each over a fresh, governed registry holding the six bundled schemas (meta,
+ * numeric, temporal, net, core, policy), or {@link #fork()} for a registry starting from this one's:
  *
  * <pre>{@code
  * Tson tson = Tson.standard();
@@ -115,7 +115,8 @@ public final class Tson {
     }
 
     /**
-     * The governed environment for {@code config}, the bundled schemas registered in it.
+     * The governed environment for {@code config}, over a fork of the standard library under it: the bundled schemas
+     * are in its registry, linked once per process and shared with every other {@code Tson}.
      *
      * <p>The configuration is a value and lives in {@code tson-base}, so the same one configures every
      * encoding; what cannot live there is this method, which names the compiler's own registry. That split
@@ -127,6 +128,22 @@ public final class Tson {
         // consulted only for URIs outside the bundled schemas.
         DataBindContext context = SchemaModelNameBinder.over(config.dataBindContext());
         return new Tson(TsonCompiledVocabularyRegistry.withStandardLibrary(config.withDataBindContext(context)));
+    }
+
+    /**
+     * A new {@code Tson} over a fork of this one's schema registry: it holds every schema registered here so far,
+     * the same objects, and what it resolves or loads afterwards is its own -- this instance never sees it, nor does
+     * the fork see what this instance registers later. The per-request environment for schemas that must not reach
+     * this instance, such as a document under validation whose {@code !!id} another request may send differently.
+     *
+     * <p>The fork has this instance's configuration and the same {@link #dataBindContext()}, so a class described
+     * through one is described through the other. Its compiled schemas are its own: the first read of a schema
+     * through the fork compiles it again.
+     */
+    public Tson fork() {
+        // The registry's config already holds the composed context; going back through of(config) would compose the
+        // kernel's names over it a second time and build a second context with its own descriptor cache.
+        return new Tson(new TsonCompiledVocabularyRegistry(schemaRegistry().fork()));
     }
 
     /**

@@ -13,9 +13,13 @@ import java.util.Optional;
  * Part 2 §10.1's "schema library" concept. {@link #register} only accepts a {@link
  * TsonSchema} -- proof, at the type level, that {@code TsonSchemaLinker.link} already ran (import
  * merging, subtype and kind indexes, reference validation) -- and does nothing
- * but store it; once admitted, a schema is never overwritten or removed -- together with {@link
- * TsonSchema#entries()} already being an unmodifiable map, this registration-time rejection of
- * re-registering the same identity *is* the "locked, no mutations allowed" guarantee.
+ * but store it; once admitted, a schema is never overwritten or removed, and its {@link TsonSchema#entries()} are
+ * an unmodifiable map. So a registry is append-only, and every schema in it is closed over schemas in it.
+ *
+ * <p><b>A registry is a root or a fork.</b> {@link #fork} gives a new registry holding this one's schemas, the
+ * same objects, which loads from there; neither writes to the other. The standard library's six bundled schemas
+ * are a locked root, and every registry a {@code Tson} holds is forked from it. {@link #lock} closes a registry
+ * to registration, which is a deployment's choice ([TSON-SCHEMA] §10.1).
  *
  * <p><b>Linking and storing are two operations, not one</b>, following the pipeline's own compiler
  * vocabulary (parse -&gt; resolve -&gt; link -&gt; register -&gt; compile -&gt; read): a caller calls
@@ -50,32 +54,104 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     /**
      * Identity -&gt; schema. <b>Concurrent, and read without a lock</b>: every data read reaches a lookup here
      * (through the resolution cache above it), and in a server that registered its schemas at startup the
-     * answer is present essentially every time. A monitor around that is contention with nothing to show
-     * for it -- the writes it would order all happen before the reads that matter, and the two that do not
-     * (a schema registered on demand, and the deliberate no-overwrite rule) are settled by {@code
-     * putIfAbsent} being atomic rather than by excluding readers. No iteration order is exposed, so nothing
-     * depends on the map's own.
+     * answer is present essentially every time. Writes and {@link #fork} take {@link #registration}, which no
+     * lookup does. No iteration order is exposed, so nothing depends on the map's own.
      */
-    private final Map<String, TsonSchema> schemas = new ConcurrentHashMap<>();
+    private final Map<String, TsonSchema> schemas;
     private final ProcessorConfig config;
+    /** The registry this one was forked from, null for a root. */
+    private final TsonSchemaRegistry base;
 
+    /**
+     * Held by every registration, {@link #lock} and {@link #fork}. A schema is registered after the schemas it
+     * depends on, but a copy of a concurrent map taken while they are registered can see the later entry and miss
+     * the earlier; excluding registration while the copy is taken is what makes every fork closed.
+     */
+    private final Object registration = new Object();
+    private volatile boolean locked;
+
+    /** An empty root registry, whose schemas are linked under {@code config}. */
     public TsonSchemaRegistry(ProcessorConfig config) {
-        this.config = Objects.requireNonNull(config, "config");
+        this(Objects.requireNonNull(config, "config"), null, new ConcurrentHashMap<>());
+    }
+
+    private TsonSchemaRegistry(ProcessorConfig config, TsonSchemaRegistry base, Map<String, TsonSchema> schemas) {
+        this.config = config;
+        this.base = base;
+        this.schemas = schemas;
     }
 
     /**
      * The configuration the schemas registered here are linked under, and that a resolution core over this
-     * registry resolves, links and binds with. The six bundled schemas are the exception: they are linked once,
-     * under the defaults, and registered by reference in every registry.
+     * registry resolves, links and binds with. A fork has its base's. The six bundled schemas are the exception:
+     * they are linked once, under the defaults, in the standard library's registry, the root every registry a
+     * {@code Tson} holds is forked from.
      */
     public ProcessorConfig config() {
         return config;
     }
 
+    /**
+     * A new, unlocked registry holding this one's schemas, the same objects, under this one's config. It loads
+     * from there and never writes to this registry, nor this one to it. The copy is taken with registration
+     * excluded, so every identity a schema in the fork depends on is in the fork.
+     */
+    public TsonSchemaRegistry fork() {
+        return forkUnder(config);
+    }
+
+    /**
+     * {@link #fork()} under {@code config}, which only a root registry allows: a fork's schemas were linked under
+     * its config, so a fork of it holding them under another would state guarantees they were never linked under.
+     * A second policy or profile is a second fork of the root, such as the standard library's six, which no
+     * configuration reaches.
+     *
+     * @throws IllegalStateException if this registry is itself a fork
+     */
+    public TsonSchemaRegistry fork(ProcessorConfig config) {
+        Objects.requireNonNull(config, "config");
+        if (base != null) {
+            throw new IllegalStateException("this registry is a fork, and a fork takes its base's config with its "
+                    + "schemas, which were linked under it: fork the root registry under the other config instead");
+        }
+        return forkUnder(config);
+    }
+
+    private TsonSchemaRegistry forkUnder(ProcessorConfig config) {
+        synchronized (registration) {
+            return new TsonSchemaRegistry(config, this, new ConcurrentHashMap<>(schemas));
+        }
+    }
+
+    /**
+     * Closes this registry to registration: {@link #register} and {@link #registerIfAbsent} refuse from here on.
+     * Lookups and {@link #fork} are unaffected, and a fork starts unlocked.
+     */
+    public void lock() {
+        synchronized (registration) {
+            locked = true;
+        }
+    }
+
+    public boolean isLocked() {
+        return locked;
+    }
+
+    /**
+     * Stores {@code schema}, linked in this registry or in a registry this one was forked from.
+     *
+     * @throws SchemaValidationException if a schema is already registered under its identity
+     * @throws IllegalArgumentException if it was linked in another registry, or in a base against a schema it
+     *     depends on that this registry does not hold
+     * @throws IllegalStateException if this registry is locked
+     */
     public TsonSchema register(TsonSchema schema) {
         String identity = checkRegistrable(schema);
-        if (schemas.putIfAbsent(identity, schema) != null) {
-            throw new SchemaValidationException("a schema is already registered under '" + identity + "'");
+        synchronized (registration) {
+            checkAdmissible(schema);
+            if (schemas.putIfAbsent(identity, schema) != null) {
+                throw new SchemaValidationException("a schema is already registered under '" + identity + "'");
+            }
         }
         return schema;
     }
@@ -88,19 +164,25 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      * <p><b>Why this exists as a second method rather than softening the first.</b> The on-demand resolve
      * path (a data document naming a schema this registry has not seen) is a lookup that fills the cache on
      * a miss, so two threads reaching the miss together both resolve the same document from the same source
-     * and both arrive here with equivalent results. Under {@link #register} the loser gets "a schema is
-     * already registered under ...", which on a read surfaces as a {@code SCHEMA_ERROR} against a document
-     * that has nothing wrong with it. Taking the winner's entry is the answer there, and everything
-     * downstream keys on identity, so which of two equivalent linked forms wins does not matter.
+     * and both arrive here with equivalent results; the registration lock orders their puts and nothing more.
+     * Under {@link #register} the loser gets "a schema is already registered under ...", which on a read
+     * surfaces as a {@code SCHEMA_ERROR} against a document that has nothing wrong with it. Taking the winner's
+     * entry is the answer there, and everything downstream keys on identity, so which of two equivalent linked
+     * forms wins does not matter.
      *
      * <p>{@link #register} stays strict, because registering the same identity twice <em>explicitly</em> is
-     * still an error and "no overwrite" is half of what makes a registry locked. Nothing here overwrites
+     * still an error and "no overwrite" is half of what makes a registry append-only. Nothing here overwrites
      * either: the first entry for an identity is the only one that ever exists.
+     *
+     * @throws IllegalArgumentException and {@link IllegalStateException} as {@link #register} does
      */
     public TsonSchema registerIfAbsent(TsonSchema schema) {
         String identity = checkRegistrable(schema);
-        TsonSchema existing = schemas.putIfAbsent(identity, schema);
-        return existing != null ? existing : schema;
+        synchronized (registration) {
+            checkAdmissible(schema);
+            TsonSchema existing = schemas.putIfAbsent(identity, schema);
+            return existing != null ? existing : schema;
+        }
     }
 
     /** The validation both registration paths share; returns the canonical identity to key on. */
@@ -113,6 +195,46 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
                     + "materialized or not");
         }
         return CanonicalIdentity.canonicalize(schema.id());
+    }
+
+    /**
+     * Refuses what would leave this registry holding a schema it does not close over. A schema linked here found
+     * every schema it depends on here, and none is ever replaced. One linked in a base found them in the base,
+     * which may have registered them after this fork was taken, or registered another schema under an identity
+     * this one holds: each must be here, and be the one it linked against.
+     */
+    private void checkAdmissible(TsonSchema schema) {
+        if (locked) {
+            throw new IllegalStateException("'" + schema.id() + "' cannot be registered in " + this
+                    + ": the registry is locked and registers nothing more; register it in a fork of it instead");
+        }
+        TsonSchemaRegistry linkedIn = schema.registry();
+        if (linkedIn == this) {
+            return;
+        }
+        if (!forkedFrom(linkedIn)) {
+            throw new IllegalArgumentException("'" + schema.id() + "' was linked in " + linkedIn + " and cannot be "
+                    + "registered in " + this + ", which is neither that registry nor a fork of it: a schema is "
+                    + "registered where it was linked, the registry holding what it depends on");
+        }
+        for (String dependency : schema.dependencies()) {
+            TsonSchema held = schemas.get(dependency);
+            if (held == null || held != linkedIn.schemas.get(dependency)) {
+                throw new IllegalArgumentException("'" + schema.id() + "' was linked in " + linkedIn + ", a base "
+                        + "of " + this + ", against a schema '" + dependency + "' this registry "
+                        + (held == null ? "does not hold" : "holds another of")
+                        + ": link it in this registry instead");
+            }
+        }
+    }
+
+    private boolean forkedFrom(TsonSchemaRegistry registry) {
+        for (TsonSchemaRegistry r = base; r != null; r = r.base) {
+            if (r == registry) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
