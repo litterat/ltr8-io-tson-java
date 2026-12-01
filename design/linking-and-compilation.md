@@ -34,6 +34,9 @@ are `design/namespace-types-and-value-entries.md`'s.
   linker's input only (`schema.resolved`, exported to `tson-compiler` alone). The link facts (`entryOrigins`,
   `enumForms`, `nameTypes`, `externs`) are on it, never on a body (where `schema.meta`'s `equals` and the `@Record`
   trap would meet them), merged through imports. Values held by name and as written stay on the resolved form.
+  It links back to the registry it was linked in (`registry`, set by the linker, compared by identity), where every
+  identity it reaches is and where a lookup by identity on its behalf goes; a miss there is an
+  `IllegalStateException`. A bundled schema's is the standard library's own, not the registry it sits in.
 - A value entry (`ValueEntry`) is refused at every position a type-ref occupies: it is a value, and nothing is typed
   by it.
 - An incomplete entry (`IncompleteEntry`, §5.5) is refused at every type-ref position, judged past alias hops, and is

@@ -4,6 +4,7 @@ import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.SchemaPositions;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
@@ -27,6 +28,7 @@ import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.tson.schema.EntryFacts;
@@ -202,6 +204,8 @@ public final class KernelBootstrapResolver {
         private final WaitOrder order;
         private final DefinitionResolver resolver;
         private final DataBindContext context = SchemaModelNameBinder.defaultContext();
+        /** What each checkpoint is linked in: empty, the kernel importing nothing and naming no extern (§3.4). */
+        private final TsonSchemaRegistry linkedIn = new TsonSchemaRegistry(ProcessorConfig.defaults());
 
         Bootstrap(SchemaDocument document, SchemaPositions positions,
                   Map<String, EntryFacts> facts) {
@@ -365,7 +369,7 @@ public final class KernelBootstrapResolver {
             TsonResolvedSchema ready = new TsonResolvedSchema(id, document.imports(),
                     AnnotatedMap.of(new LinkedHashMap<>(entries)),
                     true, Map.of(), new LinkedHashMap<>(facts));
-            return TsonSchemaCompiler.compileReady(TsonSchemaLinker.linkReady(ready, null, pending),
+            return TsonSchemaCompiler.compileReady(TsonSchemaLinker.linkReady(ready, linkedIn, pending),
                     ValueReaderFactoryRegistry.bind(context), pending);
         }
 

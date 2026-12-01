@@ -297,13 +297,6 @@ A value through an extern ([TSON-SCHEMA] §7.9) is read, bound and written in TS
   [TSON-SCHEMA] §8.3 follows an extern where it follows an alias, subsumption included. The readers that judge a tag
   at an ordinary position (`VariantSchemaReader`, JSON's `DispatchTagReader`) follow the alias chain and stop at the
   extern.
-- [ ] **A dependent value in a value entry is not read across an extern into a third schema** ([TSON-SCHEMA] §5.2,
-  §7.9). `f.tn` declares `order`; `g.tn` imports it and declares `rush => order & { fast: boolean }`; a schema
-  importing `g.tn` with `o_ext => !meta.extern { schema: "…/f.tn"  type: order }`, `later => { o: o_ext }` and
-  `setting => { kind: meta.type_ref  v?: kind! }` refuses `s1 => !setting { kind: later  v: { o: !rush { … } } }` as
-  `NOT_IMPLEMENTED` ("a compile with no registry cannot read in its own schema's scope"): `HeldValues` compiles the
-  sibling's type with no registry, so the foreign scope has no schemas to read in. The same value reads as a plain
-  value entry, as data and as JSON. Give the held read the registry the link has.
 - [ ] **A map key typed by an extern, in JSON, reports outside the foreign scope.** The key is parsed by the
   target's parser, and a diagnostic on it carries neither the foreign schema nor the scope suffix
   ([TSON-SCHEMA] §7.9, "Diagnostics").

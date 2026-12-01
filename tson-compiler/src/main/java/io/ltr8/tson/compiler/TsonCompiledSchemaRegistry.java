@@ -193,21 +193,8 @@ public final class TsonCompiledSchemaRegistry {
     }
 
     /** This registry's cache, as a compile obtains the schema a foreign value is read in. */
-    private final TsonSchemaCompiler.ForeignSchemas foreignSchemas = new TsonSchemaCompiler.ForeignSchemas() {
-        @Override
-        public TsonCompiledSchema compiled(TsonSchema linked) {
-            return foreign(linked);
-        }
-
-        @Override
-        public java.util.Optional<TsonCompiledSchema> compiled(String identity) {
-            return core.schemaRegistry().getByCanonicalIdentity(identity).map(TsonCompiledSchemaRegistry.this::foreign);
-        }
-    };
-
-    private TsonCompiledSchema foreign(TsonSchema linked) {
-        return compiledFor(CanonicalIdentity.canonicalize(linked.id()), linked);
-    }
+    private final TsonSchemaCompiler.ForeignSchemas foreignSchemas =
+            linked -> compiledFor(CanonicalIdentity.canonicalize(linked.id()), linked);
 
     /**
      * A schema obtained to bind holds no value entry no class binds ([TSON-SCHEMA] §4.1). The resolution core holds

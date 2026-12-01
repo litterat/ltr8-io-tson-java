@@ -3,12 +3,15 @@ package io.ltr8.tson.json;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonValue;
 
 import java.util.ArrayList;
@@ -268,6 +271,27 @@ class JsonExternReadTest {
                     + "\"at\": \"noon\"}}"})
     void aNameTheEnclosingScopeImportsIsAdmittedWhereItReachesTheTargetOrASubtype(String json) {
         assertEquals(List.of(), shown(read(IMPORTER, "holder", json).problems()), json);
+    }
+
+    /**
+     * {@code express} is declared by neither the extern's schema nor the one its target lands in, so it is read in
+     * {@code express.tn}'s scope, found in the registry {@code importer.tn} was linked in -- by a compile with no
+     * compiled registry as by {@link Json}.
+     */
+    @Test
+    void aSubtypeOnlyTheEnclosingScopeImportsIsReadByACompileWithNoCompiledRegistry() {
+        JsonCompiledSchema compiled = JsonSchemaCompiler.compile(TSON.schemaRegistry().get(IMPORTER).orElseThrow());
+        List<Diagnostic> problems = new ArrayList<>();
+        DiagnosticsReceiver receiver = problems::add;
+        try (ByteSource bytes = ByteSource.of("{\"o\": {\"$type\": \"express\", \"ref\": \"r\", \"lines\": [], "
+                + "\"payment\": {\"pan\": \"p\"}, \"at\": \"noon\"}}")) {
+            JsonReadContext ctx = JsonReadContext.of(new JsonStream(bytes, ProcessorPolicy.defaults(), receiver),
+                    receiver);
+            ctx = compiled.rootDeclaration("holder").map(ctx::underDeclaration).orElse(ctx);
+            compiled.get("holder").read(ctx);
+        }
+
+        assertEquals(List.of(), shown(problems));
     }
 
     @Test

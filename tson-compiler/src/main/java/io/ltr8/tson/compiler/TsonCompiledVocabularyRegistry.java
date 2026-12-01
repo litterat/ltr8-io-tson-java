@@ -255,11 +255,6 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
             TsonCompiledSchema raced = compiled.putIfAbsent(identity, fresh);
             return raced != null ? raced : fresh;
         }
-
-        @Override
-        public Optional<TsonCompiledSchema> compiled(String identity) {
-            return schemaRegistry.getByCanonicalIdentity(identity).map(this::compiled);
-        }
     }
 
     /**
@@ -618,7 +613,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * Links {@code resolved}, a schema this registry's resolver read, against the schemas registered here, under
      * {@link #identifierPolicy} and the bind context its namespace values were bound under, which a value named
      * through a record value's field is read by ({@link TsonSchemaLinker#link(TsonResolvedSchema,
-     * io.ltr8.tson.schema.TsonSchemaLoader, IdentifierPolicy, DataBindContext)}). Throws at the first failing entry.
+     * io.ltr8.tson.schema.TsonSchemaRegistry, IdentifierPolicy, DataBindContext)}). Throws at the first failing entry.
      */
     private TsonSchema link(TsonResolvedSchema resolved) {
         return TsonSchemaLinker.link(resolved, schemaRegistry, identifierPolicy(), config().dataBindContext());

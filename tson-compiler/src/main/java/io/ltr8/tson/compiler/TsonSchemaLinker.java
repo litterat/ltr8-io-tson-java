@@ -5,6 +5,7 @@ import io.ltr8.tson.base.SchemaRefusalException;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.DiagnosticsReceiver;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.CountingReceiver;
 import io.ltr8.tson.base.Diagnostic;
@@ -119,7 +120,8 @@ import java.util.function.Predicate;
  * resolves and judges every value a value entry holds
  * by name ({@code ValuesByName}), and judges every dependent field's value a value entry holds as written against the
  * type its sibling names ({@code HeldValues}). A {@link TsonSchema} is the compile-time proof that all of that
- * ran.
+ * ran, and links back to the registry it was linked in ({@link TsonSchema#registry()}), which every entry point
+ * takes: the schemas its imports and externs name are loaded from there, and nothing else is.
  *
  * <p>Public, and meant to be called directly by anything orchestrating the pipeline -- the registries here
  * link a schema before registering it, same as any other caller. Identities are canonicalized through
@@ -137,8 +139,8 @@ import java.util.function.Predicate;
  *
  * <p><b>One namespace per schema (Part 2 §2.2.3, §3.3).</b> The namespace a schema is checked
  * against is built in two stages, in this order: (1) the whole namespace of every {@code !!import} ({@link
- * TsonResolvedSchema#namespaceSources}), in header order, looked up via {@code loader} by canonical
- * identity -- <b>transitive, not shallow</b>: {@code loader} hands back an already-registered, already-linked schema
+ * TsonResolvedSchema#namespaceSources}), in header order, looked up in the registry by canonical
+ * identity -- <b>transitive, not shallow</b>: the registry hands back an already-registered, already-linked schema
  * whose {@code entries()} hold its own closure merged in, and all of them are taken; (2) this schema's own entries,
  * exactly as resolved. Every name a schema
  * writes -- a construction head, a composition operand, a type-ref, a kind's or a reference's {@code of}, an
@@ -178,19 +180,17 @@ public final class TsonSchemaLinker {
      * rather than on {@link TsonSchemaRegistry} because it belongs with the verb it performs: linking, not
      * storage -- and this is a link whose result the registry deliberately never stores (see below).
      *
-     * <p>Takes no {@link TsonSchemaLoader} -- unlike {@link #link}, which always needs one for
-     * {@code !!import} lookups -- because the kernel's own document, the only real caller of this method,
-     * never has any {@code !!import}s: its header is its {@code !!id} alone ([TSON-SCHEMA] §3.4) -- so {@link
-     * #mergeImports} never reaches the loader, and
-     * passing {@code null} through is safe for this specific, guaranteed-narrow case, not a general
-     * shortcut.
+     * <p>Takes no registry -- unlike {@link #link}, which always needs one for {@code !!import} lookups --
+     * because the kernel's own document, the only real caller of this method, has neither an {@code !!import}
+     * nor an extern: its header is its {@code !!id} alone ([TSON-SCHEMA] §3.4). It is linked in an empty
+     * registry of its own, which nothing registers into.
      *
      * <p>Does <b>not</b> store the result under a persistent identity anywhere, and {@code
      * TsonSchemaRegistry#register} refuses it outright regardless (see that class's own Javadoc).
      * Exists purely so a caller (e.g. building an object-binding-mode {@code
      * TsonParserFactoryRegistry}, which needs a genuinely linked {@code TsonResolvedSchema} to validate
      * against up front) can get a usable result straight from the raw bootstrap object, without
-     * separately wiring a {@link TsonSchemaLoader} or a registry at all.
+     * separately wiring a registry at all.
      *
      * @throws SchemaValidationException if {@code bootstrap.bootstrap()} is {@code false} -- this
      *                                        method exists specifically for the one pre-loaded
@@ -207,7 +207,8 @@ public final class TsonSchemaLinker {
         }
         // The bootstrap is this library's own artifact, not user input, so it is linked under the default
         // rather than under whatever a caller configured -- a policy should not be able to break the kernel.
-        return linkWith(bootstrap, null, null, IdentifierPolicy.defaults(), null, Set.of());
+        return linkWith(bootstrap, new TsonSchemaRegistry(ProcessorConfig.defaults()), null,
+                IdentifierPolicy.defaults(), null, Set.of());
     }
 
     /**
@@ -215,44 +216,45 @@ public final class TsonSchemaLinker {
      * declarations not yet ready: the partial link of [TSON-SCHEMA] §3.4.1's wait order.
      * A resolution reads a value against an entry of its own document through readers compiled from the entries
      * ready so far ({@code TsonSchemaCompiler.compileReady}), and those need a linked schema while some of the names
-     * its entries hold have no entry yet. {@code ready}'s imports are merged through {@code loader}, which may be
-     * {@code null} for a schema that imports nothing (the kernel's bootstrap).
+     * its entries hold have no entry yet. {@code ready}'s imports are merged from {@code registry}, an empty one
+     * for a schema that imports nothing (the kernel's bootstrap).
      *
      * <p>A reference to a name in {@code pending} is therefore not a refusal, and nothing here is a verdict: each
      * entry is judged when the whole schema links, which every resolution ends with, so what this link finds wrong
      * is dropped rather than reported against a read it would only confuse.
      */
-    public static TsonSchema linkReady(TsonResolvedSchema ready, TsonSchemaLoader loader, Set<String> pending) {
-        return linkWith(ready, loader, diagnostic -> { }, IdentifierPolicy.none(), null, Set.copyOf(pending));
+    public static TsonSchema linkReady(TsonResolvedSchema ready, TsonSchemaRegistry registry, Set<String> pending) {
+        return linkWith(ready, registry, diagnostic -> { }, IdentifierPolicy.none(), null, Set.copyOf(pending));
     }
 
     /**
      * Links {@code schema}, throwing at the first entry that fails, with no bind context: a value by name whose walk
      * selects a field of a record value cannot be read, so a schema whose namespace values are named through a field
-     * is linked with the context they were bound under ({@link #link(TsonResolvedSchema, TsonSchemaLoader, IdentifierPolicy,
-     * DataBindContext)}).
+     * is linked with the context they were bound under ({@link #link(TsonResolvedSchema, TsonSchemaRegistry,
+     * IdentifierPolicy, DataBindContext)}).
      */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaLoader loader) {
-        return linkWith(schema, loader, null, IdentifierPolicy.defaults(), null, Set.of());
+    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry) {
+        return linkWith(schema, registry, null, IdentifierPolicy.defaults(), null, Set.of());
     }
 
-    /** {@link #link(TsonResolvedSchema, TsonSchemaLoader)} with the §5.2 restriction level for declared names chosen. */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaLoader loader, IdentifierPolicy identifiers) {
-        return linkWith(schema, loader, null, identifiers, null, Set.of());
+    /** {@link #link(TsonResolvedSchema, TsonSchemaRegistry)} with the §5.2 restriction level for declared names chosen. */
+    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
+                                  IdentifierPolicy identifiers) {
+        return linkWith(schema, registry, null, identifiers, null, Set.of());
     }
 
     /**
-     * {@link #link(TsonResolvedSchema, TsonSchemaLoader, IdentifierPolicy)} with {@code values}, the bind context the
+     * {@link #link(TsonResolvedSchema, TsonSchemaRegistry, IdentifierPolicy)} with {@code values}, the bind context the
      * resolver bound {@code schema}'s namespace values under: a value by name whose walk selects a field of a record
      * value reads the field through that context's descriptor of the value's class ({@code ValuesByName}).
      */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaLoader loader, IdentifierPolicy identifiers,
-                                  DataBindContext values) {
-        return linkWith(schema, loader, null, identifiers, Objects.requireNonNull(values, "values"), Set.of());
+    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
+                                  IdentifierPolicy identifiers, DataBindContext values) {
+        return linkWith(schema, registry, null, identifiers, Objects.requireNonNull(values, "values"), Set.of());
     }
 
     /**
-     * {@link #link(TsonResolvedSchema, TsonSchemaLoader)} reporting every entry that fails validation through {@code
+     * {@link #link(TsonResolvedSchema, TsonSchemaRegistry)} reporting every entry that fails validation through {@code
      * receiver} instead of throwing at the first ([TSON-DATA] §8.1: implementations SHOULD "continue
      * processing after an error to report multiple issues in a single pass"). Every entry is checked, so a
      * schema with two unresolved references reports two.
@@ -269,24 +271,24 @@ public final class TsonSchemaLinker {
      *
      * @param receiver where a failing entry is reported; must not be {@code null}
      */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaLoader loader,
+    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
                                   DiagnosticsReceiver receiver) {
-        return link(schema, loader, receiver, IdentifierPolicy.defaults());
+        return link(schema, registry, receiver, IdentifierPolicy.defaults());
     }
 
     /** The reporting overload with the §5.2 restriction level for declared names chosen. */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaLoader loader,
+    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
                                   DiagnosticsReceiver receiver, IdentifierPolicy identifiers) {
         Objects.requireNonNull(receiver, "receiver");
-        return linkWith(schema, loader, receiver, identifiers, null, Set.of());
+        return linkWith(schema, registry, receiver, identifiers, null, Set.of());
     }
 
     /** The reporting overload with the bind context the namespace values were bound under, as for throwing. */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaLoader loader,
+    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
                                   DiagnosticsReceiver receiver, IdentifierPolicy identifiers,
                                   DataBindContext values) {
         Objects.requireNonNull(receiver, "receiver");
-        return linkWith(schema, loader, receiver, identifiers, Objects.requireNonNull(values, "values"), Set.of());
+        return linkWith(schema, registry, receiver, identifiers, Objects.requireNonNull(values, "values"), Set.of());
     }
 
     /**
@@ -676,9 +678,10 @@ public final class TsonSchemaLinker {
     }
 
     /** The shared body; {@code receiver} is {@code null} for the fail-fast overloads, which rethrow instead. */
-    private static TsonSchema linkWith(TsonResolvedSchema schema, TsonSchemaLoader loader,
+    private static TsonSchema linkWith(TsonResolvedSchema schema, TsonSchemaRegistry registry,
                                        DiagnosticsReceiver given, IdentifierPolicy identifiers,
                                        DataBindContext values, Set<String> pending) {
+        Objects.requireNonNull(registry, "registry");
         // Counted, so the values held as written are judged only over a schema otherwise clean (HeldValues).
         CountingReceiver counted = given == null ? null : new CountingReceiver(given);
         DiagnosticsReceiver receiver = counted;
@@ -692,7 +695,7 @@ public final class TsonSchemaLinker {
         Map<String, ApplyBody> applications = new LinkedHashMap<>();
         // Each extern of the namespace with the foreign entry it lands on: an import's as its own link attached it.
         Map<String, ExternTarget> externs = new LinkedHashMap<>();
-        Map<String, Top> merged = mergeImports(schema, loader, origins, enumForms, nameTypes, facts,
+        Map<String, Top> merged = mergeImports(schema, registry, origins, enumForms, nameTypes, facts,
                 applications, externs);
         schema.entries().keySet().forEach(name -> schema.applicationOf(name)
                 .ifPresent(application -> applications.put(name, application)));
@@ -721,7 +724,7 @@ public final class TsonSchemaLinker {
             localNames.add(entry.getKey());
         }
 
-        attachExterns(schema, merged, localNames, loader, facts, externs, receiver);
+        attachExterns(schema, merged, localNames, registry, facts, externs, receiver);
         ExternHops hops = new ExternHops(merged::get, name -> origins.getOrDefault(name, localIdentity(schema)),
                 externs);
         merged = computeSubtypes(merged, localNames);
@@ -852,7 +855,7 @@ public final class TsonSchemaLinker {
         checkEveryEntryIsInhabited(schema, merged, facts, applications, localNames, receiver);
         checkRecordExtension(schema, merged, facts, applications, localNames, origins, enumForms, receiver);
 
-        AnnotatedMap<String, Top> annotated = withNameAnnotations(merged, schema, loader);
+        AnnotatedMap<String, Top> annotated = withNameAnnotations(merged, schema, registry);
         checkDisjointAssertions(schema, annotated, facts, localNames, receiver);
         checkTaggedVariantsAreNamed(schema, annotated, facts, localNames, receiver);
         checkChoiceVariantsAreDisjoint(schema, annotated, facts, localNames, hops, receiver);
@@ -861,7 +864,7 @@ public final class TsonSchemaLinker {
 
         TsonSchema linked = new TsonSchema(schema.id(), schema.imports(),
                 new Namespace<>(KernelNames.SCHEMA, annotated), schema.bootstrap(), facts, schema.restatements(), origins,
-                enumForms, nameTypes, externs);
+                enumForms, nameTypes, externs, registry);
         if (pending.isEmpty() && (counted == null || !counted.reported()) && HeldValues.anyHeld(schema, localNames)) {
             checkHeldValues(schema, linked, merged, facts, origins, localNames, identifiers, values, hops, receiver);
         }
@@ -875,7 +878,7 @@ public final class TsonSchemaLinker {
      * unattached, a use of it then landing nowhere.
      */
     private static void attachExterns(TsonResolvedSchema schema, Map<String, Top> merged, Set<String> localNames,
-                                      TsonSchemaLoader loader, Map<String, EntryFacts> facts,
+                                      TsonSchemaRegistry registry, Map<String, EntryFacts> facts,
                                       Map<String, ExternTarget> externs, DiagnosticsReceiver receiver) {
         for (String name : localNames) {
             if (!(merged.get(name) instanceof Extern extern)) {
@@ -889,7 +892,7 @@ public final class TsonSchemaLinker {
                         + ", whose schema is no identity -- " + notAnIdentity.getMessage());
                 continue;
             }
-            Optional<TsonSchema> foreign = loader == null ? Optional.empty() : loader.load(identity);
+            Optional<TsonSchema> foreign = registry.getByCanonicalIdentity(identity);
             if (foreign.isEmpty()) {
                 report(receiver, schema, name, at(facts, name), "'" + name + "' is " + Externs.describe(extern)
                         + ", whose schema is not loaded -- an extern's schema loads with the imports of the "
@@ -1279,14 +1282,13 @@ public final class TsonSchemaLinker {
      * as-is -- documentation travels with the declaration, not with whoever imported it.
      */
     private static AnnotatedMap<String, Top> withNameAnnotations(Map<String, Top> merged,
-                                                                 TsonResolvedSchema schema, TsonSchemaLoader loader) {
+                                                                 TsonResolvedSchema schema,
+                                                                 TsonSchemaRegistry registry) {
         AnnotatedMap<String, Top> result = AnnotatedMap.of(merged);
-        if (loader != null) {
-            for (String importUri : schema.imports()) {
-                Optional<TsonSchema> imported = loader.load(CanonicalIdentity.canonicalize(importUri));
-                if (imported.isPresent()) {
-                    result = carryOver(result, imported.get().entries(), true);
-                }
+        for (String importUri : schema.imports()) {
+            Optional<TsonSchema> imported = registry.get(importUri);
+            if (imported.isPresent()) {
+                result = carryOver(result, imported.get().entries(), true);
             }
         }
         return carryOver(result, schema.entries(), false);
@@ -1546,7 +1548,7 @@ public final class TsonSchemaLinker {
      * <p>Identity is the canonical one ([TSON-DATA] §2.2.1), so a pinned and an unpinned reference to one
      * schema unify -- which is what lets an author pin their own import while a peer's is unpinned.
      */
-    private static Map<String, Top> mergeImports(TsonResolvedSchema importer, TsonSchemaLoader loader,
+    private static Map<String, Top> mergeImports(TsonResolvedSchema importer, TsonSchemaRegistry registry,
                                                  Map<String, String> origins,
                                                  Map<String, Normalization> enumForms,
                                                  Map<String, Top> nameTypes,
@@ -1562,9 +1564,8 @@ public final class TsonSchemaLinker {
             if (!alreadyImported.add(importIdentity)) {
                 continue;
             }
-            TsonSchema imported = (loader == null ? Optional.<TsonSchema>empty()
-                    : loader.load(importIdentity)).orElseThrow(() -> new SchemaValidationException(
-                    "!!import '" + importUri + "' is not registered"));
+            TsonSchema imported = registry.getByCanonicalIdentity(importIdentity).orElseThrow(() ->
+                    new SchemaValidationException("!!import '" + importUri + "' is not registered"));
             for (Map.Entry<String, Top> entry : imported.entries().entrySet()) {
                 String name = entry.getKey();
                 // The import's own answer, not importIdentity: an entry it reached through an import of its

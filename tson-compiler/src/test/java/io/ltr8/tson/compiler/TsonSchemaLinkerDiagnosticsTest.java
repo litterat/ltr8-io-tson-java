@@ -1,12 +1,13 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.EntryFacts;
-import io.ltr8.tson.schema.TsonSchemaLoader;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
@@ -65,7 +66,7 @@ class TsonSchemaLinkerDiagnosticsTest {
                 Map.of(), Map.of("a", declaredAt(4), "b", declaredAt(5), "c", declaredAt(6), "fine", declaredAt(7)));
     }
 
-    private static final TsonSchemaLoader NO_IMPORTS = uri -> Optional.empty();
+    private static final TsonSchemaRegistry NO_IMPORTS = new TsonSchemaRegistry(ProcessorConfig.defaults());
 
     private static List<Diagnostic> linkCollecting(TsonResolvedSchema schema) {
         DiagnosticsCollector collector = new DiagnosticsCollector();

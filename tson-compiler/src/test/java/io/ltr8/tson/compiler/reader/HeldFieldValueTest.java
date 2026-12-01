@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.source.SchemaSource;
@@ -56,7 +58,7 @@ class HeldFieldValueTest {
         entries.put("point", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("n", RecordField.defaulted(TypeRef.of("wrap"), new Token("1", Token.Form.UNQUOTED))),
                 Map.entry("m", RecordField.fixed(TypeRef.of("wrap"), new Token("2", Token.Form.UNQUOTED))))));
-        return new TsonSchema("test-schema", List.of(), entries);
+        return new TsonSchema("test-schema", List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults()));
     }
 
     @Test

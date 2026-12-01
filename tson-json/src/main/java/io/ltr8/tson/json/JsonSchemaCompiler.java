@@ -18,7 +18,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -78,8 +77,8 @@ public final class JsonSchemaCompiler {
     }
 
     /**
-     * Each foreign schema compiled once for one compile and whatever it reaches, for a compile with no registry, which
-     * obtains no schema by identity it has not compiled.
+     * Each foreign schema compiled once for one compile and whatever it reaches, for a compile with no compiled
+     * registry to share them through.
      */
     private static ExternReader.ForeignSchemas onePerCompile(ValueReaderFactoryResolver factories) {
         Map<String, JsonCompiledSchema> compiled = new HashMap<>();
@@ -92,11 +91,6 @@ public final class JsonSchemaCompiler {
                     compiled.put(linked.identity(), done);
                 }
                 return done;
-            }
-
-            @Override
-            public Optional<JsonCompiledSchema> compiled(String identity) {
-                return Optional.ofNullable(compiled.get(identity));
             }
         };
     }

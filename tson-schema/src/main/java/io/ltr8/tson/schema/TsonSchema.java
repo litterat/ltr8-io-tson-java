@@ -36,8 +36,14 @@ import java.util.Set;
  *
  * <p><b>Linked is a type, not a flag.</b> {@link TsonSchemaRegistry#register} accepts only this type, and {@link
  * TsonSchemaLoader#load} returns it, so "link before you register" is checked by the compiler, not remembered by a
- * caller. A schema assembled by hand ({@link #TsonSchema(String, List, Map)}) is for a caller with nothing to
- * merge or judge.
+ * caller. A schema assembled by hand ({@link #TsonSchema(String, List, Map, TsonSchemaRegistry)}) is for a caller
+ * with nothing to merge or judge.
+ *
+ * <p><b>{@code registry}</b> is the registry this schema was linked in: the one its imports and externs were loaded
+ * from, so every identity it reaches is there, and a lookup by identity made on its behalf -- a compile reading an
+ * entry in the scope of the schema declaring it ([TSON-SCHEMA] §7.9) -- goes through it. It is not always the
+ * registry holding the schema: the six bundled schemas are linked once, in a registry of their own, and registered
+ * by reference in every other. Compared by identity, so one document linked in two registries is two schemas.
  *
  * <p><b>{@code entries}</b> is a value of {@value KernelNames#SCHEMA} with each key's annotations, and {@code facts}
  * what each entry's value cannot hold ({@link EntryFacts}), an import's as its own schema recorded them. A schema map
@@ -46,7 +52,8 @@ import java.util.Set;
  * <p><b>{@code bootstrap}</b> is {@code true} only for the kernel's pre-loaded form ([TSON-SCHEMA] §3.4), which the
  * registry refuses. A stored flag rather than a check of the identity: the kernel's identity is then only ever
  * registered from a schema the real reader produced, not from one that merely carries its {@code !!id}. It stays a
- * flag, unlike linked-ness, because it is true of one object only, and a type would only relocate it.
+ * flag, unlike linked-ness, because it is true of one object only, and a type would only relocate it. Linked against
+ * nothing, its {@code registry} is an empty one of its own.
  *
  * <p><b>{@code restatements}</b> holds, per entry, the fields restated over a source its closed chain does not reach
  * ({@link Restatement}): an importer's resolution takes them with the entries, so a parametric record's reach each
@@ -80,10 +87,12 @@ import java.util.Set;
 public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
                          Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
                          Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                         Map<String, Top> nameTypes, Map<String, ExternTarget> externs) {
+                         Map<String, Top> nameTypes, Map<String, ExternTarget> externs,
+                         TsonSchemaRegistry registry) {
 
     public TsonSchema {
         Objects.requireNonNull(id, "!!id is required");
+        Objects.requireNonNull(registry, "registry");
         imports = List.copyOf(imports);
         // A Namespace's map is an immutable copy, which is part of a registered schema being locked.
         if (!KernelNames.SCHEMA.equals(entries.type())) {
@@ -108,12 +117,12 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
     }
 
     /**
-     * A schema assembled by hand, every one of whose entries is its own: no facts, no restatements, no fact of a
-     * link, and not the kernel's bootstrap.
+     * A schema assembled by hand in {@code registry}, every one of whose entries is its own: no facts, no
+     * restatements, no fact of a link, and not the kernel's bootstrap.
      */
-    public TsonSchema(String id, List<String> imports, Map<String, Top> entries) {
+    public TsonSchema(String id, List<String> imports, Map<String, Top> entries, TsonSchemaRegistry registry) {
         this(id, imports, new Namespace<>(KernelNames.SCHEMA, AnnotatedMap.of(entries)), false, Map.of(), Map.of(),
-                Map.of(), Map.of(), Map.of(), Map.of());
+                Map.of(), Map.of(), Map.of(), Map.of(), registry);
     }
 
     /** {@code name}'s facts, {@link EntryFacts#NONE} for an entry with none or a name this schema lacks. */

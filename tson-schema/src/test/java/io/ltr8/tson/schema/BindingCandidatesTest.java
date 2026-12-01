@@ -2,6 +2,7 @@ package io.ltr8.tson.schema;
 
 import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.annotation.Annotations;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Extern;
@@ -27,6 +28,8 @@ class BindingCandidatesTest {
     private static final String ID = "https://example.test/candidates.tn";
 
     private static final String IDENTITY = "example.test/candidates.tn";
+
+    private static final TsonSchemaRegistry REGISTRY = new TsonSchemaRegistry(ProcessorConfig.defaults());
 
     private record At(int line) implements SourcePosition {
 
@@ -55,7 +58,7 @@ class BindingCandidatesTest {
         declared.forEach(name -> facts.put(name, new EntryFacts(Optional.of(new At(facts.size() + 1)),
                 Annotations.empty(), Optional.empty())));
         return new TsonSchema(ID, List.of(), namespace(entries), false, facts, Map.of(), Map.of(), Map.of(),
-                Map.of(), Map.of());
+                Map.of(), Map.of(), REGISTRY);
     }
 
     private static Map<String, Top> chain() {
@@ -100,7 +103,7 @@ class BindingCandidatesTest {
     void anImportedEntryIsAskedInTheIdentityOfTheSchemaDeclaringIt() {
         Map<String, Top> entries = new LinkedHashMap<>(chain());
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), Map.of());
+                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), Map.of(), REGISTRY);
 
         assertEquals(List.of(new EntryKey("example.test/lib.tn", "u")), linked.bindingCandidates("u"));
     }
@@ -110,12 +113,12 @@ class BindingCandidatesTest {
     void anExternIsAskedAsTheEntryItLandsOnByItsCanonicalIdentity() {
         Map<String, Top> foreignEntries = new LinkedHashMap<>();
         foreignEntries.put("x", new VoidType());
-        TsonSchema foreign = new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries);
+        TsonSchema foreign = new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries, REGISTRY);
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
         entries.put("z", aliasOf("y"));
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of(), Map.of(), Map.of(), Map.of("y", new ExternTarget(foreign, "x")));
+                Map.of(), Map.of(), Map.of(), Map.of("y", new ExternTarget(foreign, "x")), REGISTRY);
 
         assertEquals("example.test/foreign.tn", linked.landing("y").orElseThrow().declaringSchema());
         assertEquals(List.of(new EntryKey("example.test/foreign.tn", "x")), linked.bindingCandidates("z"));
@@ -125,13 +128,14 @@ class BindingCandidatesTest {
     void anEntryKeyIsTheEntryAtTheEndOfTheChainInItsDeclaringSchema() {
         Map<String, Top> foreignEntries = new LinkedHashMap<>();
         foreignEntries.put("x", new VoidType());
-        TsonSchema foreign = new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries);
+        TsonSchema foreign = new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries, REGISTRY);
         Map<String, Top> entries = new LinkedHashMap<>(chain());
         entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
         entries.put("z", aliasOf("y"));
         entries.put("lost", aliasOf("nowhere"));
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), Map.of("y", new ExternTarget(foreign, "x")));
+                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(),
+                Map.of("y", new ExternTarget(foreign, "x")), REGISTRY);
 
         assertEquals(Optional.of(new EntryKey(IDENTITY, "t")), linked.entryKey("far"));
         assertEquals(Optional.of(new EntryKey("example.test/lib.tn", "u")), linked.entryKey("u"));

@@ -19,7 +19,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * The position an extern types ([TSON-SCHEMA] §5.13): the boundary between the scope that holds a value and the
@@ -51,14 +50,13 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
 
     /**
      * Where a compile obtains the compiled schema a foreign value is read in, in its own mode: the schema an extern
-     * names, or the one declaring an entry a tag reaches at an extern position.
+     * names, or the one declaring an entry a tag reaches at an extern position. It compiles what it is handed and
+     * finds nothing by identity: a schema is found by identity in the registry of the schema asking ({@link
+     * TsonSchema#registry()}).
      */
     public interface ForeignSchemas {
 
         JsonCompiledSchema compiled(TsonSchema linked);
-
-        /** The schema of canonical identity {@code identity}, compiled; empty where this compile cannot obtain it. */
-        Optional<JsonCompiledSchema> compiled(String identity);
     }
 
     private final String name;
@@ -140,15 +138,12 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
             return new Crossing(readers.resolve(entry), new ForeignScope(position, through, declaredBy), namesASubtype,
                     record, keyed);
         }
-        JsonTypeReader<?> reader = foreign.compiled(declaredBy).<JsonTypeReader<?>>map(compiled -> compiled.get(entry))
-                .orElseGet(() -> ctx -> {
-                    ctx.report(Diagnostic.Code.NOT_IMPLEMENTED, "'" + entry + "' reaches '" + reach.identity()
-                            + "', which a compile with no registry cannot read in its own schema's scope "
-                            + "([TSON-SCHEMA] §7.9)", "a schema this compile can obtain", entry);
-                    EventSkip.nextValue(ctx);
-                    return null;
-                });
-        return new Crossing(reader, new ForeignScope(position, through, declaredBy), namesASubtype, record, keyed);
+        // The schema declaring the entry is in this schema's closure, so in the registry it was linked in.
+        TsonSchema declaring = linked.registry().getByCanonicalIdentity(declaredBy).orElseThrow(() ->
+                new IllegalStateException("'" + entry + "' reaches '" + reach.identity() + "', and '" + declaredBy
+                        + "' is not in the registry '" + linked.identity() + "' was linked in"));
+        return new Crossing(foreign.compiled(declaring).get(entry), new ForeignScope(position, through, declaredBy),
+                namesASubtype, record, keyed);
     }
 
     /** Whether a value of {@code definition} is a record, whose annotation members may stand inline (§3.3). */

@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
@@ -37,7 +39,8 @@ class ValueReaderFactoryRegistryTest {
     // These atom/enum factories consult only name/definition, never the enclosing schema, so an empty one suffices.
     private static final ValueReaderContext CONTEXT =
             new ValueReaderContext(
-                    new TsonSchema("id", List.of(), Map.of()), NEVER_CALLED);
+                    new TsonSchema("id", List.of(), Map.of(), new TsonSchemaRegistry(ProcessorConfig.defaults())),
+                    NEVER_CALLED);
 
     @Test
     void resolveThrowsForAnUnregisteredConstructor() {

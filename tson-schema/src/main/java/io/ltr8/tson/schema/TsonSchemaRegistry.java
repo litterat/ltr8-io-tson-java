@@ -19,15 +19,14 @@ import java.util.Optional;
  *
  * <p><b>Linking and storing are two operations, not one</b>, following the pipeline's own compiler
  * vocabulary (parse -&gt; resolve -&gt; link -&gt; register -&gt; compile -&gt; read): a caller calls
- * {@code TsonSchemaLinker.link} explicitly (passing this registry itself as the {@link TsonSchemaLoader}
- * it needs for {@code !!import} lookups -- see {@code implements TsonSchemaLoader} below)
- * and only then calls {@link #register}. Two consequences: {@code register} cannot silently do the wrong
+ * {@code TsonSchemaLinker.link} explicitly against this registry, which its {@code !!import}s and externs are
+ * loaded from and which the linked schema links back to ({@link TsonSchema#registry()}), and only then calls
+ * {@link #register}. Two consequences: {@code register} cannot silently do the wrong
  * thing with an unlinked schema (there's no overload that accepts one), and "has this been linked" is
  * answered by the compiler, not by a flag every caller has to remember to check.
  *
- * <p>Implements {@link TsonSchemaLoader} itself (a thin delegation to {@link #get}) purely so a caller
- * can write {@code TsonSchemaLinker.link(schema, registry)} directly, passing this registry as its own
- * lookup source, without a separate method reference.
+ * <p>Implements {@link TsonSchemaLoader} itself (a thin delegation to {@link #get}), so it can be handed where a
+ * loader is taken -- what a JSON processor reads its schemas through.
  *
  * <p>Callers never need to compute a canonical identity themselves -- both {@link #register} (from
  * the schema's own {@code !!id}) and {@link #get} (from whatever raw URI a caller has, e.g. off a
