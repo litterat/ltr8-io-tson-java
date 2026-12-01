@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
@@ -79,7 +81,7 @@ class DuplicateFieldTest {
         entries.put("holder", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("value", RecordField.required(TypeRef.of("int8"))))));
         TsonCompiledSchema compiled = compile(new TsonSchema(
-                "https://example.test/dup-field.tn", List.of(), entries));
+                "https://example.test/dup-field.tn", List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults())));
         DiagnosticsCollector problems = new DiagnosticsCollector();
 
         compiled.get("holder").read(TestDocuments.document("{ value: 1  value: 2  value: 3 }", problems));

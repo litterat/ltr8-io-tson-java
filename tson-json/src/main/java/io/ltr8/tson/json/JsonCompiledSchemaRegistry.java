@@ -47,18 +47,7 @@ public final class JsonCompiledSchemaRegistry {
     private final Map<String, JsonCompiledSchema> compiled = new ConcurrentHashMap<>();
 
     /** The schemas a value through an extern is read in, compiled and shared through this registry's cache. */
-    private final ExternReader.ForeignSchemas foreign = new ExternReader.ForeignSchemas() {
-        @Override
-        public JsonCompiledSchema compiled(TsonSchema linked) {
-            return JsonCompiledSchemaRegistry.this.compiled(linked);
-        }
-
-        @Override
-        public Optional<JsonCompiledSchema> compiled(String identity) {
-            JsonCompiledSchema hit = compiled.get(identity);
-            return hit != null ? Optional.of(hit) : loader.load(identity).map(JsonCompiledSchemaRegistry.this::compiled);
-        }
-    };
+    private final ExternReader.ForeignSchemas foreign = this::compiled;
 
     private JsonCompiledSchemaRegistry(TsonSchemaLoader loader, ValueReaderFactoryResolver factories, Mode mode) {
         this.loader = loader;

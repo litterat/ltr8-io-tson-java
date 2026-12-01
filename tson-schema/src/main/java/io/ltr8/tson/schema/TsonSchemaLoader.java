@@ -10,15 +10,8 @@ import java.util.Optional;
  * {@link TsonSchemaRegistry} only ever stores linked schemas -- there's no other kind of thing a lookup by identity
  * could find.
  *
- * <p>{@link TsonSchemaRegistry}'s own no-arg constructor uses a default implementation that only ever
- * finds an *already-registered* schema (nothing is fetched from anywhere) -- matching Part 2
- * §10.1's own precedence order, where "fetched" population is opt-in and disabled by default. A
- * caller wanting to resolve an import from elsewhere (fetching schema content over the network, or reading
- * it from a local file) supplies their own {@code TsonSchemaLoader} instead.
- *
- * <p>The linker ({@code TsonSchemaLinker}, in {@code tson-compiler}) is what calls this: once per {@code
- * !!import}, merging the loaded schema's whole namespace -- its own imports included -- into the importer's
- * (Part 2 §2.2.3).
+ * <p>A {@link TsonSchemaRegistry} is one; a JSON processor reads its schemas through one. The linker takes the
+ * registry itself, since the schema it links links back to it ({@link TsonSchema#registry()}).
  */
 @FunctionalInterface
 public interface TsonSchemaLoader {

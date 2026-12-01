@@ -567,8 +567,10 @@ only; no builders or transforms yet.
 public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
                                Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
                                Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                               Map<String, Top> nameTypes, Map<String, ExternTarget> externs) {
-    public TsonSchema(String id, List<String> imports, Map<String, Top> entries); // by hand: nothing to merge
+                               Map<String, Top> nameTypes, Map<String, ExternTarget> externs,
+                               TsonSchemaRegistry registry) {  // registry: the one it was linked in
+    public TsonSchema(String id, List<String> imports, Map<String, Top> entries,
+                      TsonSchemaRegistry registry);          // by hand: nothing to merge
     public EntryFacts factsOf(String name);              // NONE for a name with no facts
     public Optional<SourcePosition> positionOf(String name); // absent where no source was read
     public Optional<String> constructorOf(String name);  // the constructor tag the entry's value applies

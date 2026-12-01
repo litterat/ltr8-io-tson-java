@@ -1,5 +1,7 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.annotation.AnnotatedMap;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -154,6 +156,8 @@ class ApplyConstructionTest {
                 Map.of());
     }
 
+    private static final TsonSchemaRegistry NO_IMPORTS = new TsonSchemaRegistry(ProcessorConfig.defaults());
+
     /**
      * A resolved form is held to where an application may stand: outside a parametric record, or inside one over names
      * alone, it would have closed, and is refused.
@@ -161,13 +165,13 @@ class ApplyConstructionTest {
     @Test
     void anApplyWhereItWouldHaveClosedIsRefused() {
         SchemaValidationException closed = assertThrows(SchemaValidationException.class,
-                () -> TsonSchemaLinker.link(closedHolding(ApplyBody.of("box", "text"), false), null));
+                () -> TsonSchemaLinker.link(closedHolding(ApplyBody.of("box", "text"), false), NO_IMPORTS));
         assertTrue(closed.getMessage().contains("outside a parametric record"), closed.getMessage());
         SchemaValidationException overNames = assertThrows(SchemaValidationException.class,
-                () -> TsonSchemaLinker.link(closedHolding(ApplyBody.of("box", "text"), true), null));
+                () -> TsonSchemaLinker.link(closedHolding(ApplyBody.of("box", "text"), true), NO_IMPORTS));
         assertTrue(overNames.getMessage().contains("over names alone it closes"), overNames.getMessage());
         TsonSchemaLinker.link(closedHolding(new ApplyBody(TypeRef.of("box"), List.of(ParamRef.of("U"))), true),
-                null);
+                NO_IMPORTS);
     }
 
     // ── Final kernel constructors ───────────────────────────────────────────────────────────────

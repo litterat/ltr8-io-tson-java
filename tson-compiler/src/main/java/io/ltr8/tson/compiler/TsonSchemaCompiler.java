@@ -24,7 +24,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -106,19 +105,18 @@ public final class TsonSchemaCompiler {
 
     /**
      * Where a compile obtains the compiled schema a foreign value is read in ([TSON-SCHEMA] §7.9), in its own mode:
-     * the schema an extern names, or the one declaring an entry a tag reaches at an extern position.
+     * the schema an extern names, or the one declaring an entry a tag reaches at an extern position. It compiles what
+     * it is handed and finds nothing by identity: a schema is found by identity in the registry of the schema asking
+     * ({@link TsonSchema#registry()}).
      */
     interface ForeignSchemas {
 
         TsonCompiledSchema compiled(TsonSchema linked);
-
-        /** The schema of canonical identity {@code identity}, compiled; empty where this compile cannot obtain it. */
-        Optional<TsonCompiledSchema> compiled(String identity);
     }
 
     /**
      * Each foreign schema compiled once for one compile and whatever it reaches, in that compile's mode, for a compile
-     * with no registry, which obtains no schema by identity it has not compiled.
+     * with no compiled registry to share them through.
      */
     private static ForeignSchemas onePerCompile(Function<String, ValueReaderFactory> factoryFor,
                                                 io.ltr8.bind.DataBindContext binding, boolean strict) {
@@ -133,11 +131,6 @@ public final class TsonSchemaCompiler {
                     compiled.put(identity, done);
                 }
                 return done;
-            }
-
-            @Override
-            public Optional<TsonCompiledSchema> compiled(String identity) {
-                return Optional.ofNullable(compiled.get(identity));
             }
         };
     }
@@ -417,15 +410,12 @@ public final class TsonSchemaCompiler {
                 return new ExternReader.Crossing(readers.resolve(entry), new ForeignScope(position, through, declaredBy),
                         namesASubtype);
             }
-            TsonTypeReader<?> reader = foreign.compiled(declaredBy).<TsonTypeReader<?>>map(compiled -> compiled.get(entry))
-                    .orElseGet(() -> ctx -> {
-                        ctx.report(io.ltr8.tson.base.Diagnostic.Code.NOT_IMPLEMENTED, "'" + entry + "' reaches '"
-                                + identity + "', which a compile with no registry cannot read in its own schema's scope "
-                                + "([TSON-SCHEMA] §7.9)", "a schema this compile can obtain", entry);
-                        EventSkip.coreValue(ctx);
-                        return null;
-                    });
-            return new ExternReader.Crossing(reader, new ForeignScope(position, through, declaredBy), namesASubtype);
+            // The schema declaring the entry is in this schema's closure, so in the registry it was linked in.
+            TsonSchema declaring = linked.registry().getByCanonicalIdentity(declaredBy).orElseThrow(() ->
+                    new IllegalStateException("'" + entry + "' reaches '" + identity + "', and '" + declaredBy
+                            + "' is not in the registry '" + linked.identity() + "' was linked in"));
+            return new ExternReader.Crossing(foreign.compiled(declaring).get(entry),
+                    new ForeignScope(position, through, declaredBy), namesASubtype);
         }
 
         private TsonTypeReader<?> build(String name, Top definition) {

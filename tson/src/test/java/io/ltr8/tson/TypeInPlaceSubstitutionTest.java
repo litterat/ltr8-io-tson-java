@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
@@ -336,7 +337,7 @@ class TypeInPlaceSubstitutionTest {
 
         SchemaValidationException refused = assertThrows(SchemaValidationException.class,
                 () -> TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/read.tn", List.of(),
-                        Map.<String, Top>of("r", r)), null));
+                        Map.<String, Top>of("r", r)), new TsonSchemaRegistry(ProcessorConfig.defaults())));
         assertTrue(refused.getMessage().contains("unresolved reference 'T'"), refused.getMessage());
     }
 
