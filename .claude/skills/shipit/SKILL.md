@@ -1,5 +1,5 @@
 ---
-name: ship
+name: shipit
 description: Take finished code work in this repo from working tree to an open, CI-green pull request - the pre-PR
   checklist (tests, build, line length, design note, BACKLOG sweep, conformance vectors, restamp), then issue, branch,
   commit, PR, and a CI result verified against the HEAD commit. Use when the user says "ship it", "same flow", "issue,

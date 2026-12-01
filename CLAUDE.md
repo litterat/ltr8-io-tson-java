@@ -183,5 +183,5 @@ scripts/restamp-bundled-schemas.sh --check
 **Allocation is measured, not assumed** (`AllocationHarnessTest`, `JsonAllocationHarnessTest`); `design/build.md` says
 what the numbers mean.
 
-**Shipping a change** follows the `/ship` skill: issue → branch off `main` → PR → CI green *for the HEAD
+**Shipping a change** follows the `/shipit` skill: issue → branch off `main` → PR → CI green *for the HEAD
 commit* → merge commit. A fix's test is shown to fail without the fix.
