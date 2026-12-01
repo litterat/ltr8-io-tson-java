@@ -94,7 +94,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
                 // A name of this scope that is no extern: the target itself says no more than the position does,
                 // and anything narrower is read where the position's foreign schema reads it.
                 admitted.put(written, reach.same() ? own : byEntry.computeIfAbsent(terminal,
-                        entry -> imported(linked, name, landing, reach, foreign)));
+                        entry -> imported(linked, context.readers(), name, landing, reach, foreign)));
             }
             // What a message offers is a tag that is read: an abstract record naming no selectors would refuse in turn.
             if (!reach.same() && !ExternAdmission.namesASubtype(reach.reached())) {
@@ -117,10 +117,13 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
     /**
      * The crossing at the extern {@code position} for an admitted name of this namespace that is no extern and reaches
      * a subtype or a variant of its target: read in the position's foreign schema, or in the namespace its target lands
-     * in, where either holds that entry, else in the schema declaring it ([TSON-SCHEMA] §7.9).
+     * in, where either holds that entry, else in the schema declaring it ([TSON-SCHEMA] §7.9). Where that is the schema
+     * being compiled, the entry is read by that compile's own reader for it, {@code readers}: obtaining the schema
+     * would compile it again, from inside its own compile, without end.
      */
-    private static Crossing imported(TsonSchema linked, String position, ExternTarget.Landing landing,
-                                     ExternAdmission.Admitted reach, ForeignSchemas foreign) {
+    private static Crossing imported(TsonSchema linked, TypeReaderResolver readers, String position,
+                                     ExternTarget.Landing landing, ExternAdmission.Admitted reach,
+                                     ForeignSchemas foreign) {
         String entry = reach.entry();
         String declaredBy = reach.declaringSchema();
         String through = linked.declaringIdentity(position);
@@ -132,6 +135,10 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
                 return new Crossing(foreign.compiled(in).get(entry), new ForeignScope(position, through,
                         in.identity()), namesASubtype, record, keyed);
             }
+        }
+        if (declaredBy.equals(linked.identity())) {
+            return new Crossing(readers.resolve(entry), new ForeignScope(position, through, declaredBy), namesASubtype,
+                    record, keyed);
         }
         JsonTypeReader<?> reader = foreign.compiled(declaredBy).<JsonTypeReader<?>>map(compiled -> compiled.get(entry))
                 .orElseGet(() -> ctx -> {

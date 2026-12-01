@@ -42,8 +42,10 @@ and a value read, bound and written through it in both encodings.
   A choice with an extern variant tallies that variant's names from the same admission, in one place for both
   encodings (`ChoiceSelection`). A name reaching an entry no extern
   reaches is read where the position's foreign schema reads it, if that namespace holds the entry, else in the schema
-  declaring it. An abstract target naming no selectors is refused at the boundary, so the message names the subtypes
-  this scope can write rather than the foreign schema's.
+  declaring it. Where that is the schema being compiled, it is read by that compile's own reader for the entry:
+  obtaining the schema would compile it again from inside its compile, without end. An abstract target naming no
+  selectors is refused at the boundary, so the message names the subtypes this scope can write rather than the
+  foreign schema's.
 - **The scope is the cursor's, for the one call that reads the value** (`ScopeCrossing`, in both encodings), not a
   field of every context copy, which would be bytes on every read. The schema location restarts inside, and a schema
   document's sink hears nothing there, the names being judged by the foreign readers rather than recorded for this
