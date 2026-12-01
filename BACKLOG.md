@@ -254,6 +254,31 @@ spec-required case:
   and that comparison tools canonicalise them. State one rule in §8.1 for both, sorted being what the fixtures
   write, except a derived set in §7.5, and bring the fixture notes into line.
 
+## Schema registry
+
+A `TsonSchemaRegistry` holds whole schemas, each read from a document and linked: nothing empty, nothing half
+loaded. `TsonSchema.contentHash` is an `Optional` only because of the four cases below.
+
+- [ ] **A schema document with no line terminator after its `!!id` line is refused.** [TSON-DATA] §2.2.1 requires
+  the terminator of a content-addressed document only, so a single-line schema document loads as a `TsonSchema` with
+  no content hash, which no reference can pin (`TsonContentHash.sha256IfAddressable`). It is no schema: refuse it at
+  load, naming the missing terminator, with a class 2 vector. Requiring the terminator of every schema document is a
+  change to §2.2.1 and goes to `SPEC-FEEDBACK.md` with it.
+- [ ] **A registry refuses a schema with no content hash.** `TsonSchemaRegistry.register` takes any `TsonSchema` but
+  the kernel's bootstrap form, so one assembled by hand (the four-argument constructor) or linked through
+  `TsonCompiledVocabularyRegistry.register(TsonResolvedSchema)` is held with an empty hash. Refuse it, and move the
+  tests that register a hand-built schema onto documents.
+- [ ] **The kernel's bootstrap form carries the kernel document's hash.** It is built with none, though it stands
+  for `meta.tn`, an ordinary document whose digest the library holds (`TsonBundledSchemas.declaredSha256`). A pinned
+  reference to the kernel while only the stand-in is loaded is therefore verified by hashing the bundled bytes again
+  on each lookup (`TsonCompiledVocabularyRegistry.loadVocabulary`).
+- [ ] **The linker's intermediate forms are not `TsonSchema`s.** `TsonSchemaLinker.linkReady` returns a
+  `TsonSchema` for the part of a schema ready so far ([TSON-SCHEMA] §3.4.1's wait order), and
+  `TsonCompiledSchemaRegistry.get(List, …)` links a data document's several imports as one of no entries under an
+  identity never registered. Neither is a loaded schema: each has no document, and names a registry it is not in.
+  Give them a type of their own, which a compile reads and a registry cannot hold. With the three entries above
+  done, `contentHash` is then a `String`.
+
 ## Checked annotations
 
 [TSON-SCHEMA] §6 defines the category and §5.4's `@meta.disjoint` is the precedent both follow: an annotation with
