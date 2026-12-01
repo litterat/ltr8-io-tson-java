@@ -275,6 +275,17 @@ thing outstanding under it is unrelated to the check itself.
 A value through an extern ([TSON-SCHEMA] §7.9) is read, bound and written in TSON text, and read and bound in JSON
 ([TSON-JSON] §8.6). No JSON writer writes a `$type` at all, a boundary's included: listed under "JSON encoding".
 
+- [ ] **Rule on whether an extern may name an entry of a schema the declaring schema already imports, directly or
+  through its closure** ([TSON-SCHEMA] §5.13, §7.9). An extern is how a schema names a type an import cannot bring
+  it; §5.13 nonetheless admits "an extern of it beside its imported name", and the cases that follow are where the
+  readers have had to be taught the most. With `!!import` of `order-2.tn`, `o2 => !meta.extern { schema:
+  "…/order-2.tn"  type: order }` and `mine => order & { at: text }` in one schema, the entry has two names with two
+  scopes, `!mine` is admitted at an `o2` position and read under the declaring schema itself (§7.9), and a tag
+  naming an extern at a position typed by the imported name is the entry below. Decide between keeping it, and
+  refusing an extern whose foreign schema is in the declaring schema's import closure as a resolver error naming
+  both; the refusal is a change to §5.13 and goes to `SPEC-FEEDBACK.md` with the cases it removes. The wider question
+  the ruling opens is what an extern is for once the closure is a registry's: review §5.13 and §7.9 against
+  `design/externs.md` as a whole when it is taken up.
 - [ ] **Write the boundary tag at every position an extern types, in TSON text.** `ExternTags` names a subtype or a
   variant at a boundary where the extern types a record field, directly or through an array or a map written in
   place. A root typed by an extern, and an extern reached through an alias of a container, write no boundary tag, so
