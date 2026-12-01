@@ -454,6 +454,13 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
+- [ ] **No BOM: a consumer states the version of each module it names.** Fourteen modules publish under
+  `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
+  `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying
+  `java-platform`, constraining every published module to the build's version and published with the rest by
+  `publishToMavenLocal`, and show it in the README's and the `tson-java` skill's dependency snippets. Publishing to a
+  remote repository is a separate decision (`design/build.md`).
+
 ## Write side
 
 The read/write matrix in the README makes the asymmetry plain: the read side has a schemaless→object
@@ -533,6 +540,14 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   public constructor needs `@Record` on the canonical one, which a Java record does not. A comment in
   `tson-compiler`'s `DataClassObjectReader` says a class joins its union as it is analysed, where it joins once its
   component is cached. Correct each.
+- [ ] **A bound class is reached through `MethodHandles.publicLookup()` alone, so it must be public in a package
+  its module exports.** Every handle the analysis builds over a host class (`Members`, `RecordFields`,
+  `RecordCreators`) comes from the public lookup, so a record a JPMS application keeps in an unexported package, or a
+  package-private one, cannot be bound, and `opens` does not help: nothing calls `privateLookupIn`. Take a
+  caller-supplied `Lookup` on `DataBindContext.Builder`, one per context or one per package for a deployment
+  binding classes from several modules, and build a host class's handles through it, the public lookup staying
+  the default. With a test binding a non-public record through a supplied lookup, and one showing the refusal
+  without it names the class and the fix.
 
 ## Documentation
 
