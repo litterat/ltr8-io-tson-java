@@ -358,13 +358,6 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   their codes and pointers. A rule class for each, stated once, serves both encodings and lets the parity cases move
   to `sameRule`.
 
-- [ ] **A pinned schema reference is not verified in the JSON stack.** `JsonCompiledSchemaRegistry.get`
-  canonicalises before it asks its `TsonSchemaLoader`, and the loader takes a canonical identity and nothing
-  else, so the `?sha256=` of an out-of-band `withSchema(uri)` is
-  dropped unchecked -- where [TSON-SCHEMA] §10.2 makes verification a MUST and a mismatch a resolver error. The
-  TSON registry verifies against the bytes it fetched; the JSON side holds only linked schemas, so what it
-  needs is either the digest beside each linked schema or a loader that takes the reference as written.
-
 - [ ] **The JSON reader factories share their per-entry work, and the container loops their remaining rules.**
   Every container reads through a plan, one mode-free loop and a builder per mode (`RecordReader`, `MapPlan`,
   `BindTargets`). What is left of that restructure:

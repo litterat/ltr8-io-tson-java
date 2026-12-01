@@ -53,7 +53,7 @@ class ExternTagsTest {
                 new EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
         return new TsonSchema(linked.id(), linked.imports(), linked.entries(), linked.bootstrap(), facts,
                 linked.restatements(), linked.entryOrigins(), linked.enumForms(), linked.nameTypes(), linked.externs(),
-                linked.registry());
+                linked.registry(), linked.contentHash());
     }
 
     /** A positionless record bound only through an alias of it holds its boundary as the read binds it. */

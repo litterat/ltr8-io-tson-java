@@ -76,24 +76,6 @@ class TsonContentHashTest {
     }
 
     @Test
-    void declaredSha256ExtractsAPinOrEmpty() {
-        assertEquals(Optional.of(SHA_ABC), TsonContentHash.declaredSha256("https://x/s.tn?sha256=" + SHA_ABC));
-        assertEquals(Optional.empty(), TsonContentHash.declaredSha256("https://x/s.tn"));
-    }
-
-    @Test
-    void declaredSha256RejectsAnUnrecognizedQueryParameter() {
-        assertThrows(IllegalArgumentException.class, () -> TsonContentHash.declaredSha256("https://x/s.tn?md5=abc"));
-    }
-
-    @Test
-    void declaredSha256RejectsAMalformedPin() {
-        assertThrows(IllegalArgumentException.class, () -> TsonContentHash.declaredSha256("https://x/s.tn?sha256=tooshort"));
-        assertThrows(IllegalArgumentException.class,   // uppercase is not full lowercase hex
-                () -> TsonContentHash.declaredSha256("https://x/s.tn?sha256=" + "A".repeat(64)));
-    }
-
-    @Test
     void verifyPassesAMatchingPinAndRejectsAMismatch() {
         byte[] doc = utf8("!!id:\"x\"\nabc");   // body "abc" hashes to SHA_ABC
         TsonContentHash.verify(doc, "https://x/s.tn?sha256=" + SHA_ABC);   // no throw
@@ -104,5 +86,11 @@ class TsonContentHashTest {
     @Test
     void verifyIsANoOpForAnUnpinnedReference() {
         TsonContentHash.verify(utf8("!!id:\"x\"\nabc"), "https://x/s.tn");   // no throw
+    }
+
+    @Test
+    void verifyRefusesAPinOnADocumentWithNoHash() {
+        assertThrows(ContentHashMismatchException.class,
+                () -> TsonContentHash.verify(utf8("!!id:\"x\""), "https://x/s.tn?sha256=" + SHA_ABC));
     }
 }

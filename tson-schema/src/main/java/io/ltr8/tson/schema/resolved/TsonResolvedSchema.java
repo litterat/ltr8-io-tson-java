@@ -58,14 +58,19 @@ import java.util.Optional;
  * <p><b>{@link #restatements()}</b> -- for each entry, the fields restated over a source its closed chain does not
  * reach ({@link Restatement}), judged by the linker as a restatement over a supertype is, and carried on the linked
  * schema for an importer's resolution.
+ *
+ * <p><b>{@link #contentHash()}</b> -- the content hash of the document resolved ([TSON-DATA] §2.2.1), which the
+ * linked schema carries ({@link TsonSchema#contentHash()}); empty for a schema resolved from no document's text, or
+ * from one that cannot be content-addressed.
  */
 public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top> entries,
                                  boolean bootstrap, Map<String, List<ValueByName>> valuesByName,
                                  Map<String, List<HeldValue>> heldValues, Map<String, List<Restatement>> restatements,
-                                 Map<String, EntryFacts> facts) {
+                                 Map<String, EntryFacts> facts, Optional<String> contentHash) {
 
     public TsonResolvedSchema {
         Objects.requireNonNull(id, "!!id is required");
+        Objects.requireNonNull(contentHash, "contentHash");
         imports = List.copyOf(imports);
         if (!KernelNames.SCHEMA.equals(entries.type())) {
             throw new IllegalArgumentException("a schema's entries are a value of '" + KernelNames.SCHEMA
@@ -119,7 +124,7 @@ public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top>
                               Map<String, List<HeldValue>> heldValues, Map<String, List<Restatement>> restatements,
                               Map<String, EntryFacts> facts) {
         this(id, imports, new Namespace<>(KernelNames.SCHEMA, entries), bootstrap, valuesByName, heldValues,
-                restatements, facts);
+                restatements, facts, Optional.empty());
     }
 
     /**
@@ -141,7 +146,7 @@ public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top>
     /** This schema with {@code name}'s own annotations recorded -- everything else unchanged. */
     public TsonResolvedSchema withNameAnnotations(String name, Annotations annotations) {
         return new TsonResolvedSchema(id, imports, entries.withAnnotations(name, annotations), bootstrap, valuesByName,
-                heldValues, restatements, facts);
+                heldValues, restatements, facts, contentHash);
     }
 
     /**

@@ -103,7 +103,7 @@ class ResolutionOrderTest {
         Map<String, SchemaMap.Declaration> permuted = new LinkedHashMap<>();
         order.forEach(name -> permuted.put(name, document.body().declarations().get(name)));
         SchemaDocument reordered = new SchemaDocument(document.id(), document.imports(),
-                new SchemaMap(document.body().annotations(), permuted));
+                new SchemaMap(document.body().annotations(), permuted), document.contentHash());
         return outcome(new SchemaResolver(tson.loader()).resolveSchema(reordered, parser.schemaPositions()));
     }
 

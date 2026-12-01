@@ -51,8 +51,8 @@ import java.util.function.Supplier;
  * SchemaResolver} bound to this same loader (so the document's own {@code !!import}s resolve recursively, all the
  * way down). A fetched import target that is not a schema document -- its root not tagged {@code !schema} -- fails
  * to parse as one, which is how importing a data document is refused.
- * Content hashes are recorded and verified per identity along the way ([TSON-DATA] §2.2.1, [TSON-SCHEMA]
- * §10.2).
+ * A reference's {@code ?sha256=} pin is verified along the way against the content fetched and against the schema it
+ * resolves to ({@link TsonSchema#verifyPin}, [TSON-DATA] §2.2.1, [TSON-SCHEMA] §10.2).
  *
  * <p><b>{@link #withStandardLibrary} is the ordinary entry point</b>: it builds a registry under a config, with the six
  * bundled schemas ({@link TsonBundledSchemas#IDS}) already loaded -- fetched straight from {@link
@@ -67,13 +67,12 @@ import java.util.function.Supplier;
  * without re-fetching or double-registering ([TSON-DATA] §2.2.1: the pin is verification metadata, not
  * identity).
  *
- * <p><b>Concurrent resolution of one identity is safe; it is not serialized.</b> {@link #register}/{@link
- * #get} are {@code synchronized} and the content-hash map is concurrent, but {@link #loadVocabulary}/{@link
- * #resolveLinked} deliberately are not: they recurse into themselves and holding a lock across a fetch
- * would serialize unrelated loads. So two threads reaching the same cold identity both do the work, and the
- * caches settle it -- {@link TsonSchemaRegistry#registerIfAbsent} and {@link #compiled} both keep the
- * first entry and hand it to everyone, rather than failing the loser or leaving two equivalent instances
- * for one identity. What is duplicated on a race is work, never state.
+ * <p><b>Concurrent resolution of one identity is safe; it is not serialized.</b> {@link #get} is {@code
+ * synchronized}, but {@link #loadVocabulary}/{@link #resolveLinked} deliberately are not: they recurse into
+ * themselves and holding a lock across a fetch would serialize unrelated loads. So two threads reaching the same
+ * cold identity both do the work, and the caches settle it -- {@link TsonSchemaRegistry#registerIfAbsent} and
+ * {@link #compiled} both keep the first entry and hand it to everyone, rather than failing the loser or leaving two
+ * equivalent instances for one identity. What is duplicated on a race is work, never state.
  *
  * <p>Explicit registration keeps its strictness: {@link #register} and {@code TsonSchemaRegistry.register}
  * still reject an identity that is already there, because registering the same schema twice on purpose is a
@@ -95,30 +94,12 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * registry's resolver alone, so two threads racing here build equal values and either may win.
      */
     private volatile TsonCompiledVocabulary bootstrapped;
-    // Content hash per canonical identity, recorded when an identity is first resolved. Every
-    // hash-pinned reference to an identity is verified against it -- so conflicting pins for one
-    // identity error (at most one can match the content) and a plain reference resolves to the
-    // verified instance ([TSON-SCHEMA] §10.2's per-identity verification).
-    //
-    // Concurrent, because resolveLinked -- which writes here -- is deliberately not synchronized. A plain
-    // map loses entries under a concurrent put, and a lost entry here does not fail loudly: verifyPin finds
-    // no hash for the identity and silently verifies nothing, which is §10.2's MUST quietly skipped.
-    private final Map<String, String> contentHashes = new ConcurrentHashMap<>();
 
     /** Each schema a foreign value is read in, compiled once per mode for every checkpoint ({@link Foreign}). */
     private final Foreign foreignTreeSchemas = new Foreign(ValueReaderFactoryRegistry.tree());
 
     /** {@link #foreignTreeSchemas}, compiled in this registry's object-binding mode. */
     private final Foreign foreignBoundSchemas;
-
-    /**
-     * Recorded for an identity whose document cannot be content-addressed at all -- no line terminator
-     * after its id line, so §2.2.1's hash input has no boundary. Never a hash (which is 64 hex digits), so
-     * no pin can match it, which is the point: a pinned reference to such a document is refused rather
-     * than left silently unverified, and the document itself still loads for every reference that pins
-     * nothing.
-     */
-    private static final String UNADDRESSABLE = "";
 
     /**
      * The identities this thread is part-way through resolving, outermost first -- [TSON-SCHEMA] §2.2.3's
@@ -262,9 +243,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * compiled here.
      */
     private void loadStandardLibrary() {
-        StandardLibrary library = StandardLibrary.loaded();
-        library.schemas().forEach(schemaRegistry::register);
-        contentHashes.putAll(library.contentHashes());
+        StandardLibrary.loaded().schemas().forEach(schemaRegistry::register);
     }
 
     /**
@@ -275,7 +254,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * packaged bytes alone, and a linked form is immutable. A registry still compiles the kernel's vocabulary itself,
      * against its own bind context.
      */
-    private record StandardLibrary(List<TsonSchema> schemas, Map<String, String> contentHashes) {
+    private record StandardLibrary(List<TsonSchema> schemas) {
 
         /** Unsynchronized: two threads meeting here load equal libraries, and either may be the one kept. */
         private static volatile StandardLibrary loaded;
@@ -300,19 +279,18 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
             for (String id : TsonBundledSchemas.IDS) {
                 schemas.add(loader.registerBundled(id));
             }
-            return new StandardLibrary(List.copyOf(schemas), Map.copyOf(loader.contentHashes));
+            return new StandardLibrary(List.copyOf(schemas));
         }
     }
 
     /**
      * Fetches one bundled schema's own source straight from {@link TsonBundledSchemas} (never the configured
-     * {@code source}), records its content hash (so a later hash-pinned reference to it is verified), resolves it
-     * against this registry and registers it.
+     * {@code source}), checks it against the digest the library holds, resolves it against this registry and
+     * registers it.
      */
     private TsonSchema registerBundled(String id) {
-        String sourceText = TsonBundledSchemas.fetch(id);
-        recordAndVerify(sourceText, id, CanonicalIdentity.canonicalize(id));
-        TsonSchemaParser parser = new TsonSchemaParser(sourceText);
+        TsonSchemaParser parser = new TsonSchemaParser(TsonBundledSchemas.fetch(id));
+        verifyContent(parser.contentHash(), id);
         SchemaDocument document = parser.parseSchemaDocument();
         // The library's own schemas are resolved under the default limits, as they are linked under the default
         // identifier policy: a deployment's configuration should not be able to break the standard library.
@@ -336,10 +314,9 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         String identity = CanonicalIdentity.canonicalize(uri);
         Optional<TsonCompiledVocabulary> cached = get(uri);
         if (cached.isPresent()) {
-            // Already compiled: verify *this* reference's own pin against the identity's content hash. A
-            // conflicting pin (a different digest than the one this identity was verified against) errors
-            // here rather than silently resolving to the cached instance (§10.2).
-            verifyPin(uri, identity);
+            // Already compiled: verify *this* reference's own pin against the schema it resolves to. A
+            // conflicting pin errors here rather than silently resolving to the cached instance (§10.2).
+            cached.get().schema().verifyPin(uri);
             return cached.get();
         }
         if (KERNEL_IDENTITY.equals(identity) && schemaRegistry.getByCanonicalIdentity(identity).isEmpty()) {
@@ -348,7 +325,10 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
             // from an explicit "load it and register it" step done once elsewhere, resolving the kernel
             // ordinarily against this one; until then this stand-in, built once per registry, answers every
             // lookup, so nothing is ever left unable to resolve.
-            recordAndVerify(TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID), uri, identity);
+            // The stand-in is read from no document, so it has no content hash: the pin is checked against the
+            // bytes it is built from.
+            verifyContent(TsonContentHash.sha256IfAddressable(
+                    TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID).getBytes(StandardCharsets.UTF_8)), uri);
             TsonCompiledVocabulary standIn = bootstrapped;
             if (standIn == null) {
                 standIn = bootstrap(TsonSchemaLinker.linkBootstrap(KernelBootstrapResolver.kernelSchema()));
@@ -423,7 +403,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     private TsonSchema resolveLinked(String uri, String identity, DiagnosticsReceiver receiver, String edge) {
         Optional<TsonSchema> cached = schemaRegistry.getByCanonicalIdentity(identity);
         if (cached.isPresent()) {
-            verifyPin(uri, identity);
+            cached.get().verifyPin(uri);
             return cached.get();
         }
         return inFlight(identity, edge, () -> {
@@ -566,16 +546,14 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
 
     /** {@link #resolveLinked(String, DiagnosticsReceiver)}'s body, with the cycle guard already held. */
     private TsonSchema resolveUncached(String uri, String identity, DiagnosticsReceiver receiver) {
-        String sourceText = fetch(uri);
-        // Record this identity's content hash (first resolution) and verify this reference's pin against
-        // it -- §2.2.1's MUST-verify rule. A transitive pinned !!import is verified likewise when
-        // its own resolveLinked/load reaches here.
-        recordAndVerify(sourceText, uri, identity);
-        TsonSchemaParser parser = new TsonSchemaParser(sourceText);
+        TsonSchemaParser parser = new TsonSchemaParser(fetch(uri));
+        // §2.2.1's MUST-verify, before the content is used: a transitive pinned !!import is verified likewise
+        // when its own resolveLinked reaches here.
+        verifyContent(parser.contentHash(), uri);
         if (receiver == null) {
             SchemaDocument document = parser.parseSchemaDocument();
             crossCheckId(document, uri, identity);
-            return schemaRegistry.registerIfAbsent(resolvedAndLinked(document, parser.schemaPositions(), null));
+            return registered(resolvedAndLinked(document, parser.schemaPositions(), null), uri);
         }
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
         Optional<SchemaDocument> parsed = parser.parseSchemaDocument(problems);
@@ -583,11 +561,22 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
             crossCheckId(parsed.get(), uri, identity);
             TsonSchema linked = resolvedAndLinked(parsed.get(), parser.schemaPositions(), problems);
             if (linked != null) {
-                return schemaRegistry.registerIfAbsent(linked);
+                return registered(linked, uri);
             }
         }
         problems.diagnostics().forEach(receiver::report);
         return null;
+    }
+
+    /**
+     * {@code linked} registered, or the schema a concurrent resolution of its identity registered first, with
+     * {@code uri}'s pin verified against whichever is returned: the pin was checked against the bytes this thread
+     * fetched, and a source may answer two fetches differently, so the schema handed back is the one it must match.
+     */
+    private TsonSchema registered(TsonSchema linked, String uri) {
+        TsonSchema registered = schemaRegistry.registerIfAbsent(linked);
+        registered.verifyPin(uri);
+        return registered;
     }
 
     /**
@@ -626,21 +615,13 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * Registers an already-linked schema a caller resolved from text it holds, recording that text's
-     * content hash for the schema's own identity -- {@link #resolveUncached}'s bookkeeping for a document
-     * that never went through a {@link SchemaSource}, and the document's own {@code !!id} pin verified
-     * against its bytes on the way past (an id line may carry the document's own hash, §2.2.1).
-     *
-     * <p><b>One call rather than two, because [TSON-SCHEMA] §10.2 verifies per identity and not per
-     * route.</b> A hash recorded only where a schema was fetched leaves {@link #verifyPin} with nothing to
-     * compare a later pinned reference against, and its silence in that case is indistinguishable from a
-     * verified pin: a wrong {@code ?sha256=} on a schema this process registered itself would validate
-     * clean. Pairing the two here is what keeps the registering caller from having to remember the second
-     * half.
+     * Registers an already-linked schema a caller resolved from text it holds ({@link #resolveAndLink}), with the
+     * document's own {@code !!id} pin verified against its content hash on the way past (an id line may carry the
+     * document's own hash, [TSON-DATA] §2.2.1). A later pinned reference is checked against the schema's own hash
+     * ({@link TsonSchema#contentHash}), so a schema registered here is verified as one fetched is.
      */
-    public TsonSchema register(TsonSchema linked, String sourceText) {
-        String id = linked.id();
-        recordAndVerify(sourceText, id, CanonicalIdentity.canonicalize(id));
+    public TsonSchema register(TsonSchema linked) {
+        verifyContent(linked.contentHash(), linked.id());
         return schemaRegistry.register(linked);
     }
 
@@ -700,7 +681,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      */
     private void crossCheckId(SchemaDocument document, String referenceUri, String identity) {
         if (document.id().isEmpty()) {
-            if (TsonContentHash.declaredSha256(referenceUri).isPresent()) {
+            if (CanonicalIdentity.declaredSha256(referenceUri).isPresent()) {
                 throw new SchemaValidationException("the hash-pinned reference \"" + referenceUri
                         + "\" resolved to a document with no !!id -- a hashed reference's target must carry one "
                         + "([TSON-DATA] §2.2.1)");
@@ -718,57 +699,22 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * Verify {@code uri}'s own pin against the content, then record the content hash for the
-     * identity -- verification *first*, so a rejected fetch records nothing and cannot poison the
-     * identity's cache entry for a later, valid one (§10.2 caching semantics). {@code putIfAbsent}
-     * keeps the first-resolved (known-good) hash immutable thereafter.
-     *
-     * <p><b>A document with no line terminator after its id line records {@link #UNADDRESSABLE}</b> rather
-     * than failing here: §2.2.1 requires that terminator of a <i>content-addressed</i> document, so its
-     * absence refuses the pin and never the document -- which is what lets a single-line schema, which no
-     * reference can pin, still load.
+     * Verifies a document's content hash before its schema is used or registered: a bundled schema's shipped bytes
+     * against the digest the library holds ({@link TsonBundledSchemas#declaredSha256}), and {@code uri}'s own pin
+     * against the hash ({@link CanonicalIdentity#verifyPin}). Verification comes first, so a rejected fetch
+     * registers nothing and cannot stand in for a later, valid one ([TSON-SCHEMA] §10.2).
      */
-    private void recordAndVerify(String sourceText, String uri, String identity) {
-        String contentHash = TsonContentHash
-                .sha256IfAddressable(sourceText.getBytes(StandardCharsets.UTF_8)).orElse(UNADDRESSABLE);
-        // A pre-loaded bundled schema ships with a digest the library holds (§10.2): the shipped bytes
-        // MUST match it -- the authoritative digest a pinned reference to it is checked against, and an
-        // integrity check that the packaged resource is the one the library was built for.
+    private static void verifyContent(Optional<String> contentHash, String uri) {
+        // An integrity check that the packaged resource is the one the library was built for: a bundled schema's
+        // digest is the authoritative one a pinned reference to it is checked against.
         TsonBundledSchemas.declaredSha256(uri).ifPresent(held -> {
-            if (!held.equals(contentHash)) {
-                throw new IllegalStateException("bundled schema \"" + identity + "\" content hashes to "
-                        + (contentHash.isEmpty() ? "nothing (no line terminator after its !!id line)" : contentHash)
-                        + " but the library holds digest " + held
+            if (!contentHash.equals(Optional.of(held))) {
+                throw new IllegalStateException("bundled schema \"" + CanonicalIdentity.canonicalize(uri)
+                        + "\" content hashes to " + contentHash.orElse("nothing (no line terminator after its !!id "
+                        + "line)") + " but the library holds digest " + held
                         + " -- the packaged resource does not match its published digest");
             }
         });
-        checkPin(uri, contentHash, identity);
-        contentHashes.putIfAbsent(identity, contentHash);
-    }
-
-    /** Verify a reference's declared {@code ?sha256=} pin, if any, against the identity's already-recorded content hash. */
-    private void verifyPin(String referenceUri, String identity) {
-        String contentHash = contentHashes.get(identity);
-        if (contentHash != null) {
-            checkPin(referenceUri, contentHash, identity);
-        }
-    }
-
-    /** A reference's declared {@code ?sha256=} pin, if present, MUST equal {@code contentHash}. */
-    private static void checkPin(String referenceUri, String contentHash, String identity) {
-        TsonContentHash.declaredSha256(referenceUri).ifPresent(declared -> {
-            if (contentHash.equals(UNADDRESSABLE)) {
-                throw new ContentHashMismatchException("the hash-pinned reference \"" + referenceUri
-                        + "\" names a document with no line terminator after its !!id line, so it has no "
-                        + "content hash to verify against -- the target of a hashed reference must carry an "
-                        + "id line ([TSON-DATA] §2.2.1)");
-            }
-            if (!declared.equals(contentHash)) {
-                throw new ContentHashMismatchException("content hash mismatch for \"" + referenceUri
-                        + "\": the reference declares sha256=" + declared + " but the content for identity \""
-                        + identity + "\" hashes to " + contentHash
-                        + " -- refusing to use mismatched content ([TSON-DATA] §2.2.1, [TSON-SCHEMA] §10.2)");
-            }
-        });
+        CanonicalIdentity.verifyPin(uri, contentHash);
     }
 }

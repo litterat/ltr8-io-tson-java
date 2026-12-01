@@ -80,15 +80,23 @@ public final class JsonCompiledSchemaRegistry {
      * The compiled schema for {@code uri}, compiling it on first use, or empty when the loader has none.
      *
      * <p>The identity is canonicalised first ([TSON-DATA] §2.2.1: scheme stripped, query stripped), so the
-     * cache and the loader agree about what one schema is however a caller spelled it.
+     * cache and the loader agree about what one schema is however a caller spelled it. The {@code ?sha256=} pin the
+     * query held is verified against the schema it names on every call, cached or not ({@link TsonSchema#verifyPin},
+     * [TSON-SCHEMA] §10.2), and before a miss compiles anything.
+     *
+     * @throws io.ltr8.tson.base.ContentHashMismatchException if {@code uri} pins a hash the schema does not have
      */
     public Optional<JsonCompiledSchema> get(String uri) {
         String identity = CanonicalIdentity.canonicalize(uri);
         JsonCompiledSchema hit = compiled.get(identity);
         if (hit != null) {
+            hit.schema().verifyPin(uri);
             return Optional.of(hit);
         }
-        return loader.load(identity).map(this::compiled);
+        return loader.load(identity).map(linked -> {
+            linked.verifyPin(uri);
+            return compiled(linked);
+        });
     }
 
     /**

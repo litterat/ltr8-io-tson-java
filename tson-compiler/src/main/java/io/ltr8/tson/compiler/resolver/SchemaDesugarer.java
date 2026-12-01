@@ -232,7 +232,7 @@ final class SchemaDesugarer {
         if (body == document.body()) {
             return document;
         }
-        return new SchemaDocument(document.id(), document.imports(), body);
+        return new SchemaDocument(document.id(), document.imports(), body, document.contentHash());
     }
 
     /**

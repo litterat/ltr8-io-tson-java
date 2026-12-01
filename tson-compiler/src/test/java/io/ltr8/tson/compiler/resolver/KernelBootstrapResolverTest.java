@@ -238,7 +238,8 @@ class KernelBootstrapResolverTest {
         reorder.apply(new ArrayList<>(document.body().declarations().keySet()))
                 .forEach(name -> permuted.put(name, document.body().declarations().get(name)));
         TsonResolvedSchema schema = KernelBootstrapResolver.resolve(new SchemaDocument(document.id(), document.imports(),
-                new SchemaMap(document.body().annotations(), permuted)), parser.schemaPositions());
+                new SchemaMap(document.body().annotations(), permuted), document.contentHash()),
+                parser.schemaPositions());
         Map<String, String> outcome = new TreeMap<>();
         // A nested map is derived from its members' entries, in the order they are declared: its names are compared.
         schema.entries().forEach((name, value) -> outcome.put(name, (SchemaPaths.isNestedMap(value)
