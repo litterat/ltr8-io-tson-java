@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.Diagnostic;
@@ -71,7 +73,8 @@ class ConfusableNameScopesTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         return TsonCompiledSchemaRegistry.tree(TsonCompiledVocabularyRegistry.withStandardLibrary(
-                SchemaModelNameBinder.defaultContext(), source, identifiers)).get(ID);
+                ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext())
+                        .withSchemaAccess(SchemaAccess.of(source)).withIdentifierPolicy(identifiers))).get(ID);
     }
 
     private static String refused(String declarations) {

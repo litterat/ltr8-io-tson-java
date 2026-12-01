@@ -2,7 +2,9 @@ package io.ltr8.tson.schema;
 
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.ProcessorConfig;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Optional;
 
@@ -56,19 +58,19 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      * depends on the map's own.
      */
     private final Map<String, TsonSchema> schemas = new ConcurrentHashMap<>();
-    private final TsonSchemaLoader loader;
+    private final ProcessorConfig config;
 
-    /** Default loader: resolves an import only if it's already registered -- nothing is ever fetched. */
-    public TsonSchemaRegistry() {
-        this(null);
+    public TsonSchemaRegistry(ProcessorConfig config) {
+        this.config = Objects.requireNonNull(config, "config");
     }
 
     /**
-     * @param loader consulted for an {@code !!import} target not already registered;
-     *               {@code null} falls back to the registered-only default (this registry itself).
+     * The configuration the schemas registered here are linked under, and that a resolution core over this
+     * registry resolves, links and binds with. The six bundled schemas are the exception: they are linked once,
+     * under the defaults, and registered by reference in every registry.
      */
-    public TsonSchemaRegistry(TsonSchemaLoader loader) {
-        this.loader = loader != null ? loader : this::getByCanonicalIdentity;
+    public ProcessorConfig config() {
+        return config;
     }
 
     public TsonSchema register(TsonSchema schema) {

@@ -590,6 +590,8 @@ public record EntryFacts(Optional<SourcePosition> position, Annotations annotati
 }
 
 public final class TsonSchemaRegistry implements TsonSchemaLoader {
+    public TsonSchemaRegistry(ProcessorConfig config);
+    public ProcessorConfig config();                        // what its schemas are linked under
     public TsonSchema register(TsonSchema schema);          // duplicate identity is an error
     public TsonSchema registerIfAbsent(TsonSchema schema);
     public Optional<TsonSchema> get(String uri);

@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.*;
@@ -97,7 +98,7 @@ class TsonSchemaLinkerTest {
      */
     @Test
     void aMergedEntryKeepsTheIdentityOfTheSchemaThatDeclaredIt() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         registry.register(TsonSchemaLinker.link(
                 schemaOf("https://example.test/c.tn", List.of(), Map.of("c_type", emptyRecord())), registry));
         registry.register(TsonSchemaLinker.link(

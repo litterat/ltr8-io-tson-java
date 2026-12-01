@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.*;
 import io.ltr8.bind.DataBindContext;
@@ -38,18 +39,22 @@ import java.util.function.Supplier;
  * resolution reads its values through readers of its own ({@link #compileReady}); the one compiled vocabulary kept
  * here is the kernel's ({@link #loadVocabulary}), which the kernel's own resolution reads through.
  *
+ * <p><b>It holds no configuration of its own.</b> It resolves, links, binds and fetches under its registry's
+ * {@link TsonSchemaRegistry#config()}, so the registry states the guarantees every schema it links there was
+ * linked under, and no second core over the same registry can link under others.
+ *
  * <p><b>As a loader</b> it resolves a schema on demand from its URI, so a resolver reaching an {@code !!import}
  * target needn't have it pre-registered -- {@link #loadVocabulary} for a schema's compiled vocabulary, {@link
  * #resolveLinked} for its resolved form. Both, in order: a cache hit; the kernel's own well-known identity, answered
  * by its bootstrap until the kernel is registered (the kernel is pre-loaded and never resolved from a document,
- * [TSON-SCHEMA] §3.4); otherwise fetch via the configured {@link SchemaSource}, parse, resolve via a fresh {@code
+ * [TSON-SCHEMA] §3.4); otherwise fetch via the registry's configured {@link SchemaSource}, parse, resolve via a fresh {@code
  * SchemaResolver} bound to this same loader (so the document's own {@code !!import}s resolve recursively, all the
  * way down). A fetched import target that is not a schema document -- its root not tagged {@code !schema} -- fails
  * to parse as one, which is how importing a data document is refused.
  * Content hashes are recorded and verified per identity along the way ([TSON-DATA] §2.2.1, [TSON-SCHEMA]
  * §10.2).
  *
- * <p><b>{@link #withStandardLibrary} is the ordinary entry point</b>: it builds a registry with the six
+ * <p><b>{@link #withStandardLibrary} is the ordinary entry point</b>: it builds a registry under a config, with the six
  * bundled schemas ({@link TsonBundledSchemas#IDS}) already loaded -- fetched straight from {@link
  * TsonBundledSchemas}, so it works whatever the configured source. The plain constructors leave the
  * registry empty, for a caller that populates it itself. Any schema governed by (or importing) the
@@ -80,10 +85,8 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
             CanonicalIdentity.canonicalize(TsonBundledSchemas.META_ID);
 
     private final TsonSchemaRegistry schemaRegistry;
+    /** Binds with the registry's context, so every namespace value the resolver reads is bound under it. */
     private final ValueReaderFactoryResolver resolver;
-    /** What {@link #resolver} binds with, and so what every namespace value the resolver reads is bound under. */
-    private final DataBindContext context;
-    private final SchemaSource source;
     /** The registered kernel's compiled vocabulary, once {@link #loadVocabulary} or {@link #register} compiled it. */
     private TsonCompiledVocabulary kernel;
     /**
@@ -118,26 +121,6 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     private static final String UNADDRESSABLE = "";
 
     /**
-     * [TSON-DATA] §8.2's identifier policy for a schema's names, applied by {@link TsonSchemaLinker} wherever a
-     * schema names something and over every scope those names form, and by the resolver to the identifier-typed
-     * values a constructor payload carries. Held here because this registry is the
-     * one object every resolve and every read already passes through, so a policy set on it reaches both
-     * without a second channel.
-     *
-     * <p>The default is Highly Restrictive over a whole name -- the strictest of §5.2's practically
-     * deployable levels, and one it names, so two implementations agree on the default without reading
-     * this project's own documents. A deployment that finds it too strict reaches for the *unit* before the
-     * level: {@code perSegment()} still refuses every within-word homograph.
-     */
-    private IdentifierPolicy identifierPolicy = IdentifierPolicy.defaults();
-
-    /**
-     * [TSON-SCHEMA] §11.5's limits a schema resolved here is resolved under -- the wait depth is the one a resolution
-     * counts ({@code SchemaResolver}) -- the spec's defaults unless {@link #withStandardLibrary} was given others.
-     */
-    private LimitsPolicy limits = LimitsPolicy.defaults();
-
-    /**
      * The identities this thread is part-way through resolving, outermost first -- [TSON-SCHEMA] §2.2.3's
      * import-cycle guard ({@link #loadVocabulary} reaches every link through {@link #resolveLinked}, and a
      * document held as text enters it first, through {@link #resolveAndLink}).
@@ -163,39 +146,30 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     private static final String IMPORT = null;
 
     /**
-     * A fresh, empty {@link TsonSchemaRegistry} of its own and no fetch capability -- the common case for a
-     * caller that owns the whole registration+compilation pipeline and only resolves the bundled standard library.
+     * A core over {@code schemaRegistry}, resolving, linking and binding under its {@link
+     * TsonSchemaRegistry#config() config}: the bind context its namespace values are bound under (always
+     * object-binding mode, since a DOM resolver can't resolve the {@code !enum}/{@code !integer} instances a schema
+     * declares), the source a not-yet-registered schema is fetched from, the identifier policy a schema's names are
+     * linked under and the limits it is resolved under.
      */
-    public TsonCompiledVocabularyRegistry(DataBindContext context) {
-        this(new TsonSchemaRegistry(), context);
-    }
-
-    /** As above but sharing an existing {@link TsonSchemaRegistry}, still with no fetch capability. */
-    public TsonCompiledVocabularyRegistry(TsonSchemaRegistry schemaRegistry, DataBindContext context) {
-        this(schemaRegistry, context, SchemaSource.registeredOnly());
-    }
-
-    /** A fresh, empty {@link TsonSchemaRegistry} of its own, with a fetch {@code source}. */
-    public TsonCompiledVocabularyRegistry(DataBindContext context, SchemaSource source) {
-        this(new TsonSchemaRegistry(), context, source);
-    }
-
-    /**
-     * @param context the object-binding context this registry compiles vocabulary with -- always
-     *     object-binding mode (a DOM resolver can't resolve the {@code !enum}/{@code !integer} instances a
-     *     schema declares), so it is taken as a {@link DataBindContext} and the bind-mode {@code
-     *     ValueReaderFactoryResolver} is built from it here rather than accepted directly and possibly wrong.
-     * @param source where {@link #loadVocabulary}/{@link #resolveLinked} fetch a not-yet-registered schema's
-     *     source text from -- {@link SchemaSource#registeredOnly()} by default, so nothing is fetched
-     *     unless a caller opts in.
-     */
-    public TsonCompiledVocabularyRegistry(TsonSchemaRegistry schemaRegistry, DataBindContext context,
-                                          SchemaSource source) {
+    public TsonCompiledVocabularyRegistry(TsonSchemaRegistry schemaRegistry) {
         this.schemaRegistry = schemaRegistry;
-        this.resolver = ValueReaderFactoryRegistry.bind(context);
+        this.resolver = ValueReaderFactoryRegistry.bind(schemaRegistry.config().dataBindContext());
         this.foreignBoundSchemas = new Foreign(resolver);
-        this.context = context;
-        this.source = source;
+    }
+
+    /** A core over a fresh, empty registry under the defaults with {@code context}, fetching nothing. */
+    public TsonCompiledVocabularyRegistry(DataBindContext context) {
+        this(context, SchemaSource.registeredOnly());
+    }
+
+    /** A core over a fresh, empty registry under the defaults with {@code context} and {@code source}. */
+    public TsonCompiledVocabularyRegistry(DataBindContext context, SchemaSource source) {
+        this(new TsonSchemaRegistry(configOf(context, source)));
+    }
+
+    private static ProcessorConfig configOf(DataBindContext context, SchemaSource source) {
+        return ProcessorConfig.defaults().withDataBindContext(context).withSchemaAccess(SchemaAccess.of(source));
     }
 
     /**
@@ -219,42 +193,34 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * A registry with this library's six bundled schemas ({@link TsonBundledSchemas#IDS}) already loaded,
-     * plus {@code source} for any other, non-bundled URIs a caller later resolves. This is the ordinary
-     * way to get a working registry; the plain constructors leave it empty (for a caller that populates
-     * it itself, e.g. a test bootstrapping in isolation).
+     * A core over a fresh registry under {@code config}, with this library's six bundled schemas ({@link
+     * TsonBundledSchemas#IDS}) already registered. This is the ordinary way to get a working core; the plain
+     * constructors leave the registry empty (for a caller that populates it itself, e.g. a test bootstrapping in
+     * isolation).
      */
-    public static TsonCompiledVocabularyRegistry withStandardLibrary(DataBindContext context, SchemaSource source) {
-        return withStandardLibrary(context, source, IdentifierPolicy.defaults());
-    }
-
-    /** The same, with {@link #identifierPolicy} chosen rather than defaulted. */
-    public static TsonCompiledVocabularyRegistry withStandardLibrary(DataBindContext context, SchemaSource source,
-                                                                     IdentifierPolicy identifierPolicy) {
-        return withStandardLibrary(context, source, identifierPolicy, LimitsPolicy.defaults());
-    }
-
-    /** The same, with {@link #limits} chosen rather than defaulted as well. */
-    public static TsonCompiledVocabularyRegistry withStandardLibrary(DataBindContext context, SchemaSource source,
-                                                                     IdentifierPolicy identifierPolicy,
-                                                                     LimitsPolicy limits) {
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(context, source);
-        registry.identifierPolicy = Objects.requireNonNull(identifierPolicy, "identifierPolicy");
-        registry.limits = Objects.requireNonNull(limits, "limits");
+    public static TsonCompiledVocabularyRegistry withStandardLibrary(ProcessorConfig config) {
+        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(config));
         registry.loadStandardLibrary();
         return registry;
     }
 
-    /** The identifier policy this registry applies to a schema's names -- see {@link #identifierPolicy}. */
-    @Override
-    public IdentifierPolicy identifierPolicy() {
-        return identifierPolicy;
+    /** {@link #withStandardLibrary(ProcessorConfig)} under the defaults with {@code context} and {@code source}. */
+    public static TsonCompiledVocabularyRegistry withStandardLibrary(DataBindContext context, SchemaSource source) {
+        return withStandardLibrary(configOf(context, source));
     }
 
-    /** The limits this registry resolves schemas under -- see {@link #limits}. */
+    private ProcessorConfig config() {
+        return schemaRegistry.config();
+    }
+
+    @Override
+    public IdentifierPolicy identifierPolicy() {
+        return config().processorPolicy().identifierPolicy();
+    }
+
     @Override
     public LimitsPolicy limits() {
-        return limits;
+        return config().processorPolicy().limits();
     }
 
     @Override
@@ -358,7 +324,8 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         TsonResolvedSchema resolved = new SchemaResolver(this, LimitsPolicy.defaults())
                 .resolveSchema(document, parser.schemaPositions());
         return schemaRegistry.register(
-                TsonSchemaLinker.link(resolved, schemaRegistry, IdentifierPolicy.defaults(), context));
+                TsonSchemaLinker.link(resolved, schemaRegistry, IdentifierPolicy.defaults(),
+                        config().dataBindContext()));
     }
 
     /**
@@ -590,6 +557,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
             // under any source, as the pre-loaded stand-in does.
             return TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID);
         }
+        SchemaSource source = config().schemaAccess().source();
         String sourceText = source.fetch(uri);
         if (sourceText == null) {
             throw new IllegalStateException("the SchemaSource " + source.getClass().getName()
@@ -653,12 +621,13 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * io.ltr8.tson.schema.TsonSchemaLoader, IdentifierPolicy, DataBindContext)}). Throws at the first failing entry.
      */
     private TsonSchema link(TsonResolvedSchema resolved) {
-        return TsonSchemaLinker.link(resolved, schemaRegistry, identifierPolicy, context);
+        return TsonSchemaLinker.link(resolved, schemaRegistry, identifierPolicy(), config().dataBindContext());
     }
 
     /** {@link #link(TsonResolvedSchema)} reporting each failing entry through {@code receiver} instead of throwing. */
     private TsonSchema link(TsonResolvedSchema resolved, DiagnosticsReceiver receiver) {
-        return TsonSchemaLinker.link(resolved, schemaRegistry, receiver, identifierPolicy, context);
+        return TsonSchemaLinker.link(resolved, schemaRegistry, receiver, identifierPolicy(),
+                config().dataBindContext());
     }
 
     /**
@@ -690,7 +659,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      */
     public synchronized TsonCompiledVocabulary register(TsonResolvedSchema schema) {
         TsonSchema registered = schemaRegistry.register(TsonSchemaLinker.link(schema, schemaRegistry,
-                IdentifierPolicy.defaults(), context));
+                IdentifierPolicy.defaults(), config().dataBindContext()));
         return compiled(registered);
     }
 

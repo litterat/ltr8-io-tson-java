@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
 import io.ltr8.bind.DataBindContext;
@@ -1594,7 +1595,8 @@ class DefinitionResolverTest {
 
     /** Each of {@code ids} resolved and registered in turn, and every one's entries compiled together. */
     private static TsonCompiledVocabulary bundledCompiled(String... ids) {
-        io.ltr8.tson.schema.TsonSchemaRegistry registry = new io.ltr8.tson.schema.TsonSchemaRegistry();
+        io.ltr8.tson.schema.TsonSchemaRegistry registry =
+                new io.ltr8.tson.schema.TsonSchemaRegistry(ProcessorConfig.defaults());
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledSchemaLoader throwawayLoader = new TsonCompiledVocabularyRegistry(context,
                 uri -> TsonBundledSchemas.fetch(uri.contains("?") ? uri.substring(0, uri.indexOf('?')) : uri));

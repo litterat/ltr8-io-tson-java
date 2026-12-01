@@ -1,6 +1,8 @@
 package io.ltr8.tson.schema;
 
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
@@ -44,7 +46,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void registerStoresTheSchemaAndTheResultIsFindableByItsRawId() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         TsonSchema registered = registry.register(linkedSchema());
 
         // register only stores what it was handed, entries untouched.
@@ -57,7 +59,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void aDifferentSchemeFindsTheSameRegisteredSchema() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         registry.register(linkedSchema());
 
         assertTrue(registry.get("http://example.test/registry-test.tn").isPresent());
@@ -71,7 +73,7 @@ class TsonSchemaRegistryTest {
      */
     @Test
     void registerRejectsADuplicateIdentityWhereRegisterIfAbsentTakesTheEntryAlreadyThere() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         TsonSchema first = registry.register(linkedSchema());
 
         assertThrows(SchemaValidationException.class, () -> registry.register(linkedSchema()));
@@ -80,7 +82,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void registerIfAbsentStoresWhenTheIdentityIsFree() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         TsonSchema stored = registry.registerIfAbsent(linkedSchema());
 
         assertSame(stored, registry.get("https://example.test/registry-test.tn").orElseThrow());
@@ -88,7 +90,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void getReturnsEmptyForAnUnregisteredIdentity() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         assertFalse(registry.get("https://example.test/never-registered.tn").isPresent());
     }
 
@@ -106,7 +108,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void rejectsRegisteringTheSameIdentityTwice() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         registry.register(linkedSchema());
 
         assertThrows(SchemaValidationException.class,
@@ -115,7 +117,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void rejectsRegisteringTheSameIdentityTwiceEvenUnderADifferentScheme() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         registry.register(linkedSchema());
 
         TsonSchema linked = new TsonSchema(
@@ -124,4 +126,15 @@ class TsonSchemaRegistryTest {
         assertThrows(SchemaValidationException.class, () -> registry.register(linked));
     }
 
+    @Test
+    void aRegistryStatesTheConfigItWasCreatedWith() {
+        ProcessorConfig config = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
+
+        assertSame(config, new TsonSchemaRegistry(config).config());
+    }
+
+    @Test
+    void aRegistryRequiresAConfig() {
+        assertThrows(NullPointerException.class, () -> new TsonSchemaRegistry(null));
+    }
 }

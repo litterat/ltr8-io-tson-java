@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
@@ -44,9 +46,10 @@ class CoreSchemaImportTest {
     }
 
     private static Loaded loadMetaKernelMetaAndCore() {
-        TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry();
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry,
-                SchemaModelNameBinder.defaultContext(), TsonBundledSchemas::fetch);
+        TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
+                .withDataBindContext(SchemaModelNameBinder.defaultContext())
+                .withSchemaAccess(SchemaAccess.of(TsonBundledSchemas::fetch)));
+        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry);
         TsonCompiledSchemaLoader loader = registry;
 
         // meta.tn's own !!import needs the kernel present in the *shared* registry first --

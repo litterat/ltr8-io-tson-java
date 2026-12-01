@@ -3,12 +3,16 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.*;
+import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.unicode.RestrictionLevel;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -34,6 +38,23 @@ class ProcessorPolicyConfigTest {
     @Test
     void theWholePolicyRoundTripsThroughTheInstance() {
         assertEquals(TIGHTENED, Tson.of(ProcessorConfig.defaults().withProcessorPolicy(TIGHTENED)).processorPolicy());
+    }
+
+    /**
+     * The schema registry states the config its schemas are linked under: the policy and access as configured, and
+     * the context they are bound with, which is the configured one with the kernel's names composed under it.
+     */
+    @Test
+    void theSchemaRegistryStatesTheConfigItsSchemasAreLinkedUnder() {
+        SchemaAccess access = SchemaAccess.of(SchemaSource.registeredOnly());
+        ProcessorConfig config = ProcessorConfig.defaults().withProcessorPolicy(TIGHTENED).withSchemaAccess(access);
+        Tson tson = Tson.of(config);
+        ProcessorConfig stated = tson.schemaRegistry().config();
+
+        assertEquals(TIGHTENED, stated.processorPolicy());
+        assertSame(access, stated.schemaAccess());
+        assertSame(tson.dataBindContext(), stated.dataBindContext());
+        assertNotSame(config.dataBindContext(), stated.dataBindContext());
     }
 
     /**
