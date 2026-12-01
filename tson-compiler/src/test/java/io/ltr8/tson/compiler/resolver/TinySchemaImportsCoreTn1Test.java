@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
@@ -77,12 +79,12 @@ class TinySchemaImportsCoreTn1Test {
 
     @Test
     void aTinySchemaThatImportsCoreTn1RegistersAndCompilesCleanly() {
-        TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry();
         // The schema model's own atom registrations (a reference's text form among them) beside the binder.
         DataBindContext context = ResolverBindContext.registerDefaults(DataBindContext.builder()
                 .nameBinder(MANUAL_BINDER)).build();
-        TsonCompiledVocabularyRegistry registry =
-                new TsonCompiledVocabularyRegistry(schemaRegistry, context, TsonBundledSchemas::fetch);
+        TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
+                .withDataBindContext(context).withSchemaAccess(SchemaAccess.of(TsonBundledSchemas::fetch)));
+        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry);
         TsonCompiledSchemaLoader loader = registry;
 
         // the kernel's own bootstrap case, registered explicitly -- see TsonBundledSchemas's own

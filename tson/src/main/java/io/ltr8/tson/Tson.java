@@ -88,20 +88,19 @@ public final class Tson {
     private final TsonCompiledVocabularyRegistry core;
     private final TsonCompiledSchemaRegistry tree;
     private final TsonCompiledSchemaRegistry bind;
-    private final DataBindContext dataBindContext;
 
     /**
-     * What this instance will admit as a name and spend on a document -- {@link ProcessorConfig#withProcessorPolicy},
-     * held whole rather than as its three components. The core is handed the identifier half at
-     * construction, since the linker judges declared names; this stays the one statement of the policy, so
-     * reporting it is an accessor rather than a reassembly of values living in three places.
+     * Read from the schema registry's config, the one statement of it: what the schemas are linked under is what
+     * the readers apply and the accessors report.
      */
+    private final DataBindContext dataBindContext;
     private final ProcessorPolicy policy;
 
-    Tson(TsonCompiledVocabularyRegistry core, DataBindContext dataBindContext, ProcessorPolicy policy) {
-        this.policy = policy;
+    Tson(TsonCompiledVocabularyRegistry core) {
+        ProcessorConfig config = core.schemaRegistry().config();
+        this.policy = config.processorPolicy();
         this.core = core;
-        this.dataBindContext = dataBindContext;
+        this.dataBindContext = config.dataBindContext();
         this.tree = TsonCompiledSchemaRegistry.tree(core);
         this.bind = TsonCompiledSchemaRegistry.bind(core, dataBindContext);
     }
@@ -123,14 +122,11 @@ public final class Tson {
      * is the whole of why construction is here and settings are there.
      */
     public static Tson of(ProcessorConfig config) {
-        // The resolution core is both the store and the on-demand loader; the access's source is consulted
-        // only for URIs outside the bundled schemas. One context serves the core and the object readers: the
-        // configured one, the kernel's names composed under its binder.
+        // The registry states the config its schemas are linked under, so it holds the context they are actually
+        // bound with: the configured one, the kernel's names composed under its binder. The access's source is
+        // consulted only for URIs outside the bundled schemas.
         DataBindContext context = SchemaModelNameBinder.over(config.dataBindContext());
-        SchemaSource source = config.schemaAccess().source();
-        TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
-                context, source, config.processorPolicy().identifierPolicy(), config.processorPolicy().limits());
-        return new Tson(core, context, config.processorPolicy());
+        return new Tson(TsonCompiledVocabularyRegistry.withStandardLibrary(config.withDataBindContext(context)));
     }
 
     /**

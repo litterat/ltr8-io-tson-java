@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
@@ -82,7 +83,7 @@ class MetaKernelSchemaRegistryTest {
      */
     @Test
     void registeringTheRawBootstrapMetaKernelDirectlyIsRejected() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         TsonSchema unlinked = AsLinked.of(KernelBootstrapResolver.kernelSchema());
 
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
@@ -100,7 +101,7 @@ class MetaKernelSchemaRegistryTest {
     @Test
     void neitherRawNorLinkedBootstrapFormCanEverBeRegistered() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         TsonSchema linked = TsonSchemaLinker.linkBootstrap(raw);
 
         assertTrue(raw.bootstrap());
@@ -126,7 +127,7 @@ class MetaKernelSchemaRegistryTest {
      */
     @Test
     void registeringTheOrdinarilyResolvedNonBootstrapMetaKernelSucceeds() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
 
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledVocabularyRegistry compiledRegistry = new TsonCompiledVocabularyRegistry(context);

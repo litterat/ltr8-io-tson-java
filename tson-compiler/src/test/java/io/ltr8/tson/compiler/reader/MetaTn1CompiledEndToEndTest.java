@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.*;
@@ -31,7 +32,7 @@ class MetaTn1CompiledEndToEndTest {
      * then numeric.tn resolved over it and registered. The outer compile this test exercises stays tree mode.
      */
     private static TsonSchema registerMeta() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry();
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledVocabularyRegistry compiledRegistry = new TsonCompiledVocabularyRegistry(context);
         TsonCompiledSchemaLoader loader = compiledRegistry;

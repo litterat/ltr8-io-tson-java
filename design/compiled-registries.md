@@ -33,8 +33,9 @@ Two registries over one shared resolution core, the compiled-side counterparts t
 `TsonSchemaRegistry`.
 
 - **`TsonCompiledVocabularyRegistry`** is the shared **resolution core**, and *is* the on-demand
-  `TsonCompiledSchemaLoader`. It owns the paired `TsonSchemaRegistry`, a bind-mode resolver, a
-  `SchemaSource`, content-hash verification, and the kernel's bootstrap. Its loader interface:
+  `TsonCompiledSchemaLoader`. It is built over one `TsonSchemaRegistry` and resolves, links, binds and fetches under
+  the registry's `config()`, holding none of its own; it owns a bind-mode resolver over that config's context,
+  content-hash verification, and the kernel's bootstrap. Its loader interface:
   `resolveLinked(uri) → TsonSchema` (an `!!import` target, or a user schema —
   fetched/resolved/linked/registered), `compileReady(ready, pending, tree)`, a checkpoint of a resolution in progress in
   either mode, neither registered nor cached, which every value a schema document reads is read at
@@ -42,8 +43,9 @@ Two registries over one shared resolution core, the compiled-side counterparts t
   **compiled vocabulary**. Only the kernel's is cached: its pre-loaded stand-in, which the kernel's own resolution reads
   every head through, and its registered compile once something asks for it. No resolution compiles anything into the
   core.
-  `withStandardLibrary(context, source)` builds a core with the six bundled schemas registered; an overload takes the
-  identifier policy and the `LimitsPolicy` user schemas resolve under (`limits()`, whose wait depth `SchemaResolver` counts).
+  `withStandardLibrary(config)` builds a core over a fresh registry under `config`, with the six bundled schemas
+  registered; that config's identifier policy and `LimitsPolicy` are what user schemas link and resolve under
+  (`limits()`, whose wait depth `SchemaResolver` counts).
   The bundled schemas resolve under the defaults and bind through the schema model's own context whatever is configured,
   so a deployment cannot break them, and that is what lets one linked library serve every core. The kernel,
   meta.tn, is always read from `TsonBundledSchemas`, whatever the `SchemaSource`: it is the revision the library was built
