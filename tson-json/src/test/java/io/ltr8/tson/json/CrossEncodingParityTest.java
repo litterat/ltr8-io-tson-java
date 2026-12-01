@@ -4,6 +4,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.BindMismatchException;
+import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -13,6 +14,7 @@ import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
+import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
@@ -23,6 +25,7 @@ import io.ltr8.tson.tree.TsonVoid;
 import io.ltr8.tson.tree.TsonRecord;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -290,6 +293,48 @@ class CrossEncodingParityTest {
 
         static Rule of(Diagnostic d) {
             return new Rule(d.code(), d.path().orElse("?"), d.expected(), d.message());
+        }
+    }
+
+    // ── [TSON-DATA] §2.2.1 a pinned reference ────────────────────────────
+
+    /**
+     * A reference pinning a hash the schema does not have is refused by both encodings, and the right pin resolves in
+     * both: the pin is checked against the schema the reference resolves to, wherever it is read ([TSON-SCHEMA] §10.2).
+     */
+    @Test
+    void aWrongPinIsRefusedAndTheRightOneResolvesInBothEncodings() {
+        String right = ID + "?sha256=" + TsonContentHash.sha256(SCHEMA.getBytes(StandardCharsets.UTF_8));
+        String wrong = ID + "?sha256=" + "a".repeat(64);
+        JsonCompiledSchemaRegistry json = JsonCompiledSchemaRegistry.tree(TSON.schemaRegistry());
+
+        assertThrows(ContentHashMismatchException.class, () -> TSON.treeRegistry().get(wrong));
+        assertThrows(ContentHashMismatchException.class, () -> json.get(wrong));
+        assertEquals(ID, TSON.treeRegistry().get(right).schema().id());
+        assertEquals(ID, json.get(right).orElseThrow().schema().id());
+        // A cached schema is no shortcut past the pin.
+        assertThrows(ContentHashMismatchException.class, () -> json.get(wrong));
+    }
+
+    /** A read under a reference whose pin does not match reports it, as one verdict on the reference, in both. */
+    @Test
+    void aReadUnderAWrongPinIsASchemaErrorInBothEncodings() {
+        String wrong = ID + "?sha256=" + "a".repeat(64);
+        Json json = Json.of(ProcessorConfig.defaults()).withSchemas(TSON.schemaRegistry());
+        List<Diagnostic> text = new ArrayList<>();
+        List<Diagnostic> tree = new ArrayList<>();
+        List<Diagnostic> bound = new ArrayList<>();
+
+        TSON.treeReader().withDiagnostics(text::add)
+                .read("!!import:\"%s\"\n!marks { from: 1  version: \"2.0\" }".formatted(wrong));
+        json.treeReader().withSchema(wrong).withDiagnostics(tree::add)
+                .readAs("{\"from\": 1, \"version\": \"2.0\"}", "marks");
+        json.objectReader().withSchema(wrong).withDiagnostics(bound::add)
+                .readAs("{\"from\": 1, \"version\": \"2.0\"}", "marks", Object.class);
+
+        for (List<Diagnostic> problems : List.of(text, tree, bound)) {
+            assertEquals(List.of(Diagnostic.Code.SCHEMA_ERROR), problems.stream().map(Diagnostic::code).toList());
+            assertTrue(problems.getFirst().message().contains("content hash mismatch"), problems.toString());
         }
     }
 

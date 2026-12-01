@@ -864,7 +864,7 @@ public final class TsonSchemaLinker {
 
         TsonSchema linked = new TsonSchema(schema.id(), schema.imports(),
                 new Namespace<>(KernelNames.SCHEMA, annotated), schema.bootstrap(), facts, schema.restatements(), origins,
-                enumForms, nameTypes, externs, registry);
+                enumForms, nameTypes, externs, registry, schema.contentHash());
         if (pending.isEmpty() && (counted == null || !counted.reported()) && HeldValues.anyHeld(schema, localNames)) {
             checkHeldValues(schema, linked, merged, facts, origins, localNames, identifiers, values, hops, receiver);
         }

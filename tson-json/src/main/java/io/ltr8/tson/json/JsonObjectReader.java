@@ -3,6 +3,7 @@ package io.ltr8.tson.json;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.BindMismatchException;
+import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.Diagnostic;
@@ -421,6 +422,9 @@ public final class JsonObjectReader {
         } catch (BindMismatchException e) {
             report(Diagnostic.Code.BIND_MISMATCH, e.getMessage(), "a schema whose types the bound classes match",
                     schemaUri);
+            return null;
+        } catch (ContentHashMismatchException e) {
+            report(Diagnostic.Code.SCHEMA_ERROR, e.getMessage(), JsonTreeReader.PINNED_EXPECTED, schemaUri);
             return null;
         }
         if (schema.isEmpty()) {

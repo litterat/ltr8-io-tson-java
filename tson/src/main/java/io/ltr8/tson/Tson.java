@@ -245,7 +245,7 @@ public final class Tson {
     public TsonSchema resolve(String schemaText) {
         TsonSchemaParser parser = new TsonSchemaParser(schemaText);
         SchemaDocument document = parser.parseSchemaDocument();
-        return core.register(core.resolveAndLink(document, parser.schemaPositions()), schemaText);
+        return core.register(core.resolveAndLink(document, parser.schemaPositions()));
     }
 
     /**
@@ -335,7 +335,7 @@ public final class Tson {
             if (linked == null) {
                 return problems.diagnostics();
             }
-            treeRegistry().compile(core.register(linked, schemaText));
+            treeRegistry().compile(core.register(linked));
         } catch (SchemaFetchException e) {
             // An !!import naming an identity no configured source will serve. The document fails
             // either way, but it was never checked: nothing here saw the imported schema, so "this schema

@@ -11,6 +11,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 /**
  * [TSON-DATA] §2.2.1's canonical identity: how a schema is named. An identity is an IRI, split into a host and a
@@ -46,9 +47,10 @@ import java.nio.charset.StandardCharsets;
  *
  * <p><b>Public, and part of the contract of every identity-bearing seam.</b> {@code TsonSchemaLoader.load} takes a
  * canonical identity, and a {@code SchemaSource} is asked for a document by one, so anything implementing either
- * derives and compares identities exactly the way the library does -- which is this class. The half of §2.2.1 that
- * reads the {@code ?sha256=} pin this one strips lives in {@code TsonContentHash}. The methods return plain
- * {@code String}s: a canonical identity is a map key throughout the registries.
+ * derives and compares identities exactly the way the library does -- which is this class. The other half of a
+ * reference, the {@code ?sha256=} pin {@link #canonicalize} strips, is read here too ({@link #declaredSha256}) and
+ * checked against a schema's content hash ({@link #verifyPin}), so every encoding verifies a pin by one rule. The
+ * methods return plain {@code String}s: a canonical identity is a map key throughout the registries.
  */
 public final class CanonicalIdentity {
 
@@ -111,6 +113,79 @@ public final class CanonicalIdentity {
         percentEncodeBeyondAscii(uri, reading.path());
         reading.iri().query().ifPresent(query -> uri.append('?').append(query));
         return uri.toString();
+    }
+
+    /**
+     * The {@code sha256} content-hash pin a reference declares on its query ({@code ?sha256=<hex>}), or empty if it
+     * carries no query. A content-address query may contain <em>only</em> recognized hash-algorithm parameters, and
+     * the value is full-length (64) lowercase hex ([TSON-DATA] §2.2.1).
+     *
+     * @throws IllegalArgumentException if the query carries an unrecognized parameter name or a malformed {@code
+     *     sha256} value, which is never silently retained
+     */
+    public static Optional<String> declaredSha256(String reference) {
+        int q = reference.indexOf('?');
+        if (q < 0 || q == reference.length() - 1) {
+            return Optional.empty();
+        }
+        String sha256 = null;
+        for (String param : reference.substring(q + 1).split("&")) {
+            int eq = param.indexOf('=');
+            String name = eq < 0 ? param : param.substring(0, eq);
+            if (!name.equals("sha256")) {
+                throw new IllegalArgumentException("unrecognized query parameter '" + name + "' in \"" + reference
+                        + "\" -- a content-address query may contain only hash-algorithm parameters ([TSON-DATA] "
+                        + "§2.2.1)");
+            }
+            String value = eq < 0 ? "" : param.substring(eq + 1);
+            if (!isFullLowercaseHex(value)) {
+                throw new IllegalArgumentException("malformed sha256 pin \"" + value + "\" in \"" + reference
+                        + "\" -- expected 64 lowercase hex digits ([TSON-DATA] §2.2.1)");
+            }
+            sha256 = value;
+        }
+        return Optional.ofNullable(sha256);
+    }
+
+    /**
+     * Verifies the pin {@code reference} declares, if any, against {@code contentHash}, the content hash of the
+     * schema it resolves to: a consumer holding a hashed reference MUST verify before use and MUST NOT use
+     * mismatched content ([TSON-DATA] §2.2.1, [TSON-SCHEMA] §10.2). A reference with no pin passes.
+     *
+     * <p>An empty {@code contentHash} refuses every pin: there is nothing to verify it against, and a pin left
+     * unverified would read exactly like one verified.
+     *
+     * @throws ContentHashMismatchException if a pin is declared and {@code contentHash} is empty or differs from it
+     * @throws IllegalArgumentException as {@link #declaredSha256} does
+     */
+    public static void verifyPin(String reference, Optional<String> contentHash) {
+        declaredSha256(reference).ifPresent(declared -> {
+            if (contentHash.isEmpty()) {
+                throw new ContentHashMismatchException("the hash-pinned reference \"" + reference + "\" names a "
+                        + "schema with no content hash to verify against: its document has no line terminator after "
+                        + "its !!id line, or it was read from no document at all -- the target of a hashed reference "
+                        + "must carry an id line ([TSON-DATA] §2.2.1)");
+            }
+            if (!declared.equals(contentHash.get())) {
+                throw new ContentHashMismatchException("content hash mismatch for \"" + reference + "\": the "
+                        + "reference declares sha256=" + declared + " but the content for identity \""
+                        + canonicalize(reference) + "\" hashes to " + contentHash.get()
+                        + " -- refusing to use mismatched content ([TSON-DATA] §2.2.1, [TSON-SCHEMA] §10.2)");
+            }
+        });
+    }
+
+    private static boolean isFullLowercaseHex(String value) {
+        if (value.length() != 64) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if ((c < '0' || c > '9') && (c < 'a' || c > 'f')) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

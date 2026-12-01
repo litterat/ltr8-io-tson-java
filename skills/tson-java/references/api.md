@@ -438,16 +438,17 @@ public final class TsonContentHash {
     public static String sha256(byte[] document);              // every byte past the !!id line
     public static Optional<String> sha256IfAddressable(byte[] document);  // empty: not content-addressable
     public static int contentStart(byte[] document);
-    public static Optional<String> declaredSha256(String uri); // read a ?sha256= pin back out
     public static void verify(byte[] content, String referenceUri);
 }
 ```
 
-Pins are **verification metadata, not identity** — checked through the loader on every fetched pinned
-reference. Never invent or truncate a hash; `tson hash` stamps one idempotently (the `!!id` line is
-excluded, so a document can carry its own). `declaredSha256` throws `IllegalArgumentException` on a
-malformed pin (anything but 64 lowercase hex digits) rather than answering empty — a truncated pin is a
-mistake, not an absent one.
+Pins are **verification metadata, not identity** — checked against the schema a reference resolves to, which
+carries its document's content hash (`TsonSchema.contentHash()`, `TsonSchema.verifyPin(reference)`), on every
+reference, cached or not, in both encodings; a pin on a schema with no content hash is refused. Reading the pin
+back out is `CanonicalIdentity.declaredSha256(reference)`. Never invent or truncate a hash; `tson hash` stamps
+one idempotently (the `!!id` line is excluded, so a document can carry its own). `declaredSha256` throws
+`IllegalArgumentException` on a malformed pin (anything but 64 lowercase hex digits) rather than answering empty
+— a truncated pin is a mistake, not an absent one.
 
 ### Compiled schemas
 
@@ -479,8 +480,8 @@ read, with two exceptions: a `BindMismatchException` fails the compile, and a
 
 `TsonCompiledVocabularyRegistry` is the shared resolution core: it resolves/links/registers every schema, compiles
 (in object-binding mode, cached per identity) only a schema whose constructors or annotation types another
-schema's resolution reads through, and owns content-hash verification, the bootstrap and §2.2.3's
-import-cycle guard.
+schema's resolution reads through, and owns the bootstrap and §2.2.3's import-cycle guard. It verifies a fetched
+document's content hash before using it; the hash then travels on the schema.
 
 ### Pipeline stages, if you need one directly
 
@@ -568,9 +569,11 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
                                Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
                                Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
                                Map<String, Top> nameTypes, Map<String, ExternTarget> externs,
-                               TsonSchemaRegistry registry) {  // registry: the one it was linked in
+                               TsonSchemaRegistry registry,    // registry: the one it was linked in
+                               Optional<String> contentHash) { // its document's; empty: no reference may pin it
     public TsonSchema(String id, List<String> imports, Map<String, Top> entries,
-                      TsonSchemaRegistry registry);          // by hand: nothing to merge
+                      TsonSchemaRegistry registry);          // by hand: nothing to merge, no content hash
+    public void verifyPin(String reference);         // ContentHashMismatchException: a pin this schema fails
     public EntryFacts factsOf(String name);              // NONE for a name with no facts
     public Optional<SourcePosition> positionOf(String name); // absent where no source was read
     public Optional<String> constructorOf(String name);  // the constructor tag the entry's value applies
@@ -628,7 +631,8 @@ guarantee. `CanonicalIdentity` (§2.2.1's algorithm) is `tson-base`'s, `io.ltr8.
 `canonicalize(reference)` reads a reference in any spelling of its identity -- scheme and query stripped, the host a
 `Host` value (so `Example.COM`, `xn--bcher-kva.example` and `bücher.example` spellings meet), the path read back from
 its URI spelling and NFC; `validate(id)` requires a document's own `!!id` to be written in that canonical form;
-`toUri(reference)` is the URI spelling for a fetch. An identity with no host must have an absolute path, so
+`toUri(reference)` is the URI spelling for a fetch; `declaredSha256(reference)` reads the pin `canonicalize` strips,
+and `verifyPin(reference, contentHash)` checks it. An identity with no host must have an absolute path, so
 `/local/orders.tn`, `file:/local/orders.tn` and `file:///local/orders.tn` are one identity.
 
 The module exports `io.ltr8.tson.schema` (the above) and the resolved-schema value model — pure records, sealed

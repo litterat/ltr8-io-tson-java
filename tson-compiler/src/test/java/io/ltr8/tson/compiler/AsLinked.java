@@ -31,6 +31,7 @@ public final class AsLinked {
     public static TsonSchema of(TsonResolvedSchema schema, Map<String, String> entryOrigins,
                                 TsonSchemaRegistry registry) {
         return new TsonSchema(schema.id(), schema.imports(), schema.entries(), schema.bootstrap(),
-                schema.facts(), schema.restatements(), entryOrigins, Map.of(), Map.of(), Map.of(), registry);
+                schema.facts(), schema.restatements(), entryOrigins, Map.of(), Map.of(), Map.of(), registry,
+                schema.contentHash());
     }
 }

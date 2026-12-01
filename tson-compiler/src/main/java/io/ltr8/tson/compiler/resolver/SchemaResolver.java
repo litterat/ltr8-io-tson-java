@@ -37,6 +37,7 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.ApplyBody;
+import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordExtensionType;
@@ -585,8 +586,8 @@ public final class SchemaResolver {
         // A declaration that failed has its verdict, and its restatements were made of what it could not finish.
         Map<String, List<Restatement>> restated = restatements.settled(materialiser::closedInPlace);
         restated.keySet().removeIf(onDemand::failed);
-        return new TsonResolvedSchema(id, document.imports(), localOnly, false, valuesByName, heldValues, restated,
-                localFacts);
+        return new TsonResolvedSchema(id, document.imports(), new Namespace<>(KernelNames.SCHEMA, localOnly), false,
+                valuesByName, heldValues, restated, localFacts, document.contentHash());
     }
 
     /**

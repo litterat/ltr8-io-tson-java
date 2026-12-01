@@ -58,7 +58,7 @@ class BindingCandidatesTest {
         declared.forEach(name -> facts.put(name, new EntryFacts(Optional.of(new At(facts.size() + 1)),
                 Annotations.empty(), Optional.empty())));
         return new TsonSchema(ID, List.of(), namespace(entries), false, facts, Map.of(), Map.of(), Map.of(),
-                Map.of(), Map.of(), REGISTRY);
+                Map.of(), Map.of(), REGISTRY, Optional.empty());
     }
 
     private static Map<String, Top> chain() {
@@ -103,7 +103,7 @@ class BindingCandidatesTest {
     void anImportedEntryIsAskedInTheIdentityOfTheSchemaDeclaringIt() {
         Map<String, Top> entries = new LinkedHashMap<>(chain());
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), Map.of(), REGISTRY);
+                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), Map.of(), REGISTRY, Optional.empty());
 
         assertEquals(List.of(new EntryKey("example.test/lib.tn", "u")), linked.bindingCandidates("u"));
     }
@@ -118,7 +118,8 @@ class BindingCandidatesTest {
         entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
         entries.put("z", aliasOf("y"));
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of(), Map.of(), Map.of(), Map.of("y", new ExternTarget(foreign, "x")), REGISTRY);
+                Map.of(), Map.of(), Map.of(), Map.of("y", new ExternTarget(foreign, "x")), REGISTRY,
+                Optional.empty());
 
         assertEquals("example.test/foreign.tn", linked.landing("y").orElseThrow().declaringSchema());
         assertEquals(List.of(new EntryKey("example.test/foreign.tn", "x")), linked.bindingCandidates("z"));
@@ -135,7 +136,7 @@ class BindingCandidatesTest {
         entries.put("lost", aliasOf("nowhere"));
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
                 Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(),
-                Map.of("y", new ExternTarget(foreign, "x")), REGISTRY);
+                Map.of("y", new ExternTarget(foreign, "x")), REGISTRY, Optional.empty());
 
         assertEquals(Optional.of(new EntryKey(IDENTITY, "t")), linked.entryKey("far"));
         assertEquals(Optional.of(new EntryKey("example.test/lib.tn", "u")), linked.entryKey("u"));

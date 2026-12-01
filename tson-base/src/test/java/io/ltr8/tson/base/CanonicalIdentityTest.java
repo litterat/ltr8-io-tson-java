@@ -3,12 +3,16 @@ package io.ltr8.tson.base;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CanonicalIdentityTest {
+
+    private static final String SHA_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
     @Test
     void stripsSchemeAndDelimiterFromTheRealMetaKernelId() {
@@ -211,5 +215,40 @@ class CanonicalIdentityTest {
     void sameIdentityRejectsAnInvalidCandidateRatherThanReportingUnequal() {
         assertThrows(SchemaValidationException.class,
                 () -> CanonicalIdentity.sameIdentity("https://example.test/one.tn", "one.tn"));
+    }
+
+    @Test
+    void declaredSha256ExtractsAPinOrEmpty() {
+        assertEquals(Optional.of(SHA_ABC), CanonicalIdentity.declaredSha256("https://x/s.tn?sha256=" + SHA_ABC));
+        assertEquals(Optional.empty(), CanonicalIdentity.declaredSha256("https://x/s.tn"));
+    }
+
+    @Test
+    void declaredSha256RejectsAnUnrecognizedQueryParameter() {
+        assertThrows(IllegalArgumentException.class, () -> CanonicalIdentity.declaredSha256("https://x/s.tn?md5=abc"));
+    }
+
+    @Test
+    void declaredSha256RejectsAMalformedPin() {
+        assertThrows(IllegalArgumentException.class,
+                () -> CanonicalIdentity.declaredSha256("https://x/s.tn?sha256=tooshort"));
+        assertThrows(IllegalArgumentException.class,   // uppercase is not full lowercase hex
+                () -> CanonicalIdentity.declaredSha256("https://x/s.tn?sha256=" + "A".repeat(64)));
+    }
+
+    @Test
+    void verifyPinPassesAMatchingPinOrNoPinAndRefusesAnotherHash() {
+        CanonicalIdentity.verifyPin("https://x/s.tn?sha256=" + SHA_ABC, Optional.of(SHA_ABC));
+        CanonicalIdentity.verifyPin("https://x/s.tn", Optional.empty());
+        assertThrows(ContentHashMismatchException.class,
+                () -> CanonicalIdentity.verifyPin("https://x/s.tn?sha256=" + "0".repeat(64), Optional.of(SHA_ABC)));
+    }
+
+    /** A pin with nothing to verify it against is refused: left unverified, it would read as verified. */
+    @Test
+    void verifyPinRefusesAPinWhereThereIsNoHash() {
+        ContentHashMismatchException e = assertThrows(ContentHashMismatchException.class,
+                () -> CanonicalIdentity.verifyPin("https://x/s.tn?sha256=" + SHA_ABC, Optional.empty()));
+        assertTrue(e.getMessage().contains("no content hash"), e.getMessage());
     }
 }

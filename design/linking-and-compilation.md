@@ -37,6 +37,8 @@ are `design/namespace-types-and-value-entries.md`'s.
   It links back to the registry it was linked in (`registry`, set by the linker, compared by identity), where every
   identity it reaches is and where a lookup by identity on its behalf goes; a miss there is an
   `IllegalStateException`. A bundled schema's is the standard library's own, not the registry it sits in.
+  It carries its document's content hash (`contentHash`, carried through the resolved form), empty where no
+  reference may pin it; a pin is checked against it (`design/compiled-registries.md`).
 - A value entry (`ValueEntry`) is refused at every position a type-ref occupies: it is a value, and nothing is typed
   by it.
 - An incomplete entry (`IncompleteEntry`, §5.5) is refused at every type-ref position, judged past alias hops, and is

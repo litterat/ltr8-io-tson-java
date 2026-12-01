@@ -45,6 +45,12 @@ import java.util.Set;
  * registry holding the schema: the six bundled schemas are linked once, in a registry of their own, and registered
  * by reference in every other. Compared by identity, so one document linked in two registries is two schemas.
  *
+ * <p><b>{@code contentHash}</b> is the content hash of the document this schema was read from ([TSON-DATA] §2.2.1),
+ * which a reference's {@code ?sha256=} pin is verified against ({@link #verifyPin}). Empty for a schema no reference
+ * may pin: one whose document has no line terminator after its {@code !!id} line, and one read from no document --
+ * assembled by hand, the kernel's bootstrap form, a combination of imports. A fact of this schema rather than an
+ * entry in a map beside it, because a map can lose an entry and a lost entry verifies nothing.
+ *
  * <p><b>{@code entries}</b> is a value of {@value KernelNames#SCHEMA} with each key's annotations, and {@code facts}
  * what each entry's value cannot hold ({@link EntryFacts}), an import's as its own schema recorded them. A schema map
  * nested as an entry keys its members under their paths, the map's own value kept in step ({@link SchemaPaths}).
@@ -88,11 +94,12 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
                          Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
                          Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
                          Map<String, Top> nameTypes, Map<String, ExternTarget> externs,
-                         TsonSchemaRegistry registry) {
+                         TsonSchemaRegistry registry, Optional<String> contentHash) {
 
     public TsonSchema {
         Objects.requireNonNull(id, "!!id is required");
         Objects.requireNonNull(registry, "registry");
+        Objects.requireNonNull(contentHash, "contentHash");
         imports = List.copyOf(imports);
         // A Namespace's map is an immutable copy, which is part of a registered schema being locked.
         if (!KernelNames.SCHEMA.equals(entries.type())) {
@@ -118,11 +125,24 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
 
     /**
      * A schema assembled by hand in {@code registry}, every one of whose entries is its own: no facts, no
-     * restatements, no fact of a link, and not the kernel's bootstrap.
+     * restatements, no fact of a link, not the kernel's bootstrap, and no content hash.
      */
     public TsonSchema(String id, List<String> imports, Map<String, Top> entries, TsonSchemaRegistry registry) {
         this(id, imports, new Namespace<>(KernelNames.SCHEMA, AnnotatedMap.of(entries)), false, Map.of(), Map.of(),
-                Map.of(), Map.of(), Map.of(), Map.of(), registry);
+                Map.of(), Map.of(), Map.of(), Map.of(), registry, Optional.empty());
+    }
+
+    /**
+     * Verifies the {@code ?sha256=} pin {@code reference} declares, if any, against this schema, the one it resolves
+     * to ({@link CanonicalIdentity#verifyPin}): every encoding calls this wherever a reference resolves, cached or
+     * not, so a wrong pin is refused however the schema was reached. A schema with no {@link #contentHash} refuses
+     * every pin.
+     *
+     * @throws io.ltr8.tson.base.ContentHashMismatchException if a pin is declared and this schema's content hash is
+     *     absent or differs from it
+     */
+    public void verifyPin(String reference) {
+        CanonicalIdentity.verifyPin(reference, contentHash);
     }
 
     /** {@code name}'s facts, {@link EntryFacts#NONE} for an entry with none or a name this schema lacks. */

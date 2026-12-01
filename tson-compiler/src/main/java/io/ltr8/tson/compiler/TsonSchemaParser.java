@@ -42,6 +42,7 @@ import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.lexer.TokenType;
 import io.ltr8.tson.atom.number.NumberGrammar;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -117,8 +118,26 @@ public final class TsonSchemaParser extends TsonDataParser {
     /** The types the declaration being parsed wrote in its parameter list, by parameter name ({@link #parseTypeParam}). */
     private Map<String, TypeExpr> parameterTypes = new LinkedHashMap<>();
 
+    private final String source;
+
+    /** {@link #contentHash}'s answer once asked: hashed once, whichever of a caller or the parse asks first. */
+    private Optional<String> contentHash;
+
     public TsonSchemaParser(String source) {
         super(source);
+        this.source = source;
+    }
+
+    /**
+     * The document's content hash ([TSON-DATA] §2.2.1), empty where its first line has no terminator. Answered from
+     * the text before any of it is parsed, so a caller holding a pinned reference can verify the content before using
+     * it; the parsed {@link SchemaDocument} carries the same value.
+     */
+    public Optional<String> contentHash() {
+        if (contentHash == null) {
+            contentHash = TsonContentHash.sha256IfAddressable(source.getBytes(StandardCharsets.UTF_8));
+        }
+        return contentHash;
     }
 
     /** Every {@link SchemaMap.Declaration} built by {@link #parseSchemaDocument()}, mapped to its own name token's start {@link Position} -- see {@link #declarationPositions}'s own Javadoc for why this is identity-keyed. */
@@ -198,7 +217,7 @@ public final class TsonSchemaParser extends TsonDataParser {
         if (!check(TokenType.EOF)) {
             throw parseError("unexpected content after the schema map: " + describe(peek()));
         }
-        return body.map(map -> new SchemaDocument(id, start.imports(), map));
+        return body.map(map -> new SchemaDocument(id, start.imports(), map, contentHash()));
     }
 
     // ── Schema Map (§2.1, §12.1) ─────────────────────────────────────────

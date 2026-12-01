@@ -1,6 +1,7 @@
 package io.ltr8.tson.json;
 
 import io.ltr8.tson.base.io.ByteSource;
+import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.CountingReceiver;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -184,19 +185,31 @@ public final class JsonTreeReader {
      *
      * <p><b>What stands in the way of the read is a diagnostic, never an exception</b>: {@code
      * SCHEMA_NOT_PERMITTED} for an identity the loader holds no schema for and has no source for, which is no
-     * verdict on the document ({@code Code.verdict()} false), and {@code UNKNOWN_TYPE} for a root type the
-     * schema does not declare, which is one -- the type named is the caller's error.
+     * verdict on the document ({@code Code.verdict()} false), {@code SCHEMA_ERROR} for a reference whose
+     * {@code ?sha256=} pin the schema it names does not match ([TSON-SCHEMA] §10.2), and {@code UNKNOWN_TYPE} for a
+     * root type the schema does not declare, which is one -- the type named is the caller's error.
      */
     public JsonValue readAs(ByteSource source, String rootType) {
         return counted(r -> r.readRootAs(source, rootType));
     }
+
+    /** What a read under a pinned reference needed, where the pin does not match; both JSON facades state it. */
+    static final String PINNED_EXPECTED = "a schema matching its ?sha256= pin";
 
     private JsonValue readRootAs(ByteSource source, String rootType) {
         if (schemaUri == null) {
             throw new IllegalStateException("no schema named -- readAs reads against one, so name it with "
                     + "withSchema(uri); a schemaless read is read(...)");
         }
-        Optional<JsonCompiledSchema> schema = schemas.get(schemaUri);
+        Optional<JsonCompiledSchema> schema;
+        try {
+            schema = schemas.get(schemaUri);
+        } catch (ContentHashMismatchException e) {
+            receiver.report(new Diagnostic(Optional.of(""), Optional.empty(), schemaUri,
+                    Diagnostic.Code.SCHEMA_ERROR, e.getMessage(), PINNED_EXPECTED, schemaUri, Optional.empty(),
+                    Optional.empty()));
+            return null;
+        }
         if (schema.isEmpty()) {
             receiver.report(new Diagnostic(Optional.of(""), Optional.empty(), schemaUri,
                     Diagnostic.Code.SCHEMA_NOT_PERMITTED, "no schema was supplied for \"" + schemaUri + "\"",
