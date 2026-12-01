@@ -17,6 +17,7 @@ from another module.
 public final class Tson {
     public static Tson standard();                     // ProcessorConfig.defaults()
     public static Tson of(ProcessorConfig config);
+    public Tson fork();             // a fork of this registry: same config and bind context, compiles afresh
 
     public TsonDocumentPeek begin(String|InputStream source);   // the header, before the body
     public TsonObjectReader objectReader();      // schema-aware, over this instance's bindRegistry
@@ -39,9 +40,11 @@ public final class Tson {
 }
 ```
 
-`Tson.standard()` bootstraps the six bundled schemas — meta.tn (the kernel), numeric.tn, temporal.tn, net.tn, core.tn
-and policy.tn — and returns
-an immutable instance.
+`Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
+holding the six bundled schemas — meta.tn (the kernel), numeric.tn, temporal.tn, net.tn, core.tn and policy.tn —
+linked once per process and shared by every registry. `tson.fork()` is the per-request instance: it starts with
+every schema `tson` holds, and what it resolves afterwards stays its own, so two requests may send different
+documents under one `!!id`.
 Resolution is **always bind-anchored** (meta instances bind to `schema.meta.Top`), so `resolve` takes no
 mode; only the final compile picks one, which is why **the read mode is which registry you hold**.
 
@@ -595,9 +598,14 @@ public record EntryFacts(Optional<SourcePosition> position, Annotations annotati
 }
 
 public final class TsonSchemaRegistry implements TsonSchemaLoader {
-    public TsonSchemaRegistry(ProcessorConfig config);
+    public TsonSchemaRegistry(ProcessorConfig config);      // an empty root
     public ProcessorConfig config();                        // what its schemas are linked under
-    public TsonSchema register(TsonSchema schema);          // duplicate identity is an error
+    public TsonSchemaRegistry fork();                       // its schemas, the same objects, its config; then apart
+    public TsonSchemaRegistry fork(ProcessorConfig config); // a root's only: IllegalStateException on a fork
+    public void lock();                                     // registers nothing more; still forks
+    public boolean isLocked();
+    public TsonSchema register(TsonSchema schema);          // duplicate identity is an error; linked elsewhere,
+                                                            // IllegalArgumentException; locked, IllegalStateException
     public TsonSchema registerIfAbsent(TsonSchema schema);
     public Optional<TsonSchema> get(String uri);
     public Optional<TsonSchema> getByCanonicalIdentity(String id);

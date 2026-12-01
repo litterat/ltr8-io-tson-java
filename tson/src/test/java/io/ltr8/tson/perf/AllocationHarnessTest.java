@@ -208,6 +208,20 @@ class AllocationHarnessTest {
     }
 
     /**
+     * What a per-request fork costs: the copy of the registry, then a first read that compiles its schema again,
+     * since a fork's compiled registries start empty. Reported, not bounded.
+     */
+    @Test
+    void aForkCostsItsCopyAndItsFirstReadACompile() {
+        double fork = AllocationProbe.allocatedPerOperation(1_000, () -> AllocationProbe.sink = tson.fork());
+        double firstRead = AllocationProbe.allocatedPerOperation(200, () ->
+                AllocationProbe.sink = tson.fork().objectReader().read(DOCUMENT, Order.class));
+
+        report("allocated per fork", fork, "bytes");
+        report("  fork, then its first read", firstRead, "bytes");
+    }
+
+    /**
      * <b>A raised {@code tokenPolicy} is not a per-token allocation.</b> UTS #39 §5.2 runs on every token a
      * read pulls, so a policy that materialised anything per token would put the cost of the whole document
      * on the one feature a deployment turns on for safety -- and would make the honest advice "leave it off".

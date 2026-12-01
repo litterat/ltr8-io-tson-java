@@ -31,8 +31,8 @@ class SchemaLinkedInTest {
     }
 
     /**
-     * The six are linked once, in a registry holding them alone, and registered by reference in every other, so
-     * each answers that registry and not the one it sits in.
+     * The six are linked once, in a registry holding them alone, and every other is a fork of it holding them by
+     * reference, so each answers that registry and not the one it sits in.
      */
     @Test
     void theBundledSchemasAnswerTheStandardLibrarysRegistry() {
