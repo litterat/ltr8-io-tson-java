@@ -2,7 +2,10 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.SchemaRefusalException;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.schema.*;
 import io.ltr8.annotation.Annotation;
 import io.ltr8.annotation.AnnotatedMap;
@@ -30,10 +33,12 @@ import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
+import io.ltr8.unicode.RestrictionLevel;
 
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -654,6 +659,31 @@ class TsonSchemaLinkerTest {
         TsonSchema linked = linkImporting();
 
         assertEquals(Set.of("imported_a", "local_a"), linked.entries().keySet());
+    }
+
+    /** A schema's declared names are judged under the identifier policy of the registry it links in (§8.2). */
+    @Test
+    void aDeclaredNameIsJudgedUnderTheRegistrysIdentifierPolicy() {
+        TsonResolvedSchema compound = schemaOf(Map.of("id_пользователя", textEntry()));
+        List<Diagnostic> wholeName = new ArrayList<>();
+        TsonSchemaLinker.link(compound, NO_IMPORTS, wholeName::add);
+        assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT), wholeName.stream().map(Diagnostic::code).toList());
+
+        TsonSchemaRegistry perSegment = new TsonSchemaRegistry(ProcessorConfig.defaults()
+                .withIdentifierPolicy(IdentifierPolicy.defaults().perSegment()));
+        TsonSchemaLinker.link(compound, perSegment); // no exception
+    }
+
+    @Test
+    void aStricterRegistryPolicyRefusesADeclaredNameTheDefaultAdmits() {
+        TsonResolvedSchema accented = schemaOf(Map.of("café", textEntry()));
+        TsonSchemaLinker.link(accented, NO_IMPORTS); // no exception
+
+        TsonSchemaRegistry asciiOnly = new TsonSchemaRegistry(ProcessorConfig.defaults()
+                .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.ASCII_ONLY)));
+        SchemaRefusalException refused = assertThrows(SchemaRefusalException.class,
+                () -> TsonSchemaLinker.link(accented, asciiOnly));
+        assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, refused.code(), refused.getMessage());
     }
 
     /** {@code importer.tn}, importing {@code import.tn}. */

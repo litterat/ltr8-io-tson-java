@@ -288,13 +288,11 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         TsonSchemaParser parser = new TsonSchemaParser(TsonBundledSchemas.fetch(id));
         verifyContent(parser.contentHash(), id);
         SchemaDocument document = parser.parseSchemaDocument();
-        // The library's own schemas are resolved under the default limits, as they are linked under the default
-        // identifier policy: a deployment's configuration should not be able to break the standard library.
+        // The library's own schemas are resolved under the default limits: a deployment's configuration should not
+        // be able to break the standard library.
         TsonResolvedSchema resolved = new SchemaResolver(this, LimitsPolicy.defaults())
                 .resolveSchema(document, parser.schemaPositions());
-        return schemaRegistry.register(
-                TsonSchemaLinker.link(resolved, schemaRegistry, IdentifierPolicy.defaults(),
-                        config().dataBindContext()));
+        return schemaRegistry.register(TsonSchemaLinker.link(resolved, schemaRegistry));
     }
 
     /**
@@ -584,30 +582,14 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
                                          DiagnosticsCollector problems) {
         SchemaResolver resolver = new SchemaResolver(this);
         if (problems == null) {
-            return link(resolver.resolveSchema(document, positions));
+            return TsonSchemaLinker.link(resolver.resolveSchema(document, positions), schemaRegistry);
         }
         TsonResolvedSchema resolved = resolver.resolveSchema(document, positions, problems);
         if (!problems.isEmpty()) {
             return null;
         }
-        TsonSchema linked = link(resolved, problems);
+        TsonSchema linked = TsonSchemaLinker.link(resolved, schemaRegistry, problems);
         return problems.isEmpty() ? linked : null;
-    }
-
-    /**
-     * Links {@code resolved}, a schema this registry's resolver read, against the schemas registered here, under
-     * {@link #identifierPolicy} and the bind context its namespace values were bound under, which a value named
-     * through a record value's field is read by ({@link TsonSchemaLinker#link(TsonResolvedSchema,
-     * io.ltr8.tson.schema.TsonSchemaRegistry, IdentifierPolicy, DataBindContext)}). Throws at the first failing entry.
-     */
-    private TsonSchema link(TsonResolvedSchema resolved) {
-        return TsonSchemaLinker.link(resolved, schemaRegistry, identifierPolicy(), config().dataBindContext());
-    }
-
-    /** {@link #link(TsonResolvedSchema)} reporting each failing entry through {@code receiver} instead of throwing. */
-    private TsonSchema link(TsonResolvedSchema resolved, DiagnosticsReceiver receiver) {
-        return TsonSchemaLinker.link(resolved, schemaRegistry, receiver, identifierPolicy(),
-                config().dataBindContext());
     }
 
     /**
@@ -630,8 +612,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * reader needs linking already done), caching it where it is the kernel's.
      */
     public synchronized TsonCompiledVocabulary register(TsonResolvedSchema schema) {
-        TsonSchema registered = schemaRegistry.register(TsonSchemaLinker.link(schema, schemaRegistry,
-                IdentifierPolicy.defaults(), config().dataBindContext()));
+        TsonSchema registered = schemaRegistry.register(TsonSchemaLinker.link(schema, schemaRegistry));
         return compiled(registered);
     }
 

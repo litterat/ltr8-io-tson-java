@@ -538,8 +538,7 @@ final class ValuesByName {
     private Object fieldOf(Object host, String field, String naming) {
         if (values == null) {
             throw new IllegalStateException(naming + " is a field of a record value, and this schema was linked with no "
-                    + "bind context to read it through -- link it with the context its values were bound under "
-                    + "(TsonCompiledVocabularyRegistry.link)");
+                    + "bind context to read it through");
         }
         DataClass bound;
         try {

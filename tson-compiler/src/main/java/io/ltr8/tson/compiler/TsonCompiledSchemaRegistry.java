@@ -148,7 +148,7 @@ public final class TsonCompiledSchemaRegistry {
         }
         CountingReceiver counting = new CountingReceiver(receiver);
         TsonSchema linked = TsonSchemaLinker.link(new TsonResolvedSchema(identity, imports, Map.of()),
-                core.schemaRegistry(), counting, core.identifierPolicy());
+                core.schemaRegistry(), counting);
         return counting.reported() || refuseUnbound(linked, receiver) ? null : compiledFor(identity, linked);
     }
 
