@@ -272,6 +272,29 @@ loaded. `TsonSchema.contentHash` is an `Optional` only because of the four cases
   Give them a type of their own, which a compile reads and a registry cannot hold. With the three entries above
   done, `contentHash` is then a `String`.
 
+## Schema entries (`Top`, `Namespace`)
+
+The kernel types a schema map's values `meta.declared`, an open sum (`schema => !meta.namespace { key_type:
+meta.type_name  value_type: meta.declared }`). The Java model holds them as `Namespace<Top>`, and `Top` is a closed
+stand-in for `declared` that shares a name with the kernel's `top`. Neither entry is needed by the registry work in
+`## Schema registry`; they are one redesign, and the second is easier once the first has named the arms.
+
+- [ ] **The type of a schema's entries is named for what it is.** `sealed interface Top permits Type, Alias, Extern,
+  ValueEntry, IncompleteEntry` holds every declared entry, and a value entry or an incomplete one is no constructor,
+  so it is not the kernel's `top`. Give the entry type its own name (`Declared`) permitting `Top`, `ValueEntry` and
+  `IncompleteEntry`, with `Top` narrowed to `Type`, `Alias` and `Extern`, and type the entries `Namespace<Declared>`.
+  `ltr8-bind`'s `UnionBinder` and `ComponentAnnotations` enumerate the permitted subclasses, so settle how they
+  flatten a nested sealed type before the split.
+- [ ] **A namespace-valued entry is held as the `Namespace` it is.** `myapi => !api { … }` and a nested `geo =>
+  !schema { … }` are each a `ValueEntry(type, Namespace(type, …))`, the type stated twice, and `SchemaPaths` reads a
+  nested map in both the wrapped form and the bare one a resolved form read as data holds. Make `Namespace` an arm of
+  the entry type, so a schema map is a value of its own value type and the bare form is the only one. `ValueEntry`
+  stays for a bound host object and a `TsonValue` tree, which cannot implement a sealed interface here. Two things to
+  establish first: whether `ValueEntry.type` can differ from the held `Namespace.type` (an entry tagged through an
+  alias), in which case the wrapper carries information; and how the binder reads an arm whose tag is its `type`
+  field. Every site testing `instanceof ValueEntry` to mean "a value, no type" (`ExternTarget.noType`, the linker's
+  type-ref checks) must take a `Namespace` too, through one predicate.
+
 ## Checked annotations
 
 [TSON-SCHEMA] §6 defines the category and §5.4's `@meta.disjoint` is the precedent both follow: an annotation with
