@@ -11,7 +11,7 @@ resolution where there is one.
 closes.** It is an input to the next revision's adjudication, so its numbering is the numbering that revision's
 change log will answer against: a stable index of the open set, not an archive of everything ever raised.
 
-**Revision 40 closed every entry open against Revision 39, and nothing is open against it.** The closed entries are
+**Revision 40 closed every entry open against Revision 39; what is open against it is below.** The closed entries are
 gone. The register as it stood is published with Revision 40 as its close-out record, and the change log in `spec/`
 keeps each entry under its number: its §2 gives each verdict, its §3 each section's rule before and after, and its
 §5 the readings the spec author ruled on. What the implementation still has to build for them is in `BACKLOG.md`.
@@ -33,3 +33,27 @@ behaviour, and a `SPEC-FEEDBACK.md #N` citation is for an entry below, where the
 When an entry closes, its citations become spec citations and the entry is deleted.
 
 ---
+
+## 1. §11.2: is "no recursive fetching" required, and of which sources?
+
+**The problem.** [TSON-SCHEMA] §11.2 introduces its list with "when enabled SHOULD enforce", and the list holds
+items worded as requirements: "**No recursive fetching.** A fetched schema's own `!!import` directives and externs
+MUST NOT trigger further fetches; transitive dependencies must be pre-registered or pre-fetched." A MUST NOT under a
+SHOULD has no single reading, and the transport-security item mixes the levels the same way. The item also does not
+say what a fetch is: the section opens on network access, and a processor may obtain schemas from a directory or an
+in-memory map by the same route.
+
+**What is running.** This implementation obtains every schema it does not hold through one configured source, and a
+schema obtained that way has its own `!!import`s and its externs' schemas obtained through the same source,
+recursively, so each is subject to that source's allow-list and size limit and to the pin rules as the first was.
+Both shipped sources, HTTP and file, deny by default. A locked library fetches nothing (§10.1), which is the
+section's closing recommendation for production.
+
+**The interpretation chosen.** The list is read at the level its lead-in gives, SHOULD, and recursion is kept: a
+schema whose imports are not fetched cannot be resolved at all, and a deployment that wants no fetch on a request
+loads its schemas at startup and locks.
+
+**Suggested resolution.** Give each item of the list one level. If recursion is to be forbidden, say whether that
+reaches a non-network source, and what a processor reports for a fetched schema whose import it holds no copy of.
+The alternative that matches what is running: every fetch, a transitive one included, is subject to the same
+allow-list, pin and size rules, and a closed library (§10.1) is how a deployment rules fetching out.

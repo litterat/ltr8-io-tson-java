@@ -63,7 +63,8 @@ with no compatibility guarantee between revisions — so a schema `!!id` pinned 
    (the wire alone, your Java class, or a TSON schema) and *what you want out* (a `TsonValue` tree, or
    a bound Java object).
 3. **Build one `Tson` at startup and keep it.** A schema compiles once per instance, and concurrent
-   *reads* through one instance are safe. Registering schemas concurrently is not.
+   *reads* through one instance are safe. Registering schemas concurrently is not. A server loads its schemas,
+   then calls `tson.lock()`: every compile failure surfaces there, and nothing more is ever loaded.
 4. **Choose fail-fast or collecting.** A reader throws `ReadException` at the first problem;
    `.withDiagnostics(collector)` returns the value *and* every problem, and `tson.validate(...)`
    returns the problems alone. Use a collecting read for anything that reports to a person.
@@ -145,6 +146,8 @@ said and `readAs(source, type)` what a root type-ref would have. A **self-descri
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `resolve(schemaText)`         | parse → resolve → link → **register**, by the schema's own `!!id`; fail-fast |
 | `validateSchema(schemaText)`  | the same, collecting — and **registers it too, when it is sound**           |
+| `lock()`/`lock(receiver)`     | closes the library and compiles every held schema in both modes; a schema not held is then `SCHEMA_NOT_PERMITTED`, never fetched, and `resolve`/`validateSchema` throw |
+| `fork()`                      | an unlocked instance holding a copy of every schema this one holds           |
 | `validate(String\|InputStream)` | a data document → `List<Diagnostic>`; empty means valid; never throws for bad input |
 | `begin(String\|InputStream)`  | a `TsonDocumentPeek`: the header, read before the body (see below)          |
 | `treeReader()`/`objectReader()` | schema-aware facades sharing this instance's compiled-schema cache         |
@@ -558,6 +561,8 @@ be rejected rather than substituted with U+FFFD, which a `String` round trip has
 | `new TsonObjectReader().read(…, Server.class)` with a non-`public` record | binding is reflective across a module boundary            | make the target class `public`                              |
 | a `Tson` built per request                                       | it re-bootstraps and recompiles every schema                        | build one at startup and keep it                            |
 | registering schemas from several threads                        | only *reads* through one `Tson` are safe                            | resolve every schema at startup, then read                  |
+| `resolve` or `validateSchema` after `tson.lock()`               | a locked instance loads nothing: `IllegalStateException`            | load before `lock()`, or in a `tson.fork()`                 |
+| a schema with a value entry no class binds, then `lock()`       | `lock()` bind-compiles every schema, which refuses it, even for a tree-only deployment | bind a class for the entry's type             |
 | catching `ParseException` around a facade read              | a facade routes base syntax through the receiver                    | catch `ReadException`, or read `.diagnostic()`          |
 | expecting a collecting read to throw on a syntax error          | it collects; an empty list is the only "valid"                      | check `problems.diagnostics().isEmpty()`                    |
 | matching diagnostic `message` text                              | messages are not API                                                | switch on `Diagnostic.Code`                                 |

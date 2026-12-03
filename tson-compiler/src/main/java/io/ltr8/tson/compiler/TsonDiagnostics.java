@@ -238,4 +238,15 @@ public final class TsonDiagnostics {
                 schemaId, Diagnostic.Code.NOT_IMPLEMENTED, message, "", "", Optional.empty(), position);
     }
 
+    /**
+     * A schema that did not compile, coded as a read that could not obtain it is: a bind mismatch, a gap, a schema
+     * not obtained or a schema error, at the schema's root.
+     *
+     * @throws RuntimeException {@code e} itself, when it is a fault rather than a verdict
+     */
+    public static Diagnostic ofSchemaFailure(String schemaId, RuntimeException e) {
+        SchemaFailure failure = SchemaFailure.of(e);
+        return new Diagnostic(Optional.empty(), Optional.of(""), schemaId, failure.code(), e.getMessage(),
+                failure.expected(), "", Optional.empty(), Optional.empty());
+    }
 }

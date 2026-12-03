@@ -43,8 +43,9 @@ import io.ltr8.tson.base.SchemaValidationException;
  * other branch and carries no sub-reason of its own.
  *
  * @param code     what to report the failure as
- * @param expected what the read needed, for the diagnostic's {@code expected} half; its {@code actual} is
- *                 the schema URI in every case, since that is the thing that could not be obtained
+ * @param expected what the read needed, for the diagnostic's {@code expected} half, and for a locked registry's
+ *                 refusal the deployer's hint ({@link LockedRegistryException}); its {@code actual} is the schema
+ *                 URI in every case, since that is the thing that could not be obtained
  */
 record SchemaFailure(Diagnostic.Code code, String expected) {
 
@@ -67,8 +68,8 @@ record SchemaFailure(Diagnostic.Code code, String expected) {
                     new SchemaFailure(Diagnostic.Code.NOT_IMPLEMENTED, "a schema this library can compile");
             // The contract exception of SchemaSource.fetch, so this branch is every source's miss and
             // no source's bug: the reference named something this deployment could not obtain.
-            case SchemaFetchException fetch ->
-                    new SchemaFailure(Diagnostic.Code.of(fetch.reason()), UNAVAILABLE_EXPECTED);
+            case SchemaFetchException fetch -> new SchemaFailure(Diagnostic.Code.of(fetch.reason()),
+                    LockedRegistryException.hintOf(fetch).orElse(UNAVAILABLE_EXPECTED));
             case SchemaValidationException ignored ->
                     new SchemaFailure(Diagnostic.Code.SCHEMA_ERROR, "a resolvable schema");
             // [TSON-DATA] §2.2.1's integrity failure: the bytes a source returned are not the bytes the

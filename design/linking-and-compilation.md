@@ -69,8 +69,9 @@ are `design/namespace-types-and-value-entries.md`'s.
 - Dependent values held as written (§5.2, `HeldValues`) are judged last, only over a link otherwise clean and with
   nothing pending, by reading each through the tree-mode compile of the linked schema; local value entries only.
   The held value stays the schemaless tree: no default of the named type is injected into it.
-- `TsonSchemaRegistry` never overwrites an identity and exposes no way to remove or enumerate one: it is
-  append-only, and `lock()` ends the appending. It registers a schema only where it was linked, the registry holding
+- `TsonSchemaRegistry` never overwrites an identity and exposes no way to remove one: it is append-only, and
+  `lock()` ends the appending. It lists what it holds by canonical identity, so no caller depends on the map's
+  order. It registers a schema only where it was linked, the registry holding
   what it depends on: a fork has its base's schemas from the fork alone, and one linked in the base since is refused,
   since it may depend on what the fork lacks. A fork holds a copy of each of its base's schemas, every field shared
   but `registry`, which is the fork; `base()` and `isForkOf` are where a copy was linked. It refuses a

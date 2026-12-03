@@ -343,6 +343,38 @@ class CrossEncodingParityTest {
         }
     }
 
+    /**
+     * A locked registry loads nothing, so a schema it does not hold is refused, not fetched, in both encodings
+     * ([TSON-SCHEMA] §10.1), though its source would serve it.
+     */
+    @Test
+    void aLockedRegistryRefusesASchemaItDoesNotHoldInBothEncodings() {
+        List<String> fetched = new ArrayList<>();
+        Tson locked = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> {
+            fetched.add(uri);
+            return SCHEMA;
+        })));
+        locked.lock();
+        Json json = Json.of(locked.schemaRegistry());
+        List<Diagnostic> text = new ArrayList<>();
+        List<Diagnostic> tree = new ArrayList<>();
+        List<Diagnostic> bound = new ArrayList<>();
+
+        locked.treeReader().withDiagnostics(text::add)
+                .read("!!import:\"%s\"\n!marks { from: 1  version: \"2.0\" }".formatted(ID));
+        json.treeReader().withSchema(ID).withDiagnostics(tree::add)
+                .readAs("{\"from\": 1, \"version\": \"2.0\"}", "marks");
+        json.objectReader().withSchema(ID).withDiagnostics(bound::add)
+                .readAs("{\"from\": 1, \"version\": \"2.0\"}", "marks", Object.class);
+
+        for (List<Diagnostic> problems : List.of(text, tree, bound)) {
+            assertEquals(List.of(Diagnostic.Code.SCHEMA_NOT_PERMITTED),
+                    problems.stream().map(Diagnostic::code).toList(), problems::toString);
+        }
+        assertEquals(List.of(), fetched);
+        assertTrue(locked.schemaRegistry().get(ID).isEmpty());
+    }
+
     // ── §5.2 one mark per question ────────────────────────────────────────
 
     /** {@code nickname?: text} may be omitted and refuses {@code _}: one rule, stated once, in both encodings. */

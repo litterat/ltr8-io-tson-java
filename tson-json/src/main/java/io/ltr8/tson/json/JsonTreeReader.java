@@ -196,13 +196,15 @@ public final class JsonTreeReader {
     /** What a read under a pinned reference needed, where the pin does not match; both JSON facades state it. */
     static final String PINNED_EXPECTED = "a schema matching its ?sha256= pin";
 
-    /** What a read naming a schema its registry does not hold needed; both JSON facades state it. */
-    static final String HELD_EXPECTED = "a schema the schema registry holds";
+    /**
+     * What a read naming a schema its registry does not hold needed, and the deployer's hint, kept off the message so
+     * a server answering a remote client can leave it out; both JSON facades state it.
+     */
+    static final String HELD_EXPECTED = "a schema the schema registry holds (Tson.resolve before the read)";
 
-    /** A read naming {@code uri}, which its registry does not hold, as both JSON facades state it. */
+    /** A read naming {@code uri}, which its registry does not hold, as both JSON facades state it to its sender. */
     static String notHeld(String uri) {
-        return "no schema is loaded for \"" + uri + "\" -- a JSON read reads a schema its registry holds, and loads "
-                + "none: load it through Tson first";
+        return "this deployment holds no schema with the identity \"" + uri + "\", and a JSON read loads none";
     }
 
     private JsonValue readRootAs(ByteSource source, String rootType) {

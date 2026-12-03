@@ -20,6 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -49,7 +50,8 @@ import java.util.Optional;
  * <p><b>Registering is not part of that guarantee.</b> {@link #resolve} and {@link #validateSchema} mutate
  * this instance's registry, and registering one identity explicitly twice is an error however many threads
  * are involved -- so two threads resolving the same schema is a race one of them loses, not a way to warm a
- * cache. Resolve every schema the process needs at startup, then read; a {@link
+ * cache. Resolve every schema the process needs at startup, then read, and {@link #lock()} to close the library
+ * and meet every compile failure there; a {@link
  * io.ltr8.bind.DataBindContext} needs no such care: its configuration closes when it is built. The design
  * note {@code design/compiled-registries.md} has the mechanics, and {@code ReadPathConcurrencyTest} pins
  * the read-path half.
@@ -259,8 +261,11 @@ public final class Tson {
      * here (the bundled schemas are) or be servable by the configured source. Deliberately stops short of compiling --
      * compiling in a chosen mode is a registry's job ({@link #treeRegistry()}/{@link #bindRegistry()}), independent of
      * the object-binding mode this always used internally.
+     *
+     * @throws IllegalStateException if this instance is {@linkplain #lock() locked}
      */
     public TsonSchema resolve(String schemaText) {
+        refuseLocked("resolve");
         TsonSchemaParser parser = new TsonSchemaParser(schemaText);
         SchemaDocument document = parser.parseSchemaDocument();
         return core.register(core.resolveAndLink(document, parser.schemaPositions()));
@@ -338,8 +343,12 @@ public final class Tson {
      * <p><b>A schema is registered only if it is sound.</b> Nothing is added to this instance's registry when
      * the returned list is non-empty, so a failed call leaves no half-resolved entry behind for a later one
      * to trip over.
+     *
+     * @throws IllegalStateException if this instance is {@linkplain #lock() locked}: a locked instance registers
+     *                               nothing, and a refusal of the call is no verdict on the document
      */
     public List<Diagnostic> validateSchema(String schemaText) {
+        refuseLocked("validateSchema");
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
         try {
             TsonSchemaParser parser = new TsonSchemaParser(schemaText);
@@ -384,6 +393,50 @@ public final class Tson {
             problems.report(TsonDiagnostics.ofSchemaSyntaxError("", e));
         }
         return problems.diagnostics();
+    }
+
+    /**
+     * Closes this instance's schema library ([TSON-SCHEMA] §10.1) and compiles every schema it holds in both read
+     * modes, so a schema that does not compile, or a class that cannot be described, fails here rather than on the
+     * first read naming it. From here on nothing more is loaded: a document naming a schema this instance does not
+     * hold is refused, {@code SCHEMA_NOT_PERMITTED}, and {@link #resolve} and {@link #validateSchema} throw. Reads
+     * of the schemas it holds are unchanged. Locking again is harmless; a {@link #fork()} starts unlocked.
+     *
+     * <p>The registry stays locked when a compile fails.
+     *
+     * @throws RuntimeException the first compile failure, as the read registry raised it
+     */
+    public void lock() {
+        schemaRegistry().lock();
+        for (TsonSchema schema : schemaRegistry().schemas()) {
+            tree.get(schema.id());
+            bind.get(schema.id());
+        }
+    }
+
+    /**
+     * {@link #lock()}, reporting every compile failure to {@code receiver}, at the root of the schema it is in,
+     * rather than throwing the first. A fault in this library still throws.
+     */
+    public void lock(DiagnosticsReceiver receiver) {
+        Objects.requireNonNull(receiver, "receiver");
+        schemaRegistry().lock();
+        for (TsonSchema schema : schemaRegistry().schemas()) {
+            for (TsonCompiledSchemaRegistry registry : List.of(tree, bind)) {
+                try {
+                    registry.get(schema.id(), receiver);
+                } catch (RuntimeException e) {
+                    receiver.report(TsonDiagnostics.ofSchemaFailure(CanonicalIdentity.canonicalize(schema.id()), e));
+                }
+            }
+        }
+    }
+
+    private void refuseLocked(String call) {
+        if (schemaRegistry().isLocked()) {
+            throw new IllegalStateException(call + " loads a schema, and this Tson is locked and loads nothing more: "
+                    + "load every schema before lock(), or load this one in a fork()");
+        }
     }
 
     /** The underlying resolved-schema registry -- e.g. for {@code schemaRegistry().get(uri)} on an already-registered identity. */
