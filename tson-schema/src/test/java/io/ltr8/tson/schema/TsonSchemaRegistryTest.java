@@ -143,6 +143,7 @@ class TsonSchemaRegistryTest {
 
     private static final String A = "https://example.test/a.tn";
     private static final String B = "https://example.test/b.tn";
+    private static final String C = "https://example.test/c.tn";
 
     private static TsonSchema schema(String id, TsonSchemaRegistry linkedIn, String... imports) {
         return new TsonSchema(id, List.of(imports), Map.of(), linkedIn);
@@ -158,6 +159,35 @@ class TsonSchemaRegistryTest {
 
         assertSame(a, fork.get(A).orElseThrow());
         assertSame(config, fork.config());
+    }
+
+    @Test
+    void everySchemaAForkHoldsWasLinkedInItOrInARegistryItWasForkedFrom() {
+        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        root.register(schema(A, root));
+        TsonSchemaRegistry middle = root.fork();
+        middle.register(schema(B, middle, A));
+        TsonSchemaRegistry fork = middle.fork();
+        fork.register(schema(C, fork, B));
+
+        for (String id : List.of(A, B, C)) {
+            TsonSchemaRegistry linkedIn = fork.get(id).orElseThrow().registry();
+            assertTrue(linkedIn == fork || fork.isForkOf(linkedIn), id);
+        }
+        assertSame(middle, fork.base().orElseThrow());
+        assertTrue(root.base().isEmpty());
+    }
+
+    @Test
+    void aRegistryIsAForkOfItsBasesOnly() {
+        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry fork = root.fork().fork();
+        TsonSchemaRegistry sibling = root.fork();
+
+        assertTrue(fork.isForkOf(root));
+        assertFalse(fork.isForkOf(fork));
+        assertFalse(fork.isForkOf(sibling));
+        assertFalse(root.isForkOf(fork));
     }
 
     @Test

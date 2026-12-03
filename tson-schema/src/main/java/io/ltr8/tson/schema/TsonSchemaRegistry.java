@@ -59,8 +59,12 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      */
     private final Map<String, TsonSchema> schemas;
     private final ProcessorConfig config;
-    /** Whether this registry was forked from another: only a root is forked under another config. */
-    private final boolean forked;
+    /**
+     * The registry this one was forked from, {@code null} for a root. A schema held here links back to the registry
+     * it was linked in ({@link TsonSchema#registry()}), which is this one or one up this chain, so the chain is what
+     * shows a held schema belongs here.
+     */
+    private final TsonSchemaRegistry base;
 
     /**
      * Held by every registration, {@link #lock} and {@link #fork}. A schema is registered after the schemas it
@@ -72,13 +76,31 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     /** An empty root registry, whose schemas are linked under {@code config}. */
     public TsonSchemaRegistry(ProcessorConfig config) {
-        this(Objects.requireNonNull(config, "config"), false, new ConcurrentHashMap<>());
+        this(Objects.requireNonNull(config, "config"), null, new ConcurrentHashMap<>());
     }
 
-    private TsonSchemaRegistry(ProcessorConfig config, boolean forked, Map<String, TsonSchema> schemas) {
+    private TsonSchemaRegistry(ProcessorConfig config, TsonSchemaRegistry base, Map<String, TsonSchema> schemas) {
         this.config = config;
-        this.forked = forked;
+        this.base = base;
         this.schemas = schemas;
+    }
+
+    /** The registry this one was forked from, empty for a root. */
+    public Optional<TsonSchemaRegistry> base() {
+        return Optional.ofNullable(base);
+    }
+
+    /**
+     * Whether this registry was forked from {@code other}, directly or through the forks between. Every schema held
+     * here was linked in this registry or in one this answers {@code true} for.
+     */
+    public boolean isForkOf(TsonSchemaRegistry other) {
+        for (TsonSchemaRegistry up = base; up != null; up = up.base) {
+            if (up == other) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -110,7 +132,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      */
     public TsonSchemaRegistry fork(ProcessorConfig config) {
         Objects.requireNonNull(config, "config");
-        if (forked) {
+        if (base != null) {
             throw new IllegalStateException("this registry is a fork, and a fork takes its base's config with its "
                     + "schemas, which were linked under it: fork the root registry under the other config instead");
         }
@@ -119,7 +141,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     private TsonSchemaRegistry forkUnder(ProcessorConfig config) {
         synchronized (registration) {
-            return new TsonSchemaRegistry(config, true, new ConcurrentHashMap<>(schemas));
+            return new TsonSchemaRegistry(config, this, new ConcurrentHashMap<>(schemas));
         }
     }
 
