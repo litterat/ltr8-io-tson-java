@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -150,31 +151,45 @@ class TsonSchemaRegistryTest {
     }
 
     @Test
-    void aForkHoldsItsBasesSchemasAsTheSameObjectsUnderItsBasesConfig() {
+    void aForkHoldsACopyOfEachOfItsBasesSchemasSharingItsContentUnderItsBasesConfig() {
         ProcessorConfig config = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
         TsonSchemaRegistry base = new TsonSchemaRegistry(config);
-        TsonSchema a = base.register(schema(A, base));
+        TsonSchema a = base.register(schema(A, base, B));
 
         TsonSchemaRegistry fork = base.fork();
+        TsonSchema copy = fork.get(A).orElseThrow();
 
-        assertSame(a, fork.get(A).orElseThrow());
+        assertNotSame(a, copy);
+        assertSame(fork, copy.registry());
+        assertSame(base, a.registry());
+        assertSame(a.entries(), copy.entries());
+        assertSame(a.imports(), copy.imports());
+        assertSame(a.facts(), copy.facts());
+        assertSame(a.entryOrigins(), copy.entryOrigins());
+        assertSame(a.contentHash(), copy.contentHash());
         assertSame(config, fork.config());
     }
 
     @Test
-    void everySchemaAForkHoldsWasLinkedInItOrInARegistryItWasForkedFrom() {
+    void everySchemaARegistryHoldsNamesThatRegistryAndEachCopySharesItsOriginalsEntries() {
         TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults());
-        root.register(schema(A, root));
+        TsonSchema a = root.register(schema(A, root));
         TsonSchemaRegistry middle = root.fork();
-        middle.register(schema(B, middle, A));
+        TsonSchema b = middle.register(schema(B, middle, A));
         TsonSchemaRegistry fork = middle.fork();
         fork.register(schema(C, fork, B));
 
-        for (String id : List.of(A, B, C)) {
-            TsonSchemaRegistry linkedIn = fork.get(id).orElseThrow().registry();
-            assertTrue(linkedIn == fork || fork.isForkOf(linkedIn), id);
-        }
+        Map<TsonSchemaRegistry, List<String>> held = Map.of(root, List.of(A), middle, List.of(A, B),
+                fork, List.of(A, B, C));
+        held.forEach((registry, ids) -> ids.forEach(id ->
+                assertSame(registry, registry.get(id).orElseThrow().registry(), id)));
+        assertSame(a, root.get(A).orElseThrow());
+        assertSame(b, middle.get(B).orElseThrow());
+        assertSame(a.entries(), middle.get(A).orElseThrow().entries());
+        assertSame(a.entries(), fork.get(A).orElseThrow().entries());
+        assertSame(b.entries(), fork.get(B).orElseThrow().entries());
         assertSame(middle, fork.base().orElseThrow());
+        assertTrue(fork.isForkOf(root));
         assertTrue(root.base().isEmpty());
     }
 
@@ -205,13 +220,15 @@ class TsonSchemaRegistryTest {
     @Test
     void aForkIsForkedUnderAnotherConfigOnlyFromARoot() {
         ProcessorConfig other = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
-        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        ProcessorConfig linkedUnder = ProcessorConfig.defaults();
+        TsonSchemaRegistry root = new TsonSchemaRegistry(linkedUnder);
         TsonSchema a = root.register(schema(A, root));
 
         TsonSchemaRegistry fork = root.fork(other);
 
         assertSame(other, fork.config());
-        assertSame(a, fork.get(A).orElseThrow());
+        assertSame(other, fork.get(A).orElseThrow().registry().config());
+        assertSame(linkedUnder, a.registry().config());
         assertTrue(assertThrows(IllegalStateException.class, () -> fork.fork(other)).getMessage()
                 .contains("a fork takes its base's config"));
         assertSame(other, fork.fork().config());

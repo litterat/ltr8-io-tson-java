@@ -131,9 +131,10 @@ public final class Tson {
     }
 
     /**
-     * A new {@code Tson} over a fork of this one's schema registry: it holds every schema registered here so far,
-     * the same objects, and what it resolves or loads afterwards is its own -- this instance never sees it, nor does
-     * the fork see what this instance registers later. The per-request environment for schemas that must not reach
+     * A new {@code Tson} over a fork of this one's schema registry: it holds a copy of every schema registered here
+     * so far, sharing its content, whose {@link TsonSchema#registry()} is the fork's; what it resolves or loads
+     * afterwards is its own -- this instance never sees it, nor does the fork see what this instance registers
+     * later. The per-request environment for schemas that must not reach
      * this instance, such as a document under validation whose {@code !!id} another request may send differently.
      *
      * <p>The fork has this instance's configuration and the same {@link #dataBindContext()}, so a class described

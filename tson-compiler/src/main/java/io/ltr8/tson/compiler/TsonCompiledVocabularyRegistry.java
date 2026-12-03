@@ -171,9 +171,9 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * A core over a fork of the standard library under {@code config}: a registry holding this library's six bundled
-     * schemas ({@link TsonBundledSchemas#IDS}), the objects every such registry holds, linked once per process in a
-     * locked registry of their own. This is the ordinary way to get a working core; the plain constructors leave the
+     * A core over a fork of the standard library under {@code config}: a registry holding a copy of each of this
+     * library's six bundled schemas ({@link TsonBundledSchemas#IDS}), linked once per process in a locked registry of
+     * their own. This is the ordinary way to get a working core; the plain constructors leave the
      * registry empty (for a caller that populates it itself, e.g. a test bootstrapping in isolation).
      */
     public static TsonCompiledVocabularyRegistry withStandardLibrary(ProcessorConfig config) {
@@ -245,8 +245,8 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     private static final class StandardLibrary {
 
         /**
-         * Loaded once, under the class's monitor on a miss: a library loaded twice would hand two cores different
-         * objects for one bundled schema.
+         * Loaded once, under the class's monitor on a miss: a library loaded twice would link each bundled schema
+         * again for the cores forked from it.
          */
         private static volatile TsonSchemaRegistry loaded;
 

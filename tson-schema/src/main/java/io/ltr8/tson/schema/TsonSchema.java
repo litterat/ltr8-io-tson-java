@@ -39,12 +39,13 @@ import java.util.Set;
  * caller. A schema assembled by hand ({@link #TsonSchema(String, List, Map, TsonSchemaRegistry)}) is for a caller
  * with nothing to merge or judge.
  *
- * <p><b>{@code registry}</b> is the registry this schema was linked in: the one its imports and externs were loaded
- * from, so every identity it reaches is there, and a lookup by identity made on its behalf -- an extern's target
- * ({@link #externTarget}), a compile reading an entry in the scope of the schema declaring it ([TSON-SCHEMA] §7.9) --
- * goes through it. A schema holds no other schema by reference. It is not always the
- * registry holding the schema: the six bundled schemas are linked once, in a registry of their own, and registered
- * by reference in every other. Compared by identity, so one document linked in two registries is two schemas.
+ * <p><b>{@code registry}</b> is the registry holding this schema: the one it was linked in, or one forked from it,
+ * which holds a copy of it ({@link TsonSchemaRegistry#fork}). Every identity the schema reaches is there, and a lookup
+ * by identity made on its behalf -- an extern's target ({@link #externTarget}), a compile reading an entry in the
+ * scope of the schema declaring it ([TSON-SCHEMA] §7.9) -- goes through it. A schema holds no other schema by
+ * reference, so two schemas belong to one registry exactly when their {@code registry} is one object. A schema is
+ * compared by identity, so one document linked twice, in one registry or two, is two schemas, and a fork's copy is
+ * another schema than its base's.
  *
  * <p><b>{@code contentHash}</b> is the content hash of the document this schema was read from ([TSON-DATA] §2.2.1),
  * which a reference's {@code ?sha256=} pin is verified against ({@link #verifyPin}). Empty for a schema no reference
@@ -87,35 +88,67 @@ import java.util.Set;
  * ([TSON-SCHEMA] §5.2), with the value that type resolves to, by which its readers judge the field names a document
  * writes. A record not listed has identifiers for field names.
  */
-public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
-                         Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
-                         Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                         Map<String, Top> nameTypes, TsonSchemaRegistry registry, Optional<String> contentHash) {
+public final class TsonSchema {
 
-    public TsonSchema {
+    private final String id;
+    private final List<String> imports;
+    private final Namespace<Top> entries;
+    private final boolean bootstrap;
+    private final Map<String, EntryFacts> facts;
+    private final Map<String, List<Restatement>> restatements;
+    private final Map<String, String> entryOrigins;
+    private final Map<String, Normalization> enumForms;
+    private final Map<String, Top> nameTypes;
+    private final TsonSchemaRegistry registry;
+    private final Optional<String> contentHash;
+
+    public TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
+                      Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
+                      Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
+                      Map<String, Top> nameTypes, TsonSchemaRegistry registry, Optional<String> contentHash) {
         Objects.requireNonNull(id, "!!id is required");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(contentHash, "contentHash");
-        imports = List.copyOf(imports);
         // A Namespace's map is an immutable copy, which is part of a registered schema being locked.
         if (!KernelNames.SCHEMA.equals(entries.type())) {
             throw new IllegalArgumentException("a schema's entries are a value of '" + KernelNames.SCHEMA
                     + "', not of '" + entries.type() + "'");
         }
-        entries = SchemaPaths.synced(entries);
         Map<String, EntryFacts> kept = new LinkedHashMap<>();
         facts.forEach((name, fact) -> {
             if (!fact.isEmpty()) {
                 kept.put(name, fact);
             }
         });
-        facts = Collections.unmodifiableMap(kept);
         Map<String, List<Restatement>> restated = new LinkedHashMap<>();
         restatements.forEach((name, fields) -> restated.put(name, List.copyOf(fields)));
-        restatements = Collections.unmodifiableMap(restated);
-        entryOrigins = Map.copyOf(entryOrigins);
-        enumForms = Map.copyOf(enumForms);
-        nameTypes = Map.copyOf(nameTypes);
+        this(registry, id, List.copyOf(imports), SchemaPaths.synced(entries), bootstrap,
+                Collections.unmodifiableMap(kept), Collections.unmodifiableMap(restated), Map.copyOf(entryOrigins),
+                Map.copyOf(enumForms), Map.copyOf(nameTypes), contentHash);
+    }
+
+    /** Takes each value as the public constructor normalises it, and checks nothing. */
+    private TsonSchema(TsonSchemaRegistry registry, String id, List<String> imports, Namespace<Top> entries,
+                       boolean bootstrap, Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
+                       Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
+                       Map<String, Top> nameTypes, Optional<String> contentHash) {
+        this.id = id;
+        this.imports = imports;
+        this.entries = entries;
+        this.bootstrap = bootstrap;
+        this.facts = facts;
+        this.restatements = restatements;
+        this.entryOrigins = entryOrigins;
+        this.enumForms = enumForms;
+        this.nameTypes = nameTypes;
+        this.registry = registry;
+        this.contentHash = contentHash;
+    }
+
+    /** This schema as {@code fork} holds it: every field shared, its {@code registry} the fork. */
+    TsonSchema heldBy(TsonSchemaRegistry fork) {
+        return new TsonSchema(fork, id, imports, entries, bootstrap, facts, restatements, entryOrigins, enumForms,
+                nameTypes, contentHash);
     }
 
     /**
@@ -125,6 +158,55 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
     public TsonSchema(String id, List<String> imports, Map<String, Top> entries, TsonSchemaRegistry registry) {
         this(id, imports, new Namespace<>(KernelNames.SCHEMA, AnnotatedMap.of(entries)), false, Map.of(), Map.of(),
                 Map.of(), Map.of(), Map.of(), registry, Optional.empty());
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public List<String> imports() {
+        return imports;
+    }
+
+    public Namespace<Top> entries() {
+        return entries;
+    }
+
+    public boolean bootstrap() {
+        return bootstrap;
+    }
+
+    public Map<String, EntryFacts> facts() {
+        return facts;
+    }
+
+    public Map<String, List<Restatement>> restatements() {
+        return restatements;
+    }
+
+    public Map<String, String> entryOrigins() {
+        return entryOrigins;
+    }
+
+    public Map<String, Normalization> enumForms() {
+        return enumForms;
+    }
+
+    public Map<String, Top> nameTypes() {
+        return nameTypes;
+    }
+
+    public TsonSchemaRegistry registry() {
+        return registry;
+    }
+
+    public Optional<String> contentHash() {
+        return contentHash;
+    }
+
+    @Override
+    public String toString() {
+        return "TsonSchema[" + id + "]";
     }
 
     /**

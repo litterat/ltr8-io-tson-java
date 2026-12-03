@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-/** {@link TsonSchema#registry()}: the registry a schema was linked in, and the lookups made through it. */
+/** {@link TsonSchema#registry()}: the registry holding a schema, and the lookups made through it. */
 class SchemaLinkedInTest {
 
     private static final String SUBJECT = "https://example.test/linked-in.tn";
@@ -31,23 +31,25 @@ class SchemaLinkedInTest {
     }
 
     /**
-     * The six are linked once, in a registry holding them alone, and every other is a fork of it holding them by
-     * reference, so each answers that registry and not the one it sits in.
+     * The six are linked once, in a registry holding them alone, and every other is a fork of it holding a copy of
+     * each, so each copy answers the registry it sits in and shares what was linked.
      */
     @Test
-    void theBundledSchemasAnswerTheStandardLibrarysRegistry() {
+    void eachRegistryHoldsItsOwnCopyOfTheBundledSchemasLinkedOnce() {
         TsonSchemaRegistry one = Tson.standard().schemaRegistry();
         TsonSchemaRegistry two = Tson.standard().schemaRegistry();
-        TsonSchemaRegistry library = one.get(TsonBundledSchemas.META_ID).orElseThrow().registry();
+        TsonSchemaRegistry library = one.base().orElseThrow();
 
         for (String id : TsonBundledSchemas.IDS) {
-            TsonSchema bundled = one.get(id).orElseThrow();
-            assertSame(bundled, two.get(id).orElseThrow(), id);
-            assertSame(library, bundled.registry(), id);
-            assertSame(bundled, library.get(id).orElseThrow(), id);
+            TsonSchema linked = library.get(id).orElseThrow();
+            assertSame(library, linked.registry(), id);
+            assertSame(one, one.get(id).orElseThrow().registry(), id);
+            assertSame(two, two.get(id).orElseThrow().registry(), id);
+            assertSame(linked.entries(), one.get(id).orElseThrow().entries(), id);
+            assertSame(linked.entries(), two.get(id).orElseThrow().entries(), id);
         }
         assertNotSame(one, library);
-        assertNotSame(two, library);
+        assertSame(library, two.base().orElseThrow());
     }
 
     /**

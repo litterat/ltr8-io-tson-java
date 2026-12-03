@@ -34,10 +34,10 @@ are `design/namespace-types-and-value-entries.md`'s.
   linker's input only (`schema.resolved`, exported to `tson-compiler` alone). The link facts (`entryOrigins`,
   `enumForms`, `nameTypes`) are on it, never on a body (where `schema.meta`'s `equals` and the `@Record`
   trap would meet them), merged through imports. Values held by name and as written stay on the resolved form.
-  It links back to the registry it was linked in (`registry`, set by the linker, compared by identity), where every
-  identity it reaches is and where a lookup by identity on its behalf goes, an extern's target included; a miss
-  there is an `IllegalStateException`. It holds no other `TsonSchema`. A bundled schema's is the standard library's
-  own, not the registry it sits in.
+  It names the registry holding it (`registry`, set by the linker, re-pointed in a fork's copy, compared by
+  identity), where every identity it reaches is and where a lookup by identity on its behalf goes, an extern's target
+  included; a miss there is an `IllegalStateException`. It holds no other `TsonSchema`, so two schemas belong to one
+  registry exactly when their `registry` is one object.
   It carries its document's content hash (`contentHash`, carried through the resolved form), empty where no
   reference may pin it; a pin is checked against it (`design/compiled-registries.md`).
 - A value entry (`ValueEntry`) is refused at every position a type-ref occupies: it is a value, and nothing is typed
@@ -72,8 +72,9 @@ are `design/namespace-types-and-value-entries.md`'s.
 - `TsonSchemaRegistry` never overwrites an identity and exposes no way to remove or enumerate one: it is
   append-only, and `lock()` ends the appending. It registers a schema only where it was linked, the registry holding
   what it depends on: a fork has its base's schemas from the fork alone, and one linked in the base since is refused,
-  since it may depend on what the fork lacks. A fork keeps its base, so a held schema's `registry()` is the fork or a
-  registry it `isForkOf`. It refuses a `bootstrap() == true`
+  since it may depend on what the fork lacks. A fork holds a copy of each of its base's schemas, every field shared
+  but `registry`, which is the fork; `base()` and `isForkOf` are where a copy was linked. It refuses a
+  `bootstrap() == true`
   schema; `linkBootstrap` is the one way to link the kernel's bootstrap output, and its result is never registered.
 - `linkReady` is the one partial link (§3.4.1): a reference to a pending declaration passes there and nowhere
   else, every pending name is a member of each reference naming types, and no reference gets a value lookup
@@ -89,6 +90,9 @@ Two they do not: `checkDisjointAssertions` runs after `withNameAnnotations`, sin
 on the definition and on the map key; `checkHeldValues` is last because it compiles the linked schema.
 
 ## Decisions that lost
+
+- **A fork holding its base's schema objects**: a schema's `registry` would name a registry other than the one it is
+  read through, so a lookup on its behalf would reach the base's objects, under the base's config.
 
 - **The linked schema wrapping the resolved one**: through every consumer, the resolver's output became API.
 

@@ -19,8 +19,8 @@ and a value read, bound and written through it in both encodings.
   of another revision (`TsonBundledSchemas.isKernelOfAnyRevision`) is refused there, naming both kernels: this
   library pre-loads its own kernel alone, and the other would fail as an ordinary document, about its grammar.
 - **What an extern lands on is found, never held.** `Extern` holds what was written; its target is looked up in the
-  registry its schema was linked in (`TsonSchema.externTarget`), so no schema holds another and a copy into a fork
-  carries no pointer back. The lookup parses an identity: it runs once per extern as a schema links (`ExternHops`),
+  registry holding its schema (`TsonSchema.externTarget`), so no schema holds another and a fork's copy finds the
+  fork's. The lookup parses an identity: it runs once per extern as a schema links (`ExternHops`),
   and where a reader, plan or writer is built, never per value.
 - **Nothing a schema's entries hold reaches a schema or a registry.** A name a data document writes under a
   reference is judged by the closure the link left on it (`RefBody.Values`), which compares through
@@ -49,7 +49,7 @@ and a value read, bound and written through it in both encodings.
   A choice with an extern variant tallies that variant's names from the same admission, in one place for both
   encodings (`ChoiceSelection`). A name reaching an entry no extern
   reaches is read where the position's foreign schema reads it, if that namespace holds the entry, else in the schema
-  declaring it, found in the registry the enclosing schema was linked in (`TsonSchema.registry`). Where that is the
+  declaring it, found in the registry holding the enclosing schema (`TsonSchema.registry`). Where that is the
   schema being compiled, it is read by that compile's own reader for the entry: obtaining the schema would compile
   it again from inside its compile, without end. An abstract target naming no selectors is refused at the boundary,
   so the message names the subtypes this scope can write rather than the foreign schema's.

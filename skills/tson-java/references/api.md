@@ -42,9 +42,9 @@ public final class Tson {
 
 `Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
 holding the six bundled schemas — meta.tn (the kernel), numeric.tn, temporal.tn, net.tn, core.tn and policy.tn —
-linked once per process and shared by every registry. `tson.fork()` is the per-request instance: it starts with
-every schema `tson` holds, and what it resolves afterwards stays its own, so two requests may send different
-documents under one `!!id`.
+linked once per process, every registry holding a copy of each that shares its linked form. `tson.fork()` is the
+per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
+own, so two requests may send different documents under one `!!id`.
 Resolution is **always bind-anchored** (meta instances bind to `schema.meta.Top`), so `resolve` takes no
 mode; only the final compile picks one, which is why **the read mode is which registry you hold**.
 
@@ -568,14 +568,16 @@ only; no builders or transforms yet.
 ## `io.ltr8.tson.schema` (module `tson-schema`)
 
 ```java
-public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
-                               Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
-                               Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                               Map<String, Top> nameTypes,
-                               TsonSchemaRegistry registry,    // registry: the one it was linked in
-                               Optional<String> contentHash) { // its document's; empty: no reference may pin it
+public final class TsonSchema {                      // compared by identity
+    public TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
+                      Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
+                      Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
+                      Map<String, Top> nameTypes,
+                      TsonSchemaRegistry registry,           // registry: the one holding it
+                      Optional<String> contentHash);         // its document's; empty: no reference may pin it
     public TsonSchema(String id, List<String> imports, Map<String, Top> entries,
                       TsonSchemaRegistry registry);          // by hand: nothing to merge, no content hash
+    // An accessor per constructor argument, by its name: id(), imports(), entries(), ... registry(), contentHash()
     public void verifyPin(String reference);         // ContentHashMismatchException: a pin this schema fails
     public EntryFacts factsOf(String name);              // NONE for a name with no facts
     public Optional<SourcePosition> positionOf(String name); // absent where no source was read
@@ -600,8 +602,8 @@ public record EntryFacts(Optional<SourcePosition> position, Annotations annotati
 
 public final class TsonSchemaRegistry implements TsonSchemaLoader {
     public TsonSchemaRegistry(ProcessorConfig config);      // an empty root
-    public ProcessorConfig config();                        // what its schemas are linked under
-    public TsonSchemaRegistry fork();                       // its schemas, the same objects, its config; then apart
+    public ProcessorConfig config();                        // what the schemas linked in it are linked under
+    public TsonSchemaRegistry fork();                       // a copy of each schema, held by the fork; then apart
     public TsonSchemaRegistry fork(ProcessorConfig config); // a root's only: IllegalStateException on a fork
     public void lock();                                     // registers nothing more; still forks
     public boolean isLocked();

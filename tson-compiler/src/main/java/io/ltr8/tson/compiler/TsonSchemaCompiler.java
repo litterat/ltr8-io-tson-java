@@ -410,10 +410,10 @@ public final class TsonSchemaCompiler {
                 return new ExternReader.Crossing(readers.resolve(entry), new ForeignScope(position, through, declaredBy),
                         namesASubtype);
             }
-            // The schema declaring the entry is in this schema's closure, so in the registry it was linked in.
+            // The schema declaring the entry is in this schema's closure, so in the registry holding it.
             TsonSchema declaring = linked.registry().getByCanonicalIdentity(declaredBy).orElseThrow(() ->
                     new IllegalStateException("'" + entry + "' reaches '" + identity + "', and '" + declaredBy
-                            + "' is not in the registry '" + linked.identity() + "' was linked in"));
+                            + "' is not in the registry holding '" + linked.identity() + "'"));
             return new ExternReader.Crossing(foreign.compiled(declaring).get(entry),
                     new ForeignScope(position, through, declaredBy), namesASubtype);
         }
@@ -421,7 +421,7 @@ public final class TsonSchemaCompiler {
         /** The target of {@code extern}, which an admission found landing, so its schema is in the registry. */
         private static ExternTarget targetOf(TsonSchema linked, String extern) {
             return linked.externTarget(extern).orElseThrow(() -> new IllegalStateException("'" + extern
-                    + "' lands, and its schema is not in the registry '" + linked.identity() + "' was linked in"));
+                    + "' lands, and its schema is not in the registry holding '" + linked.identity() + "'"));
         }
 
         private TsonTypeReader<?> build(String name, Top definition) {
