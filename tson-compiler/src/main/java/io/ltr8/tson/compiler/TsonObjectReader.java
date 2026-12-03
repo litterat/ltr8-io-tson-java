@@ -28,7 +28,7 @@ import java.util.Optional;
  * front door, the inverse of {@link TsonObjectWriter} and the object-shaped peer of {@link TsonTreeReader}.
  *
  * <p><b>Two modes, fixed at construction.</b> A reader from {@code Tson#objectReader()} (the {@code
- * (TsonCompiledSchemaRegistry, DataBindContext)} constructor) is <i>schema-aware</i>: a document that
+ * (TsonCompiledSchemaRegistry)} constructor) is <i>schema-aware</i>: a document that
  * declares an {@code !!import} is validated against it as it binds -- the schema resolves through that
  * environment's own source, the document's root type-ref (e.g. {@code !person}) selects the type, and a
  * target class the schema's root type does not bind to is rejected up front, before the value is read
@@ -92,15 +92,19 @@ public final class TsonObjectReader {
      *
      * <p><b>Takes the registry rather than building one</b>, so a caller holding a registry shares its
      * compiled-schema cache with every reader made from it instead of each reader compiling the same schema
-     * again. {@code dataBindContext} should be the one {@code bind} was built with -- it binds the
-     * schemaless path, which the registry's own readers don't cover.
+     * again. Its schemaless path, which the registry's own readers don't cover, binds under the context the
+     * registry's schemas are linked under, so a document binds to the same classes with an {@code !!import} or
+     * without.
      *
      * @throws IllegalArgumentException if {@code bind} is a tree-mode registry, whose readers produce {@code
      *         TsonValue}s rather than the bound objects this reader hands back
      */
-    public TsonObjectReader(TsonCompiledSchemaRegistry bind, DataBindContext dataBindContext) {
-        this(dataBindContext, new DataClassObjectReader(dataBindContext),
-                requireBindMode(bind), DiagnosticsReceiver.throwing(), null,
+    public TsonObjectReader(TsonCompiledSchemaRegistry bind) {
+        this(requireBindMode(bind).core().schemaRegistry().config().dataBindContext(), bind);
+    }
+
+    private TsonObjectReader(DataBindContext dataBindContext, TsonCompiledSchemaRegistry bind) {
+        this(dataBindContext, new DataClassObjectReader(dataBindContext), bind, DiagnosticsReceiver.throwing(), null,
                 ProcessorPolicy.defaults());
     }
 
@@ -117,7 +121,7 @@ public final class TsonObjectReader {
     private static TsonCompiledSchemaRegistry requireBindMode(TsonCompiledSchemaRegistry bind) {
         if (bind.mode() != TsonCompiledSchemaRegistry.Mode.BIND) {
             throw new IllegalArgumentException("a TsonObjectReader needs an object-binding registry "
-                    + "(TsonCompiledSchemaRegistry.bind(core, context)) -- a tree-mode one reads to TsonNodes");
+                    + "(TsonCompiledSchemaRegistry.bind(core)) -- a tree-mode one reads to TsonNodes");
         }
         return bind;
     }

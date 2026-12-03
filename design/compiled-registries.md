@@ -54,7 +54,7 @@ Two registries over one shared resolution core, the compiled-side counterparts t
   meta.tn, is always read from `TsonBundledSchemas`, whatever the `SchemaSource`: it is the revision the library was built
   for.
 - **`TsonCompiledSchemaRegistry`** is a **per-mode registry of compiled user schemas** over a core, built
-  via `TsonCompiledSchemaRegistry.tree(core)` / `bind(core, context)`. **The read mode is which registry
+  via `TsonCompiledSchemaRegistry.tree(core)` / `bind(core)`. **The read mode is which registry
   you hold**, not a compile parameter. `get(uri)` resolves through the core (`resolveLinked`) and compiles
   the linked form standalone in its own mode, cached by identity; `compile(linked)` is the uncached
   primitive. `get(List<String> imports, receiver)` is a data document's read under several imports: one import is

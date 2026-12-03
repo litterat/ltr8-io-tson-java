@@ -72,10 +72,10 @@ resumes at the next declaration.
 ### Resolving and linking
 
 The reporting overloads are `SchemaResolver.resolveSchema(document, positions, receiver)` and
-`TsonSchemaLinker.link(schema, loader, receiver[, identifiers[, values]])`; the receiver-less overloads throw at the
-first problem. **The fail-fast paths do not route through `DiagnosticsReceiver.throwing()`** — that raises
-`ReadException`, and a schema that fails to resolve is not a read failure; the CLI's exit 1 against 70 turns on the
-distinction. They rethrow the original untouched (the linker re-states only an `UnresolvedReference`, below).
+`TsonSchemaLinker.link(schema, registry, receiver)`; the receiver-less overloads throw at the first problem. **The
+fail-fast paths do not route through `DiagnosticsReceiver.throwing()`** — that raises `ReadException`, and a schema
+that fails to resolve is not a read failure; the CLI's exit 1 against 70 turns on the distinction. They rethrow the
+original untouched (the linker re-states only an `UnresolvedReference`, below).
 
 - **The resolver catches inside its wait order, not around the driving loop.** Resolution follows waits, not source
   order, so a failure usually happens inside a *nested* resolve; catching at the loop would attribute it to whichever

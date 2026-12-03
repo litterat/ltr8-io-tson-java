@@ -31,8 +31,8 @@ state their contracts in their Javadoc.
   entered, whatever their key type. A record value's fields are entered as fields, not as a map.
 - **A field step reads a bound record value through the descriptor of the bind context that bound it**, by wire name,
   never by reflection (`ValuesByName.fieldOf`): reflection would bypass binding's own naming (an `@Field` rename, an
-  `Optional` component, a tagged subtype's class, a host that is no Java record). The context reaches the linker from
-  `TsonCompiledVocabularyRegistry.link`. A FIXED field with no component is the one field step reported as a gap.
+  `Optional` component, a tagged subtype's class, a host that is no Java record). The linker takes the context from
+  its registry's config. A FIXED field with no component is the one field step reported as a gap.
 - **A dependent field step takes the type its sibling names in the same value** (`ValuesByName.dependentType`, §5.2),
   judged by the read path's rule (`DependentFieldReader.typeNamed`). In a schema document a dependent field's value is
   held as the written tree, walked by field name, and judged against its type at link (`HeldValues`).

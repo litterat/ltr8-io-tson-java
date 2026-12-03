@@ -9,8 +9,13 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
+import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.unicode.RestrictionLevel;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -53,6 +58,19 @@ class CoreConfigTest {
         TsonCompiledVocabularyRegistry core = coreOver(ProcessorConfig.defaults());
 
         assertTrue(assertThrows(SchemaValidationException.class, () -> core.resolveLinked(ID)).getMessage()
+                .contains("mixes the scripts"));
+    }
+
+    /** A schema the caller resolved itself is linked under the registry's policy too, the default holding nothing. */
+    @Test
+    void registeringAResolvedSchemaLinksItUnderItsRegistrysIdentifierPolicy() {
+        TsonResolvedSchema compound = new TsonResolvedSchema("https://example.test/resolved.tn", List.of(),
+                Map.of("id_" + new String(Character.toChars(0x043F)), TextType.UNCONSTRAINED));
+        IdentifierPolicy perSegment = IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE).perSegment();
+
+        assertNotNull(coreOver(ProcessorConfig.defaults().withIdentifierPolicy(perSegment)).register(compound));
+        TsonCompiledVocabularyRegistry atTheDefault = coreOver(ProcessorConfig.defaults());
+        assertTrue(assertThrows(SchemaValidationException.class, () -> atTheDefault.register(compound)).getMessage()
                 .contains("mixes the scripts"));
     }
 

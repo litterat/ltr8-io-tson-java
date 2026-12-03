@@ -7,6 +7,7 @@ import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.consumer.Pairing;
 import io.ltr8.tson.compiler.consumer.PinnedSetting;
@@ -14,6 +15,7 @@ import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.suite.SuiteBindings;
 import io.ltr8.tson.suite.data.Binding;
 import io.ltr8.tson.suite.data.Method;
@@ -258,6 +260,26 @@ class ValuesByNameTest {
         Binding b = assertInstanceOf(Binding.class, ((Namespace<?>) valueOf(entries.get("routes"))).get("b"));
         Pairing x = assertInstanceOf(Pairing.class, ((Namespace<?>) valueOf(entries.get("p"))).get("x"));
         assertTrue(b.method().isResolved(), "delivered at link");
+        assertSame(x.primary(), b.method().get());
+    }
+
+    /**
+     * The linker reads that field through the bind context of the registry it links in, which the resolution bound the
+     * value under: a caller linking a schema it resolved itself hands it no context.
+     */
+    @Test
+    void aSchemaLinkedDirectlyReadsARecordValuesFieldThroughItsRegistrysContext() {
+        String id = api("through-field-linked", """
+                p      => !pairings { x => { primary: { request: order } } }
+                routes => !bindings { b => { method: p.x.primary  verb: POST  route: "/" } }""");
+        TsonCompiledVocabularyRegistry core = registry();
+        TsonSchemaParser parser = new TsonSchemaParser(SOURCE.fetch(id));
+        TsonResolvedSchema resolved = new SchemaResolver(core)
+                .resolveSchema(parser.parseSchemaDocument(), parser.schemaPositions());
+
+        Map<String, Top> entries = TsonSchemaLinker.link(resolved, core.schemaRegistry()).entries().entries();
+        Binding b = assertInstanceOf(Binding.class, ((Namespace<?>) valueOf(entries.get("routes"))).get("b"));
+        Pairing x = assertInstanceOf(Pairing.class, ((Namespace<?>) valueOf(entries.get("p"))).get("x"));
         assertSame(x.primary(), b.method().get());
     }
 

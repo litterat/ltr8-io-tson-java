@@ -67,8 +67,7 @@ class MapBindReaderTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledSchema compiled = TsonCompiledSchemaRegistry.bind(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source),
-                context).get(ID);
+                TsonCompiledVocabularyRegistry.withStandardLibrary(context, source)).get(ID);
         return compiled.get(entry).read(TestDocuments.document(document));
     }
 

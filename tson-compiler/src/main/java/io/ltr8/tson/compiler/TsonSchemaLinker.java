@@ -228,29 +228,13 @@ public final class TsonSchemaLinker {
     }
 
     /**
-     * Links {@code schema}, throwing at the first entry that fails, with no bind context: a value by name whose walk
-     * selects a field of a record value cannot be read, so a schema whose namespace values are named through a field
-     * is linked with the context they were bound under ({@link #link(TsonResolvedSchema, TsonSchemaRegistry,
-     * IdentifierPolicy, DataBindContext)}).
+     * Links {@code schema}, throwing at the first entry that fails, under {@code registry}'s {@link
+     * TsonSchemaRegistry#config() config}: its identifier policy judges the declared names (§8.2), and its bind
+     * context, which the resolver bound {@code schema}'s namespace values under, reads a value by name whose walk
+     * selects a field of a record value ({@code ValuesByName}).
      */
     public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry) {
-        return linkWith(schema, registry, null, IdentifierPolicy.defaults(), null, Set.of());
-    }
-
-    /** {@link #link(TsonResolvedSchema, TsonSchemaRegistry)} with the §5.2 restriction level for declared names chosen. */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
-                                  IdentifierPolicy identifiers) {
-        return linkWith(schema, registry, null, identifiers, null, Set.of());
-    }
-
-    /**
-     * {@link #link(TsonResolvedSchema, TsonSchemaRegistry, IdentifierPolicy)} with {@code values}, the bind context the
-     * resolver bound {@code schema}'s namespace values under: a value by name whose walk selects a field of a record
-     * value reads the field through that context's descriptor of the value's class ({@code ValuesByName}).
-     */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
-                                  IdentifierPolicy identifiers, DataBindContext values) {
-        return linkWith(schema, registry, null, identifiers, Objects.requireNonNull(values, "values"), Set.of());
+        return linkWith(schema, registry, null);
     }
 
     /**
@@ -273,22 +257,14 @@ public final class TsonSchemaLinker {
      */
     public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
                                   DiagnosticsReceiver receiver) {
-        return link(schema, registry, receiver, IdentifierPolicy.defaults());
+        return linkWith(schema, registry, Objects.requireNonNull(receiver, "receiver"));
     }
 
-    /** The reporting overload with the §5.2 restriction level for declared names chosen. */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
-                                  DiagnosticsReceiver receiver, IdentifierPolicy identifiers) {
-        Objects.requireNonNull(receiver, "receiver");
-        return linkWith(schema, registry, receiver, identifiers, null, Set.of());
-    }
-
-    /** The reporting overload with the bind context the namespace values were bound under, as for throwing. */
-    public static TsonSchema link(TsonResolvedSchema schema, TsonSchemaRegistry registry,
-                                  DiagnosticsReceiver receiver, IdentifierPolicy identifiers,
-                                  DataBindContext values) {
-        Objects.requireNonNull(receiver, "receiver");
-        return linkWith(schema, registry, receiver, identifiers, Objects.requireNonNull(values, "values"), Set.of());
+    private static TsonSchema linkWith(TsonResolvedSchema schema, TsonSchemaRegistry registry,
+                                       DiagnosticsReceiver given) {
+        ProcessorConfig config = Objects.requireNonNull(registry, "registry").config();
+        return linkWith(schema, registry, given, config.processorPolicy().identifierPolicy(),
+                config.dataBindContext(), Set.of());
     }
 
     /**

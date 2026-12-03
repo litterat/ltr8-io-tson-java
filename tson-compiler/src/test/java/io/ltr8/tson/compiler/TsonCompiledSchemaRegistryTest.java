@@ -4,6 +4,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
+import io.ltr8.annotation.Union;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
@@ -33,7 +34,15 @@ class TsonCompiledSchemaRegistryTest {
      * The Java shape {@code my_record => { value: int32 }} binds to in object-binding mode -- outside {@code
      * io.ltr8.tson.schema}, so {@link SchemaModelNameBinder}'s own convention can't find it by accident.
      */
-    public record MyRecord(Integer value) {
+    public record MyRecord(Integer value) implements Valued {
+    }
+
+    /** An open union, whose member a document names by a name only the context's binder resolves. */
+    @Union
+    public interface Valued {
+    }
+
+    public record ValuedHolder(Valued valued) {
     }
 
     private static final String SCHEMA_ID = "https://example.test/read-registry.tn";
@@ -55,15 +64,24 @@ class TsonCompiledSchemaRegistryTest {
             ? MyRecord.class
             : SchemaModelNameBinder.INSTANCE.resolve(name);
 
-    /** A fresh core with the standard library loaded and the one user schema fetchable through the source. */
+    /** {@link #MANUAL_BINDER} with the schema model's own registrations beside it. */
+    private static final DataBindContext MANUAL_CONTEXT = ResolverBindContext.registerAbsent(DataBindContext.builder()
+            .nameBinder(MANUAL_BINDER).registerAtoms(AtomContext.hostTypes())).build();
+
+    /** {@link #core(DataBindContext)} under the schema model's default context, which binds no class of this test. */
     private static TsonCompiledVocabularyRegistry core() {
+        return core(SchemaModelNameBinder.defaultContext());
+    }
+
+    /** A fresh core with the standard library loaded and the one user schema fetchable through the source. */
+    private static TsonCompiledVocabularyRegistry core(DataBindContext context) {
         SchemaSource source = uri -> {
             if (CanonicalIdentity.sameIdentity(uri, SCHEMA_ID)) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+        return TsonCompiledVocabularyRegistry.withStandardLibrary(context, source);
     }
 
     @Test
@@ -74,22 +92,22 @@ class TsonCompiledSchemaRegistryTest {
         assertEquals(7, node.get("value").asInt().orElseThrow());
     }
 
+    /**
+     * The bind registry takes no context of its own, so the class a read returns is the one the core's registry is
+     * configured to bind: data cannot bind under a context other than the one the schemas' value entries were.
+     */
     @Test
-    void bindRegistryReadsAUserSchemaToBoundObjects() {
-        DataBindContext context = ResolverBindContext.registerAbsent(DataBindContext.builder().nameBinder(MANUAL_BINDER)
-                .registerAtoms(AtomContext.hostTypes())).build();
-        TsonCompiledSchemaRegistry bind = TsonCompiledSchemaRegistry.bind(core(), context);
+    void bindRegistryReadsUnderTheContextItsCoresSchemasAreLinkedUnder() {
+        TsonCompiledSchemaRegistry bind = TsonCompiledSchemaRegistry.bind(core(MANUAL_CONTEXT));
         Object value = bind.get(SCHEMA_ID).get("my_record").read(TestDocuments.document(DATA));
         assertEquals(new MyRecord(7), value);
     }
 
     @Test
     void oneCoreBacksBothModes() {
-        TsonCompiledVocabularyRegistry core = core();
+        TsonCompiledVocabularyRegistry core = core(MANUAL_CONTEXT);
         TsonCompiledSchemaRegistry tree = TsonCompiledSchemaRegistry.tree(core);
-        DataBindContext context = ResolverBindContext.registerAbsent(DataBindContext.builder().nameBinder(MANUAL_BINDER)
-                .registerAtoms(AtomContext.hostTypes())).build();
-        TsonCompiledSchemaRegistry bind = TsonCompiledSchemaRegistry.bind(core, context);
+        TsonCompiledSchemaRegistry bind = TsonCompiledSchemaRegistry.bind(core);
 
         Object treeValue = tree.get(SCHEMA_ID).get("my_record").read(TestDocuments.document(DATA));
         Object bindValue = bind.get(SCHEMA_ID).get("my_record").read(TestDocuments.document(DATA));
@@ -100,11 +118,9 @@ class TsonCompiledSchemaRegistryTest {
 
     @Test
     void everyCoreRegistersTheSameLinkedBundledSchemas() {
-        DataBindContext consumers = ResolverBindContext.registerAbsent(DataBindContext.builder()
-                .nameBinder(MANUAL_BINDER).registerAtoms(AtomContext.hostTypes())).build();
         TsonSchemaRegistry one = core().schemaRegistry();
         TsonSchemaRegistry two = TsonCompiledVocabularyRegistry
-                .withStandardLibrary(consumers, SchemaSource.registeredOnly()).schemaRegistry();
+                .withStandardLibrary(MANUAL_CONTEXT, SchemaSource.registeredOnly()).schemaRegistry();
 
         for (String id : TsonBundledSchemas.IDS) {
             String identity = CanonicalIdentity.canonicalize(id);
@@ -149,11 +165,19 @@ class TsonCompiledSchemaRegistryTest {
 
     @Test
     void anObjectReaderKeepsItsRegistryToo() {
-        DataBindContext context = ResolverBindContext.registerAbsent(DataBindContext.builder().nameBinder(MANUAL_BINDER)
-                .registerAtoms(AtomContext.hostTypes())).build();
-        TsonCompiledSchemaRegistry bind = TsonCompiledSchemaRegistry.bind(core(), context);
+        TsonCompiledSchemaRegistry bind = TsonCompiledSchemaRegistry.bind(core(MANUAL_CONTEXT));
 
-        assertSame(bind, new TsonObjectReader(bind, context).compiledSchemas());
+        assertSame(bind, new TsonObjectReader(bind).compiledSchemas());
+    }
+
+    /** A document with no {@code !!import} binds to the classes the same document under its schema would. */
+    @Test
+    void anObjectReadersSchemalessPathBindsUnderItsRegistrysContext() {
+        TsonObjectReader reader = new TsonObjectReader(TsonCompiledSchemaRegistry.bind(core(MANUAL_CONTEXT)));
+
+        ValuedHolder read = reader.withHostTypes().read("{ valued: !my_record { value: 7 } }", ValuedHolder.class);
+
+        assertEquals(new MyRecord(7), read.valued());
     }
 
     /**
@@ -163,14 +187,12 @@ class TsonCompiledSchemaRegistryTest {
      */
     @Test
     void aReaderRejectsARegistryOfTheWrongMode() {
-        TsonCompiledVocabularyRegistry core = core();
-        DataBindContext context = ResolverBindContext.registerAbsent(DataBindContext.builder().nameBinder(MANUAL_BINDER)
-                .registerAtoms(AtomContext.hostTypes())).build();
+        TsonCompiledVocabularyRegistry core = core(MANUAL_CONTEXT);
         TsonCompiledSchemaRegistry tree = TsonCompiledSchemaRegistry.tree(core);
-        TsonCompiledSchemaRegistry bind = TsonCompiledSchemaRegistry.bind(core, context);
+        TsonCompiledSchemaRegistry bind = TsonCompiledSchemaRegistry.bind(core);
 
         assertThrows(IllegalArgumentException.class, () -> new TsonTreeReader(bind));
-        assertThrows(IllegalArgumentException.class, () -> new TsonObjectReader(tree, context));
+        assertThrows(IllegalArgumentException.class, () -> new TsonObjectReader(tree));
     }
 
     @Test

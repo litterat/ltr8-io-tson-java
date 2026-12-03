@@ -114,7 +114,7 @@ class TinySchemaImportsCoreTn1Test {
         // compiles the tiny user schema through an object-binding read registry over the core -- the
         // tiny schema is not a meta, so it is compiled here in a read registry, never in the core.
         // my_record's own field dispatches to a real, manually-bound RecordBindReader via MANUAL_BINDER.
-        TsonCompiledSchema compiledTiny = TsonCompiledSchemaRegistry.bind(registry, context)
+        TsonCompiledSchema compiledTiny = TsonCompiledSchemaRegistry.bind(registry)
                 .compile(TsonSchemaLinker.link(resolvedTiny, schemaRegistry));
 
         // Reading real data through the compiled readers proves core.tn's own vocabulary was

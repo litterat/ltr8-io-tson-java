@@ -7,7 +7,6 @@ import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.base.DiagnosticsReceiver;
-import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
 import io.ltr8.tson.base.CanonicalIdentity;
@@ -78,13 +77,14 @@ public final class TsonCompiledSchemaRegistry {
 
     /**
      * A registry that reads user schemas to real, object-bound Java values -- a {@code RecordBindReader}
-     * produces a bound object (a caller's own class, resolved via {@code context}'s own {@code
-     * DataNameBinder}), not a plain {@code Map}. {@code Tson.of} hands it the one context the core resolves
-     * schemas through, so the class a schema's value entry binds to binds the same type's values in data. A schema
-     * obtained here is refused where its closure holds a value entry no class binds ({@code refuseUnbound}).
+     * produces a bound object (a caller's own class), not a plain {@code Map}. It binds under the context of the
+     * config the core's schemas are linked under, and takes no other: a second one would bind data to classes
+     * other than the ones the same types' value entries were bound to. A schema obtained here is refused where its
+     * closure holds a value entry no class binds ({@code refuseUnbound}).
      */
-    public static TsonCompiledSchemaRegistry bind(TsonCompiledVocabularyRegistry core, DataBindContext context) {
-        return new TsonCompiledSchemaRegistry(core, ValueReaderFactoryRegistry.bind(context), Mode.BIND);
+    public static TsonCompiledSchemaRegistry bind(TsonCompiledVocabularyRegistry core) {
+        return new TsonCompiledSchemaRegistry(core,
+                ValueReaderFactoryRegistry.bind(core.schemaRegistry().config().dataBindContext()), Mode.BIND);
     }
 
     /**
@@ -148,7 +148,7 @@ public final class TsonCompiledSchemaRegistry {
         }
         CountingReceiver counting = new CountingReceiver(receiver);
         TsonSchema linked = TsonSchemaLinker.link(new TsonResolvedSchema(identity, imports, Map.of()),
-                core.schemaRegistry(), counting, core.identifierPolicy());
+                core.schemaRegistry(), counting);
         return counting.reported() || refuseUnbound(linked, receiver) ? null : compiledFor(identity, linked);
     }
 
