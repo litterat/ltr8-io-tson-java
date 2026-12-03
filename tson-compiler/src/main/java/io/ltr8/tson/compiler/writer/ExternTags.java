@@ -3,7 +3,6 @@ package io.ltr8.tson.compiler.writer;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.ExternAdmission;
-import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Extern;
@@ -86,9 +85,11 @@ public final class ExternTags {
             if (!seen.add(scope.identity())) {
                 continue;
             }
-            for (ExternTarget target : scope.externs().values()) {
-                pending.add(target.foreign());
-                target.landing().ifPresent(landing -> pending.add(landing.in()));
+            for (String name : scope.entries().keySet()) {
+                scope.externTarget(name).ifPresent(target -> {
+                    pending.add(target.foreign());
+                    target.landing().ifPresent(landing -> pending.add(landing.in()));
+                });
             }
             BindingTable bindings = BindingTable.strict(scope, context);
             Map<String, Boundary> boundaries = new HashMap<>();

@@ -105,11 +105,17 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
 
     private static Crossing crossing(TsonSchema linked, String extern, ExternTarget.Landing landing,
                                      ForeignSchemas foreign) {
-        ExternTarget target = linked.externs().get(extern);
+        ExternTarget target = targetOf(linked, extern);
         return new Crossing(foreign.compiled(target.foreign()).get(target.type()),
                 new ForeignScope(extern, linked.declaringIdentity(extern), target.schema()),
                 ExternAdmission.namesASubtype(landing.definition()), readsARecord(landing.definition()),
                 TagMembers.keyed(landing.definition()));
+    }
+
+    /** The target of {@code extern}, which an admission found landing, so its schema is in the registry. */
+    private static ExternTarget targetOf(TsonSchema linked, String extern) {
+        return linked.externTarget(extern).orElseThrow(() -> new IllegalStateException("'" + extern
+                + "' lands, and its schema is not in the registry '" + linked.identity() + "' was linked in"));
     }
 
     /**
@@ -128,7 +134,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
         boolean namesASubtype = ExternAdmission.namesASubtype(reach.reached());
         boolean record = readsARecord(reach.reached());
         boolean keyed = TagMembers.keyed(reach.reached());
-        for (TsonSchema in : List.of(linked.externs().get(position).foreign(), landing.in())) {
+        for (TsonSchema in : List.of(targetOf(linked, position).foreign(), landing.in())) {
             if (in.entries().containsKey(entry) && in.declaringIdentity(entry).equals(declaredBy)) {
                 return new Crossing(foreign.compiled(in).get(entry), new ForeignScope(position, through,
                         in.identity()), namesASubtype, record, keyed);

@@ -69,7 +69,7 @@ class BindingCandidatesReadTest {
         linked.facts().forEach((name, fact) -> facts.put(name,
                 new EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
         return new TsonSchema(linked.id(), linked.imports(), linked.entries(), linked.bootstrap(), facts,
-                linked.restatements(), linked.entryOrigins(), linked.enumForms(), linked.nameTypes(), linked.externs(),
+                linked.restatements(), linked.entryOrigins(), linked.enumForms(), linked.nameTypes(),
                 linked.registry(), linked.contentHash());
     }
 
@@ -99,7 +99,7 @@ class BindingCandidatesReadTest {
         imported.values().removeIf(resolved.identity()::equals);
         TsonSchema linked = new TsonSchema(resolved.id(), resolved.imports(), resolved.entries(),
                 resolved.bootstrap(), resolved.facts(), resolved.restatements(), imported, resolved.enumForms(),
-                resolved.nameTypes(), resolved.externs(), resolved.registry(), resolved.contentHash());
+                resolved.nameTypes(), resolved.registry(), resolved.contentHash());
 
         List<Diagnostic> problems = new ArrayList<>();
         read(tson.treeRegistry().compile(linked), "h", "{ v: { n: x } }", problems::add);

@@ -58,7 +58,7 @@ class BindingCandidatesTest {
         declared.forEach(name -> facts.put(name, new EntryFacts(Optional.of(new At(facts.size() + 1)),
                 Annotations.empty(), Optional.empty())));
         return new TsonSchema(ID, List.of(), namespace(entries), false, facts, Map.of(), Map.of(), Map.of(),
-                Map.of(), Map.of(), REGISTRY, Optional.empty());
+                Map.of(), REGISTRY, Optional.empty());
     }
 
     private static Map<String, Top> chain() {
@@ -103,7 +103,7 @@ class BindingCandidatesTest {
     void anImportedEntryIsAskedInTheIdentityOfTheSchemaDeclaringIt() {
         Map<String, Top> entries = new LinkedHashMap<>(chain());
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), Map.of(), REGISTRY, Optional.empty());
+                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), REGISTRY, Optional.empty());
 
         assertEquals(List.of(new EntryKey("example.test/lib.tn", "u")), linked.bindingCandidates("u"));
     }
@@ -111,15 +111,11 @@ class BindingCandidatesTest {
     /** An extern is the entry it lands on, asked in the namespace holding it, by its canonical identity (§5.13). */
     @Test
     void anExternIsAskedAsTheEntryItLandsOnByItsCanonicalIdentity() {
-        Map<String, Top> foreignEntries = new LinkedHashMap<>();
-        foreignEntries.put("x", new VoidType());
-        TsonSchema foreign = new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries, REGISTRY);
+        TsonSchemaRegistry registry = withForeign();
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
         entries.put("z", aliasOf("y"));
-        TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of(), Map.of(), Map.of(), Map.of("y", new ExternTarget(foreign, "x")), REGISTRY,
-                Optional.empty());
+        TsonSchema linked = new TsonSchema(ID, List.of(), entries, registry);
 
         assertEquals("example.test/foreign.tn", linked.landing("y").orElseThrow().declaringSchema());
         assertEquals(List.of(new EntryKey("example.test/foreign.tn", "x")), linked.bindingCandidates("z"));
@@ -127,22 +123,28 @@ class BindingCandidatesTest {
 
     @Test
     void anEntryKeyIsTheEntryAtTheEndOfTheChainInItsDeclaringSchema() {
-        Map<String, Top> foreignEntries = new LinkedHashMap<>();
-        foreignEntries.put("x", new VoidType());
-        TsonSchema foreign = new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries, REGISTRY);
+        TsonSchemaRegistry registry = withForeign();
         Map<String, Top> entries = new LinkedHashMap<>(chain());
         entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
         entries.put("z", aliasOf("y"));
         entries.put("lost", aliasOf("nowhere"));
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(),
-                Map.of("y", new ExternTarget(foreign, "x")), REGISTRY, Optional.empty());
+                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), registry, Optional.empty());
 
         assertEquals(Optional.of(new EntryKey(IDENTITY, "t")), linked.entryKey("far"));
         assertEquals(Optional.of(new EntryKey("example.test/lib.tn", "u")), linked.entryKey("u"));
         assertEquals(Optional.of(new EntryKey("example.test/foreign.tn", "x")), linked.entryKey("z"));
         assertEquals(Optional.empty(), linked.entryKey("lost"));
         assertEquals(Optional.empty(), linked.entryKey("[text]"));
+    }
+
+    /** A registry holding {@code foreign.tn}, declaring {@code x}, which an extern resolves through. */
+    private static TsonSchemaRegistry withForeign() {
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        Map<String, Top> foreignEntries = new LinkedHashMap<>();
+        foreignEntries.put("x", new VoidType());
+        registry.register(new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries, registry));
+        return registry;
     }
 
     @Test

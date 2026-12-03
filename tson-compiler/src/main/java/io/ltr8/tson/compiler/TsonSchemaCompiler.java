@@ -382,7 +382,7 @@ public final class TsonSchemaCompiler {
         }
 
         private ExternReader.Crossing crossing(String extern, ExternTarget.Landing landing) {
-            ExternTarget target = linked.externs().get(extern);
+            ExternTarget target = targetOf(linked, extern);
             return new ExternReader.Crossing(foreign.compiled(target.foreign()).get(target.type()),
                     new ForeignScope(extern, linked.declaringIdentity(extern), target.schema()),
                     ExternAdmission.namesASubtype(landing.definition()));
@@ -400,7 +400,7 @@ public final class TsonSchemaCompiler {
             String declaredBy = linked.declaringIdentity(entry);
             String through = linked.declaringIdentity(position);
             boolean namesASubtype = ExternAdmission.namesASubtype(definition);
-            for (TsonSchema in : List.of(linked.externs().get(position).foreign(), landing.in())) {
+            for (TsonSchema in : List.of(targetOf(linked, position).foreign(), landing.in())) {
                 if (in.entries().containsKey(entry) && in.declaringIdentity(entry).equals(declaredBy)) {
                     return new ExternReader.Crossing(foreign.compiled(in).get(entry), new ForeignScope(position,
                             through, in.identity()), namesASubtype);
@@ -416,6 +416,12 @@ public final class TsonSchemaCompiler {
                             + "' is not in the registry '" + linked.identity() + "' was linked in"));
             return new ExternReader.Crossing(foreign.compiled(declaring).get(entry),
                     new ForeignScope(position, through, declaredBy), namesASubtype);
+        }
+
+        /** The target of {@code extern}, which an admission found landing, so its schema is in the registry. */
+        private static ExternTarget targetOf(TsonSchema linked, String extern) {
+            return linked.externTarget(extern).orElseThrow(() -> new IllegalStateException("'" + extern
+                    + "' lands, and its schema is not in the registry '" + linked.identity() + "' was linked in"));
         }
 
         private TsonTypeReader<?> build(String name, Top definition) {

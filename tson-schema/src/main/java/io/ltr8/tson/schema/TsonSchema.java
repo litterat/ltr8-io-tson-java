@@ -40,8 +40,9 @@ import java.util.Set;
  * with nothing to merge or judge.
  *
  * <p><b>{@code registry}</b> is the registry this schema was linked in: the one its imports and externs were loaded
- * from, so every identity it reaches is there, and a lookup by identity made on its behalf -- a compile reading an
- * entry in the scope of the schema declaring it ([TSON-SCHEMA] §7.9) -- goes through it. It is not always the
+ * from, so every identity it reaches is there, and a lookup by identity made on its behalf -- an extern's target
+ * ({@link #externTarget}), a compile reading an entry in the scope of the schema declaring it ([TSON-SCHEMA] §7.9) --
+ * goes through it. A schema holds no other schema by reference. It is not always the
  * registry holding the schema: the six bundled schemas are linked once, in a registry of their own, and registered
  * by reference in every other. Compared by identity, so one document linked in two registries is two schemas.
  *
@@ -85,16 +86,11 @@ import java.util.Set;
  * <p><b>{@code nameTypes} is the third</b>, for the same reason: each record that states a {@code name_type}
  * ([TSON-SCHEMA] §5.2), with the value that type resolves to, by which its readers judge the field names a document
  * writes. A record not listed has identifiers for field names.
- *
- * <p><b>{@code externs} is the fourth</b>: each extern of the namespace ([TSON-SCHEMA] §5.13) with the entry it lands
- * on in its foreign schema, which only a link holding that schema can find. Carried through {@code !!import}, an
- * imported extern attached where its own schema linked.
  */
 public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
                          Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
                          Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                         Map<String, Top> nameTypes, Map<String, ExternTarget> externs,
-                         TsonSchemaRegistry registry, Optional<String> contentHash) {
+                         Map<String, Top> nameTypes, TsonSchemaRegistry registry, Optional<String> contentHash) {
 
     public TsonSchema {
         Objects.requireNonNull(id, "!!id is required");
@@ -120,7 +116,6 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
         entryOrigins = Map.copyOf(entryOrigins);
         enumForms = Map.copyOf(enumForms);
         nameTypes = Map.copyOf(nameTypes);
-        externs = Map.copyOf(externs);
     }
 
     /**
@@ -129,7 +124,7 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
      */
     public TsonSchema(String id, List<String> imports, Map<String, Top> entries, TsonSchemaRegistry registry) {
         this(id, imports, new Namespace<>(KernelNames.SCHEMA, AnnotatedMap.of(entries)), false, Map.of(), Map.of(),
-                Map.of(), Map.of(), Map.of(), Map.of(), registry, Optional.empty());
+                Map.of(), Map.of(), Map.of(), registry, Optional.empty());
     }
 
     /**
@@ -191,8 +186,8 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
     public List<String> externSchemas() {
         String own = identity();
         return entries().keySet().stream()
-                .filter(name -> externs.containsKey(name) && originOf(name).equals(own))
-                .map(name -> externs.get(name).schema())
+                .filter(name -> originOf(name).equals(own))
+                .flatMap(name -> externTarget(name).map(ExternTarget::schema).stream())
                 .distinct().toList();
     }
 
@@ -208,16 +203,23 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
     }
 
     /**
+     * Where the extern {@code name} lands, its foreign schema found in {@link #registry} ({@link ExternTarget#of});
+     * empty where {@code name} is no extern of this namespace, its own or an import's, or that schema is not found.
+     * Found when asked, never held, so it costs an identity's parse: asked while a reader or a plan is built, never
+     * per value.
+     */
+    public Optional<ExternTarget> externTarget(String name) {
+        return entries().get(name) instanceof Extern extern ? ExternTarget.of(extern, registry)
+                : Optional.empty();
+    }
+
+    /**
      * The foreign entry {@code name} lands on past its alias hops and its extern, alias hops on both sides of every
-     * boundary followed ([TSON-SCHEMA] §5.13); empty where it lands through no extern this link attached.
+     * boundary followed ([TSON-SCHEMA] §5.13); empty where it lands through no extern, or through one landing nowhere
+     * ({@link ExternTarget#landing}).
      */
     public Optional<ExternTarget.Landing> landing(String name) {
-        String terminal = terminal(name);
-        if (!(entries().get(terminal) instanceof Extern)) {
-            return Optional.empty();
-        }
-        ExternTarget target = externs.get(terminal);
-        return target == null ? Optional.empty() : target.landing();
+        return externTarget(terminal(name)).flatMap(ExternTarget::landing);
     }
 
     /**

@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.numeric.DecimalType;
@@ -55,7 +57,7 @@ class ChoiceDisjointnessTest {
 
     private boolean disjoint(TypeRef... variants) {
         return ChoiceDisjointness.derive(new ChoiceBody(List.of(variants)), namespace,
-                new ExternHops(namespace::get, name -> "", Map.of()));
+                new ExternHops(namespace, name -> "", new TsonSchemaRegistry(ProcessorConfig.defaults())));
     }
 
     private static FloatType float64(boolean allowNan, boolean allowInfinity) {
