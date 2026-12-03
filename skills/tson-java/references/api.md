@@ -568,14 +568,16 @@ only; no builders or transforms yet.
 ## `io.ltr8.tson.schema` (module `tson-schema`)
 
 ```java
-public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
-                               Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
-                               Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                               Map<String, Top> nameTypes,
-                               TsonSchemaRegistry registry,    // registry: the one it was linked in
-                               Optional<String> contentHash) { // its document's; empty: no reference may pin it
+public final class TsonSchema {                      // compared by identity
+    public TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
+                      Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
+                      Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
+                      Map<String, Top> nameTypes,
+                      TsonSchemaRegistry registry,           // registry: the one it was linked in
+                      Optional<String> contentHash);         // its document's; empty: no reference may pin it
     public TsonSchema(String id, List<String> imports, Map<String, Top> entries,
                       TsonSchemaRegistry registry);          // by hand: nothing to merge, no content hash
+    // An accessor per constructor argument, by its name: id(), imports(), entries(), ... registry(), contentHash()
     public void verifyPin(String reference);         // ContentHashMismatchException: a pin this schema fails
     public EntryFacts factsOf(String name);              // NONE for a name with no facts
     public Optional<SourcePosition> positionOf(String name); // absent where no source was read
