@@ -571,7 +571,7 @@ only; no builders or transforms yet.
 public record TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
                                Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
                                Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                               Map<String, Top> nameTypes, Map<String, ExternTarget> externs,
+                               Map<String, Top> nameTypes,
                                TsonSchemaRegistry registry,    // registry: the one it was linked in
                                Optional<String> contentHash) { // its document's; empty: no reference may pin it
     public TsonSchema(String id, List<String> imports, Map<String, Top> entries,
@@ -585,6 +585,7 @@ public record TsonSchema(String id, List<String> imports, Namespace<Top> entries
     public String originOf(String entryName);       // which document declared it, transitively
     public String declaringIdentity(String entryName); // originOf, canonical: what a binder is asked within
     public List<String> dependencies();             // every schema depended on directly: imports, then externs
+    public Optional<ExternTarget> externTarget(String name); // an extern's foreign schema, found in registry
     public Optional<ExternTarget.Landing> landing(String name); // the foreign entry an extern lands on, past hops
     public Normalization enumForm(String entryName); // the form an enum matches its members in; NONE if unlisted
     public Optional<Top> nameType(String entryName); // a record's name_type, where it states one

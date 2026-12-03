@@ -669,10 +669,8 @@ public final class TsonSchemaLinker {
         // it, a local one's as this schema's resolution wrote it. What a message shows for an entry with no
         // source position.
         Map<String, ApplyBody> applications = new LinkedHashMap<>();
-        // Each extern of the namespace with the foreign entry it lands on: an import's as its own link attached it.
-        Map<String, ExternTarget> externs = new LinkedHashMap<>();
         Map<String, Top> merged = mergeImports(schema, registry, origins, enumForms, nameTypes, facts,
-                applications, externs);
+                applications);
         schema.entries().keySet().forEach(name -> schema.applicationOf(name)
                 .ifPresent(application -> applications.put(name, application)));
 
@@ -700,9 +698,8 @@ public final class TsonSchemaLinker {
             localNames.add(entry.getKey());
         }
 
-        attachExterns(schema, merged, localNames, registry, facts, externs, receiver);
-        ExternHops hops = new ExternHops(merged::get, name -> origins.getOrDefault(name, localIdentity(schema)),
-                externs);
+        checkExterns(schema, merged, localNames, registry, facts, receiver);
+        ExternHops hops = new ExternHops(merged, name -> origins.getOrDefault(name, localIdentity(schema)), registry);
         merged = computeSubtypes(merged, localNames);
         // Only here, with the closure whole, can an enum's name type be followed to the entry its constructor pinned.
         for (String name : localNames) {
@@ -840,7 +837,7 @@ public final class TsonSchemaLinker {
 
         TsonSchema linked = new TsonSchema(schema.id(), schema.imports(),
                 new Namespace<>(KernelNames.SCHEMA, annotated), schema.bootstrap(), facts, schema.restatements(), origins,
-                enumForms, nameTypes, externs, registry, schema.contentHash());
+                enumForms, nameTypes, registry, schema.contentHash());
         if (pending.isEmpty() && (counted == null || !counted.reported()) && HeldValues.anyHeld(schema, localNames)) {
             checkHeldValues(schema, linked, merged, facts, origins, localNames, identifiers, values, hops, receiver);
         }
@@ -848,14 +845,14 @@ public final class TsonSchemaLinker {
     }
 
     /**
-     * Each local extern attached to the entry it lands on in its schema's namespace ([TSON-SCHEMA] §5.13), that
-     * schema registered by the resolution that read this one. An extern names a type a value can have, anywhere in
-     * its schema's closure; anything else is refused against the extern, naming the foreign entry, and stays
-     * unattached, a use of it then landing nowhere.
+     * Each local extern judged at the entry it lands on in its schema's namespace ([TSON-SCHEMA] §5.13), that schema
+     * registered by the resolution that read this one. An extern names a type a value can have, anywhere in its
+     * schema's closure; anything else is refused against the extern, naming the foreign entry, and lands nowhere
+     * ({@link ExternTarget#landing}), so a use of it reports nothing further.
      */
-    private static void attachExterns(TsonResolvedSchema schema, Map<String, Top> merged, Set<String> localNames,
-                                      TsonSchemaRegistry registry, Map<String, EntryFacts> facts,
-                                      Map<String, ExternTarget> externs, DiagnosticsReceiver receiver) {
+    private static void checkExterns(TsonResolvedSchema schema, Map<String, Top> merged, Set<String> localNames,
+                                     TsonSchemaRegistry registry, Map<String, EntryFacts> facts,
+                                     DiagnosticsReceiver receiver) {
         for (String name : localNames) {
             if (!(merged.get(name) instanceof Extern extern)) {
                 continue;
@@ -876,14 +873,9 @@ public final class TsonSchemaLinker {
                 continue;
             }
             ExternTarget target = new ExternTarget(foreign.get(), extern.type());
-            Optional<String> refusal = externRefusal(target);
-            if (refusal.isPresent()) {
-                report(receiver, schema, name, at(facts, name), "'" + name + "' is " + Externs.describe(extern)
-                        + ", which " + refusal.get() + " -- an extern names a type a value can have, declared "
-                        + "anywhere in its schema's closure ([TSON-SCHEMA] §5.13)");
-                continue;
-            }
-            externs.put(name, target);
+            externRefusal(target).ifPresent(refusal -> report(receiver, schema, name, at(facts, name), "'" + name
+                    + "' is " + Externs.describe(extern) + ", which " + refusal + " -- an extern names a type a value "
+                    + "can have, declared anywhere in its schema's closure ([TSON-SCHEMA] §5.13)"));
         }
     }
 
@@ -897,42 +889,21 @@ public final class TsonSchemaLinker {
             return Optional.of("that schema's closure does not hold");
         }
         if (definition instanceof Extern) {
-            return foreign.externs().containsKey(name) ? Optional.empty()
+            return foreign.landing(name).isPresent() ? Optional.empty()
                     : Optional.of("is an extern that schema's link refused");
         }
-        Optional<String> what = noType(name, definition, foreign);
+        Optional<String> what = ExternTarget.noType(foreign, name, definition);
         if (what.isPresent() || !(definition instanceof Alias)) {
             return what.map(reason -> reason);
         }
         String terminal = AliasChain.terminal(name, there);
         Top end = there.apply(terminal);
         if (end instanceof Extern) {
-            return foreign.externs().containsKey(terminal) ? Optional.empty()
+            return foreign.landing(terminal).isPresent() ? Optional.empty()
                     : Optional.of("is an alias of '" + terminal + "', an extern that schema's link refused");
         }
-        return (end == null ? Optional.of("names nothing") : noType(terminal, end, foreign))
+        return (end == null ? Optional.of("names nothing") : ExternTarget.noType(foreign, terminal, end))
                 .map(reason -> "is an alias of '" + terminal + "', which " + reason);
-    }
-
-    /** What makes the foreign entry {@code name} no type a value can have, or empty where it is one. */
-    private static Optional<String> noType(String name, Top definition, TsonSchema foreign) {
-        if (SchemaPaths.isNestedMap(definition)) {
-            return Optional.of("is a schema map, and an extern names one type");
-        }
-        if (definition instanceof ValueEntry) {
-            return Optional.of("is a value entry, which is a value and no type");
-        }
-        if (definition instanceof IncompleteEntry) {
-            return Optional.of("is an incomplete entry, which is no type until it is completed");
-        }
-        if (ParametricEntry.isParametric(definition)) {
-            return Optional.of("is a parametric record, which denotes no type until it is applied (§5.10)");
-        }
-        if (foreign.isConstructor(name, definition)) {
-            return Optional.of("is a constructor, whose values are types and which an extern can neither apply "
-                    + "nor extend");
-        }
-        return Optional.empty();
     }
 
     /**
@@ -1529,8 +1500,7 @@ public final class TsonSchemaLinker {
                                                  Map<String, Normalization> enumForms,
                                                  Map<String, Top> nameTypes,
                                                  Map<String, EntryFacts> facts,
-                                                 Map<String, ApplyBody> applications,
-                                                 Map<String, ExternTarget> externs) {
+                                                 Map<String, ApplyBody> applications) {
         Map<String, Top> merged = new LinkedHashMap<>();
         Set<String> alreadyImported = new LinkedHashSet<>();
         for (String importUri : TsonResolvedSchema.namespaceSources(importer.imports())) {
@@ -1574,7 +1544,6 @@ public final class TsonSchemaLinker {
                     enumForms.put(name, form);
                 }
                 imported.nameType(name).ifPresent(type -> nameTypes.put(name, type));
-                Optional.ofNullable(imported.externs().get(name)).ifPresent(target -> externs.put(name, target));
             }
         }
         return merged;
@@ -1685,7 +1654,7 @@ public final class TsonSchemaLinker {
             }
             case Alias ref -> validateTypeRef(ref.target(), namespace, null,
                     entryName, "", hops, scope);
-            // What it names was judged where it was attached, in the namespace holding it (attachExterns).
+            // What it names was judged in the namespace holding it (checkExterns).
             case Extern ignored -> {
             }
             case MapBody m -> {

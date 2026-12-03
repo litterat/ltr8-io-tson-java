@@ -32,11 +32,12 @@ are `design/namespace-types-and-value-entries.md`'s.
   its contributor's, never a kernel entry (`TsonBundledSchemas.isKernel` judges by origin).
 - **`TsonSchema` holds its own fields and wraps no `TsonResolvedSchema`**, the resolver's output and the
   linker's input only (`schema.resolved`, exported to `tson-compiler` alone). The link facts (`entryOrigins`,
-  `enumForms`, `nameTypes`, `externs`) are on it, never on a body (where `schema.meta`'s `equals` and the `@Record`
+  `enumForms`, `nameTypes`) are on it, never on a body (where `schema.meta`'s `equals` and the `@Record`
   trap would meet them), merged through imports. Values held by name and as written stay on the resolved form.
   It links back to the registry it was linked in (`registry`, set by the linker, compared by identity), where every
-  identity it reaches is and where a lookup by identity on its behalf goes; a miss there is an
-  `IllegalStateException`. A bundled schema's is the standard library's own, not the registry it sits in.
+  identity it reaches is and where a lookup by identity on its behalf goes, an extern's target included; a miss
+  there is an `IllegalStateException`. It holds no other `TsonSchema`. A bundled schema's is the standard library's
+  own, not the registry it sits in.
   It carries its document's content hash (`contentHash`, carried through the resolved form), empty where no
   reference may pin it; a pin is checked against it (`design/compiled-registries.md`).
 - A value entry (`ValueEntry`) is refused at every position a type-ref occupies: it is a value, and nothing is typed
@@ -72,8 +73,7 @@ are `design/namespace-types-and-value-entries.md`'s.
   append-only, and `lock()` ends the appending. It registers a schema only where it was linked, the registry holding
   what it depends on: a fork has its base's schemas from the fork alone, and one linked in the base since is refused,
   since it may depend on what the fork lacks. A fork keeps its base, so a held schema's `registry()` is the fork or a
-  registry it `isForkOf`; a copy re-pointed at the fork would still run against the base's link, which its entries
-  and extern targets hold. It refuses a `bootstrap() == true`
+  registry it `isForkOf`. It refuses a `bootstrap() == true`
   schema; `linkBootstrap` is the one way to link the kernel's bootstrap output, and its result is never registered.
 - `linkReady` is the one partial link (§3.4.1): a reference to a pending declaration passes there and nowhere
   else, every pending name is a member of each reference naming types, and no reference gets a value lookup

@@ -18,9 +18,11 @@ and a value read, bound and written through it in both encodings.
 - **One kernel is judged by identity, before a fetch.** A closure reached through an extern edge that names a kernel
   of another revision (`TsonBundledSchemas.isKernelOfAnyRevision`) is refused there, naming both kernels: this
   library pre-loads its own kernel alone, and the other would fail as an ordinary document, about its grammar.
-- **What an extern lands on is a fact of the link, never of the value.** `Extern` holds what was written;
-  `TsonSchema.externs` maps each extern to its `ExternTarget`, merged through imports as `entryOrigins` is. A
-  refused extern stays unattached and lands nowhere, so a use of it reports nothing further.
+- **What an extern lands on is found, never held.** `Extern` holds what was written; its target is looked up in the
+  registry its schema was linked in (`TsonSchema.externTarget`), so no schema holds another and a copy into a fork
+  carries no pointer back. The lookup parses an identity: it runs where a reader, plan or writer is built.
+- **A hop the link refuses lands nowhere, in any schema**: `ExternTarget.landing` judges its end by the linker's own
+  `noType`, so a use reports nothing further and an unregistered checkpoint form reads as its link judged.
 - **Every judgement through the hop compares the landing by identity** (`ExternHops`): the declaring schema and path
   at the end of alias hops and further externs, a disjointness class classified in the namespace holding the entry.
   `KindMembers` alone treats an extern as no member, since its own construction is `meta.extern`, IS-A `meta.top`:
@@ -94,7 +96,8 @@ and a value read, bound and written through it in both encodings.
   one description per bound class and the same implementation cannot answer differently under one context.
 - **A `scope` component on `Diagnostic`**: `schemaId` already names the schema whose names were read.
 - **A target on the model record** (`@Unbound Optional<Target>` on `Extern`): a link fact on a body, which
-  `schema.meta`'s equality and the binder's component analysis then meet. Link facts live on `TsonSchema`.
+  `schema.meta`'s equality and the binder's component analysis then meet.
+- **A map of targets on `TsonSchema`**: foreign schemas held by reference, which a fork's copy cannot re-point.
 - **Loading the foreign schema when the importer links**: too late for a value read at a checkpoint that reaches an
   extern, and it leaves the cycle guard blind to the extern edge.
 - **Comparing across the boundary by spelling**: exact only while both closures hold one kernel and share no other

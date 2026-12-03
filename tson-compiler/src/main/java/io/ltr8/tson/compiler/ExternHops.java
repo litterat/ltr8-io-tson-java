@@ -5,6 +5,7 @@ import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
@@ -29,31 +30,29 @@ final class ExternHops {
 
     private final Function<String, Top> entries;
     private final Function<String, String> originOf;
-    private final Map<String, ExternTarget> targets;
+    private final TsonSchemaRegistry registry;
+    private final boolean any;
 
-    ExternHops(Function<String, Top> entries, Function<String, String> originOf, Map<String, ExternTarget> targets) {
-        this.entries = entries;
+    /** The namespace {@code entries}, whose externs' schemas are found in {@code registry}, the one it is linked in. */
+    ExternHops(Map<String, Top> entries, Function<String, String> originOf, TsonSchemaRegistry registry) {
+        this.entries = entries::get;
         this.originOf = originOf;
-        this.targets = targets;
-    }
-
-    static ExternHops of(TsonSchema linked) {
-        return new ExternHops(linked.entries()::get, linked::originOf, linked.externs());
+        this.registry = registry;
+        this.any = entries.values().stream().anyMatch(Extern.class::isInstance);
     }
 
     /** Whether the namespace holds an extern at all: every answer below is the plain one where it holds none. */
     boolean any() {
-        return !targets.isEmpty();
+        return any;
     }
 
-    /** The foreign entry {@code name} lands on past its alias hops, or empty where it names no attached extern. */
+    /**
+     * The foreign entry {@code name} lands on past its alias hops, or empty where it names no extern, or one landing
+     * nowhere ({@link ExternTarget#landing}).
+     */
     Optional<ExternTarget.Landing> landing(String name) {
-        String terminal = AliasChain.terminal(name, entries);
-        if (!(entries.apply(terminal) instanceof Extern)) {
-            return Optional.empty();
-        }
-        ExternTarget target = targets.get(terminal);
-        return target == null ? Optional.empty() : target.landing();
+        return entries.apply(AliasChain.terminal(name, entries)) instanceof Extern extern
+                ? ExternTarget.of(extern, registry).flatMap(ExternTarget::landing) : Optional.empty();
     }
 
     /**

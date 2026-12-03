@@ -9,8 +9,8 @@ import io.ltr8.tson.schema.TsonSchema;
  * it composes {@code top} directly and carries no chain: it is a hop, and its identity is the foreign entry's (§8.3).
  *
  * <p>{@code type} is text and not a {@link TypeRef}: a reference is judged in the declaring document's namespace, which
- * holds none of the foreign schema's names. What it reaches there is a fact of the link
- * ({@link TsonSchema#externs()}), never of this value.
+ * holds none of the foreign schema's names. What it reaches there is found in the registry its schema was linked in
+ * ({@link TsonSchema#externTarget}), never held by this value.
  */
 @Typename(name = "meta.extern")
 public record Extern(String schema, String type) implements Top {
