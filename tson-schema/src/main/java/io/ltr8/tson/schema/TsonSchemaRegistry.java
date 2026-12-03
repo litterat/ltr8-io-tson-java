@@ -16,15 +16,16 @@ import java.util.Optional;
  * but store it; once admitted, a schema is never overwritten or removed, and its {@link TsonSchema#entries()} are
  * an unmodifiable map. So a registry is append-only, and every schema in it is closed over schemas in it.
  *
- * <p><b>A registry is a root or a fork.</b> {@link #fork} gives a new registry holding this one's schemas, the
- * same objects, which loads from there; neither writes to the other. The standard library's six bundled schemas
- * are a locked root, and every registry a {@code Tson} holds is forked from it. {@link #lock} closes a registry
+ * <p><b>A registry is a root or a fork.</b> {@link #fork} gives a new registry holding a copy of each of this one's
+ * schemas, which loads from there; neither writes to the other. Every schema a registry holds names it as its {@link
+ * TsonSchema#registry()}. The standard library's six bundled schemas are a locked root, and every registry a {@code
+ * Tson} holds is forked from it. {@link #lock} closes a registry
  * to registration, which is a deployment's choice ([TSON-SCHEMA] §10.1).
  *
  * <p><b>Linking and storing are two operations, not one</b>, following the pipeline's own compiler
  * vocabulary (parse -&gt; resolve -&gt; link -&gt; register -&gt; compile -&gt; read): a caller calls
  * {@code TsonSchemaLinker.link} explicitly against this registry, which its {@code !!import}s and externs are
- * loaded from and which the linked schema links back to ({@link TsonSchema#registry()}), and only then calls
+ * loaded from and which the linked schema names ({@link TsonSchema#registry()}), and only then calls
  * {@link #register}. Two consequences: {@code register} cannot silently do the wrong
  * thing with an unlinked schema (there's no overload that accepts one), and "has this been linked" is
  * answered by the compiler, not by a flag every caller has to remember to check.
@@ -60,9 +61,8 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     private final Map<String, TsonSchema> schemas;
     private final ProcessorConfig config;
     /**
-     * The registry this one was forked from, {@code null} for a root. A schema held here links back to the registry
-     * it was linked in ({@link TsonSchema#registry()}), which is this one or one up this chain, so the chain is what
-     * shows a held schema belongs here.
+     * The registry this one was forked from, {@code null} for a root: where a schema this one holds a copy of was
+     * linked, this one or one up the chain.
      */
     private final TsonSchemaRegistry base;
 
@@ -92,7 +92,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     /**
      * Whether this registry was forked from {@code other}, directly or through the forks between. Every schema held
-     * here was linked in this registry or in one this answers {@code true} for.
+     * here was linked in this registry, or is a copy of one linked in a registry this answers {@code true} for.
      */
     public boolean isForkOf(TsonSchemaRegistry other) {
         for (TsonSchemaRegistry up = base; up != null; up = up.base) {
@@ -104,19 +104,21 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     }
 
     /**
-     * The configuration the schemas registered here are linked under, and that a resolution core over this
-     * registry resolves, links and binds with. A fork has its base's. The six bundled schemas are the exception:
-     * they are linked once, under the defaults, in the standard library's registry, the root every registry a
-     * {@code Tson} holds is forked from.
+     * The configuration the schemas linked in this registry are linked under, and that a resolution core over it
+     * resolves, links and binds with. A fork has its base's, except a root's fork under another ({@link
+     * #fork(ProcessorConfig)}), whose copies of the root's schemas were linked under the root's. The six bundled
+     * schemas are that case: linked once, under the defaults, in the standard library's registry, the root every
+     * registry a {@code Tson} holds is forked from under that {@code Tson}'s config.
      */
     public ProcessorConfig config() {
         return config;
     }
 
     /**
-     * A new, unlocked registry holding this one's schemas, the same objects, under this one's config. It loads
-     * from there and never writes to this registry, nor this one to it. The copy is taken with registration
-     * excluded, so every identity a schema in the fork depends on is in the fork.
+     * A new, unlocked registry under this one's config, holding a copy of each of this one's schemas whose {@link
+     * TsonSchema#registry()} is the fork, every other field shared with the original. It loads from there and never
+     * writes to this registry, nor this one to it. The copies are taken with registration excluded, so every identity
+     * a schema in the fork depends on is in the fork.
      */
     public TsonSchemaRegistry fork() {
         return forkUnder(config);
@@ -141,7 +143,9 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     private TsonSchemaRegistry forkUnder(ProcessorConfig config) {
         synchronized (registration) {
-            return new TsonSchemaRegistry(config, this, new ConcurrentHashMap<>(schemas));
+            TsonSchemaRegistry fork = new TsonSchemaRegistry(config, this, new ConcurrentHashMap<>(schemas.size()));
+            schemas.forEach((identity, schema) -> fork.schemas.put(identity, schema.heldBy(fork)));
+            return fork;
         }
     }
 
@@ -165,7 +169,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      * since may depend on schemas the fork does not hold.
      *
      * @throws SchemaValidationException if a schema is already registered under its identity
-     * @throws IllegalArgumentException if it was linked in another registry
+     * @throws IllegalArgumentException if its {@link TsonSchema#registry()} is another registry
      * @throws IllegalStateException if this registry is locked
      */
     public TsonSchema register(TsonSchema schema) {
@@ -230,7 +234,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
                     + ": the registry is locked and registers nothing more; register it in a fork of it instead");
         }
         if (schema.registry() != this) {
-            throw new IllegalArgumentException("'" + schema.id() + "' was linked in " + schema.registry()
+            throw new IllegalArgumentException("'" + schema.id() + "' belongs to " + schema.registry()
                     + " and cannot be registered in " + this + ": a schema is registered where it was linked, the "
                     + "registry holding what it depends on");
         }

@@ -39,13 +39,13 @@ import java.util.Set;
  * caller. A schema assembled by hand ({@link #TsonSchema(String, List, Map, TsonSchemaRegistry)}) is for a caller
  * with nothing to merge or judge.
  *
- * <p><b>{@code registry}</b> is the registry this schema was linked in: the one its imports and externs were loaded
- * from, so every identity it reaches is there, and a lookup by identity made on its behalf -- an extern's target
- * ({@link #externTarget}), a compile reading an entry in the scope of the schema declaring it ([TSON-SCHEMA] §7.9) --
- * goes through it. A schema holds no other schema by reference. It is not always the
- * registry holding the schema: the six bundled schemas are linked once, in a registry of their own, and registered
- * by reference in every other. A schema is compared by identity, so one document linked twice, in one registry or
- * two, is two schemas.
+ * <p><b>{@code registry}</b> is the registry holding this schema: the one it was linked in, or one forked from it,
+ * which holds a copy of it ({@link TsonSchemaRegistry#fork}). Every identity the schema reaches is there, and a lookup
+ * by identity made on its behalf -- an extern's target ({@link #externTarget}), a compile reading an entry in the
+ * scope of the schema declaring it ([TSON-SCHEMA] §7.9) -- goes through it. A schema holds no other schema by
+ * reference, so two schemas belong to one registry exactly when their {@code registry} is one object. A schema is
+ * compared by identity, so one document linked twice, in one registry or two, is two schemas, and a fork's copy is
+ * another schema than its base's.
  *
  * <p><b>{@code contentHash}</b> is the content hash of the document this schema was read from ([TSON-DATA] §2.2.1),
  * which a reference's {@code ?sha256=} pin is verified against ({@link #verifyPin}). Empty for a schema no reference
@@ -143,6 +143,12 @@ public final class TsonSchema {
         this.nameTypes = nameTypes;
         this.registry = registry;
         this.contentHash = contentHash;
+    }
+
+    /** This schema as {@code fork} holds it: every field shared, its {@code registry} the fork. */
+    TsonSchema heldBy(TsonSchemaRegistry fork) {
+        return new TsonSchema(fork, id, imports, entries, bootstrap, facts, restatements, entryOrigins, enumForms,
+                nameTypes, contentHash);
     }
 
     /**

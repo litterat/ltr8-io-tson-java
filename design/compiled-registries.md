@@ -9,11 +9,12 @@ form only; history lives in git.
 - The core compiles a schema as vocabulary only when a resolution reads through it, lazily and once per identity;
   data reads compile per mode in a read registry.
 - The six bundled schemas are linked once per process, in a locked registry holding only them, and every core's
-  registry is a fork of it, holding the same linked forms. No configuration reaches them, the bind context
-  included: one that did would make them a function of the first core built. Each core still compiles the kernel's
-  vocabulary against its own context.
-- A fork copies its base's schemas by reference under the base's registration lock, so it is closed whenever it is
-  taken; it has its base's config, and only a root forks under another. It shares no compiled form with its base.
+  registry is a fork of it, holding a copy of each that shares its linked form. No configuration reaches them, the
+  bind context included: one that did would make them a function of the first core built. Each core still compiles
+  the kernel's vocabulary against its own context.
+- A fork copies its base's schemas under the base's registration lock, so it is closed whenever it is taken; each
+  copy shares its original's fields and names the fork as its registry. A fork has its base's config, and only a
+  root forks under another. It shares no compiled form with its base.
 - The read mode is which registry you hold, not a compile parameter; resolution is always bind-anchored and delegated to
   the core.
 - An import cycle is caught by a per-thread in-flight set, not a cache lookup and not a registry-wide set; it throws even

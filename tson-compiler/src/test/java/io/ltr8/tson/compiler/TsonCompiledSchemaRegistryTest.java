@@ -11,6 +11,7 @@ import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import org.junit.jupiter.api.Test;
 
@@ -117,15 +118,18 @@ class TsonCompiledSchemaRegistryTest {
     }
 
     @Test
-    void everyCoreRegistersTheSameLinkedBundledSchemas() {
+    void everyCoreHoldsItsOwnCopyOfTheBundledSchemasLinkedOnce() {
         TsonSchemaRegistry one = core().schemaRegistry();
         TsonSchemaRegistry two = TsonCompiledVocabularyRegistry
                 .withStandardLibrary(MANUAL_CONTEXT, SchemaSource.registeredOnly()).schemaRegistry();
 
         for (String id : TsonBundledSchemas.IDS) {
             String identity = CanonicalIdentity.canonicalize(id);
-            assertSame(one.getByCanonicalIdentity(identity).orElseThrow(),
-                    two.getByCanonicalIdentity(identity).orElseThrow(), id);
+            TsonSchema inOne = one.getByCanonicalIdentity(identity).orElseThrow();
+            TsonSchema inTwo = two.getByCanonicalIdentity(identity).orElseThrow();
+            assertSame(one, inOne.registry(), id);
+            assertSame(two, inTwo.registry(), id);
+            assertSame(inOne.entries(), inTwo.entries(), id);
         }
     }
 
