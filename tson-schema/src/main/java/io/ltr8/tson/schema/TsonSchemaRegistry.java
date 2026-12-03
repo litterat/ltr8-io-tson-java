@@ -31,7 +31,7 @@ import java.util.Optional;
  * answered by the compiler, not by a flag every caller has to remember to check.
  *
  * <p>Implements {@link TsonSchemaLoader} itself (a thin delegation to {@link #get}), so it can be handed where a
- * loader is taken -- what a JSON processor reads its schemas through.
+ * loader is taken.
  *
  * <p>Callers never need to compute a canonical identity themselves -- both {@link #register} (from
  * the schema's own {@code !!id}) and {@link #get} (from whatever raw URI a caller has, e.g. off a

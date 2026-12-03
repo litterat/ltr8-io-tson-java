@@ -60,7 +60,7 @@ class JsonOneTypeNameTest {
         TSON.resolve(SCHEMA);
     }
 
-    private static final Json JSON = Json.of(CONFIG).withSchemas(TSON.schemaRegistry());
+    private static final Json JSON = Json.of(TSON.schemaRegistry());
 
     private record Read(JsonValue value, List<Diagnostic> problems) {
     }
@@ -171,7 +171,9 @@ class JsonOneTypeNameTest {
         Map<String, Class<?>> names = Map.of("figure", Figure.class, "shape", Shape.class, "circle", Circle.class,
                 "square", Square.class, "memo", Memo.class, "fh", Fh.class);
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(names)).build();
-        return Json.of(CONFIG.withDataBindContext(binding)).withSchemas(TSON.schemaRegistry()).objectReader()
+        Tson tson = Tson.of(CONFIG.withDataBindContext(binding));
+        tson.resolve(SCHEMA);
+        return Json.of(tson.schemaRegistry()).objectReader()
                 .withSchema(ID).withDiagnostics(problems::add).readAs(json, "fh", Fh.class);
     }
 

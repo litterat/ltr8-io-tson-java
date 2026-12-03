@@ -49,7 +49,7 @@ record FieldValue(AtomType<?> parser, AtomForm form, Object pinned, JsonValue no
             body = definition;
             break;
         }
-        return of(fieldTypeName, body, linked.enumForm(name), token);
+        return of(fieldTypeName, name, body, linked.enumForm(name), token);
     }
 
     /**
@@ -57,16 +57,21 @@ record FieldValue(AtomType<?> parser, AtomForm form, Object pinned, JsonValue no
      * and it has no entry an enum's form is recorded under.
      */
     static FieldValue of(io.ltr8.tson.schema.meta.TypeInline fieldType, Token token) {
-        return of(fieldType.text(), fieldType.of(), io.ltr8.unicode.Normalization.NONE, token);
+        return of(fieldType.text(), null, fieldType.of(), io.ltr8.unicode.Normalization.NONE, token);
     }
 
-    private static FieldValue of(String fieldTypeName, Top body, io.ltr8.unicode.Normalization enumForm,
+    /**
+     * Read by the parser the field's own reader takes for {@code entry} ({@link AtomParsers#forEntry}), so the stated
+     * value binds to whatever a document's value there binds to; {@code entry} is null for a type written in place.
+     */
+    private static FieldValue of(String fieldTypeName, String entry, Top body, io.ltr8.unicode.Normalization enumForm,
                                  Token token) {
         if (!(body instanceof Atom atom)) {
             throw new IllegalStateException("'" + fieldTypeName + "' carries a schema-stated value but is not an "
                     + "atom -- [TSON-SCHEMA] §5.2 admits one only on an atom- or enum-typed field");
         }
-        AtomType<?> parser = AtomParsers.forRead(atom, enumForm).orElseThrow(() -> new IllegalStateException(
+        AtomType<?> parser = (entry == null ? AtomParsers.forRead(atom, enumForm)
+                : AtomParsers.forEntry(entry, atom, enumForm)).orElseThrow(() -> new IllegalStateException(
                 "'" + fieldTypeName + "' carries a schema-stated value but has no parser to read it with"));
         AtomForm form = AtomForm.of(atom);
         Object pinned = parser.read(token.text());

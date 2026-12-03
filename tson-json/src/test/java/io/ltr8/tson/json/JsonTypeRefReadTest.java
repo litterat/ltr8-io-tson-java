@@ -105,11 +105,11 @@ class JsonTypeRefReadTest {
 
     @Test
     void bindModeReadsTheNameIntoText() {
-        Tson tson = Tson.standard();
-        tson.resolve(SCHEMA);
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of("ledger",
                 Ledger.class))).registerAtoms(AtomContext.hostTypes()).build();
-        Json json = Json.of(ProcessorConfig.defaults().withDataBindContext(binding)).withSchemas(tson.schemaRegistry());
+        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
+        tson.resolve(SCHEMA);
+        Json json = Json.of(tson.schemaRegistry());
 
         Ledger ledger = json.objectReader().withSchema(ID).readAs("""
                 {"named": "customer_id"}""", "ledger", Ledger.class);

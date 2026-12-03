@@ -16,13 +16,18 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonNull;
 import io.ltr8.tson.json.tree.JsonObject;
 import io.ltr8.tson.json.tree.JsonValue;
 import io.ltr8.tson.tree.TsonVoid;
 import io.ltr8.tson.tree.TsonRecord;
+import io.ltr8.annotation.AnnotatedMap;
+import io.ltr8.tson.schema.meta.Namespace;
+import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.schema.unicode.TextType;
+import io.ltr8.unicode.Normalization;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -320,7 +325,7 @@ class CrossEncodingParityTest {
     @Test
     void aReadUnderAWrongPinIsASchemaErrorInBothEncodings() {
         String wrong = ID + "?sha256=" + "a".repeat(64);
-        Json json = Json.of(ProcessorConfig.defaults()).withSchemas(TSON.schemaRegistry());
+        Json json = Json.of(TSON.schemaRegistry());
         List<Diagnostic> text = new ArrayList<>();
         List<Diagnostic> tree = new ArrayList<>();
         List<Diagnostic> bound = new ArrayList<>();
@@ -1428,8 +1433,8 @@ class CrossEncodingParityTest {
         Tson tson = Tson.of(config.withDataBindContext(context));
         BindMismatchException fromTson = assertThrows(BindMismatchException.class,
                 () -> tson.bindRegistry().get(BIND_ID));
-        BindMismatchException fromJson = assertThrows(BindMismatchException.class, () -> JsonSchemaCompiler.compile(
-                Tson.of(config).resolve(BIND_SCHEMA), ValueReaderFactoryRegistry.bind(context)));
+        BindMismatchException fromJson = assertThrows(BindMismatchException.class,
+                () -> Json.of(tson.schemaRegistry()).bindRegistry().get(BIND_ID));
         assertEquals(BindMismatchException.class, fromTson.getClass(), fromTson::getMessage);
         assertEquals(fromTson.getMessage(), fromJson.getMessage());
         assertTrue(fromTson.getMessage().contains(reason), fromTson::getMessage);
@@ -1450,6 +1455,13 @@ class CrossEncodingParityTest {
         return ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> BIND_SCHEMA));
     }
 
+    /** A {@code Json} over a registry holding {@code BIND_SCHEMA}, linked under {@code context}. */
+    private static Json bindJson(DataBindContext context) {
+        Tson tson = Tson.of(bindConfig().withDataBindContext(context));
+        tson.resolve(BIND_SCHEMA);
+        return Json.of(tson.schemaRegistry());
+    }
+
     /** {@code pct}, read in TSON as {@code type} under {@code context}, reporting into {@code problems}. */
     private static Object tsonPct(DataBindContext context, Class<?> type, List<Diagnostic> problems) {
         return Tson.of(bindConfig().withDataBindContext(context)).objectReader().withDiagnostics(problems::add)
@@ -1458,10 +1470,7 @@ class CrossEncodingParityTest {
 
     /** {@code pct}, read in JSON as {@code type} under {@code context}, reporting into {@code problems}. */
     private static Object jsonPct(DataBindContext context, Class<?> type, List<Diagnostic> problems) {
-        Tson plain = Tson.of(bindConfig());
-        plain.resolve(BIND_SCHEMA);
-        return Json.of(ProcessorConfig.defaults().withDataBindContext(context)).withSchemas(plain.schemaRegistry())
-                .objectReader().withDiagnostics(problems::add).withSchema(BIND_ID)
+        return bindJson(context).objectReader().withDiagnostics(problems::add).withSchema(BIND_ID)
                 .readAs("{\"n\": 1}", "pct", type);
     }
 
@@ -1473,10 +1482,7 @@ class CrossEncodingParityTest {
 
     /** {@code type} read in JSON as {@code root} under {@code context}, from {@code body}. */
     private static Object jsonRead(DataBindContext context, String root, String body, Class<?> type) {
-        Tson plain = Tson.of(bindConfig());
-        plain.resolve(BIND_SCHEMA);
-        return Json.of(ProcessorConfig.defaults().withDataBindContext(context)).withSchemas(plain.schemaRegistry())
-                .objectReader().withSchema(BIND_ID).readAs(body, root, type);
+        return bindJson(context).objectReader().withSchema(BIND_ID).readAs(body, root, type);
     }
 
     @io.ltr8.annotation.Tuple
@@ -1565,11 +1571,8 @@ class CrossEncodingParityTest {
     void bothCompiledSchemasAnswerTheBindingTheirReadsBindBy() {
         DataBindContext context = binding("small", Small.class);
         Tson tson = Tson.of(bindConfig().withDataBindContext(context));
-        Tson plain = Tson.of(bindConfig());
-        plain.resolve(BIND_SCHEMA);
-        JsonCompiledSchema json = JsonCompiledSchemaRegistry.bind(plain.schemaRegistry(), context).get(BIND_ID)
-                .orElseThrow();
         TsonCompiledSchema compiled = tson.bindRegistry().get(BIND_ID);
+        JsonCompiledSchema json = JsonCompiledSchemaRegistry.bind(tson.schemaRegistry()).get(BIND_ID).orElseThrow();
 
         assertEquals(Small.class, compiled.binding("pct").orElseThrow().dataClass().typeClass());
         assertEquals(Small.class, json.binding("pct").orElseThrow().dataClass().typeClass());
@@ -1578,7 +1581,7 @@ class CrossEncodingParityTest {
         IllegalStateException tsonTree = assertThrows(IllegalStateException.class,
                 () -> tson.treeRegistry().get(BIND_ID).binding("pct"));
         IllegalStateException jsonTree = assertThrows(IllegalStateException.class,
-                () -> JsonCompiledSchemaRegistry.tree(plain.schemaRegistry()).get(BIND_ID).orElseThrow().binding("pct"));
+                () -> JsonCompiledSchemaRegistry.tree(tson.schemaRegistry()).get(BIND_ID).orElseThrow().binding("pct"));
         assertEquals("the schema " + BIND_ID + " was compiled for trees, so it binds no class: ask a schema a bind "
                 + "registry compiled", tsonTree.getMessage());
         assertEquals(tsonTree.getMessage(), jsonTree.getMessage());
@@ -1592,5 +1595,99 @@ class CrossEncodingParityTest {
     @Test
     void aLabelledChoiceNearMissFailsTheCompileInBoth() {
         bothRefuseTheClass("fragment", Fragment.class, "an option of its group holds several fields");
+    }
+
+    // ── One registry, one config: what a schema is linked under is what both encodings bind under ──
+
+    private static final String KERNEL_ID = "https://example.test/parity-kernel-1.tn";
+
+    private static final String KERNEL_SCHEMA = """
+            !!id:"https://example.test/parity-kernel-1.tn"
+            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2026/40/m/core.tn"
+            !schema {
+              holder      => { t: meta.type_ref  tt: unicode.text_type }
+              header_name => !unicode.identifier_type { continue_add: "-" }
+              headers     => !meta.namespace { key_type: header_name  value_type: text }
+              request     => { headers: headers }
+            }
+            """;
+
+    public record Holder(TypeRef t, TextType tt) {
+    }
+
+    public record Request(Namespace<String> headers) {
+    }
+
+    /** {@code KERNEL_SCHEMA}, linked under a context binding {@code holder} and {@code request} to this test's records. */
+    private static Tson kernelTson() {
+        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder()
+                .nameBinder(DataNameBinder.ofMap(Map.of("holder", Holder.class, "request", Request.class)))
+                .registerAtoms(AtomContext.hostTypes()).build()));
+        tson.resolve(KERNEL_SCHEMA);
+        return tson;
+    }
+
+    /**
+     * A schema importing the kernel compiles to bind under the registry's context, the schema model's names composed
+     * over the consumer's, in both encodings: a kernel-typed field binds the schema model's class, and a field typed
+     * by a namespace type binds a {@code Namespace} naming it.
+     */
+    @Test
+    void aKernelNameBindsToTheSchemaModelInBoth() {
+        Tson tson = kernelTson();
+        Json json = Json.of(tson.schemaRegistry());
+        Holder holder = new Holder(TypeRef.of("int32"), new TextType(Optional.of(1L), Optional.empty(),
+                Optional.empty(), Optional.empty(), Optional.empty(), Normalization.NONE));
+
+        assertEquals(holder, tson.objectReader().read("!!import:\"%s\"\n!holder { t: int32  tt: { min_length: 1 } }"
+                .formatted(KERNEL_ID), Holder.class));
+        assertEquals(holder, json.objectReader().withSchema(KERNEL_ID).readAs("""
+                {"t": "int32", "tt": {"min_length": 1}}""", "holder", Holder.class));
+        Request request = tson.objectReader().read("!!import:\"%s\"\n!request { headers: { accept => \"text/plain\" } }"
+                .formatted(KERNEL_ID), Request.class);
+        assertEquals(new Namespace<>("headers", AnnotatedMap.of(Map.of("accept", "text/plain"))), request.headers());
+        assertEquals(request, json.objectReader().withSchema(KERNEL_ID).readAs("""
+                {"headers": {"accept": "text/plain"}}""", "request", Request.class));
+    }
+
+    private static final String HELD_ID = "https://example.test/parity-held-1.tn";
+
+    private static final String HELD_SCHEMA = """
+            !!id:"https://example.test/parity-held-1.tn"
+            !!import:"https://tson.io/2026/40/m/core.tn"
+            !schema {
+              order => { id: text }
+              o1    => !order { id: A-1 }
+              small => { n: int32 }
+            }
+            """;
+
+    /**
+     * {@code o1} is a value of {@code order}, which no class binds, so the registry holds it as a tree: the schema
+     * validates and reads to a tree in both encodings, and both bind compiles refuse it, in one sentence at the entry.
+     */
+    @Test
+    void aTreeHeldValueEntryIsRefusedByBothBindCompiles() {
+        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding("small", Small.class)));
+        tson.resolve(HELD_SCHEMA);
+        Json json = Json.of(tson.schemaRegistry());
+        List<Diagnostic> fromTson = new ArrayList<>();
+        List<Diagnostic> fromJson = new ArrayList<>();
+
+        assertEquals(List.of(), json.validate("{\"n\": 1}", HELD_ID, "small"));
+        MissingBindingException thrown = assertThrows(MissingBindingException.class,
+                () -> tson.bindRegistry().get(HELD_ID));
+        assertEquals(thrown.getMessage(), assertThrows(MissingBindingException.class,
+                () -> json.bindRegistry().get(HELD_ID)).getMessage());
+        tson.objectReader().withDiagnostics(fromTson::add).read("!!import:\"%s\"\n!small { n: 1 }".formatted(HELD_ID),
+                Small.class);
+        json.objectReader().withDiagnostics(fromJson::add).withSchema(HELD_ID).readAs("{\"n\": 1}", "small",
+                Small.class);
+
+        assertEquals(1, fromTson.size(), fromTson::toString);
+        assertEquals(Diagnostic.Code.BIND_MISMATCH, fromTson.getFirst().code());
+        assertEquals(Optional.of("/o1"), fromTson.getFirst().schemaPointer());
+        assertEquals(fromTson, fromJson);
     }
 }

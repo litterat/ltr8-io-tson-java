@@ -106,7 +106,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   lenient for the resolution core. No public front: a view loaded beside the compile could disagree with the one the
   readers were built from, so the answers live on the compiled schemas. A qualified export is how two modules share
   an implementation no consumer sees; an unexported package would be unreachable from both. `requires transitive`
-  `tson-schema` and `ltr8-bind`, and is required by `tson-compiler` and `tson-json`, which already required both.
+  `tson-schema` and `ltr8-bind`, and is required by `tson-compiler` and `tson-json`, which already required both. It
+  requires `tson-tree`, not transitively, for one fact: a value entry no class binds is held as a tree, which both
+  bind compiles refuse through `plan.UnboundValues`.
   **Its own module because neither stack can hold it for the other**: `tson-json` does not depend on
   `tson-compiler`, so the join in either stack is that stack's alone, which is how the two encodings came to bind
   the same schema differently. It cannot go lower: it names `ltr8-bind`'s descriptors, which `tson-schema` must not.

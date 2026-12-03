@@ -183,8 +183,8 @@ final class ValidateCommand {
 
         // Every file's report is collected before anything is printed: the envelope's own verdict is the
         // AND across the files, so there is nothing to emit until the last one is in.
-        Json json = binding == null ? null
-                : Json.of(policies.applyTo(ProcessorConfig.defaults())).withSchemas(tson.schemaRegistry());
+        // Over the run's one registry, so a JSON input is read under the policies its schemas were linked under.
+        Json json = binding == null ? null : Json.of(tson.schemaRegistry());
         if (binding != null) {
             // The binding is checked before any document is read, so a mistyped --schema or --type is a
             // usage error where the person who typed it can act, rather than an identical-looking verdict

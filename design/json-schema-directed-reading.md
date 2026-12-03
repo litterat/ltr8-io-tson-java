@@ -7,8 +7,10 @@ Section numbers are [TSON-JSON]'s unless prefixed.
 
 **Invariants**
 
-- A JSON document binds out of band: `Json.withSchemas` takes a `TsonSchemaLoader`, and failing to reach the schema is a
-  diagnostic and never a verdict.
+- A JSON document binds out of band to a schema the registry `Json.of(TsonSchemaRegistry)` holds, and failing to reach
+  it is a diagnostic and never a verdict.
+- A stated value is read by the parser the field's own reader takes (`AtomParsers.forEntry`), so `boolean`, an enum,
+  binds where a document's value there does. A `Token` component, a value's TSON spelling, is a gap in bind mode.
 - A `$type` is matched after alias flattening at every position that compares a written name against a set, through
   the one index `AliasChain.namesMeaning`.
 - Selectors lead their object (§3.3, §6.1.5, §6.1.6): every decision is a peek at the leading members

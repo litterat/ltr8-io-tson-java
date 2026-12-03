@@ -12,4 +12,5 @@ and a consumer asks it through a compiled schema's `binding(...)`. Read `design/
 - `BindingTable.strict` fails on a class the context cannot describe (`BindMismatchException`); `checkpoint`, the
   resolution core's, holds it as absent. A compiled schema over a checkpoint's table answers no `binding(...)`.
 - A parametric record is never asked of the binder (§5.10).
+- `plan.UnboundValues` is both bind compiles' refusal of a value entry held as a tree; neither stack has its own.
 - Names no type of either stack.

@@ -8,7 +8,6 @@ import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,7 +41,7 @@ class JsonSchemaBindingTest {
         Tson tson = Tson.standard();
         TsonSchema linked = tson.resolve(SCHEMA);
         assertEquals(ID, linked.id());
-        return Json.standard().withSchemas(tson.schemaRegistry());
+        return Json.of(tson.schemaRegistry());
     }
 
     @Test
@@ -86,9 +85,12 @@ class JsonSchemaBindingTest {
 
     // ── Reaching the schema, which is not a verdict on the document ──────
 
-    /** A schema this deployment holds none of is `SCHEMA_NOT_PERMITTED`, and `verdict()` is false. */
+    /**
+     * A schema the registry does not hold is {@code SCHEMA_NOT_PERMITTED}, and {@code verdict()} is false: a JSON
+     * read loads nothing, the deployment loading its schemas through {@code Tson} first.
+     */
     @Test
-    void aSchemaNothingSuppliesIsNotAVerdict() {
+    void aSchemaTheRegistryDoesNotHoldIsRefusedAndNotAVerdict() {
         List<Diagnostic> problems = json().validate("{}", "https://example.test/absent-1.tn", "person");
         assertEquals(Diagnostic.Code.SCHEMA_NOT_PERMITTED, problems.getFirst().code());
         assertFalse(problems.getFirst().code().verdict());
@@ -113,7 +115,7 @@ class JsonSchemaBindingTest {
 
     @Test
     void aFailedBindingHandsBackNoTree() {
-        assertNull(Json.standard().withSchemas(uri -> Optional.<TsonSchema>empty())
+        assertNull(Json.of(Tson.standard().schemaRegistry())
                 .treeReader().withDiagnostics(d -> { }).withSchema(ID).readAs("{}", "person"));
     }
 

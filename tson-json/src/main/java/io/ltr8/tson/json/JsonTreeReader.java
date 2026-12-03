@@ -63,7 +63,7 @@ public final class JsonTreeReader {
         return new JsonTreeReader(ProcessorPolicy.defaults(), DiagnosticsReceiver.throwing(), null, null);
     }
 
-    /** Over {@code schemas} -- what {@code Json.withSchemas(...).treeReader()} hands back. */
+    /** Over {@code schemas} -- what {@code Json.of(schemaRegistry).treeReader()} hands back. */
     static JsonTreeReader over(JsonCompiledSchemaRegistry schemas) {
         return new JsonTreeReader(ProcessorPolicy.defaults(), DiagnosticsReceiver.throwing(), schemas, null);
     }
@@ -99,7 +99,7 @@ public final class JsonTreeReader {
      */
     public JsonTreeReader withSchema(String uri) {
         if (schemas == null) {
-            throw new IllegalStateException("this reader can name no schema -- one from Json.withSchemas(loader)"
+            throw new IllegalStateException("this reader can name no schema -- one from Json.of(schemaRegistry)"
                     + ".treeReader() can, and a schemaless read is read(...) rather than readAs(...)");
         }
         return new JsonTreeReader(policy, receiver, schemas, Objects.requireNonNull(uri, "uri"));
@@ -184,10 +184,10 @@ public final class JsonTreeReader {
      * typed value is asking a different question and reads in bind mode.
      *
      * <p><b>What stands in the way of the read is a diagnostic, never an exception</b>: {@code
-     * SCHEMA_NOT_PERMITTED} for an identity the loader holds no schema for and has no source for, which is no
-     * verdict on the document ({@code Code.verdict()} false), {@code SCHEMA_ERROR} for a reference whose
-     * {@code ?sha256=} pin the schema it names does not match ([TSON-SCHEMA] §10.2), and {@code UNKNOWN_TYPE} for a
-     * root type the schema does not declare, which is one -- the type named is the caller's error.
+     * SCHEMA_NOT_PERMITTED} for an identity the schema registry holds no schema for, which nothing here loads: a
+     * refusal and no verdict on the document ({@code Code.verdict()} false), {@code SCHEMA_ERROR} for a reference
+     * whose {@code ?sha256=} pin the schema it names does not match ([TSON-SCHEMA] §10.2), and {@code UNKNOWN_TYPE}
+     * for a root type the schema does not declare, which is one -- the type named is the caller's error.
      */
     public JsonValue readAs(ByteSource source, String rootType) {
         return counted(r -> r.readRootAs(source, rootType));
@@ -195,6 +195,15 @@ public final class JsonTreeReader {
 
     /** What a read under a pinned reference needed, where the pin does not match; both JSON facades state it. */
     static final String PINNED_EXPECTED = "a schema matching its ?sha256= pin";
+
+    /** What a read naming a schema its registry does not hold needed; both JSON facades state it. */
+    static final String HELD_EXPECTED = "a schema the schema registry holds";
+
+    /** A read naming {@code uri}, which its registry does not hold, as both JSON facades state it. */
+    static String notHeld(String uri) {
+        return "no schema is loaded for \"" + uri + "\" -- a JSON read reads a schema its registry holds, and loads "
+                + "none: load it through Tson first";
+    }
 
     private JsonValue readRootAs(ByteSource source, String rootType) {
         if (schemaUri == null) {
@@ -212,8 +221,8 @@ public final class JsonTreeReader {
         }
         if (schema.isEmpty()) {
             receiver.report(new Diagnostic(Optional.of(""), Optional.empty(), schemaUri,
-                    Diagnostic.Code.SCHEMA_NOT_PERMITTED, "no schema was supplied for \"" + schemaUri + "\"",
-                    "a schema this processor can obtain", schemaUri, Optional.empty(), Optional.empty()));
+                    Diagnostic.Code.SCHEMA_NOT_PERMITTED, notHeld(schemaUri), HELD_EXPECTED, schemaUri, Optional.empty(),
+                    Optional.empty()));
             return null;
         }
         Optional<JsonTypeReader<?>> reader = schema.get().find(rootType);

@@ -288,8 +288,9 @@ class JsonChoiceSubtypeTagTest {
                 "round", Round.class, "disc", Disc.class, "circle", Circle.class, "square", Square.class,
                 "hb", Hb.class);
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(names)).build();
-        return Json.of(ProcessorConfig.defaults().withDataBindContext(binding)).withSchemas(TSON.schemaRegistry())
-                .objectReader().withSchema(ID).readAs(body, "hb", Hb.class);
+        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
+        tson.resolve(SCHEMA);
+        return Json.of(tson.schemaRegistry()).objectReader().withSchema(ID).readAs(body, "hb", Hb.class);
     }
 
     /** The host receives at the choice what a field typed by the selected variant receives for the same tag. */

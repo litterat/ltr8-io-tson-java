@@ -25,8 +25,11 @@ form only; history lives in git.
 - On a race, what is duplicated is work, never state; explicit `register` on an identity already present is still an
   error.
 - A cache hit takes no lock; a read canonicalizes its schema URI once.
-- A value entry no class binds is held as a tree by the core, read at a tree-mode checkpoint; the bind registry refuses
-  one anywhere in the closure it compiles, the tree registry nothing.
+- A value entry no class binds is held as a tree by the core, read at a tree-mode checkpoint; a bind registry of either
+  encoding refuses one anywhere in the closure it compiles (`UnboundValues`, one implementation), a tree registry
+  nothing.
+- A compiled registry of either encoding is over one schema registry and binds under its config's context; none takes
+  a second, which would describe a class twice and bind a type two ways.
 
 Related: `design/linking-and-compilation.md`, `design/class2-compilation.md`, `design/namespace-types-and-value-entries.md`,
 `design/cli-config-hashing.md`, `design/facades-and-tree.md`.

@@ -2,7 +2,7 @@ package io.ltr8.tson.json;
 
 import java.util.List;
 import java.util.ArrayList;
-import io.ltr8.tson.schema.TsonSchemaLoader;
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.bind.AtomContext;
@@ -23,9 +23,9 @@ import java.util.Objects;
  * <p>The shape {@code Tson} takes over {@code TsonTreeReader}/{@code TsonObjectReader} -- one place a
  * deployment states its {@link ProcessorPolicy}, its binding and where problems go, and two readers that
  * carry it. {@link #treeReader()} produces a {@link JsonValue}; {@link #objectReader()} produces a bound
- * Java object. Given a loader ({@link #withSchemas}) it also holds the compiled readers for [TSON-JSON]
- * §5-§8's schema-directed decode; it resolves no schema itself, a schema document being TSON text whichever
- * encoding the data arrives in.
+ * Java object. Built over a schema registry ({@link #of(TsonSchemaRegistry)}) it also holds the compiled readers
+ * for [TSON-JSON] §5-§8's schema-directed decode; it resolves no schema itself, a schema document being TSON text
+ * whichever encoding the data arrives in.
  *
  * <p><b>JEP 540's own entry points are the statics below</b>, over a default configuration. They are the
  * zero-ceremony path this API is named for -- {@code Json.parse(text)} and nothing else to know -- and they
@@ -49,7 +49,7 @@ public final class Json {
     /** Where a named schema comes from, or null for an instance that can name none. */
     private final JsonCompiledSchemaRegistry schemas;
 
-    /** The same schemas compiled in bind mode, over this instance's bind context; null where {@link #schemas} is. */
+    /** The same schemas compiled in bind mode; null where {@link #schemas} is. */
     private final JsonCompiledSchemaRegistry objects;
 
     private Json(ProcessorConfig config, JsonCompiledSchemaRegistry schemas, JsonCompiledSchemaRegistry objects) {
@@ -82,34 +82,33 @@ public final class Json {
      * one statement, and stating it twice is two places for it to differ. A deployment reading both
      * encodings builds one {@code ProcessorConfig} and hands it to both.
      *
-     * <p>What the config does <em>not</em> carry is where a schema comes from. Its {@code schemaAccess}
-     * states how schema <em>text</em> is fetched, and turning that text into a resolved schema is the TSON
-     * engine's -- so this encoding names an already-resolved one through {@link #withSchemas} instead. That
-     * is a division of labour rather than a gap: [TSON-JSON] §3.4 binds a document out of band, and a schema
-     * document is TSON text whichever encoding the data arrives in.
+     * <p>An instance from here names no schema: a schema-directed read is one over a schema registry ({@link
+     * #of(TsonSchemaRegistry)}), whose config it reads under.
      */
     public static Json of(ProcessorConfig config) {
         return new Json(Objects.requireNonNull(config, "config"), null, null);
     }
 
     /**
-     * This instance able to <b>name</b> a schema -- never to author one, which is the split this encoding
-     * has by specification: [TSON-JSON] §3.4 binds a document out of band, and there is no such thing as a
-     * JSON schema document.
+     * This encoding over the schemas {@code schemas} holds, under the config they were linked under ({@link
+     * TsonSchemaRegistry#config()}): its policy, and its bind context, which is the one {@code Tson} built the
+     * registry with -- the consumer's, with the schema model's names composed over it. So a document is read under
+     * the policy its schemas were linked under, a kernel name binds to the schema model as it does in TSON, and a
+     * pinned reference is verified against the schema the registry holds. An application reading both encodings
+     * hands this {@code tson.schemaRegistry()}.
      *
-     * <p><b>Obtaining a schema is the TSON engine's job, and that is why this costs no dependency.</b> A
-     * schema document is TSON text, so parsing, resolving and linking one belongs where that engine lives;
-     * what crosses here is a {@code TsonSchema}, a value model in {@code tson-schema}. An application
-     * reading both encodings resolves its schemas once through {@code Tson} and hands
-     * {@code tson.schemaRegistry()} -- or its own loader over one -- to this.
+     * <p><b>Naming a schema, never authoring one</b>, which is the split this encoding has by specification:
+     * [TSON-JSON] §3.4 binds a document out of band, and a schema document is TSON text whichever encoding the data
+     * arrives in, so resolving one is {@code Tson}'s and nothing here loads one. A read naming a schema {@code
+     * schemas} does not hold is {@code SCHEMA_NOT_PERMITTED}: load it through {@code Tson} first.
      *
      * <p>The compiled readers are cached per identity on the returned instance, so an application that names
      * its schemas at startup pays the compile once and every read after is a lookup.
      */
-    public Json withSchemas(TsonSchemaLoader loader) {
-        Objects.requireNonNull(loader, "loader");
-        return new Json(config, JsonCompiledSchemaRegistry.tree(loader),
-                JsonCompiledSchemaRegistry.bind(loader, config.dataBindContext()));
+    public static Json of(TsonSchemaRegistry schemas) {
+        Objects.requireNonNull(schemas, "schemas");
+        return new Json(schemas.config(), JsonCompiledSchemaRegistry.tree(schemas),
+                JsonCompiledSchemaRegistry.bind(schemas));
     }
 
     /**
@@ -122,17 +121,17 @@ public final class Json {
     }
 
     /**
-     * The bind-mode compiled schemas every {@link #objectReader()} from this instance reads through, over its bind
+     * The bind-mode compiled schemas every {@link #objectReader()} from this instance reads through, under its bind
      * context: {@code bindRegistry().get(uri)} is the schema a bound read of {@code uri} uses, and its {@code
      * binding(name)} the class that read binds each type to. {@code Tson.bindRegistry()} is the TSON front door's
      * counterpart.
      *
-     * @throws IllegalStateException where this instance was given no schemas ({@link #withSchemas})
+     * @throws IllegalStateException where this instance is over no schema registry ({@link #of(TsonSchemaRegistry)})
      */
     public JsonCompiledSchemaRegistry bindRegistry() {
         if (objects == null) {
-            throw new IllegalStateException("this Json names no schema, so it compiles none: give it a loader "
-                    + "(withSchemas) first");
+            throw new IllegalStateException("this Json names no schema, so it compiles none: build it over a schema "
+                    + "registry (Json.of(tson.schemaRegistry()))");
         }
         return objects;
     }
@@ -155,7 +154,7 @@ public final class Json {
     /**
      * A reader producing a {@link JsonValue} tree, carrying this instance's policy.
      *
-     * <p>Schema-aware when this instance was given a loader ({@link #withSchemas}): {@code
+     * <p>Schema-aware when this instance is over a schema registry ({@link #of(TsonSchemaRegistry)}): {@code
      * treeReader().withSchema(uri).readAs(source, rootType)} is §3.4's out-of-band binding. Schemaless
      * otherwise, and {@code read(...)} is the same either way.
      */
@@ -190,14 +189,15 @@ public final class Json {
     }
 
     /**
-     * A reader producing a bound Java object, carrying this instance's binding and policy. With schemas ({@link
-     * #withSchemas}) it can also read against one: {@code objectReader().withSchema(uri).readAs(source, type,
-     * Target.class)} validates the document in full and builds the classes the binding resolves.
+     * A reader producing a bound Java object, carrying this instance's binding and policy. Over a schema registry
+     * ({@link #of(TsonSchemaRegistry)}) it can also read against one of its schemas: {@code
+     * objectReader().withSchema(uri).readAs(source, type, Target.class)} validates the document in full and builds the
+     * classes the binding resolves.
      */
     public JsonObjectReader objectReader() {
         JsonObjectReader reader = objects == null
                 ? JsonObjectReader.using(config.dataBindContext())
-                : JsonObjectReader.over(objects, config.dataBindContext());
+                : JsonObjectReader.over(objects);
         return reader.withProcessorPolicy(config.processorPolicy());
     }
 

@@ -95,7 +95,7 @@ class JsonExternLocalSubtypeTest {
     }
 
     private static final Tson TSON = Tson.of(config());
-    private static final Json JSON = Json.of(config()).withSchemas(TSON.schemaRegistry());
+    private static final Json JSON = Json.of(TSON.schemaRegistry());
 
     static {
         DOCUMENTS.values().forEach(TSON::resolve);

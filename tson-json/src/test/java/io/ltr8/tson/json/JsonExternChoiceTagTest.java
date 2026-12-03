@@ -126,7 +126,7 @@ class JsonExternChoiceTagTest {
     }
 
     static final Tson TSON = Tson.of(config());
-    static final Json JSON = Json.of(config()).withSchemas(TSON.schemaRegistry());
+    static final Json JSON = Json.of(TSON.schemaRegistry());
 
     static {
         DOCUMENTS.values().forEach(TSON::resolve);

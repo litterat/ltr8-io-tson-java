@@ -10,6 +10,9 @@ dependencies {
     api(project(":tson-schema"))
     api(project(":ltr8-bind"))
 
+    // The tree a value entry no class binds is held as, which a bind compile refuses (`UnboundValues`).
+    implementation(project(":tson-tree"))
+
     // Tests only, and one direction only: a binding is loaded from a schema resolved and linked by the real
     // pipeline, which is `tson-compiler`'s and reached through the front door, as `tson-json`'s tests reach it.
     testImplementation(project(":tson"))

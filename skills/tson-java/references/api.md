@@ -797,9 +797,9 @@ dependency on `tson-compiler`**. Exports `io.ltr8.tson.json`, `io.ltr8.tson.json
 
 ```java
 public final class Json {
-    public static Json standard();                      // AtomContext.defaultContext(), default policy
-    public static Json of(ProcessorConfig config);      // the same value Tson.of takes
-    public Json withSchemas(TsonSchemaLoader loader);   // e.g. tson.schemaRegistry()
+    public static Json standard();                      // AtomContext.defaultContext(), default policy; schemaless
+    public static Json of(ProcessorConfig config);      // the same value Tson.of takes; schemaless
+    public static Json of(TsonSchemaRegistry schemas);  // tson.schemaRegistry(): its schemas, under its config
 
     public JsonTreeReader   treeReader();
     public JsonObjectReader objectReader();
@@ -808,7 +808,7 @@ public final class Json {
     public List<Diagnostic> validate(String|InputStream source, String schemaUri, String rootType);
     public ProcessorPolicy processorPolicy();  public LimitsPolicy limitsPolicy();
     public DataBindContext dataBindContext();
-    public JsonCompiledSchemaRegistry bindRegistry();   // what objectReader() reads through; ISE without withSchemas
+    public JsonCompiledSchemaRegistry bindRegistry();   // what objectReader() reads through; ISE without a registry
 
     public static JsonValue parse(String|InputStream source[, ProcessorPolicy policy]);  // JEP 540's spelling
     public static String toDisplayString(JsonValue value[, String indent]);
@@ -819,7 +819,7 @@ public final class JsonTreeReader {         // withProcessorPolicy, withDiagnost
     public JsonValue readAs(String|InputStream|ByteSource source, String rootType);   // schema-directed
 }
 public final class JsonObjectReader {       // withProcessorPolicy, withDiagnostics, ignoringUnknownFields,
-                                            // withSchema(uri) -- from Json.withSchemas(loader).objectReader()
+                                            // withSchema(uri) -- from Json.of(schemaRegistry).objectReader()
     public <T> T read(String|InputStream|ByteSource source, Class<T> type);                  // the class is the schema
     public <T> T readAs(String|InputStream|ByteSource source, String typeName, Class<T> type);  // schema-directed
 }
@@ -833,8 +833,10 @@ public sealed interface JsonValue           // io.ltr8.tson.json.tree
 ```
 
 **A JSON document binds out of band** — it names neither its schema nor its root type, so both are
-arguments. Obtaining the schema is the TSON engine's job: resolve through `Tson` and hand
-`tson.schemaRegistry()` to `withSchemas`. A schema-directed tree read returns a `JsonValue`, never a `TsonValue`;
+arguments. Obtaining the schema is the TSON engine's job: resolve through `Tson` and build `Json.of(tson.schemaRegistry())`,
+which reads under the config those schemas were linked under (policy and bind context, kernel names bound to the
+schema model as in TSON) and loads nothing: a schema the registry lacks is `SCHEMA_NOT_PERMITTED`, and a `?sha256=` pin
+is verified against the schema's recorded hash. A schema-directed tree read returns a `JsonValue`, never a `TsonValue`;
 `JsonObjectReader.readAs` validates in full and binds, all-or-nothing, the peer of `TsonObjectReader.readAs`. Both
 report in the same `Diagnostic` vocabulary through `ReadException` — there is no `JsonParseException`.
 

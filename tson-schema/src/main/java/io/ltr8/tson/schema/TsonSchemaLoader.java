@@ -10,8 +10,8 @@ import java.util.Optional;
  * {@link TsonSchemaRegistry} only ever stores linked schemas -- there's no other kind of thing a lookup by identity
  * could find.
  *
- * <p>A {@link TsonSchemaRegistry} is one; a JSON processor reads its schemas through one. The linker takes the
- * registry itself, since the schema it links links back to it ({@link TsonSchema#registry()}).
+ * <p>A {@link TsonSchemaRegistry} is one. The linker takes the registry itself, since the schema it links links back to
+ * it ({@link TsonSchema#registry()}), and so does a JSON processor, which reads under the registry's config.
  */
 @FunctionalInterface
 public interface TsonSchemaLoader {

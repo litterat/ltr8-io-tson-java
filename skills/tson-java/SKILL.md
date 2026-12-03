@@ -518,8 +518,9 @@ JsonValue v = Json.parse("{\"name\": \"Ada\", \"age\": 36}");   // JEP 540's spe
 Person p = Json.standard().objectReader().read(body, Person.class);   // schemaless bind, closed like TSON's
 String out = Json.standard().objectWriter().toJson(p);
 
-// Validated against a TSON schema: the schema is resolved by Tson, the JSON read by Json.
-Json json = Json.of(config).withSchemas(tson.schemaRegistry());
+// Validated against a TSON schema: the schema is resolved by Tson, the JSON read by Json under Tson's config.
+tson.resolve(schemaText);                       // Json loads nothing: an unloaded schema is SCHEMA_NOT_PERMITTED
+Json json = Json.of(tson.schemaRegistry());
 JsonValue order = json.treeReader().withSchema(uri).readAs(body, "order");
 Order bound = json.objectReader().withSchema(uri).readAs(body, "order", Order.class);   // validated, then bound
 List<Diagnostic> problems = json.validate(body, uri, "order");

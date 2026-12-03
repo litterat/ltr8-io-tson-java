@@ -7,6 +7,8 @@ import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
 import io.ltr8.tson.json.JsonTypeReader;
+import io.ltr8.tson.schema.meta.Namespace;
+import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.meta.TypeRef;
 
@@ -29,7 +31,9 @@ import java.util.Optional;
  *   <li><b>An array or set</b> is read again for the target's own collection or array class, its element bound to
  *       the target's element in turn -- so {@code List<Long>}, {@code long[]} and {@code Set<UUID>} each receive
  *       what they declare.</li>
- *   <li><b>A map</b> is read again for the target's own map class, its keys and values bound to the class's.</li>
+ *   <li><b>A map</b> is read again for the target's own map class, its keys and values bound to the class's; a
+ *       namespace type's value at a {@link Namespace} target is read for its {@code entries} and delivered as a
+ *       value of the namespace type.</li>
  *   <li><b>A tuple</b> is read again for the target's own tuple class, each position bound to its element.</li>
  *   <li><b>A record</b> is bound by its schema type's own name, so its class is checked against the target and
  *       nothing is rebuilt -- except where the target is a bridged wrapper over that class ({@code ToData}, or
@@ -53,6 +57,12 @@ final class BindTargets {
      */
     static JsonTypeReader<?> to(JsonTypeReader<?> reader, DataClass target, String what, String where,
                                 List<String> mismatches) {
+        if (target.typeClass() == Token.class) {
+            // A Token holds a value's TSON spelling and token form, which a JSON value does not carry: a gap of this
+            // encoding's, since what a JSON value's spelling is as a Token is not settled, and no wiring mistake.
+            throw new UnsupportedOperationException(what + " binds " + where + ", a " + Token.class.getName()
+                    + ", which holds a value's TSON spelling; reading one from JSON is not implemented");
+        }
         if (reader instanceof DependentReader) {
             // A dependent field's value is of whichever type its sibling names per object, so the component holds
             // what that type's reader builds: an Object, the one class every such value is.
@@ -104,6 +114,9 @@ final class BindTargets {
             return BindArrayBuilder.forTarget(array, collection, what, mismatches);
         }
         if (reader instanceof MapObjectReader || reader instanceof MapPairsReader) {
+            if (target.typeClass() == Namespace.class) {
+                return BindMapBuilder.forNamespace(reader, target, what, where, mismatches);
+            }
             if (!(target instanceof DataClassMap map)) {
                 mismatches.add(what + " is a map, and " + where + " binds " + target.typeClass().getName());
                 return reader;

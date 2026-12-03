@@ -49,9 +49,9 @@ class JsonIdentifierValueHygieneTest {
     private static final Json JSON = json(IdentifierPolicy.defaults());
 
     private static Json json(IdentifierPolicy identifiers) {
-        Tson tson = Tson.standard();
+        Tson tson = Tson.of(ProcessorConfig.defaults().withIdentifierPolicy(identifiers));
         tson.resolve(SCHEMA);
-        return Json.of(ProcessorConfig.defaults().withIdentifierPolicy(identifiers)).withSchemas(tson.schemaRegistry());
+        return Json.of(tson.schemaRegistry());
     }
 
     private static List<Diagnostic> read(String typeName, String source) {
