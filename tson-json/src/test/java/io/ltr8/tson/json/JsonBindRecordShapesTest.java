@@ -74,11 +74,17 @@ class JsonBindRecordShapesTest {
     }
 
     private static final Tson TSON = Tson.of(config(BINDINGS));
+
+    private static Json json(ProcessorConfig config) {
+        Tson tson = Tson.of(config);
+        tson.resolve(SCHEMA);
+        return Json.of(tson.schemaRegistry());
+    }
     private static final Json JSON;
 
     static {
         TSON.resolve(SCHEMA);
-        JSON = Json.of(config(BINDINGS)).withSchemas(TSON.schemaRegistry());
+        JSON = Json.of(TSON.schemaRegistry());
     }
 
     /** The JSON read, asserted equal to the TSON read of the same value. */
@@ -128,7 +134,7 @@ class JsonBindRecordShapesTest {
     /** A union that does not line up with the group is the wiring's mistake, named when the schema compiles. */
     @Test
     void aUnionThatDoesNotLabelEveryFieldIsABindMismatch() {
-        Json json = Json.of(config(Map.of("argument", Loose.class))).withSchemas(TSON.schemaRegistry());
+        Json json = json(config(Map.of("argument", Loose.class)));
         List<Diagnostic> problems = new ArrayList<>();
         assertNull(json.objectReader().withDiagnostics(problems::add).withSchema(ID)
                 .readAs("{\"name\": \"width\"}", "argument", Loose.class));
@@ -151,7 +157,7 @@ class JsonBindRecordShapesTest {
      */
     @Test
     void anAtLeastOneGroupIsNotALabelledChoice() {
-        Json json = Json.of(config(Map.of("contact", Contact.class))).withSchemas(TSON.schemaRegistry());
+        Json json = json(config(Map.of("contact", Contact.class)));
         List<Diagnostic> problems = new ArrayList<>();
         assertNull(json.objectReader().withDiagnostics(problems::add).withSchema(ID)
                 .readAs("{\"email\": \"e\"}", "contact", Contact.class));
@@ -171,7 +177,7 @@ class JsonBindRecordShapesTest {
     /** A schema type bound to the wrapper itself builds the wrapper, not the record its bridge carries. */
     @Test
     void aSchemaTypeBoundToABridgedWrapperBuildsTheWrapper() {
-        Json json = Json.of(config(Map.of("address", Recipient.class))).withSchemas(TSON.schemaRegistry());
+        Json json = json(config(Map.of("address", Recipient.class)));
         assertEquals(new Recipient(new Address("1 Way", "Here")), json.objectReader().withSchema(ID)
                 .readAs("{\"street\": \"1 Way\", \"city\": \"Here\"}", "address", Recipient.class));
     }

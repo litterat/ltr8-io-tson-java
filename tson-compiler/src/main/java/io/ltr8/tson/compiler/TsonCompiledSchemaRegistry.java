@@ -1,16 +1,13 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.CountingReceiver;
-import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
-import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.tson.schema.meta.ValueEntry;
+import io.ltr8.tson.encoding.plan.UnboundValues;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.tree.TsonValue;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -67,7 +64,7 @@ public final class TsonCompiledSchemaRegistry {
 
     /**
      * A registry that reads user schemas into an immutable, queryable {@link
-     * TsonValue} tree -- structure-preserving (record vs map, array vs tuple) with
+     * io.ltr8.tson.tree.TsonValue} tree -- structure-preserving (record vs map, array vs tuple) with
      * typed leaves and null-safe navigation, and no Java class per schema type (hence no {@code
      * DataBindContext}). The recommended read mode; {@link #bind} is the object-binding alternative.
      */
@@ -80,7 +77,7 @@ public final class TsonCompiledSchemaRegistry {
      * produces a bound object (a caller's own class), not a plain {@code Map}. It binds under the context of the
      * config the core's schemas are linked under, and takes no other: a second one would bind data to classes
      * other than the ones the same types' value entries were bound to. A schema obtained here is refused where its
-     * closure holds a value entry no class binds ({@code refuseUnbound}).
+     * closure holds a value entry no class binds ({@code UnboundValues}).
      */
     public static TsonCompiledSchemaRegistry bind(TsonCompiledVocabularyRegistry core) {
         return new TsonCompiledSchemaRegistry(core,
@@ -196,37 +193,9 @@ public final class TsonCompiledSchemaRegistry {
     private final TsonSchemaCompiler.ForeignSchemas foreignSchemas =
             linked -> compiledFor(CanonicalIdentity.canonicalize(linked.id()), linked);
 
-    /**
-     * A schema obtained to bind holds no value entry no class binds ([TSON-SCHEMA] §4.1). The resolution core holds
-     * such an entry as a tree, so the schema loads and validates without host classes; a consumer binding under it
-     * expects every value of its closure as the class its bind context names, and a tree in its place is the
-     * consumer's wiring, a {@code BIND_MISMATCH} at the entry. Each such entry of the closure is reported through
-     * {@code receiver}, or the first thrown where it is {@code null}; true where one was reported. A tree registry
-     * refuses nothing.
-     */
+    /** {@code UnboundValues.refuse}, in a bind registry; a tree registry refuses nothing. */
     private boolean refuseUnbound(TsonSchema linked, DiagnosticsReceiver receiver) {
-        if (mode != Mode.BIND) {
-            return false;
-        }
-        boolean refused = false;
-        for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
-            if (!(entry.getValue() instanceof ValueEntry value) || !(value.value() instanceof TsonValue)) {
-                continue;
-            }
-            String name = entry.getKey();
-            MissingBindingException unbound = new MissingBindingException("'" + name + "' is a value of the type '"
-                    + value.type() + "', and the bind context binds no class for it -- the schema loads and validates "
-                    + "with the value held as a tree, and is bound only where every value of its closure has a class "
-                    + "to bind to: bind '" + value.type() + "' (and the types its fields name) to a class");
-            if (receiver == null) {
-                throw unbound;
-            }
-            receiver.report(TsonDiagnostics.ofSchemaBindMismatch(
-                    linked.originOf(name), name, unbound,
-                    linked.positionOf(name)));
-            refused = true;
-        }
-        return refused;
+        return mode == Mode.BIND && UnboundValues.refuse(linked, receiver);
     }
 
     /** The bind-mode resolution core this registry reads user schemas against. */

@@ -64,17 +64,15 @@ class JsonValueRefReadTest {
 
     /**
      * The schema resolved under a context binding its value entries to this test's records, so a {@code ValueRef} names
-     * an {@code Order}; the JSON reader binds the document's own records under a context of its own.
+     * an {@code Order}, and the document's {@code pick} to {@code pick}: one context, the schema's and the read's.
      */
     private static Json json(Class<?> pick) {
         SchemaSource source = uri -> SCHEMA;
         Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(SchemaModelNameBinder.contextExtendedWith(DataNameBinder.ofMap(
-                        Map.of("order", Order.class, "customer", Customer.class)))));
+                        Map.of("order", Order.class, "customer", Customer.class, "pick", pick)))));
         assertEquals(List.of(), tson.validateSchema(SCHEMA));
-        DataBindContext binding = ResolverBindContext.registerDefaults(DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("pick", pick)))).build();
-        return Json.of(ProcessorConfig.defaults().withDataBindContext(binding)).withSchemas(tson.schemaRegistry());
+        return Json.of(tson.schemaRegistry());
     }
 
     private static <T> T bind(Class<T> pick, String source) {

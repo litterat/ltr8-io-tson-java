@@ -98,7 +98,7 @@ class JsonAllocationHarnessTest {
         }
         Tson tson = Tson.standard();
         TsonSchema linked = tson.resolve(SCHEMA);
-        schemaReader = Json.standard().withSchemas(tson.schemaRegistry()).treeReader().withSchema(SCHEMA_ID);
+        schemaReader = Json.of(tson.schemaRegistry()).treeReader().withSchema(SCHEMA_ID);
         DataBindContext binding = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class)))
                 .registerAtoms(AtomContext.hostTypes()).build();

@@ -41,7 +41,7 @@ class JsonReferenceReachTest {
         SchemaSource source = uri -> SCHEMA;
         Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
         assertEquals(List.of(), tson.validateSchema(SCHEMA));
-        return Json.of(ProcessorConfig.defaults()).withSchemas(tson.schemaRegistry())
+        return Json.of(tson.schemaRegistry())
                 .validate("{\"r\": \"" + reference + "\"}", ID, "holder");
     }
 

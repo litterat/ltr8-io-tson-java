@@ -59,7 +59,7 @@ class JsonFieldNameTypeTest {
         List<Diagnostic> problems = new ArrayList<>();
         DiagnosticsReceiver receiver = problems::add;
         try (ByteSource bytes = ByteSource.of(source)) {
-            Json.standard().withSchemas(tson.schemaRegistry()).treeReader().withDiagnostics(receiver).withSchema(ID)
+            Json.of(tson.schemaRegistry()).treeReader().withDiagnostics(receiver).withSchema(ID)
                     .readAs(bytes, typeName);
         }
         return problems;

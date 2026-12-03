@@ -9,10 +9,11 @@ for. The layers are in the sibling notes; the packages in `io.ltr8.tson.json`'s 
   readers, because a pull-only event source has no channel for the position to say record-or-map or what `null` is.
 - Compiling JSON readers from a `TsonSchema` adds no dependency on `tson-compiler`: the linked schema is a
   `tson-schema` value, only its production the TSON engine's. That keeps the deferral below free.
-- One `ProcessorConfig` value serves both front doors, so a deployment states its settings once; a diagnostics receiver
+- One `ProcessorConfig` value serves both front doors, so a deployment states its settings once: a schema-directed
+  `Json` reads it from the registry its schemas were linked in (`Json.of(TsonSchemaRegistry)`). A diagnostics receiver
   belongs to a read, not a deployment, so neither front door has `withDiagnostics` (each reader has).
-- JSON has no schema documents of its own (§3.4 binds out of band): `Json` has a way to *name* a schema
-  (`withSchemas`), never a way to author one.
+- JSON has no schema documents of its own (§3.4 binds out of band): `Json` has a way to *name* a schema the registry
+  holds, never a way to author or load one.
 - A schema-directed tree read produces a `JsonValue`, never a `TsonValue`; `ValueReaderFactoryRegistry.atoms()` stays
   as what the parsing contract is asserted against.
 - `CrossEncodingParityTest` asserts the same `Diagnostic.Code` and RFC 6901 pointer, never the message, over the rules
@@ -71,8 +72,9 @@ about two encodings.
 
 The configuration is a `tson-base` value and construction is not: nothing about the *settings* is an encoding's.
 Its schema access does not reach `Json`, by division of labour: resolving schema text is the TSON engine's, so `Json`
-takes resolved schemas through `withSchemas(TsonSchemaLoader)`. `Json` keeps JEP 540's static `parse`/`toDisplayString`
-because a consumer arriving from the JDK's API should find them; `Tson` keeps `resolve`, `validate` and the registries.
+takes a registry of linked schemas and the config they were linked under (`Json.of(TsonSchemaRegistry)`). `Json`
+keeps JEP 540's static `parse`/`toDisplayString` because a consumer arriving from the JDK's API should find them;
+`Tson` keeps `resolve`, `validate` and the registries.
 
 Both front doors' defaults start from `AtomContext`, because §5.1 hands a string's content to the atom's own parser as
 a TSON quoted token's text would be: which families a reader binds is the type system's property, not the encoding's,
@@ -96,7 +98,7 @@ documents on the wire:
 - **Declared positions** — `declared` needs an annotation object (§8.5); `additionalProperties: true` converts to §5.7's
   tag-free `json` choice.
 - **In-band root binding** — existing JSON has no `$import`/`$type`; the root binds out of band (§3.4), through
-  `Json.withSchemas` and `tson validate --schema --type`.
+  `Json.of(schemaRegistry)` and `tson validate --schema --type`.
 
 Not on it: tuples (plain arrays), defaults (§6.1.3), and a member name that is no identifier (`@type`, `$ref`), a
 field name under a declared name type ([TSON-SCHEMA] §5.2).

@@ -89,7 +89,7 @@ class ConstructorAsRecordTypeTest {
     @Test
     void theJsonEncodingReadsTheSame() {
         Tson tson = tson();
-        Json json = Json.standard().withSchemas(tson.schemaRegistry());
+        Json json = Json.of(tson.schemaRegistry());
 
         assertEquals(List.of(), json.validate("{\"spec\": {\"version\": 4}}", ID, "holder"));
         assertEquals(List.of(), json.validate("{\"t\": \"net.uuid_type\"}", ID, "pick"));

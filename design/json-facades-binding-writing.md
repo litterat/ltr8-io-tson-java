@@ -8,6 +8,11 @@ Design notes for `tson-json`'s front door — `Json` and its two readers — the
 - A document that will not parse is reported through the read's own receiver: a limit refusal is tried first, a syntax
   failure second, and anything else is rethrown as itself.
 - A collecting read that reported anything hands back nothing, tree and bound alike (`CountingReceiver`, per facade).
+- A schema-directed `Json` is over one `TsonSchemaRegistry` and reads under its config, the policy and bind context its
+  schemas were linked under; nothing pairs a registry with a second config or context, so a class is described once
+  and a kernel name binds to the schema model as in TSON. It loads nothing: a schema the registry lacks is
+  `SCHEMA_NOT_PERMITTED`.
+- A bind compile refuses a schema holding a value entry no class binds, as TSON's does (`UnboundValues`).
 - A facade owns the document (entry points, framing, configuration); an engine binds or writes one value and stops.
   The pull past the root value is what rejects trailing content, and only a facade makes it.
 - A member the class does not declare refuses the document; `ignoringUnknownFields()` is the derived opt-out.
@@ -28,10 +33,14 @@ Related: `design/json-encoding.md` (configuration, atom vocabulary, rationale), 
 `Json` is the configuration a read is judged under — the `ProcessorPolicy`, the binding — and hands out the readers
 and writers that apply it: `treeReader()` producing a `JsonValue`, `objectReader()` producing a bound Java object, and
 their inverses `treeWriter()` and `objectWriter()`. That is the shape `Tson` takes over `TsonTreeReader`/
-`TsonObjectReader`. It holds schema registries only once one is named: `withSchemas(TsonSchemaLoader)` returns an
-instance holding two `JsonCompiledSchemaRegistry`s over the one loader — tree mode, shared by its tree readers, and
-bind mode over its `DataBindContext`, shared by its object readers (`design/json-schema-directed-reading.md`). They
-are separate caches because the compiled readers differ all the way down. `validate(source, schemaUri, rootType)` is
+`TsonObjectReader`. It holds compiled registries only when built over a schema registry: `Json.of(TsonSchemaRegistry)`
+holds two `JsonCompiledSchemaRegistry`s over it — tree mode, shared by its tree readers, and bind mode, shared by its
+object readers (`design/json-schema-directed-reading.md`). They are separate caches because the compiled readers
+differ all the way down. **The config is the registry's**, not a second one handed beside it: the schemas were
+linked under its identifier policy and bind context (the consumer's, with the schema model's names composed over it),
+so a document read under another would be judged by rules its schemas were not, and a class described under two
+contexts could bind one type two ways. `Json.of(ProcessorConfig)` stays for schemaless reads and writes.
+`validate(source, schemaUri, rootType)` is
 a collecting schema-directed tree read returning its diagnostics, the peer of `Tson.validate`.
 
 JEP 540's static entry points (`Json.parse`, `Json.toDisplayString`) stay on it over a default configuration
@@ -70,16 +79,19 @@ hole. Each facade enforces it once per read by running the read on a copy of its
 
 **Schema-directed reads are a second engine under each facade, not a second door** — `JsonTreeReader.withSchema(uri)
 .readAs(source, type)` in tree mode, `JsonObjectReader.withSchema(uri).readAs(source, type, Target.class)` in bind
-mode, the peer of `TsonObjectReader.readAs`. `withSchema` is available only on a reader from `Json.withSchemas(...)`
+mode, the peer of `TsonObjectReader.readAs`. `withSchema` is available only on a reader from `Json.of(schemaRegistry)`
 (`IllegalStateException` otherwise). `read(source, Class)` stays class-directed: a JSON document names no schema of its
 own that this stack reads (§3.4's in-band route is not built), so reading against one is always the caller's
 statement. What stands in the
 way of a `readAs` is reported before any of the document is touched, each with the code a consumer routes on:
 
-- `SCHEMA_NOT_PERMITTED` — the loader holds no schema for the identity and has no source for it (not a verdict);
+- `SCHEMA_NOT_PERMITTED` — the registry holds no schema for the identity: a refusal ([TSON-JSON] §9), not a verdict.
+  `tson-json` loads nothing, so the deployment loads through `Tson` first; until the registry is locked, the outcome
+  depends on whether a TSON read of that identity came first;
+- `SCHEMA_ERROR` — the reference's `?sha256=` pin does not match the schema's recorded hash ([TSON-SCHEMA] §10.2);
 - `UNKNOWN_TYPE` — the schema declares no such root type;
-- `BIND_MISMATCH` (bind mode) — `JsonCompiledSchemaRegistry.get` compiled the schema and the compile refused because
-  the bound classes do not match its types;
+- `BIND_MISMATCH` (bind mode) — the schema's closure holds a value entry no class binds, reported at the entry as
+  TSON reports it, or the compile refused because the bound classes do not match its types;
 - `TYPE_MISMATCH` (bind mode) — the root type binds to a class `Target` cannot hold, checked from the descriptor
   before the read where the type is bound by name, and on the produced value after it otherwise;
 - `NOT_IMPLEMENTED` — the root leads with `$import`, §3.4's in-band route (`InBandBinding`): it stands where §3.3 puts

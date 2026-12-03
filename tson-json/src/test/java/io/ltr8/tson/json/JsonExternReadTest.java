@@ -132,7 +132,7 @@ class JsonExternReadTest {
     }
 
     static final Tson TSON = Tson.of(config());
-    static final Json JSON = Json.of(config()).withSchemas(TSON.schemaRegistry());
+    static final Json JSON = Json.of(TSON.schemaRegistry());
 
     static {
         // A JSON read names a schema the registry already holds (§3.4's out-of-band route).
@@ -453,10 +453,10 @@ class JsonExternReadTest {
 
     @Test
     void theLimitsRunAcrossTheBoundaryAsWithinOneDocument() {
-        Json shallow = Json.of(config().withProcessorPolicy(ProcessorPolicy.defaults()
-                .withLimits(LimitsPolicy.defaults().withMaxDepth(3)))).withSchemas(TSON.schemaRegistry());
         List<Diagnostic> problems = new ArrayList<>();
-        shallow.treeReader().withSchema(SHIPPING).withDiagnostics(problems::add).readAs("""
+        JSON.treeReader().withProcessorPolicy(ProcessorPolicy.defaults()
+                .withLimits(LimitsPolicy.defaults().withMaxDepth(3))).withSchema(SHIPPING)
+                .withDiagnostics(problems::add).readAs("""
                 {"o": {"ref": "r", "lines": [{"sku": "s", "qty": 1}], "payment": {"pan": "p"}}}""", "single");
         assertEquals(Diagnostic.Code.LIMIT_EXCEEDED, problems.getFirst().code(), shown(problems).toString());
     }

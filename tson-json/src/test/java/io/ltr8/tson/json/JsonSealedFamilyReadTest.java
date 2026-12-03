@@ -47,7 +47,7 @@ class JsonSealedFamilyReadTest {
     private static Json json() {
         Tson tson = Tson.standard();
         tson.resolve(SCHEMA);
-        return Json.standard().withSchemas(tson.schemaRegistry());
+        return Json.of(tson.schemaRegistry());
     }
 
     private static List<Diagnostic> problems(String document, String type) {

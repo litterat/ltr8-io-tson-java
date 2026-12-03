@@ -60,9 +60,9 @@ class JsonNameHygieneTest {
     private static final Json JSON = jsonUnder(ProcessorPolicy.defaults());
 
     private static Json jsonUnder(ProcessorPolicy policy) {
-        Tson tson = Tson.standard();
+        Tson tson = Tson.of(ProcessorConfig.defaults().withProcessorPolicy(policy));
         tson.resolve(SCHEMA);
-        return Json.of(ProcessorConfig.defaults().withProcessorPolicy(policy)).withSchemas(tson.schemaRegistry());
+        return Json.of(tson.schemaRegistry());
     }
 
     private record Read(JsonValue value, List<Diagnostic> problems) {

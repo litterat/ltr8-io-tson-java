@@ -47,7 +47,7 @@ class JsonDeclaredReadTest {
         return tson;
     }
 
-    private static final Json JSON = Json.standard().withSchemas(TSON.schemaRegistry());
+    private static final Json JSON = Json.of(TSON.schemaRegistry());
 
     private static JsonValue read(String rootType, String json) {
         return JSON.treeReader().withSchema(HOST).readAs(json, rootType);
@@ -151,7 +151,9 @@ class JsonDeclaredReadTest {
         DataBindContext binding = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("envelope", Envelope.class, "note", Note.class)))
                 .registerAtoms(AtomContext.hostTypes()).build();
-        return Json.of(ProcessorConfig.defaults().withDataBindContext(binding)).withSchemas(TSON.schemaRegistry());
+        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
+        tson.resolve(HOST_SCHEMA);
+        return Json.of(tson.schemaRegistry());
     }
 
     /** A bind read hands back the object the selected type built. */

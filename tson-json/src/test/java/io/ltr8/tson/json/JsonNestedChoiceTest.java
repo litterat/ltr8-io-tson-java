@@ -42,7 +42,7 @@ class JsonNestedChoiceTest {
     private static final Tson TSON = Tson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
 
-    private static final Json JSON = Json.standard().withSchemas(TSON.schemaRegistry());
+    private static final Json JSON = Json.of(TSON.schemaRegistry());
 
     private static List<Diagnostic> tson(String body) {
         return TSON.validate("!!import:\"" + ID + "\"\n!h " + body);
@@ -124,8 +124,9 @@ class JsonNestedChoiceTest {
 
     @Test
     void aBoundNestedChoiceReceivesTheSameValueInBothEncodings() {
-        H fromJson = Json.of(ProcessorConfig.defaults().withDataBindContext(binding()))
-                .withSchemas(TSON.schemaRegistry()).objectReader().withSchema(ID).readAs("""
+        Tson bound = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding()));
+        bound.resolve(SCHEMA);
+        H fromJson = Json.of(bound.schemaRegistry()).objectReader().withSchema(ID).readAs("""
                         {"o": {"$type": "narrow", "$value": 5}, "al": {"$type": "narrow_alias", "$value": "s"},
                          "f": {"$type": "boolean", "$value": true}, "os": [{"$type": "narrow", "$value": "t"}]}""",
                         "h", H.class);
@@ -160,7 +161,7 @@ class JsonNestedChoiceTest {
                 .withSchemaAccess(SchemaAccess.of((SchemaSource) documents::get)));
 
         assertEquals(List.of(), tson.validate("!!import:\"" + subject + "\"\n!h { o: !narrow_x 5 }"));
-        Json json = Json.standard().withSchemas(tson.schemaRegistry());
+        Json json = Json.of(tson.schemaRegistry());
         assertEquals(List.of(), json.validate("""
                 {"o": {"$type": "narrow_x", "$value": 5}}""", subject, "h"));
         assertEquals(5, json.treeReader().withSchema(subject).readAs("""

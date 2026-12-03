@@ -15,6 +15,7 @@ import io.ltr8.tson.json.reader.DataClassObjectReader;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.json.stream.JsonEventSource;
 import io.ltr8.tson.json.stream.JsonStream;
+import io.ltr8.tson.schema.TsonSchema;
 import java.io.InputStream;
 import java.util.Objects;
 import java.util.Optional;
@@ -40,7 +41,7 @@ import java.util.function.Function;
  * layer of one.
  *
  * <p><b>Two engines under one door.</b> {@link #read} binds through {@link DataClassObjectReader}, taking the
- * class as the schema; {@link #readAs}, on a reader from {@code Json.withSchemas(loader).objectReader()} named a
+ * class as the schema; {@link #readAs}, on a reader from {@code Json.of(schemaRegistry).objectReader()} named a
  * schema with {@link #withSchema}, reads against the TSON schema in bind mode -- [TSON-JSON] §5-§8's
  * schema-directed decode, validating in full and building the classes the bind context resolves. The split is
  * the one {@code TsonObjectReader} makes, and for the same reason: a front door owns the document -- entry
@@ -192,16 +193,17 @@ public final class JsonObjectReader {
     }
 
     /**
-     * Over {@code schemas}, a bind-mode registry, and the context it binds through -- what {@code
-     * Json.withSchemas(loader).objectReader()} hands back, and the only route to {@link #withSchema}.
+     * Over {@code schemas}, a bind-mode registry, binding through its schema registry's bind context, the one its
+     * schemas were linked under -- what {@code Json.of(schemaRegistry).objectReader()} hands back, and the only route
+     * to {@link #withSchema}.
      */
-    static JsonObjectReader over(JsonCompiledSchemaRegistry schemas, DataBindContext context) {
+    static JsonObjectReader over(JsonCompiledSchemaRegistry schemas) {
         if (schemas.mode() != JsonCompiledSchemaRegistry.Mode.BIND) {
             throw new IllegalArgumentException("a JsonObjectReader needs a bind-mode registry "
-                    + "(JsonCompiledSchemaRegistry.bind(loader, context)) -- a tree-mode one reads to JsonValues");
+                    + "(JsonCompiledSchemaRegistry.bind(schemaRegistry)) -- a tree-mode one reads to JsonValues");
         }
-        return new JsonObjectReader(context, false, DiagnosticsReceiver.throwing(), ProcessorPolicy.defaults(),
-                schemas, null);
+        return new JsonObjectReader(schemas.schemaRegistry().config().dataBindContext(), false,
+                DiagnosticsReceiver.throwing(), ProcessorPolicy.defaults(), schemas, null);
     }
 
     /**
@@ -214,7 +216,7 @@ public final class JsonObjectReader {
      */
     public JsonObjectReader withSchema(String uri) {
         if (schemas == null) {
-            throw new IllegalStateException("this reader can name no schema -- one from Json.withSchemas(loader)"
+            throw new IllegalStateException("this reader can name no schema -- one from Json.of(schemaRegistry)"
                     + ".objectReader() can, and a class-directed read is read(...) rather than readAs(...)");
         }
         return new JsonObjectReader(context, ignoreUnknownMembers, receiver, policy, schemas,
@@ -360,10 +362,10 @@ public final class JsonObjectReader {
      * returns {@code null}.
      *
      * <p><b>What stands in the way of a read is a diagnostic, and a verdict only where it is one.</b> A schema
-     * this processor holds none of and has no source for is {@code SCHEMA_NOT_PERMITTED}, a type it does not
-     * declare {@code UNKNOWN_TYPE}, a schema whose types the bound classes do not match {@code BIND_MISMATCH},
-     * and a root type bound to a class {@code type} cannot hold {@code TYPE_MISMATCH} -- that last checked
-     * before the value is read. A schema type with
+     * the schema registry does not hold is {@code SCHEMA_NOT_PERMITTED}, a type it does not declare {@code
+     * UNKNOWN_TYPE}, a schema whose types the bound classes do not match, or whose closure holds a value no class
+     * binds, {@code BIND_MISMATCH}, and a root type bound to a class {@code type} cannot hold {@code TYPE_MISMATCH}
+     * -- that last checked before the value is read. A schema type with
      * no bound class at all reaches the read that needs it as {@code MissingBindingException}: the reading
      * application's own wiring, in every mode.
      */
@@ -414,38 +416,45 @@ public final class JsonObjectReader {
      * reported, before any of the document is read.
      */
     private Root root(String typeName, Class<?> type) {
-        Optional<JsonCompiledSchema> schema;
+        Optional<TsonSchema> linked;
         try {
-            schema = schemas.get(schemaUri);
+            linked = schemas.linked(schemaUri);
+        } catch (ContentHashMismatchException e) {
+            report(Diagnostic.Code.SCHEMA_ERROR, e.getMessage(), JsonTreeReader.PINNED_EXPECTED, schemaUri);
+            return null;
+        }
+        if (linked.isEmpty()) {
+            report(Diagnostic.Code.SCHEMA_NOT_PERMITTED, JsonTreeReader.notHeld(schemaUri), JsonTreeReader.HELD_EXPECTED,
+                    schemaUri);
+            return null;
+        }
+        if (schemas.refusesUnbound(linked.get(), receiver)) {
+            return null;
+        }
+        JsonCompiledSchema schema;
+        try {
+            schema = schemas.compiled(linked.get());
         } catch (MissingBindingException e) {
             throw e;
         } catch (BindMismatchException e) {
             report(Diagnostic.Code.BIND_MISMATCH, e.getMessage(), "a schema whose types the bound classes match",
                     schemaUri);
             return null;
-        } catch (ContentHashMismatchException e) {
-            report(Diagnostic.Code.SCHEMA_ERROR, e.getMessage(), JsonTreeReader.PINNED_EXPECTED, schemaUri);
-            return null;
         }
-        if (schema.isEmpty()) {
-            report(Diagnostic.Code.SCHEMA_NOT_PERMITTED, "no schema was supplied for \"" + schemaUri + "\"",
-                    "a schema this processor can obtain", schemaUri);
-            return null;
-        }
-        Optional<JsonTypeReader<?>> reader = schema.get().find(typeName);
+        Optional<JsonTypeReader<?>> reader = schema.find(typeName);
         if (reader.isEmpty()) {
-            report(Diagnostic.Code.UNKNOWN_TYPE, schema.get().unknownTypeMessage(typeName),
-                    schema.get().declaredTypeNames(), typeName);
+            report(Diagnostic.Code.UNKNOWN_TYPE, schema.unknownTypeMessage(typeName),
+                    schema.declaredTypeNames(), typeName);
             return null;
         }
-        Class<?> bound = schema.get().binding(typeName).<Class<?>>map(binding -> binding.dataClass().typeClass())
+        Class<?> bound = schema.binding(typeName).<Class<?>>map(binding -> binding.dataClass().typeClass())
                 .orElse(null);
         if (bound != null && !type.isAssignableFrom(bound)) {
             report(Diagnostic.Code.TYPE_MISMATCH, "the schema's type `" + typeName + "` binds to " + bound.getName()
                     + ", which is not assignable to the requested " + type.getName(), type.getName(), bound.getName());
             return null;
         }
-        return new Root(reader.get(), schema.get().rootDeclaration(typeName));
+        return new Root(reader.get(), schema.rootDeclaration(typeName));
     }
 
     /** A problem stated about the read as a whole, before any of the document is read -- no pointer, no position. */

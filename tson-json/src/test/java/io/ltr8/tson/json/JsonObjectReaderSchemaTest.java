@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The bind-mode front door: {@code Json.withSchemas(loader).objectReader().withSchema(uri).readAs(source, type,
+ * The bind-mode front door: {@code Json.of(schemaRegistry).objectReader().withSchema(uri).readAs(source, type,
  * Class)}, the peer of {@code TsonObjectReader.withSchema(uri).readAs(...)}.
  */
 class JsonObjectReaderSchemaTest {
@@ -50,11 +50,11 @@ class JsonObjectReaderSchemaTest {
     }
 
     private static Json json(Map<String, Class<?>> bindings) {
-        Tson tson = Tson.standard();
-        tson.resolve(SCHEMA);
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings))
                 .registerAtoms(AtomContext.hostTypes()).build();
-        return Json.of(ProcessorConfig.defaults().withDataBindContext(binding)).withSchemas(tson.schemaRegistry());
+        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
+        tson.resolve(SCHEMA);
+        return Json.of(tson.schemaRegistry());
     }
 
     private static final Json JSON = json(Map.of("line", Line.class, "order", Order.class,
@@ -95,7 +95,7 @@ class JsonObjectReaderSchemaTest {
     }
 
     @Test
-    void aSchemaNothingSuppliesIsADiagnosticNotAVerdict() {
+    void aSchemaTheRegistryDoesNotHoldIsRefused() {
         List<Diagnostic> problems = new ArrayList<>();
         assertNull(JSON.objectReader().withDiagnostics(problems::add).withSchema("https://example.test/none.tn")
                 .readAs(ORDER, "order", Order.class));

@@ -58,7 +58,7 @@ class AllOrNothingReadTest {
 
     static {
         TSON.resolve(SCHEMA);
-        JSON = Json.of(config()).withSchemas(TSON.schemaRegistry());
+        JSON = Json.of(TSON.schemaRegistry());
     }
 
     /** One refusal two levels down: the second stop's {@code x}. */

@@ -151,11 +151,6 @@ spec-required case:
   component, so the host holds no value for it and `ValuesByName.fieldOf` finds no component to read. The value is the
   schema's own, the field's pinned value in the record type, so the walk should take it from the declared
   `RecordField` and continue; no test covers the case yet.
-- [ ] **JSON bind delivers a `Namespace` at a namespace-typed slot.** The TSON reader builds one where the host
-  component is a `Namespace` (`reader.BindTargets`, over a `MapBindReader` that carries the constructor's name);
-  `tson-json`'s `BindTargets`/`BindMapBuilder` meet a namespace type's map with no constructor name, so a `Namespace`
-  component there is a bind mismatch. Nothing in the JSON stack binds `schema.meta` today, so nothing fails yet; a
-  JSON reading of resolved output, its schema map among it, would.
 - [ ] **A JSON read naming a value entry reports a gap, not the document's mistake.** A TSON read whose tag names a
   value entry (`!orders { … }`) is a `TYPE_MISMATCH` (`ValueEntryReader`): a value is no type. `tson-json`'s
   `JsonSchemaCompiler` dispatches a `ValueEntry` to the factory of its type's name, finds none, and compiles an
@@ -168,12 +163,10 @@ spec-required case:
   ("has no usable compiled reader"), and so does a JSON root read at `nonempty`: `JsonSchemaCompiler.constructorOf`
   throws `IllegalStateException` for an `IncompleteEntry`, which the compile loop turns into an `ErrorReader`. Give the
   JSON stack `IncompleteEntryReader`'s refusal and a `CrossEncodingParityTest` case.
-- [ ] **JSON bind fails every read under the schema-model bind context.** With
-  `SchemaModelNameBinder.defaultContext()` a JSON bind read of any type, `names => [text]` as a `List` included,
-  throws at compile: "'net.iri_type' and … IriType do not agree: field 'allow_relative' states 'true', which boolean
-  cannot hold". `tson-json`'s `BindRecordBuilder.statedValue` asks the atom for the component's class, and
-  `BooleanParser.boundTo` answers for `Boolean` and not the primitive. The TSON stack reads the same configuration.
-  Bind a stated value to a primitive component through its box, with a `CrossEncodingParityTest` case.
+- [ ] **JSON bind reads no `Token` component.** A component declared `Token` holds a value's TSON spelling and token
+  form (`meta.record_field.value`), which TSON fills with the raw token; `tson-json`'s `BindTargets` makes it a gap,
+  so binding `meta.record_field` or `meta.record` from JSON reports `NOT_IMPLEMENTED`. Settle in [TSON-JSON] what a
+  JSON value is as a `Token` (a string's content and form, a number's or a boolean's literal), then read it.
 - [ ] **The compile loops turn any failure to build a reader into a deferred gap.** `TsonSchemaCompiler` and
   `JsonSchemaCompiler` each catch `RuntimeException` around a factory and stand an `ErrorReader` in, which a read
   reports as `NOT_IMPLEMENTED`. A checkpoint compile relies on it (an application not yet closed, an entry not yet
@@ -351,8 +344,8 @@ encodings ([TSON-JSON] §6.1.1).
   `DispatchDeclaredReader`.
 
 - [ ] **A JSON document has no in-band way to name its schemas — §3.4's second route.** The out-of-band route
-  is built (`Json.withSchemas`, `treeReader().withSchema(uri).readAs(...)`, and `tson validate --schema --type`),
-  and it is the one the spec calls the expected production route. What is left is the in-band one: a root value
+  is built (`Json.of(schemaRegistry)`, `treeReader().withSchema(uri).readAs(...)`, and `tson validate --schema
+  --type`), and it is the one the spec calls the expected production route. What is left is the in-band one: a root value
   that is or is wrapped by an annotation object led by `$import` — a non-empty array of schema references — and
   `$type`, both REQUIRED on that route. Today a root led by `$import` is declined as `NOT_IMPLEMENTED`
   (`InBandBinding`). The work: read the leading `$import`/`$type` before any schema is in hand, refuse an `$import`
@@ -361,10 +354,10 @@ encodings ([TSON-JSON] §6.1.1).
   name (§3.4, §3.5); disagreement is a resolver error, never a precedence question.
   **Several imports need a linking seam first.** A read under several schemas is one namespace over their closures
   (§3.4), which takes the linker: `TsonCompiledSchemaRegistry.get(List, receiver)` links one on the TSON side, but
-  `tson-json` holds only a `TsonSchemaLoader` of already-linked schemas and cannot depend on `tson-compiler`. The
-  JSON registry needs a loader that also links an import set (say a `TsonSchemaLoader` method taking several
-  identities, implemented where `Tson` wires it), and the same seam gives the out-of-band route a `withImports`
-  beside `withSchema`. One import needs none of this.
+  `tson-json` holds only a `TsonSchemaRegistry` of already-linked schemas and cannot depend on `tson-compiler`. The
+  JSON registry needs a seam that also links an import set (say a method taking several identities, implemented
+  where `Tson` wires it), and the same seam gives the out-of-band route a `withImports` beside `withSchema`. One
+  import needs none of this.
 
 **`tson-json` is a stack of its own, not a second front end over `TsonEventSource`.** Reusing the TSON event
 contract would make one encoding's layering decide the other's at the two points where JSON and TSON genuinely

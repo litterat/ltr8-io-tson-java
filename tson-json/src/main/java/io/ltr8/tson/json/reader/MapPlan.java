@@ -37,22 +37,27 @@ import java.util.Optional;
  * <p><b>The three mean nothing at a map position</b> (§3.2): keys are data, not names, so {@code "$import"} under
  * {@code {text => text}} is an ordinary key. §8.3.1's escape is for a map standing as a choice variant, and
  * belongs to the choice reader.
+ *
+ * <p>{@code namespace} is the namespace type a value read here is a value of, which a component holding a {@code
+ * Namespace} wraps the map in ({@link BindTargets}); null for a map that is no namespace.
  */
 record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean voidableValues, boolean ordered,
                Optional<Long> minItems, Optional<Long> maxItems, AtomType<?> keyParser,
                JsonTypeReader<?> schemaKey, JsonTypeReader<?> schemaValue, MapDiagnostics rules,
-               IdentifierProfile keyProfile) {
+               IdentifierProfile keyProfile, String namespace) {
 
     static MapPlan of(String name, Top definition, ValueReaderContext context) {
         MapBody body = (MapBody) definition;
         // The name the author wrote, or, for an entry no source was read for, its form: `{text => int32}`.
         String displayName = EntryDisplayName.of(name, context.linked());
         AtomType<?> keyParser = scalarKeyParser(context.linked(), body.keyType().name()).orElse(null);
+        String terminal = context.linked().terminal(name);
         return new MapPlan(displayName, context.locationOf(name),
                 body.voidable(), body.ordered(), body.minItems(), body.maxItems(), keyParser,
                 keyParser == null ? context.readers().resolve(body.keyType().name()) : null,
                 context.readers().resolve(body.valueType()), new MapDiagnostics(displayName),
-                keyProfile(context.linked(), body.keyType().name()));
+                keyProfile(context.linked(), body.keyType().name()),
+                context.linked().namespace(terminal).isPresent() ? terminal : null);
     }
 
     /**

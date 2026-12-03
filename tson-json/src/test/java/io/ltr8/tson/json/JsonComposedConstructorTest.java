@@ -1,19 +1,15 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.TypeRef;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -46,7 +42,7 @@ class JsonComposedConstructorTest {
 
     @Test
     void aTypeTheConstructorBuiltReadsWithItsPin() {
-        Json json = Json.standard().withSchemas(tson().schemaRegistry());
+        Json json = Json.of(tson().schemaRegistry());
         assertEquals(List.of(), json.validate("[\"a\"]", ID, "names"));
         List<Diagnostic> problems = json.validate("[]", ID, "names");
         assertEquals(1, problems.size(), problems::toString);
@@ -56,13 +52,10 @@ class JsonComposedConstructorTest {
         assertThrows(ReadException.class, () -> json.objectReader().withSchema(ID).readAs("[]", "names", List.class));
     }
 
-    /** Only {@code meta.ref} is bound, so a value of {@code record_ref} binds through its parent, its pin injected. */
+    /** No class binds {@code record_ref}, so a value of it binds through its parent, {@code meta.ref}, its pin injected. */
     @Test
     void aValueOfTheConstructorBindsAsItsParentsBody() {
-        DataBindContext binding = ResolverBindContext.registerDefaults(DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("meta.ref", RefBody.class)))).build();
-        Json json = Json.of(ProcessorConfig.defaults().withDataBindContext(binding))
-                .withSchemas(tson().schemaRegistry());
+        Json json = Json.of(tson().schemaRegistry());
 
         RefBody read = assertInstanceOf(RefBody.class,
                 json.objectReader().withSchema(ID).readAs("{}", "record_ref", Object.class));
