@@ -20,7 +20,12 @@ and a value read, bound and written through it in both encodings.
   library pre-loads its own kernel alone, and the other would fail as an ordinary document, about its grammar.
 - **What an extern lands on is found, never held.** `Extern` holds what was written; its target is looked up in the
   registry its schema was linked in (`TsonSchema.externTarget`), so no schema holds another and a copy into a fork
-  carries no pointer back. The lookup parses an identity: it runs where a reader, plan or writer is built.
+  carries no pointer back. The lookup parses an identity: it runs once per extern as a schema links (`ExternHops`),
+  and where a reader, plan or writer is built, never per value.
+- **Nothing a schema's entries hold reaches a schema or a registry.** A name a data document writes under a
+  reference is judged by the closure the link left on it (`RefBody.Values`), which compares through
+  `ExternIdentities`: each extern's landing and the constructors admitting it, as identities taken at link. A
+  closure holding a registry would answer a fork's copy from the registry it was linked in.
 - **A hop the link refuses lands nowhere, in any schema**: `ExternTarget.landing` judges its end by the linker's own
   `noType`, so a use reports nothing further and an unregistered checkpoint form reads as its link judged.
 - **Every judgement through the hop compares the landing by identity** (`ExternHops`): the declaring schema and path

@@ -120,16 +120,16 @@ final class ValuesByName {
      *               record value through; {@code null} where the link was given none
      */
     ValuesByName(TsonResolvedSchema schema, Map<String, Top> merged, Map<String, EntryFacts> facts,
-                 Map<String, String> origins, DataBindContext values, ExternHops hops) {
+                 Map<String, String> origins, DataBindContext values, ExternIdentities externs) {
         this.merged = merged;
         this.facts = facts;
         String ownIdentity = CanonicalIdentity.canonicalize(schema.id());
-        this.space = new Space(merged, name -> origins.getOrDefault(name, ownIdentity), hops);
+        this.space = new Space(merged, name -> origins.getOrDefault(name, ownIdentity), externs);
         this.values = values;
     }
 
     /** The schema's one namespace: its entries, where each was declared, and where its externs land. */
-    private record Space(Map<String, Top> entries, Function<String, String> originOf, ExternHops hops) {
+    private record Space(Map<String, Top> entries, Function<String, String> originOf, ExternIdentities externs) {
 
         /** Whether {@code name} is a constructor, IS-A the kernel's {@code top} ({@link TypeChain#isConstructor}). */
         boolean isConstructor(String name, Top value) {
@@ -173,7 +173,7 @@ final class ValuesByName {
             if (inline.isPresent()) {
                 return "#" + name;
             }
-            return space.hops().identity(name);
+            return space.externs().identity(name);
         }
 
         Top body() {
@@ -437,7 +437,7 @@ final class ValuesByName {
             throw new SchemaValidationException(wants + "'" + name + "' goes on past " + entry + ", a type, which "
                     + "admits no further segment");
         }
-        if (space.hops().membership(name, slot.of()).orElseGet(() -> KindMembers.isMember(name, slot.of(),
+        if (space.externs().membership(name, slot.of()).orElseGet(() -> KindMembers.isMember(name, slot.of(),
                 merged::get, named -> TsonSchemaLinker.constructorOf(named, merged.get(named), facts),
                 merged::get))) {
             return;

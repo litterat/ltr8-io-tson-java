@@ -699,7 +699,8 @@ public final class TsonSchemaLinker {
         }
 
         checkExterns(schema, merged, localNames, registry, facts, receiver);
-        ExternHops hops = new ExternHops(merged, name -> origins.getOrDefault(name, localIdentity(schema)), registry);
+        String local = localIdentity(schema);
+        ExternHops hops = new ExternHops(merged, name -> origins.getOrDefault(name, local), registry);
         merged = computeSubtypes(merged, localNames);
         // Only here, with the closure whole, can an enum's name type be followed to the entry its constructor pinned.
         for (String name : localNames) {
@@ -744,7 +745,7 @@ public final class TsonSchemaLinker {
         Set<String> blamedOnce = new LinkedHashSet<>();
         Map<String, Top> namespace = merged;
         Function<String, Optional<String>> constructors = name -> constructorOf(name, namespace.get(name), facts);
-        ValuesByName byName = new ValuesByName(schema, merged, facts, origins, values, hops);
+        ValuesByName byName = new ValuesByName(schema, merged, facts, origins, values, hops.identities());
         // Named by what the author wrote: its declared name, or the form or application an entry with no source
         // position records.
         Function<Map.Entry<String, Top>, RuntimeException> judged = entry -> {
@@ -833,7 +834,7 @@ public final class TsonSchemaLinker {
         checkTaggedVariantsAreNamed(schema, annotated, facts, localNames, receiver);
         checkChoiceVariantsAreDisjoint(schema, annotated, facts, localNames, hops, receiver);
         closure.set(annotated);
-        reached.set(new ValuesByName(schema, annotated, facts, origins, values, hops));
+        reached.set(new ValuesByName(schema, annotated, facts, origins, values, hops.identities()));
 
         TsonSchema linked = new TsonSchema(schema.id(), schema.imports(),
                 new Namespace<>(KernelNames.SCHEMA, annotated), schema.bootstrap(), facts, schema.restatements(), origins,
@@ -917,7 +918,7 @@ public final class TsonSchemaLinker {
                                         Map<String, EntryFacts> facts, Map<String, String> origins,
                                         Set<String> localNames, IdentifierPolicy identifiers,
                                         DataBindContext values, ExternHops hops, DiagnosticsReceiver receiver) {
-        ValuesByName names = new ValuesByName(schema, merged, facts, origins, values, hops);
+        ValuesByName names = new ValuesByName(schema, merged, facts, origins, values, hops.identities());
         HeldValues held = new HeldValues(linked, schema.heldValues(), merged, identifiers);
         for (String name : localNames) {
             held.check(name, names,
@@ -947,7 +948,7 @@ public final class TsonSchemaLinker {
                                           Map<String, String> origins, Set<String> localNames,
                                           DataBindContext values, ExternHops hops,
                                           DiagnosticsReceiver receiver) {
-        ValuesByName judged = new ValuesByName(schema, merged, facts, origins, values, hops);
+        ValuesByName judged = new ValuesByName(schema, merged, facts, origins, values, hops.identities());
         for (String name : localNames) {
             Top definition = merged.get(name);
             List<ValueByName> held = schema.valuesByName().get(name);
