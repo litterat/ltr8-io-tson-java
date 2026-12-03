@@ -352,7 +352,7 @@ public final class TsonTreeReader {
 public final class TsonObjectReader {
     public TsonObjectReader();
     public TsonObjectReader(DataBindContext context);
-    public TsonObjectReader(TsonCompiledSchemaRegistry bind, DataBindContext context);
+    public TsonObjectReader(TsonCompiledSchemaRegistry bind);  // binds under the context bind's schemas link under
     // the same derivations and policy accessors, plus:
     public TsonObjectReader ignoringUnknownFields();          // schemaless only: drop, don't report
     public TsonObjectReader withHostTypes();                  // schemaless only: tags name the bound classes
@@ -464,7 +464,7 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
 
 public final class TsonCompiledSchemaRegistry {
     public static TsonCompiledSchemaRegistry tree(TsonCompiledVocabularyRegistry core);
-    public static TsonCompiledSchemaRegistry bind(TsonCompiledVocabularyRegistry core, DataBindContext ctx);
+    public static TsonCompiledSchemaRegistry bind(TsonCompiledVocabularyRegistry core); // under core's config
     public TsonCompiledSchema get(String uri);
     public TsonCompiledSchema get(String uri, DiagnosticsReceiver receiver);
     public TsonCompiledSchema get(List<String> imports, DiagnosticsReceiver receiver); // one namespace, once per set

@@ -83,9 +83,8 @@ class SchemaDrivenBindAnnotationTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        TsonCompiledVocabularyRegistry core =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
-        return TsonCompiledSchemaRegistry.bind(core, context).get(ID);
+        return TsonCompiledSchemaRegistry.bind(TsonCompiledVocabularyRegistry.withStandardLibrary(context, source))
+                .get(ID);
     }
 
     private static Widget read(String document) {
@@ -184,9 +183,8 @@ class SchemaDrivenBindAnnotationTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledSchemaRegistry.bind(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source),
-                context).get(ID);
+        return TsonCompiledSchemaRegistry.bind(TsonCompiledVocabularyRegistry.withStandardLibrary(context, source))
+                .get(ID);
     }
 
     @Test
@@ -232,9 +230,8 @@ class SchemaDrivenBindAnnotationTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledSchemaRegistry.bind(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source),
-                context).get(ID);
+        return TsonCompiledSchemaRegistry.bind(TsonCompiledVocabularyRegistry.withStandardLibrary(context, source))
+                .get(ID);
     }
 
     @Test

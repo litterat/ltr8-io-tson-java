@@ -102,7 +102,7 @@ public final class Tson {
         this.core = core;
         this.dataBindContext = config.dataBindContext();
         this.tree = TsonCompiledSchemaRegistry.tree(core);
-        this.bind = TsonCompiledSchemaRegistry.bind(core, dataBindContext);
+        this.bind = TsonCompiledSchemaRegistry.bind(core);
     }
 
     /**
@@ -190,7 +190,7 @@ public final class Tson {
      * answer for it, which is only true if one answer is what both ends use.
      */
     public TsonObjectReader objectReader() {
-        return new TsonObjectReader(bind, dataBindContext).withProcessorPolicy(processorPolicy());
+        return new TsonObjectReader(bind).withProcessorPolicy(processorPolicy());
     }
 
     /**
