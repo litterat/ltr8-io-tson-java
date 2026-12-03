@@ -271,6 +271,11 @@ loaded. `TsonSchema.contentHash` is an `Optional` only because of the four cases
   identity never registered. Neither is a loaded schema: each has no document, and names a registry it is not in.
   Give them a type of their own, which a compile reads and a registry cannot hold. With the three entries above
   done, `contentHash` is then a `String`.
+- [ ] **A deployment reading only trees cannot lock while it holds a value entry no class binds.** `Tson.lock()`
+  compiles every schema in both read modes, and the bind compile refuses such an entry (`UnboundValues`): with
+  `create_order => !operation { … }` and no class for `operation`, the schema reads as a tree and the lock throws
+  `MissingBindingException`. Rule how a lock learns the modes a deployment reads in (an argument to it, or a config
+  that binds no class), and compile only those.
 
 ## Schema entries (`Top`, `Namespace`)
 

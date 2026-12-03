@@ -1,5 +1,6 @@
 package io.ltr8.tson.schema;
 
+import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.LimitsPolicy;
@@ -248,6 +249,31 @@ class TsonSchemaRegistryTest {
         assertFalse(fork.isLocked());
         fork.register(schema(A, fork));
         assertTrue(fork.get(A).isPresent());
+    }
+
+    /** Handing back what is held registers nothing, so a resolution that lost a race to the lock reads it. */
+    @Test
+    void aLockedRegistryHandsBackTheSchemaItHoldsUnderAnIdentity() {
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchema held = registry.register(schema(A, registry));
+        registry.lock();
+
+        assertSame(held, registry.registerIfAbsent(schema(A, registry)));
+        assertThrows(IllegalArgumentException.class,
+                () -> registry.registerIfAbsent(schema(A, new TsonSchemaRegistry(ProcessorConfig.defaults()))));
+    }
+
+    @Test
+    void aRegistryListsItsSchemasByIdentity() {
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        List<String> ids = List.of("https://example.test/zz.tn", "https://example.test/q/r.tn",
+                "https://example.test/m.tn", "https://example.test/b.tn", "https://example.test/a0.tn");
+        for (String id : ids) {
+            registry.register(schema(id, registry));
+        }
+
+        assertEquals(ids.stream().map(CanonicalIdentity::canonicalize).sorted().toList(),
+                registry.schemas().stream().map(held -> CanonicalIdentity.canonicalize(held.id())).toList());
     }
 
     @Test

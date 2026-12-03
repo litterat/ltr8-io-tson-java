@@ -48,7 +48,9 @@ import java.util.function.Supplier;
  * [TSON-SCHEMA] §3.4); otherwise fetch via the registry's configured {@link SchemaSource}, parse, resolve via a fresh {@code
  * SchemaResolver} bound to this same loader (so the document's own {@code !!import}s resolve recursively, all the
  * way down). A fetched import target that is not a schema document -- its root not tagged {@code !schema} -- fails
- * to parse as one, which is how importing a data document is refused.
+ * to parse as one, which is how importing a data document is refused. A {@linkplain TsonSchemaRegistry#lock locked}
+ * registry fetches nothing: a reference to a schema it does not hold is refused, {@code NOT_PERMITTED}, whether a data
+ * document, an {@code !!import} or an extern makes it, and a hit reads as it does unlocked.
  * A reference's {@code ?sha256=} pin is verified along the way against the content fetched and against the schema it
  * resolves to ({@link TsonSchema#verifyPin}, [TSON-DATA] §2.2.1, [TSON-SCHEMA] §10.2).
  *
@@ -540,6 +542,9 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
 
     /** {@link #resolveLinked(String, DiagnosticsReceiver)}'s body, with the cycle guard already held. */
     private TsonSchema resolveUncached(String uri, String identity, DiagnosticsReceiver receiver) {
+        if (schemaRegistry.isLocked()) {
+            throw notHeld(uri);
+        }
         TsonSchemaParser parser = new TsonSchemaParser(fetch(uri));
         // §2.2.1's MUST-verify, before the content is used: a transitive pinned !!import is verified likewise
         // when its own resolveLinked reaches here.
@@ -568,9 +573,28 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * fetched, and a source may answer two fetches differently, so the schema handed back is the one it must match.
      */
     private TsonSchema registered(TsonSchema linked, String uri) {
-        TsonSchema registered = schemaRegistry.registerIfAbsent(linked);
+        TsonSchema registered;
+        try {
+            registered = schemaRegistry.registerIfAbsent(linked);
+        } catch (IllegalStateException e) {
+            // Locked while this resolution was in flight, which is a reference the registry does not hold.
+            if (!schemaRegistry.isLocked()) {
+                throw e;
+            }
+            throw notHeld(uri);
+        }
         registered.verifyPin(uri);
         return registered;
+    }
+
+    /**
+     * A locked registry's miss ([TSON-SCHEMA] §10.1): refused, since a closed library will not load it, which is never
+     * "not found". The message is for whoever sent the document; the deployer's hint rides as the cause.
+     */
+    private static SchemaFetchException notHeld(String uri) {
+        return new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_PERMITTED,
+                "this deployment holds no schema with that identity, and loads none it does not hold",
+                new LockedRegistryException());
     }
 
     /**

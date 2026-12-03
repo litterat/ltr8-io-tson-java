@@ -3,6 +3,7 @@ package io.ltr8.tson.schema;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.ProcessorConfig;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -150,8 +151,9 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     }
 
     /**
-     * Closes this registry to registration: {@link #register} and {@link #registerIfAbsent} refuse from here on.
-     * Lookups and {@link #fork} are unaffected, and a fork starts unlocked.
+     * Closes this registry to registration: {@link #register} and {@link #registerIfAbsent} refuse from here on, so
+     * a resolution core over it loads nothing more and refuses a reference to a schema it does not hold. Lookups and
+     * {@link #fork} are unaffected, a fork starts unlocked, and locking twice is locking once.
      */
     public void lock() {
         synchronized (registration) {
@@ -174,8 +176,9 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      */
     public TsonSchema register(TsonSchema schema) {
         String identity = checkRegistrable(schema);
+        checkLinkedHere(schema);
         synchronized (registration) {
-            checkAdmissible(schema);
+            checkOpen(schema);
             if (schemas.putIfAbsent(identity, schema) != null) {
                 throw new SchemaValidationException("a schema is already registered under '" + identity + "'");
             }
@@ -201,14 +204,22 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      * still an error and "no overwrite" is half of what makes a registry append-only. Nothing here overwrites
      * either: the first entry for an identity is the only one that ever exists.
      *
+     * <p>A locked registry still hands back a schema it holds under the identity, since that registers nothing: a
+     * resolution that raced the lock and lost the race to register is answered as one that started after it.
+     *
      * @throws IllegalArgumentException and {@link IllegalStateException} as {@link #register} does
      */
     public TsonSchema registerIfAbsent(TsonSchema schema) {
         String identity = checkRegistrable(schema);
+        checkLinkedHere(schema);
         synchronized (registration) {
-            checkAdmissible(schema);
-            TsonSchema existing = schemas.putIfAbsent(identity, schema);
-            return existing != null ? existing : schema;
+            TsonSchema existing = schemas.get(identity);
+            if (existing != null) {
+                return existing;
+            }
+            checkOpen(schema);
+            schemas.put(identity, schema);
+            return schema;
         }
     }
 
@@ -224,20 +235,28 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
         return CanonicalIdentity.canonicalize(schema.id());
     }
 
-    /**
-     * A schema linked here found every schema it depends on here, and none is ever replaced, so admitting only
-     * those keeps this registry closed.
-     */
-    private void checkAdmissible(TsonSchema schema) {
+    private void checkOpen(TsonSchema schema) {
         if (locked) {
             throw new IllegalStateException("'" + schema.id() + "' cannot be registered in " + this
                     + ": the registry is locked and registers nothing more; register it in a fork of it instead");
         }
+    }
+
+    /**
+     * A schema linked here found every schema it depends on here, and none is ever replaced, so admitting only
+     * those keeps this registry closed.
+     */
+    private void checkLinkedHere(TsonSchema schema) {
         if (schema.registry() != this) {
             throw new IllegalArgumentException("'" + schema.id() + "' belongs to " + schema.registry()
                     + " and cannot be registered in " + this + ": a schema is registered where it was linked, the "
                     + "registry holding what it depends on");
         }
+    }
+
+    /** The schemas this registry holds, ordered by canonical identity. */
+    public List<TsonSchema> schemas() {
+        return schemas.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).toList();
     }
 
     @Override

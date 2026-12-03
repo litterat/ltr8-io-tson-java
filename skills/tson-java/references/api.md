@@ -30,6 +30,8 @@ public final class Tson {
 
     public TsonSchema resolve(String schemaText);          // parse→resolve→link→REGISTER; fail-fast
     public List<Diagnostic> validateSchema(String schemaText);   // the same, collecting — and registers when sound
+    public void lock();                              // close the library, compile every held schema in both modes
+    public void lock(DiagnosticsReceiver receiver);  // the same, reporting every compile failure
     public List<Diagnostic> validate(String data);
     public List<Diagnostic> validate(InputStream data);
 
@@ -45,6 +47,13 @@ holding the six bundled schemas — meta.tn (the kernel), numeric.tn, temporal.t
 linked once per process, every registry holding a copy of each that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
 own, so two requests may send different documents under one `!!id`.
+`tson.lock()` closes the library ([TSON-SCHEMA] §10.1): it compiles every schema the instance holds in tree and bind
+mode, throwing the first failure (`lock(receiver)` reports each, at its schema's root), and from then on loads
+nothing. A document naming a schema it does not hold is `SCHEMA_NOT_PERMITTED`, with nothing fetched, the message
+for the sender and the deployer's hint in `expected`; `resolve` and `validateSchema` throw `IllegalStateException`.
+A read of a held schema is unchanged, a fork of a locked instance is unlocked, and locking twice is harmless. The
+bind compile refuses a value entry no class binds, so a schema holding one fails `lock()` even where only trees are
+read.
 Resolution is **always bind-anchored** (meta instances bind to `schema.meta.Top`), so `resolve` takes no
 mode; only the final compile picks one, which is why **the read mode is which registry you hold**.
 
@@ -607,9 +616,10 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     public TsonSchemaRegistry fork(ProcessorConfig config); // a root's only: IllegalStateException on a fork
     public void lock();                                     // registers nothing more; still forks
     public boolean isLocked();
+    public List<TsonSchema> schemas();                      // the schemas held, by canonical identity
     public TsonSchema register(TsonSchema schema);          // duplicate identity is an error; linked elsewhere,
                                                             // IllegalArgumentException; locked, IllegalStateException
-    public TsonSchema registerIfAbsent(TsonSchema schema);
+    public TsonSchema registerIfAbsent(TsonSchema schema);  // the held schema if present, locked or not
     public Optional<TsonSchema> get(String uri);
     public Optional<TsonSchema> getByCanonicalIdentity(String id);
     public Optional<TsonSchema> load(String canonicalIdentity);

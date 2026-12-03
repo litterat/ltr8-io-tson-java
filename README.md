@@ -419,6 +419,13 @@ TsonValue raw = tson.treeReader().read("{ hostname: \"db-01\"  port: 5432 }");
 target class against the schema's root type up front, before reading. `readWithoutSchema(…)` opts either
 one back out to a pure schemaless read.
 
+A server loads the schemas it serves at startup (`resolve`, or a first read through its source) and then calls
+`tson.lock()`, which compiles every schema it holds in both read modes, so a schema that does not compile, or a
+class that does not match its type, fails at startup rather than on the first request. From then on nothing more is
+loaded: a document naming any other schema is refused with `SCHEMA_NOT_PERMITTED` without a fetch, and `resolve`
+and `validateSchema` throw. `lock(receiver)` reports every compile failure instead of throwing the first, and
+`tson.fork()` is an unlocked instance holding the same schemas, for a schema that must not reach the shared one.
+
 ▶ Runnable: [`examples/SchemaAwareRead.java`](examples/SchemaAwareRead.java) — `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/SchemaAwareRead.java`
 
 ### 6. Read the header first, then the body — `tson.begin`
