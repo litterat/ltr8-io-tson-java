@@ -109,8 +109,9 @@ meeting a name rule on `additionalProperties`. The tree reader applies nothing a
 members could be either, and guessing is what §4.1 forbids.
 
 **Both defaults are on**, as §8.2 requires — the identifier profile MUST apply and a name's scripts SHOULD
-be judged at Highly Restrictive over the whole name — and both relax through
-`withProcessorPolicy(policy.withIdentifierPolicy(…))`, which §8.2 requires be code rather than ambient.
+be judged at Highly Restrictive over the whole name — and both relax through the `ProcessorPolicy` the reader is
+built under (`policy.withIdentifierPolicy(…)`: the registry's config for a schema-directed reader, the factory's
+argument for a class-directed one), which §8.2 requires be code rather than ambient.
 Every member name a record position carries is judged, declared or not: §8.2's scope is the names the
 document wrote, and the undeclared case is the one that matters, a look-alike of a declared name arriving
 where the class will not keep it.
@@ -162,11 +163,10 @@ values"; a member name read as a *field* name meets the identifier policy as wel
 decides it is known, so **a token policy stricter than the identifier policy subsumes it**, exactly as on the
 TSON side.
 
-`withProcessorPolicy(policy.withTokenPolicy(…))` is the surface, on either reader or through
-`ProcessorConfig` — there is no `withTokenPolicy` on a JSON reader, `withProcessorPolicy` being its one policy
-derivation. The token policy defaults to `unrestricted()`: a value is data and may
+`policy.withTokenPolicy(…)` is the surface, through `ProcessorConfig` or a schemaless reader's factory; no JSON
+reader derives a policy. The token policy defaults to `unrestricted()`: a value is data and may
 legitimately be anything, so §8.2 scans none of it until a deployment says otherwise — and §8.2 requires that
-saying so be code rather than ambient, which is what the derivation is.
+saying so be code rather than ambient, which is what stating it at construction is.
 
 **Built into the stream rather than wrapped around it**, as `TsonDataStream` does.
 The property the check needs is that each token is

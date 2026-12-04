@@ -4,8 +4,6 @@ import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
-import io.ltr8.tson.base.policy.IdentifierPolicy;
-import io.ltr8.tson.base.policy.TokenPolicy;
 
 import java.util.function.Function;
 import java.util.List;
@@ -78,9 +76,8 @@ public final class TsonTreeReader {
 
     /**
      * Everything this reader will admit and spend: [TSON-DATA] §8.2's two name and token surfaces, the
-     * Unicode data version behind them, and §9.1's bounds. One value because a deployment states one --
-     * see {@code ProcessorPolicy}, and see the derivations below, each of which changes exactly one
-     * component of it.
+     * Unicode data version behind them, and §9.1's bounds. Fixed at construction: a schema-aware reader's is its
+     * registry's, the policy its schemas were linked under, and no derivation changes it.
      */
     private final ProcessorPolicy policy;
 
@@ -93,12 +90,15 @@ public final class TsonTreeReader {
      * again. That matters most where readers are cheap and frequent: {@code Tson#validate} makes one per
      * call, and a reader that built its own cache would recompile the schema for every document validated.
      *
+     * <p><b>Reads under the registry's processor policy</b> ({@code ProcessorConfig#processorPolicy}), the one its
+     * schemas were linked under, and can be given no other: a document is judged by the rules its schema was.
+     *
      * @throws IllegalArgumentException if {@code tree} is an object-binding registry, whose readers produce
      *         bound objects this reader cannot assemble into a tree
      */
     public TsonTreeReader(TsonCompiledSchemaRegistry tree) {
         this(requireTreeMode(tree), DiagnosticsReceiver.throwing(), null, new SchemalessTreeReader(),
-                ProcessorPolicy.defaults());
+                tree.core().schemaRegistry().config().processorPolicy());
     }
 
     /**
@@ -120,9 +120,22 @@ public final class TsonTreeReader {
         return tree;
     }
 
-    /** Schemaless (Class 1) -- reads the wire structure into a tree, ignoring any {@code !!import} the document declares. */
+    /**
+     * Schemaless (Class 1) -- reads the wire structure into a tree, ignoring any {@code !!import} the document
+     * declares -- under {@link ProcessorPolicy#defaults()}.
+     */
     public TsonTreeReader() {
-        this(null, DiagnosticsReceiver.throwing(), null, new SchemalessTreeReader(), ProcessorPolicy.defaults());
+        this(ProcessorPolicy.defaults());
+    }
+
+    /**
+     * {@link #TsonTreeReader()} under {@code policy}: [TSON-DATA] §8.2's identifier and token policies and §9.1's
+     * limits, stated in code where a reader is built, so a relaxation is greppable and never ambient. A schemaless
+     * read has no registry to take a policy from, so this is where it is stated.
+     */
+    public TsonTreeReader(ProcessorPolicy policy) {
+        this(null, DiagnosticsReceiver.throwing(), null, new SchemalessTreeReader(),
+                Objects.requireNonNull(policy, "policy"));
     }
 
     /** Shares {@code tree} rather than rebuilding it -- a derived reader must keep the original's compiled-schema cache, not start an empty one. */
@@ -180,59 +193,6 @@ public final class TsonTreeReader {
     }
 
     /**
-     * This reader with {@code policy} applied to every token it pulls -- a new reader, leaving this one unchanged
-     * ([TSON-DATA] §8.2's "Values"). Orthogonal to {@link #withSchema} and {@link #withDiagnostics},
-     * and available on a schemaless reader, which is the point: a Class 1 read has no schema and no registry,
-     * and is where a value arrives least constrained.
-     *
-     * <p><b>The default checks nothing</b>, which is the opposite of a declared name's Highly Restrictive
-     * default and right for the same reason in each case. A value is data, and data may legitimately be
-     * anything -- a Greek quotation, a Cyrillic display name. A service that renders the values it reads, or
-     * matches them against a list, raises this knowingly.
-     *
-     * <p><b>A name is a token, so this reaches names too.</b> Set stricter than the identifier policy, it
-     * subsumes it: the check runs before anything knows which tokens are names, so a name has already cleared
-     * the stricter rule by the time the name rule looks at it. That is the honest consequence of where the
-     * check sits, and is why this is not called {@code withValuePolicy}.
-     *
-     * <p>A level over the whole token, never per segment: {@code _} and {@code -} are word separators by
-     * convention in a name and ordinary characters in a value, so segmenting one would admit UTS #39's own
-     * {@code Toys-Я-Us}. A {@link TokenPolicy} has no unit to state.
-     */
-    public TsonTreeReader withTokenPolicy(TokenPolicy tokenPolicy) {
-        Objects.requireNonNull(tokenPolicy, "tokenPolicy");
-        return new TsonTreeReader(tree, receiver, schemaUris, schemaless,
-                policy.withTokenPolicy(tokenPolicy));
-    }
-
-    /**
-     * This reader applying {@code policy} to the <b>names</b> a document carries -- a type-ref name and an
-     * annotation name -- instead of the default. [TSON-DATA] §8.2's identifier policy, whose RECOMMENDED default is
-     * all three mechanisms with Highly Restrictive over the whole name, which is what a reader carries until this
-     * is called.
-     *
-     * <p><b>Relaxing it is a code decision, and deliberately not an ambient one.</b> §8.2 requires that a
-     * deployment be able to relax any of the three rules and that the relaxation not be silent: a policy
-     * read from the environment is invisible at the call site and absent from review, where one expressed here
-     * is greppable, attributable, and scoped to the reader that holds it.
-     *
-     * <p><b>The relaxation to reach for first is the unit, not the level</b> ({@link
-     * IdentifierPolicy#perSegment}). Applied to each segment of a name, Highly Restrictive
-     * still refuses every within-word homograph while admitting the compounds that mix a Latin abbreviation
-     * with a name in another script -- {@code id_пользователя}, {@code url_адрес} -- which is the common case
-     * for an author working outside Latin script.
-     *
-     * <p>Distinct from {@link #withTokenPolicy} because §8.2 makes them different surfaces: a value may
-     * legitimately be anything, so tokens default to Unrestricted, while a name is what a reader has to be
-     * able to tell apart. A token policy stricter than this one subsumes it -- a name is a token.
-     */
-    public TsonTreeReader withIdentifierPolicy(IdentifierPolicy identifierPolicy) {
-        Objects.requireNonNull(policy, "policy");
-        return new TsonTreeReader(tree, receiver, schemaUris, schemaless,
-                policy.withIdentifierPolicy(identifierPolicy));
-    }
-
-    /**
      * This reader, reporting through {@code receiver} instead of throwing at the first problem -- a new reader,
      * leaving this one unchanged, sharing its compiled-schema registry.
      *
@@ -259,42 +219,16 @@ public final class TsonTreeReader {
      * and the resource limits -- what a caller states beside the diagnostics from a read, and what a
      * deployment publishes so a sender never writes a document that would be refused.
      *
-     * <p>Read off the reader that judged rather than off the configuration a caller believes it set: a
-     * derived reader ({@link #withIdentifierPolicy}, {@link #withTokenPolicy}) is exactly where the two can differ,
-     * and a response quoting the wrong one is worse than quoting none.
+     * <p>A schema-aware reader's is its registry's ({@link #TsonTreeReader(TsonCompiledSchemaRegistry)}); a
+     * schemaless reader's is the one it was constructed with.
      */
     public ProcessorPolicy processorPolicy() {
         return policy;
     }
 
     /**
-     * This reader under {@code policy} whole -- a new reader, leaving this one unchanged, sharing its
-     * compiled-schema registry.
-     *
-     * <p>What a caller who holds a processor's own policy says in one call, rather than the three
-     * derivations that each change one component of it. A front door configures all three together, so
-     * stating them one at a time was three chances to state two and forget the third.
-     */
-    public TsonTreeReader withProcessorPolicy(ProcessorPolicy policy) {
-        return new TsonTreeReader(tree, receiver, schemaUris, schemaless, policy);
-    }
-
-    /**
-     * This reader under {@code limits} -- a new reader, leaving this one unchanged, sharing its
-     * compiled-schema registry. [TSON-DATA] §9.1 requires the bounds be configurable, and requires it in
-     * code rather than from the ambient environment, for the reason {@link #withTokenPolicy} is: a limit a
-     * deployment did not choose is one it cannot explain.
-     */
-    public TsonTreeReader withLimits(LimitsPolicy limits) {
-        return new TsonTreeReader(tree, receiver, schemaUris, schemaless, policy.withLimits(limits));
-    }
-
-    /**
      * The resource limits this reader applies -- {@link #processorPolicy()}'s {@code limits} component, in
      * one call for a caller who wants only that half.
-     *
-     * <p>Read off the reader that judged, for {@link #processorPolicy}'s own reason: {@link #withLimits} is
-     * where a derived reader and its parent can differ.
      */
     public LimitsPolicy limitsPolicy() {
         return policy.limits();

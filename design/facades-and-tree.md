@@ -39,18 +39,20 @@ read applies around the value. The class Javadoc states each mode and control; t
 Related: `design/writers-and-document-header.md` (writers, `TsonDocumentHeader`, `TsonDocumentPeek`),
 `design/tree-model.md` (`TsonValue`, `TsonDocument`, what a name reads to), `design/front-door-and-config.md`
 (`Tson`, `ProcessorConfig`, schema sources), `design/processor-policy.md` and `design/name-hygiene-read-path.md`
-(`withIdentifierPolicy`, `withTokenPolicy`, `withLimits`), `design/readers-and-diagnostics.md`,
+(the policy a reader reads under), `design/readers-and-diagnostics.md`,
 `design/linking-and-compilation.md`.
 
 ## Decisions that lost
 
 - **Parameters instead of derivations.** Each control (`withDiagnostics`, `withHostTypes`,
-  `preservingUnknownTypeRefs`, `withTokenPolicy`, `withIdentifierPolicy`, `withLimits`, `withSchema`/`withImports`
-  with `readAs`) derives a new reader, Jackson-`ObjectReader`-style, so source form, error policy, schema selection,
-  Unicode policy and resource limits stay orthogonal instead of multiplying overloads.
-- **The Unicode policies as registry settings.** They are reader axes, because the surface they guard includes the
-  standalone schemaless constructors, which hold no registry at all — and a Class 1 read is exactly where a value
-  arrives least constrained.
+  `preservingUnknownTypeRefs`, `withSchema`/`withImports` with `readAs`) derives a new reader,
+  Jackson-`ObjectReader`-style, so source form, error policy and schema selection stay orthogonal instead of
+  multiplying overloads.
+- **A processor policy per reader** (`withProcessorPolicy` and its three component derivations). A reader over a
+  registry reads under the registry's, the policy its schemas were linked under: a reader judging a document under
+  another applies rules its schema was not linked under, and a `Tson` would hand out readers disagreeing with its
+  own `processorPolicy()`. A schemaless reader, which has no registry, takes its policy at construction, so no
+  reader carries a derivation that one kind would have to refuse.
 - **Finding the root type-ref at the first event.** `data-value = *annotation [type-ref] core-value`, so
   `@doc:"…" !api { … }` annotates and types one value, and its root type-ref is `!api`. TSON has no comment syntax
   ([TSON-DATA] §2.4), so an annotation is the only way a document says what it is for, and a root that cannot carry

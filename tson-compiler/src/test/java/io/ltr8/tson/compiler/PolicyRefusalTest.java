@@ -104,7 +104,7 @@ class PolicyRefusalTest {
     @Test
     void oneReadCanRefuseAtBothSurfaces() {
         List<Diagnostic> reported = read(
-                new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly()),
+                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "@p" + CYR_A + "y:1 2");
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT, Diagnostic.Code.RESTRICTED_SCRIPT),
@@ -121,7 +121,7 @@ class PolicyRefusalTest {
     @Test
     void aRefusedValueIsRestrictedScript() {
         Diagnostic refusal = soleRefusal(
-                new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly()),
+                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "{ note: \"p" + CYR_A + "y\" }");
 
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, refusal.code());
@@ -136,7 +136,7 @@ class PolicyRefusalTest {
     @Test
     void aSingleScriptValueIsRefusedWhereTheLevelAdmitsNoSuchScript() {
         Diagnostic refusal = soleRefusal(
-                new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly()),
+                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "{ note: \"" + CYR_A + "\" }");
 
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, refusal.code());
@@ -153,7 +153,7 @@ class PolicyRefusalTest {
     void aRefusedTokenIsNamedOnceAndReadsAsOneSentence() {
         String mixed = "p" + CYR_A + "y";
         Diagnostic refusal = soleRefusal(
-                new TsonTreeReader().withTokenPolicy(TokenPolicy.singleScript()),
+                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.singleScript())),
                 "{ note: \"" + mixed + "\" }");
 
         assertEquals("the token '" + mixed + "' mixes the scripts [LATIN, CYRILLIC], which UTS #39 §5.2's "
@@ -186,7 +186,8 @@ class PolicyRefusalTest {
      */
     @Test
     void aRefusalIsShapedLikeAnyOtherDiagnostic() {
-        TsonTreeReader reader = new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly());
+        TsonTreeReader reader =
+                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly()));
         Diagnostic refusal = soleRefusal(reader, "{ note: \"" + CYR_A + "\" }");
         Diagnostic verdict = read(new TsonTreeReader(), "{ a: 1  a: 2 }").getFirst();
 
@@ -233,9 +234,9 @@ class PolicyRefusalTest {
      */
     @Test
     void theProcessorPolicyIsReachableWithoutARefusal() {
-        ProcessorPolicy policy = new TsonTreeReader()
+        ProcessorPolicy policy = new TsonTreeReader(ProcessorPolicy.defaults()
                 .withTokenPolicy(TokenPolicy.asciiOnly())
-                .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.SINGLE_SCRIPT).perSegment())
+                .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.SINGLE_SCRIPT).perSegment()))
                 .processorPolicy();
 
         assertEquals(RestrictionLevel.SINGLE_SCRIPT, policy.identifierPolicy().level());

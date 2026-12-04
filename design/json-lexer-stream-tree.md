@@ -152,11 +152,9 @@ can be seen, rather than picking them up from an overload that hides which defau
 off the policy rather than as a number, so there is no way to hand the stream a depth `LimitsPolicy` would
 have refused — that record refuses a bound below one, once, for every encoding.
 
-**`withProcessorPolicy` is `JsonObjectReader`'s only policy derivation.** `ProcessorPolicy` already carries
-`withIdentifierPolicy`/`withTokenPolicy`/`withLimits`, so a caller changing one component writes
-`r.withProcessorPolicy(r.processorPolicy().withTokenPolicy(p))` — one method on the reader, and the component
-derivations where the components live. `JsonTreeReader` has the same one derivation. The TSON facades carry the
-three component derivations beside it; this surface states each fact once.
+**A JSON reader takes its policy at construction and derives none.** One over a registry reads the registry's; a
+schemaless one is handed it (`JsonTreeReader.standard(policy)`, `JsonObjectReader.using(context, policy)`), and
+`ProcessorPolicy` carries the component derivations a caller composes it with (`design/processor-policy.md`).
 
 **Nesting depth is bounded here** (§10.1) — the one place every container opens, so a refusal lands before
 any consumer descends, which matters because every consumer of this stream recurses where the stream itself

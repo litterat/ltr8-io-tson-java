@@ -37,7 +37,9 @@ keeps the rest of the document. Current form only; history lives in git.
 - The resolver reaches for the `writer`-package engine (`DataClassObjectWriter`), never the facade.
 - The object writer reads a schema in one place only: `describing(TsonSchema, root)` tags a union member at a
   position typed by an extern with the enclosing scope's name (`writer.ExternTags`, `design/externs.md`); every other
-  tag is the class's own, and a writer derived from strings writes none of the schema's.
+  tag is the class's own, and a writer derived from strings writes none of the schema's. Only a writer over a bind
+  registry describes a schema, one that registry holds, binding under the registry's context and reading the tags off
+  its compiled schemas: a writer under a context of its own could tag by a binding the read does not invert.
 
 Related: `design/facades-and-tree.md` (the read facades, annotation capture), `design/tree-model.md`
 (`TsonValue`, `TsonDocument`, `TsonObjectDocument`), `design/front-door-and-config.md` (`Tson`),

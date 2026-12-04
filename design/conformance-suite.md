@@ -110,9 +110,11 @@ per-name ones in `DefaultTsonReadContext` beside a type-ref's and an annotation'
 `SchemalessTreeReader`, which is where it belongs because it is a property of a *set*. There is no
 conformance class in which a record's field names are judged by a different rule. The identifier policy
 defaults to Highly Restrictive
-whole-name (§8.2's SHOULD) and relaxes through `withIdentifierPolicy`, which §8.2 requires be code rather
-than ambient; `withTokenPolicy` is the other surface and defaults to `unrestricted()`, a value being data that
-may legitimately be anything.
+whole-name (§8.2's SHOULD) and relaxes through the `ProcessorPolicy` a reader or a `Tson` is built under, which
+§8.2 requires be code rather than ambient; the token policy is the other surface and defaults to `unrestricted()`,
+a value being data that may legitimately be anything. Both runners read under the defaults: class 1 through a
+schemaless reader, class 2 through a `Tson` built per vector, so no vector is read under a policy its schema was not
+linked under.
 
 **A fixture's own records get host classes, and the runner supplies them.** A schema's value entries bind to the classes
 the reading application's bind context names ([TSON-SCHEMA] §4.1, `design/namespace-types-and-value-entries.md`); one no

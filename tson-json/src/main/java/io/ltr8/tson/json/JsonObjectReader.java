@@ -152,21 +152,6 @@ public final class JsonObjectReader {
 
 
     /**
-     * This reader under {@code policy} -- a new reader, leaving this one unchanged.
-     *
-     * <p><b>The only policy derivation here, deliberately.</b> {@code ProcessorPolicy} already carries
-     * {@code withIdentifierPolicy}/{@code withTokenPolicy}/{@code withLimits}, so a caller changing one
-     * component says {@code r.withProcessorPolicy(r.processorPolicy().withTokenPolicy(p))} -- one method on
-     * the reader and the component derivations where the components live, rather than three more that only
-     * forward. The TSON facades carry all four for history; a new surface need not.
-     *
-     * <p>It is also how a {@code Tson} front door hands this reader the same policy its TSON readers carry.
-     */
-    public JsonObjectReader withProcessorPolicy(ProcessorPolicy policy) {
-        return new JsonObjectReader(context, ignoreUnknownMembers, receiver, policy, schemas, schemaUri);
-    }
-
-    /**
      * The bind context this reader binds through -- {@link AtomContext#defaultContext()} unless a caller
      * supplied one. {@code TsonObjectReader}'s counterpart on the other encoding.
      */
@@ -193,9 +178,9 @@ public final class JsonObjectReader {
     }
 
     /**
-     * Over {@code schemas}, a bind-mode registry, binding through its schema registry's bind context, the one its
-     * schemas were linked under -- what {@code Json.of(schemaRegistry).objectReader()} hands back, and the only route
-     * to {@link #withSchema}.
+     * Over {@code schemas}, a bind-mode registry, binding through its schema registry's bind context and reading
+     * under its processor policy, the ones its schemas were linked under and no others -- what {@code
+     * Json.of(schemaRegistry).objectReader()} hands back, and the only route to {@link #withSchema}.
      */
     static JsonObjectReader over(JsonCompiledSchemaRegistry schemas) {
         if (schemas.mode() != JsonCompiledSchemaRegistry.Mode.BIND) {
@@ -203,7 +188,7 @@ public final class JsonObjectReader {
                     + "(JsonCompiledSchemaRegistry.bind(schemaRegistry)) -- a tree-mode one reads to JsonValues");
         }
         return new JsonObjectReader(schemas.schemaRegistry().config().dataBindContext(), false,
-                DiagnosticsReceiver.throwing(), ProcessorPolicy.defaults(), schemas, null);
+                DiagnosticsReceiver.throwing(), schemas.schemaRegistry().config().processorPolicy(), schemas, null);
     }
 
     /**
@@ -225,8 +210,16 @@ public final class JsonObjectReader {
 
     /** Over a caller's own bind context — one per binding profile, descriptors cached inside it. */
     public static JsonObjectReader using(DataBindContext context) {
-        return new JsonObjectReader(context, false, DiagnosticsReceiver.throwing(), ProcessorPolicy.defaults(),
-                null, null);
+        return using(context, ProcessorPolicy.defaults());
+    }
+
+    /**
+     * {@link #using(DataBindContext)} under {@code policy}. A class-directed reader has no registry to take a policy
+     * from, so this is where it is stated; a schema-directed reader's is its registry's.
+     */
+    public static JsonObjectReader using(DataBindContext context, ProcessorPolicy policy) {
+        return new JsonObjectReader(context, false, DiagnosticsReceiver.throwing(),
+                Objects.requireNonNull(policy, "policy"), null, null);
     }
 
     /**
@@ -239,8 +232,12 @@ public final class JsonObjectReader {
      * other takes it apart.
      */
     public static JsonObjectReader standard() {
-        return new JsonObjectReader(AtomContext.defaultContext(), false, DiagnosticsReceiver.throwing(),
-                ProcessorPolicy.defaults(), null, null);
+        return standard(ProcessorPolicy.defaults());
+    }
+
+    /** {@link #standard()} under {@code policy}, as {@link #using(DataBindContext, ProcessorPolicy)} states one. */
+    public static JsonObjectReader standard(ProcessorPolicy policy) {
+        return using(AtomContext.defaultContext(), policy);
     }
 
     /**

@@ -60,23 +60,25 @@ public final class JsonTreeReader {
 
     /** Under the processor's defaults, raising what it refuses. Schemaless: {@link #readAs} needs a schema. */
     public static JsonTreeReader standard() {
-        return new JsonTreeReader(ProcessorPolicy.defaults(), DiagnosticsReceiver.throwing(), null, null);
-    }
-
-    /** Over {@code schemas} -- what {@code Json.of(schemaRegistry).treeReader()} hands back. */
-    static JsonTreeReader over(JsonCompiledSchemaRegistry schemas) {
-        return new JsonTreeReader(ProcessorPolicy.defaults(), DiagnosticsReceiver.throwing(), schemas, null);
+        return standard(ProcessorPolicy.defaults());
     }
 
     /**
-     * This reader under {@code policy} -- a new reader, leaving this one unchanged.
-     *
-     * <p>The only policy derivation here, for {@link JsonObjectReader#withProcessorPolicy}'s reason:
-     * {@code ProcessorPolicy} already carries the component derivations, so a caller changing one says
-     * {@code r.withProcessorPolicy(r.processorPolicy().withTokenPolicy(p))}.
+     * {@link #standard()} under {@code policy}. A schemaless reader has no registry to take a policy from, so this is
+     * where it is stated; a schema-directed reader's is its registry's.
      */
-    public JsonTreeReader withProcessorPolicy(ProcessorPolicy policy) {
-        return new JsonTreeReader(policy, receiver, schemas, schemaUri);
+    public static JsonTreeReader standard(ProcessorPolicy policy) {
+        return new JsonTreeReader(Objects.requireNonNull(policy, "policy"), DiagnosticsReceiver.throwing(), null,
+                null);
+    }
+
+    /**
+     * Over {@code schemas} -- what {@code Json.of(schemaRegistry).treeReader()} hands back -- under the processor
+     * policy its schemas were linked under, and no other.
+     */
+    static JsonTreeReader over(JsonCompiledSchemaRegistry schemas) {
+        return new JsonTreeReader(schemas.schemaRegistry().config().processorPolicy(), DiagnosticsReceiver.throwing(),
+                schemas, null);
     }
 
     /** This reader routing its problems to {@code receiver} -- a new reader, leaving this one unchanged. */

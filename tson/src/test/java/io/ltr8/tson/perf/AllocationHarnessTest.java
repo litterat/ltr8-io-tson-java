@@ -1,6 +1,7 @@
 package io.ltr8.tson.perf;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
+import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.io.ByteSource;
 
 import io.ltr8.bind.DataBindContext;
@@ -105,18 +106,26 @@ class AllocationHarnessTest {
     private static TsonObjectReader reader;
     private static TsonObjectReader schemalessReader;
 
-    @BeforeAll
-    static void startUp() {
-        assumeTrue(AllocationProbe.supported(), "needs HotSpot's per-thread allocation counter");
+    /** A reader over the same schema and classes, through a {@code Tson} whose token policy is raised. */
+    private static TsonObjectReader restrictedReader;
 
+    private static ProcessorConfig config() {
         SchemaSource source = uri -> SCHEMA;
-        tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class,
                                         "named", Names.class, "labelled", Names.class))
                                 .orElse(SchemaModelNameBinder.INSTANCE))
-                        .registerAtoms(AtomContext.hostTypes()).build()));
+                        .registerAtoms(AtomContext.hostTypes()).build());
+    }
+
+    @BeforeAll
+    static void startUp() {
+        assumeTrue(AllocationProbe.supported(), "needs HotSpot's per-thread allocation counter");
+
+        tson = Tson.of(config());
         reader = tson.objectReader();
+        restrictedReader = Tson.of(config().withTokenPolicy(TokenPolicy.highlyRestrictive())).objectReader();
         // The same bind context, so what separates this from `reader` is the schema and nothing else -- the
         // classes stand in for it, which is what lets the root's `!order` link to Order.
         schemalessReader = new TsonObjectReader(tson.dataBindContext()).withHostTypes();
@@ -125,6 +134,7 @@ class AllocationHarnessTest {
         // is startup state under this design, so it is built here rather than measured as a read's cost.
         for (int i = 0; i < 2_000; i++) {
             AllocationProbe.sink = reader.read(DOCUMENT, Order.class);
+            AllocationProbe.sink = restrictedReader.read(DOCUMENT, Order.class);
             AllocationProbe.sink = schemalessReader.read(ROOT, Order.class);
             AllocationProbe.sink = reader.read(NAMED, Names.class);
             AllocationProbe.sink = reader.read(LABELLED, Names.class);
@@ -244,7 +254,7 @@ class AllocationHarnessTest {
         double unrestricted = AllocationProbe.allocatedPerOperation(20_000, () ->
                 AllocationProbe.sink = reader.read(DOCUMENT, Order.class));
         double restricted = AllocationProbe.allocatedPerOperation(20_000, () -> AllocationProbe.sink =
-                reader.withTokenPolicy(TokenPolicy.highlyRestrictive()).read(DOCUMENT, Order.class));
+                restrictedReader.read(DOCUMENT, Order.class));
         double overhead = restricted - unrestricted;
 
         report("allocated per read, tokenPolicy raised to highlyRestrictive", restricted, "bytes");
@@ -287,8 +297,8 @@ class AllocationHarnessTest {
     @Test
     void theLookAlikeCheckOverASchemalessReadCostsItsScopes() {
         TsonTreeReader checked = new TsonTreeReader().preservingUnknownTypeRefs();
-        TsonTreeReader unchecked = checked.withIdentifierPolicy(IdentifierPolicy.defaults()
-                .withSkeletonDistinctness(false));
+        TsonTreeReader unchecked = new TsonTreeReader(ProcessorPolicy.defaults().withIdentifierPolicy(
+                IdentifierPolicy.defaults().withSkeletonDistinctness(false))).preservingUnknownTypeRefs();
         for (int i = 0; i < 2_000; i++) {
             AllocationProbe.sink = checked.read(ROOT);
             AllocationProbe.sink = unchecked.read(ROOT);

@@ -246,9 +246,29 @@ public final class TsonCompiledSchemaRegistry {
         return TsonSchemaCompiler.compile(linked, factories, foreignSchemas, true);
     }
 
-    /** This registry's cache, as a compile obtains the schema a foreign value is read in. */
+    /**
+     * This registry's cache, as a compile obtains the schema a foreign value is read in, and as a writer obtains the
+     * compiled schema of each scope it tags in ({@link TsonObjectWriter#describing(TsonSchema, String)}).
+     */
     private final TsonSchemaCompiler.ForeignSchemas foreignSchemas =
             linked -> compiledFor(CanonicalIdentity.canonicalize(linked.id()), linked);
+
+    /**
+     * The compiled schema of {@code linked}, a schema held in this registry's schema registry or one its externs
+     * reach, through the cache a compile obtains a foreign schema from: compiled once, on the first ask.
+     */
+    TsonCompiledSchema compiled(TsonSchema linked) {
+        return foreignSchemas.compiled(linked);
+    }
+
+    /** {@code bind}, refused where it is a tree-mode registry, as a facade binding objects is handed it. */
+    static TsonCompiledSchemaRegistry requireBindMode(TsonCompiledSchemaRegistry bind, String facade) {
+        if (bind.mode != Mode.BIND) {
+            throw new IllegalArgumentException("a " + facade + " needs an object-binding registry "
+                    + "(TsonCompiledSchemaRegistry.bind(core)) -- a tree-mode one reads to TsonNodes");
+        }
+        return bind;
+    }
 
     /** {@code UnboundValues.refuse}, in a bind registry; a tree registry refuses nothing. */
     private boolean refuseUnbound(TsonSchema linked, DiagnosticsReceiver receiver) {

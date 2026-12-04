@@ -119,20 +119,20 @@ class AllOrNothingReadTest {
         String text = "p\u0430ssword";
         TokenPolicy ascii = TokenPolicy.asciiOnly();
 
+        ProcessorPolicy policy = ProcessorPolicy.defaults().withTokenPolicy(ascii);
         Map<String, Object> read = new LinkedHashMap<>();
         DiagnosticsCollector tsonTree = new DiagnosticsCollector();
-        read.put("tson tree", new TsonTreeReader().withTokenPolicy(ascii).withDiagnostics(tsonTree)
+        read.put("tson tree", new TsonTreeReader(policy).withDiagnostics(tsonTree)
                 .read("{ text: \"" + text + "\" }"));
         DiagnosticsCollector tsonBind = new DiagnosticsCollector();
-        read.put("tson bind", new TsonObjectReader().withTokenPolicy(ascii).withDiagnostics(tsonBind)
+        read.put("tson bind", new TsonObjectReader(AtomContext.defaultContext(), policy).withDiagnostics(tsonBind)
                 .read("{ text: \"" + text + "\" }", Note.class));
 
-        ProcessorPolicy policy = ProcessorPolicy.defaults().withTokenPolicy(ascii);
         DiagnosticsCollector jsonTree = new DiagnosticsCollector();
-        read.put("json tree", JsonTreeReader.standard().withProcessorPolicy(policy).withDiagnostics(jsonTree)
+        read.put("json tree", JsonTreeReader.standard(policy).withDiagnostics(jsonTree)
                 .read("{\"text\": \"" + text + "\"}"));
         DiagnosticsCollector jsonBind = new DiagnosticsCollector();
-        read.put("json bind", JsonObjectReader.standard().withProcessorPolicy(policy).withDiagnostics(jsonBind)
+        read.put("json bind", JsonObjectReader.standard(policy).withDiagnostics(jsonBind)
                 .read("{\"text\": \"" + text + "\"}", Note.class));
 
         Map<String, Object> nothing = new LinkedHashMap<>();

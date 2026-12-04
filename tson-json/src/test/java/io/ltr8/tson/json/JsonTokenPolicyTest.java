@@ -37,8 +37,7 @@ class JsonTokenPolicyTest {
 
     private static List<Diagnostic> under(TokenPolicy policy, String source, Class<?> type) {
         DiagnosticsCollector problems = new DiagnosticsCollector();
-        JsonObjectReader.standard()
-                .withProcessorPolicy(ProcessorPolicy.defaults().withTokenPolicy(policy))
+        JsonObjectReader.standard(ProcessorPolicy.defaults().withTokenPolicy(policy))
                 .withDiagnostics(problems).read(source, type);
         return problems.diagnostics();
     }
@@ -79,16 +78,5 @@ class JsonTokenPolicyTest {
         List<Diagnostic> problems = under(TokenPolicy.asciiOnly(),
                 "{\"text\": \"" + CYRILLIC_A + "\"}", Note.class);
         assertEquals(1, problems.size(), problems::toString);
-    }
-
-    @Test
-    void a_derived_reader_leaves_the_original_alone() {
-        JsonObjectReader strict = JsonObjectReader.standard()
-                .withProcessorPolicy(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly()));
-        assertEquals(new Note(CYRILLIC_A),
-                JsonObjectReader.standard().read("{\"text\": \"" + CYRILLIC_A + "\"}", Note.class));
-        DiagnosticsCollector problems = new DiagnosticsCollector();
-        strict.withDiagnostics(problems).read("{\"text\": \"" + CYRILLIC_A + "\"}", Note.class);
-        assertTrue(!problems.isEmpty());
     }
 }

@@ -30,7 +30,9 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   and a name mangling to a model class no entry declares (`meta.token`) included, and a vocabulary name the model binds
   no class for (`enum`) still never is. core.tn and policy.tn hold data and are
   outside the set. A value entry whose type no class binds is held as a tree. `Tson.dataBindContext()` is the composed
-  context.
+  context, and `objectReader()` and `objectWriter()` are built over the bind registry and take its context, so a
+  write tags by the bindings a read inverts. Every reader a `Tson` hands out reads under its registry's processor
+  policy, set at construction and not derivable, so `Tson.processorPolicy()` is the policy every read applies.
 - **`Tson.fork()` takes its registry's config as it is**, never going back through `Tson.of`: composing the kernel's
   names over an already composed context builds a second context, with its own descriptor cache and open unions, so a
   class would be described twice. A fork and its base share the context, and a fork of a locked `Tson` is unlocked.

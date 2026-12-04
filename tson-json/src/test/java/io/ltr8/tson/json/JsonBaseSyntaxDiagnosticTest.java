@@ -118,7 +118,7 @@ class JsonBaseSyntaxDiagnosticTest {
         void is_classified_apart_from_a_syntax_error_and_is_not_a_verdict() {
             DiagnosticsCollector problems = new DiagnosticsCollector();
 
-            JsonTreeReader.standard().withProcessorPolicy(SHALLOW).withDiagnostics(problems)
+            JsonTreeReader.standard(SHALLOW).withDiagnostics(problems)
                     .read("[[[[1]]]]");
 
             Diagnostic d = problems.diagnostics().getFirst();
@@ -129,7 +129,7 @@ class JsonBaseSyntaxDiagnosticTest {
         @Test
         void still_throws_for_a_fail_fast_read() {
             assertThrows(ReadException.class,
-                    () -> JsonTreeReader.standard().withProcessorPolicy(SHALLOW).read("[[[[1]]]]"));
+                    () -> JsonTreeReader.standard(SHALLOW).read("[[[[1]]]]"));
         }
     }
 

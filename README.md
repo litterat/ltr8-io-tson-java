@@ -518,6 +518,11 @@ document whose reader answers *"data imports a schema but has no root type-ref �
 `identifiedBy(documentId)` adds `!!id`. All three are derivations — the writer you called them on is
 unchanged, and a writer that was not asked for a header still writes a bare value.
 
+A schema that types a position by an extern is described by the linked schema rather than its URI —
+`tson.objectWriter().describing(tson.loader().resolveLinked(schemaUri), "person")` — so a union member at the
+boundary is tagged with the name the read binds it by. That form needs the writer from the `Tson` holding the
+schema, whose bind registry it reads the bindings from; a directly-built `new TsonObjectWriter()` refuses it.
+
 ---
 
 ## Status
