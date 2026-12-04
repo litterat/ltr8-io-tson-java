@@ -78,3 +78,38 @@ vector it runs depends on the order either way.
 spelling, and a derived cache that every reader discards and recomputes (§8.1) has no order of its own to keep.
 
 **Suggested resolution.** Write `subtypes` sorted, as `supertypes` is.
+
+## 3. §7.1, [TSON-DATA] §2.2: a data document's several imports are a namespace with no identity
+
+**The problem.** §7.1 reads a data document's several `!!import`s "under one namespace over their closures", "linked
+as a schema with no entries of its own importing each". That schema is one no document states, and it has no `!!id`:
+
+- **It cannot be pinned.** Each member can be ([TSON-DATA] §2.2.1), but the namespace the values are read in has no
+  hash, so "a consumer holding a single identifier can verify a document together with its entire contract chain"
+  holds of a document with one import and of no other.
+- **Its verdicts have no author.** §2.2.3's collision, §8.2's confusable pair at the merge ("only the importing site
+  knows it") and two members of one family meeting (§3.3.4, "the importing schema's resolver error") are each a
+  schema author's to meet when the schema is written. Here the importer is a data document, and the first to learn
+  of them is whoever reads it.
+- **A closed library cannot hold it.** A deployment registers its schemas at startup (§10.1), but the namespaces
+  its documents are read under are chosen by whoever sends them, among the subsets of what it holds. A merge that
+  fails is met on the first document naming the set, and "MAY be compiled once per set" is a cache whose keys the
+  sender chooses.
+- **It is a schema §2.1 does not admit.** A schema map "MUST contain at least one entry", so the schema §7.1 links
+  a combination as cannot be written, and an author cannot publish its equivalent to give the namespace a name.
+
+**What is running.** §7.1 as written. One import is that schema's own compilation. Several are linked, from the
+registry and never registered, as an entry-less schema importing each, under a derived name no reference can spell,
+and compiled once per set of canonical identities in a memo that is bounded and evicts, since the sender chooses the
+set. A locked registry links one from what it holds, and a merge that fails is reported at the read.
+
+**The interpretation chosen.** None was open: §7.1 says what to do. This entry proposes a change to it.
+
+**Suggested resolution (a proposal, not running).** A data document carries at most one `!!import`. The namespace a
+value is read in is then always a schema with an identity: pinned, registered, compiled when the deployment loads
+it, its merge judged where an author wrote the imports. Two libraries used together are a published schema importing
+both, which needs §2.1 to admit a schema map of no entries in a document that imports. What follows: [TSON-DATA]
+§2.2 keeps `!!import` repeatable for a schema document alone, the count judged once the root's tag has said which
+kind the document is; §7.1's paragraph goes; [TSON-JSON] §3.4's `$import` and §3.5's `TSON-Schema` name one schema,
+and their agreement is of one identity rather than of sets. What is lost is a document naming two libraries
+together where nobody has published their union.
