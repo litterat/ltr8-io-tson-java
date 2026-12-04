@@ -10,8 +10,11 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.encoding.plan.Agreement;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
+import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.Namespace;
 
 import java.util.Collections;
@@ -40,26 +43,23 @@ final class BindMapBuilder implements MapBuilder {
     /**
      * {@code map} read again for {@code target}: the object form's key parser bound to the target's key class
      * (through its bridge), the pairs form's key reader and either form's value reader bound through {@link
-     * BindTargets}. An ordered map needs a target that keeps insertion order ({@link DataClassMap#ordered()}),
-     * or the order the document wrote is lost; an unordered map takes either kind, since keeping its order loses
-     * nothing. A key the target boxes with its annotations ({@code AnnotatedMap}'s) is boxed with none, §4.3 giving
+     * BindTargets}. A key the target boxes with its annotations ({@code AnnotatedMap}'s) is boxed with none, §4.3 giving
      * the JSON wire no annotation channel.
      */
-    static JsonTypeReader<?> forTarget(JsonTypeReader<?> map, DataClassMap target, String what,
+    static JsonTypeReader<?> forTarget(JsonTypeReader<?> map, DataClassMap target, String what, Agreements agreements,
                                        List<String> mismatches) {
-        return forTarget(map, target, what, mismatches, null);
+        return forTarget(map, target, what, agreements, mismatches, null);
     }
 
     /**
      * {@code map}, a namespace type's value, read for the {@code entries} of the {@link Namespace} {@code target}
-     * holds and delivered as one, naming the namespace type. A map that is no namespace has no namespace type to name.
+     * holds and delivered as one, naming the namespace type. A map that is no namespace is read as it is, the verdict
+     * having refused the {@code Namespace}.
      */
-    static JsonTypeReader<?> forNamespace(JsonTypeReader<?> map, DataClass target, String what, String where,
+    static JsonTypeReader<?> forNamespace(JsonTypeReader<?> map, DataClass target, String what, Agreements agreements,
                                           List<String> mismatches) {
         String namespace = plan(map).namespace();
         if (namespace == null) {
-            mismatches.add(what + " is a map that is no namespace, and " + where + " binds "
-                    + Namespace.class.getName() + ", a value of a namespace type -- declare a map");
             return map;
         }
         if (!(target instanceof DataClassRecord record) || !record.fieldIndex().containsKey("entries")
@@ -67,41 +67,43 @@ final class BindMapBuilder implements MapBuilder {
             throw new IllegalStateException(Namespace.class.getName() + " binds as " + target
                     + ", which has no map of 'entries' to read the namespace's map into");
         }
-        return forTarget(map, entries, what, mismatches, namespace);
+        return forTarget(map, entries, what, agreements, mismatches, namespace);
     }
 
     private static JsonTypeReader<?> forTarget(JsonTypeReader<?> map, DataClassMap target, String what,
-                                               List<String> mismatches, String namespace) {
+                                               Agreements agreements, List<String> mismatches, String namespace) {
         String targetName = target.typeClass().getSimpleName();
         DataClassAnnotated keyBox = target.keyDataClass() instanceof DataClassAnnotated box ? box : null;
         DataClass keyClass = keyBox != null ? keyBox.valueClass() : target.keyDataClass();
         BindMapBuilder builder = new BindMapBuilder(target, keyBox, namespace);
-        if (plan(map).ordered() && !target.ordered()) {
-            mismatches.add(what + " is an ordered map, and " + targetName + " does not keep insertion order -- "
-                    + "declare a SequencedMap");
-        }
+        MapBody body = plan(map).body();
         if (map instanceof MapObjectReader object) {
             MapPlan plan = object.plan();
-            JsonTypeReader<?> value = BindTargets.to(object.value(), target.valueDataClass(), what + "'s value",
-                    targetName + "'s value", mismatches);
-            if (!(keyClass instanceof DataClassAtom key)) {
-                mismatches.add(what + "'s key is an atom, and " + targetName + "'s key binds "
-                        + keyClass.typeClass().getName() + " structurally");
+            Agreement key = agreements.at(body.keyType(), keyClass, what + "'s key", targetName + "'s key");
+            if (key instanceof Agreement.Disagrees disagrees) {
+                mismatches.addAll(disagrees.reasons());
+            }
+            JsonTypeReader<?> value = BindTargets.to(object.value(), body.valueType(), target.valueDataClass(),
+                    what + "'s value", targetName + "'s value", agreements, mismatches);
+            if (!(keyClass instanceof DataClassAtom bound)) {
+                // Where the verdict judges nothing -- a type's name at a TypeExpr -- this encoding refuses what binds
+                // structurally, which TSON reads.
+                if (key instanceof Agreement.NotJudged) {
+                    mismatches.add(what + "'s key is an atom, and " + targetName + "'s key binds "
+                            + keyClass.typeClass().getName() + " structurally");
+                }
                 return map;
             }
-            Optional<AtomType<?>> keyParser = plan.keyParser().boundTo(key.dataClass());
-            if (keyParser.isEmpty()) {
-                mismatches.add(what + "'s key cannot produce " + key.dataClass().getName() + ", which is what "
-                        + targetName + "'s key binds");
-                return map;
-            }
-            return new MapObjectReader(plan, keyParser.get(), key.bridge().orElse(null), value, builder);
+            Optional<AtomType<?>> keyParser = plan.keyParser().boundTo(bound.dataClass());
+            return keyParser.isEmpty() ? map
+                    : new MapObjectReader(plan, keyParser.get(), bound.bridge().orElse(null), value, builder);
         }
         MapPairsReader pairs = (MapPairsReader) map;
         return new MapPairsReader(pairs.plan(),
-                BindTargets.to(pairs.key(), keyClass, what + "'s key", targetName + "'s key", mismatches),
-                BindTargets.to(pairs.value(), target.valueDataClass(), what + "'s value", targetName + "'s value",
-                        mismatches),
+                BindTargets.to(pairs.key(), body.keyType(), keyClass, what + "'s key", targetName + "'s key",
+                        agreements, mismatches),
+                BindTargets.to(pairs.value(), body.valueType(), target.valueDataClass(), what + "'s value",
+                        targetName + "'s value", agreements, mismatches),
                 builder);
     }
 

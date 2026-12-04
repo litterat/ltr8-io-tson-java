@@ -9,6 +9,8 @@ import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
+import io.ltr8.tson.encoding.plan.Agreement;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -22,47 +24,37 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
  * A position's reader bound to what a Java target declares -- a record component, or, at any depth below one, a
  * collection's element, a map's key or value, a tuple's position -- decided once, when the reader is built.
  * Bind mode compiles each schema type to its natural reading (an atom to its family's host value, an array to a
- * {@code List} of whatever its element type binds); a target that declares something more specific is met here,
- * and one the position cannot fill is a mismatch named before any document exists. {@code tson-json}'s
- * {@code BindTargets} is the same rule over that encoding's readers.
+ * {@code List} of whatever its element type binds); a target that declares something more specific is met here.
+ * Whether it can be met is {@link Agreements}' verdict, asked at every position, the one {@code tson-json}'s
+ * {@code BindTargets} asks; this builds the reader the verdict allows.
  *
  * <ul>
  *   <li><b>An atom</b> is bound to the target's wire class ({@link AtomTypeReader#boundTo}) -- an {@code int32}
- *       into a {@code long}. A target that binds structurally cannot hold an atom.</li>
+ *       into a {@code long}.</li>
  *   <li><b>An array, map or tuple</b> is read again for the target's own class, each element, key, value or
  *       position bound to the target's in turn -- so {@code List<Long>}, {@code long[]}, {@code List<int[]>}
- *       and {@code Map<String, SequencedMap<String, Long>>} each receive what they declare. A void element
- *       cannot reach a primitive array, an ordered map needs a map that keeps insertion order, and a tuple
- *       class needs the tuple's arity and somewhere for each voidable position's void value.</li>
+ *       and {@code Map<String, SequencedMap<String, Long>>} each receive what they declare.</li>
  *   <li><b>A namespace type's map at a {@link Namespace} target</b> -- a value of a schema's {@code api =>
- *       !meta.namespace { ... }} -- is read for the target's {@code entries} and delivered as an instance of the constructor
- *       ({@link NamespaceInstanceReader}). A map that is no namespace has no constructor to name and cannot fill
- *       one; a {@code Map} target at a namespace type receives the map.</li>
- *   <li><b>A record</b> is bound by its schema type's own name, so its class is checked against the target and
- *       nothing is rebuilt. A record written in place has no name to bind by, and is read into the target's own
- *       record class ({@link RecordInPlaceBindReader}).</li>
+ *       !meta.namespace { ... }} -- is read for the target's {@code entries} and delivered as an instance of the
+ *       constructor ({@link NamespaceInstanceReader}); a {@code Map} target at a namespace type receives the map.</li>
+ *   <li><b>A record</b> is bound by its schema type's own name, so nothing is rebuilt. A record written in place has
+ *       no name to bind by, and is read into the target's own record class ({@link RecordInPlaceBindReader}).</li>
  *   <li><b>A name at a reference- or kind-typed slot</b> is recorded with the slot's declared type for the linker
- * to judge, whatever the target holds. A {@code ValueRef} target at a reference-typed slot naming values ({@code
- * meta.ref<T>}, [TSON-SCHEMA] §5.12) reads through a {@link ValueRefSlotReader}, and receives the value the name
- * reaches -- when the schema links, for a name a schema document writes, and at the read for one in a data document.
- * A {@code TypeRef} target there is a mismatch, a value being no type; a {@code String} receives the name. A {@code
- * TypeRef} target at a kind-typed slot (a name at {@code meta.record_field.type} is a {@code meta.type_ref}, a meta's
- * {@code request: meta.ref<record>}) reads through a {@link TypeRefSlotReader}: a type's name. Any other target
- * there is bound as at an atom and wrapped in a {@link RecordedNameReader}, which records the name it read. The slot
- * declares the spelling, so a {@code TypeRef} or {@code ValueRef} target is a mismatch at a record-typed slot, which
- * holds the record's value inline, and at any other atom, where a token is a literal and never a reference.</li>
+ *       to judge, whatever the target holds. A {@code ValueRef} target at a reference-typed slot naming values
+ *       ({@code meta.ref<T>}, [TSON-SCHEMA] §5.12) reads through a {@link ValueRefSlotReader}, and receives the value
+ *       the name reaches -- when the schema links, for a name a schema document writes, and at the read for one in a
+ *       data document. A {@code TypeRef} target at a kind-typed slot reads through a {@link TypeRefSlotReader}: a
+ *       type's name. Any other target there is bound as at an atom and wrapped in a {@link RecordedNameReader}, which
+ *       records the name it read.</li>
  * </ul>
- * A dependent field ({@link DependentFieldReader}) binds to an {@code Object} component, which receives what the
- * type its sibling names reads to, and to nothing narrower.
- * The target's bridge, then its {@code Annotated} box, wrap whatever comes out. Anything else -- a dispatcher, a
- * choice, a gap -- is read as it is.
+ * A dependent field ({@link DependentFieldReader}) is read as it is. The target's bridge, then its {@code Annotated}
+ * box, wrap whatever comes out. Anything else -- a dispatcher, a choice, a gap -- is read as it is.
  *
  * <p><b>The element is bound from the schema's own reader, never from the natural one.</b> A container's
  * natural reader has already wrapped its element for the class the factory guessed from the schema's type name
@@ -76,31 +68,32 @@ final class BindTargets {
     }
 
     /**
-     * What every rebuild at one record field shares: the field's name, the schema's readers, the mismatches, and the
-     * entry a name reaches past its alias hops ([TSON-SCHEMA] §8.3).
+     * What every rebuild at one record field shares: the field's name, the schema's readers, the verdicts, the
+     * mismatches, and the entry a name reaches past its alias hops ([TSON-SCHEMA] §8.3).
      */
     record Site(String field, TsonTypeReaderResolver resolver, AnnotationTypes annotationTypes,
-                List<String> mismatches, UnaryOperator<String> terminal) {
+                Agreements agreements, List<String> mismatches, UnaryOperator<String> terminal) {
     }
 
     /**
-     * {@code reader} bound to {@code target}, recording in {@code site} where it cannot be.
+     * {@code reader}, the reader of {@code type}, bound to {@code target}, recording in {@code site} why it cannot be.
+     * The verdict is {@link Agreements}'; this builds from it, and judges only a position the verdict leaves unjudged
+     * where this encoding's reading of it differs from the other's.
      *
      * @param what  the position, as a message names it -- {@code field 'age'}
      * @param where the target, as a message names it -- {@code component 'age'}
      * @param top   whether this is the field's own position, whose rebuilt reader takes the field's name
      */
-    static TsonTypeReader<?> to(TsonTypeReader<?> reader, DataClass target, String what, String where, Site site,
-                                boolean top) {
+    static TsonTypeReader<?> to(TsonTypeReader<?> reader, TypeExpr type, DataClass target, String what, String where,
+                                Site site, boolean top) {
+        Agreement verdict = top ? site.agreements().atField(type, target, what, where)
+                : site.agreements().at(type, target, what, where);
+        if (verdict instanceof Agreement.Disagrees disagrees) {
+            site.mismatches().addAll(disagrees.reasons());
+        }
+        boolean unjudged = verdict instanceof Agreement.NotJudged;
         DataClass payload = target instanceof DataClassAnnotated boxed ? boxed.valueClass() : target;
         if (reader instanceof DependentFieldReader) {
-            // A dependent field's value is of whichever type its sibling names in each instance, so the component
-            // holds what that type's reader builds: an Object, the one class every such value is.
-            if (payload.typeClass() != Object.class) {
-                site.mismatches().add(what + " is a dependent field, whose type its sibling's value names per "
-                        + "instance, and " + where + " holds a " + payload.typeClass().getSimpleName()
-                        + " -- declare it Object, which receives what the named type reads to");
-            }
             return reader;
         }
         TsonTypeReader<?> bound;
@@ -128,9 +121,6 @@ final class BindTargets {
             }
         }
         if (typeRef && readsARef(reader)) {
-            site.mismatches().add(what + " holds a value by name (meta.ref<" + slotAtom(reader).refOf() + ">), and "
-                    + where + " holds a " + payload.typeClass().getSimpleName() + " -- a value is no type, so declare "
-                    + "it ValueRef, which receives the value its name reaches, or String, which receives the name");
             bound = reader;
         } else if (byName && readsARef(reader)) {
             // The name reader produces the host value itself, the ValueRef a schema's link delivers into, so the
@@ -146,13 +136,17 @@ final class BindTargets {
             return AnnotationBoxing.wrap(new TypeRefSlotReader(slotAtom(reader), site.annotationTypes()), target,
                     site.annotationTypes());
         } else if (byName && (recordHeldByName(reader) || readsAnAtom(reader))) {
-            site.mismatches().add(what + " is not a reference, and " + where + " holds a "
-                    + payload.typeClass().getSimpleName() + " -- a value stands by name only at a position typed "
-                    + "meta.ref<T> (and a type's name at one typed by a kind); a position typed by a record holds the "
-                    + "record's value inline, so declare that record's class");
+            // Where the verdict judges nothing, this encoding still refuses a name holder at a void, an atom, an
+            // unbound record, a family or a record whose bare token is not positional, which JSON does not.
+            if (unjudged) {
+                site.mismatches().add(what + " is not a reference, and " + where + " holds a "
+                        + payload.typeClass().getSimpleName() + " -- a value stands by name only at a position typed "
+                        + "meta.ref<T> (and a type's name at one typed by a kind); a position typed by a record holds "
+                        + "the record's value inline, so declare that record's class");
+            }
             bound = reader;
         } else {
-            bound = shaped(reader, payload, what, where, site, top);
+            bound = shaped(reader, payload, unjudged, what, where, site, top);
             if (readsAKind(reader) || readsARef(reader)) {
                 // A name at a kind or reference is judged whatever the host holds: the host receives its value,
                 // and the name is recorded as a TypeRef host's would be.
@@ -236,20 +230,21 @@ final class BindTargets {
         };
     }
 
-    private static TsonTypeReader<?> shaped(TsonTypeReader<?> reader, DataClass target, String what, String where,
-                                            Site site, boolean top) {
+    private static TsonTypeReader<?> shaped(TsonTypeReader<?> reader, DataClass target, boolean unjudged,
+                                            String what, String where, Site site, boolean top) {
         // A §7.2 subsumption guard wraps the reader it checks: look through it and put it back around the result.
         if (reader instanceof VariantSchemaReader guard) {
-            TsonTypeReader<?> inner = shaped(guard.wrapped(), target, what, where, site, top);
+            TsonTypeReader<?> inner = shaped(guard.wrapped(), target, unjudged, what, where, site, top);
             return inner == guard.wrapped() ? reader : guard.rewrap(inner);
         }
         return switch (reader) {
-            case AtomTypeReader<?> atom -> atom(atom, target, what, where, site);
-            case ArrayBindReader array -> array(array, target, what, where, site, top);
-            case MapBindReader map -> map(map, target, what, where, site, top);
-            case TupleBindReader tuple -> tuple(tuple, target, what, where, site, top);
-            case RecordBindReader record -> record(record, target, what, where, site);
-            case RecordInPlaceBindReader inPlace -> recordInPlace(inPlace, target, what, where, site);
+            case AtomTypeReader<?> atom -> atom(atom, target);
+            case ArrayBindReader array -> array(array, target, what, site, top);
+            case MapBindReader map -> map(map, target, what, site, top);
+            case TupleBindReader tuple -> tuple(tuple, target, what, site, top);
+            case RecordBindReader record -> record(record, target, unjudged, what, where, site);
+            case RecordInPlaceBindReader inPlace -> target instanceof DataClassRecord record
+                    ? inPlace.boundTo(record) : inPlace;
             default -> reader;
         };
     }
@@ -258,77 +253,48 @@ final class BindTargets {
      * A position that reads the token itself is already specialised and stays as it is. Every other atom is bound to
      * the target's wire class -- never the declared one, since a bridged class is reached by whatever its bridge takes.
      */
-    private static TsonTypeReader<?> atom(AtomTypeReader<?> atom, DataClass target, String what, String where,
-                                          Site site) {
-        if (atom.readsTheTokenItself()) {
+    private static TsonTypeReader<?> atom(AtomTypeReader<?> atom, DataClass target) {
+        if (atom.readsTheTokenItself() || !(target instanceof DataClassAtom bound)) {
             return atom;
         }
-        if (!(target instanceof DataClassAtom bound)) {
-            site.mismatches().add(what + " is an atom, and " + where + " binds " + target.typeClass().getName()
-                    + " structurally -- register it as an atom (DataBindContext.Builder.registerAtom, or "
-                    + "@Transparent on a single-component record) so that the value it produces has a way to reach "
-                    + "it");
-            return atom;
-        }
-        Optional<TsonTypeReader<?>> atWire = atom.boundTo(bound.dataClass());
-        if (atWire.isEmpty()) {
-            site.mismatches().add(what + " cannot produce " + bound.dataClass().getName() + ", which is what "
-                    + where + " binds");
-            return atom;
-        }
-        return atWire.get();
+        return atom.boundTo(bound.dataClass()).orElse(atom);
     }
 
-    private static TsonTypeReader<?> array(ArrayBindReader array, DataClass target, String what, String where,
-                                           Site site, boolean top) {
+    private static TsonTypeReader<?> array(ArrayBindReader array, DataClass target, String what, Site site,
+                                           boolean top) {
         if (!(target instanceof DataClassArray collection)) {
-            site.mismatches().add(what + " is an array, and " + where + " binds " + target.typeClass().getName());
             return array;
         }
-        if (array.body.voidable() && collection.typeClass().isArray()
-                && collection.arrayDataClass().typeClass().isPrimitive()) {
-            site.mismatches().add(what + " admits void elements, and " + where + " binds "
-                    + collection.typeClass().getSimpleName() + ", which has no null to hold one");
-        }
         String targetName = collection.typeClass().getSimpleName();
-        TsonTypeReader<?> element = to(site.resolver().resolve(array.body.elementType()),
+        TsonTypeReader<?> element = to(site.resolver().resolve(array.body.elementType()), array.body.elementType(),
                 collection.arrayDataClass(), what + "'s element", targetName + "'s element", site, false);
         return new ArrayBindReader(top ? site.field() : array.name, top ? site.field() : array.displayName,
                 array.body, collection, element, array.schemaLocation, array.elementsAreNames);
     }
 
-    private static TsonTypeReader<?> map(MapBindReader map, DataClass target, String what, String where, Site site,
-                                         boolean top) {
+    private static TsonTypeReader<?> map(MapBindReader map, DataClass target, String what, Site site, boolean top) {
         if (target.typeClass() == Namespace.class) {
-            return namespace(map, target, what, where, site, top);
+            return namespace(map, target, what, site, top);
         }
         if (!(target instanceof DataClassMap keyed)) {
-            site.mismatches().add(what + " is a map, and " + where + " binds " + target.typeClass().getName());
             return map;
         }
-        if (map.body.ordered() && !keyed.ordered()) {
-            site.mismatches().add(what + " is an ordered map, and " + where + " binds "
-                    + keyed.typeClass().getName() + ", which does not keep insertion order -- declare a SequencedMap");
-        }
         String targetName = keyed.typeClass().getSimpleName();
-        TsonTypeReader<?> key = to(site.resolver().resolve(map.body.keyType().name()), keyed.keyDataClass(),
-                what + "'s key", targetName + "'s key", site, false);
-        TsonTypeReader<?> value = to(site.resolver().resolve(map.body.valueType()), keyed.valueDataClass(),
-                what + "'s value", targetName + "'s value", site, false);
+        TsonTypeReader<?> key = to(site.resolver().resolve(map.body.keyType().name()), map.body.keyType(),
+                keyed.keyDataClass(), what + "'s key", targetName + "'s key", site, false);
+        TsonTypeReader<?> value = to(site.resolver().resolve(map.body.valueType()), map.body.valueType(),
+                keyed.valueDataClass(), what + "'s value", targetName + "'s value", site, false);
         return new MapBindReader(top ? site.field() : map.name, top ? site.field() : map.displayName, map.body,
                 keyed, key, value, map.schemaLocation, map.keysAreNames, map.namespace);
     }
 
     /**
      * A namespace type's value at a target holding a {@link Namespace}: the map read for the namespace's own
-     * {@code entries}, as an instance of the constructor the position names. A map that is no namespace has no
-     * constructor to name, so a {@code Namespace} target there is a mismatch.
+     * {@code entries}, as an instance of the constructor the position names.
      */
-    private static TsonTypeReader<?> namespace(MapBindReader map, DataClass target, String what, String where,
-                                               Site site, boolean top) {
+    private static TsonTypeReader<?> namespace(MapBindReader map, DataClass target, String what, Site site,
+                                               boolean top) {
         if (map.namespace == null) {
-            site.mismatches().add(what + " is a map that is no namespace, and " + where + " binds "
-                    + Namespace.class.getName() + ", a value of a namespace type -- declare a map");
             return map;
         }
         if (!(target instanceof DataClassRecord record) || !record.fieldIndex().containsKey("entries")) {
@@ -336,33 +302,24 @@ final class BindTargets {
                     + ", which has no 'entries' to read the map into");
         }
         DataClass entries = record.fields()[record.fieldIndex().get("entries")].dataClass();
-        return new NamespaceInstanceReader(map.namespace, map(map, entries, what, where, site, top));
+        return new NamespaceInstanceReader(map.namespace, map(map, entries, what, site, top));
     }
 
     /**
      * A tuple written in place has no name to bind a class to, so its own reader is unbound
      * ({@link TupleBindReader#unbound}) and the target's {@code @Tuple} class is the only one there is.
      */
-    private static TsonTypeReader<?> tuple(TupleBindReader tuple, DataClass target, String what, String where,
-                                           Site site, boolean top) {
-        if (!(target instanceof DataClassTuple positional)) {
-            site.mismatches().add(what + " is a tuple, and " + where + " binds " + target.typeClass().getName()
-                    + ", which is not a tuple class (@Tuple)");
-            return tuple;
-        }
-        List<String> disagreements = TupleBindReader.disagreements(tuple.body, positional);
-        for (String disagreement : disagreements) {
-            site.mismatches().add(what + " is a tuple, and " + where + " binds " + positional.typeClass().getName()
-                    + ": " + disagreement);
-        }
-        if (positional.elements().length != tuple.body.elements().size()) {
+    private static TsonTypeReader<?> tuple(TupleBindReader tuple, DataClass target, String what, Site site,
+                                           boolean top) {
+        if (!(target instanceof DataClassTuple positional)
+                || positional.elements().length != tuple.body.elements().size()) {
             return tuple;
         }
         String targetName = positional.typeClass().getSimpleName();
         List<TsonTypeReader<?>> positions = new ArrayList<>(tuple.body.elements().size());
         for (int i = 0; i < tuple.body.elements().size(); i++) {
             TupleElement element = tuple.body.elements().get(i);
-            positions.add(to(site.resolver().resolve(element.elementType()),
+            positions.add(to(site.resolver().resolve(element.elementType()), element.elementType(),
                     positional.elements()[i].dataClass(), what + "'s position " + i,
                     targetName + "'s element " + i, site, false));
         }
@@ -371,28 +328,15 @@ final class BindTargets {
     }
 
     /**
-     * A record written in place is bound by the component that holds it: no binding map can name it ([TSON-SCHEMA]
-     * §8.2), so the target's record class is the only one there is, and the record is read into it, each field bound
-     * to the class's component as a declared record's is.
+     * A record is bound by its own schema type's name, so the class it builds has to be one the target holds. The
+     * verdict judges that; a record family it leaves unjudged is checked here, which JSON leaves to the read.
      */
-    private static TsonTypeReader<?> recordInPlace(RecordInPlaceBindReader inPlace, DataClass target, String what,
-                                                   String where, Site site) {
-        if (!(target instanceof DataClassRecord record)) {
-            site.mismatches().add(what + " is a record written in place, and " + where + " binds "
-                    + target.typeClass().getName() + ", which is not a record class -- a record in place binds to "
-                    + "the record class its component declares");
-            return inPlace;
-        }
-        return inPlace.boundTo(record);
-    }
-
-    /** A record is bound by its own schema type's name, so the class it builds has to be one the target holds. */
-    private static TsonTypeReader<?> record(RecordBindReader record, DataClass target, String what, String where,
-                                            Site site) {
+    private static TsonTypeReader<?> record(RecordBindReader record, DataClass target, boolean unjudged, String what,
+                                            String where, Site site) {
         Class<?> built = record.boundClass();
         boolean held = target.typeClass().isAssignableFrom(built)
                 || target.bridge().isPresent() && target.dataClass().isAssignableFrom(built);
-        if (!held) {
+        if (unjudged && !held) {
             site.mismatches().add(what + " binds " + built.getName() + ", which " + where + " ("
                     + target.typeClass().getName() + ") cannot hold");
         }
