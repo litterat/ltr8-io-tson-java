@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler.writer;
 
-import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.ExternAdmission;
 import io.ltr8.tson.schema.TsonSchema;
@@ -20,6 +19,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * The tags a bound value carries where it is written at a position typed by an extern ([TSON-SCHEMA] §7.9), keyed by
@@ -27,14 +27,12 @@ import java.util.Set;
  * the value names the entry it is bound to, and the tag is the enclosing scope's name reaching that entry: the extern
  * for its target, and for a subtype or a variant the name {@link ExternAdmission} admits for it.
  *
- * <p><b>A class maps to an entry by asking forward</b>, for each entry the boundary admits, what a strict load of the
- * scope's bindings answers ({@link BindingTable}), the implementation a read binds by, so a write inverts exactly what
- * the read would bind. Nothing on the class names its entry.
+ * <p><b>A class maps to an entry by asking forward</b>, for each entry the boundary admits, what the scope's bindings
+ * answer ({@link BindingTable}): the table its bind compile loaded and its readers bind by, so a write inverts exactly
+ * what the read binds. Nothing on the class names its entry, and nothing here loads a table.
  *
  * <p>Built once per schema a writer describes, from its link and every foreign schema an extern reaches, so a nested
  * boundary is tagged in the scope enclosing it; a write looks up its record and component and allocates nothing.
- * Each scope's bindings are loaded here, beside the ones a bind registry's compile of it loads: every class it binds
- * described a second time, once per writer derived.
  */
 public final class ExternTags {
 
@@ -69,13 +67,10 @@ public final class ExternTags {
     }
 
     /**
-     * Every boundary of {@code linked} and of each schema its externs reach, its classes as {@code context} binds
-     * them. A record nothing binds holds no boundary a bound object could reach.
-     *
-     * @throws io.ltr8.tson.base.BindMismatchException where a class {@code context} binds to an entry of a scope
-     *                                                 cannot be described
+     * Every boundary of {@code linked} and of each schema its externs reach, its classes as {@code bindings} answers
+     * for the scope. A record nothing binds holds no boundary a bound object could reach.
      */
-    public static ExternTags of(TsonSchema linked, DataBindContext context) {
+    public static ExternTags of(TsonSchema linked, Function<TsonSchema, BindingTable> bindings) {
         Map<Class<?>, Map<String, Boundary>> byRecord = new HashMap<>();
         Deque<TsonSchema> pending = new ArrayDeque<>();
         Set<String> seen = new HashSet<>();
@@ -91,20 +86,20 @@ public final class ExternTags {
                     target.landing().ifPresent(landing -> pending.add(landing.in()));
                 });
             }
-            BindingTable bindings = BindingTable.strict(scope, context);
+            BindingTable table = bindings.apply(scope);
             Map<String, Boundary> boundaries = new HashMap<>();
             scope.entries().forEach((name, definition) -> {
                 if (!(definition instanceof RecordBody record) || record.isParametric()) {
                     return;
                 }
-                Class<?> bound = bound(bindings, name);
+                Class<?> bound = bound(table, name);
                 if (bound == null) {
                     return;
                 }
                 for (Map.Entry<String, RecordField> field : record.fields().entrySet()) {
                     String extern = externOf(field.getValue().type(), scope);
                     if (extern != null) {
-                        Boundary boundary = boundaries.computeIfAbsent(extern, at -> boundary(scope, at, bindings));
+                        Boundary boundary = boundaries.computeIfAbsent(extern, at -> boundary(scope, at, table));
                         byRecord.computeIfAbsent(bound, key -> new HashMap<>()).putIfAbsent(field.getKey(), boundary);
                     }
                 }

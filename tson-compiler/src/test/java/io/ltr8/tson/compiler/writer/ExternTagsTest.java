@@ -5,6 +5,7 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.EntryFacts;
 import org.junit.jupiter.api.Test;
@@ -64,7 +65,8 @@ class ExternTagsTest {
         DataBindContext context = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("ships", H.class, "x", X.class))).build();
 
-        ExternTags.Boundary boundary = ExternTags.of(linked, context).at(H.class, "v");
+        ExternTags.Boundary boundary = ExternTags.of(linked, scope -> BindingTable.strict(scope, context))
+                .at(H.class, "v");
 
         assertNotNull(boundary);
         assertEquals("y", boundary.tagFor(X.class));

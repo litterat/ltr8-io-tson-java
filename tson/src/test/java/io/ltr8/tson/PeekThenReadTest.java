@@ -10,6 +10,8 @@ import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.policy.LimitsPolicy;
+import io.ltr8.tson.base.policy.ProcessorPolicy;
+import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
@@ -177,7 +179,8 @@ class PeekThenReadTest {
         TsonDocumentPeek peek = tson.begin(oneShot(V1_DOC));
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> tson.objectReader().withLimits(LimitsPolicy.defaults().withMaxDepth(8))
+                () -> new TsonObjectReader(tson.dataBindContext(),
+                        ProcessorPolicy.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(8)))
                         .read(peek, Order.class));
 
         assertTrue(e.getMessage().contains("processor policy"), e.getMessage());

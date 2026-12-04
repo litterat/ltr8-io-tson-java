@@ -82,10 +82,9 @@ and a value read, bound and written through it in both encodings.
   union member at a boundary is tagged with the enclosing scope's name for the entry its class is bound to: the
   extern for the target, an admitted name for a subtype or a variant. A class bound to no admitted entry is a
   `WriteException`, never the foreign name, which the boundary would refuse.
-- **A class maps to its entry by asking forward**, for each admitted entry, what a strict `BindingTable` of the scope
-  holding the boundary answers: the implementation a read binds by, so the write inverts what a read binds. Each
-  scope's table is loaded when the writer is derived, beside the one a bind registry's compile of it holds, so every
-  class a scope binds is described again once per writer derived.
+- **A class maps to its entry by asking forward**, for each admitted entry, what the scope's `BindingTable` answers:
+  the one its compile in the writer's bind registry holds, which the read binds by, so the write inverts it. The
+  writer loads none and has no context of its own, so it describes only the schema its registry holds.
 
 **Decisions that lost**
 
@@ -96,9 +95,8 @@ and a value read, bound and written through it in both encodings.
 - **Handing the boundary's annotations to the foreign reader through the context**: bytes on every context copy.
 - **Tags derived from `describing(uri, root)`**: a fetch, or a failure, at derivation for a schema never loaded.
 - **Compiling the foreign schema inside the importer's compile**: once per importer and per checkpoint.
-- **Reading each scope's table off the compiled schemas, a compiled schema keeping the foreign ones its externs
-  obtained**: a map and a wrapper in each encoding's compiler serving only these tags, where the second load costs
-  one description per bound class and the same implementation cannot answer differently under one context.
+- **Loading each scope's table when the writer is derived**, under its own context: every bound class described
+  again per writer, and, under another context than the registry's, a tag the read does not invert.
 - **A `scope` component on `Diagnostic`**: `schemaId` already names the schema whose names were read.
 - **A target on the model record** (`@Unbound Optional<Target>` on `Extern`): a link fact on a body, which
   `schema.meta`'s equality and the binder's component analysis then meet.

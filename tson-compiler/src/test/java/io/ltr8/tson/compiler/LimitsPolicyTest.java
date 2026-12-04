@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.Diagnostic;
@@ -86,7 +87,8 @@ class LimitsPolicyTest {
     /** Exactly at the bound reads; one past it does not. The document either side differs by one bracket. */
     @Test
     void theBoundIsTheDeepestDepthThatStillReads() {
-        TsonTreeReader reader = new TsonTreeReader().withLimits(LimitsPolicy.defaults().withMaxDepth(8));
+        TsonTreeReader reader = new TsonTreeReader(ProcessorPolicy.defaults()
+                .withLimits(LimitsPolicy.defaults().withMaxDepth(8)));
 
         assertNotNull(reader.read(nested(8)));
         assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED),
@@ -100,8 +102,8 @@ class LimitsPolicyTest {
      */
     @Test
     void aRefusalCarriesTheBoundAndWhereItWasCrossed() {
-        Diagnostic refusal = problems(new TsonTreeReader().withLimits(LimitsPolicy.defaults().withMaxDepth(4)), nested(5))
-                .getFirst();
+        Diagnostic refusal = problems(new TsonTreeReader(ProcessorPolicy.defaults()
+                .withLimits(LimitsPolicy.defaults().withMaxDepth(4))), nested(5)).getFirst();
 
         assertEquals("at most 4 levels of nesting", refusal.expected());
         assertEquals("more than 4", refusal.actual());
@@ -125,17 +127,13 @@ class LimitsPolicyTest {
         assertThrows(RuntimeException.class, () -> new TsonTreeReader().read(nested(PAST_THE_STACK)));
     }
 
-    /**
-     * Derivation leaves the original alone, the way {@code withTokenPolicy} does -- two readers off one
-     * configuration must be able to disagree about the bound, which is what makes {@code limitsPolicy()}
-     * worth reading off the reader that judged.
-     */
+    /** A bound raised past the default reads deeper, and the reader that judged reports the bound it applied. */
     @Test
-    void withLimitsDerivesRatherThanMutating() {
-        TsonTreeReader base = new TsonTreeReader();
-        TsonTreeReader deeper = base.withLimits(LimitsPolicy.defaults().withMaxDepth(500));
+    void aRaisedBoundReadsDeeperAndIsReportedByTheReader() {
+        TsonTreeReader deeper = new TsonTreeReader(ProcessorPolicy.defaults()
+                .withLimits(LimitsPolicy.defaults().withMaxDepth(500)));
 
-        assertEquals(LimitsPolicy.DEFAULT_MAX_DEPTH, base.limitsPolicy().maxDepth());
+        assertEquals(LimitsPolicy.DEFAULT_MAX_DEPTH, new TsonTreeReader().limitsPolicy().maxDepth());
         assertEquals(500, deeper.limitsPolicy().maxDepth());
         assertNotNull(deeper.read(nested(500)));
     }

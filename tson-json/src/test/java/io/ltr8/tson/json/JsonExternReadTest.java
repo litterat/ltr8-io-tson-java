@@ -454,8 +454,9 @@ class JsonExternReadTest {
     @Test
     void theLimitsRunAcrossTheBoundaryAsWithinOneDocument() {
         List<Diagnostic> problems = new ArrayList<>();
-        JSON.treeReader().withProcessorPolicy(ProcessorPolicy.defaults()
-                .withLimits(LimitsPolicy.defaults().withMaxDepth(3))).withSchema(SHIPPING)
+        Tson shallow = Tson.of(config().withLimits(LimitsPolicy.defaults().withMaxDepth(3)));
+        shallow.resolve(DOCUMENTS.get(SHIPPING));
+        Json.of(shallow.schemaRegistry()).treeReader().withSchema(SHIPPING)
                 .withDiagnostics(problems::add).readAs("""
                 {"o": {"ref": "r", "lines": [{"sku": "s", "qty": 1}], "payment": {"pan": "p"}}}""", "single");
         assertEquals(Diagnostic.Code.LIMIT_EXCEEDED, problems.getFirst().code(), shown(problems).toString());

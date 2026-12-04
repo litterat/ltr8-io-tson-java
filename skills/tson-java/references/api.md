@@ -22,7 +22,7 @@ public final class Tson {
     public TsonDocumentPeek begin(String|InputStream source);   // the header, before the body
     public TsonObjectReader objectReader();      // schema-aware, over this instance's bindRegistry
     public TsonTreeReader   treeReader();        // schema-aware, over this instance's treeRegistry
-    public TsonObjectWriter objectWriter();
+    public TsonObjectWriter objectWriter();      // over this instance's bindRegistry
     public TsonTreeWriter   treeWriter();
     public DataBindContext  dataBindContext();
     public ProcessorPolicy  processorPolicy();   // the §8.2 policies, the limits, the Unicode data version
@@ -216,9 +216,10 @@ it is refused with `LIMIT_EXCEEDED` (a `SchemaRefusalException` on a fail-fast r
 **What a report is read against, stated once.** [TSON-DATA] §8.2's rules read Unicode data the Consortium
 does not freeze, at a level this deployment chose, so the same document can be refused here and accepted
 elsewhere — and that reason is in neither the document nor the schema. `Tson.processorPolicy()` gives it, and
-so does `processorPolicy()` on either read facade, which is the one to use when a derived reader may have
-changed a policy. A refusal carries **no** copy of its own: it is constant for a run, and what a sender needs
-in order not to be refused is this record *before* it writes. `tson policy` prints it from the shell.
+so does `processorPolicy()` on either read facade: a reader over a registry reads under the registry's policy, and
+a schemaless reader under the one it was constructed with. A refusal carries **no** copy of its own: it is
+constant for a run, and what a sender needs in order not to be refused is this record *before* it writes.
+`tson policy` prints it from the shell.
 
 ### Identifier and Unicode policies
 
@@ -335,16 +336,13 @@ class.
 
 ```java
 public final class TsonTreeReader {
-    public TsonTreeReader();                                  // standalone = schemaless (Class 1)
-    public TsonTreeReader(TsonCompiledSchemaRegistry tree);
+    public TsonTreeReader();                                  // standalone = schemaless (Class 1), defaults
+    public TsonTreeReader(ProcessorPolicy policy);            // schemaless, under policy
+    public TsonTreeReader(TsonCompiledSchemaRegistry tree);   // under the registry's policy, and no other
 
     public TsonTreeReader withSchema(String schemaUri);
     public TsonTreeReader withImports(List<String> imports);  // several, read as one namespace
     public TsonTreeReader withDiagnostics(DiagnosticsReceiver receiver);
-    public TsonTreeReader withProcessorPolicy(ProcessorPolicy policy);
-    public TsonTreeReader withTokenPolicy(TokenPolicy policy);
-    public TsonTreeReader withIdentifierPolicy(IdentifierPolicy policy);
-    public TsonTreeReader withLimits(LimitsPolicy limits);
     public TsonTreeReader preservingUnknownTypeRefs();
     public ProcessorPolicy processorPolicy();                 // what THIS reader judges under
     public LimitsPolicy    limitsPolicy();
@@ -361,7 +359,8 @@ public final class TsonTreeReader {
 public final class TsonObjectReader {
     public TsonObjectReader();
     public TsonObjectReader(DataBindContext context);
-    public TsonObjectReader(TsonCompiledSchemaRegistry bind);  // binds under the context bind's schemas link under
+    public TsonObjectReader(DataBindContext context, ProcessorPolicy policy);
+    public TsonObjectReader(TsonCompiledSchemaRegistry bind);  // the context and policy bind's schemas link under
     // the same derivations and policy accessors, plus:
     public TsonObjectReader ignoringUnknownFields();          // schemaless only: drop, don't report
     public TsonObjectReader withHostTypes();                  // schemaless only: tags name the bound classes
@@ -374,7 +373,9 @@ public final class TsonObjectReader {
 ```
 
 Every derivation returns a **new** reader and leaves the original alone; derived readers share the
-original's compiled-schema registry, so a schema compiles once per `Tson`, not once per reader.
+original's compiled-schema registry, so a schema compiles once per `Tson`, not once per reader. No reader derives
+a policy: one over a registry reads under the registry's, the policy its schemas were linked under, and a
+schemaless one under the policy it was constructed with.
 
 `readDocument` returns what the read *established* about the document, not just its value:
 
@@ -405,8 +406,9 @@ public final class TsonTreeWriter {
 }
 
 public final class TsonObjectWriter {
-    public TsonObjectWriter();
-    public TsonObjectWriter(DataBindContext context);
+    public TsonObjectWriter(TsonCompiledSchemaRegistry bind);  // bind mode; its context, never a second
+    public TsonObjectWriter();                                  // schemaless
+    public TsonObjectWriter(DataBindContext context);           // schemaless
     public TsonObjectWriter describing(String schemaUri, String rootTypeName);   // both, always
     public TsonObjectWriter describing(TsonSchema schema, String rootTypeName); // + tags at an extern
     public TsonObjectWriter identifiedBy(String documentId);
@@ -415,6 +417,11 @@ public final class TsonObjectWriter {
     public void   write(Object value, ByteSink sink);
 }
 ```
+
+`describing(TsonSchema, root)` needs a writer over a bind registry (`tson.objectWriter()`) and a schema that
+registry holds (`tson.loader().resolveLinked(uri)`); a schemaless writer refuses it (`IllegalStateException`), and
+so does any other schema (`IllegalArgumentException`). The tags at an extern boundary are read off the registry's
+compiled schemas, the bindings a read under it binds by.
 
 The sink is written as UTF-8, **flushed and not closed** — it is the caller's, which is what makes an
 HTTP response body the natural case. A document's own directives beat the writer's where it has them.
@@ -824,11 +831,12 @@ public final class Json {
     public static String toDisplayString(JsonValue value[, String indent]);
 }
 
-public final class JsonTreeReader {         // withProcessorPolicy, withDiagnostics, withSchema(uri)
+public final class JsonTreeReader {         // standard(), standard(policy); withDiagnostics, withSchema(uri)
     public JsonValue read(String|InputStream|ByteSource source);
     public JsonValue readAs(String|InputStream|ByteSource source, String rootType);   // schema-directed
 }
-public final class JsonObjectReader {       // withProcessorPolicy, withDiagnostics, ignoringUnknownFields,
+public final class JsonObjectReader {       // standard([policy]), using(context[, policy]); withDiagnostics,
+                                            // ignoringUnknownFields,
                                             // withSchema(uri) -- from Json.of(schemaRegistry).objectReader()
     public <T> T read(String|InputStream|ByteSource source, Class<T> type);                  // the class is the schema
     public <T> T readAs(String|InputStream|ByteSource source, String typeName, Class<T> type);  // schema-directed

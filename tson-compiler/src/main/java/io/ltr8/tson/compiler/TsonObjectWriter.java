@@ -8,6 +8,7 @@ import io.ltr8.bind.DataClass;
 import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
 import io.ltr8.tson.compiler.writer.ExternTags;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -19,10 +20,22 @@ import java.util.Optional;
  * DataClass} descriptor from {@code ltr8-bind}, writes it as TSON text. See {@link
  * TsonObjectReader}'s own Javadoc for the read/write split and why this pair lives in {@code
  * tson-compiler}.
+ *
+ * <p><b>Two kinds, fixed at construction</b>, as the reader has. A writer over a bind registry (the {@code
+ * (TsonCompiledSchemaRegistry)} constructor, {@code Tson#objectWriter()}) binds under the context that registry's
+ * schemas are linked under and can describe a schema it holds ({@link #describing(TsonSchema, String)}). A writer
+ * over a bind context alone is schemaless: the classes are the whole contract, and it names a schema only as text
+ * ({@link #describing(String, String)}).
  */
 public final class TsonObjectWriter {
 
     private final DataBindContext context;
+
+    /**
+     * The bind-mode registry whose compiled schemas a described schema's tags are read from, or {@code null} for a
+     * schemaless writer.
+     */
+    private final TsonCompiledSchemaRegistry bind;
 
     /** The engine this facade puts a document around -- see {@link DataClassObjectWriter}. */
     private final DataClassObjectWriter engine;
@@ -37,21 +50,36 @@ public final class TsonObjectWriter {
      */
     private final Optional<String> rootTypeName;
 
-    public TsonObjectWriter(DataBindContext context) {
-        this(context, TsonDocumentHeader.NONE, Optional.empty());
+    /**
+     * A writer over {@code bind}, binding under the context of the config its schemas are linked under and taking
+     * no other, so a value is written as the classes a read under {@code bind} binds. Used by {@code
+     * Tson#objectWriter()}.
+     *
+     * @throws IllegalArgumentException if {@code bind} is a tree-mode registry, which binds no class
+     */
+    public TsonObjectWriter(TsonCompiledSchemaRegistry bind) {
+        this(TsonCompiledSchemaRegistry.requireBindMode(bind, "TsonObjectWriter").core().schemaRegistry().config()
+                .dataBindContext(), bind);
     }
 
+    /** Schemaless, over {@code context}: {@link #describing(TsonSchema, String)} is refused. */
+    public TsonObjectWriter(DataBindContext context) {
+        this(context, null);
+    }
+
+    /** Schemaless, over {@link ResolverBindContext#defaultContext()}. */
     public TsonObjectWriter() {
         this(ResolverBindContext.defaultContext());
     }
 
-    private TsonObjectWriter(DataBindContext context, TsonDocumentHeader header, Optional<String> rootTypeName) {
-        this(context, new DataClassObjectWriter(context), header, rootTypeName);
+    private TsonObjectWriter(DataBindContext context, TsonCompiledSchemaRegistry bind) {
+        this(context, bind, new DataClassObjectWriter(context), TsonDocumentHeader.NONE, Optional.empty());
     }
 
-    private TsonObjectWriter(DataBindContext context, DataClassObjectWriter engine, TsonDocumentHeader header,
-                             Optional<String> rootTypeName) {
+    private TsonObjectWriter(DataBindContext context, TsonCompiledSchemaRegistry bind, DataClassObjectWriter engine,
+                             TsonDocumentHeader header, Optional<String> rootTypeName) {
         this.context = context;
+        this.bind = bind;
         this.engine = engine;
         this.header = header;
         this.rootTypeName = rootTypeName;
@@ -73,9 +101,9 @@ public final class TsonObjectWriter {
      * every document this library has ever produced ({@code tson validate --output tson} included), so the
      * plain writer keeps writing a bare value and a caller opts in per writer, exactly as the readers derive.
      *
-     * <p>Both strings are the caller's to supply, and nothing is checked against the schema. A caller holding the
-     * schema linked uses {@link #describing(TsonSchema, String)}, which a schema typing a position by an
-     * extern needs.
+     * <p>Both strings are the caller's to supply, and nothing is checked against the schema, so any writer may
+     * derive this. A writer over a bind registry describes a schema the registry holds with {@link
+     * #describing(TsonSchema, String)}, which a schema typing a position by an extern needs.
      *
      * @param schemaUri    the governing schema's identity, written as the {@code !!import} argument
      * @param rootTypeName the schema's own name for the root value's type, written as its type-ref. A value
@@ -83,27 +111,48 @@ public final class TsonObjectWriter {
      *                     refused rather than written twice; see {@link TsonDataEmitter#typeRef}
      */
     public TsonObjectWriter describing(String schemaUri, String rootTypeName) {
-        return new TsonObjectWriter(context, engine, header.describing(schemaUri), Optional.of(rootTypeName));
+        return new TsonObjectWriter(context, bind, engine, header.describing(schemaUri), Optional.of(rootTypeName));
     }
 
     /**
-     * {@link #describing(String, String)} for a schema this writer is given linked -- {@code !!import} naming its
-     * identity -- and writing a value at a position the schema types by an extern ([TSON-SCHEMA] §7.9) as that
+     * {@link #describing(String, String)} for a schema this writer's bind registry holds -- {@code !!import} naming
+     * its identity -- and writing a value at a position the schema types by an extern ([TSON-SCHEMA] §7.9) as that
      * position reads it: the names inside are the foreign schema's, and a tag at the boundary, which is read in the
      * enclosing scope, is that scope's name for the entry the value's class is bound to (the extern for its target,
      * an admitted name for a subtype or a variant). A value whose class is bound to an entry the enclosing scope has
      * no name for is refused with a {@link WriteException}.
      *
-     * <p>Which entry a class is bound to is loaded under this writer's bind context, for each schema the boundaries
-     * are in, once, here: derive one writer per schema and keep it.
+     * <p>Which entry a class is bound to is what the registry's compiled schemas bind, of {@code schema} and of each
+     * schema its externs reach, so a write inverts what a read under the registry binds. A schema the registry has
+     * not compiled yet is compiled here, once, and shared with every reader and writer over the registry; deriving
+     * again describes no class.
      *
-     * @param schema       the governing schema, as {@code Tson.loader().resolveLinked} or {@code Tson.resolve} gives it
+     * @param schema       the governing schema, as the registry holds it: from {@code Tson.resolve}, {@code
+     *                     Tson.loader().resolveLinked} or {@code Tson.schemaRegistry().get} of the {@code Tson} this
+     *                     writer came from
      * @param rootTypeName the schema's own name for the root value's type, as for {@link #describing(String, String)}
-     * @throws io.ltr8.tson.base.BindMismatchException where a class this context binds to an entry of {@code schema}
-     *                                                 or of a schema its externs reach cannot be described
+     * @throws IllegalStateException    if this writer is schemaless, with no bind registry to read the bindings from
+     * @throws IllegalArgumentException if {@code schema} is not the schema the bind registry holds under its
+     *                                  identity: one linked in another registry, or one it does not hold
+     * @throws io.ltr8.tson.base.BindMismatchException  where a class the context binds to an entry of {@code schema}
+     *                                                  or of a schema its externs reach cannot be described, as a bind
+     *                                                  read of {@code schema} refuses it
+     * @throws io.ltr8.tson.base.MissingBindingException where that closure holds a value entry no class binds, as a
+     *                                                  bind read of {@code schema} refuses it
      */
     public TsonObjectWriter describing(TsonSchema schema, String rootTypeName) {
-        return new TsonObjectWriter(context, new DataClassObjectWriter(context, ExternTags.of(schema, context)),
+        if (bind == null) {
+            throw new IllegalStateException("a schemaless TsonObjectWriter has no bind registry to read the bindings "
+                    + "of '" + schema.id() + "' from -- obtain one from Tson.objectWriter()");
+        }
+        TsonSchemaRegistry registry = bind.core().schemaRegistry();
+        if (registry.getByCanonicalIdentity(schema.identity()).orElse(null) != schema) {
+            throw new IllegalArgumentException("'" + schema.id() + "' is not the schema this writer's registry holds "
+                    + "under that identity, so this writer has no binding of it to write by: describe the schema "
+                    + "held by the registry this writer came from");
+        }
+        ExternTags tags = ExternTags.of(schema, scope -> bind.compiled(scope).bindingTable());
+        return new TsonObjectWriter(context, bind, new DataClassObjectWriter(context, tags),
                 header.describing(schema.id()), Optional.of(rootTypeName));
     }
 
@@ -112,7 +161,7 @@ public final class TsonObjectWriter {
      * emitted first when {@link #describing} is also in force (§2.2 fixes the order).
      */
     public TsonObjectWriter identifiedBy(String documentId) {
-        return new TsonObjectWriter(context, engine, header.identifiedBy(documentId), rootTypeName);
+        return new TsonObjectWriter(context, bind, engine, header.identifiedBy(documentId), rootTypeName);
     }
 
     // ── Entry point ──────────────────────────────────────────────────────
@@ -157,7 +206,7 @@ public final class TsonObjectWriter {
                     + "nothing to write as the root's type-ref and a reader would have no way to pick a type from "
                     + "those schemas -- a document read against a schema carries both, so this one was assembled "
                     + "by hand; supply the type, or drop the imports and write a bare value", null));
-            writer = new TsonObjectWriter(context, engine, writer.header.importing(document.imports()),
+            writer = new TsonObjectWriter(context, bind, engine, writer.header.importing(document.imports()),
                     Optional.of(type));
         }
         if (document.id().isPresent()) {

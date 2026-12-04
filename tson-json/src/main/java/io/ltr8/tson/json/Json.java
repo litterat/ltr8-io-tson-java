@@ -159,8 +159,7 @@ public final class Json {
      * otherwise, and {@code read(...)} is the same either way.
      */
     public JsonTreeReader treeReader() {
-        JsonTreeReader reader = schemas == null ? JsonTreeReader.standard() : JsonTreeReader.over(schemas);
-        return reader.withProcessorPolicy(config.processorPolicy());
+        return schemas == null ? JsonTreeReader.standard(config.processorPolicy()) : JsonTreeReader.over(schemas);
     }
 
     /**
@@ -195,10 +194,9 @@ public final class Json {
      * classes the binding resolves.
      */
     public JsonObjectReader objectReader() {
-        JsonObjectReader reader = objects == null
-                ? JsonObjectReader.using(config.dataBindContext())
+        return objects == null
+                ? JsonObjectReader.using(config.dataBindContext(), config.processorPolicy())
                 : JsonObjectReader.over(objects);
-        return reader.withProcessorPolicy(config.processorPolicy());
     }
 
     /** A {@link JsonTreeWriter} -- the inverse of {@link #treeReader()}, and total over a tree this reads. */
@@ -226,7 +224,7 @@ public final class Json {
 
     /** {@link #parse(String)} under {@code policy} rather than the processor's defaults. */
     public static JsonValue parse(String source, ProcessorPolicy policy) {
-        return JsonTreeReader.standard().withProcessorPolicy(policy).read(source);
+        return JsonTreeReader.standard(policy).read(source);
     }
 
     /**
@@ -239,7 +237,7 @@ public final class Json {
 
     /** {@link #parse(InputStream)} under {@code policy} rather than the processor's defaults. */
     public static JsonValue parse(InputStream source, ProcessorPolicy policy) {
-        return JsonTreeReader.standard().withProcessorPolicy(policy).read(source);
+        return JsonTreeReader.standard(policy).read(source);
     }
 
     /** Off an event source, for a caller with events already in hand. */

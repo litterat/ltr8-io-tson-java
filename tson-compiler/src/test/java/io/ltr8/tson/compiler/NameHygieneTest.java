@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.RestrictionLevel;
@@ -36,6 +37,10 @@ class NameHygieneTest {
         List<Diagnostic> reported = new ArrayList<>();
         new TsonTreeReader().withDiagnostics(reported::add).read(source);
         return reported;
+    }
+
+    private static TsonTreeReader under(IdentifierPolicy identifiers) {
+        return new TsonTreeReader(ProcessorPolicy.defaults().withIdentifierPolicy(identifiers));
     }
 
     /** Either per-name rule: one code each, since the two want different fixes. */
@@ -134,8 +139,7 @@ class NameHygieneTest {
      */
     @Test
     void thePolicyRelaxesPerSegmentWithoutAdmittingAWithinWordHomograph() {
-        TsonTreeReader perSegment = new TsonTreeReader()
-                .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE).perSegment());
+        TsonTreeReader perSegment = under(IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE).perSegment());
         List<Diagnostic> admitted = new ArrayList<>();
         perSegment.withDiagnostics(admitted::add).read("@url_адрес:1 2");
         assertEquals(List.of(), admitted, "a Latin abbreviation beside a name in another script");
@@ -149,7 +153,7 @@ class NameHygieneTest {
     @Test
     void thePolicyRelaxesAway() {
         List<Diagnostic> reported = new ArrayList<>();
-        new TsonTreeReader().withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.UNRESTRICTED))
+        under(IdentifierPolicy.of(RestrictionLevel.UNRESTRICTED))
                 .withDiagnostics(reported::add).read("@pаy:1 2");
         assertEquals(List.of(), reported);
     }
@@ -165,7 +169,7 @@ class NameHygieneTest {
     @Test
     void unrestrictedDropsTheIdentifierProfileToo() {
         List<Diagnostic> reported = new ArrayList<>();
-        new TsonTreeReader().withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.UNRESTRICTED))
+        under(IdentifierPolicy.of(RestrictionLevel.UNRESTRICTED))
                 .withDiagnostics(reported::add).read("@" + RESTRICTED_NAME + ":1 2");
         assertEquals(List.of(), reported, reported::toString);
     }
@@ -191,7 +195,7 @@ class NameHygieneTest {
                 wholeName.stream().map(Diagnostic::code).toList(), wholeName::toString);
 
         List<Diagnostic> perSegment = new ArrayList<>();
-        new TsonTreeReader().withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE).perSegment())
+        under(IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE).perSegment())
                 .withDiagnostics(perSegment::add).read("{ id_пользователя: 1 }");
         assertEquals(List.of(), perSegment, perSegment::toString);
     }

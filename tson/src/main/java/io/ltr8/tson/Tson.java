@@ -187,13 +187,12 @@ public final class Tson {
      * schemaless when it declares none. Built over {@link #bindRegistry()}, so every reader from this
      * instance shares one compiled-schema cache: a schema is compiled once here, not once per reader.
      *
-     * <p><b>Both [TSON-DATA] §8.2 policies come from this instance</b>, {@link ProcessorConfig#withIdentifierPolicy}
-     * included -- a reader built here judges the names in a document under the same policy the linker judged
-     * the schema's declared names under. They are one processor, and {@link #processorPolicy()} reports one
-     * answer for it, which is only true if one answer is what both ends use.
+     * <p><b>It reads under this instance's processor policy</b>, its registry's, and can be given no other: a reader
+     * built here judges the names in a document under the same policy the linker judged the schema's declared names
+     * under. They are one processor, and {@link #processorPolicy()} reports one answer for it.
      */
     public TsonObjectReader objectReader() {
-        return new TsonObjectReader(bind).withProcessorPolicy(processorPolicy());
+        return new TsonObjectReader(bind);
     }
 
     /**
@@ -203,15 +202,19 @@ public final class Tson {
      * {@link #treeRegistry()} on the same shared-cache terms -- which is what keeps {@link #validate}, which
      * makes a reader per call, from recompiling the schema for every document it checks.
      *
-     * <p>Carries both §8.2 policies from this instance, for the reason {@link #objectReader()} states.
+     * <p>Reads under this instance's processor policy, for the reason {@link #objectReader()} states.
      */
     public TsonTreeReader treeReader() {
-        return new TsonTreeReader(tree).withProcessorPolicy(processorPolicy());
+        return new TsonTreeReader(tree);
     }
 
-    /** A fresh, schemaless (Class 1) {@link TsonObjectWriter} bound to {@link #dataBindContext()} -- the inverse of {@link #objectReader()}. */
+    /**
+     * A {@link TsonObjectWriter} over {@link #bindRegistry()}, binding under {@link #dataBindContext()} -- the inverse
+     * of {@link #objectReader()}. It writes schemalessly unless derived with {@code describing}; describing a schema
+     * this instance holds reads its bindings from the same compiled schemas the readers bind by.
+     */
     public TsonObjectWriter objectWriter() {
-        return new TsonObjectWriter(dataBindContext);
+        return new TsonObjectWriter(bind);
     }
 
     /** A {@link TsonTreeWriter} -- an immutable {@code TsonValue} tree back to TSON text, the inverse of {@link #treeReader()}. */
@@ -229,8 +232,8 @@ public final class Tson {
      * with no document in hand at all. §8.2's rules read data the UCD does not freeze and are applied at a
      * level this deployment chose, so the same bytes may be accepted here and refused elsewhere; this is the
      * only statement of why, and the only one a sender can consult <em>before</em> writing a document rather
-     * than after being refused. A reader derived with {@link TsonTreeReader#withIdentifierPolicy} answers for
-     * itself ({@link TsonTreeReader#processorPolicy()}).
+     * than after being refused. It is the policy of this instance's schema registry, which every reader this
+     * instance hands out reads under.
      */
     public ProcessorPolicy processorPolicy() {
         return policy;

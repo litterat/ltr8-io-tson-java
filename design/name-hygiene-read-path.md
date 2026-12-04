@@ -21,8 +21,9 @@ refusal interacts with the verdicts around it. Current form only; history lives 
 - Both surfaces are allocation-free when nothing is refused: `IdentifierPolicy.judge` answers a passing name with the
   constant empty list, and the call sites test `isEmpty()` rather than passing a lambda to `forEach`.
 - `Confusables.skeleton` must never skip the table for ASCII: `m → rn` and `1 → l` carry mappings.
-- `withTokenPolicy` defaults to `unrestricted()`, `withIdentifierPolicy` to `IdentifierPolicy.defaults()` — all three
-  mechanisms, Highly Restrictive over the whole name; a relaxation is a method, never ambient.
+- The token policy defaults to `unrestricted()`, the identifier policy to `IdentifierPolicy.defaults()` — all three
+  mechanisms, Highly Restrictive over the whole name; a relaxation is stated in code, in the `ProcessorPolicy` a
+  `Tson` or a schemaless reader is built under, never ambient.
 - The per-name rules are applied by `IdentifierPolicy.judge(name, profile)` alone, which gates the restricted-character
   rule on the level; every look-alike scope asks `appliesSkeletonDistinctness()` before it builds one.
 - A value whose type is an identifier family is a name: it meets the per-name rules under its family's own profile and
@@ -136,9 +137,9 @@ one array of names and skeletons, and only a larger scope builds a map. A schema
 the harness document's four records (`AllocationHarnessTest`), where the map cost ~1,140. No skeleton is cached
 across records: the few names that map allocate one per record, and a per-read cache would cost a map of its own.
 
-**Two surfaces, two defaults, and §8.2 sets both.** `withTokenPolicy` defaults to `unrestricted()` because a value is
-data and may legitimately be anything; `withIdentifierPolicy` defaults to all three mechanisms with Highly Restrictive
-over the whole name. Relaxing either is a method rather than a setting on purpose — §8.2 requires a deployment be able
+**Two surfaces, two defaults, and §8.2 sets both.** The token policy defaults to `unrestricted()` because a value is
+data and may legitimately be anything; the identifier policy defaults to all three mechanisms with Highly Restrictive
+over the whole name. Relaxing either is code rather than a setting on purpose — §8.2 requires a deployment be able
 to relax any of the three rules and requires the relaxation not be silent, and a policy read from the environment is
 invisible at the call site and absent from review. The relaxation to reach for first is the *unit* (`perSegment()`),
 which still refuses `id_pаy` while admitting `url_адрес`; a name's segments are divided at its profile's own

@@ -51,7 +51,7 @@ class TokenPolicyTest {
     @Test
     void aRaisedPolicyRefusesAMixedScriptValue() {
         List<Diagnostic> found = problems(
-                new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly()),
+                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "{ note: \"" + CYR_A + "dmin\" }");
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT),
@@ -67,7 +67,7 @@ class TokenPolicyTest {
      */
     @Test
     void aQuotedValueIsCheckedLikeAnyOther() {
-        assertEquals(1, problems(new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly()),
+        assertEquals(1, problems(new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "{ note: \"" + CYR_A + "\" }").size());
     }
 
@@ -82,7 +82,7 @@ class TokenPolicyTest {
     @Test
     void aFieldNameIsATokenAndIsChecked() {
         List<Diagnostic> found = problems(
-                new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly()),
+                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "{ " + CYRILLIC_NAME + ": 1 }");
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT),
@@ -92,7 +92,7 @@ class TokenPolicyTest {
     /** An ASCII document is unaffected at any level -- the rule is about scripts, not about strictness for its own sake. */
     @Test
     void anAsciiDocumentPassesTheStrictestLevel() {
-        assertTrue(problems(new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly()),
+        assertTrue(problems(new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "{ note: hello  count: 3 }").isEmpty());
     }
 
@@ -102,7 +102,8 @@ class TokenPolicyTest {
      */
     @Test
     void aSingleScriptValuePassesWhereAMixedOneFails() {
-        TsonTreeReader reader = new TsonTreeReader().withTokenPolicy(TokenPolicy.highlyRestrictive());
+        TsonTreeReader reader =
+                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.highlyRestrictive()));
         assertTrue(problems(reader, "{ note: \"админ\" }").isEmpty(), "all-Cyrillic");
         assertEquals(1, problems(reader, "{ note: \"" + CYR_A + "dmin\" }").size(), "Latin with one Cyrillic");
     }
@@ -110,7 +111,7 @@ class TokenPolicyTest {
     /** The policy survives derivation, like every other axis on the facade. */
     @Test
     void thePolicySurvivesWithSchemaAndWithDiagnostics() {
-        TsonTreeReader reader = new TsonTreeReader().withTokenPolicy(TokenPolicy.asciiOnly());
+        TsonTreeReader reader = new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly()));
         assertNotNull(reader.withDiagnostics(new DiagnosticsCollector()));
         assertEquals(1, problems(reader, "{ note: \"" + CYR_A + "\" }").size());
     }

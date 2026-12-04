@@ -9,7 +9,8 @@ Design notes for `tson-json`'s front door — `Json` and its two readers — the
   failure second, and anything else is rethrown as itself.
 - A collecting read that reported anything hands back nothing, tree and bound alike (`CountingReceiver`, per facade).
 - A schema-directed `Json` is over one `TsonSchemaRegistry` and reads under its config, the policy and bind context its
-  schemas were linked under; nothing pairs a registry with a second config or context, so a class is described once
+  schemas were linked under, and its readers take no other policy (`over(registry)` reads the config's; a schemaless
+  reader states one at its factory); nothing pairs a registry with a second config or context, so a class is described once
   and a kernel name binds to the schema model as in TSON. It loads nothing: a schema the registry lacks is
   `SCHEMA_NOT_PERMITTED`.
 - A bind compile refuses a schema holding a value entry no class binds, as TSON's does (`UnboundValues`).

@@ -515,10 +515,9 @@ class JsonObjectReaderTest {
             JsonObjectReader lenient = READER.ignoringUnknownFields();
             String deep = "{\"name\": \"a\", \"age\": 1, \"extra\": " + "[".repeat(200) + "]".repeat(200) + "}";
             assertThrows(ReadException.class, () -> lenient.read(deep, Person.class));
-            assertInstanceOf(Person.class, lenient
-                    .withProcessorPolicy(ProcessorPolicy.defaults()
+            assertInstanceOf(Person.class, JsonObjectReader.standard(ProcessorPolicy.defaults()
                             .withLimits(LimitsPolicy.defaults().withMaxDepth(256)))
-                    .read(deep, Person.class));
+                    .ignoringUnknownFields().read(deep, Person.class));
         }
 
         @Test

@@ -6,8 +6,12 @@ the wait depth are counted. Current form only; history lives in git.
 
 **Invariants**
 
-- The policy is threaded as one value; `withIdentifierPolicy`/`withTokenPolicy`/`withLimits` each change exactly one
-  component, deriving from what is already stated.
+- The policy is threaded as one value; `ProcessorPolicy`'s and `ProcessorConfig`'s `withIdentifierPolicy`/
+  `withTokenPolicy`/`withLimits` each change exactly one component, deriving from what is already stated.
+- **A reader over a compiled registry reads under its registry's policy and can be given no other**: the config's,
+  the one its schemas were linked under, so a document is judged by the rules its schema was. A schemaless reader has
+  no registry and states its policy at construction. No reader has a policy derivation, so the override cannot be
+  written.
 - The two surfaces have two types: an `IdentifierPolicy` (all three §8.2 mechanisms, a unit, a skeleton switch) and a
   `TokenPolicy` (a level over whole text). A per-segment token policy is unwritable, not refused. Each is flat, as
   `policy.tn` states it; neither is built from the other, and the rule they share (`ScriptRule`) is package-private.
@@ -40,14 +44,19 @@ Related: `design/readers-and-diagnostics.md`, `design/reader-naming-and-schema-l
 
 **And threaded as one value.** Every constructor and derivation that needs an `IdentifierPolicy`, a
 `TokenPolicy` and a `LimitsPolicy` takes the policy
-instead: both streams, both TSON facades, and `JsonObjectReader`. Three parameters that always travel
+instead: both streams, the four reader facades, and the schemaless readers' constructors and factories. Three
+parameters that always travel
 together is how a caller comes to pass a bound from one policy beside a token surface from another, and a
 bare `int` beside a `TokenPolicy` is the same hazard with less to grep for.
 
-A reader's `withIdentifierPolicy`/`withTokenPolicy`/`withLimits` each change exactly one component, and
-`ProcessorPolicy` has the matching three so a reader's derivation is one call rather than a rebuild.
-`withProcessorPolicy` is the whole-value form, and what `Tson.objectReader()`/`treeReader()` use — chaining
-all three is three chances to state two and forget the third.
+**A reader takes it once, at construction.** One over a compiled registry (`new TsonTreeReader(tree)`, `new
+TsonObjectReader(bind)`, `Json.of(registry)`'s two) reads its registry's config's; a schemaless one
+(`new TsonTreeReader(policy)`, `new TsonObjectReader(context, policy)`, `JsonTreeReader.standard(policy)`,
+`JsonObjectReader.using(context, policy)`) is handed it. A per-reader derivation lost: on a schema-directed reader it
+reads a document under rules its schema was not linked under, the linker having judged the declared names under the
+registry's identifier policy, and a front door would hand out readers whose `processorPolicy()` disagrees with its
+own. Keeping the derivation for schemaless readers alone would be a method that throws on half the readers that
+carry it.
 
 **The front door states it the same way.** `ProcessorConfig.withProcessorPolicy` takes the whole value and is
 the setter to reach for; `withIdentifierPolicy`/`withTokenPolicy`/`withLimits` are its components, each
@@ -102,8 +111,8 @@ prints it as text, JSON, or a TSON document. Every `tson-cli` envelope carries o
   because the level is a local choice; two at different versions rarely do — so the half §8.2 requires is
   the half that explains less.
 
-**Read off the reader that judged**, not rebuilt from a configuration object: a derived reader (`withIdentifierPolicy`,
-`withTokenPolicy`) is exactly where the two can differ, and a response quoting the wrong one is worse than quoting none.
+**Read off the reader that judged**, not rebuilt from a configuration object: a schemaless reader built under a
+policy of its own is where the two can differ, and a response quoting the wrong one is worse than quoting none.
 `ProcessorPolicy.dataVersion()` is the version as a static accessor over `Xid.UNICODE_VERSION`, so a caller holding a
 policy has the data version beside it. §8.2 requires exactly this shape: the policy and the data version are properties
 of the *report*, not of the refusal, and a processor MUST make both available with any report containing one and SHOULD
@@ -115,7 +124,7 @@ reason is in neither the document nor the schema.
 ## `LimitsPolicy` — §9.1's bounds, on the same terms
 
 What this processor will *spend* reading a document, where the policy above is what it will *admit as a
-name*: `Tson.limitsPolicy()`, either facade's `limitsPolicy()`, `TsonTreeReader.withLimits`, `tson policy`,
+name*: `Tson.limitsPolicy()`, either facade's `limitsPolicy()`, `tson policy`,
 and a `limits` record inside every `tson-cli` envelope's `policy` field. **Beside the two Unicode policies
 inside `ProcessorPolicy`, not inside either of them** — they answer different questions, and a deployment
 that changed one has said nothing about the other. The three arguments above transfer whole: a bound is constant for a run, a

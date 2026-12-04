@@ -167,7 +167,8 @@ new value, so a configuration may be derived from without the holder losing what
 
 **Resource limits (§9.1, §11.5)** are `LimitsPolicy`, today two bounds counted: `maxDepth`, how deeply a document
 may nest, **64 by default**, and `maxWaitDepth`, how long a chain of waits one schema's resolution may run (also
-64). Raise depth with `withLimits(LimitsPolicy.defaults().withMaxDepth(256))` on the config or on either reader.
+64). Raise depth with `withLimits(LimitsPolicy.defaults().withMaxDepth(256))` on the config; a reader from a
+`Tson` reads under that config's policy and can be given no other.
 A document past it is refused with `LIMIT_EXCEEDED` — **not a verdict**: the bytes may be valid
 and read in full by a processor configured for more.
 
@@ -283,7 +284,9 @@ tson.validate(body);   // [] — schema and type resolved from the bytes alone
 The **object** writer takes the root type too, a bound object carrying neither fact; a `TsonValue`
 already names its own type, so `treeWriter().describing(schemaUri)` takes just the URI.
 `identifiedBy(documentId)` adds `!!id`. All three are derivations — the writer you called them on is
-unchanged.
+unchanged. A schema that types a position by an extern is described by the schema itself,
+`tson.objectWriter().describing(tson.loader().resolveLinked(uri), "person")`, which tags a union member at the
+boundary as the read binds it; it needs the writer from the `Tson` holding that schema, not `new TsonObjectWriter()`.
 
 ## Routing on the header alone
 
@@ -440,7 +443,9 @@ reads into a UI). A token policy is a plain `TokenPolicy` and has **no unit**: `
 characters in a value rather than word separators, and UTS #39's own `Toys-Я-Us` is the spoof segmenting one
 would admit. Note
 also that a token policy stricter than the identifier policy **subsumes it** — the token scan runs before
-anything knows which tokens are names. Either is also settable per reader with `withIdentifierPolicy`/`withTokenPolicy`; the
+anything knows which tokens are names. A schema-directed reader reads under its `Tson`'s policy, the one its schemas
+were linked under, and takes no other; a schemaless reader built directly takes one at construction (`new
+TsonTreeReader(policy)`, `new TsonObjectReader(context, policy)`, `JsonTreeReader.standard(policy)`). The
 six levels and the rest of the surface are in `references/api.md`, and the command-line flags in
 `references/cli.md`.
 

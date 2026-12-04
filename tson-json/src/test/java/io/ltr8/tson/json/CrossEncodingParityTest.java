@@ -12,6 +12,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
+import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonContentHash;
@@ -373,6 +374,44 @@ class CrossEncodingParityTest {
         }
         assertEquals(List.of(), fetched);
         assertTrue(locked.schemaRegistry().get(ID).isEmpty());
+    }
+
+    /**
+     * A schema-directed read is judged under its registry's processor policy, the one its schemas were linked under,
+     * in both encodings and both modes: no reader is handed one of its own. A Cyrillic {@code а} in a value is
+     * refused under an ASCII-only token policy and read under the default.
+     */
+    @Test
+    void theRegistrysPolicyGovernsASchemaDirectedReadInBothEncodings() {
+        String id = "https://example.test/parity-policy.tn";
+        String schema = "!!id:\"" + id + "\"\n!!import:\"https://tson.io/2026/40/m/core.tn\"\n"
+                + "!schema {\n  label => text\n}\n";
+        String value = "p\u0430y";
+        for (boolean strict : List.of(true, false)) {
+            ProcessorConfig config = ProcessorConfig.defaults()
+                    .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> schema));
+            Tson tson = Tson.of(strict ? config.withTokenPolicy(TokenPolicy.asciiOnly()) : config);
+            tson.resolve(schema);
+            Json json = Json.of(tson.schemaRegistry());
+            List<Diagnostic> text = new ArrayList<>();
+            List<Diagnostic> bound = new ArrayList<>();
+            List<Diagnostic> tree = new ArrayList<>();
+            List<Diagnostic> object = new ArrayList<>();
+
+            tson.treeReader().withDiagnostics(text::add).read("!!import:\"%s\"\n!label \"%s\"".formatted(id, value));
+            tson.objectReader().withDiagnostics(bound::add)
+                    .read("!!import:\"%s\"\n!label \"%s\"".formatted(id, value), String.class);
+            json.treeReader().withSchema(id).withDiagnostics(tree::add).readAs("\"" + value + "\"", "label");
+            json.objectReader().withSchema(id).withDiagnostics(object::add)
+                    .readAs("\"" + value + "\"", "label", String.class);
+
+            for (List<Diagnostic> problems : List.of(text, bound, tree, object)) {
+                assertEquals(strict ? List.of(Diagnostic.Code.RESTRICTED_SCRIPT) : List.of(),
+                        problems.stream().map(Diagnostic::code).toList(), problems::toString);
+            }
+            assertEquals(tson.processorPolicy(), json.treeReader().processorPolicy());
+            assertEquals(tson.processorPolicy(), json.objectReader().processorPolicy());
+        }
     }
 
     // ── §5.2 one mark per question ────────────────────────────────────────
