@@ -187,6 +187,8 @@ class TsonLockTest {
 
         assertEquals(List.of(), tson.validate(data("!held { h: x }", HELD, OTHER)));
         assertEquals(List.of(), tson.validate(data("!other { o: 1 }", OTHER, HELD)));
+        assertSame(tson.treeRegistry().get(List.of(HELD, OTHER), problem -> { throw new AssertionError(problem); }),
+                tson.treeRegistry().get(List.of(OTHER, HELD), problem -> { throw new AssertionError(problem); }));
         assertEquals(held, tson.schemaRegistry().schemas());
         assertEquals(List.of(), fetched);
     }

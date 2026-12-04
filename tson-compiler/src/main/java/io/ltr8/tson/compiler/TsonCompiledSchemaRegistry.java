@@ -15,7 +15,9 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * A per-mode registry of compiled <b>user</b> schemas, over a shared {@link TsonCompiledVocabularyRegistry}
@@ -49,6 +51,19 @@ public final class TsonCompiledSchemaRegistry {
     private final ValueReaderFactoryResolver factories;
     private final Mode mode;
     private final Map<String, TsonCompiledSchema> compiled = new ConcurrentHashMap<>();
+
+    /**
+     * How many combinations of imports a registry holds compiled. Whoever sends a document chooses its imports, so
+     * the combinations a registry can be asked for grow with the subsets of what it holds. Two small schemas over the
+     * standard library retain about 180 KB, and one evicted costs its next reader a link and a compile.
+     */
+    static final int COMBINATIONS = 64;
+
+    /** Each combination's compile, by its members' canonical identities in canonical order. */
+    private final Map<List<String>, TsonCompiledSchema> combinations = new ConcurrentHashMap<>();
+
+    /** {@link #combinations}' keys in the order they went in, the eldest evicted first. */
+    private final Queue<List<String>> combinationsInserted = new ConcurrentLinkedQueue<>();
 
     private TsonCompiledSchemaRegistry(TsonCompiledVocabularyRegistry core, ValueReaderFactoryResolver factories,
                                        Mode mode) {
@@ -125,42 +140,84 @@ public final class TsonCompiledSchemaRegistry {
      * One import (in any number of spellings) is that schema's own compilation.
      *
      * <p>Several are linked as a schema of no entries of its own importing each of them, under an identity derived
-     * from theirs ({@link #closureIdentity}) that is never registered, and compiled once per set.
+     * from theirs ({@link #combinationIdentity}) that is never registered. Order carries nothing (§2.2.3), so one
+     * set is one compilation whatever order and spellings name it: the link is handed the members in canonical
+     * order, each by its identity alone, so what a read observes of it, down to the order a diagnostic lists names
+     * in, is a function of the set. A registry holds {@link #COMBINATIONS} of them and evicts the eldest, which its
+     * next read links and compiles again, to the same answer. Each import is resolved on every call, its pin
+     * verified, before any of that is consulted.
      */
     public TsonCompiledSchema get(List<String> imports, DiagnosticsReceiver receiver) {
-        List<String> identities = imports.stream().map(CanonicalIdentity::canonicalize).distinct().toList();
-        if (identities.size() == 1) {
+        List<String> identities = imports.stream().map(CanonicalIdentity::canonicalize).toList();
+        List<String> members = identities.stream().distinct().sorted().toList();
+        if (members.size() == 1) {
+            for (int i = 1; i < imports.size(); i++) {
+                // Another spelling of the one identity: a second, distinct pin is an error in either order (§2.2.3).
+                if (core.resolveLinked(imports.get(i), identities.get(i), receiver) == null) {
+                    return null;
+                }
+            }
             return get(imports.getFirst(), receiver);
         }
-        for (String uri : imports) {
+        for (int i = 0; i < imports.size(); i++) {
             // Each resolved on its own first: its pin verified, and every problem in it reported as for one import.
-            if (core.resolveLinked(uri, CanonicalIdentity.canonicalize(uri), receiver) == null) {
+            if (core.resolveLinked(imports.get(i), identities.get(i), receiver) == null) {
                 return null;
             }
         }
-        String identity = closureIdentity(identities);
-        TsonCompiledSchema cached = compiled.get(identity);
+        TsonCompiledSchema cached = combinations.get(members);
         if (cached != null) {
             return cached;
         }
         CountingReceiver counting = new CountingReceiver(receiver);
-        TsonSchema linked = TsonSchemaLinker.link(new TsonResolvedSchema(identity, imports, Map.of()),
+        TsonSchema linked = TsonSchemaLinker.link(new TsonResolvedSchema(combinationIdentity(members),
+                members.stream().map(TsonCompiledSchemaRegistry::referenceTo).toList(), Map.of()),
                 core.schemaRegistry(), counting);
-        return counting.reported() || refuseUnbound(linked, receiver) ? null : compiledFor(identity, linked);
+        return counting.reported() || refuseUnbound(linked, receiver) ? null : remembered(members, compile(linked));
     }
 
     /**
-     * The identity a set of imports is linked under: a path-only identity ([TSON-DATA] §2.2.1) named by a digest of
-     * the canonical identities in header order, so one set always names one compilation.
+     * {@code fresh}, held unless a race held another first. <b>Eviction is on the insert path alone</b>, so a hit
+     * stays one {@code get}: racing inserts may hold one more each than the bound until each evicts, and two
+     * evicting together may take more than they need, which costs a relink and never changes an answer.
      */
-    private static String closureIdentity(List<String> identities) {
+    private TsonCompiledSchema remembered(List<String> members, TsonCompiledSchema fresh) {
+        TsonCompiledSchema raced = combinations.putIfAbsent(members, fresh);
+        if (raced != null) {
+            return raced;
+        }
+        combinationsInserted.add(members);
+        while (combinations.size() > COMBINATIONS) {
+            List<String> eldest = combinationsInserted.poll();
+            if (eldest == null) {
+                break;
+            }
+            combinations.remove(eldest);
+        }
+        return fresh;
+    }
+
+    int combinationsHeld() {
+        return combinations.size();
+    }
+
+    /**
+     * The identity a combination is linked under: a path-only identity ([TSON-DATA] §2.2.1) named by a digest of its
+     * members' canonical identities in canonical order.
+     */
+    private static String combinationIdentity(List<String> members) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(String.join("\n", identities).getBytes(StandardCharsets.UTF_8));
+                    .digest(String.join("\n", members).getBytes(StandardCharsets.UTF_8));
             return "/imports/" + HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is required of every Java platform", e);
         }
+    }
+
+    /** A reference naming {@code identity} and nothing more: no scheme and no pin, a host's as a network path. */
+    private static String referenceTo(String identity) {
+        return identity.startsWith("/") ? identity : "//" + identity;
     }
 
     /**

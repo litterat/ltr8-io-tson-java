@@ -31,16 +31,16 @@ door are `design/front-door-and-config.md`'s.
 - **The refusal's message is for whoever sent the document; the deployer's hint is not in it.** The hint rides as
   the exception's cause (`LockedRegistryException`) and a read reports it as the diagnostic's `expected`, the one
   component a fetch code fills with fixed prose, so a server answering a remote client can leave it out.
-- **The read mode is which registry you hold**, not a compile parameter. Resolution is always bind-anchored and done
-  by the core whatever the mode: a schema's own `!enum`/`!numeric.integer_type` instances bind to `schema.meta.Top`
-  objects, which a tree reader's `TsonValue` cannot stand in for. Only the final compile runs in the registry's mode.
+- **The read mode is which registry you hold**, not a compile parameter. Resolution is always the core's,
+  bind-anchored whatever the mode (`TsonCompiledSchemaRegistry`'s Javadoc has why); only the final compile is not.
 - **A compile is memoised per schema in each read registry**, a function of an immutable schema and its registry's
-  config, so a race duplicates work and never state. The core caches only the kernel's compiled vocabulary; no
-  resolution compiles anything into it.
-- **A combination of imports is linked from the registry and never registered**: several imports are linked as a
-  schema of no entries importing each, under a derived identity, and compiled once per set, a name two of them declare
-  differently being §2.2.3's collision. It has verdicts no member has, so it is linked rather than assembled from
-  the members' compiles. A locked registry links one from what it holds.
+  config, so a race duplicates work and never state.
+- **A combination of imports is linked from the registry and never registered**: a schema of no entries importing
+  each, under a derived identity, linked rather than assembled from the members' compiles since it has verdicts none
+  of them has, and from what a locked registry holds. **One set is one entry, whatever its order**: §2.2.3's verdicts
+  carry none, but a link's insertion order reaches a read (the names a diagnostic lists, a schema map's members), so
+  the members go in canonical order, by identity alone. The sender chooses the set, so the memo holds `COMBINATIONS` and
+  evicts the eldest on insert: an entry is a function of the set, so eviction costs a relink, never an answer.
 - **An import cycle is caught by a per-thread in-flight set**, never a cache lookup: a schema is registered only once
   it has linked, so a cycle re-enters resolution for an identity in no registry, and unguarded that is a
   `StackOverflowError`, an `Error` from author input that no diagnostic sees and the exception policy cannot classify.
@@ -56,11 +56,10 @@ door are `design/front-door-and-config.md`'s.
   as a `SCHEMA_ERROR` against a good document on a process's first concurrent requests (`ReadPathConcurrencyTest`).
   Explicit `register` of a present identity stays an error: doing it on purpose is a caller mistake.
 - **A hit takes no lock.** The schema registry is a `ConcurrentHashMap` read without its monitor, which registration,
-  `lock` and `fork` take; the compiled cache does a `get` before any `putIfAbsent`. A read canonicalizes its URI once
-  and passes the identity down, which is no shortcut past the pin check (`BundledSchemaPinTest`). The rest of a read
-  holds no shared mutable state: a lexer and stream per read, and every compiled reader immutable bar the one
-  `volatile` `CompiledReaders.delegate`, rebound once. So a `TsonCompiledSchema` is safe to share, and that guarantee
-  is stated on `Tson` and `ProcessorConfig`, where a consumer reads (`SharedInstanceConcurrencyTest`).
+  `lock` and `fork` take; the compiled caches do a `get` before any `putIfAbsent`. The rest of a read holds no shared
+  mutable state: a lexer and stream per read, and every compiled reader immutable bar the one `volatile`
+  `CompiledReaders.delegate`, rebound once. So a `TsonCompiledSchema` is safe to share, and that guarantee is stated
+  on `Tson` and `ProcessorConfig`, where a consumer reads (`SharedInstanceConcurrencyTest`).
 - **A value entry no class binds is held as a tree** by the core; a bind registry of either encoding refuses one
   anywhere in the closure it compiles (`UnboundValues`, one implementation), and a tree registry, `Tson.resolve` and
   `validateSchema` refuse nothing, so a schema loads and validates without host classes. The bind registry's `get`
@@ -85,6 +84,6 @@ Related: `design/linking-and-compilation.md`, `design/class2-compilation.md`,
   costs `tson-base`, the CLI's `diagnostics.tn` and the JSON stack; `expected` carries it meanwhile.
 - **Serializing first use of an identity.** A lock held across a fetch serializes unrelated loads, and the resolution
   recurses into itself; settling at the caches costs only duplicated work.
-- **A monitor on the read path.** Measured, the gain of going lock-free is small (~6% at 32 threads on 16 CPUs,
-  nothing below), but a monitor there is a ceiling that arrives with the core count rather than a cost a profile
-  shows, and the critical section can only grow.
+- **A monitor on the read path**, an access-ordered LRU of combinations among them. Measured, the gain of going
+  lock-free is small (~6% at 32 threads on 16 CPUs, nothing below), but a monitor there is a ceiling that arrives with
+  the core count rather than a cost a profile shows, and the critical section can only grow.

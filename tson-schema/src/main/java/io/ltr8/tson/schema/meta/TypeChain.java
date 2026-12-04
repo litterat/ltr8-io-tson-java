@@ -18,7 +18,7 @@ import java.util.function.Predicate;
  * holds an application, and a closed type carries none once linked. {@link #supertypes} is the closed chain: every
  * entry this one IS-A, complete to a fixed point through applied parents (§5.8), each a bare name, sorted; empty for
  * a fresh record, an instance and a subtracted record alike. {@link #subtypes} is the inverse, over the namespace of
- * the schema being resolved (§3.3.4).
+ * the schema being resolved (§3.3.4), sorted too.
  *
  * <p>A declaration never writes the record: the resolver computes it and the linker inverts it, and ingest reads
  * it as stated, since a flat body and its chain cannot be recomputed from each other. Absent and empty are one
@@ -33,9 +33,10 @@ public record TypeChain(List<TypeExpr> parents, List<String> supertypes, List<St
     @Record
     public TypeChain {
         parents = parents == null ? List.of() : List.copyOf(parents);
-        // Sorted and without repeats, so one chain has one spelling whichever order a resolver reached it in.
+        // Sorted and without repeats, so one chain has one spelling whichever order a resolver reached it in: a family
+        // grown by several imports is otherwise listed in the order they were merged, which §2.2.3 gives no meaning.
         supertypes = supertypes == null ? List.of() : supertypes.stream().sorted().distinct().toList();
-        subtypes = subtypes == null ? List.of() : List.copyOf(subtypes);
+        subtypes = subtypes == null ? List.of() : subtypes.stream().sorted().distinct().toList();
     }
 
     /** A closed chain of {@code supertypes} and nothing else. */
