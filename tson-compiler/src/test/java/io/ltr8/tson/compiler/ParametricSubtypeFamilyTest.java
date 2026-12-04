@@ -81,7 +81,7 @@ class ParametricSubtypeFamilyTest {
         TsonCompiledSchema compiled = compile(FAMILY);
         String base = target(compiled, "result_of");
 
-        assertEquals(List.of(target(compiled, "ok_of"), target(compiled, "err_of")),
+        assertEquals(List.of(target(compiled, "err_of"), target(compiled, "ok_of")),
                 TypeChain.subtypesOf(compiled.schema().entries().get(base)),
                 () -> base + ": " + TypeChain.subtypesOf(compiled.schema().entries().get(base)));
         // Neither is IS-A a parametric record (§5.10): each is IS-A the entry its applied parent denotes, and nothing else.

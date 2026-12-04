@@ -136,7 +136,7 @@ class DirectApplicationDeclarationTest {
     void theFamilyBaseIndexesTheDeclaredMemberNames() {
         TsonSchema linked = resolve("dad6", FAMILY);
 
-        assertEquals(List.of("dogs", "cats"), TypeChain.subtypesOf(linked.entries().get("pet")),
+        assertEquals(List.of("cats", "dogs"), TypeChain.subtypesOf(linked.entries().get("pet")),
                 "the members are the declarations");
     }
 

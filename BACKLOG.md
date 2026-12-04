@@ -276,6 +276,10 @@ loaded. `TsonSchema.contentHash` is an `Optional` only because of the four cases
   `create_order => !operation { … }` and no class for `operation`, the schema reads as a tree and the lock throws
   `MissingBindingException`. Rule how a lock learns the modes a deployment reads in (an argument to it, or a config
   that binds no class), and compile only those.
+- [ ] **No vector pins two pins for one identity in a data document's header.** [TSON-SCHEMA] §2.2.3 makes them a
+  resolver error and import order carry nothing, so `!!import:"…/a.tn?sha256=<right>"` with
+  `!!import:"…/a.tn?sha256=<wrong>"` is refused in either order, alone and beside another import
+  (`ImportCombinationTest`). Add a class 2 vector for each order.
 
 ## Schema entries (`Top`, `Namespace`)
 

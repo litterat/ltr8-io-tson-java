@@ -57,3 +57,24 @@ loads its schemas at startup and locks.
 reaches a non-network source, and what a processor reports for a fetched schema whose import it holds no copy of.
 The alternative that matches what is running: every fetch, a transitive one included, is subject to the same
 allow-list, pin and size rules, and a closed library (§10.1) is how a deployment rules fetching out.
+
+## 2. §8.1: in what order is `chain.subtypes` written?
+
+**The problem.** §8.1 writes `supertypes` "sorted" and `subtypes` as "the inverse over the namespace of the schema
+being resolved", with no order. `subtypes` is a `meta.set_type`, and §7.5 writes a set's elements "in source
+declaration order" so that resolved documents are "compared as §8 writes them, with no table of unordered positions
+to consult and no canonicalisation step". A family's members are declared across the documents of a closure (§3.3.4),
+so they have no one source order: the order they are met in is the order of the `!!import` lines, which §2.2.3 says
+carries nothing. A schema importing two schemas that each grow one family lists it one way, the same schema with its
+imports written the other way round lists it the other, and two processors resolving one document can differ in
+that list alone.
+
+**What is running.** `subtypes` is sorted and without repeats, as `supertypes` is, in every chain this
+implementation builds, so a family is one list for one set of members, whichever order the imports reaching it are
+written or merged in. This implementation's conformance runner compares both lists sorted (`ResolvedForm`), so no
+vector it runs depends on the order either way.
+
+**The interpretation chosen.** Sorted, by the reasoning §8.1 already gives `supertypes`: one chain has one
+spelling, and a derived cache that every reader discards and recomputes (§8.1) has no order of its own to keep.
+
+**Suggested resolution.** Write `subtypes` sorted, as `supertypes` is.
