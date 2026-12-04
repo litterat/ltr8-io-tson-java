@@ -2,6 +2,7 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.bind.DataClass;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.json.JsonTypeReader;
@@ -13,6 +14,8 @@ import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.schema.meta.TypeExpr;
+import io.ltr8.tson.schema.meta.TypeRef;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,7 +48,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
      * whether it is map-typed, where a wrapper's {@code $value} holds keys (§3.3).
      */
     record Crossing(JsonTypeReader<?> reader, ForeignScope scope, boolean namesASubtype, boolean record,
-                    boolean keyed) {
+                    boolean keyed, TypeExpr type, Agreements agreements) {
     }
 
     /**
@@ -92,7 +95,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
                 // A name of this scope that is no extern: the target itself says no more than the position does,
                 // and anything narrower is read where the position's foreign schema reads it.
                 admitted.put(written, reach.same() ? own : byEntry.computeIfAbsent(terminal,
-                        entry -> imported(linked, context.readers(), name, landing, reach, foreign)));
+                        entry -> imported(linked, context, name, landing, reach, foreign)));
             }
             // What a message offers is a tag that is read: an abstract record naming no selectors would refuse in turn.
             if (!reach.same() && !ExternAdmission.namesASubtype(reach.reached())) {
@@ -106,10 +109,12 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
     private static Crossing crossing(TsonSchema linked, String extern, ExternTarget.Landing landing,
                                      ForeignSchemas foreign) {
         ExternTarget target = targetOf(linked, extern);
-        return new Crossing(foreign.compiled(target.foreign()).get(target.type()),
+        JsonCompiledSchema compiled = foreign.compiled(target.foreign());
+        return new Crossing(compiled.get(target.type()),
                 new ForeignScope(extern, linked.declaringIdentity(extern), target.schema()),
                 ExternAdmission.namesASubtype(landing.definition()), readsARecord(landing.definition()),
-                TagMembers.keyed(landing.definition()));
+                TagMembers.keyed(landing.definition()), TypeRef.of(target.type()),
+                Agreements.over(target.foreign(), compiled::binding));
     }
 
     /** The target of {@code extern}, which an admission found landing, so its schema is in the registry. */
@@ -125,7 +130,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
      * being compiled, the entry is read by that compile's own reader for it, {@code readers}: obtaining the schema
      * would compile it again, from inside its own compile, without end.
      */
-    private static Crossing imported(TsonSchema linked, TypeReaderResolver readers, String position,
+    private static Crossing imported(TsonSchema linked, ValueReaderContext context, String position,
                                      ExternTarget.Landing landing, ExternAdmission.Admitted reach,
                                      ForeignSchemas foreign) {
         String entry = reach.entry();
@@ -136,20 +141,23 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
         boolean keyed = TagMembers.keyed(reach.reached());
         for (TsonSchema in : List.of(targetOf(linked, position).foreign(), landing.in())) {
             if (in.entries().containsKey(entry) && in.declaringIdentity(entry).equals(declaredBy)) {
-                return new Crossing(foreign.compiled(in).get(entry), new ForeignScope(position, through,
-                        in.identity()), namesASubtype, record, keyed);
+                JsonCompiledSchema compiled = foreign.compiled(in);
+                return new Crossing(compiled.get(entry), new ForeignScope(position, through, in.identity()),
+                        namesASubtype, record, keyed, TypeRef.of(entry), Agreements.over(in, compiled::binding));
             }
         }
         if (declaredBy.equals(linked.identity())) {
-            return new Crossing(readers.resolve(entry), new ForeignScope(position, through, declaredBy), namesASubtype,
-                    record, keyed);
+            return new Crossing(context.readers().resolve(entry), new ForeignScope(position, through, declaredBy),
+                    namesASubtype, record, keyed, TypeRef.of(entry),
+                    Agreements.over(linked, key -> context.bindings().get(key)));
         }
         // The schema declaring the entry is in this schema's closure, so in the registry holding it.
         TsonSchema declaring = linked.registry().getByCanonicalIdentity(declaredBy).orElseThrow(() ->
                 new IllegalStateException("'" + entry + "' reaches '" + reach.identity() + "', and '" + declaredBy
                         + "' is not in the registry holding '" + linked.identity() + "'"));
-        return new Crossing(foreign.compiled(declaring).get(entry), new ForeignScope(position, through, declaredBy),
-                namesASubtype, record, keyed);
+        JsonCompiledSchema compiled = foreign.compiled(declaring);
+        return new Crossing(compiled.get(entry), new ForeignScope(position, through, declaredBy), namesASubtype,
+                record, keyed, TypeRef.of(entry), Agreements.over(declaring, compiled::binding));
     }
 
     /** Whether a value of {@code definition} is a record, whose annotation members may stand inline (§3.3). */
@@ -178,13 +186,15 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
     }
 
     /**
-     * This boundary with the target's own reader bound to {@code target} ({@link BindTargets#to}), so a component
+     * This boundary with the target's own reader bound to {@code target} ({@link BindTargets#to}), judged at the entry
+     * the extern lands on, in its own schema, as its foreign compile binds it, so a component
      * declaring something more specific than the target's natural reading receives it. A name reaching a subtype or a
      * variant crosses to that entry's reader as it is, as a dispatcher's routes are.
      */
     JsonTypeReader<?> boundTo(DataClass target, String what, String where, List<String> mismatches) {
-        Crossing bound = new Crossing(BindTargets.to(own.reader(), target, what, where, mismatches), own.scope(),
-                own.namesASubtype(), own.record(), own.keyed());
+        Crossing bound = new Crossing(BindTargets.to(own.reader(), own.type(), target, what, where,
+                own.agreements(), mismatches), own.scope(), own.namesASubtype(), own.record(), own.keyed(), own.type(),
+                own.agreements());
         Map<String, Crossing> rebound = new LinkedHashMap<>();
         admitted.forEach((written, through) -> rebound.put(written, through == own ? bound : through));
         return new ExternReader(name, location, bound, Map.copyOf(rebound), admissible, narrower, mapTyped, crossing,

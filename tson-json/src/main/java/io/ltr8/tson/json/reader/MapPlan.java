@@ -44,7 +44,7 @@ import java.util.Optional;
 record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean voidableValues, boolean ordered,
                Optional<Long> minItems, Optional<Long> maxItems, AtomType<?> keyParser,
                JsonTypeReader<?> schemaKey, JsonTypeReader<?> schemaValue, MapDiagnostics rules,
-               IdentifierProfile keyProfile, String namespace) {
+               IdentifierProfile keyProfile, String namespace, MapBody body) {
 
     static MapPlan of(String name, Top definition, ValueReaderContext context) {
         MapBody body = (MapBody) definition;
@@ -57,7 +57,7 @@ record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean vo
                 keyParser == null ? context.readers().resolve(body.keyType().name()) : null,
                 context.readers().resolve(body.valueType()), new MapDiagnostics(displayName),
                 keyProfile(context.linked(), body.keyType().name()),
-                context.linked().namespace(terminal).isPresent() ? terminal : null);
+                context.linked().namespace(terminal).isPresent() ? terminal : null, body);
     }
 
     /**

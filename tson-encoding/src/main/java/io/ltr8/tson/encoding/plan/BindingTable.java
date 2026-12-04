@@ -11,6 +11,7 @@ import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.schema.meta.TypeExpr;
 
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +43,8 @@ public final class BindingTable {
     private final Map<String, EntryKey> keys;
     private final Map<EntryKey, String> absent;
 
+    private final Agreements agreements;
+
     private BindingTable(TsonSchema schema, boolean strict, Map<EntryKey, TsonTypeBinding> bound,
                          Map<String, EntryKey> keys, Map<EntryKey, String> absent) {
         this.schema = schema;
@@ -49,6 +52,7 @@ public final class BindingTable {
         this.bound = bound;
         this.keys = keys;
         this.absent = absent;
+        this.agreements = Agreements.over(schema, this::get);
     }
 
     /**
@@ -84,6 +88,21 @@ public final class BindingTable {
     public Optional<TsonTypeBinding> get(String writtenName) {
         EntryKey key = keys.get(writtenName);
         return key == null ? Optional.empty() : get(key);
+    }
+
+    /** Agreement for the types this table's schema writes, its entries bound as this table answers. */
+    public Agreements agreements() {
+        return agreements;
+    }
+
+    /** Whether {@code target} can carry every value of {@code type}, written in this table's schema. */
+    public Agreement agreement(TypeExpr type, DataClass target) {
+        return agreements.of(type, target);
+    }
+
+    /** Whether {@code target}, bound to the entry {@code entry} of this table's schema, can carry its values. */
+    public Agreement agreement(String entry, DataClass target) {
+        return agreements.ofEntry(entry, target);
     }
 
     /**

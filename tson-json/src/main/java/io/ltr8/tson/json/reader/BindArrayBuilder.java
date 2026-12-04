@@ -3,6 +3,7 @@ package io.ltr8.tson.json.reader;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
 import io.ltr8.bind.DataClassArray;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 
@@ -29,19 +30,13 @@ final class BindArrayBuilder implements ArrayBuilder {
 
     /**
      * {@code array} read again for {@code target} -- a component's {@code List<Long>}, {@code long[]} or
-     * {@code Set<UUID>} -- its element bound to the target's element. A voidable element cannot reach a
-     * primitive array, which has nowhere to put a void element.
+     * {@code Set<UUID>} -- its element bound to the target's element.
      */
-    static JsonTypeReader<?> forTarget(ArrayReader array, DataClassArray target, String what,
+    static JsonTypeReader<?> forTarget(ArrayReader array, DataClassArray target, String what, Agreements agreements,
                                        List<String> mismatches) {
         ArrayPlan plan = array.plan();
-        if (plan.voidableElements() && target.typeClass().isArray()
-                && target.arrayDataClass().typeClass().isPrimitive()) {
-            mismatches.add(what + " admits void elements, and " + target.typeClass().getSimpleName()
-                    + " has no null to hold one");
-        }
-        JsonTypeReader<?> element = BindTargets.to(array.element(), target.arrayDataClass(),
-                what + "'s element", target.typeClass().getSimpleName() + "'s element", mismatches);
+        JsonTypeReader<?> element = BindTargets.to(array.element(), plan.elementType(), target.arrayDataClass(),
+                what + "'s element", target.typeClass().getSimpleName() + "'s element", agreements, mismatches);
         return new ArrayReader(plan, element, new BindArrayBuilder(target));
     }
 

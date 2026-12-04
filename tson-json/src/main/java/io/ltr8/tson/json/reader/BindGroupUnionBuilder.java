@@ -68,9 +68,9 @@ final class BindGroupUnionBuilder implements RecordBuilder {
         if (mismatches.isEmpty()) {
             for (int i = 0; i < readers.length; i++) {
                 String component = members[i].fields()[0].name();
-                readers[i] = BindTargets.to(readers[i], members[i].fields()[0].dataClass(), "field '"
-                        + plan.declaredNames[i] + "'", "component '" + component + "' of "
-                        + members[i].typeClass().getSimpleName(), mismatches);
+                readers[i] = BindTargets.to(readers[i], plan.fields[i].type(), members[i].fields()[0].dataClass(),
+                        "field '" + plan.declaredNames[i] + "'", "component '" + component + "' of "
+                        + members[i].typeClass().getSimpleName(), context.agreements(), mismatches);
             }
         }
         if (!mismatches.isEmpty()) {

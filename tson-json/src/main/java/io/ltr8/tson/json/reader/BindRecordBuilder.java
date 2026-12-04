@@ -1,7 +1,7 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.encoding.TsonTypeBinding;
-import io.ltr8.tson.schema.meta.RecordField;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
 import io.ltr8.annotation.Annotations;
@@ -18,7 +18,6 @@ import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
-import io.ltr8.tson.schema.meta.FieldRole;
 import io.ltr8.tson.schema.meta.Top;
 
 import java.util.ArrayList;
@@ -83,48 +82,33 @@ final class BindRecordBuilder implements RecordBuilder {
         JsonTypeReader<?>[] readers = plan.schemaReaders.clone();
         Object[] injected = new Object[count];
         int[] argument = new int[count];
-        boolean[] filled = new boolean[descriptor.fields().length];
+        List<DataClassField> filled = new ArrayList<>();
         List<String> mismatches = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            Integer at = descriptor.fieldIndex().get(plan.declaredNames[i]);
-            if (at == null) {
+            DataClassField component = Agreements.component(descriptor, plan.declaredNames[i]);
+            String unheld = Agreements.unheld(plan.declaredNames[i], plan.fields[i], plan.omitted[i], component);
+            if (unheld != null) {
+                mismatches.add(unheld);
+            }
+            if (component == null) {
                 argument[i] = -1;
-                // A FIXED field is exempt: the schema settles its value, so a component would hold a constant
-                // the schema already knows. Every other field needs one -- an OPTIONAL one included, being
-                // exactly the field that works in development and fails the first time a caller sends it.
-                if (plan.fields[i].role() != FieldRole.FIXED) {
-                    mismatches.add("no component for field '" + plan.declaredNames[i] + "'");
-                }
                 continue;
             }
-            DataClassField component = descriptor.fields()[at];
             argument[i] = component.index();
-            filled[at] = true;
-            String deliversNull = deliversNull(plan.fields[i], plan.omitted[i]);
-            if (deliversNull != null && component.dataClass().typeClass().isPrimitive()) {
-                mismatches.add("field '" + plan.declaredNames[i] + "' " + deliversNull + ", and component '"
-                        + component.name() + "' binds " + component.dataClass().typeClass().getName()
-                        + ", which has no null to hold it");
-            }
-            readers[i] = BindTargets.to(readers[i], component.dataClass(), "field '" + plan.declaredNames[i]
-                    + "'", "component '" + component.name() + "'", mismatches);
-            if (plan.stated[i] != null && component.dataClass() instanceof DataClassAtom bound) {
+            filled.add(component);
+            int before = mismatches.size();
+            readers[i] = BindTargets.to(readers[i], plan.fields[i].type(), component.dataClass(), "field '"
+                    + plan.declaredNames[i] + "'", "component '" + component.name() + "'", context.agreements(),
+                    mismatches);
+            if (plan.stated[i] != null && mismatches.size() == before
+                    && component.dataClass() instanceof DataClassAtom bound) {
                 injected[i] = statedValue(plan.stated[i], bound, plan.declaredNames[i], mismatches);
             }
         }
-        DataClassField carrier = descriptor.annotationsCarrier().orElse(null);
-        // fields() holds no @Unbound component, so every component here is one a field must fill.
-        for (int i = 0; i < descriptor.fields().length; i++) {
-            DataClassField component = descriptor.fields()[i];
-            if (!filled[i] && component != carrier) {
-                mismatches.add("component '" + component.name() + "' is filled by no field, so it reaches the "
-                        + "constructor as null on every document -- annotate it @Unbound if the class means to "
-                        + "own it");
-            }
-        }
+        mismatches.addAll(Agreements.unfilled(descriptor, filled));
         if (!mismatches.isEmpty()) {
-            throw new BindMismatchException("'" + plan.displayName + "' and " + descriptor.typeClass().getName()
-                    + " do not agree: " + String.join("; ", mismatches));
+            throw new BindMismatchException(Agreements.recordRefusal(plan.displayName, descriptor.typeClass(),
+                    mismatches));
         }
         return new RecordReader(plan, readers, injected, new BindRecordBuilder(descriptor, argument));
     }
@@ -255,20 +239,6 @@ final class BindRecordBuilder implements RecordBuilder {
      */
     static DataClass boundClass(String name, ValueReaderContext context) {
         return context.bound(name).dataClass();
-    }
-
-    /**
-     * How {@code field} can deliver no value to its component, or {@code null} where it cannot: a voidable field
-     * whose value may be void, and one that yields nothing when the document leaves it out -- optional with no
-     * default, or a field group's member. Either reaches the constructor as {@code null}, which a primitive
-     * component cannot take, and both are known before any document -- so the class is refused at compile rather
-     * than at the read that writes one.
-     */
-    private static String deliversNull(RecordField field, RecordField.Omitted omitted) {
-        if (field.voidable()) {
-            return "is voidable";
-        }
-        return omitted == RecordField.Omitted.NOTHING ? "may be left out with nothing injected" : null;
     }
 
     /** A default or a pin in the component's own class, recorded as a mismatch where the family cannot say it so. */

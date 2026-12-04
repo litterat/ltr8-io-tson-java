@@ -10,6 +10,9 @@ dependencies {
     api(project(":tson-schema"))
     api(project(":ltr8-bind"))
 
+    // Whether an atom reaches a host class is the atom vocabulary's answer, the same in both encodings (`Agreements`).
+    implementation(project(":tson-atom"))
+
     // The tree a value entry no class binds is held as, which a bind compile refuses (`UnboundValues`).
     implementation(project(":tson-tree"))
 

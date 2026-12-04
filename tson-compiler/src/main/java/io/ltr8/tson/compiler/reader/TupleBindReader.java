@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
 import java.util.List;
-import java.util.ArrayList;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
@@ -12,6 +11,8 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
+import io.ltr8.tson.encoding.plan.Agreement;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.schema.meta.TupleBody;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -92,28 +93,6 @@ final class TupleBindReader extends TupleAbstractReader<Object> {
                 annotationTypes);
     }
 
-    /**
-     * Where {@code descriptor} cannot build {@code body}'s values, before any document: an arity of its own, or a
-     * voidable position bound to a primitive component, which has no {@code null} for a void value to arrive as.
-     * Empty where they agree.
-     */
-    static List<String> disagreements(TupleBody body, DataClassTuple descriptor) {
-        List<String> mismatches = new ArrayList<>();
-        if (body.elements().size() != descriptor.elements().length) {
-            mismatches.add("it has " + body.elements().size() + " positions, and "
-                    + descriptor.typeClass().getSimpleName() + " has " + descriptor.elements().length);
-            return mismatches;
-        }
-        for (int i = 0; i < body.elements().size(); i++) {
-            Class<?> element = descriptor.elements()[i].dataClass().typeClass();
-            if (body.elements().get(i).voidable() && element.isPrimitive()) {
-                mismatches.add("position " + i + " is voidable, and " + element.getName()
-                        + " has no null to hold a void value");
-            }
-        }
-        return mismatches;
-    }
-
     @Override
     public Object read(TsonReadContext ctx) {
         if (missing != null) {
@@ -161,10 +140,9 @@ final class TupleBindReader extends TupleAbstractReader<Object> {
                 throw new BindMismatchException("'" + name + "' is a tuple, and " + dataClass.typeClass().getName()
                         + ", which is bound to it, is not tuple-shaped");
             }
-            List<String> mismatches = disagreements(body, descriptor);
-            if (!mismatches.isEmpty()) {
-                throw new BindMismatchException("'" + displayName + "' and " + descriptor.typeClass().getName()
-                        + " do not agree: " + String.join("; ", mismatches));
+            if (context.agreements().ofEntry(name, descriptor) instanceof Agreement.Disagrees disagrees) {
+                throw new BindMismatchException(Agreements.tupleRefusal(displayName, descriptor.typeClass(),
+                        disagrees.reasons()));
             }
             return new TupleBindReader(name, displayName, body, descriptor, resolver,
                     context.locationOf(name),
