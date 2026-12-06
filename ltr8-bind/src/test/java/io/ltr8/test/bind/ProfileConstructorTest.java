@@ -7,8 +7,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 
 import java.util.Arrays;
 import java.util.List;
@@ -234,11 +232,26 @@ public class ProfileConstructorTest {
     @Test
     public void aRecordWithNoConstructorMarkedBindsItsCanonicalOne() throws Throwable {
         assertEquals(List.of("a", "b"), fieldNames(context(null), Two.class));
-        Two value = new Two("x", "y");
-        MapMapper maps = new MapMapper(context(null));
-        ArrayMapper arrays = new ArrayMapper(context(null));
-        assertEquals(value, maps.toObject(Two.class, maps.toMap(value)));
-        assertEquals(value, arrays.toObject(Two.class, arrays.toArray(value)));
+        assertEquals(new Two("x", "y"), construct(context(null), Two.class, "x", "y"));
+    }
+
+    /** The constructor handle is the selected constructor's, taking its parameters in the order its fields list. */
+    @Test
+    public void theConstructorHandleCallsTheConstructorTheContextSelects() {
+        assertAll(
+                () -> assertEquals(new Order("x", 2, "AUD"), construct(context("api-2"), Order.class, "x", 2)),
+                () -> assertEquals(new Order("x", 2, "USD"), construct(context(null), Order.class, "x", 2, "USD")),
+                () -> assertEquals(new Ticket("t", 4, "economy"), construct(context("api-2"), Ticket.class, "t", 4)),
+                () -> assertEquals(new Invoice("n", 5, "AUD"), construct(context("api-1"), Invoice.class, "n", 5)),
+                () -> assertEquals(new Invoice("n", 5, "NZD"),
+                        construct(context("api-9"), Invoice.class, "n", 5, "NZD")),
+                () -> assertEquals(new TwoAndProfiled("", "y"),
+                        construct(context("api-2"), TwoAndProfiled.class, "y")),
+                () -> assertEquals(new TwoDesignated("x", "d"), construct(context(null), TwoDesignated.class, "x")));
+    }
+
+    private static Object construct(DataBindContext context, Class<?> type, Object... values) throws Throwable {
+        return ((DataClassRecord) context.getDescriptor(type)).constructor().invoke(values);
     }
 
     @Test

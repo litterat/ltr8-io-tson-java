@@ -15,18 +15,16 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.SimpleImmutableDataOrder;
 
 public class SimpleImmutableDataOrderTest {
@@ -50,7 +48,7 @@ public class SimpleImmutableDataOrderTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(SimpleImmutableDataOrder.class, descriptor.typeClass());
-		//Assertions.assertEquals(SimpleImmutableDataOrder.class, descriptor.dataClass());
+		Assertions.assertEquals(SimpleImmutableDataOrder.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -69,52 +67,27 @@ public class SimpleImmutableDataOrderTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void eachFieldReadsTheValueItsConstructorArgumentSet() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleImmutableDataOrder.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
+		Assertions.assertEquals(List.of(TEST_Y, TEST_X),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(test)).toList());
+	}
 
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
+	/** The constructor handle takes the fields in their data order, not the Java constructor's parameter order. */
+	@Test
+	public void theConstructorTakesTheFieldsInDataOrder() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleImmutableDataOrder.class);
 
-		// convert to object.
-		SimpleImmutableDataOrder object = arrayMap.toObject(SimpleImmutableDataOrder.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimpleImmutableDataOrder);
-
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
+		Assertions.assertEquals(List.of(0, 1), Arrays.stream(descriptor.fields()).map(DataClassField::index).toList());
+		Assertions.assertEquals(test, descriptor.constructor().invoke(new Object[] { TEST_Y, TEST_X }));
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleImmutableDataOrder.class);
 
-		SimpleImmutableDataOrder object = (SimpleImmutableDataOrder) mapMapper.toObject(SimpleImmutableDataOrder.class,
-				map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimpleImmutableDataOrder);
-
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
-	}
-
-	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
-
-		// corrupting the map by putting an invalid value for x.
-		map.put("x", "error");
-
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(SimpleImmutableDataOrder.class, map);
-		});
-
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { TEST_Y, "error" }));
 	}
 }

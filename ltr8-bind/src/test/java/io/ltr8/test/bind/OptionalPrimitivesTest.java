@@ -15,7 +15,8 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -27,8 +28,6 @@ import org.junit.jupiter.api.Test;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.OptionalPrimitives;
 
 public class OptionalPrimitivesTest {
@@ -51,7 +50,6 @@ public class OptionalPrimitivesTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(OptionalPrimitives.class, descriptor.typeClass());
-		//Assertions.assertEquals(OptionalPrimitives.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -82,77 +80,26 @@ public class OptionalPrimitivesTest {
 	}
 
 	@Test
-	public void test1ToArray() throws Throwable {
+	public void anEmptyOptionalIsAbsentAndAFullOneIsPresentReadAsItsBoxedValue() throws Throwable {
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(OptionalPrimitives.class)).fields();
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test1);
-
-		// convert to object.
-		OptionalPrimitives object = arrayMap.toObject(OptionalPrimitives.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalPrimitives);
-
-		Assertions.assertEquals(test1.optionalInt(), object.optionalInt());
-		Assertions.assertEquals(test1.optionalLong(), object.optionalLong());
-		Assertions.assertEquals(test1.optionalDouble(), object.optionalDouble());
+		Assertions.assertTrue(Arrays.stream(fields).noneMatch(field -> field.isPresent(test1)));
+		Assertions.assertTrue(Arrays.stream(fields).allMatch(field -> field.isPresent(test2)));
+		Assertions.assertEquals(List.of(1, 2L, 3.0d), Arrays.stream(fields).map(field -> field.get(test2)).toList());
 	}
 
 	@Test
-	public void test1ToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test1);
+	public void theConstructorWrapsABoxedValueAndANullAsAnOptional() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(OptionalPrimitives.class);
 
-		OptionalPrimitives object = (OptionalPrimitives) mapMapper.toObject(OptionalPrimitives.class, map);
+		OptionalPrimitives present = (OptionalPrimitives) descriptor.constructor()
+				.invoke(new Object[] { 1, 2L, 3.0d });
+		OptionalPrimitives absent = (OptionalPrimitives) descriptor.constructor()
+				.invoke(new Object[] { null, null, null });
 
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalPrimitives);
-
-		Assertions.assertEquals(test1.optionalInt(), object.optionalInt());
-		Assertions.assertEquals(test1.optionalLong(), object.optionalLong());
-		Assertions.assertEquals(test1.optionalDouble(), object.optionalDouble());
+		Assertions.assertEquals(List.of(test2.optionalInt(), test2.optionalLong(), test2.optionalDouble()),
+				List.of(present.optionalInt(), present.optionalLong(), present.optionalDouble()));
+		Assertions.assertEquals(List.of(test1.optionalInt(), test1.optionalLong(), test1.optionalDouble()),
+				List.of(absent.optionalInt(), absent.optionalLong(), absent.optionalDouble()));
 	}
-
-	@Test
-	public void test2ToArray() throws Throwable {
-
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test2);
-
-		// convert to object.
-		OptionalPrimitives object = arrayMap.toObject(OptionalPrimitives.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalPrimitives);
-
-		Assertions.assertEquals(test2.optionalInt(), object.optionalInt());
-		Assertions.assertEquals(test2.optionalLong(), object.optionalLong());
-		Assertions.assertEquals(test2.optionalDouble(), object.optionalDouble());
-	}
-
-	@Test
-	public void test2ToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test2);
-
-		OptionalPrimitives object = (OptionalPrimitives) mapMapper.toObject(OptionalPrimitives.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalPrimitives);
-
-		Assertions.assertEquals(test2.optionalInt(), object.optionalInt());
-		Assertions.assertEquals(test2.optionalLong(), object.optionalLong());
-		Assertions.assertEquals(test2.optionalDouble(), object.optionalDouble());
-	}
-
 }

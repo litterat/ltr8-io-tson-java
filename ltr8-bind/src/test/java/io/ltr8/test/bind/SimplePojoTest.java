@@ -15,18 +15,17 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.SimplePojo;
 
 public class SimplePojoTest {
@@ -54,7 +53,7 @@ public class SimplePojoTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(SimplePojo.class, descriptor.typeClass());
-		//Assertions.assertEquals(SimplePojo.class, descriptor.dataClass());
+		Assertions.assertEquals(SimplePojo.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -73,50 +72,52 @@ public class SimplePojoTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void eachPrimitiveFieldIsDescribedAsAnAtomOfItsType() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePojo.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-		Object[] values = arrayMap.toArray(test);
-		Assertions.assertNotNull(values);
-
-		// rebuild as an object.
-		SimplePojo object = arrayMap.toObject(SimplePojo.class, values);
-
-		// Validate
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimplePojo);
-		Assertions.assertEquals(TEST_X, object.getX());
-		Assertions.assertEquals(TEST_Y, object.getY());
-
+		for (DataClassField field : descriptor.fields()) {
+			DataClassAtom atom = Assertions.assertInstanceOf(DataClassAtom.class, field.dataClass(), field.name());
+			Assertions.assertEquals(int.class, atom.typeClass(), field.name());
+			Assertions.assertTrue(atom.bridge().isEmpty(), field.name());
+		}
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void eachFieldReadsItsGetter() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePojo.class);
 
-		SimplePojo object = (SimplePojo) mapMapper.toObject(SimplePojo.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimplePojo);
-		Assertions.assertEquals(TEST_X, object.getX());
-		Assertions.assertEquals(TEST_Y, object.getY());
+		Assertions.assertEquals(List.of(TEST_X, TEST_Y),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(test)).toList());
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorSetsEachFieldThroughItsSetter() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePojo.class);
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("x", "error");
+		SimplePojo built = (SimplePojo) descriptor.constructor().invoke(new Object[] { TEST_X, TEST_Y });
+		Assertions.assertEquals(TEST_X, built.getX());
+		Assertions.assertEquals(TEST_Y, built.getY());
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(SimplePojo.class, map);
-		});
+	@Test
+	public void theCreatorAndEachSetterBuildTheClassOneFieldAtATime() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePojo.class);
+		DataClassField[] fields = descriptor.fields();
 
+		Assertions.assertTrue(Arrays.stream(fields).allMatch(field -> field.setter().isPresent()));
+		SimplePojo built = (SimplePojo) descriptor.creator().invoke();
+		fields[0].set(built, TEST_X);
+		fields[1].set(built, TEST_Y);
+		Assertions.assertEquals(TEST_X, built.getX());
+		Assertions.assertEquals(TEST_Y, built.getY());
+	}
+
+	@Test
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePojo.class);
+
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { "error", TEST_Y }));
 	}
 
 }

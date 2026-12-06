@@ -15,8 +15,7 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,15 +28,10 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.union.EmbeddedUnion;
 
+/** A component marked {@code @Union} is a union of the classes listed, checked both ways through its handles. */
 public class EmbeddedUnionTest {
-
-	EmbeddedUnion testString = new EmbeddedUnion("test");
-	EmbeddedUnion testInteger = new EmbeddedUnion(Integer.valueOf(10));
-	EmbeddedUnion testError = new EmbeddedUnion(Long.valueOf(11l));
 
 	DataBindContext context;
 
@@ -50,17 +44,12 @@ public class EmbeddedUnionTest {
 	public void checkDescriptor() throws Throwable {
 
 		DataClass descriptor = context.getDescriptor(EmbeddedUnion.class);
-
-		Assertions.assertNotNull(descriptor);
 		Assertions.assertTrue(descriptor instanceof DataClassRecord);
 
 		DataClassRecord descriptorRecord = (DataClassRecord) descriptor;
-
 		Assertions.assertEquals(EmbeddedUnion.class, descriptorRecord.typeClass());
-		//Assertions.assertEquals(EmbeddedUnion.class, descriptorRecord.dataClass());
 
 		DataClassField[] fields = descriptorRecord.fields();
-		Assertions.assertNotNull(fields);
 		Assertions.assertEquals(1, fields.length);
 
 		DataClassField fieldIdentifier = fields[0];
@@ -69,70 +58,52 @@ public class EmbeddedUnionTest {
 		Assertions.assertEquals(false, fieldIdentifier.isRequired());
 
 		DataClassUnion union = (DataClassUnion) fieldIdentifier.dataClass();
-		Assertions.assertNotNull(union);
-		Assertions.assertEquals(2, union.memberTypes().length);
+		Assertions.assertEquals(List.of(Integer.class, String.class), List.of(union.memberTypes()));
 		Assertions.assertTrue(union.isSealed());
 
 		Assertions.assertTrue(context.getDescriptor(union.memberTypes()[0]) instanceof DataClassAtom);
-		Assertions.assertTrue(context.getDescriptor(union.memberTypes()[0]) instanceof DataClassAtom);
+		Assertions.assertTrue(context.getDescriptor(union.memberTypes()[1]) instanceof DataClassAtom);
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void theConstructorAndTheAccessorCarryAValueOfEachListedClass() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(EmbeddedUnion.class);
+		DataClassField identifier = descriptor.fields()[0];
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
+		for (Object value : List.of("test", 10)) {
+			EmbeddedUnion built = (EmbeddedUnion) descriptor.constructor().invoke(new Object[] { value });
 
-		// write to array.
-		Object[] valuesString = arrayMap.toArray(testString);
-		Object[] valuesInteger = arrayMap.toArray(testInteger);
-
-		// convert to object.
-		EmbeddedUnion objectString = arrayMap.toObject(EmbeddedUnion.class, valuesString);
-		EmbeddedUnion objectInteger = arrayMap.toObject(EmbeddedUnion.class, valuesInteger);
-
-		// validate result.
-		Assertions.assertNotNull(objectString);
-		Assertions.assertNotNull(objectInteger);
-
-		Assertions.assertEquals(testString.identifier(), objectString.identifier());
-		Assertions.assertEquals(testInteger.identifier(), objectInteger.identifier());
+			Assertions.assertEquals(value, built.identifier());
+			Assertions.assertEquals(value, identifier.get(built));
+		}
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> mapString = mapMapper.toMap(testString);
-		Map<String, Object> mapInteger = mapMapper.toMap(testInteger);
+	public void theConstructorRefusesAValueOfNoListedClass() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(EmbeddedUnion.class);
 
-		EmbeddedUnion objectString = (EmbeddedUnion) mapMapper.toObject(EmbeddedUnion.class, mapString);
-		EmbeddedUnion objectInteger = (EmbeddedUnion) mapMapper.toObject(EmbeddedUnion.class, mapInteger);
-
-		// validate result.
-		Assertions.assertNotNull(objectString);
-		Assertions.assertNotNull(objectInteger);
-
-		Assertions.assertEquals(testString.identifier(), objectString.identifier());
-		Assertions.assertEquals(testInteger.identifier(), objectInteger.identifier());
+		DataBindException refused = Assertions.assertThrows(DataBindException.class,
+				() -> descriptor.constructor().invoke(new Object[] { 11L }));
+		Assertions.assertEquals("Value 'java.lang.Long' not in valid types [java.lang.Integer, java.lang.String]",
+				refused.getMessage());
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
+	public void theAccessorRefusesAValueOfNoListedClass() throws Throwable {
+		DataClassField identifier = ((DataClassRecord) context.getDescriptor(EmbeddedUnion.class)).fields()[0];
 
-		Map<String, Object> map;
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toMap(testError);
-		});
-
-		// corrupting the map by putting an invalid value for x.
-		map = new HashMap<>();
-		map.put("identifier", Long.valueOf(1l));
-
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(EmbeddedUnion.class, map);
-		});
-
+		Assertions.assertThrows(DataBindException.class, () -> identifier.accessor().invoke(new EmbeddedUnion(11L)));
 	}
 
+	@Test
+	public void anAbsentValueIsNotPresentAndPassesTheCheck() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(EmbeddedUnion.class);
+		DataClassField identifier = descriptor.fields()[0];
+
+		EmbeddedUnion built = (EmbeddedUnion) descriptor.constructor().invoke(new Object[] { null });
+
+		Assertions.assertNull(built.identifier());
+		Assertions.assertFalse(identifier.isPresent(built));
+		Assertions.assertTrue(identifier.isPresent(new EmbeddedUnion("test")));
+	}
 }

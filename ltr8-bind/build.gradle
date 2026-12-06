@@ -22,22 +22,42 @@ repositories {
    mavenCentral()
 }
 
-// Worked examples of walking the descriptors, kept out of the published jar. The tests read and write through
-// them, so they compile and run with every build.
+// Worked examples of walking the descriptors, kept out of the published jar, with tests of their own. The binder's
+// tests never see the examples, so what they hold is what the descriptors guarantee; the examples' tests may reuse
+// the binder tests' fixture classes.
 sourceSets {
     examples
+    examplesTest
 }
 
 dependencies {
     examplesImplementation sourceSets.main.output
-    testImplementation sourceSets.examples.output
 
     testImplementation platform('org.junit:junit-bom:6.0.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    examplesTestImplementation sourceSets.main.output
+    examplesTestImplementation sourceSets.examples.output
+    examplesTestImplementation sourceSets.test.output
+    examplesTestImplementation platform('org.junit:junit-bom:6.0.3')
+    examplesTestImplementation 'org.junit.jupiter:junit-jupiter'
+    examplesTestRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 test {
     useJUnitPlatform()
+}
+
+def examplesTest = tasks.register('examplesTest', Test) {
+    description = 'Runs the tests of the examples.'
+    group = 'verification'
+    testClassesDirs = sourceSets.examplesTest.output.classesDirs
+    classpath = sourceSets.examplesTest.runtimeClasspath
+    shouldRunAfter tasks.named('test')
+}
+
+tasks.named('check') {
+    dependsOn examplesTest
 }
 

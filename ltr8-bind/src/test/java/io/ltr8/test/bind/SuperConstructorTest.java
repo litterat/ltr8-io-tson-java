@@ -20,8 +20,6 @@ import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.analysis.CodeAnalysisException;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.SuperConstructors.Counted;
 import io.ltr8.test.data.SuperConstructors.FixedKind;
 import io.ltr8.test.data.SuperConstructors.HoldsCounted;
@@ -72,7 +70,6 @@ class SuperConstructorTest {
 
 	private static final Sized SIZED = new Sized("crate", 5_000_000_000L, 0.25);
 
-	/** Its inherited field is absent, so its writer takes the branch that leaves the slot empty. */
 	private static final Counted UNNAMED = new Counted(null, 7);
 
 	private static final OffsetSuper OFFSET = new OffsetSuper("extra", "name");
@@ -129,27 +126,27 @@ class SuperConstructorTest {
 		}
 	}
 
+	/** An absent field reads as {@code null}, which the constructor takes back as absent. */
 	@Test
-	void roundTripsThroughAnArray() throws Throwable {
-		ArrayMapper mapper = new ArrayMapper(context);
-		for (Object value : VALUES) {
-			assertEquals(value, mapper.toObject(value.getClass(), mapper.toArray(value)), value.getClass().getName());
-		}
+	void theConstructorRebuildsEachValueFromWhatItsFieldsRead() {
+		assertAll(VALUES.stream().map(value -> () -> {
+			DataClassRecord record = assertInstanceOf(DataClassRecord.class, context.getDescriptor(value.getClass()));
+			assertEquals(value, record.constructor().invoke(present(record, value)), value.getClass().getName());
+		}));
 	}
 
 	@Test
-	void anArrayHoldsTheSuperClassFieldsFirst() throws Throwable {
-		ArrayMapper mapper = new ArrayMapper(context);
-		assertEquals(List.of("widget", 3), Arrays.asList(mapper.toArray(COUNTED)));
-		assertEquals(Arrays.asList(null, 7), Arrays.asList(mapper.toArray(UNNAMED)));
+	void theConstructorTakesTheSuperClassFieldsFirst() throws Throwable {
+		DataClassRecord record = assertInstanceOf(DataClassRecord.class, context.getDescriptor(Counted.class));
+		assertEquals(COUNTED, record.constructor().invoke(new Object[] { "widget", 3 }));
+		assertEquals(UNNAMED, record.constructor().invoke(new Object[] { null, 7 }));
 	}
 
 	@Test
-	void roundTripsThroughAMap() throws DataBindException {
-		MapMapper mapper = new MapMapper(context);
-		for (Object value : VALUES) {
-			assertEquals(value, mapper.toObject(value.getClass(), mapper.toMap(value)), value.getClass().getName());
-		}
+	void anAbsentSuperClassFieldIsNotPresent() throws DataBindException {
+		DataClassRecord record = assertInstanceOf(DataClassRecord.class, context.getDescriptor(Counted.class));
+		assertEquals(List.of(false, true), Arrays.stream(record.fields()).map(field -> field.isPresent(UNNAMED)).toList());
+		assertEquals(List.of(true, true), Arrays.stream(record.fields()).map(field -> field.isPresent(COUNTED)).toList());
 	}
 
 	// --- arguments passed up out of their own order
@@ -244,6 +241,11 @@ class SuperConstructorTest {
 				+ ".<init>(java.lang.String), which does not store its parameter 0 unchanged in a field",
 				refused.getMessage());
 		assertNull(refused.getCause());
+	}
+
+	/** Each field's value in {@code value}, {@code null} where the field is absent. */
+	private static Object[] present(DataClassRecord record, Object value) {
+		return Arrays.stream(record.fields()).map(field -> field.isPresent(value) ? field.get(value) : null).toArray();
 	}
 
 	private List<Object> values(Class<?> type, Object value) throws DataBindException {

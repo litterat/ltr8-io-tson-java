@@ -19,10 +19,12 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassAtom;
+import io.ltr8.bind.DataClassBridge;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassMap;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataParameterizedType;
 import io.ltr8.bind.analysis.CodeAnalysisException;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.AtomForms.AbstractWithAtomConstructor;
 import io.ltr8.test.data.AtomForms.AccessorBesideToData;
 import io.ltr8.test.data.AtomForms.AccessorOfAnotherType;
@@ -66,9 +68,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import java.lang.reflect.Type;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -86,10 +86,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AtomFormTest {
 
 	private final DataBindContext context = DataBindContext.builder().build();
-
-	private final MapMapper maps = new MapMapper(context);
-
-	private final ArrayMapper arrays = new ArrayMapper(context);
 
 	/** One atom, the value it is written as, and the class that value is described by. */
 	private record Form(Object atom, Object data, Class<?> dataClass) {
@@ -122,58 +118,54 @@ class AtomFormTest {
 	}
 
 	@Test
-	void eachFormRoundTripsAsARootValue() {
+	void eachFormsBridgeWritesTheValueItsWayOutGivesAndReadsItBackThroughItsWayIn() {
 		assertAll(FORMS.stream().<Executable>map(form -> () -> {
-			DataClass descriptor = context.getDescriptor(form.atom().getClass());
-			Object written = maps.toMap(descriptor, form.atom());
-			assertEquals(form.data(), written);
-			Object read = maps.toObject(descriptor, written);
-			assertEquals(form.atom().getClass(), read.getClass());
-			assertEquals(written, maps.toMap(descriptor, read));
+			DataClassBridge bridge = context.getDescriptor(form.atom().getClass()).bridge().orElseThrow();
+			String name = form.atom().getClass().getSimpleName();
+			assertEquals(form.data(), bridge.toData(form.atom()), name);
+			Object read = bridge.toObject(form.data());
+			assertEquals(form.atom().getClass(), read.getClass(), name);
+			assertEquals(form.data(), bridge.toData(read), name);
+		}));
+	}
+
+	/** The component's accessor and constructor slot carry the atom itself; its descriptor carries the bridge. */
+	@Test
+	void eachFormAsARecordComponentIsDescribedByItsOwnAtom() {
+		assertAll(FORMS.stream().<Executable>map(form -> () -> {
+			DataClassRecord holder = (DataClassRecord) described(Holder.class, form.atom().getClass());
+			DataClassField field = holder.fields()[0];
+			String name = form.atom().getClass().getSimpleName();
+			DataClassAtom atom = assertInstanceOf(DataClassAtom.class, field.dataClass(), name);
+			assertEquals(form.atom().getClass(), atom.typeClass(), name);
+			assertEquals(form.dataClass(), atom.dataClass(), name);
+
+			Object held = field.get(new Holder<>(form.atom()));
+			assertEquals(form.atom(), held, name);
+			assertEquals(form.data(), atom.bridge().orElseThrow().toData(held), name);
+			Object read = atom.bridge().orElseThrow().toObject(form.data());
+			Holder<?> built = assertInstanceOf(Holder.class, holder.constructor().invoke(new Object[] { read }), name);
+			assertEquals(form.atom().getClass(), built.value().getClass(), name);
 		}));
 	}
 
 	@Test
-	void eachFormRoundTripsAsARecordComponentThroughBothMappers() {
-		assertAll(FORMS.stream().flatMap(form -> {
-			DataClass holder = described(Holder.class, form.atom().getClass());
-			Holder<Object> value = new Holder<>(form.atom());
+	void eachFormAsAMapKeyIsDescribedByItsOwnAtom() {
+		assertAll(FORMS.stream().<Executable>map(form -> () -> {
+			DataClassRecord keys = (DataClassRecord) described(Keys.class, form.atom().getClass());
+			DataClassMap map = assertInstanceOf(DataClassMap.class, keys.fields()[0].dataClass());
 			String name = form.atom().getClass().getSimpleName();
-			return Stream.<Executable>of(() -> {
-				Object written = maps.toMap(holder, value);
-				assertEquals(Map.of("value", form.data()), written, name);
-				Holder<?> read = assertInstanceOf(Holder.class, maps.toObject(holder, written));
-				assertEquals(form.atom().getClass(), read.value().getClass(), name);
-				assertEquals(written, maps.toMap(holder, read), name);
-			}, () -> {
-				Object[] written = arrays.toArray(holder, value);
-				assertEquals(List.of(form.data()), Arrays.asList(written), name);
-				Holder<?> read = assertInstanceOf(Holder.class, arrays.toObject(holder, written));
-				assertEquals(form.atom().getClass(), read.value().getClass(), name);
-				assertEquals(Arrays.asList(written), Arrays.asList(arrays.toArray(holder, read)), name);
-			});
-		}));
-	}
+			DataClassAtom key = assertInstanceOf(DataClassAtom.class, map.keyDataClass(), name);
+			assertEquals(form.atom().getClass(), key.typeClass(), name);
+			assertEquals(form.data(), key.bridge().orElseThrow().toData(form.atom()), name);
 
-	@Test
-	void eachFormRoundTripsAsAMapKeyThroughBothMappers() {
-		assertAll(FORMS.stream().flatMap(form -> {
-			DataClass keys = described(Keys.class, form.atom().getClass());
-			Keys<Object> value = new Keys<>(Map.of(form.atom(), "x"));
-			String name = form.atom().getClass().getSimpleName();
-			return Stream.<Executable>of(() -> {
-				Object written = maps.toMap(keys, value);
-				assertEquals(Map.of("keys", Map.of(form.data(), "x")), written, name);
-				Keys<?> read = assertInstanceOf(Keys.class, maps.toObject(keys, written));
-				assertEquals(form.atom().getClass(), read.keys().keySet().iterator().next().getClass(), name);
-				assertEquals(written, maps.toMap(keys, read), name);
-			}, () -> {
-				Object[] written = arrays.toArray(keys, value);
-				Object[] entry = (Object[]) ((Object[]) written[0])[0];
-				assertEquals(List.of(form.data(), "x"), Arrays.asList(entry), name);
-				Keys<?> read = assertInstanceOf(Keys.class, arrays.toObject(keys, written));
-				assertEquals(form.atom().getClass(), read.keys().keySet().iterator().next().getClass(), name);
-			});
+			Object built = map.constructor().invoke(1);
+			map.put().invoke(built, key.bridge().orElseThrow().toObject(form.data()), "x");
+			assertEquals(1, (int) map.size().invoke(built), name);
+			assertEquals(String.class, map.valueDataClass().typeClass(), name);
+			Object entry = map.next().invoke(map.iterator().invoke(built));
+			assertEquals(form.atom().getClass(), map.key().invoke(entry).getClass(), name);
+			assertEquals("x", map.value().invoke(entry), name);
 		}));
 	}
 
@@ -192,27 +184,22 @@ class AtomFormTest {
 	void anInterfaceIsAnAtomWrittenThroughTheToDataItInherits() throws DataBindException {
 		DataClassAtom atom = assertInstanceOf(DataClassAtom.class, context.getDescriptor(InterfaceAtom.class));
 		assertEquals(String.class, atom.dataClass());
-		Object written = maps.toMap(atom, InterfaceAtom.of("A-12"));
-		assertEquals("A-12", written);
-		InterfaceAtom read = assertInstanceOf(InterfaceAtom.class, maps.toObject(atom, written));
+		DataClassBridge bridge = atom.bridge().orElseThrow();
+		assertEquals("A-12", bridge.toData(InterfaceAtom.of("A-12")));
+		InterfaceAtom read = assertInstanceOf(InterfaceAtom.class, bridge.toObject("A-12"));
 		assertEquals("A-12", read.toData());
 	}
 
 	@Test
-	void anInterfaceAtomRoundTripsAsARecordComponentThroughBothMappers() {
-		DataClass holder = described(Holder.class, InterfaceAtom.class);
-		Holder<InterfaceAtom> value = new Holder<>(InterfaceAtom.of("A-13"));
-		assertAll(() -> {
-			Object written = maps.toMap(holder, value);
-			assertEquals(Map.of("value", "A-13"), written);
-			Holder<?> read = assertInstanceOf(Holder.class, maps.toObject(holder, written));
-			assertEquals("A-13", assertInstanceOf(InterfaceAtom.class, read.value()).toData());
-		}, () -> {
-			Object[] written = arrays.toArray(holder, value);
-			assertEquals(List.of("A-13"), Arrays.asList(written));
-			Holder<?> read = assertInstanceOf(Holder.class, arrays.toObject(holder, written));
-			assertEquals("A-13", assertInstanceOf(InterfaceAtom.class, read.value()).toData());
-		});
+	void anInterfaceAtomAsARecordComponentIsDescribedByItsOwnAtom() throws Throwable {
+		DataClassRecord holder = (DataClassRecord) described(Holder.class, InterfaceAtom.class);
+		DataClassAtom atom = assertInstanceOf(DataClassAtom.class, holder.fields()[0].dataClass());
+		assertEquals(InterfaceAtom.class, atom.typeClass());
+
+		Object read = atom.bridge().orElseThrow().toObject("A-13");
+		Holder<?> built = assertInstanceOf(Holder.class, holder.constructor().invoke(new Object[] { read }));
+		assertEquals("A-13", assertInstanceOf(InterfaceAtom.class, built.value()).toData());
+		assertEquals("A-13", atom.bridge().orElseThrow().toData(holder.fields()[0].get(built)));
 	}
 
 	/** Described or registered bare, a record's own {@code @Atom} is a second way to write it, and is refused. */

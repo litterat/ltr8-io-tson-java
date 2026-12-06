@@ -21,8 +21,6 @@ import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
 import io.ltr8.bind.analysis.CodeAnalysisException;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.AccessorAnalyses.AccessorBesidePublicFinalField;
 import io.ltr8.test.data.AccessorAnalyses.BindsOnePublicMutableField;
 import io.ltr8.test.data.AccessorAnalyses.ChoosesBetweenTwoFields;
@@ -144,7 +142,7 @@ class AccessorAnalysisTest {
 		assertAll(
 				() -> assertEquals(List.of("value:String", "own:String"), fields(ShadowsNamedOnField.class)),
 				() -> assertEquals(List.of("b", "s"), values(ShadowsNamedOnField.class, value)),
-				() -> roundTrips(List.of(value)));
+				() -> rebuilds(List.of(value)));
 	}
 
 	@Test
@@ -196,8 +194,8 @@ class AccessorAnalysisTest {
 	}
 
 	@Test
-	void classesWithFieldsOfOneNameRoundTrip() {
-		roundTrips(List.of(new ShadowsAfterSuper("b", "s"), new ShadowsBeforeSuper("b", "s"),
+	void classesWithFieldsOfOneNameAreRebuiltFromWhatTheirFieldsRead() {
+		rebuilds(List.of(new ShadowsAfterSuper("b", "s"), new ShadowsBeforeSuper("b", "s"),
 				new ShadowsRenamedBase("b", "s"), new Labelled("tag"), new Wraps("x"), new ReadsStatically("x"),
 				new OverridesThroughSuper("v")));
 	}
@@ -219,8 +217,8 @@ class AccessorAnalysisTest {
 	}
 
 	@Test
-	void unionsThatAgreeOrStandAloneRoundTrip() {
-		roundTrips(List.of(new UnionOnBoth("x"), new UnionOnBoth(7), new UnionOnParameter("x"),
+	void unionsThatAgreeOrStandAloneAreRebuiltFromWhatTheirFieldsRead() {
+		rebuilds(List.of(new UnionOnBoth("x"), new UnionOnBoth(7), new UnionOnParameter("x"),
 				new UnionOnAccessor(7), new UnionOnComputingAccessor("x"), new UnionOnFieldAndParameter(7)));
 	}
 
@@ -278,7 +276,7 @@ class AccessorAnalysisTest {
 		assertAll(
 				() -> assertEquals(List.of("v"),
 						values(PrivateAccessorOverPublicField.class, new PrivateAccessorOverPublicField("v"))),
-				() -> roundTrips(List.of(new PrivateAccessorOverPublicField("v"),
+				() -> rebuilds(List.of(new PrivateAccessorOverPublicField("v"),
 						new PackagePrivateAccessorOverPublicField("v"), new ProtectedAccessorOverPublicField("v"),
 						new StaticMethodOverPublicField("v"))));
 	}
@@ -290,7 +288,7 @@ class AccessorAnalysisTest {
 				() -> assertEquals(List.of("name:String"), fields(PrivateAccessorBeforePublicAccessor.class)),
 				() -> assertReadThroughMethod(field(PrivateAccessorBeforePublicAccessor.class, 0), "name"),
 				() -> assertEquals(List.of("v"), values(PrivateAccessorBeforePublicAccessor.class, value)),
-				() -> roundTrips(List.of(value)));
+				() -> rebuilds(List.of(value)));
 	}
 
 	@Test
@@ -313,8 +311,8 @@ class AccessorAnalysisTest {
 	}
 
 	@Test
-	void aPublicFinalFieldWithNoAccessorRoundTripsOfEveryKind() {
-		roundTrips(List.of(new PublicFinalReference("v"), new PublicFinalPrimitives(3, 5_000_000_000L, 0.25, true),
+	void aPublicFinalFieldWithNoAccessorOfEveryKindIsRebuiltFromWhatItReads() {
+		rebuilds(List.of(new PublicFinalReference("v"), new PublicFinalPrimitives(3, 5_000_000_000L, 0.25, true),
 				new PublicFinalList(List.of("a", "b")), new PublicFinalList(List.of()),
 				new PublicFinalOptional(Optional.of("n")), new PublicFinalOptional(Optional.empty())));
 	}
@@ -325,7 +323,7 @@ class AccessorAnalysisTest {
 		assertAll(
 				() -> assertEquals(List.of("label:String"), fields(AccessorBesidePublicFinalField.class)),
 				() -> assertReadThroughMethod(field(AccessorBesidePublicFinalField.class, 0), "name"),
-				() -> roundTrips(List.of(value)));
+				() -> rebuilds(List.of(value)));
 	}
 
 	@Test
@@ -333,7 +331,7 @@ class AccessorAnalysisTest {
 		assertAll(
 				() -> assertEquals(List.of("label:String"), fields(NamedPublicFinalField.class)),
 				() -> assertReadThroughField(field(NamedPublicFinalField.class, 0), "name"),
-				() -> roundTrips(List.of(new NamedPublicFinalField("v"))));
+				() -> rebuilds(List.of(new NamedPublicFinalField("v"))));
 	}
 
 	/** The component is what the field holds: the value as the constructor stored it. */
@@ -343,7 +341,7 @@ class AccessorAnalysisTest {
 				() -> assertEquals(List.of("name:String"), fields(NamedParameterOverPublicField.class)),
 				() -> assertEquals(List.of("v"),
 						values(NamedParameterOverPublicField.class, new NamedParameterOverPublicField(" v "))),
-				() -> roundTrips(List.of(new NamedParameterOverPublicField("v"))));
+				() -> rebuilds(List.of(new NamedParameterOverPublicField("v"))));
 	}
 
 	@Test
@@ -354,7 +352,7 @@ class AccessorAnalysisTest {
 				() -> assertEquals(List.of("value:String"), fields(InheritsGenericPublicField.class)),
 				() -> assertEquals(List.of("v"),
 						values(InheritsGenericPublicField.class, new InheritsGenericPublicField("v"))),
-				() -> roundTrips(List.of(new InheritsPublicField("n", 2), new InheritsGenericPublicField("v"))));
+				() -> rebuilds(List.of(new InheritsPublicField("n", 2), new InheritsGenericPublicField("v"))));
 	}
 
 	@Test
@@ -363,7 +361,7 @@ class AccessorAnalysisTest {
 		assertAll(
 				() -> assertEquals(List.of("value:String", "own:String"), fields(OverridesPublicFieldAccessor.class)),
 				() -> assertEquals(List.of("b", "s"), values(OverridesPublicFieldAccessor.class, value)),
-				() -> roundTrips(List.of(value)));
+				() -> rebuilds(List.of(value)));
 	}
 
 	@Test
@@ -401,8 +399,8 @@ class AccessorAnalysisTest {
 	}
 
 	@Test
-	void classesInheritingMembersOfASuperClassThatIsNotPublicRoundTrip() {
-		roundTrips(List.of(new InheritsHiddenField("v"), new InheritsHiddenAccessor("v"),
+	void classesInheritingMembersOfASuperClassThatIsNotPublicAreRebuiltFromWhatTheirFieldsRead() {
+		rebuilds(List.of(new InheritsHiddenField("v"), new InheritsHiddenAccessor("v"),
 				new InheritsHiddenNamedAccessor("v"), new InheritsHiddenTwoUp("n", 2),
 				new InheritsAcrossHidden("n", 2, "l", 3)));
 	}
@@ -483,8 +481,8 @@ class AccessorAnalysisTest {
 	}
 
 	@Test
-	void aPublicFieldThatIsNotFinalRoundTripsOfEveryKind() {
-		roundTrips(List.of(new PublicMutableReference("v"), new PublicMutablePrimitives(3, 5_000_000_000L, 0.25, true),
+	void aPublicFieldThatIsNotFinalOfEveryKindIsRebuiltFromWhatItReads() {
+		rebuilds(List.of(new PublicMutableReference("v"), new PublicMutablePrimitives(3, 5_000_000_000L, 0.25, true),
 				new PublicMutableList(List.of("a", "b")), new PublicMutableList(List.of()),
 				new PublicMutableOptional(Optional.of("n")), new PublicMutableOptional(Optional.empty()),
 				new NamedPublicMutableField("v"), new InheritsPublicMutableField("n", 2)));
@@ -501,7 +499,7 @@ class AccessorAnalysisTest {
 				() -> assertTrue(field(BindsOnePublicMutableField.class, 0).setter().isPresent()),
 				() -> assertTrue(field(BindsOnePublicMutableField.class, 1).setter().isPresent()),
 				() -> assertEquals(Arrays.asList("v", "n"), values(BindsOnePublicMutableField.class, noted)),
-				() -> roundTrips(List.of(noted, new BindsOnePublicMutableField("v"))));
+				() -> rebuilds(List.of(noted, new BindsOnePublicMutableField("v"))));
 	}
 
 	// --- a field a super class declares, which the subclass's own constructor stores
@@ -550,8 +548,8 @@ class AccessorAnalysisTest {
 	}
 
 	@Test
-	void classesStoringInheritedFieldsRoundTrip() {
-		roundTrips(List.of(new StoresInheritedField("v"), new StoresInheritedFieldTwoUp("v"),
+	void classesStoringInheritedFieldsAreRebuiltFromWhatTheirFieldsRead() {
+		rebuilds(List.of(new StoresInheritedField("v"), new StoresInheritedFieldTwoUp("v"),
 				new StoresInheritedFieldReadBySubclass("v"), new StoresInheritedPublicField("v"),
 				new StoresHiddenInheritedField("v"), new StoresHiddenInheritedPublicField("v"),
 				new StoresAnnotatedInheritedFields("n", "x"), new StoresAnnotatedInheritedFields("n", 7),
@@ -564,7 +562,7 @@ class AccessorAnalysisTest {
 	void aMethodObjectDeclaresIsNoAccessorThoughItReturnsTheField() {
 		assertAll(
 				() -> assertReadThroughMethod(field(HashCodeReturnsField.class, 0), "count"),
-				() -> roundTrips(List.of(new HashCodeReturnsField(3))));
+				() -> rebuilds(List.of(new HashCodeReturnsField(3))));
 	}
 
 	@Test
@@ -584,7 +582,7 @@ class AccessorAnalysisTest {
 				() -> assertReadThroughMethod(field(IsBesideOtherName.class, 0), "isActive"),
 				() -> assertReadThroughMethod(field(FieldOnOneOfTwoOtherNames.class, 0), "label"),
 				() -> assertReadThroughMethod(field(NameBesideInheritedOtherName.class, 0), "name"),
-				() -> roundTrips(List.of(new NamedAndGetter("v"), new GetterBesideOtherName("v"),
+				() -> rebuilds(List.of(new NamedAndGetter("v"), new GetterBesideOtherName("v"),
 						new IsBesideOtherName(true), new FieldOnOneOfTwoOtherNames("v"),
 						new NameBesideInheritedOtherName("v"))));
 	}
@@ -593,7 +591,7 @@ class AccessorAnalysisTest {
 	void theOneMethodReturningTheFieldIsItsAccessorWhateverItsName() {
 		assertAll(
 				() -> assertReadThroughMethod(field(OneOtherName.class, 0), "label"),
-				() -> roundTrips(List.of(new OneOtherName("v"))));
+				() -> rebuilds(List.of(new OneOtherName("v"))));
 	}
 
 	@Test
@@ -613,7 +611,7 @@ class AccessorAnalysisTest {
 				() -> assertReadThroughMethod(field(ChoosesBetweenTwoFields.class, 1), "tail"),
 				() -> assertReadThroughMethod(field(ReturnsEitherOfTwoFields.class, 0), "head"),
 				() -> assertReadThroughMethod(field(ReturnsEitherOfTwoFields.class, 1), "tail"),
-				() -> roundTrips(List.of(new ChoosesBetweenTwoFields("a", "b", true),
+				() -> rebuilds(List.of(new ChoosesBetweenTwoFields("a", "b", true),
 						new ChoosesBetweenTwoFields("a", "b", false), new ReturnsEitherOfTwoFields("a", "b", true),
 						new ReturnsEitherOfTwoFields("a", "b", false))));
 	}
@@ -662,14 +660,13 @@ class AccessorAnalysisTest {
 		assertEquals(name, read.getName(), field.name());
 	}
 
-	private void roundTrips(List<Object> values) {
-		MapMapper maps = new MapMapper(context);
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertAll(values.stream().flatMap(value -> {
-			Class<?> type = value.getClass();
-			return Stream.of(
-					() -> assertEquals(value, maps.toObject(type, maps.toMap(value)), "map " + type.getName()),
-					() -> assertEquals(value, arrays.toObject(type, arrays.toArray(value)), "array " + type.getName()));
+	/** Each value's constructor, handed what its fields read, {@code null} where absent, builds an equal value. */
+	private void rebuilds(List<Object> values) {
+		assertAll(values.stream().map(value -> () -> {
+			DataClassRecord record = assertInstanceOf(DataClassRecord.class, context.getDescriptor(value.getClass()));
+			Object[] read = Arrays.stream(record.fields())
+					.map(field -> field.isPresent(value) ? field.get(value) : null).toArray();
+			assertEquals(value, record.constructor().invoke(read), value.getClass().getName());
 		}));
 	}
 

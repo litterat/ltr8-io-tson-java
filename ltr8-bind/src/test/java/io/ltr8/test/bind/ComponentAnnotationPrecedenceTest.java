@@ -20,8 +20,6 @@ import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.AnnotatedMembers.AccessorBridgeBesideHeader;
 import io.ltr8.test.data.AnnotatedMembers.AccessorFieldBesideHeader;
 import io.ltr8.test.data.AnnotatedMembers.AccessorRequiredBesideHeader;
@@ -117,13 +115,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -399,15 +397,10 @@ class ComponentAnnotationPrecedenceTest {
 	}
 
 	@Test
-	void aPairNamedByItsSettersParameterRoundTripsThroughBothMappers() throws Throwable {
+	void aPairNamedByItsSettersParameterIsReadAndBuiltUnderThatName() throws Throwable {
 		PairSetterParameter value = new PairSetterParameter();
 		value.setX("v");
-		MapMapper maps = new MapMapper(PLAIN);
-		assertEquals(Map.of("a", "v"), maps.toMap(value));
-		assertEquals("v", ((PairSetterParameter) maps.toObject(PairSetterParameter.class, maps.toMap(value))).getX());
-		ArrayMapper arrays = new ArrayMapper(PLAIN);
-		assertArrayEquals(new Object[] { "v" }, arrays.toArray(value));
-		assertEquals("v", arrays.toObject(PairSetterParameter.class, arrays.toArray(value)).getX());
+		assertEquals("v", ((PairSetterParameter) readAndBuild(PLAIN, value, Map.of("a", "v"))).getX());
 	}
 
 	@Test
@@ -440,72 +433,68 @@ class ComponentAnnotationPrecedenceTest {
 	}
 
 	@Test
-	void aCanonicalRecordRoundTripsThroughBothMappers() throws Throwable {
+	void aCanonicalRecordIsReadAndBuiltThroughTheBridgeItsMembersName() throws Throwable {
 		AccessorBridgeBesideHeader value = new AccessorBridgeBesideHeader(42);
-		roundTrip(PLAIN, value, Map.of("x", "42"), new Object[] { "42" });
+		assertEquals(value, readAndBuild(PLAIN, value, Map.of("x", "42")));
 	}
 
 	@Test
-	void aProfiledRecordRoundTripsThroughBothMappers() throws Throwable {
-		roundTrip(PROFILED, new ProfiledHeaderBridge(42, null), Map.of("x", "42"), new Object[] { "42" });
-		roundTrip(PROFILED, new ProfiledParameterBesideHeader("v", null), Map.of("b", "v"), new Object[] { "v" });
+	void aProfiledRecordIsReadAndBuiltThroughItsProfileConstructor() throws Throwable {
+		ProfiledHeaderBridge bridged = new ProfiledHeaderBridge(42, null);
+		ProfiledParameterBesideHeader named = new ProfiledParameterBesideHeader("v", null);
+		assertEquals(bridged, readAndBuild(PROFILED, bridged, Map.of("x", "42")));
+		assertEquals(named, readAndBuild(PROFILED, named, Map.of("b", "v")));
 	}
 
 	@Test
-	void aConstructorClassRoundTripsThroughBothMappers() throws Throwable {
+	void aConstructorClassIsReadAndBuiltThroughTheMergedAttributes() throws Throwable {
 		ConstructorAttributesOnThreeMembers value = new ConstructorAttributesOnThreeMembers(42);
-		MapMapper maps = new MapMapper(PLAIN);
-		assertEquals(Map.of("a", "42"), maps.toMap(value));
-		assertEquals(42, ((ConstructorAttributesOnThreeMembers) maps.toObject(ConstructorAttributesOnThreeMembers.class,
-				maps.toMap(value))).x());
-		ArrayMapper arrays = new ArrayMapper(PLAIN);
-		assertArrayEquals(new Object[] { "42" }, arrays.toArray(value));
-		assertEquals(42, arrays.toObject(ConstructorAttributesOnThreeMembers.class, arrays.toArray(value)).x());
+		assertEquals(42, ((ConstructorAttributesOnThreeMembers) readAndBuild(PLAIN, value, Map.of("a", "42"))).x());
 	}
 
 	@Test
-	void aPublicFieldRoundTripsThroughBothMappers() throws Throwable {
+	void aPublicFieldOfAUnionIsReadAndBuiltAsAMember() throws Throwable {
 		PublicFieldUnion value = new PublicFieldUnion();
 		value.tag = 7;
-		MapMapper maps = new MapMapper(PLAIN);
-		Map<String, Object> map = maps.toMap(value);
-		assertEquals(7, ((PublicFieldUnion) maps.toObject(PublicFieldUnion.class, map)).tag);
-		ArrayMapper arrays = new ArrayMapper(PLAIN);
-		assertEquals(7, arrays.toObject(PublicFieldUnion.class, arrays.toArray(value)).tag);
+		assertEquals(7, ((PublicFieldUnion) readAndBuild(PLAIN, value, Map.of("tag", 7))).tag);
 	}
 
 	@Test
-	void aPairRoundTripsThroughBothMappers() throws Throwable {
+	void aPairIsReadAndBuiltThroughItsInheritedPrivateFieldsName() throws Throwable {
 		PairInheritedPrivateField value = new PairInheritedPrivateField();
 		value.setX("v");
-		MapMapper maps = new MapMapper(PLAIN);
-		assertEquals(Map.of("a", "v"), maps.toMap(value));
-		assertEquals("v", ((PairInheritedPrivateField) maps.toObject(PairInheritedPrivateField.class,
-				maps.toMap(value))).getX());
-		ArrayMapper arrays = new ArrayMapper(PLAIN);
-		assertArrayEquals(new Object[] { "v" }, arrays.toArray(value));
-		assertEquals("v", arrays.toObject(PairInheritedPrivateField.class, arrays.toArray(value)).getX());
+		assertEquals("v", ((PairInheritedPrivateField) readAndBuild(PLAIN, value, Map.of("a", "v"))).getX());
 	}
 
 	@Test
-	void aMergedSetterRoundTripsThroughBothMappers() throws Throwable {
+	void aMergedSetterIsReadAndBuiltUnderItsName() throws Throwable {
 		MergedSetterField value = new MergedSetterField("v");
-		MapMapper maps = new MapMapper(PLAIN);
-		assertEquals(Map.of("s", "v"), maps.toMap(value));
-		assertEquals("v", ((MergedSetterField) maps.toObject(MergedSetterField.class, maps.toMap(value))).getCount());
-		ArrayMapper arrays = new ArrayMapper(PLAIN);
-		assertArrayEquals(new Object[] { "v" }, arrays.toArray(value));
-		assertEquals("v", arrays.toObject(MergedSetterField.class, arrays.toArray(value)).getCount());
+		assertEquals("v", ((MergedSetterField) readAndBuild(PLAIN, value, Map.of("s", "v"))).getCount());
 	}
 
-	private static void roundTrip(DataBindContext context, Record value, Map<String, Object> map, Object[] array)
+	/**
+	 * Each present field of {@code value}, by name, read through its accessor, is {@code expected}; a value is then
+	 * built from those through the constructor handle, and returned once it reads the same.
+	 */
+	private static Object readAndBuild(DataBindContext context, Object value, Map<String, Object> expected)
 			throws Throwable {
-		MapMapper maps = new MapMapper(context);
-		assertEquals(map, maps.toMap(value));
-		assertEquals(value, maps.toObject(value.getClass(), map));
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertArrayEquals(array, arrays.toArray(value));
-		assertEquals(value, arrays.toObject(value.getClass(), array));
+		DataClassRecord record = (DataClassRecord) context.getDescriptor(value.getClass());
+		Map<String, Object> read = present(record, value);
+		assertEquals(expected, read);
+		Object built = record.constructor().invoke(Stream.of(record.fields()).map(field -> read.get(field.name()))
+				.toArray());
+		assertEquals(read, present(record, built));
+		return built;
+	}
+
+	private static Map<String, Object> present(DataClassRecord record, Object value) {
+		Map<String, Object> present = new LinkedHashMap<>();
+		for (DataClassField field : record.fields()) {
+			if (field.isPresent(value)) {
+				present.put(field.name(), field.get(value));
+			}
+		}
+		return present;
 	}
 
 	private static String fieldDiffers(Class<?> type, String component, String first, String firstMember,

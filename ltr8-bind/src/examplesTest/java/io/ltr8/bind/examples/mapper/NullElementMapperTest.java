@@ -13,19 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.test.bind;
+package io.ltr8.bind.examples.mapper;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
-import io.ltr8.test.data.MapperShapes.ArrayOfRecords;
-import io.ltr8.test.data.MapperShapes.ListOfLists;
-import io.ltr8.test.data.MapperShapes.ListOfMaps;
-import io.ltr8.test.data.MapperShapes.ListOfRecords;
-import io.ltr8.test.data.MapperShapes.ListOfText;
-import io.ltr8.test.data.MapperShapes.ListOfUnion;
-import io.ltr8.test.data.MapperShapes.Point;
-import io.ltr8.test.data.MapperShapes.SetOfRecords;
+import io.ltr8.bind.examples.mapper.MapperShapes.ArrayOfRecords;
+import io.ltr8.bind.examples.mapper.MapperShapes.ListOfLists;
+import io.ltr8.bind.examples.mapper.MapperShapes.ListOfMaps;
+import io.ltr8.bind.examples.mapper.MapperShapes.ListOfRecords;
+import io.ltr8.bind.examples.mapper.MapperShapes.ListOfText;
+import io.ltr8.bind.examples.mapper.MapperShapes.ListOfUnion;
+import io.ltr8.bind.examples.mapper.MapperShapes.Point;
+import io.ltr8.bind.examples.mapper.MapperShapes.SetOfRecords;
 import io.ltr8.test.data.union.SealedInterfaceUnionPoint;
 import org.junit.jupiter.api.Test;
 

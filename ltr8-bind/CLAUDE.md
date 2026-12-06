@@ -35,3 +35,7 @@ Binds a `DataValue` to a Java object. Depends on nothing. Outstanding work is in
   must resolve to classes, and a registered atom's `O` is the atom's class (`BridgedFieldTest`, `RecordRefusalTest`,
   `AtomBridgeRegistrationTest`).
 - Also describes an interface (`getProtocol`); an exchange's invoker catches and wraps no throwable (`ExchangeHandlerTest`).
+- The binder's tests (`src/test`) never see the examples: each asserts on the descriptor it gets back and invokes its
+  handles itself, so a round trip through a mapper cannot stand in for what the descriptor guarantees. A test whose
+  subject is a mapper lives in `src/examplesTest`, run by the `examplesTest` task, which may reuse `src/test`'s
+  fixtures.

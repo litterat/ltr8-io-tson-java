@@ -16,19 +16,17 @@
 package io.ltr8.test.bind;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
+import io.ltr8.bind.DataClassBridge;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.ProjectImmutable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
-import java.util.Map;
+import java.util.List;
 
 public class ProjectImmutableTest {
 
@@ -72,54 +70,54 @@ public class ProjectImmutableTest {
 
 	}
 
+	/** The fields are the data class's: they read the value the bridge's way out gives, not the class itself. */
 	@Test
-	public void testToArray() throws Throwable {
+	public void theBridgeWritesTheDataClassWhoseFieldsAreRead() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ProjectImmutable.class);
+		DataClassBridge bridge = descriptor.bridge().orElseThrow();
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-		Object[] values = arrayMap.toArray(test);
-		Assertions.assertNotNull(values);
-
-		System.out.println(Arrays.toString(values));
-
-		// rebuild as an object.
-		ProjectImmutable object = arrayMap.toObject(ProjectImmutable.class, values);
-
-		// Validate
-		Assertions.assertNotNull(object);
-        Assertions.assertInstanceOf(ProjectImmutable.class, object);
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
-
+		Object data = bridge.toData(test);
+		Assertions.assertInstanceOf(ProjectImmutable.ProjectImmutableData.class, data);
+		Assertions.assertEquals(List.of(TEST_X, TEST_Y),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(data)).toList());
 	}
 
+	/** The constructor builds the data class, and the bridge's way in turns it into the class described. */
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorBuildsTheDataClassTheBridgeReadsBack() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ProjectImmutable.class);
+		DataClassBridge bridge = descriptor.bridge().orElseThrow();
 
-		System.out.println(map.toString());
-
-		ProjectImmutable object = (ProjectImmutable) mapMapper.toObject(ProjectImmutable.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-        Assertions.assertInstanceOf(ProjectImmutable.class, object);
+		Object data = descriptor.constructor().invoke(new Object[] { TEST_X, TEST_Y });
+		Assertions.assertInstanceOf(ProjectImmutable.ProjectImmutableData.class, data);
+		ProjectImmutable object = (ProjectImmutable) bridge.toObject(data);
 		Assertions.assertEquals(TEST_X, object.x());
 		Assertions.assertEquals(TEST_Y, object.y());
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ProjectImmutable.class);
 
-		// corrupting the map by putting an invalid value for a.
-		map.put("a", "error");
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { "error", TEST_Y }));
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(ProjectImmutable.class, map);
-		});
+	@Test
+	public void theBridgesHandlesConvertAsItsMethodsDo() throws Throwable {
+		DataClassBridge bridge = context.getDescriptor(ProjectImmutable.class).bridge().orElseThrow();
 
+		Object data = bridge.toData().invoke(test);
+		Assertions.assertInstanceOf(ProjectImmutable.ProjectImmutableData.class, data);
+		ProjectImmutable object = (ProjectImmutable) bridge.toObject().invoke(data);
+		Assertions.assertEquals(List.of(TEST_X, TEST_Y), List.of(object.x(), object.y()));
+	}
+
+	@Test
+	public void theBridgeRefusesAValueOfAnotherClassInEitherDirection() throws Throwable {
+		DataClassBridge bridge = context.getDescriptor(ProjectImmutable.class).bridge().orElseThrow();
+
+		Assertions.assertThrows(ClassCastException.class, () -> bridge.toData("error"));
+		Assertions.assertThrows(ClassCastException.class, () -> bridge.toObject("error"));
 	}
 }

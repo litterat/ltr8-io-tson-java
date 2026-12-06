@@ -31,10 +31,10 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 
 public class AnnotatedBinderTest {
+
+	private static final Annotations NOTE = Annotations.of(List.of(Annotation.of("doc", "x")));
 
 	// Declaring a component of type Annotations is the whole opt-in -- no marker, and nothing to
 	// register. Annotations is not a resolvable atom/record/etc., which is fine: RecordBinder
@@ -137,109 +137,111 @@ public class AnnotatedBinderTest {
 		Assertions.assertEquals(1, byName.get(Annotated.of("a")));
 	}
 
-	/** A box is written as its value, so a read gives the value back with no annotations. */
+	/** A reader builds and reads a box through the handles alone, never naming the box's class. */
 	@Test
-	public void aBoxedFieldCarriesItsValueThroughBothMappers() throws Throwable {
-		Annotations note = Annotations.of(java.util.List.of(Annotation.of("doc", "x")));
-		Boxed boxed = new Boxed(Annotated.of("n", note), 2);
-		Boxed absent = new Boxed(null, 2);
-		ArrayMapper arrays = new ArrayMapper(context);
-		MapMapper maps = new MapMapper(context);
-		Boxed fromArray = arrays.toObject(Boxed.class, arrays.toArray(boxed));
-		Boxed fromMap = (Boxed) maps.toObject(Boxed.class, maps.toMap(boxed));
+	public void aBoxsHandlesJoinAndSplitItsValueAndAnnotations() throws Throwable {
+		DataClassAnnotated boxed = (DataClassAnnotated) ((DataClassRecord) context.getDescriptor(Boxed.class))
+				.fields()[0].dataClass();
+
+		Annotated<?> built = (Annotated<?>) boxed.constructor().invoke("n", NOTE);
+		Annotated<String> given = Annotated.of("n", NOTE);
 		Assertions.assertAll(
-				() -> Assertions.assertArrayEquals(new Object[] { "n", 2 }, arrays.toArray(boxed)),
-				() -> Assertions.assertEquals(java.util.Map.of("name", "n", "count", 2), maps.toMap(boxed)),
-				() -> Assertions.assertEquals(Annotated.of("n"), fromArray.name()),
-				() -> Assertions.assertEquals(Annotated.of("n"), fromMap.name()),
-				() -> Assertions.assertTrue(fromArray.name().annotations().isEmpty()),
-				() -> Assertions.assertTrue(fromMap.name().annotations().isEmpty()),
-				() -> Assertions.assertEquals(absent, arrays.toObject(Boxed.class, arrays.toArray(absent))),
-				() -> Assertions.assertEquals(absent, maps.toObject(Boxed.class, maps.toMap(absent))));
+				() -> Assertions.assertEquals("n", built.value()),
+				() -> Assertions.assertSame(NOTE, built.annotations()),
+				() -> Assertions.assertEquals("n", boxed.value().invoke(given)),
+				() -> Assertions.assertSame(NOTE, boxed.annotations().invoke(given)));
 	}
 
-	/** The carrier is not on the wire: both mappers write the record without it and read it back empty. */
+	/** The field holds the box itself, which carries the annotations; it is absent where the box is null. */
 	@Test
-	public void aCarrierIsLeftOutOfBothMappersForms() throws Throwable {
-		Annotations note = Annotations.of(java.util.List.of(Annotation.of("doc", "x")));
-		ArrayMapper arrays = new ArrayMapper(context);
-		MapMapper maps = new MapMapper(context);
+	public void aBoxedFieldReadsAndTakesTheBoxItself() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(Boxed.class);
+		DataClassField name = descriptor.fields()[0];
+		Annotated<String> box = Annotated.of("n", NOTE);
+
+		Boxed built = (Boxed) descriptor.constructor().invoke(new Object[] { box, 2 });
 		Assertions.assertAll(
-				() -> Assertions.assertArrayEquals(new Object[] { "n" }, arrays.toArray(new Item(note, "n"))),
-				() -> Assertions.assertArrayEquals(new Object[] { "a", 2 }, arrays.toArray(new Inside("a", note, 2))),
-				() -> Assertions.assertArrayEquals(new Object[] { new Object[] { "a", 2 } },
-						arrays.toArray(new HoldsInside(new Inside("a", note, 2)))),
-				() -> Assertions.assertEquals(java.util.Map.of("name", "n"), maps.toMap(new Item(note, "n"))),
-				() -> Assertions.assertEquals(java.util.Map.of("a", "a", "b", 2), maps.toMap(new Inside("a", note, 2))),
-				() -> Assertions.assertEquals(java.util.Map.of("inside", java.util.Map.of("a", "a", "b", 2)),
-						maps.toMap(new HoldsInside(new Inside("a", note, 2)))));
+				() -> Assertions.assertSame(box, built.name()),
+				() -> Assertions.assertSame(box, name.get(new Boxed(box, 2))),
+				() -> Assertions.assertTrue(name.isPresent(new Boxed(box, 2))),
+				() -> Assertions.assertFalse(name.isPresent(new Boxed(null, 2))),
+				() -> Assertions.assertNull(((Boxed) descriptor.constructor().invoke(new Object[] { null, 2 })).name()));
 	}
 
+	/** A carrier between two fields keeps its constructor slot, and the name index leaves it out. */
 	@Test
-	public void aCarrierReadsBackEmptyFromBothMappers() throws Throwable {
-		Annotations note = Annotations.of(java.util.List.of(Annotation.of("doc", "x")));
-		ArrayMapper arrays = new ArrayMapper(context);
-		MapMapper maps = new MapMapper(context);
-		Item item = new Item(Annotations.empty(), "n");
-		Inside inside = new Inside("a", Annotations.empty(), 2);
-		HoldsInside holds = new HoldsInside(inside);
+	public void aCarrierKeepsItsConstructorSlotAndIsLeftOutOfTheFieldIndex() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(Inside.class);
+		DataClassField carrier = descriptor.annotationsCarrier().orElseThrow();
+
+		Inside built = (Inside) descriptor.constructor().invoke(new Object[] { "a", NOTE, 2 });
 		Assertions.assertAll(
-				() -> Assertions.assertEquals(item, arrays.toObject(Item.class, arrays.toArray(new Item(note, "n")))),
-				() -> Assertions.assertEquals(inside,
-						arrays.toObject(Inside.class, arrays.toArray(new Inside("a", note, 2)))),
-				() -> Assertions.assertEquals(holds,
-						arrays.toObject(HoldsInside.class, arrays.toArray(new HoldsInside(new Inside("a", note, 2))))),
-				() -> Assertions.assertEquals(item, maps.toObject(Item.class, maps.toMap(new Item(note, "n")))),
-				() -> Assertions.assertEquals(inside, maps.toObject(Inside.class, maps.toMap(new Inside("a", note, 2)))),
-				() -> Assertions.assertEquals(holds,
-						maps.toObject(HoldsInside.class, maps.toMap(new HoldsInside(new Inside("a", note, 2))))),
-				() -> Assertions.assertEquals(item,
-						maps.toObject(Item.class, java.util.Map.of("name", "n", "meta", "matched against nothing"))));
+				() -> Assertions.assertEquals(List.of("a", "meta", "b"),
+						Arrays.stream(descriptor.fields()).map(DataClassField::name).toList()),
+				() -> Assertions.assertSame(descriptor.fields()[1], carrier),
+				() -> Assertions.assertEquals(java.util.Map.of("a", 0, "b", 2), descriptor.fieldIndex()),
+				() -> Assertions.assertEquals(new Inside("a", NOTE, 2), built),
+				() -> Assertions.assertSame(NOTE, built.meta()),
+				() -> Assertions.assertSame(NOTE, carrier.get(built)),
+				() -> Assertions.assertEquals(java.util.Map.of("name", 1),
+						((DataClassRecord) context.getDescriptor(Item.class)).fieldIndex()));
 	}
 
-	/** An array holds one value per field on the wire, so its length leaves the carrier out. */
 	@Test
-	public void anArrayHoldingAValueForTheCarrierIsRefused() {
-		ArrayMapper arrays = new ArrayMapper(context);
-		DataBindException refused = Assertions.assertThrows(DataBindException.class,
-				() -> arrays.toObject(Inside.class, new Object[] { "a", null, 2 }));
-		Assertions.assertEquals(Inside.class.getName() + " has 2 fields but the array has length 3",
-				refused.getMessage());
+	public void aRecordHoldingARecordWithACarrierDescribesItWithItsCarrier() throws Throwable {
+		DataClassRecord holds = (DataClassRecord) context.getDescriptor(HoldsInside.class);
+
+		DataClassRecord inside = Assertions.assertInstanceOf(DataClassRecord.class, holds.fields()[0].dataClass());
+		Assertions.assertTrue(holds.annotationsCarrier().isEmpty());
+		Assertions.assertSame(inside.fields()[1], inside.annotationsCarrier().orElseThrow());
 	}
 
-	/** A box holds a generic array as a component does, and carries it through both mappers. */
+	/** A box holds a generic array as a component does, and its handles carry the array as it is. */
 	@Test
-	public void aBoxedArrayOfAParameterizedTypeCarriesItsValueThroughBothMappers() throws Throwable {
+	public void aBoxedArrayOfAParameterizedTypeIsDescribedAtItsArgument() throws Throwable {
 		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(BoxedRows.class);
 		DataClassAnnotated rows = Assertions.assertInstanceOf(DataClassAnnotated.class,
 				descriptor.fields()[0].dataClass());
 		DataClassArray array = Assertions.assertInstanceOf(DataClassArray.class, rows.valueClass());
 		Assertions.assertEquals(List[].class, array.typeClass());
 		Assertions.assertEquals(List.class, array.arrayDataClass().typeClass());
-		BoxedRows boxed = new BoxedRows(Annotated.of(rows("r0", "r1")), Annotated.of(new String[] { "c0" }));
-		ArrayMapper arrays = new ArrayMapper(context);
-		MapMapper maps = new MapMapper(context);
-		Assertions.assertAll(
-				() -> Assertions.assertEquals("[[r0], [r1]] [c0]", values(boxed)),
-				() -> Assertions.assertEquals("[[r0], [r1]] [c0]", values(arrays.toObject(BoxedRows.class,
-						arrays.toArray(boxed)))),
-				() -> Assertions.assertEquals("[[r0], [r1]] [c0]", values((BoxedRows) maps.toObject(BoxedRows.class,
-						maps.toMap(boxed)))));
+		DataClassAnnotated cells = Assertions.assertInstanceOf(DataClassAnnotated.class,
+				descriptor.fields()[1].dataClass());
+		Assertions.assertEquals(String[].class, cells.valueClass().typeClass());
+		Assertions.assertEquals(String.class, ((DataClassArray) cells.valueClass()).arrayDataClass().typeClass());
+
+		List<String>[] value = rows("r0", "r1");
+		Object box = rows.constructor().invoke(value, Annotations.empty());
+		Assertions.assertSame(value, rows.value().invoke(box));
+		Assertions.assertTrue(((Annotations) rows.annotations().invoke(box)).isEmpty());
 	}
 
 	/** A variable bound by the class's description boxes the argument, an array of one included. */
 	@Test
-	public void aBoxedTypeVariableCarriesTheArgumentThroughBothMappers() throws Throwable {
-		HoldsBoxedVariables held = new HoldsBoxedVariables(new BoxedVariable<>(Annotated.of("t")),
-				new BoxedVariable<>(Annotated.of(rows("r0"))), new BoxedVariableArray<>(Annotated.of(rows("a0", "a1"))));
-		ArrayMapper arrays = new ArrayMapper(context);
-		MapMapper maps = new MapMapper(context);
+	public void aBoxedTypeVariableIsDescribedAtTheArgument() throws Throwable {
+		DataClassField[] held = ((DataClassRecord) context.getDescriptor(HoldsBoxedVariables.class)).fields();
+
+		DataClassAnnotated text = boxIn(held[0]);
+		DataClassAnnotated rows = boxIn(held[1]);
+		DataClassAnnotated rowsAt = boxIn(held[2]);
 		Assertions.assertAll(
-				() -> Assertions.assertEquals("t [[r0]] [[a0], [a1]]", values(held)),
-				() -> Assertions.assertEquals("t [[r0]] [[a0], [a1]]", values(arrays.toObject(HoldsBoxedVariables.class,
-						arrays.toArray(held)))),
-				() -> Assertions.assertEquals("t [[r0]] [[a0], [a1]]",
-						values((HoldsBoxedVariables) maps.toObject(HoldsBoxedVariables.class, maps.toMap(held)))));
+				() -> Assertions.assertEquals(String.class, text.valueClass().typeClass()),
+				() -> Assertions.assertEquals(List[].class, rows.valueClass().typeClass()),
+				() -> Assertions.assertEquals(String.class, elementOfElement(rows).typeClass()),
+				() -> Assertions.assertEquals(List[].class, rowsAt.valueClass().typeClass()),
+				() -> Assertions.assertEquals(String.class, elementOfElement(rowsAt).typeClass()));
+	}
+
+	/** The box a field holding one of the generic box records declares at its one component. */
+	private static DataClassAnnotated boxIn(DataClassField field) {
+		DataClassRecord record = Assertions.assertInstanceOf(DataClassRecord.class, field.dataClass());
+		return Assertions.assertInstanceOf(DataClassAnnotated.class, record.fields()[0].dataClass());
+	}
+
+	/** The element descriptor of a box holding an array of lists: the list's own element. */
+	private static io.ltr8.bind.DataClass elementOfElement(DataClassAnnotated box) {
+		DataClassArray array = Assertions.assertInstanceOf(DataClassArray.class, box.valueClass());
+		return Assertions.assertInstanceOf(DataClassArray.class, array.arrayDataClass()).arrayDataClass();
 	}
 
 	@Test
@@ -261,15 +263,6 @@ public class AnnotatedBinderTest {
 	@SuppressWarnings("unchecked")
 	private static List<String>[] rows(String... rows) {
 		return Arrays.stream(rows).map(List::of).toArray(List[]::new);
-	}
-
-	private static String values(BoxedRows boxed) {
-		return Arrays.deepToString(boxed.rows().value()) + " " + Arrays.toString(boxed.cells().value());
-	}
-
-	private static String values(HoldsBoxedVariables held) {
-		return held.text().value().value() + " " + Arrays.deepToString(held.rows().value().value()) + " "
-				+ Arrays.deepToString(held.rowsAt().value().value());
 	}
 
 	@Test

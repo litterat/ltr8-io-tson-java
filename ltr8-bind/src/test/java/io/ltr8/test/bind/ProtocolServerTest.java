@@ -18,10 +18,12 @@ package io.ltr8.test.bind;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataExchange;
 import io.ltr8.bind.DataExchangeHandler;
 import io.ltr8.bind.DataProtocol;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.Protocols.Order;
 import io.ltr8.test.data.Protocols.OrderRef;
 import io.ltr8.test.data.Protocols.Orders;
@@ -31,6 +33,7 @@ import io.ltr8.test.data.ToDataBridges.SkuNotFoundException;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,18 +45,17 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * The proposal's "A server over it", end to end, with maps standing in for a transport: an exchange found by the
- * name a call carries, its request read from data through the mappers, the handler called through a decorator,
- * and the response or the declared error's record written back as data.
+ * The proposal's "A server over it", end to end, with the field values of a record standing in for a transport: an
+ * exchange found by the name a call carries, its request built through its descriptor's constructor, the handler
+ * called through a decorator, and the response or the declared error's record read back through its accessors.
  */
 class ProtocolServerTest {
 
 	/** What the edge writes back: a status and a body, as an HTTP edge would. */
-	record Reply(int status, Object body) {
+	record Reply(int status, List<Object> body) {
 	}
 
 	private final DataBindContext context = DataBindContext.builder().build();
-	private final MapMapper mapper = new MapMapper(context);
 	private final List<String> log = new ArrayList<>();
 
 	private final DataProtocol<Orders> orders;
@@ -79,20 +81,18 @@ class ProtocolServerTest {
 		}
 	}
 
-	/** One call: the exchange's name as the data spells it, and its body. */
-	private Reply call(String name, Map<String, Object> body) throws Throwable {
+	/** One call: the exchange's name as the data spells it, and its request's field values in descriptor order. */
+	private Reply call(String name, Object... body) throws Throwable {
 		Optional<DataExchange> found = orders.exchange(name);
 		if (found.isEmpty()) {
-			return new Reply(404, Map.of("unknown exchange", name));
+			return new Reply(404, List.of("unknown exchange", name));
 		}
 		DataExchange exchange = found.get();
-		Object request = exchange.request().isPresent()
-				? mapper.toObject(exchange.request().get(), body)
-				: null;
+		Object request = exchange.request().isPresent() ? construct(exchange.request().get(), body) : null;
 		try {
 			Object response = handler.handle(exchange, request);
 			return exchange.response().isPresent()
-					? new Reply(200, mapper.toMap(exchange.response().get(), response))
+					? new Reply(200, values(exchange.response().get(), response))
 					: new Reply(204, null);
 		} catch (Throwable thrown) {
 			Optional<DataClass> error = exchange.error(thrown);
@@ -100,45 +100,61 @@ class ProtocolServerTest {
 				throw thrown;
 			}
 			Object record = error.get().bridge().orElseThrow().toData(thrown);
-			return new Reply(statusOf.get(error.get()), mapper.toMap(record));
+			return new Reply(statusOf.get(error.get()), values(context.getDescriptor(record.getClass()), record));
 		}
 	}
 
-	@Test
-	void aRequestReadFromDataIsAnsweredWithItsResponseAsData() throws Throwable {
-		Reply reply = call("place_order", Map.of("sku", "A-1", "quantity", 2));
+	private static Object construct(DataClass record, Object... values) throws Throwable {
+		return ((DataClassRecord) record).constructor().invoke(values);
+	}
 
-		assertEquals(new Reply(200, Map.of("sku", "A-1", "quantity", 2)), reply);
+	/** A record's own field values in descriptor order, each as its accessor returns it. */
+	private static List<Object> values(DataClass record, Object value) {
+		return Arrays.stream(((DataClassRecord) record).fields()).map(field -> field.get(value)).toList();
+	}
+
+	@Test
+	void aRequestBuiltThroughItsDescriptorIsAnsweredWithItsResponsesFieldValues() throws Throwable {
+		DataExchange placeOrder = orders.exchange("place_order").orElseThrow();
+		assertEquals(List.of("sku", "quantity"), Arrays.stream(((DataClassRecord) placeOrder.request().orElseThrow())
+				.fields()).map(DataClassField::name).toList());
+
+		assertEquals(new Reply(200, List.of("A-1", 2)), call("place_order", "A-1", 2));
 		assertEquals(List.of("placeOrder"), log);
 	}
 
 	@Test
-	void aResponseHoldingAListIsWrittenAsData() throws Throwable {
-		Reply reply = call("list_orders", Map.of("status", "open"));
+	void aResponseHoldingAListIsReadThroughItsArrayDescriptor() throws Throwable {
+		Reply reply = call("list_orders", "open");
 
-		// MapMapper writes a list as an array.
-		Map<?, ?> body = assertInstanceOf(Map.class, reply.body());
 		assertEquals(200, reply.status());
-		assertEquals(List.of(Map.of("sku", "open", "quantity", 1), Map.of("sku", "open", "quantity", 2)),
-				List.of(assertInstanceOf(Object[].class, body.get("items"))));
+		List<?> items = assertInstanceOf(List.class, reply.body().getFirst());
+		DataClassField field = ((DataClassRecord) orders.exchange("list_orders").orElseThrow().response()
+				.orElseThrow()).fields()[0];
+		DataClassArray array = assertInstanceOf(DataClassArray.class, field.dataClass());
+		assertEquals(Order.class, array.arrayDataClass().typeClass());
+		assertEquals(2, (int) array.size().invoke(items));
+		Object iterator = array.iterator().invoke(items);
+		assertEquals(List.of("open", 1), values(array.arrayDataClass(), array.get().invoke(items, iterator)));
+		assertEquals(List.of("open", 2), values(array.arrayDataClass(), array.get().invoke(items, iterator)));
 	}
 
 	@Test
 	void aVoidExchangeAnswersWithNoBody() throws Throwable {
-		assertEquals(new Reply(204, null), call("cancel_order", Map.of("id", "1")));
+		assertEquals(new Reply(204, null), call("cancel_order", "1"));
 	}
 
 	@Test
-	void aDeclaredErrorIsWrittenAsItsRecordWithTheStatusKeyedOnItsDataClass() throws Throwable {
-		Reply reply = call("place_order", Map.of("sku", "GONE-1", "quantity", 1));
+	void aDeclaredErrorIsAnsweredWithItsRecordsFieldValuesAndTheStatusKeyedOnItsDataClass() throws Throwable {
+		Reply reply = call("place_order", "GONE-1", 1);
 
-		assertEquals(new Reply(404, Map.of("sku", "GONE-1")), reply);
+		assertEquals(new Reply(404, List.of("GONE-1")), reply);
 		assertEquals(List.of("placeOrder"), log, "the decorator saw the call that threw");
 	}
 
 	@Test
-	void aSubclassOfADeclaredErrorIsWrittenAsTheDeclaredErrorsRecord() throws Throwable {
-		assertEquals(new Reply(404, Map.of("id", "ARCHIVED-1")), call("getOrder", Map.of("id", "ARCHIVED-1")));
+	void aSubclassOfADeclaredErrorIsAnsweredWithTheDeclaredErrorsRecord() throws Throwable {
+		assertEquals(new Reply(404, List.of("ARCHIVED-1")), call("getOrder", "ARCHIVED-1"));
 	}
 
 	@Test
@@ -153,7 +169,7 @@ class ProtocolServerTest {
 		DataExchange getOrder = orders.exchange("get_order").orElseThrow();
 
 		IllegalStateException bug = assertThrows(IllegalStateException.class,
-				() -> service.handle(getOrder, mapper.toObject(getOrder.request().orElseThrow(), Map.of("id", "1"))));
+				() -> service.handle(getOrder, construct(getOrder.request().orElseThrow(), "1")));
 		assertEquals("a bug", bug.getMessage());
 		assertEquals(Optional.empty(), getOrder.error(bug));
 	}
@@ -163,10 +179,9 @@ class ProtocolServerTest {
 		// The same picture reversed: a handler forwarding elsewhere throws the error built from the record.
 		DataExchange placeOrder = orders.exchange("placeOrder").orElseThrow();
 		DataClass declared = placeOrder.errors().getFirst();
-		Map<String, Object> readBack = Map.of("sku", "GONE-2");
+		DataClass record = context.getDescriptor(declared.dataClass());
 		DataExchangeHandler remote = (exchange, request) -> {
-			Object record = mapper.toObject(declared.dataClass(), readBack);
-			throw (Throwable) declared.bridge().orElseThrow().toObject(record);
+			throw (Throwable) declared.bridge().orElseThrow().toObject(construct(record, "GONE-2"));
 		};
 
 		Throwable thrown = assertThrows(Throwable.class, () -> remote.handle(placeOrder, null));
@@ -178,6 +193,6 @@ class ProtocolServerTest {
 
 	@Test
 	void anUnknownExchangeNameIsTheEdgesToAnswer() throws Throwable {
-		assertEquals(new Reply(404, Map.of("unknown exchange", "PlaceOrder")), call("PlaceOrder", Map.of()));
+		assertEquals(new Reply(404, List.of("unknown exchange", "PlaceOrder")), call("PlaceOrder"));
 	}
 }
