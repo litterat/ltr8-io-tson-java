@@ -151,10 +151,6 @@ public class DataBindContext {
 
 	public static class Builder {
 
-		boolean allowAny = false;
-
-		boolean allowSerializable = false;
-
 		Map<String, String> nameBinderAliases = Map.of();
 
 		String profile = null;
@@ -215,16 +211,6 @@ public class DataBindContext {
 		/** Whether {@code targetClass} is registered as an atom by this builder, with or without a bridge. */
 		public boolean registersAtom(Class<?> targetClass) {
 			return atoms.stream().anyMatch(atom -> atom.targetClass().equals(targetClass));
-		}
-
-		public Builder allowAny() {
-			allowAny = true;
-			return this;
-		}
-
-		public Builder allowSerializable() {
-			allowSerializable = true;
-			return this;
 		}
 
 		/** Aliases consulted by the default {@link DataNameBinder} built when {@link #nameBinder(DataNameBinder)} isn't called. */
@@ -312,14 +298,10 @@ public class DataBindContext {
 	}
 
 	// What this context was built from, so a caller can derive a context that adds to it (toBuilder).
-	private final boolean allowAny;
-	private final boolean allowSerializable;
 	private final List<Builder.Registration> atoms;
 	private final Map<Module, Lookup> lookups;
 
 	private DataBindContext(Builder builder) {
-		this.allowAny = builder.allowAny;
-		this.allowSerializable = builder.allowSerializable;
 		this.atoms = List.copyOf(builder.atoms);
 		this.lookups = Map.copyOf(builder.lookups);
 
@@ -370,13 +352,11 @@ public class DataBindContext {
 	}
 
 	/**
-	 * A builder holding everything this context was built from -- its name binder, profile, permissions, atom
-	 * registrations and lookups -- so a caller can build a context that adds to this one rather than restating it.
+	 * A builder holding everything this context was built from -- its name binder, profile, atom registrations
+	 * and lookups -- so a caller can build a context that adds to this one rather than restating it.
 	 */
 	public Builder toBuilder() {
 		Builder builder = new Builder();
-		builder.allowAny = allowAny;
-		builder.allowSerializable = allowSerializable;
 		builder.profile = profile;
 		builder.nameBinder = nameBinder;
 		builder.atoms.addAll(atoms);

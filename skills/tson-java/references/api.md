@@ -701,8 +701,8 @@ delivers at once. The value is the schema's own value entry's, bound or a tree a
 
 ```java
 public class DataBindContext {
-    public static Builder builder();                // allowAny, allowSerializable, nameBinder,
-                                                    // nameBinderAliases, nameBinderPackages, profile,
+    public static Builder builder();                // lookup(Lookup), nameBinder, nameBinderAliases,
+                                                    // nameBinderPackages, profile,
                                                     // registerAtom(Class[, DataBridge]), registerAtoms(List)
     public Optional<String> profile();
     public DataClass getDescriptor(Class<?> targetClass) throws DataBindException;

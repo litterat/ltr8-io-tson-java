@@ -3,9 +3,6 @@
 Outstanding work on the binding engine and nothing else: every entry is something someone could pick up. An item that
 ships comes out entirely, and a won't-do is not an entry.
 
-- [ ] **`DataBindContext.Builder.allowAny()` and `allowSerializable()` do nothing.** Each sets a flag the context
-  stores and `toBuilder` copies, and nothing reads either. Remove both methods and their fields, with the one call
-  in `AtomRegistrationTest`.
 - [ ] **A concrete sealed class whose own descriptor is the union cannot be written as itself.** A sealed class that
   can be instantiated and is described as a union, the root of a hierarchy or one between that is no `@Record`,
   `@Tuple` or `@Transparent`, is no member of that union, and an instance of it is refused by both mappers ("Class not
