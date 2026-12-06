@@ -64,13 +64,7 @@ public class RecordComponentFinder implements ComponentFinder {
             ComponentInfo info = new ComponentInfo(clss, component.getName(), type(component, bindings));
             info.setConstructorArgument(x);
 
-            try {
-                info.setReadMethod(readAs(Members.virtual(clss, accessor), info));
-            } catch (CodeAnalysisException e) {
-                throw new CodeAnalysisException(String.format(
-                        "Failed to access accessor for record component '%s' on '%s'", component.getName(),
-                        clss.getName()), e);
-            }
+            info.setReadMethod(readAs(Members.virtual(clss, accessor), info));
 
             addRecordMembers(clss, info, component, constructor.getParameters()[x]);
 
@@ -147,12 +141,7 @@ public class RecordComponentFinder implements ComponentFinder {
             }
             ComponentInfo info = new ComponentInfo(clss, name, type(component, bindings));
             info.setConstructorArgument(x);
-            try {
-                info.setReadMethod(readAs(Members.virtual(clss, component.getAccessor()), info));
-            } catch (CodeAnalysisException e) {
-                throw new CodeAnalysisException(String.format(
-                        "Failed to access accessor for record component '%s' on '%s'", name, clss.getName()), e);
-            }
+            info.setReadMethod(readAs(Members.virtual(clss, component.getAccessor()), info));
             // Recorded first: it prevails over the record's own members.
             info.addMember(Role.PROFILED_PARAMETER, parameters[x]);
             addRecordMembers(clss, info, component,

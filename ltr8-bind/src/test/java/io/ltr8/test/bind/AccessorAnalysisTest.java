@@ -425,14 +425,17 @@ class AccessorAnalysisTest {
 			Class<?> type = fixture("HiddenDescribed");
 			DataBindException refused = assertThrows(DataBindException.class, () -> context.getDescriptor(type));
 			assertEquals(type.getName() + " is bound through a member that is not accessible: field " + type.getName()
-					+ ".name, through no class the public lookup can access", refused.getMessage());
+					+ ".name, through no class the public lookup can access; to bind it, pass "
+					+ "DataBindContext.Builder.lookup(Lookup) MethodHandles.lookup() called in the unnamed module of "
+					+ "class loader 'app'", refused.getMessage());
 			assertInstanceOf(IllegalAccessException.class, refused.getCause(), type.getName());
 		}, () -> {
 			Class<?> type = fixture("HiddenInheritsPublicField");
 			DataBindException refused = assertThrows(DataBindException.class, () -> context.getDescriptor(type));
 			assertEquals(type.getName() + " is bound through a member that is not accessible: constructor "
-					+ type.getName() + "(java.lang.String), of a class the public lookup cannot access",
-					refused.getMessage());
+					+ type.getName() + "(java.lang.String), of a class the public lookup cannot access; to bind it, "
+					+ "pass DataBindContext.Builder.lookup(Lookup) MethodHandles.lookup() called in the unnamed module "
+					+ "of class loader 'app'", refused.getMessage());
 			assertInstanceOf(IllegalAccessException.class, refused.getCause(), type.getName());
 		});
 	}

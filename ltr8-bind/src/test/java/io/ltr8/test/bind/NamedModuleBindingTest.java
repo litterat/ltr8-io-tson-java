@@ -226,7 +226,8 @@ class NamedModuleBindingTest {
 			messages.add(at.getMessage());
 		}
 		assertEquals(List.of("shelf.hidden.Secrets is bound through a member that is not accessible: constructor "
-						+ "shelf.hidden.Secrets(), of a class the public lookup cannot access",
+						+ "shelf.hidden.Secrets(), of a class the public lookup cannot access; to bind it, pass "
+						+ "DataBindContext.Builder.lookup(Lookup) MethodHandles.lookup() called in module shelf.app",
 				"symbolic reference class is not accessible: class shelf.hidden.Secrets, from public Lookup"),
 				messages);
 	}

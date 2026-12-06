@@ -35,3 +35,6 @@ Binds a `DataValue` to a Java object. Depends on nothing. Outstanding work is in
   must resolve to classes, and a registered atom's `O` is the atom's class (`BridgedFieldTest`, `RecordRefusalTest`,
   `AtomBridgeRegistrationTest`).
 - Also describes an interface (`getProtocol`); an exchange's invoker catches and wraps no throwable (`ExchangeHandlerTest`).
+- A handle over a host class is built through the lookup given for that class's own module (`Builder.lookup`), and
+  otherwise the public lookup; a lookup reaches a class, never a member the rules would not bind, and a module takes
+  one lookup (`SuppliedLookupTest`, `SuppliedLookupNamedModuleTest`).

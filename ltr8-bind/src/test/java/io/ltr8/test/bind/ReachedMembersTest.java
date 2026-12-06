@@ -180,7 +180,8 @@ class ReachedMembersTest {
 		CodeAnalysisException refused = assertThrows(CodeAnalysisException.class, () -> context.getDescriptor(type),
 				type.getName());
 		assertEquals(type.getName() + " is bound through a member that is not accessible: " + member
-				+ ", through no class the public lookup can access", refused.getMessage());
+				+ ", through no class the public lookup can access; to bind it, pass DataBindContext.Builder.lookup(Lookup) "
+				+ "MethodHandles.lookup() called in the unnamed module of class loader 'app'", refused.getMessage());
 		assertInstanceOf(IllegalAccessException.class, refused.getCause(), type.getName());
 	}
 

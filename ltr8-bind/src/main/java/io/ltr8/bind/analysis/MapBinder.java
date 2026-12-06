@@ -150,7 +150,7 @@ public class MapBinder {
 		 * @return a MethodHandle that returns the number of entries in the map. size( Map ):int;
 		 */
 		public MethodHandle size() throws NoSuchMethodException, IllegalAccessException {
-			return MethodHandles.publicLookup().findVirtual(targetClass, "size", MethodType.methodType(int.class));
+			return HostLookups.lookupFor(targetClass).findVirtual(targetClass, "size", MethodType.methodType(int.class));
 		}
 
 		/**
@@ -159,7 +159,7 @@ public class MapBinder {
 		 */
 		public MethodHandle iterator() throws NoSuchMethodException, IllegalAccessException {
 			// (Map):Set
-			MethodHandle entrySet = MethodHandles.publicLookup().findVirtual(targetClass, "entrySet",
+			MethodHandle entrySet = HostLookups.lookupFor(targetClass).findVirtual(targetClass, "entrySet",
 					MethodType.methodType(Set.class));
 
 			// (Set):Iterator
@@ -220,7 +220,7 @@ public class MapBinder {
 		 *         (the previous value, if any -- Map.put's own return, not forced to void).
 		 */
 		public MethodHandle put() throws NoSuchMethodException, IllegalAccessException {
-			return MethodHandles.publicLookup().findVirtual(targetClass, "put",
+			return HostLookups.lookupFor(targetClass).findVirtual(targetClass, "put",
 					MethodType.methodType(Object.class, Object.class, Object.class));
 		}
 

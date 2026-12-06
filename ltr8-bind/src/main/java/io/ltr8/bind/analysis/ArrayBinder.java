@@ -172,7 +172,7 @@ public class ArrayBinder {
 			if (targetClass.isArray()) {
 				sizeHandle = MethodHandles.arrayLength(targetClass);
 			} else if (Collection.class.isAssignableFrom(targetClass)) {
-				sizeHandle = MethodHandles.publicLookup().findVirtual(targetClass, "size",
+				sizeHandle = HostLookups.lookupFor(targetClass).findVirtual(targetClass, "size",
 						MethodType.methodType(int.class));
 			} else {
 				throw new CodeAnalysisException("Not recognised array class");
@@ -211,7 +211,7 @@ public class ArrayBinder {
 				iteratorHandle = MethodHandles.dropArguments(newIntIterator, 0, targetClass);
 
 			} else if (Collection.class.isAssignableFrom(targetClass)) {
-				iteratorHandle = MethodHandles.publicLookup().findVirtual(targetClass, "iterator",
+				iteratorHandle = HostLookups.lookupFor(targetClass).findVirtual(targetClass, "iterator",
 						MethodType.methodType(Iterator.class));
 			} else {
 				throw new CodeAnalysisException("Not recognised array class");
@@ -328,7 +328,7 @@ public class ArrayBinder {
 			} else if (Collection.class.isAssignableFrom(targetClass)) {
 
 				// ( collection, value ):boolean -> collection.add( value )
-				MethodHandle addHandle = MethodHandles.publicLookup().findVirtual(targetClass, "add",
+				MethodHandle addHandle = HostLookups.lookupFor(targetClass).findVirtual(targetClass, "add",
 						MethodType.methodType(boolean.class, Object.class));
 
 				// ( collection, value ):boolean -> collection.add( value )
