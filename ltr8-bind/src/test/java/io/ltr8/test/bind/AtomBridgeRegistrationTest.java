@@ -19,19 +19,19 @@ import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassAtom;
-import io.ltr8.bind.examples.mapper.MapMapper;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.test.data.UUIDBridge;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** {@code Builder.registerAtom(Class, DataBridge)}: the bridge's methods are found as the JVM finds them. */
@@ -144,23 +144,23 @@ class AtomBridgeRegistrationTest {
 	}
 
 	@Test
-	void aBridgeDeclaringItsMethodsAtTheAtomsTypeRoundTrips() throws DataBindException {
-		assertRoundTrips(new TagBridge());
+	void aBridgeDeclaringItsMethodsAtTheAtomsTypeConvertsBothWays() throws DataBindException {
+		assertConvertsBothWays(new TagBridge());
 	}
 
 	@Test
-	void aBridgeInheritingItsMethodsFromAGenericSuperClassRoundTrips() throws DataBindException {
-		assertRoundTrips(new ParsedTag());
+	void aBridgeInheritingItsMethodsFromAGenericSuperClassConvertsBothWays() throws DataBindException {
+		assertConvertsBothWays(new ParsedTag());
 	}
 
 	@Test
-	void aBridgeInheritingItsMethodsFromTwoLevelsUpRoundTrips() throws DataBindException {
-		assertRoundTrips(new TwoLevelsParsedTag());
+	void aBridgeInheritingItsMethodsFromTwoLevelsUpConvertsBothWays() throws DataBindException {
+		assertConvertsBothWays(new TwoLevelsParsedTag());
 	}
 
 	@Test
-	void aPublicBridgeOverASuperClassThatIsNotRoundTrips() throws DataBindException {
-		assertRoundTrips(new HiddenBaseParsedTag());
+	void aPublicBridgeOverASuperClassThatIsNotConvertsBothWays() throws DataBindException {
+		assertConvertsBothWays(new HiddenBaseParsedTag());
 	}
 
 	@Test
@@ -192,14 +192,19 @@ class AtomBridgeRegistrationTest {
 				+ ", reaches DataBridge raw" + CONVERTS);
 	}
 
-	private static void assertRoundTrips(DataBridge<?, ?> bridge) throws DataBindException {
+	/** The registered atom, at the root and as a record's component, converts through {@code bridge} both ways. */
+	private static void assertConvertsBothWays(DataBridge<?, ?> bridge) throws DataBindException {
 		DataBindContext context = DataBindContext.builder().registerAtom(Tag.class, bridge).build();
-		MapMapper mapper = new MapMapper(context);
-		Labelled labelled = new Labelled(new Tag("a"));
+		DataClassAtom atom = assertInstanceOf(DataClassAtom.class, context.getDescriptor(Tag.class));
+		DataClassAtom component = assertInstanceOf(DataClassAtom.class,
+				((DataClassRecord) context.getDescriptor(Labelled.class)).fields()[0].dataClass());
 
-		assertEquals(String.class, ((DataClassAtom) context.getDescriptor(Tag.class)).dataClass());
-		assertEquals(Map.of("tag", "a"), mapper.toMap(labelled));
-		assertEquals(labelled, mapper.toObject(Labelled.class, mapper.toMap(labelled)));
+		assertAll(Stream.of(atom, component).<Executable>map(described -> () -> {
+			assertEquals(Tag.class, described.typeClass());
+			assertEquals(String.class, described.dataClass());
+			assertEquals("a", described.bridge().orElseThrow().toData(new Tag("a")));
+			assertEquals(new Tag("a"), described.bridge().orElseThrow().toObject("a"));
+		}));
 	}
 
 	/**

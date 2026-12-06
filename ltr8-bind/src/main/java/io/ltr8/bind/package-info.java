@@ -15,21 +15,7 @@
  */
 package io.ltr8.bind;
 /**
- * 
- * @formatter:off
- * 
- * The Litterat bind library provides a way of categorising classes into one of the following:
- * 
- * atom - Primitive or accepts single argument to construct.
- * data - Has multiple values and tagged as data class.
- * class with data - a class that produces a data class.
- * array - 
- * class - A class that doesn't fit the previous three throw an exception.
- * 
- * It then provides the meta data and conversion functions for each category.
- * This can form the basis for different serialization and data structure
- * conversions. The mapper package provides examples of converting an Object to Object[]
- * and back as well as the same for Object to Map<String,Object>
- * 
- * @formatter:on
+ * Describes how a Java class maps to a data form. {@link io.ltr8.bind.DataBindContext} answers a class with a
+ * {@link io.ltr8.bind.DataClass}, which says the form the class takes and holds the handles that take a value of it
+ * apart and build one again. A serialization library walks the descriptors; nothing here knows a wire format.
  */

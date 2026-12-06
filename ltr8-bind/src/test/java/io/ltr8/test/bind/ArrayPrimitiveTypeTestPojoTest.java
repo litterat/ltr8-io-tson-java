@@ -15,19 +15,23 @@
  */
 package io.ltr8.test.bind;
 
+import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.ArrayPrimitiveTypeTestPojo;
 
 public class ArrayPrimitiveTypeTestPojoTest {
@@ -49,6 +53,28 @@ public class ArrayPrimitiveTypeTestPojoTest {
 	private final static double[] pDouble = new double[] { 56.34d };
 	private final static Double[] oDouble = new Double[] { Double.valueOf(123.456d) };
 	private final static String[] string = new String[] { "test" };
+
+	private static final Map<String, Object> VALUES = new HashMap<>();
+
+	static {
+		VALUES.put("pBoolean", pBoolean);
+		VALUES.put("oBoolean", oBoolean);
+		VALUES.put("pByte", pByte);
+		VALUES.put("oByte", oByte);
+		VALUES.put("pChar", pChar);
+		VALUES.put("oChar", oChar);
+		VALUES.put("pShort", pShort);
+		VALUES.put("oShort", oShort);
+		VALUES.put("pInteger", pInteger);
+		VALUES.put("oInteger", oInteger);
+		VALUES.put("pLong", pLong);
+		VALUES.put("oLong", oLong);
+		VALUES.put("pFloat", pFloat);
+		VALUES.put("oFloat", oFloat);
+		VALUES.put("pDouble", pDouble);
+		VALUES.put("oDouble", oDouble);
+		VALUES.put("string", string);
+	}
 
 	final static ArrayPrimitiveTypeTestPojo test = new ArrayPrimitiveTypeTestPojo();
 
@@ -86,7 +112,7 @@ public class ArrayPrimitiveTypeTestPojoTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(ArrayPrimitiveTypeTestPojo.class, descriptor.typeClass());
-		//Assertions.assertEquals(ArrayPrimitiveTypeTestPojo.class, descriptor.dataClass());
+		Assertions.assertEquals(ArrayPrimitiveTypeTestPojo.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -182,20 +208,58 @@ public class ArrayPrimitiveTypeTestPojoTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void eachFieldIsAnArrayOfAtomsOfItsComponentType() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ArrayPrimitiveTypeTestPojo.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
+		for (DataClassField field : descriptor.fields()) {
+			DataClassArray array = Assertions.assertInstanceOf(DataClassArray.class, field.dataClass(), field.name());
+			Assertions.assertEquals(field.type(), array.typeClass(), field.name());
+			Assertions.assertInstanceOf(DataClassAtom.class, array.arrayDataClass(), field.name());
+			Assertions.assertEquals(field.type().getComponentType(), array.arrayDataClass().typeClass(), field.name());
+		}
+	}
 
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
+	@Test
+	public void eachArraysHandlesReadItsElements() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ArrayPrimitiveTypeTestPojo.class);
 
-		// convert to object.
-		ArrayPrimitiveTypeTestPojo object = arrayMap.toObject(ArrayPrimitiveTypeTestPojo.class, values);
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertTrue(field.isPresent(test), field.name());
+			Assertions.assertEquals(boxed(VALUES.get(field.name())),
+					elements((DataClassArray) field.dataClass(), field.get(test)), field.name());
+		}
+	}
 
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof ArrayPrimitiveTypeTestPojo);
+	@Test
+	public void eachArraysHandlesBuildAnArrayOfItsType() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ArrayPrimitiveTypeTestPojo.class);
+
+		for (DataClassField field : descriptor.fields()) {
+			Object expected = VALUES.get(field.name());
+			Object built = built((DataClassArray) field.dataClass(), boxed(expected));
+			Assertions.assertEquals(field.type(), built.getClass(), field.name());
+			Assertions.assertTrue(Objects.deepEquals(expected, built), field.name());
+		}
+	}
+
+	@Test
+	public void eachFieldsSetterWritesTheValueItsAccessorReads() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ArrayPrimitiveTypeTestPojo.class);
+		ArrayPrimitiveTypeTestPojo object = (ArrayPrimitiveTypeTestPojo) descriptor.creator().invoke();
+
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertFalse(field.isPresent(object), field.name());
+			field.set(object, VALUES.get(field.name()));
+			Assertions.assertSame(VALUES.get(field.name()), field.get(object), field.name());
+		}
+	}
+
+	@Test
+	public void theConstructorSetsEachFieldFromItsSlot() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ArrayPrimitiveTypeTestPojo.class);
+
+		ArrayPrimitiveTypeTestPojo object = (ArrayPrimitiveTypeTestPojo) descriptor.constructor()
+				.invoke(inFieldOrder(descriptor));
 
 		Assertions.assertTrue(Arrays.equals(pBoolean, object.getpBoolean()));
 		Assertions.assertTrue(Arrays.equals(oBoolean, object.getoBoolean()));
@@ -214,52 +278,47 @@ public class ArrayPrimitiveTypeTestPojoTest {
 		Assertions.assertTrue(Arrays.equals(pDouble, object.getpDouble()));
 		Assertions.assertTrue(Arrays.equals(oDouble, object.getoDouble()));
 		Assertions.assertTrue(Arrays.equals(string, object.getString()));
-
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ArrayPrimitiveTypeTestPojo.class);
+		Object[] values = inFieldOrder(descriptor);
+		values[descriptor.fieldIndex().get("pBoolean")] = "error";
 
-		ArrayPrimitiveTypeTestPojo object = (ArrayPrimitiveTypeTestPojo) mapMapper
-				.toObject(ArrayPrimitiveTypeTestPojo.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof ArrayPrimitiveTypeTestPojo);
-
-		Assertions.assertTrue(Arrays.equals(pBoolean, object.getpBoolean()));
-		Assertions.assertTrue(Arrays.equals(oBoolean, object.getoBoolean()));
-		Assertions.assertTrue(Arrays.equals(pByte, object.getpByte()));
-		Assertions.assertTrue(Arrays.equals(oByte, object.getoByte()));
-		Assertions.assertTrue(Arrays.equals(pChar, object.getpChar()));
-		Assertions.assertTrue(Arrays.equals(oChar, object.getoChar()));
-		Assertions.assertTrue(Arrays.equals(pShort, object.getpShort()));
-		Assertions.assertTrue(Arrays.equals(oShort, object.getoShort()));
-		Assertions.assertTrue(Arrays.equals(pInteger, object.getpInteger()));
-		Assertions.assertTrue(Arrays.equals(oInteger, object.getoInteger()));
-		Assertions.assertTrue(Arrays.equals(pLong, object.getpLong()));
-		Assertions.assertTrue(Arrays.equals(oLong, object.getoLong()));
-		Assertions.assertTrue(Arrays.equals(pFloat, object.getpFloat()));
-		Assertions.assertTrue(Arrays.equals(oFloat, object.getoFloat()));
-		Assertions.assertTrue(Arrays.equals(pDouble, object.getpDouble()));
-		Assertions.assertTrue(Arrays.equals(oDouble, object.getoDouble()));
-		Assertions.assertTrue(Arrays.equals(string, object.getString()));
-
+		Assertions.assertThrows(ClassCastException.class, () -> descriptor.constructor().invoke(values));
 	}
 
-	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	private static Object[] inFieldOrder(DataClassRecord descriptor) {
+		return Arrays.stream(descriptor.fields()).map(field -> VALUES.get(field.name())).toArray();
+	}
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("pBoolean", "error");
+	private static List<Object> boxed(Object array) {
+		List<Object> elements = new ArrayList<>();
+		for (int x = 0; x < Array.getLength(array); x++) {
+			elements.add(Array.get(array, x));
+		}
+		return elements;
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(ArrayPrimitiveTypeTestPojo.class, map);
-		});
+	/** The elements of {@code value} as the array descriptor's size, iterator and get handles read them. */
+	private static List<Object> elements(DataClassArray array, Object value) throws Throwable {
+		int size = (int) array.size().invoke(value);
+		Object iterator = array.iterator().invoke(value);
+		List<Object> elements = new ArrayList<>();
+		for (int x = 0; x < size; x++) {
+			elements.add(array.get().invoke(value, iterator));
+		}
+		return elements;
+	}
 
+	/** An array the descriptor's constructor, iterator and put handles build of {@code elements}. */
+	private static Object built(DataClassArray array, List<Object> elements) throws Throwable {
+		Object value = array.constructor().invoke(elements.size());
+		Object iterator = array.iterator().invoke(value);
+		for (Object element : elements) {
+			array.put().invoke(value, iterator, element);
+		}
+		return value;
 	}
 }

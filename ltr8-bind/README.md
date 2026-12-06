@@ -1,532 +1,187 @@
+# ltr8-bind
 
+ltr8-bind describes how a Java class maps to a data form. Asked about a class, it returns a descriptor, a `DataClass`,
+that says which form the class takes and holds the `MethodHandle`s that take a value of it apart and build one again.
+A serialization library walks those descriptors to read and write its own format.
 
+It is not a serialization library: it knows no wire format and no schema, and does no I/O.
 
-ltr8-bind 
----------
-This library is an implementation of some of the ideas written in [Towards Better Serialization](https://github.com/openjdk/amber-docs/blob/master/site/design-notes/towards-better-serialization.md) to create a class descriptor for use in serialization libraries and possibly other purposes. 
-It is not a serialization library in itself, but a way of describing how a class should be
-serialized. It is based on a discussion on the Java Amber mailing on [embedded-projection pairs](https://mail.openjdk.java.net/pipermail/amber-dev/2020-August/006445.html) and [object classification](https://mail.openjdk.java.net/pipermail/amber-dev/2020-August/006492.html). 
+## Requirements
 
-The library is used to generate a class descriptor which can be used to for data extraction from objects. The aim for the library is that is possible to write mappings between objects and data simply. For example the sample ArrayMapper is used as follows:
+- Java 25.
+- JPMS module `io.ltr8.bind`, exporting `io.ltr8.bind` (the context and the descriptors), `io.ltr8.bind.annotation`
+  and `io.ltr8.bind.bridge`.
+- No dependencies.
+- Maven coordinates `io.ltr8:ltr8-bind`.
+
+## A first look
+
+A Java record needs nothing added:
 
 ```java
-// Create an instance object to be projected.
-Point p1 = new Point(1,2);
+public record Point(int x, int y) { }
+```
 
-// Create a context and a descriptor for the target class.
+A `DataBindContext` describes it as a `DataClassRecord`. Its fields read a value apart, and its constructor builds a
+value from the fields' values, in field order:
+
+```java
 DataBindContext context = DataBindContext.builder().build();
+DataClassRecord point = (DataClassRecord) context.getDescriptor(Point.class);
 
-// Create a mapper using the context.
-ArrayMapper arrayMap = new ArrayMapper(context);
+Point p = new Point(1, 2);
+for (DataClassField field : point.fields()) {
+    System.out.println(field.name() + " " + field.type() + " = " + field.get(p));
+}
+// x int = 1
+// y int = 2
 
-// Extract the values to an array. Contains [ 1, 2 ]
-Object[] values = arrayMap.toData(p1);
-
-// Create the object from the values
-Point p2 = arrayMap.toObject(Point.class, values);
+Object[] values = { 3, 4 };
+Point q = (Point) point.constructor().invoke(values);   // Point[x=3, y=4]
 ```
 
-The ArrayMapper and MapMapper are both examples of how the library can be used. The ArrayMapper is implemented using MethodHandles to demonstrate how the library might be used to generate highly efficient serialization code. The MapMapper provides a procedural example to show a more simple use of the library.
-
-Both are in `src/examples`, outside the published jar: copy one as a starting point.
-
-## License
-
-Litterat-bind is available under the Apache 2 License. Please see the LICENSE file for more information.
-
-
-## Background & Design
-
-
-The [Towards Better Serialization](https://cr.openjdk.java.net/~briangoetz/amber/serialization.html) document describes many issues
-with the existing Java serialization, as well as an interesting new Java language feature to make serialization easier. The aim
-of this library is to achieve the same goals without the addition of Java language features. In addition, the serialized form should be
-derived from the public API of the class. This is different to the Java serialization libraries which has special capabilities to create object instances with non-existent no-args constructors and write to private final fields. Finally, it should be possible to provide
-a way of describing what elements of a class needs to be serialized without resorting to using user defined methods like readObject/writeObject
-that effectively encode the schema of serialization in code. By extracting the elements to be serialized from a class the structure
-can be encoded and shared with readers of the data. 
-
-The concept of the [embedded-projection](https://mail.openjdk.java.net/pipermail/amber-dev/2020-August/006445.html) pairs relates to the conversion of information between two domains; one richer than the other. A useful property of ep-pairs is that once a conversion from the richer domain to the other domain occurs the values can be mapped back and forth without further loss of information. This is a good framework from which to view
-the conversion of Java's object orientated domain to the serialization or data domain. We can view Java's object orientated domain complete with methods as being "live", while the data domain without methods as being "dead". A simple definition of ep-paris, is that there is a subset S(small) for any class B(big) that we want to convert.  We want to define two functions, **project** and **embed** to go to and from S (the structure to serialize) and B (the target object).
-
-```
-project: B -> S
-embed: S -> B
-```
-
-Looking closer at the two domains, Java's domain provides a very rich language of both data and methods defined by the language specification. However, the data domain can be classified simply as:
-
-```
-element: atom | tuple | array
-tuple: element*
-array: element[]
-atom: primitive
-```
-    
-This simple definition of the data domain fits reasonably well to a wide variety of data structures and encoding. The samples provided by the library include array and map data structures. However, this could easily apply to most serialization encodings, and text based encodings such as XML and JSON. To convert between the two domains, ep-pairs for each of tuple, array and atom must be provided by Java. If this can be achieved in a simple and consistent way then the same library can be used for many different data encoding libraries.
-
-### Tuples
-
-The concept of an n-element tuple with specific names and types can be represented in a wide variety of programming styles in Java. However, from a conversion point of view, we're most interested in the ways conversion functions interact with java classes. The following mechanisms were identified and the difficulty of mapping to a tuple using reflection identified:
-
-Class that can map directly to a tuple require different styles of data extract and inject:
-
- * Constructor/Destructor - An n-arg constructor with n-arg destructor. The proposal suggests using this pattern, but it is not available yet.
- * Constructor/Accessors - Available, but potentially difficult to match parameters from constructor with accessors.
- * Setters/Getters - Simple, but requires no-args constructor and immutability of objects is where a lot of developers are moving.
- * Records - Similar to the immutable Constructor/Accessors with the important point that the platform provides field meta data. Java 14 only
-
-In addition, patterns for classes that can not be directly mapped to a tuple can export and import the data:
-
- * Encapsulated produces data - The class has an alternative form and provides constructor and accessor for the alternate form. The alternate form being a data object.
- * Encapsulated produces "live" object - A data class that extracts and produces from a target class, with the target class not having defined a direct way to produce data.
- * Intermediate ep-pair bridge - A third class that provides both projection and embedding functions between two other classes (one Data and one live).
- * Identity - This is where the target class is also the data class. Adding this you can always call the conversion function.
-
-By breaking up the above into two groups and including the "identity" function in the second group, it is possible to create a standard ep-pair functions:
-
-```
-toData: extract(export(object))
-toObject: import(inject(data))
-```
-
-While the export and import function can easily standardised in the platform, there's still an issue with the implementation of extract and inject. Of all of the above, Java 14 Records provide the closest match to the data domain tuple. In addition, it also provides the meta data via reflection to provide a standard API. By creating a standardised extract/inject functions with corresponding reflection data we can standardise the above functions. All data classes must provide:
-
-  * n-argument constructor - A MethodHandle which creates the object with the given values.
-  * n-field components - A list of names, types and MethodHandle which returns the value of the component.
-  * export/import - Two MethodHandles which perform optional export/import of the tuple into the class.
-
-The library accomplishes this by creating reflection based wrappers around each of the of the data styles and create the DataClass. These provide a standard interface to create and access tuples classes.
-
- * constructor: A MethodHandle with N-arg constructor representing all fields in data object.
- * components: Fields with name and type for each element in data. A MethodHandle that returns the value of the field.
- * toObject: A MethodHandle for import function with signature (dataClass):typeClass
- * toData: A MethodHandle for export function with signature (typeClass):dataClass
-
- 
-### Atoms
-
-An atom represents a single value represented in data. In a similar way to tuples we require a set of pe-pairs to convert from the richer expression of Java to a known set of primitives in the data domain. We've identified the following ways of representing atoms in Java
-
- * primitive : A primitive such as int, float, boolean, etc.
- * Object primitive : These include Integer, Float, Boolean, etc.
- * String: The Java String class.
- * Enum: Enumerated types.
- * Wrapped primitive: Any object with a single primitive constructor and accessor. e.g. UUID <---> String.
- 
-In a similar way to tuples, by using an identity function for primitive types, a single set of pe-pairs can be used for all conversions to/from the data domain.
-
-```
-toPrimitive: extract(object)
-toObject/primitive: inject(primitive)
-```
-
-The DataClass provides the conversion of these with:
-
- * constructor: not defined
- * components: empty set.
- * toObject: A MethodHandle for inject function with signature (primitive):typeClass
- * toData: A MethodHandle for export function with signature (typeClass):primitive
-
-
-### Arrays
-
-To create pe-pairs generically for Java there are two different mechanisms to use. The Object[] is the simpler and can potentially have higher duplication of effort and garbage collection pressure. The alternative is to use the Collection interface which includes size(), add() and iterator().
-Using the former, it is easier to create the pe-pair functions, however, a future implementation might use the later. In this implementation we use the following pe-pairs:
-
-```
-toArray: export(object)
-toObject: import(array)
-```
-
-The DataClass provides the conversion of these with:
-
- * constructor: A MethodHandle to create the target array.
- * components: empty set.
- * toObject: A MethodHandle to convert to tart collection with signature (object[]):object
- * toData: A MethodHandle to convert to Object[]  with signature (object):Object[]
-
-
-## Under development
-
-The library is currently under heavy development so expect some rough edges. Things still to do include:
-
- * Collections - Collections (List,Map,Set,etc) will likely require some special handling to make them perform well.
- * Versioning - A single target class may have multiple versions and may require multiple project/embed functions.
- * Interfaces - From a serialization point of view interfaces are similar to a union and will likely require some special handling.
- * `java.util.regex.Pattern` has no built-in data conversion (i.e. no auto-detection the way `Class#isEnum()` gets
-   `EnumStringBridge` in `ClassBinder`): `ClassBinder.resolve` still throws `"Unable to find a valid data
-   conversion for class: class java.util.regex.Pattern"` for a bare, unregistered `Pattern`/`Optional<Pattern>` field. First
-   surfaced in `ltr8-io-tson-java`'s `tson-schema` module (`TextType.pattern`/`UriType.pattern`, both originally
-   `Optional<Pattern>`) once those became real bind targets (`KernelBootstrapResolver`'s kernel bootstrap resolving
-   `text`/`uri`/`regex` to their `UNCONSTRAINED` constants) -- `TsonObjectWriter.toTson` threw for all three entries even
-   with the field absent, since record binding resolves every field's *descriptor* up front (the same eagerness noted above)
-   regardless of whether a `Pattern` value is ever actually present. `PatternStringBridge` (`io.ltr8.bind.bridge`, mirroring
-   `EnumStringBridge`'s shape -- `toData`/`toObject` via `Pattern.pattern()`/`Pattern.compile(...)`) now exists and is
-   unit-tested (`PatternStringBridgeTest`), usable via `context.registerAtom(Pattern.class, new PatternStringBridge())` the
-   same explicit-opt-in way `UUIDBridge` works for `UUID`. **`ltr8-io-tson-java`'s own case ended up not needing it**,
-   though: `regex_type` composes with `text_type` (Part 2 §5.8) -- a `regex` value IS-A piece of text -- so
-   `TextType.pattern`/`UriType.pattern` moved to `Optional<String>` (the pattern's own source text) instead, which binds
-   natively with no bridge at all. `PatternStringBridge` is provided as a general library capability regardless, for a caller
-   who does want to keep `Pattern` as their own Java-side field type.
-
-## Reference
-
-#### DataBindContext
-
-The DataBindContext provides a library of DataClass descriptors. Each instance of a DataBindContext can have one mapping for a particular target class. This allows different communication streams to define different toData/toObject functions depending on the context of the
-communications. The interface has a simple interface with three functions.
+Each field's `dataClass()` is the descriptor of the field's own type, here a `DataClassAtom` for `int`, so a walk
+recurses until it reaches atoms. The source tree's `src/examples` holds two complete walks: `MapMapper` writes a value
+as nested `Map<String, Object>`s and reads it back, and `ArrayMapper` does the same with `Object[]`. They are examples
+to copy from, in a module of their own (`io.ltr8.bind.examples`), and are not part of the jar:
 
 ```java
-// get the class descriptor for the target class.
-public DataClass getDescriptor(Class<?> targetClass) throws DataBindException;
+MapMapper mapper = new MapMapper(context);
+Map<String, Object> data = mapper.toMap(new Point(1, 2));   // {x=1, y=2}
+Point back = (Point) mapper.toObject(Point.class, data);
 ```
 
-A DataBindException will be thrown if a descriptor could not be found or generated for the target class.
+## What a class is described as
 
-### DataClass 
+| Descriptor           | Data form                    | Java                                                     |
+|----------------------|------------------------------|----------------------------------------------------------|
+| `DataClassRecord`    | named fields                 | a `record`; a class marked `@Record`                     |
+| `DataClassTuple`     | positional elements          | a `record` marked `@Tuple`                               |
+| `DataClassUnion`     | one of several classes       | a `sealed` type; an abstract type marked `@Union`        |
+| `DataClassAtom`      | one scalar                   | see below                                                |
+| `DataClassArray`     | a sequence                   | a Java array; a `Collection`                             |
+| `DataClassMap`       | keys and values              | a `Map`                                                  |
+| `DataClassAnnotated` | a value with its annotations | `Annotated<T>`                                           |
 
-The DataClass provides the descriptor of any provided class such that it can be used by a serialization library to serialize
-an object instance. A DataClassField provides the components or fields of a data class. Both DataClass and DataClassField are immutable.
+An atom is a primitive or its box, a `String`, `BigInteger`, `BigDecimal` or `Date`, an enum, a class marking
+`@Atom`, or a class registered as an atom on the context.
 
-The DataClass has the following fields:
+Any descriptor may carry a `DataClassBridge`: a value crosses to another class before it is walked (`toData`) and back
+after (`toObject`). An enum crosses to its constant's name, a class implementing `ToData<S>` to its `S`, and a
+`@Transparent` record to its one component.
 
-```java
-// The target class.
-private final Class<?> typeClass;
+A class says what the Java alone does not with the annotations in `io.ltr8.bind.annotation`:
 
-// The data class type.
-private final Class<?> dataClass;
+| Annotation     | Says                                                                                               |
+|----------------|----------------------------------------------------------------------------------------------------|
+| `@Record`      | a class that is not a Java `record` is a record; on a constructor, the one it is built through     |
+| `@Tuple`       | this `record` is written by position, not by name                                                  |
+| `@Union`       | on an abstract type, a union of the classes listed, open where none are                            |
+| `@Atom`        | one scalar: on a public constructor or static method the way in, on an instance method the way out |
+| `@Transparent` | this one-component `record` is written as its component                                            |
+| `@Field`       | a component's name in the data, that a read must supply it, or the bridge it crosses               |
+| `@FieldOrder`  | the order of a record's fields                                                                     |
+| `@Unbound`     | a component that belongs to the class and is not part of its data                                  |
+| `@Profile`     | the binding profiles a constructor serves                                                          |
+| `@Typename`    | a name the class gives itself, exposed as `DataClass.typeName()`, with no meaning here             |
 
-// Constructor for the data object.
-private final MethodHandle constructor;
-
-// Method handle to convert object to data object.
-private final MethodHandle toData;
-
-// Method handle to convert data object to target object.
-private final MethodHandle toObject;
-
-// All fields in the projected class. Only valid for data
-private final DataClassField[] fields;
-
-// Target class is data.
-private final boolean isData;
-
-// An atom is any value that is a single primitive value as data.
-private final boolean isAtom;
-
-// Target class is an array.
-private final boolean isArray;
-```
-
-The DataClassField has the following fields:
+A `@Record` class's fields are those its constructor stores, its public non-final fields, and its public getter and
+setter pairs. `@Union` on a component lists the classes its value may be, where its declared type does not say.
 
 ```java
-// name of the field
-private final String name;
+public sealed interface Shape permits Circle, Square { }
+public record Circle(@Field("r") double radius) implements Shape { }
+public record Square(double side) implements Shape { }
 
-// type of the field
-private final Class<?> type;
+public final class Sku {
+    private final String code;
 
-// Reference for the type.
-private final DataClass dataClass;
+    @Atom
+    public Sku(String code) { this.code = code; }
 
-// accessor read handle. signature: type t = object.getT();
-private final MethodHandle accessor;
+    @Atom
+    public String code() { return code; }
+}
 
-```
+public final class Line {
+    private final Sku sku;
+    private final int quantity;
 
-### ToData interface
+    @Record
+    public Line(Sku sku, int quantity) {
+        this.sku = sku;
+        this.quantity = quantity;
+    }
 
-The **ToData** interface adds a toData method to a class so that the developer can modify the toData form of the class.
-For example, the following Location object projects LocationData converting the format of the data. The matching constructor is annotated with @Data to allow the library to find both toData and toObject functions.
+    public Sku sku() { return sku; }
 
-
-```java
-public class Location implements ToData<LocationData> {
-   private final int latDeg;
-   private final int latMin;
-   private final int lonDeg;
-   private final int lonMin;
-
-   public static class LocationData {
-      private final float lat;
-      private final float lon;
-      
-      public LocationData( float lat, float lon ) {
-      	this.lat = lat;
-      	this.lon = lon;
-      }
-   }
-   
-   public Location(int latDeg, int latMin, int lonDeg, int lonMin) {
-      this.latDeg = latDeg;
-      this.latMin = latMin;
-      this.lonDeg = lonDeg;
-      this.lonMin = lonMin;
-   }
-   
-   @Data
-   public Location(LocationData data) {
-   	  int latDeg = Math.floor(data.lat);
-      int lonDeg = Math.floor(data.lon);
-      return new Location( latDeg, Math.floor( (data.lat-latDeg)*60 ), 
-      	                     lonDeg, Math.floor( (data.lon-lonDeg)*60 )
-   }
-   
-   @Override
-   LocationData toData() {
-      return new LocationData( latDeg + (lonMin/60), lonDeg + (lonMin/60) );
-   }
-   
-   ... accessors ...
+    public int quantity() { return quantity; }
 }
 ```
 
-While the target object Location stores multiple elements, the projected form for serialization uses
-LocationData with two float values. 
+`Shape` is a `DataClassUnion` of `Circle` and `Square`, and `Circle`'s one field is named `r`. `Sku` is a
+`DataClassAtom` whose bridge crosses to `String`. `Line` is a `DataClassRecord` with the fields `sku` and `quantity`,
+found by reading which field its constructor stores each parameter in. `@Record` shares its simple name with
+`java.lang.Record`, so import it by name: under `import io.ltr8.bind.annotation.*;` it does not compile.
 
-```java
-// Create an instance object to be projected.
-Location loc1 = new Location(-37,14, 144, 26);
+`Annotations`, `Annotated<T>` and `AnnotatedMap<K, V>` carry metadata a format attaches to a value: a record component
+of type `Annotations` receives the record's own (`DataClassRecord.annotationsCarrier()`), and `Annotated<T>` boxes any
+other position.
 
-// Create a context and a descriptor for the target class.
-DataBindContext context = DataBindContext.builder().build();
-ArrayMapper arrayMap = new ArrayMapper(context);
+## Rules a newcomer meets
 
-// Extract the values to an array
-Object[] values = arrayMap.project(loc1);
+- **Describing a class succeeds or is refused.** `getDescriptor` returns a descriptor or throws a `DataBindException`
+  whose message names the class, what is wrong and, where there is one, the fix. A binding annotation is applied or the
+  class is refused; nothing is guessed. `@FieldOrder` on a `@Tuple` record, which nothing would read, is refused: the
+  class "carries @FieldOrder, but is a @Tuple, written as its components by position; an order applies only to a class
+  described by its own components, so remove it".
+- **A context is fixed when it is built.** Atoms, the profile and the name binder are set on
+  `DataBindContext.Builder`. `build()` applies them, and throws `IllegalArgumentException` for a bad registration,
+  such as a class registered twice. A built context has no setters and caches the descriptors it builds; one context
+  may be shared between threads.
+- **Bound members are public, and a class that is not needs its module's lookup.** A class is read and built
+  through public members alone. One that is itself public, in a package its module exports, needs nothing more. One
+  that is not, a package-private record or a class in an unexported package, is reached once the context is given a
+  lookup made in its module, `DataBindContext.builder().lookup(MethodHandles.lookup())`; without it the class is
+  refused, naming that call.
+- **A profile chooses among constructors.** A context built with `profile("api-2")` describes a class through its
+  constructor marked `@Profile("api-2")`, and a class with none for that profile through its usual one:
 
-float latitude = values[0];
-float longitude = values[1];
+  ```java
+  public record Order(String sku, int quantity, String currency) {
+      @Profile(value = "api-2", fields = {"sku", "quantity"})
+      public Order(String sku, int quantity) { this(sku, quantity, "AUD"); }
+  }
+  ```
 
-// Create the object from the values
-Location loc2 = (Location) arrayMap.toObject(Location.class, values);
-```
+  Under `DataBindContext.builder().profile("api-2").build()`, `Order`'s fields are `sku` and `quantity`; under any
+  other context they are `sku`, `quantity` and `currency`. The name is opaque, matched by equality.
+- **A type you do not own crosses by a bridge.** A `DataBridge<D, T>` converts between a Java type `T` and a data type
+  `D`. Registered with `registerAtom`, it makes `T` an atom; named by `@Field(bridge = ...)`, it applies to one
+  component. `registerAtom` without a bridge describes a class as an atom the format reads and writes itself:
 
-### ObjectDataBridge interface
+  ```java
+  DataBindContext context = DataBindContext.builder()
+          .registerAtom(Pattern.class, new PatternStringBridge())
+          .registerAtom(UUID.class)
+          .build();
+  ```
 
+  A class of your own can instead implement `ToData<S>` and declare a public constructor taking exactly `S`.
+- **A cyclic type graph resolves.** A record that reaches itself is described; the edge back is resolved on first use.
+- **Names and interfaces.** `getDescriptor(String)` resolves a name a format carries to a class through the context's
+  `DataNameBinder` (`DataNameBinder.ofMap(...)`, or one of your own), and `getProtocol(Class)` describes a public
+  interface as `DataExchange`s, each a request, a response and declared errors.
 
-A class can provide a class that implements the ObjectDataBridge interface.
-In this case an external bridge class does the mapping to from the target class.
+## Background
 
-```java
-public class Location {
-   private final int latDeg;
-   private final int latMin;
-   private final int lonDeg;
-   private final int lonMin;
-   
-   @Data
-   public Location(int latDeg, int latMin, int lonDeg, int lonMin) {
-      this.latDeg = latDeg;
-      this.latMin = latMin;
-      this.lonDeg = lonDeg;
-      this.lonMin = lonMin;
-   }
-   
-   ... accessors ...
-}
-```
+The design follows Brian Goetz's
+[Towards Better Serialization](https://openjdk.org/projects/amber/design-notes/towards-better-serialization): a
+class's data form is reached through its public API, its constructors and accessors, rather than its private state.
+Taking a value to data and back as an embedding-projection pair, and sorting classes by the data form they take, come
+from the amber-dev thread
+[Implementing Towards Better Serialization](https://mail.openjdk.org/pipermail/amber-dev/2020-August/006445.html).
 
-The bridge code implements the conversions without needing to modify the Location class:
+## Licence
 
-```java
-public class LocationDataBridge implements ObjectDataBridge<LocationData,Location> {
-
-   LocationData toData(Location location) {
-     return new LocationData( latDeg + (lonMin/60), lonDeg + (lonMin/60) );
-   }
-   
-   Location toObject(LocationData data) {
-      int latDeg = Math.floor(data.lat);
-      int lonDeg = Math.floor(data.lon);
-      return new Location( latDeg, Math.floor( (data.lat-latDeg)*60 ), 
-      	                  lonDeg, Math.floor( (data.lon-lonDeg)*60 )
-   }
-
-}
-```
-
-The bridge is registered with the context prior to converting the target class.
-
-```java
-// Create an instance object to be projected.
-Location loc1 = new Location(-37,14, 144, 26);
-
-// Create a context and a descriptor for the target class.
-DataBindContext context = DataBindContext.builder().build();
-
-// register the bridge.
-context.register(Location.class, new LocationDataBridge() );
-
-// create the mapper based on the context.
-ArrayMapper arrayMap = new ArrayMapper(context);
-
-// Extract the values to an array
-Object[] values = arrayMap.project(loc1);
-
-float latitude = values[0];
-float longitude = values[1];
-
-// Create the object from the values
-Location loc2 = (Location) arrayMap.toObject(Location.class, values);
-```
-
-### Data objects
-
-Plain Old Java Objects (POJOs) are serialized based on getter/setter pairs. In this case
-a no-argument constructor must be provided. The class is annotated with @Data to identify the class
-is data and can be converted.
-
-```java
-@Data
-public class Point {
-   private int x;
-   private int y;
-   
-   public int getX() {
-      return x;
-   }
-   
-   public void setX(int x) {
-   	  this.x = x;
-   }
-   
-   public int getY() {
-      return y;
-   }
-   
-   public void setY(int y) {
-      this.y = y;
-   }
-}
-```
-
-In many cases the object being serialized are simple immutable objects like the following. 
-There is no projects/embeds implementations. The @Data annotation is put on the constructor to identify
-how the class should be created.
-
-```java
-public class Point {
-   private final int x;
-   private final int y;
-   
-   @Data
-   public Point(int x, int y) {
-      this.x = x;
-      this.y = y;
-   }
-   
-   public int getX() {
-      return x;
-   }
-   
-   public int getY() {
-      return y;
-   }
-}
-```
-
-An interesting property of Java reflection is that unless a runtime parameter is added to the command
-line, the names of the constructor parameters can not be discovered. As such, it is not possible at runtime
-to determine the order of x and y in the Point constructor example above. 
-
-The bind library uses byte code
-analysis to determine the ordering of the constructor parameters. The byte code analysis currently only works for
-simple constructor param to field assignments, as such the Field annotation may be required. In the
-example below the x and y values are modified which will currently fool the code analysis. As
-such the Field annotation has been added.
-
-```java
-public class Point {
-   private final int x;
-   private final int y;
-   
-   @Data
-   public Point( @Field("x") int x, @Field("y") int y) {
-      this.x = x*2;
-      this.y = y*3;
-   }
-   
-   public int getX() {
-      return x;
-   }
-   
-   public int getY() {
-      return y;
-   }
-}
-```
-
-It is also possible to mix immutable fields with mutable fields. For instance:
-
-```java
-public class Point {
-   private final int x;
-   private final int y;
-   
-   private int z;
-   
-   @Data
-   public Point( int x,  int y) {
-      this.x = x;
-      this.y = y;
-   }
-   
-   public int getX() {
-      return x;
-   }
-   
-   public int getY() {
-      return y;
-   }
-   
-   public int getZ() {
-   	 return z;
-   }
-   
-   public void setZ(int z) {
-      this.z = z;
-   }
-}
-```
-
-The three fields will be serialized with x,y,z values. 
-
-
-
-### Field annotation
-
-The field annotation can be used to override the properties of a field or to assist the library in finding
-the constructor/accessor pairs for a given class. In the following example the fields are renamed such
-that their projected form descriptor will have the field xx, yy. This can be useful where the serialized
-schema uses a different naming schema than Java.
-
-```java
-public class Point {
-   private final int x;
-   private final int y;
-   
-   @Data
-   public Point(int x, int y) {
-      this.x = x;
-      this.y = y;
-   }
-   
-   @Field(name="xx")
-   public int getX() {
-      return x;
-   }
-   
-   @Field(name="yy")
-   public int getY() {
-      return y;
-   }
-}
-```
-
-The field annotation can be added to one of the constructor parameter, accessor, setter or class field. An error
-will occur if the annotation has been added to multiple places for the same logical field.
-
+Apache License 2.0; see [LICENSE](LICENSE).

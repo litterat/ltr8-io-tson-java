@@ -15,7 +15,8 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Assertions;
@@ -23,9 +24,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
+import io.ltr8.bind.DataClass;
+import io.ltr8.bind.DataClassAtom;
+import io.ltr8.bind.DataClassBridge;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.bridge.PatternStringBridge;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.SimplePatternImmutable;
 
 public class PatternStringBridgeTest {
@@ -44,38 +48,37 @@ public class PatternStringBridgeTest {
 	}
 
 	@Test
-	public void checkDescriptor() throws Throwable {
+	public void aPatternIsAnAtomBridgedToItsSourceText() throws Throwable {
+		DataClass pattern = context.getDescriptor(Pattern.class);
+		DataClassBridge bridge = pattern.bridge().orElseThrow();
+
+		Assertions.assertInstanceOf(DataClassAtom.class, pattern);
+		Assertions.assertEquals(String.class, pattern.dataClass());
+		Assertions.assertEquals("[a-z]+", bridge.toData(FIRST_PATTERN));
+		Assertions.assertEquals("[0-9]+", ((Pattern) bridge.toObject("[0-9]+")).pattern());
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-		Object[] values = arrayMap.toArray(test);
-		Assertions.assertNotNull(values);
+	public void eachFieldOfAPatternIsDescribedByTheRegisteredAtom() throws Throwable {
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(SimplePatternImmutable.class)).fields();
+		DataClass pattern = context.getDescriptor(Pattern.class);
 
-		// rebuild as an object.
-		SimplePatternImmutable object = arrayMap.toObject(SimplePatternImmutable.class, values);
-
-		// Validate
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimplePatternImmutable);
-		Assertions.assertEquals(FIRST_PATTERN.pattern(), object.first().pattern());
-		Assertions.assertEquals(SECOND_PATTERN.pattern(), object.second().pattern());
-
+		Assertions.assertEquals(List.of("first", "second"), Arrays.stream(fields).map(DataClassField::name).toList());
+		for (DataClassField field : fields) {
+			Assertions.assertEquals(Pattern.class, field.type(), field.name());
+			Assertions.assertSame(pattern, field.dataClass(), field.name());
+		}
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void eachFieldReadsAndTheConstructorTakesThePattern() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePatternImmutable.class);
+		SimplePatternImmutable built = (SimplePatternImmutable) descriptor.constructor()
+				.invoke(new Object[] { FIRST_PATTERN, SECOND_PATTERN });
 
-		SimplePatternImmutable object = (SimplePatternImmutable) mapMapper.toObject(SimplePatternImmutable.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimplePatternImmutable);
-		Assertions.assertEquals(FIRST_PATTERN.pattern(), object.first().pattern());
-		Assertions.assertEquals(SECOND_PATTERN.pattern(), object.second().pattern());
+		Assertions.assertSame(FIRST_PATTERN, descriptor.fields()[0].get(test));
+		Assertions.assertSame(SECOND_PATTERN, descriptor.fields()[1].get(test));
+		Assertions.assertSame(FIRST_PATTERN, built.first());
+		Assertions.assertSame(SECOND_PATTERN, built.second());
 	}
 }

@@ -15,19 +15,16 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
-import java.util.UUID;
-
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.test.data.SimpleArray;
 import io.ltr8.test.data.SimpleImmutable;
-import io.ltr8.test.data.UUIDBridge;
 
 public class SimpleArrayTest {
 
@@ -43,39 +40,51 @@ public class SimpleArrayTest {
 
 	@BeforeEach
 	public void setup() {
-		context = DataBindContext.builder().registerAtom(UUID.class, new UUIDBridge()).build();
+		context = DataBindContext.builder().build();
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void anArrayOfRecordsIsAnArrayWhoseElementsAreTheRecordsDescriptor() throws Throwable {
+		DataClassField field = ((DataClassRecord) context.getDescriptor(SimpleArray.class)).fields()[0];
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-		Object[] values = arrayMap.toArray(test);
-		Assertions.assertNotNull(values);
-
-		// rebuild as an object.
-		// SimpleUUIDImmutable object = arrayMap.toObject(SimpleUUIDImmutable.class, values);
-
-		// Validate
-		// Assertions.assertNotNull(object);
-		// Assertions.assertTrue(object instanceof SimpleUUIDImmutable);
-		// Assertions.assertEquals(FIRST_UUID, test.first());
-		// Assertions.assertEquals(SECOND_UUID, test.second());
-
+		Assertions.assertEquals("arrayImmutable", field.name());
+		Assertions.assertEquals(SimpleImmutable[].class, field.type());
+		DataClassArray arrayClass = Assertions.assertInstanceOf(DataClassArray.class, field.dataClass());
+		Assertions.assertEquals(SimpleImmutable[].class, arrayClass.typeClass());
+		Assertions.assertSame(context.getDescriptor(SimpleImmutable.class), arrayClass.arrayDataClass());
+		Assertions.assertSame(arrayClass.arrayDataClass(), arrayClass.arrayDataClass());
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
-		Assertions.assertNotNull(map);
+	public void theArrayHandlesReadEachElementInOrder() throws Throwable {
+		DataClassArray arrayClass = (DataClassArray) context.getDescriptor(SimpleImmutable[].class);
 
-		SimpleArray object = (SimpleArray) mapMapper.toObject(SimpleArray.class, map);
+		Object iterator = arrayClass.iterator().invoke(array);
+		Assertions.assertEquals(3, (int) arrayClass.size().invoke(array));
+		Assertions.assertSame(a1, arrayClass.get().invoke(array, iterator));
+		Assertions.assertSame(a2, arrayClass.get().invoke(array, iterator));
+		Assertions.assertSame(a3, arrayClass.get().invoke(array, iterator));
+	}
 
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimpleArray);
-		Assertions.assertEquals(3, object.arrayImmutable().length);
+	@Test
+	public void theArrayHandlesBuildAnArrayOfTheSizeGivenAndFillItInOrder() throws Throwable {
+		DataClassArray arrayClass = (DataClassArray) context.getDescriptor(SimpleImmutable[].class);
+
+		Object built = arrayClass.constructor().invoke(3);
+		Object iterator = arrayClass.iterator().invoke(built);
+		for (SimpleImmutable element : array) {
+			arrayClass.put().invoke(built, iterator, element);
+		}
+
+		Assertions.assertArrayEquals(array, (SimpleImmutable[]) built);
+	}
+
+	@Test
+	public void theFieldReadsAndTheConstructorTakesTheArrayItself() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleArray.class);
+
+		Assertions.assertSame(array, descriptor.fields()[0].get(test));
+		Assertions.assertSame(array,
+				((SimpleArray) descriptor.constructor().invoke(new Object[] { array })).arrayImmutable());
 	}
 }

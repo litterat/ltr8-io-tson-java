@@ -1,7 +1,7 @@
 # ltr8-bind — the generic binding engine
 
-Binds a `DataValue` to a Java object. Depends on nothing. Outstanding work is in this directory's
-`BACKLOG.md`, not the root one.
+Describes how a Java class maps to a data form, as descriptors a serialization library walks. Depends on nothing.
+Outstanding work is in this directory's `BACKLOG.md`, not the root one.
 
 - Knows nothing of schemas. A binding profile name is opaque — matched by equality, never interpreted.
 - Constructor selection is by `@Profile`, never by matching a field set.
@@ -35,6 +35,10 @@ Binds a `DataValue` to a Java object. Depends on nothing. Outstanding work is in
   must resolve to classes, and a registered atom's `O` is the atom's class (`BridgedFieldTest`, `RecordRefusalTest`,
   `AtomBridgeRegistrationTest`).
 - Also describes an interface (`getProtocol`); an exchange's invoker catches and wraps no throwable (`ExchangeHandlerTest`).
+- The binder's tests (`src/test`) never see the examples: each asserts on the descriptor it gets back and invokes its
+  handles itself, so a round trip through a mapper cannot stand in for what the descriptor guarantees. A test whose
+  subject is a mapper lives in `src/examplesTest`, run by the `examplesTest` task, which may reuse `src/test`'s
+  fixtures.
 - A handle over a host class is built through the lookup given for that class's own module (`Builder.lookup`), and
   otherwise the public lookup; a lookup reaches a class, never a member the rules would not bind, and a module takes
   one lookup (`SuppliedLookupTest`, `SuppliedLookupNamedModuleTest`).

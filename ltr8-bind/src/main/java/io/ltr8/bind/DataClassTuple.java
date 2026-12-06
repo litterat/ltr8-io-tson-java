@@ -19,11 +19,9 @@ import java.lang.invoke.MethodHandle;
 import java.util.Arrays;
 
 /**
- * Represents a Tuple data class -- a heterogeneous, fixed-arity product accessed positionally, the
- * shape the kernel's own {@code tuple} constructor describes ({@code ~product & {
- * access_pattern: INDEX, size_type: FIXED, elements: [...] } }): {@link DataClassRecord}'s
- * heterogeneity (each slot has its own type), but {@link DataClassArray}'s index-based access
- * instead of named fields.
+ * Represents a Tuple data class -- a heterogeneous, fixed-arity product accessed positionally:
+ * {@link DataClassRecord}'s heterogeneity (each slot has its own type), but {@link DataClassArray}'s
+ * index-based access instead of named fields.
  * <p>
  * Unlike {@code DataClassArray}/{@code DataClassMap}, there's no {@code size()} MethodHandle --
  * arity is fixed at the Java type level ({@code elements().length}), not runtime state to query --

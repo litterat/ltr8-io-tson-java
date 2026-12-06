@@ -658,12 +658,9 @@ public class DataBindContext {
 	 * Claims {@code targetClass} for {@code descriptor}, or refuses because something else already holds it.
 	 *
 	 * <p><b>{@code putIfAbsent} rather than a check and a put</b>, which is the same guarantee stated
-	 * atomically. Under the split form two threads registering one class both passed the check and the
-	 * second silently overwrote the first -- so a duplicate registration that is an error on one thread
-	 * became a silent replacement on two, and whichever descriptor lost had already been handed out by
-	 * {@link #getDescriptor}. It is the third instance of the shape {@code TsonSchemaRegistry.register} and
-	 * {@code getDescriptor} were already fixed for: check the map, do the work, then write without looking
-	 * again.
+	 * atomically. Split, two threads registering one class both pass the check and the second silently
+	 * overwrites the first: a duplicate registration that is an error on one thread is a silent replacement
+	 * on two, of a descriptor {@link #getDescriptor} may already have handed out.
 	 */
 	private <T> void register(Type targetClass, DataClass descriptor) throws DataBindException {
 		if (descriptors.putIfAbsent(targetClass, descriptor) != null) {

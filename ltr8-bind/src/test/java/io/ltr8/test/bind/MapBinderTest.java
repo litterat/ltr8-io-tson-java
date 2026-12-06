@@ -34,10 +34,8 @@ import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
 
 /**
- * Exercises {@link DataClassMap}'s full MethodHandle interface directly -- not just the
- * construct-then-put half {@code TsonObjectReader} actually uses today, but also the
- * iterator/next/key/value half built for symmetry with {@link io.ltr8.bind.DataClassArray} and
- * a future write direction, which nothing else in this codebase calls yet.
+ * Exercises {@link DataClassMap}'s full MethodHandle interface directly: the construct-then-put half a reader
+ * builds a map with, and the iterator/next/key/value half a writer walks one with.
  */
 public class MapBinderTest {
 
@@ -141,9 +139,8 @@ public class MapBinderTest {
 
 	@Test
 	public void uuidKeyedMap() throws Throwable {
-		// UUID isn't registered by a bare DataBindContext (that's a TsonObjectReader-specific default,
-		// deliberately kept out of ltr8-bind itself) -- register it here the same way
-		// SimpleArrayTest does for its own UUID-keyed case.
+		// A bare DataBindContext registers no atom of its own: which classes are atoms is the caller's choice, so
+		// setup() registers UUID.
 		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(UuidKeyedMapHolder.class);
 		DataClassMap mapClass = (DataClassMap) descriptor.fields()[0].dataClass();
 

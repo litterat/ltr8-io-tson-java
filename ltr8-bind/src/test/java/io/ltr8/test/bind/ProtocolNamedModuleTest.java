@@ -17,9 +17,9 @@ package io.ltr8.test.bind;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataExchange;
 import io.ltr8.bind.DataProtocol;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -35,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -137,14 +138,16 @@ class ProtocolNamedModuleTest {
 		Class<?> orders = load("orders.api.Orders");
 		DataProtocol<?> protocol = context.getProtocol(orders);
 		DataExchange placeOrder = protocol.exchange("place_order").orElseThrow();
-		MapMapper mapper = new MapMapper(context);
+		DataClassRecord newOrder = (DataClassRecord) placeOrder.request().orElseThrow();
+		DataClassRecord order = (DataClassRecord) placeOrder.response().orElseThrow();
 
-		Object request = mapper.toObject(placeOrder.request().orElseThrow(), Map.of("sku", "A-1", "quantity", 2));
+		Object request = newOrder.constructor().invoke(new Object[] { "A-1", 2 });
 		Object target = orders.getMethod("service").invoke(null);
 		Object response = handle(protocol, target, placeOrder, request);
 
+		assertEquals(load("orders.api.NewOrder"), request.getClass());
 		assertEquals(load("orders.api.Order"), response.getClass());
-		assertEquals(Map.of("sku", "A-1", "quantity", 20), mapper.toMap(placeOrder.response().orElseThrow(), response));
+		assertEquals(List.of("A-1", 20), Arrays.stream(order.fields()).map(field -> field.get(response)).toList());
 	}
 
 	@Test

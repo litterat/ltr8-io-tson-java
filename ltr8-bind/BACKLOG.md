@@ -3,6 +3,9 @@
 Outstanding work on the binding engine and nothing else: every entry is something someone could pick up. An item that
 ships comes out entirely, and a won't-do is not an entry.
 
+- [ ] **`DataBindContext.Builder.allowAny()` and `allowSerializable()` do nothing.** Each sets a flag the context
+  stores and `toBuilder` copies, and nothing reads either. Remove both methods and their fields, with the one call
+  in `AtomRegistrationTest`.
 - [ ] **A concrete sealed class whose own descriptor is the union cannot be written as itself.** A sealed class that
   can be instantiated and is described as a union, the root of a hierarchy or one between that is no `@Record`,
   `@Tuple` or `@Transparent`, is no member of that union, and an instance of it is refused by both mappers ("Class not
@@ -18,14 +21,12 @@ ships comes out entirely, and a won't-do is not an entry.
   implementing the interface may or may not take it as its way out. Rule on it: refuse it, as
   `ComponentAnnotations.refuseAtom` refuses `@Atom` on a class described as something else
   (`UnreadAtomRefusalTest`), or apply it, with a test either way.
-- [ ] **Prose outside `ltr8-bind` states rules the binder has changed.** `tson-schema/CLAUDE.md`,
-  `skills/tson-java/references/bindings.md` and `IntegerType`'s Javadoc (`tson-schema`) say a class with more than one
-  public constructor needs `@Record` on the canonical one, which a Java record does not. A comment in
-  `tson-compiler`'s `DataClassObjectReader` says a class joins its union as it is analysed, where it joins once its
-  component is cached. Correct each.
-- [ ] **The tests of the mappers' own contract sit among the binder's.** `ArrayMapperRootTest`,
-  `ArrayMapperInputTest`, `ArrayMapperArityTest` and `MapMapperRootTest` assert what a mapper does with its own data
-  form (the root it refuses, the input it leaves alone, the arity it reads), not what the binder describes; nine more
-  tests are named `*MapperTest` and unsorted. Give the `examples` source set tests of its own and move there each
-  test whose subject is a mapper. A test that uses a mapper only to drive a round trip stays with the binder,
-  `NamedModuleBindingTest` among them.
+- [ ] **A union refuses an enum constant that has a body.** `DataClassUnion.checkIsMember` asks
+  `isMemberType(value.getClass())`, and a constant with a body is an instance of its own anonymous class, not of the
+  enum. So `record Tagged(@Union({ Op.class, Integer.class }) Object tag)` refuses `Op.PLUS` where `PLUS` has a body,
+  through the constructor handle and the accessor alike ("Value '…$Op$1' not in valid types […$Op, java.lang.Integer]");
+  the example mappers ask with `getDeclaringClass()` and hide it. Ask with the enum's declaring class, with a test
+  through both handles.
+- [ ] **`DataClassRecord.isMutable()` is always false, awaiting a ruling.** `RecordBinder` passes `false` for every
+  class, a getter and setter class included, and nothing reads it. Rule on it: compute it from the class, with a test,
+  or remove the method and the constructor parameter.

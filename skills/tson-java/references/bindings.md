@@ -255,20 +255,21 @@ against that schema's fields, and a disagreement is a `BindMismatchException`.
 | --------------- | ----------------------------------- | ----------------------------------------------------------------------- |
 | `@Typename`     | type                                | the schema type name this class writes itself as                      |
 | `@Field("name")`| field, method, parameter            | override or supply the wire field name                                |
-| `@Record`       | constructor, type                   | marks the canonical constructor of a hand-written immutable class     |
+| `@Record`       | constructor, type                   | a hand-written class is a record; on a constructor, the one it is built through |
 | `@Tuple`        | a genuine `record`                  | bind positionally (array-shaped) instead of by field name             |
 | `@Union`        | type, field, method, parameter      | a choice whose variants are not discoverable as a sealed hierarchy    |
-| `@Atom`         | constructor, type, method           | a class that is one scalar on the wire, with a `ToData` of that type  |
+| `@Atom`         | constructor, type, method           | one scalar on the wire: a constructor or static method in, an instance method out |
 | `@Transparent`  | type                                | a one-component wrapper that is framing, not shape — unwrapped both directions |
 | `@Profile`      | constructor                         | which binding profiles this constructor serves                        |
 | `@Unbound`      | record component, field, method, parameter | this component is the class's own; no schema field fills it    |
 | `@FieldOrder`   | type                                | the wire order, when the constructor's own is not what you want       |
 
-`DataBridge` (the two-way conversion behind an `@Atom` or a registered host type) and `ToData` are
+`DataBridge` (the two-way conversion behind a registered atom or a `@Field` bridge) and `ToData` are
 interfaces in `io.ltr8.bind.bridge`, not annotations.
 
-**A schema-model bind target with more than one public constructor needs `@Record` on the canonical
-one**, or `RecordBinder` throws.
+**A hand-written class with more than one public constructor needs `@Record` on the one it is built
+through**, or the class is refused. A Java `record` needs none: its canonical constructor is the one used,
+however many others it declares.
 
 ### Receiving wire annotations
 

@@ -19,8 +19,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.UnboundComponents.UnboundBeforeBound;
 import io.ltr8.test.data.UnboundComponents.UnboundBoolean;
 import io.ltr8.test.data.UnboundComponents.UnboundByte;
@@ -64,13 +62,11 @@ import io.ltr8.test.data.UnboundComponents.UndescribedSetters;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
@@ -82,11 +78,7 @@ class UnboundComponentTest {
 
 	private final DataBindContext context = DataBindContext.builder().build();
 
-	private final MapMapper maps = new MapMapper(context);
-
-	private final ArrayMapper arrays = new ArrayMapper(context);
-
-	/** Each record as a read fills it from {@code name = "n"} alone, and the same with its unbound component set. */
+	/** Each record as its constructor builds it from {@code "n"} alone, and the same with its unbound component set. */
 	private static final List<Object[]> READ_AND_SET = List.of(
 			new Object[] { new UnboundBoolean("n", false), new UnboundBoolean("n", true) },
 			new Object[] { new UnboundByte("n", (byte) 0), new UnboundByte("n", (byte) 7) },
@@ -113,34 +105,23 @@ class UnboundComponentTest {
 	}
 
 	@Test
-	void aReadThroughEitherMapperGivesAnUnboundComponentItsTypesZero() {
-		assertAll(READ_AND_SET.stream().flatMap(pair -> {
-			Object read = pair[0];
-			Class<?> type = read.getClass();
-			return Stream.of(
-					() -> assertEquals(read, maps.toObject(type, Map.of("name", "n")), "map " + type.getName()),
-					() -> assertEquals(read, arrays.toObject(type, new Object[] { "n" }), "array " + type.getName()));
-		}));
+	void theConstructorGivesAnUnboundComponentItsTypesZero() {
+		assertAll(READ_AND_SET.stream().map(pair -> () -> assertEquals(pair[0], construct(context, pair[0], "n"),
+				pair[0].getClass().getName())));
 	}
 
 	@Test
-	void aWriteThroughEitherMapperLeavesAnUnboundComponentOut() {
-		assertAll(READ_AND_SET.stream().flatMap(pair -> {
-			Object set = pair[1];
-			return Stream.of(
-					() -> assertEquals(Map.of("name", "n"), maps.toMap(set), "map " + set.getClass().getName()),
-					() -> assertArrayEquals(new Object[] { "n" }, arrays.toArray(set),
-							"array " + set.getClass().getName()));
-		}));
+	void theOneFieldReadsTheBoundComponentOfAValueWithItsUnboundComponentSet() {
+		assertAll(READ_AND_SET.stream().map(pair -> () -> assertEquals(List.of("n"), read(context, pair[1]),
+				pair[1].getClass().getName())));
 	}
 
+	/** The bound component is the class's second parameter and its first field, which is what the constructor takes. */
 	@Test
-	void aBoundComponentAfterAnUnboundPrimitiveRoundTripsThroughEitherMapper() throws Throwable {
-		UnboundBeforeBound read = new UnboundBeforeBound(0L, 3);
-		UnboundBeforeBound set = new UnboundBeforeBound(9L, 3);
-		assertAll(
-				() -> assertEquals(read, maps.toObject(UnboundBeforeBound.class, maps.toMap(set))),
-				() -> assertEquals(read, arrays.toObject(UnboundBeforeBound.class, arrays.toArray(set))));
+	void aBoundComponentAfterAnUnboundPrimitiveTakesTheFieldsPlaceInTheConstructor() throws Throwable {
+		assertEquals(new UnboundBeforeBound(0L, 3), construct(context, new UnboundBeforeBound(0L, 0), 3));
+		assertEquals(List.of(3), read(context, new UnboundBeforeBound(9L, 3)));
+		assertEquals(0, record(context, new UnboundBeforeBound(0L, 0)).fields()[0].index());
 	}
 
 	// --- marked on a member other than a record header's component, each shape marking an int and a String
@@ -148,7 +129,7 @@ class UnboundComponentTest {
 	private static final DataBindContext PROFILED = DataBindContext.builder().profile("p").build();
 
 	/**
-	 * A shape's context, the value a read fills from {@code name = "n"} alone, and the same with its unbound
+	 * A shape's context, the value its constructor builds from {@code "n"} alone, and the same with its unbound
 	 * components set.
 	 */
 	private record Shape(DataBindContext context, Object read, Object set) {
@@ -226,28 +207,15 @@ class UnboundComponentTest {
 	}
 
 	@Test
-	void aReadThroughEitherMapperGivesAnUnboundComponentOfEveryShapeItsTypesZero() {
-		assertAll(everyShape().flatMap(shape -> {
-			Object read = shape.read();
-			Class<?> type = read.getClass();
-			return Stream.of(
-					() -> assertEquals(read, new MapMapper(shape.context()).toObject(type, Map.of("name", "n")),
-							"map " + type.getName()),
-					() -> assertEquals(read, new ArrayMapper(shape.context()).toObject(type, new Object[] { "n" }),
-							"array " + type.getName()));
-		}));
+	void theConstructorGivesAnUnboundComponentOfEveryShapeItsTypesZero() {
+		assertAll(everyShape().map(shape -> () -> assertEquals(shape.read(),
+				construct(shape.context(), shape.read(), "n"), shape.read().getClass().getName())));
 	}
 
 	@Test
-	void aWriteThroughEitherMapperLeavesAnUnboundComponentOfEveryShapeOut() {
-		assertAll(everyShape().flatMap(shape -> {
-			Object set = shape.set();
-			return Stream.of(
-					() -> assertEquals(Map.of("name", "n"), new MapMapper(shape.context()).toMap(set),
-							"map " + set.getClass().getName()),
-					() -> assertArrayEquals(new Object[] { "n" }, new ArrayMapper(shape.context()).toArray(set),
-							"array " + set.getClass().getName()));
-		}));
+	void theOneFieldOfEveryShapeReadsTheBoundComponentOfAValueWithItsUnboundComponentsSet() {
+		assertAll(everyShape().map(shape -> () -> assertEquals(List.of("n"), read(shape.context(), shape.set()),
+				shape.set().getClass().getName())));
 	}
 
 	/** The profile's constructor takes a subset; a context with no profile binds the canonical one, unmarked. */
@@ -259,15 +227,25 @@ class UnboundComponentTest {
 				Stream.of(record.fields()).map(DataClassField::name).toList());
 	}
 
-	/** A read calls no setter of an unbound component, so the value the class gave it stands. */
+	/** The constructor calls no setter of an unbound component, so the value the class gave it stands. */
 	@Test
-	void aReadThroughEitherMapperLeavesAnUnboundSettableComponentAsTheClassMadeIt() {
-		UnboundSettableInitialised read = new UnboundSettableInitialised("n", 5, "kept");
-		assertAll(
-				() -> assertEquals(read, maps.toObject(UnboundSettableInitialised.class, Map.of("name", "n"))),
-				() -> assertEquals(read, arrays.toObject(UnboundSettableInitialised.class, new Object[] { "n" })),
-				() -> assertEquals(Map.of("name", "n"), maps.toMap(new UnboundSettableInitialised("n", 7, "x"))),
-				() -> assertArrayEquals(new Object[] { "n" },
-						arrays.toArray(new UnboundSettableInitialised("n", 7, "x"))));
+	void theConstructorLeavesAnUnboundSettableComponentAsTheClassMadeIt() throws Throwable {
+		assertEquals(new UnboundSettableInitialised("n", 5, "kept"),
+				construct(context, new UnboundSettableInitialised("n", 0, null), "n"));
+		assertEquals(List.of("n"), read(context, new UnboundSettableInitialised("n", 7, "x")));
+	}
+
+	/** What the constructor of {@code like}'s class builds from {@code values}, one per field. */
+	private static Object construct(DataBindContext context, Object like, Object... values) throws Throwable {
+		return record(context, like).constructor().invoke(values);
+	}
+
+	/** What each field of {@code value}'s class reads of it. */
+	private static List<Object> read(DataBindContext context, Object value) throws DataBindException {
+		return Stream.of(record(context, value).fields()).map(field -> field.get(value)).toList();
+	}
+
+	private static DataClassRecord record(DataBindContext context, Object value) throws DataBindException {
+		return assertInstanceOf(DataClassRecord.class, context.getDescriptor(value.getClass()));
 	}
 }

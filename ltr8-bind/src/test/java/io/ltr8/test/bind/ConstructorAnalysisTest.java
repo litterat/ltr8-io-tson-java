@@ -20,8 +20,6 @@ import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.analysis.CodeAnalysisException;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.ConstructorAnalyses.DelegateRepeats;
 import io.ltr8.test.data.ConstructorAnalyses.Delegates;
 import io.ltr8.test.data.ConstructorAnalyses.DelegatesConstant;
@@ -104,13 +102,14 @@ class ConstructorAnalysisTest {
 						values(NamedReassignsOne.class, new NamedReassignsOne(" x ", 2))));
 	}
 
+	/** The constructor, handed what the fields read, stores it again as it stores any argument. */
 	@Test
-	void anAssignedParameterNamedByFieldRoundTripsTheStoredValue() {
+	void anAssignedParameterNamedByFieldIsRebuiltFromTheStoredValue() {
 		List<Object> trimmed = List.of(new NamedReassigns("x"), new NamedReassignsBeforeStore("x"),
 				new NamedReassignsOne("x", 2));
 		List<Object> padded = List.of(new NamedReassigns(" x "), new NamedReassignsBeforeStore(" x "),
 				new NamedReassignsOne(" x ", 2));
-		roundTrips(padded, trimmed);
+		rebuilds(padded, trimmed);
 	}
 
 	// --- a constructor that delegates with this(…)
@@ -174,11 +173,11 @@ class ConstructorAnalysisTest {
 	}
 
 	@Test
-	void aDelegatingClassRoundTrips() {
+	void theConstructorOfADelegatingClassRebuildsEachValueFromWhatItsFieldsRead() {
 		List<Object> values = List.of(new Delegates("x", 2), new Delegates(null, null),
 				new DelegatesWide(0.5, 7_000_000_000L, "bin"), new DelegatesToSuper(3, "rug"),
 				new DelegatesTwice("x", 2), new NamedDelegatesConstant("x"));
-		roundTrips(values, values);
+		rebuilds(values, values);
 	}
 
 	// --- each parameter reaches exactly one field
@@ -196,16 +195,14 @@ class ConstructorAnalysisTest {
 
 	// --- helpers
 
-	private void roundTrips(List<Object> written, List<Object> read) {
-		MapMapper maps = new MapMapper(context);
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertAll(Stream.iterate(0, x -> x < written.size(), x -> x + 1).flatMap(x -> {
-			Object value = written.get(x);
-			Class<?> type = value.getClass();
-			return Stream.of(
-					() -> assertEquals(read.get(x), maps.toObject(type, maps.toMap(value)), "map " + type.getName()),
-					() -> assertEquals(read.get(x), arrays.toObject(type, arrays.toArray(value)),
-							"array " + type.getName()));
+	/** Each of {@code from}'s constructor, handed what its fields read, builds the value at its place in {@code to}. */
+	private void rebuilds(List<Object> from, List<Object> to) {
+		assertAll(Stream.iterate(0, x -> x < from.size(), x -> x + 1).map(x -> () -> {
+			Object value = from.get(x);
+			DataClassRecord record = assertInstanceOf(DataClassRecord.class, context.getDescriptor(value.getClass()));
+			Object[] read = Arrays.stream(record.fields())
+					.map(field -> field.isPresent(value) ? field.get(value) : null).toArray();
+			assertEquals(to.get(x), record.constructor().invoke(read), value.getClass().getName());
 		}));
 	}
 

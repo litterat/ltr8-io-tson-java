@@ -17,7 +17,6 @@ package io.ltr8.test.bind;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,25 +25,23 @@ import org.junit.jupiter.api.Test;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.union.AbstractUnion;
 import io.ltr8.test.data.union.AbstractUnionCircle;
 import io.ltr8.test.data.union.AbstractUnionList;
 import io.ltr8.test.data.union.AbstractUnionRectangle;
 
+/**
+ * An abstract class marked {@code @Union} with no members listed is open: each class described that extends it
+ * joins, carrying the fields its super class's constructor stores.
+ */
 public class AbstractUnionTest {
 
 	final static AbstractUnion TEST_ONE = new AbstractUnionCircle(1, 2, 3);
 	final static AbstractUnion TEST_TWO = new AbstractUnionRectangle(3, 4, 5, 6);
-	final static AbstractUnion TEST_THREE = new AbstractUnionCircle(7, 8, 9);
-
-	List<AbstractUnion> testList = List.of(TEST_ONE, TEST_TWO, TEST_THREE);
-	AbstractUnion[] testArray = { TEST_ONE, TEST_TWO, TEST_THREE };
-
-	AbstractUnionList test = new AbstractUnionList(testList, testArray);
 
 	DataBindContext context;
 
@@ -57,91 +54,69 @@ public class AbstractUnionTest {
 	public void checkDescriptor() throws Throwable {
 
 		DataClassUnion descriptor = (DataClassUnion) context.getDescriptor(AbstractUnion.class);
-		Assertions.assertNotNull(descriptor);
-
 		Assertions.assertEquals(AbstractUnion.class, descriptor.typeClass());
+		Assertions.assertFalse(descriptor.isSealed());
 
 		// A union initially has no implementations.
+		Assertions.assertEquals(0, descriptor.memberTypes().length);
+
+		context.getDescriptor(AbstractUnionCircle.class);
+
 		Class<?>[] components = descriptor.memberTypes();
-		Assertions.assertNotNull(components);
-		Assertions.assertEquals(0, components.length);
-
-		DataClass pointDescriptor = context.getDescriptor(AbstractUnionCircle.class);
-		Assertions.assertNotNull(pointDescriptor);
-
-		// Need to get hold of latest version of array.
-		components = descriptor.memberTypes();
 		Assertions.assertEquals(1, components.length);
 
-		Class<?> memberType = components[0];
-		DataClass dataClass = context.getDescriptor(memberType);
+		DataClass dataClass = context.getDescriptor(components[0]);
 		Assertions.assertTrue(dataClass instanceof DataClassRecord);
 		Assertions.assertEquals(AbstractUnionCircle.class, dataClass.typeClass());
+	}
 
+	/** No member stands for a subclass, so a reader describes the class before it asks. */
+	@Test
+	public void aSubclassIsAMemberOnceDescribed() throws Throwable {
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(AbstractUnion.class);
+
+		Assertions.assertFalse(union.isMemberType(AbstractUnionRectangle.class));
+		context.getDescriptor(AbstractUnionRectangle.class);
+		Assertions.assertTrue(union.isMemberType(AbstractUnionRectangle.class));
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
-
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
-
-		// convert to object.
-		AbstractUnionList object = arrayMap.toObject(AbstractUnionList.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof AbstractUnionList);
-
-		Assertions.assertEquals(TEST_ONE, object.list().get(0));
-		Assertions.assertEquals(TEST_TWO, object.list().get(1));
-		Assertions.assertEquals(TEST_THREE, object.list().get(2));
-
-		Assertions.assertEquals(TEST_ONE, object.array()[0]);
-		Assertions.assertEquals(TEST_TWO, object.array()[1]);
-		Assertions.assertEquals(TEST_THREE, object.array()[2]);
-
+	public void eachMemberHasTheSuperClassFieldsFirst() throws Throwable {
+		Assertions.assertEquals(List.of("x", "y", "radius"), names(AbstractUnionCircle.class));
+		Assertions.assertEquals(List.of("x", "y", "width", "height"), names(AbstractUnionRectangle.class));
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void eachMemberIsBuiltByItsConstructorFromWhatItsFieldsRead() throws Throwable {
+		for (AbstractUnion member : List.of(TEST_ONE, TEST_TWO)) {
+			DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(member.getClass());
+			Object[] values = Arrays.stream(descriptor.fields()).map(field -> field.get(member)).toArray();
 
-		Assertions.assertEquals(true, map.containsKey("list"));
-		Object[] listArray = (Object[]) map.get("list");
-		System.out.println(Arrays.toString(listArray));
-
-		AbstractUnionList object = (AbstractUnionList) mapMapper.toObject(AbstractUnionList.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof AbstractUnionList);
-
-		Assertions.assertEquals(TEST_ONE, object.list().get(0));
-		Assertions.assertEquals(TEST_TWO, object.list().get(1));
-		Assertions.assertEquals(TEST_THREE, object.list().get(2));
-
-		Assertions.assertEquals(TEST_ONE, object.array()[0]);
-		Assertions.assertEquals(TEST_TWO, object.array()[1]);
-		Assertions.assertEquals(TEST_THREE, object.array()[2]);
-
+			Assertions.assertEquals(member, descriptor.constructor().invoke(values));
+		}
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theListAndTheArrayAreEachAnArrayOfTheUnion() throws Throwable {
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(AbstractUnion.class);
+		DataClassRecord holder = (DataClassRecord) context.getDescriptor(AbstractUnionList.class);
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("list", "error");
+		Assertions.assertEquals(List.of("list", "array"),
+				Arrays.stream(holder.fields()).map(DataClassField::name).toList());
+		for (DataClassField field : holder.fields()) {
+			Assertions.assertSame(union, ((DataClassArray) field.dataClass()).arrayDataClass(), field.name());
+		}
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(AbstractUnionList.class, map);
-		});
+	@Test
+	public void aClassThatDoesNotExtendTheUnionIsNoMember() throws Throwable {
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(AbstractUnion.class);
 
+		Assertions.assertFalse(union.isMemberType(String.class));
+		Assertions.assertThrows(DataBindException.class, () -> union.checkIsMember("not a shape"));
+	}
+
+	private List<String> names(Class<?> type) throws DataBindException {
+		return Arrays.stream(((DataClassRecord) context.getDescriptor(type)).fields()).map(DataClassField::name).toList();
 	}
 }

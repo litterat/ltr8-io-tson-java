@@ -15,6 +15,7 @@
  */
 package io.ltr8.test.bind;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
@@ -22,11 +23,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.AtomicTypeTestImmutable;
 
 public class AtomicTypeTestImmutableTest {
@@ -49,6 +48,29 @@ public class AtomicTypeTestImmutableTest {
 	private final static Double oDouble = Double.valueOf(123.456d);
 	private final static String string = "test";
 
+	/** Each field's value by name, in the order the constructor takes them. */
+	private static final Map<String, Object> VALUES = new LinkedHashMap<>();
+
+	static {
+		VALUES.put("pBoolean", pBoolean);
+		VALUES.put("oBoolean", oBoolean);
+		VALUES.put("pByte", pByte);
+		VALUES.put("oByte", oByte);
+		VALUES.put("pChar", pChar);
+		VALUES.put("oChar", oChar);
+		VALUES.put("pShort", pShort);
+		VALUES.put("oShort", oShort);
+		VALUES.put("pInteger", pInteger);
+		VALUES.put("oInteger", oInteger);
+		VALUES.put("pLong", pLong);
+		VALUES.put("oLong", oLong);
+		VALUES.put("pFloat", pFloat);
+		VALUES.put("oFloat", oFloat);
+		VALUES.put("pDouble", pDouble);
+		VALUES.put("oDouble", oDouble);
+		VALUES.put("string", string);
+	}
+
 	AtomicTypeTestImmutable test = new AtomicTypeTestImmutable(pBoolean, oBoolean, pByte, oByte, pChar, oChar, pShort,
 			oShort, pInteger, oInteger, pLong, oLong, pFloat, oFloat, pDouble, oDouble, string);
 
@@ -66,7 +88,7 @@ public class AtomicTypeTestImmutableTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(AtomicTypeTestImmutable.class, descriptor.typeClass());
-		//Assertions.assertEquals(AtomicTypeTestImmutable.class, descriptor.dataClass());
+		Assertions.assertEquals(AtomicTypeTestImmutable.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -160,20 +182,33 @@ public class AtomicTypeTestImmutableTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void eachFieldIsAnAtomOfItsDeclaredType() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestImmutable.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertInstanceOf(DataClassAtom.class, field.dataClass(), field.name());
+			Assertions.assertEquals(field.type(), field.dataClass().typeClass(), field.name());
+		}
+	}
 
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
+	@Test
+	public void eachFieldReadsTheValueItsConstructorArgumentSet() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestImmutable.class);
 
-		// convert to object.
-		AtomicTypeTestImmutable object = arrayMap.toObject(AtomicTypeTestImmutable.class, values);
+		Map<String, Object> read = new LinkedHashMap<>();
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertTrue(field.isPresent(test), field.name());
+			read.put(field.name(), field.get(test));
+		}
+		Assertions.assertEquals(VALUES, read);
+	}
 
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof AtomicTypeTestImmutable);
+	@Test
+	public void theConstructorTakesEachFieldInItsSlot() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestImmutable.class);
+
+		AtomicTypeTestImmutable object = (AtomicTypeTestImmutable) descriptor.constructor()
+				.invoke(VALUES.values().toArray());
 
 		Assertions.assertEquals(pBoolean, object.getpBoolean());
 		Assertions.assertEquals(oBoolean, object.getoBoolean());
@@ -192,52 +227,25 @@ public class AtomicTypeTestImmutableTest {
 		Assertions.assertEquals(pDouble, object.getpDouble());
 		Assertions.assertEquals(oDouble, object.getoDouble());
 		Assertions.assertEquals(string, object.getString());
-
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void aNullReferenceIsAbsentAndAPrimitiveIsAlwaysPresent() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestImmutable.class);
+		AtomicTypeTestImmutable nulls = new AtomicTypeTestImmutable(pBoolean, null, pByte, null, pChar, null, pShort,
+				null, pInteger, null, pLong, null, pFloat, null, pDouble, null, null);
 
-		AtomicTypeTestImmutable object = (AtomicTypeTestImmutable) mapMapper.toObject(AtomicTypeTestImmutable.class,
-				map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof AtomicTypeTestImmutable);
-
-		Assertions.assertEquals(pBoolean, object.getpBoolean());
-		Assertions.assertEquals(oBoolean, object.getoBoolean());
-		Assertions.assertEquals(pByte, object.getpByte());
-		Assertions.assertEquals(oByte, object.getoByte());
-		Assertions.assertEquals(pChar, object.getpChar());
-		Assertions.assertEquals(oChar, object.getoChar());
-		Assertions.assertEquals(pShort, object.getpShort());
-		Assertions.assertEquals(oShort, object.getoShort());
-		Assertions.assertEquals(pInteger, object.getpInteger());
-		Assertions.assertEquals(oInteger, object.getoInteger());
-		Assertions.assertEquals(pLong, object.getpLong());
-		Assertions.assertEquals(oLong, object.getoLong());
-		Assertions.assertEquals(pFloat, object.getpFloat());
-		Assertions.assertEquals(oFloat, object.getoFloat());
-		Assertions.assertEquals(pDouble, object.getpDouble());
-		Assertions.assertEquals(oDouble, object.getoDouble());
-		Assertions.assertEquals(string, object.getString());
-
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertEquals(field.type().isPrimitive(), field.isPresent(nulls), field.name());
+		}
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestImmutable.class);
+		Object[] values = VALUES.values().toArray();
+		values[0] = "error";
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("pBoolean", "error");
-
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(AtomicTypeTestImmutable.class, map);
-		});
-
+		Assertions.assertThrows(ClassCastException.class, () -> descriptor.constructor().invoke(values));
 	}
 }

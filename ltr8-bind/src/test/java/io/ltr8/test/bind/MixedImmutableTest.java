@@ -16,18 +16,15 @@
 package io.ltr8.test.bind;
 
 import java.util.Arrays;
-import java.util.Map;
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.MixedImmutable;
 
 public class MixedImmutableTest {
@@ -55,7 +52,7 @@ public class MixedImmutableTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(MixedImmutable.class, descriptor.typeClass());
-		//Assertions.assertEquals(MixedImmutable.class, descriptor.dataClass());
+		Assertions.assertEquals(MixedImmutable.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -78,53 +75,48 @@ public class MixedImmutableTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void eachFieldReadsItsAccessorOrGetter() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(MixedImmutable.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
+		Assertions.assertEquals(List.of(TEST_X, TEST_Y, "foo"),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(test)).toList());
+	}
 
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
+	/** A constructor argument has no setter; a field the constructor does not take is written by its own. */
+	@Test
+	public void onlyTheFieldTheConstructorDoesNotTakeHasASetter() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(MixedImmutable.class);
 
-		System.out.println(Arrays.toString(values));
-
-		// convert to object.
-		MixedImmutable object = arrayMap.toObject(MixedImmutable.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof MixedImmutable);
-
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
+		Assertions.assertEquals(List.of(false, false, true),
+				Arrays.stream(descriptor.fields()).map(field -> field.setter().isPresent()).toList());
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorPassesItsArgumentsAndSetsTheRest() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(MixedImmutable.class);
 
-		MixedImmutable object = (MixedImmutable) mapMapper.toObject(MixedImmutable.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof MixedImmutable);
-
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
+		MixedImmutable built = (MixedImmutable) descriptor.constructor()
+				.invoke(new Object[] { TEST_X, TEST_Y, "foo" });
+		Assertions.assertEquals(List.of(TEST_X, TEST_Y, "foo"),
+				List.<Object>of(built.x(), built.y(), built.getLocation()));
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void anAbsentSetterFieldIsLeftAbsent() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(MixedImmutable.class);
+		DataClassField location = descriptor.fields()[2];
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("x", "error");
+		MixedImmutable built = (MixedImmutable) descriptor.constructor().invoke(new Object[] { TEST_X, TEST_Y, null });
+		Assertions.assertNull(built.getLocation());
+		Assertions.assertFalse(location.isPresent(built));
+		Assertions.assertTrue(location.isPresent(test));
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(MixedImmutable.class, map);
-		});
+	@Test
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(MixedImmutable.class);
 
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { "error", TEST_Y, "foo" }));
 	}
 }

@@ -16,8 +16,9 @@ package io.ltr8.test.bind;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassAtom;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
+import io.ltr8.bind.DataClassBridge;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.test.data.ImmutableAtom;
 import io.ltr8.test.data.SimpleEnum;
 import io.ltr8.test.data.UUIDBridge;
@@ -26,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
-import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -59,39 +60,47 @@ public class ImmutableAtomTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-		Object[] values = arrayMap.toArray(test);
-		Assertions.assertNotNull(values);
+	public void eachFieldIsAnAtomAndOnlyThePrimitiveIsRequired() throws Throwable {
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(ImmutableAtom.class)).fields();
 
-		System.out.println(Arrays.toString(values));
-
-		// rebuild as an object.
-		ImmutableAtom object = arrayMap.toObject(ImmutableAtom.class, values);
-
-		// Validate
-		Assertions.assertNotNull(object);
-		Assertions.assertInstanceOf(ImmutableAtom.class, object);
-		Assertions.assertEquals(ENUM_TEST, object.enumCount());
-		Assertions.assertEquals(STR_TEST, object.str());
-		Assertions.assertEquals(BOOL_TEST, object.bool());
-		Assertions.assertEquals(OPTION_TEST, object.optional());
+		Assertions.assertEquals(List.of("enumCount", "str", "bool", "optional"),
+				Arrays.stream(fields).map(DataClassField::name).toList());
+		Assertions.assertEquals(List.of(SimpleEnum.class, String.class, boolean.class, String.class),
+				Arrays.stream(fields).map(DataClassField::type).toList());
+		Assertions.assertTrue(Arrays.stream(fields).allMatch(field -> field.dataClass() instanceof DataClassAtom));
+		Assertions.assertEquals(List.of(false, false, true, false),
+				Arrays.stream(fields).map(DataClassField::isRequired).toList());
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void anEnumFieldIsBridgedToTheConstantsName() throws Throwable {
+		DataClass enumClass = ((DataClassRecord) context.getDescriptor(ImmutableAtom.class)).fields()[0].dataClass();
+		DataClassBridge bridge = enumClass.bridge().orElseThrow();
 
-		ImmutableAtom object = (ImmutableAtom) mapMapper.toObject(ImmutableAtom.class, map);
+		Assertions.assertEquals(String.class, enumClass.dataClass());
+		Assertions.assertEquals("THREE", bridge.toData(ENUM_TEST));
+		Assertions.assertSame(ENUM_TEST, bridge.toObject("THREE"));
+	}
 
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof ImmutableAtom);
-		Assertions.assertEquals(ENUM_TEST, object.enumCount());
-		Assertions.assertEquals(STR_TEST, object.str());
-		Assertions.assertEquals(BOOL_TEST, object.bool());
-		Assertions.assertEquals(OPTION_TEST, object.optional());
+	@Test
+	public void eachFieldReadsTheValueItsConstructorArgumentSetAnOptionalUnwrapped() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ImmutableAtom.class);
+
+		Assertions.assertEquals(List.of(ENUM_TEST, STR_TEST, BOOL_TEST, "foo"),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(test)).toList());
+	}
+
+	@Test
+	public void theConstructorWrapsTheOptionalsValueOrItsAbsence() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ImmutableAtom.class);
+
+		ImmutableAtom present = (ImmutableAtom) descriptor.constructor()
+				.invoke(new Object[] { ENUM_TEST, STR_TEST, BOOL_TEST, "foo" });
+		ImmutableAtom absent = (ImmutableAtom) descriptor.constructor()
+				.invoke(new Object[] { ENUM_TEST, STR_TEST, BOOL_TEST, null });
+
+		Assertions.assertEquals(List.of(ENUM_TEST, STR_TEST, BOOL_TEST, OPTION_TEST),
+				List.of(present.enumCount(), present.str(), present.bool(), present.optional()));
+		Assertions.assertEquals(Optional.empty(), absent.optional());
 	}
 }

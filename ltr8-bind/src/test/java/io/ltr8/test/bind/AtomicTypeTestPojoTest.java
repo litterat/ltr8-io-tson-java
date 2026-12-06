@@ -15,6 +15,8 @@
  */
 package io.ltr8.test.bind;
 
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
@@ -22,11 +24,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.AtomicTypeTestPojo;
 
 public class AtomicTypeTestPojoTest {
@@ -48,6 +48,28 @@ public class AtomicTypeTestPojoTest {
 	private final static double pDouble = 56.34d;
 	private final static Double oDouble = Double.valueOf(123.456d);
 	private final static String string = "test";
+
+	private static final Map<String, Object> VALUES = new HashMap<>();
+
+	static {
+		VALUES.put("pBoolean", pBoolean);
+		VALUES.put("oBoolean", oBoolean);
+		VALUES.put("pByte", pByte);
+		VALUES.put("oByte", oByte);
+		VALUES.put("pChar", pChar);
+		VALUES.put("oChar", oChar);
+		VALUES.put("pShort", pShort);
+		VALUES.put("oShort", oShort);
+		VALUES.put("pInteger", pInteger);
+		VALUES.put("oInteger", oInteger);
+		VALUES.put("pLong", pLong);
+		VALUES.put("oLong", oLong);
+		VALUES.put("pFloat", pFloat);
+		VALUES.put("oFloat", oFloat);
+		VALUES.put("pDouble", pDouble);
+		VALUES.put("oDouble", oDouble);
+		VALUES.put("string", string);
+	}
 
 	final static AtomicTypeTestPojo test = new AtomicTypeTestPojo();
 
@@ -85,7 +107,7 @@ public class AtomicTypeTestPojoTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(AtomicTypeTestPojo.class, descriptor.typeClass());
-		//Assertions.assertEquals(AtomicTypeTestPojo.class, descriptor.dataClass());
+		Assertions.assertEquals(AtomicTypeTestPojo.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -181,20 +203,45 @@ public class AtomicTypeTestPojoTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void eachFieldIsAnAtomOfItsDeclaredType() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestPojo.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertInstanceOf(DataClassAtom.class, field.dataClass(), field.name());
+			Assertions.assertEquals(field.type(), field.dataClass().typeClass(), field.name());
+		}
+	}
 
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
+	@Test
+	public void eachFieldReadsTheValueItsSetterWrote() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestPojo.class);
 
-		// convert to object.
-		AtomicTypeTestPojo object = arrayMap.toObject(AtomicTypeTestPojo.class, values);
+		Map<String, Object> read = new HashMap<>();
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertTrue(field.isPresent(test), field.name());
+			read.put(field.name(), field.get(test));
+		}
+		Assertions.assertEquals(VALUES, read);
+	}
 
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof AtomicTypeTestPojo);
+	@Test
+	public void eachFieldsSetterWritesTheValueItsAccessorReads() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestPojo.class);
+		Assertions.assertNotNull(descriptor.creator());
+		AtomicTypeTestPojo object = (AtomicTypeTestPojo) descriptor.creator().invoke();
+
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertTrue(field.setter().isPresent(), field.name());
+			field.set(object, VALUES.get(field.name()));
+			Assertions.assertEquals(VALUES.get(field.name()), field.get(object), field.name());
+		}
+	}
+
+	@Test
+	public void theConstructorSetsEachFieldFromItsSlot() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestPojo.class);
+
+		AtomicTypeTestPojo object = (AtomicTypeTestPojo) descriptor.constructor().invoke(inFieldOrder(descriptor));
 
 		Assertions.assertEquals(pBoolean, object.getpBoolean());
 		Assertions.assertEquals(oBoolean, object.getoBoolean());
@@ -213,51 +260,28 @@ public class AtomicTypeTestPojoTest {
 		Assertions.assertEquals(pDouble, object.getpDouble());
 		Assertions.assertEquals(oDouble, object.getoDouble());
 		Assertions.assertEquals(string, object.getString());
-
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void aNullReferenceIsAbsentAndAPrimitiveIsAlwaysPresent() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestPojo.class);
+		AtomicTypeTestPojo empty = new AtomicTypeTestPojo();
 
-		AtomicTypeTestPojo object = (AtomicTypeTestPojo) mapMapper.toObject(AtomicTypeTestPojo.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof AtomicTypeTestPojo);
-
-		Assertions.assertEquals(pBoolean, object.getpBoolean());
-		Assertions.assertEquals(oBoolean, object.getoBoolean());
-		Assertions.assertEquals(pByte, object.getpByte());
-		Assertions.assertEquals(oByte, object.getoByte());
-		Assertions.assertEquals(pChar, object.getpChar());
-		Assertions.assertEquals(oChar, object.getoChar());
-		Assertions.assertEquals(pShort, object.getpShort());
-		Assertions.assertEquals(oShort, object.getoShort());
-		Assertions.assertEquals(pInteger, object.getpInteger());
-		Assertions.assertEquals(oInteger, object.getoInteger());
-		Assertions.assertEquals(pLong, object.getpLong());
-		Assertions.assertEquals(oLong, object.getoLong());
-		Assertions.assertEquals(pFloat, object.getpFloat());
-		Assertions.assertEquals(oFloat, object.getoFloat());
-		Assertions.assertEquals(pDouble, object.getpDouble());
-		Assertions.assertEquals(oDouble, object.getoDouble());
-		Assertions.assertEquals(string, object.getString());
-
+		for (DataClassField field : descriptor.fields()) {
+			Assertions.assertEquals(field.type().isPrimitive(), field.isPresent(empty), field.name());
+		}
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(AtomicTypeTestPojo.class);
+		Object[] values = inFieldOrder(descriptor);
+		values[descriptor.fieldIndex().get("pBoolean")] = "error";
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("pBoolean", "error");
+		Assertions.assertThrows(ClassCastException.class, () -> descriptor.constructor().invoke(values));
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(AtomicTypeTestPojo.class, map);
-		});
-
+	private static Object[] inFieldOrder(DataClassRecord descriptor) {
+		return Arrays.stream(descriptor.fields()).map(field -> VALUES.get(field.name())).toArray();
 	}
 }

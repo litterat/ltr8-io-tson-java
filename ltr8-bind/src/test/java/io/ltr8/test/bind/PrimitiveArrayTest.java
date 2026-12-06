@@ -15,19 +15,15 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Arrays;
-import java.util.Map;
-
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.PrimitiveArray;
 
 public class PrimitiveArrayTest {
@@ -50,7 +46,6 @@ public class PrimitiveArrayTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(PrimitiveArray.class, descriptor.typeClass());
-		//Assertions.assertEquals(PrimitiveArray.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -63,50 +58,48 @@ public class PrimitiveArrayTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void aPrimitiveArrayIsAnArrayOfThePrimitiveAtom() throws Throwable {
+		DataClassField field = ((DataClassRecord) context.getDescriptor(PrimitiveArray.class)).fields()[0];
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
-
-		// convert to object.
-		PrimitiveArray object = arrayMap.toObject(PrimitiveArray.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof PrimitiveArray);
-
-		Assertions.assertTrue(Arrays.equals(TEST, object.intArray()));
-
+		DataClassArray arrayClass = Assertions.assertInstanceOf(DataClassArray.class, field.dataClass());
+		DataClassAtom element = Assertions.assertInstanceOf(DataClassAtom.class, arrayClass.arrayDataClass());
+		Assertions.assertEquals(int.class, element.typeClass());
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theArrayHandlesReadEachElementInOrderAndNoneBeyondTheEnd() throws Throwable {
+		DataClassArray arrayClass = (DataClassArray) context.getDescriptor(int[].class);
 
-		PrimitiveArray object = (PrimitiveArray) mapMapper.toObject(PrimitiveArray.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof PrimitiveArray);
-
-		Assertions.assertTrue(Arrays.equals(TEST, object.intArray()));
+		Object iterator = arrayClass.iterator().invoke(TEST);
+		Assertions.assertEquals(3, (int) arrayClass.size().invoke(TEST));
+		Assertions.assertEquals(1, arrayClass.get().invoke(TEST, iterator));
+		Assertions.assertEquals(2, arrayClass.get().invoke(TEST, iterator));
+		Assertions.assertEquals(3, arrayClass.get().invoke(TEST, iterator));
+		Assertions.assertThrows(ArrayIndexOutOfBoundsException.class,
+				() -> arrayClass.get().invoke(TEST, iterator));
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theArrayHandlesBuildAPrimitiveArrayFromBoxedElements() throws Throwable {
+		DataClassArray arrayClass = (DataClassArray) context.getDescriptor(int[].class);
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("intArray", "error");
+		Object built = arrayClass.constructor().invoke(3);
+		Object iterator = arrayClass.iterator().invoke(built);
+		for (Object element : new Object[] { 1, 2, 3 }) {
+			arrayClass.put().invoke(built, iterator, element);
+		}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(PrimitiveArray.class, map);
-		});
+		Assertions.assertArrayEquals(TEST, (int[]) built);
+	}
 
+	@Test
+	public void theFieldReadsAndTheConstructorTakesTheArrayItself() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(PrimitiveArray.class);
+
+		Assertions.assertSame(TEST, descriptor.fields()[0].get(test));
+		Assertions.assertSame(TEST,
+				((PrimitiveArray) descriptor.constructor().invoke(new Object[] { TEST })).intArray());
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { "error" }));
 	}
 }

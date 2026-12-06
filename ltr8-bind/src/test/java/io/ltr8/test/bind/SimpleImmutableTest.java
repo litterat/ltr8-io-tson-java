@@ -15,18 +15,16 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.SimpleImmutable;
 
 public class SimpleImmutableTest {
@@ -69,51 +67,33 @@ public class SimpleImmutableTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void eachFieldReadsTheValueItsConstructorArgumentSet() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleImmutable.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
-
-		// convert to object.
-		SimpleImmutable object = arrayMap.toObject(SimpleImmutable.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimpleImmutable);
-
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
+		Assertions.assertEquals(List.of(TEST_X, TEST_Y),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(test)).toList());
+		Assertions.assertTrue(Arrays.stream(descriptor.fields()).allMatch(field -> field.isPresent(test)));
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorTakesTheFieldsInOrder() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleImmutable.class);
 
-		SimpleImmutable object = (SimpleImmutable) mapMapper.toObject(SimpleImmutable.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimpleImmutable);
-
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
+		Assertions.assertEquals(test, descriptor.constructor().invoke(new Object[] { TEST_X, TEST_Y }));
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleImmutable.class);
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("x", "error");
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { "error", TEST_Y }));
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(SimpleImmutable.class, map);
-		});
+	@Test
+	public void aConstructorFieldHasNoSetter() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleImmutable.class);
 
+		Assertions.assertTrue(Arrays.stream(descriptor.fields()).allMatch(field -> field.setter().isEmpty()));
 	}
 }

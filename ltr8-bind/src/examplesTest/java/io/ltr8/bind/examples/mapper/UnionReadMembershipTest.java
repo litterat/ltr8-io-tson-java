@@ -13,16 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.test.bind;
+package io.ltr8.bind.examples.mapper;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
-import io.ltr8.test.data.MapperShapes.ListOfOpenBranch;
-import io.ltr8.test.data.MapperShapes.ListOfOpenUnion;
-import io.ltr8.test.data.MapperShapes.ListOfUnion;
+import io.ltr8.bind.examples.mapper.MapperShapes.ListOfOpenBranch;
+import io.ltr8.bind.examples.mapper.MapperShapes.ListOfOpenUnion;
+import io.ltr8.bind.examples.mapper.MapperShapes.ListOfUnion;
 import io.ltr8.test.data.UnionTripwires;
 import io.ltr8.test.data.union.InterfaceUnionPoint;
 import io.ltr8.test.data.union.OpenBranchUnionCircle;

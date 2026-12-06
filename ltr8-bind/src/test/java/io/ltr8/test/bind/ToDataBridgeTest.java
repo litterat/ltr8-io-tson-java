@@ -22,8 +22,6 @@ import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassBridge;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.ToDataBridges.AbstractWithConstructor;
 import io.ltr8.test.data.ToDataBridges.Carrier;
 import io.ltr8.test.data.ToDataBridges.ConstructorTakesSubtype;
@@ -52,7 +50,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -84,35 +81,26 @@ class ToDataBridgeTest {
 		assertEquals(record, bridge.toData().invokeWithArguments(exception));
 	}
 
+	/** The bridged descriptor's fields and constructor are its record's, so they read and build the record. */
 	@Test
-	void anExceptionDeclaringToDataRoundTripsThroughTheMappers() throws Throwable {
-		SkuNotFoundException exception = new SkuNotFoundException(new SkuNotFound("A-1"));
+	void aBridgedClasssFieldsAndConstructorActOnItsRecord() throws Throwable {
+		DataClassRecord descriptor = bridged(SkuNotFoundException.class, SkuNotFound.class);
+		SkuNotFound record = new SkuNotFound("A-1");
 
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(exception);
-		assertEquals(Map.of("sku", "A-1"), map);
-		SkuNotFoundException fromMap = assertInstanceOf(SkuNotFoundException.class,
-				mapMapper.toObject(SkuNotFoundException.class, map));
-		assertEquals("A-1", fromMap.sku());
-
-		ArrayMapper arrayMapper = new ArrayMapper(context);
-		Object[] values = arrayMapper.toArray(exception);
-		assertEquals(Arrays.asList("A-1"), Arrays.asList(values));
-		assertEquals("A-1", arrayMapper.toObject(SkuNotFoundException.class, values).sku());
+		Object data = descriptor.bridge().orElseThrow().toData(new SkuNotFoundException(record));
+		assertEquals(List.of("A-1"), Arrays.stream(descriptor.fields()).map(field -> field.get(data)).toList());
+		assertEquals(record, descriptor.constructor().invoke(new Object[] { "A-1" }));
 	}
 
 	@Test
 	void subclassesOfABaseWithoutToDataEachBridgeToTheirOwnRecord() throws Throwable {
-		bridged(SkuMissing.class, SkuNotFound.class);
-		bridged(SkuShort.class, OutOfStock.class);
+		DataClassBridge missing = bridged(SkuMissing.class, SkuNotFound.class).bridge().orElseThrow();
+		DataClassBridge shortOf = bridged(SkuShort.class, OutOfStock.class).bridge().orElseThrow();
 
-		MapMapper mapMapper = new MapMapper(context);
-		SkuShort shortOf = new SkuShort(new OutOfStock("B-2", 3));
-		Map<String, Object> map = mapMapper.toMap(shortOf);
-		assertEquals(Map.of("sku", "B-2", "available", 3), map);
-		SkuShort rebuilt = assertInstanceOf(SkuShort.class, mapMapper.toObject(SkuShort.class, map));
-		assertEquals(3, rebuilt.available());
-		assertEquals(Map.of("sku", "C-3"), mapMapper.toMap(new SkuMissing(new SkuNotFound("C-3"))));
+		assertEquals(new OutOfStock("B-2", 3), shortOf.toData(new SkuShort(new OutOfStock("B-2", 3))));
+		assertEquals(3, assertInstanceOf(SkuShort.class, shortOf.toObject(new OutOfStock("B-2", 3))).available());
+		assertEquals(new SkuNotFound("C-3"), missing.toData(new SkuMissing(new SkuNotFound("C-3"))));
+		assertInstanceOf(SkuMissing.class, missing.toObject(new SkuNotFound("C-3")));
 	}
 
 	@Test
@@ -122,13 +110,13 @@ class ToDataBridgeTest {
 
 	@Test
 	void aClassDeclaringToDataWithAnInterfacesDefaultToDataBridges() throws Throwable {
-		bridged(DeclaresToDataInheritingADefault.class, SkuNotFound.class);
+		DataClassBridge bridge = bridged(DeclaresToDataInheritingADefault.class, SkuNotFound.class).bridge()
+				.orElseThrow();
 
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(new DeclaresToDataInheritingADefault(new SkuNotFound("D-4")));
-		assertEquals(Map.of("sku", "D-4"), map);
+		assertEquals(new SkuNotFound("D-4"),
+				bridge.toData(new DeclaresToDataInheritingADefault(new SkuNotFound("D-4"))));
 		DeclaresToDataInheritingADefault rebuilt = assertInstanceOf(DeclaresToDataInheritingADefault.class,
-				mapMapper.toObject(DeclaresToDataInheritingADefault.class, map));
+				bridge.toObject(new SkuNotFound("D-4")));
 		assertEquals("D-4", rebuilt.sku());
 	}
 

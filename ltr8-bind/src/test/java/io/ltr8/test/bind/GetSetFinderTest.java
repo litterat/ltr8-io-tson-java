@@ -22,8 +22,6 @@ import io.ltr8.bind.DataClassArray;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.GetSetClasses.BoxedSetter;
 import io.ltr8.test.data.GetSetClasses.CountFields;
 import io.ltr8.test.data.GetSetClasses.DefaultPair;
@@ -111,6 +109,7 @@ import java.lang.invoke.MethodHandleInfo;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -139,10 +138,9 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String"), shape(record));
 		assertReadThroughMethod(record.fields()[0], "name");
 		FinalFieldWithAccessor value = new FinalFieldWithAccessor("anchor");
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(value));
-		for (FinalFieldWithAccessor copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-		}
+		assertEquals(Map.of("name", "anchor"), present(value));
+		FinalFieldWithAccessor copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
 	}
 
 	@Test
@@ -151,11 +149,10 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String", "count:int set"), shape(record));
 		FinalFieldBesideMutableField value = new FinalFieldBesideMutableField("anchor");
 		value.count = 3;
-		assertEquals(List.of("anchor", 3), Arrays.asList(new ArrayMapper(context).toArray(value)));
-		for (FinalFieldBesideMutableField copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertEquals(3, copy.count);
-		}
+		assertEquals(List.of("anchor", 3), values(value));
+		FinalFieldBesideMutableField copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertEquals(3, copy.count);
 	}
 
 	@Test
@@ -165,9 +162,8 @@ class GetSetFinderTest {
 		MethodHandleInfo read = MethodHandles.lookup().revealDirect(record.fields()[0].accessor());
 		assertEquals(MethodHandleInfo.REF_getField, read.getReferenceKind());
 		assertEquals("name", read.getName());
-		for (FinalFieldWithoutAccessor copy : roundTrips(new FinalFieldWithoutAccessor("anchor"))) {
-			assertEquals("anchor", copy.name);
-		}
+		FinalFieldWithoutAccessor copy = rebuilt(new FinalFieldWithoutAccessor("anchor"));
+		assertEquals("anchor", copy.name);
 	}
 
 	@Test
@@ -176,11 +172,10 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String set"), shape(record));
 		InlineFinalField value = new InlineFinalField();
 		value.name = "anchor";
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(value));
-		for (InlineFinalField copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertEquals("fixed", copy.fixed);
-		}
+		assertEquals(Map.of("name", "anchor"), present(value));
+		InlineFinalField copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertEquals("fixed", copy.fixed);
 	}
 
 	@Test
@@ -190,19 +185,17 @@ class GetSetFinderTest {
 		MutableFields value = new MutableFields();
 		value.name = "anchor";
 		value.count = 3;
-		for (MutableFields copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertEquals(3, copy.count);
-		}
+		MutableFields copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertEquals(3, copy.count);
 	}
 
 	@Test
 	void aPublicMutableFieldTheConstructorBindsIsWrittenThroughTheConstructor() throws Throwable {
 		DataClassRecord record = record(MutableFieldBoundByConstructor.class);
 		assertEquals(List.of("name:String set"), shape(record));
-		for (MutableFieldBoundByConstructor copy : roundTrips(new MutableFieldBoundByConstructor("anchor"))) {
-			assertEquals("anchor", copy.name);
-		}
+		MutableFieldBoundByConstructor copy = rebuilt(new MutableFieldBoundByConstructor("anchor"));
+		assertEquals("anchor", copy.name);
 	}
 
 	@Test
@@ -219,15 +212,13 @@ class GetSetFinderTest {
 
 		OptionalField present = new OptionalField();
 		present.note = Optional.of("anchor");
-		assertEquals(Map.of("note", "anchor"), new MapMapper(context).toMap(present));
-		for (OptionalField copy : roundTrips(present)) {
-			assertEquals(Optional.of("anchor"), copy.note);
-		}
+		assertEquals(Map.of("note", "anchor"), present(present));
+		OptionalField copy = rebuilt(present);
+		assertEquals(Optional.of("anchor"), copy.note);
 		OptionalField absent = new OptionalField();
-		assertEquals(Map.of(), new MapMapper(context).toMap(absent));
-		for (OptionalField copy : roundTrips(absent)) {
-			assertEquals(Optional.empty(), copy.note);
-		}
+		assertEquals(Map.of(), present(absent));
+		OptionalField absentCopy = rebuilt(absent);
+		assertEquals(Optional.empty(), absentCopy.note);
 	}
 
 	@Test
@@ -236,7 +227,7 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String set"), shape(record));
 		StaticField value = new StaticField();
 		value.name = "anchor";
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(value));
+		assertEquals(Map.of("name", "anchor"), present(value));
 	}
 
 	// --- getter/setter pairs
@@ -248,9 +239,8 @@ class GetSetFinderTest {
 		assertReadThroughMethod(record.fields()[0], "getValue");
 		PublicPair value = new PublicPair();
 		value.setValue("anchor");
-		for (PublicPair copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		PublicPair copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -259,9 +249,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("items:List set"), shape(record));
 		ListPair value = new ListPair();
 		value.setItems(List.of("anchor", "chain"));
-		for (ListPair copy : roundTrips(value)) {
-			assertEquals(List.of("anchor", "chain"), copy.getItems());
-		}
+		ListPair copy = rebuilt(value);
+		assertEquals(List.of("anchor", "chain"), copy.getItems());
 	}
 
 	@Test
@@ -272,15 +261,13 @@ class GetSetFinderTest {
 				record.fields()[0].setter().orElseThrow().type());
 		OptionalPair present = new OptionalPair();
 		present.setNote(Optional.of("anchor"));
-		assertEquals(Map.of("note", "anchor"), new MapMapper(context).toMap(present));
-		for (OptionalPair copy : roundTrips(present)) {
-			assertEquals(Optional.of("anchor"), copy.getNote());
-		}
+		assertEquals(Map.of("note", "anchor"), present(present));
+		OptionalPair copy = rebuilt(present);
+		assertEquals(Optional.of("anchor"), copy.getNote());
 		OptionalPair absent = new OptionalPair();
-		assertEquals(Map.of(), new MapMapper(context).toMap(absent));
-		for (OptionalPair copy : roundTrips(absent)) {
-			assertEquals(Optional.empty(), copy.getNote());
-		}
+		assertEquals(Map.of(), present(absent));
+		OptionalPair absentCopy = rebuilt(absent);
+		assertEquals(Optional.empty(), absentCopy.getNote());
 	}
 
 	@Test
@@ -290,11 +277,10 @@ class GetSetFinderTest {
 		PrivatePairBesidePublicField value = new PrivatePairBesidePublicField();
 		value.name = "anchor";
 		value.secret("kept back");
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(value));
-		for (PrivatePairBesidePublicField copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertNull(copy.secret());
-		}
+		assertEquals(Map.of("name", "anchor"), present(value));
+		PrivatePairBesidePublicField copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertNull(copy.secret());
 	}
 
 	@Test
@@ -303,14 +289,12 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String set"), shape(record(ProtectedPair.class)));
 		PackagePrivatePair packagePrivate = new PackagePrivatePair();
 		packagePrivate.name = "anchor";
-		for (PackagePrivatePair copy : roundTrips(packagePrivate)) {
-			assertEquals("anchor", copy.name);
-		}
+		PackagePrivatePair copy = rebuilt(packagePrivate);
+		assertEquals("anchor", copy.name);
 		ProtectedPair protectedPair = new ProtectedPair();
 		protectedPair.name = "anchor";
-		for (ProtectedPair copy : roundTrips(protectedPair)) {
-			assertEquals("anchor", copy.name);
-		}
+		ProtectedPair protectedPairCopy = rebuilt(protectedPair);
+		assertEquals("anchor", protectedPairCopy.name);
 	}
 
 	@Test
@@ -319,17 +303,15 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String set"), shape(record(PrivateGetterPublicSetter.class)));
 		PublicGetterPrivateSetter readOnly = new PublicGetterPrivateSetter();
 		readOnly.name = "anchor";
-		for (PublicGetterPrivateSetter copy : roundTrips(readOnly)) {
-			assertEquals("anchor", copy.name);
-			assertNull(copy.getSecret());
-		}
+		PublicGetterPrivateSetter copy = rebuilt(readOnly);
+		assertEquals("anchor", copy.name);
+		assertNull(copy.getSecret());
 		PrivateGetterPublicSetter writeOnly = new PrivateGetterPublicSetter();
 		writeOnly.name = "anchor";
 		writeOnly.setSecret("kept back");
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(writeOnly));
-		for (PrivateGetterPublicSetter copy : roundTrips(writeOnly)) {
-			assertEquals("anchor", copy.name);
-		}
+		assertEquals(Map.of("name", "anchor"), present(writeOnly));
+		PrivateGetterPublicSetter writeOnlyCopy = rebuilt(writeOnly);
+		assertEquals("anchor", writeOnlyCopy.name);
 	}
 
 	@Test
@@ -337,11 +319,10 @@ class GetSetFinderTest {
 		DataClassRecord record = record(PrivatePairAlone.class);
 		assertEquals(List.of(), shape(record));
 		PrivatePairAlone value = new PrivatePairAlone();
-		assertEquals(Map.of(), new MapMapper(context).toMap(value));
-		assertEquals(0, new ArrayMapper(context).toArray(value).length);
-		for (PrivatePairAlone copy : roundTrips(value)) {
-			assertInstanceOf(PrivatePairAlone.class, copy);
-		}
+		assertEquals(Map.of(), present(value));
+		assertEquals(0, values(value).size());
+		PrivatePairAlone copy = rebuilt(value);
+		assertInstanceOf(PrivatePairAlone.class, copy);
 	}
 
 	@Test
@@ -349,9 +330,8 @@ class GetSetFinderTest {
 		DataClassRecord record = record(PrivateSetterOverConstructorName.class);
 		assertEquals(List.of("name:String"), shape(record));
 		assertReadThroughMethod(record.fields()[0], "getName");
-		for (PrivateSetterOverConstructorName copy : roundTrips(new PrivateSetterOverConstructorName("anchor"))) {
-			assertEquals("anchor", copy.getName());
-		}
+		PrivateSetterOverConstructorName copy = rebuilt(new PrivateSetterOverConstructorName("anchor"));
+		assertEquals("anchor", copy.getName());
 	}
 
 	@Test
@@ -362,9 +342,8 @@ class GetSetFinderTest {
 		PublicPairOverConstructorName written = new PublicPairOverConstructorName("anchor");
 		record.fields()[0].set(written, "buoy");
 		assertEquals("buoy", written.getName());
-		for (PublicPairOverConstructorName copy : roundTrips(new PublicPairOverConstructorName("anchor"))) {
-			assertEquals("anchor", copy.getName());
-		}
+		PublicPairOverConstructorName copy = rebuilt(new PublicPairOverConstructorName("anchor"));
+		assertEquals("anchor", copy.getName());
 	}
 
 	@Test
@@ -373,10 +352,9 @@ class GetSetFinderTest {
 		assertEquals(List.of("url:String", "uRL:String set"), shape(record));
 		PairNamedInAnotherCase value = new PairNamedInAnotherCase("https://example.org/");
 		value.setURL("next");
-		for (PairNamedInAnotherCase copy : roundTrips(value)) {
-			assertEquals("https://example.org/", copy.url());
-			assertEquals("next", copy.getURL());
-		}
+		PairNamedInAnotherCase copy = rebuilt(value);
+		assertEquals("https://example.org/", copy.url());
+		assertEquals("next", copy.getURL());
 	}
 
 	@Test
@@ -385,11 +363,10 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String", "alias:String set"), shape(record));
 		Relabelled value = new Relabelled("anchor");
 		value.setName("buoy");
-		assertEquals(Map.of("name", "anchor", "alias", "buoy"), new MapMapper(context).toMap(value));
-		for (Relabelled copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name());
-			assertEquals("buoy", copy.getName());
-		}
+		assertEquals(Map.of("name", "anchor", "alias", "buoy"), present(value));
+		Relabelled copy = rebuilt(value);
+		assertEquals("anchor", copy.name());
+		assertEquals("buoy", copy.getName());
 	}
 
 	@Test
@@ -401,9 +378,8 @@ class GetSetFinderTest {
 		record.fields()[0].set(written, "buoy");
 		assertEquals("buoy", written.getName());
 		assertEquals("buoy", record.fields()[0].get(written));
-		for (WritesInherited copy : roundTrips(new WritesInherited("anchor"))) {
-			assertEquals("anchor", copy.getName());
-		}
+		WritesInherited copy = rebuilt(new WritesInherited("anchor"));
+		assertEquals("anchor", copy.getName());
 	}
 
 	@Test
@@ -418,9 +394,8 @@ class GetSetFinderTest {
 		record.fields()[0].set(written, "buoy");
 		assertEquals("buoy", written.name());
 		assertEquals("buoy", record.fields()[0].get(written));
-		for (WritesInheritedBesideAccessor copy : roundTrips(new WritesInheritedBesideAccessor("anchor"))) {
-			assertEquals("anchor", copy.name());
-		}
+		WritesInheritedBesideAccessor copy = rebuilt(new WritesInheritedBesideAccessor("anchor"));
+		assertEquals("anchor", copy.name());
 	}
 
 	@Test
@@ -431,18 +406,16 @@ class GetSetFinderTest {
 		WritesGrandInherited written = new WritesGrandInherited("anchor");
 		record.fields()[0].set(written, "buoy");
 		assertEquals("buoy", written.getName());
-		for (WritesGrandInherited copy : roundTrips(new WritesGrandInherited("anchor"))) {
-			assertEquals("anchor", copy.getName());
-		}
+		WritesGrandInherited copy = rebuilt(new WritesGrandInherited("anchor"));
+		assertEquals("anchor", copy.getName());
 	}
 
 	@Test
 	void anInheritedPublicFieldTheSuperConstructorBindsIsThatConstructorsComponent() throws Throwable {
 		DataClassRecord record = record(Retagged.class);
 		assertEquals(List.of("tag:String set"), shape(record));
-		for (Retagged copy : roundTrips(new Retagged("anchor"))) {
-			assertEquals("anchor", copy.tag);
-		}
+		Retagged copy = rebuilt(new Retagged("anchor"));
+		assertEquals("anchor", copy.tag);
 	}
 
 	@Test
@@ -450,9 +423,8 @@ class GetSetFinderTest {
 		DataClassRecord record = record(PrivatePairOverConstructorName.class);
 		assertEquals(List.of("name:String"), shape(record));
 		assertReadThroughMethod(record.fields()[0], "name");
-		for (PrivatePairOverConstructorName copy : roundTrips(new PrivatePairOverConstructorName("anchor"))) {
-			assertEquals("anchor", copy.name());
-		}
+		PrivatePairOverConstructorName copy = rebuilt(new PrivatePairOverConstructorName("anchor"));
+		assertEquals("anchor", copy.name());
 	}
 
 	@Test
@@ -461,9 +433,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String set"), shape(record));
 		StaticPair value = new StaticPair();
 		value.name = "anchor";
-		for (StaticPair copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-		}
+		StaticPair copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
 	}
 
 	// --- pairs a super class declares
@@ -474,10 +445,9 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String set"), shape(record));
 		Named value = new Named();
 		value.setName("anchor");
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(value));
-		for (Named copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getName());
-		}
+		assertEquals(Map.of("name", "anchor"), present(value));
+		Named copy = rebuilt(value);
+		assertEquals("anchor", copy.getName());
 	}
 
 	@Test
@@ -487,9 +457,8 @@ class GetSetFinderTest {
 		assertEquals(MethodType.methodType(String.class, TextBox.class), record.fields()[0].accessor().type());
 		TextBox value = new TextBox();
 		value.setValue("anchor");
-		for (TextBox copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		TextBox copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -504,9 +473,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		TextPassed value = new TextPassed();
 		value.setValue("anchor");
-		for (TextPassed copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		TextPassed copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -517,9 +485,8 @@ class GetSetFinderTest {
 				.arrayDataClass().typeClass());
 		TextList value = new TextList();
 		value.setItems(List.of("anchor", "chain"));
-		for (TextList copy : roundTrips(value)) {
-			assertEquals(List.of("anchor", "chain"), copy.getItems());
-		}
+		TextList copy = rebuilt(value);
+		assertEquals(List.of("anchor", "chain"), copy.getItems());
 	}
 
 	@Test
@@ -529,9 +496,8 @@ class GetSetFinderTest {
 		assertReadThroughMethod(record.fields()[0], "getValue");
 		GetterOverride value = new GetterOverride();
 		value.setValue("anchor");
-		for (GetterOverride copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		GetterOverride copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -540,9 +506,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		ReadableWritten value = new ReadableWritten();
 		value.setValue("anchor");
-		for (ReadableWritten copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		ReadableWritten copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -551,9 +516,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		WritableRead value = new WritableRead();
 		value.setValue("anchor");
-		for (WritableRead copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		WritableRead copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -562,9 +526,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		TextReadableWritten value = new TextReadableWritten();
 		value.setValue("anchor");
-		for (TextReadableWritten copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		TextReadableWritten copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -574,10 +537,9 @@ class GetSetFinderTest {
 		NumberReadableWritten value = new NumberReadableWritten();
 		value.name = "anchor";
 		value.setValue(3);
-		for (NumberReadableWritten copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertNull(copy.getValue());
-		}
+		NumberReadableWritten copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertNull(copy.getValue());
 	}
 
 	@Test
@@ -588,9 +550,8 @@ class GetSetFinderTest {
 		InheritsNamedByConstructor written = new InheritsNamedByConstructor("anchor");
 		record.fields()[0].set(written, "buoy");
 		assertEquals("buoy", written.getName());
-		for (InheritsNamedByConstructor copy : roundTrips(new InheritsNamedByConstructor("anchor"))) {
-			assertEquals("anchor", copy.getName());
-		}
+		InheritsNamedByConstructor copy = rebuilt(new InheritsNamedByConstructor("anchor"));
+		assertEquals("anchor", copy.getName());
 	}
 
 	@Test
@@ -613,11 +574,10 @@ class GetSetFinderTest {
 		assertEquals(List.of("name:String", "alias:String set"), shape(record));
 		RenamedOverAliasedPair value = new RenamedOverAliasedPair("anchor");
 		value.setName("buoy");
-		assertEquals(Map.of("name", "anchor", "alias", "buoy"), new MapMapper(context).toMap(value));
-		for (RenamedOverAliasedPair copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name());
-			assertEquals("buoy", copy.getName());
-		}
+		assertEquals(Map.of("name", "anchor", "alias", "buoy"), present(value));
+		RenamedOverAliasedPair copy = rebuilt(value);
+		assertEquals("anchor", copy.name());
+		assertEquals("buoy", copy.getName());
 	}
 
 	/** A private field of the described class belongs to no component a super class declares. */
@@ -648,10 +608,9 @@ class GetSetFinderTest {
 		assertEquals(List.of("label:String set"), shape(record));
 		LabelledFieldBesideOverriddenGetter value = new LabelledFieldBesideOverriddenGetter();
 		value.setName("anchor");
-		assertEquals(Map.of("label", "anchor"), new MapMapper(context).toMap(value));
-		for (LabelledFieldBesideOverriddenGetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getName());
-		}
+		assertEquals(Map.of("label", "anchor"), present(value));
+		LabelledFieldBesideOverriddenGetter copy = rebuilt(value);
+		assertEquals("anchor", copy.getName());
 	}
 
 	@Test
@@ -661,10 +620,9 @@ class GetSetFinderTest {
 		DefaultPair value = new DefaultPair();
 		value.name = "anchor";
 		value.setLabel("kept back");
-		for (DefaultPair copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertNull(copy.getLabel());
-		}
+		DefaultPair copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertNull(copy.getLabel());
 	}
 
 	// --- which setter pairs with a getter
@@ -677,9 +635,8 @@ class GetSetFinderTest {
 				record.fields()[0].setter().orElseThrow().type());
 		OverloadedSetter value = new OverloadedSetter();
 		value.setValue("anchor");
-		for (OverloadedSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		OverloadedSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -688,9 +645,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		TextHolder value = new TextHolder();
 		value.setValue("anchor");
-		for (TextHolder copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		TextHolder copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -702,9 +658,8 @@ class GetSetFinderTest {
 		FluentSetter written = new FluentSetter();
 		record.fields()[0].set(written, "buoy");
 		assertEquals("buoy", written.getValue());
-		for (FluentSetter copy : roundTrips(new FluentSetter().setValue("anchor"))) {
-			assertEquals("anchor", copy.getValue());
-		}
+		FluentSetter copy = rebuilt(new FluentSetter().setValue("anchor"));
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -713,9 +668,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		SwappingSetter value = new SwappingSetter();
 		value.setValue("anchor");
-		for (SwappingSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		SwappingSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -724,9 +678,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("count:int set"), shape(record));
 		ReportingSetter value = new ReportingSetter();
 		value.setCount(3);
-		for (ReportingSetter copy : roundTrips(value)) {
-			assertEquals(3, copy.getCount());
-		}
+		ReportingSetter copy = rebuilt(value);
+		assertEquals(3, copy.getCount());
 	}
 
 	@Test
@@ -737,9 +690,8 @@ class GetSetFinderTest {
 				record.fields()[0].setter().orElseThrow().type());
 		InheritsFluentSetter value = new InheritsFluentSetter();
 		value.setValue("anchor");
-		for (InheritsFluentSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		InheritsFluentSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -749,11 +701,10 @@ class GetSetFinderTest {
 		TwoArgumentSetter value = new TwoArgumentSetter();
 		value.name = "anchor";
 		value.setValue("kept back", 1);
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(value));
-		for (TwoArgumentSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertNull(copy.getValue());
-		}
+		assertEquals(Map.of("name", "anchor"), present(value));
+		TwoArgumentSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertNull(copy.getValue());
 	}
 
 	@Test
@@ -763,11 +714,10 @@ class GetSetFinderTest {
 		WiderSetter value = new WiderSetter();
 		value.name = "anchor";
 		value.setValue("kept back");
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(value));
-		for (WiderSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertNull(copy.getValue());
-		}
+		assertEquals(Map.of("name", "anchor"), present(value));
+		WiderSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertNull(copy.getValue());
 	}
 
 	@Test
@@ -777,11 +727,10 @@ class GetSetFinderTest {
 		OtherElementSetter value = new OtherElementSetter();
 		value.name = "anchor";
 		value.setItems(List.of(1, 2));
-		assertEquals(Map.of("name", "anchor"), new MapMapper(context).toMap(value));
-		for (OtherElementSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertEquals(List.of(), copy.getItems());
-		}
+		assertEquals(Map.of("name", "anchor"), present(value));
+		OtherElementSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertEquals(List.of(), copy.getItems());
 	}
 
 	@Test
@@ -791,10 +740,9 @@ class GetSetFinderTest {
 		OtherNestedArgumentSetter value = new OtherNestedArgumentSetter();
 		value.name = "anchor";
 		value.setRows(List.of(List.of("kept back")));
-		for (OtherNestedArgumentSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertEquals(List.of(), copy.getRows());
-		}
+		OtherNestedArgumentSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertEquals(List.of(), copy.getRows());
 	}
 
 	@Test
@@ -804,10 +752,9 @@ class GetSetFinderTest {
 		RawSetter value = new RawSetter();
 		value.name = "anchor";
 		value.setItems(List.of("kept back"));
-		for (RawSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertEquals(List.of(), copy.getItems());
-		}
+		RawSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertEquals(List.of(), copy.getItems());
 	}
 
 	@Test
@@ -816,9 +763,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("rows:List set"), shape(record));
 		NestedArgumentPair value = new NestedArgumentPair();
 		value.setRows(List.of(List.of(1, 2), List.of(3)));
-		for (NestedArgumentPair copy : roundTrips(value)) {
-			assertEquals(List.of(List.of(1, 2), List.of(3)), copy.getRows());
-		}
+		NestedArgumentPair copy = rebuilt(value);
+		assertEquals(List.of(List.of(1, 2), List.of(3)), copy.getRows());
 	}
 
 	@Test
@@ -828,10 +774,9 @@ class GetSetFinderTest {
 		BoxedSetter value = new BoxedSetter();
 		value.name = "anchor";
 		value.setCount(3);
-		for (BoxedSetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertEquals(0, copy.getCount());
-		}
+		BoxedSetter copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertEquals(0, copy.getCount());
 	}
 
 	// --- a member the public lookup cannot reach
@@ -864,9 +809,8 @@ class GetSetFinderTest {
 		assertEquals("buoy", written.name);
 		InheritsHiddenField value = new InheritsHiddenField();
 		value.name = "anchor";
-		for (InheritsHiddenField copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-		}
+		InheritsHiddenField copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
 	}
 
 	@Test
@@ -876,11 +820,10 @@ class GetSetFinderTest {
 		HidesNamedField value = new HidesNamedField();
 		value.name = "own";
 		((NamedFieldBase) value).name = "inherited";
-		assertEquals(Map.of("name", "inherited", "own", "own"), new MapMapper(context).toMap(value));
-		for (HidesNamedField copy : roundTrips(value)) {
-			assertEquals("own", copy.name);
-			assertEquals("inherited", ((NamedFieldBase) copy).name);
-		}
+		assertEquals(Map.of("name", "inherited", "own", "own"), present(value));
+		HidesNamedField copy = rebuilt(value);
+		assertEquals("own", copy.name);
+		assertEquals("inherited", ((NamedFieldBase) copy).name);
 	}
 
 	@Test
@@ -889,9 +832,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		InheritsHiddenPair value = new InheritsHiddenPair();
 		value.setValue("anchor");
-		for (InheritsHiddenPair copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		InheritsHiddenPair copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -900,9 +842,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		InheritsHiddenGenericPair value = new InheritsHiddenGenericPair();
 		value.setValue("anchor");
-		for (InheritsHiddenGenericPair copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		InheritsHiddenGenericPair copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	@Test
@@ -911,9 +852,8 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		WritesHiddenGetter value = new WritesHiddenGetter();
 		value.setValue("anchor");
-		for (WritesHiddenGetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.getValue());
-		}
+		WritesHiddenGetter copy = rebuilt(value);
+		assertEquals("anchor", copy.getValue());
 	}
 
 	static class HiddenWithPublicPair {
@@ -957,10 +897,9 @@ class GetSetFinderTest {
 		TextFields value = new TextFields();
 		value.value = "anchor";
 		value.items = List.of("anchor", "chain");
-		for (TextFields copy : roundTrips(value)) {
-			assertEquals("anchor", copy.value);
-			assertEquals(List.of("anchor", "chain"), copy.items);
-		}
+		TextFields copy = rebuilt(value);
+		assertEquals("anchor", copy.value);
+		assertEquals(List.of("anchor", "chain"), copy.items);
 	}
 
 	@Test
@@ -969,10 +908,9 @@ class GetSetFinderTest {
 		assertEquals(List.of("value:String set"), shape(record));
 		TextValue value = new TextValue();
 		value.value = "anchor";
-		assertEquals(Map.of("value", "anchor"), new MapMapper(context).toMap(value));
-		for (TextValue copy : roundTrips(value)) {
-			assertEquals("anchor", copy.value);
-		}
+		assertEquals(Map.of("value", "anchor"), present(value));
+		TextValue copy = rebuilt(value);
+		assertEquals("anchor", copy.value);
 	}
 
 	@Test
@@ -987,13 +925,11 @@ class GetSetFinderTest {
 		TextListFields value = new TextListFields();
 		value.value = List.of("anchor");
 		value.items = List.of(List.of("anchor", "chain"), List.of());
-		for (TextListFields copy : roundTrips(value)) {
-			assertEquals(List.of("anchor"), copy.value);
-			assertEquals(List.of(List.of("anchor", "chain"), List.of()), copy.items);
-		}
+		TextListFields copy = rebuilt(value);
+		assertEquals(List.of("anchor"), copy.value);
+		assertEquals(List.of(List.of("anchor", "chain"), List.of()), copy.items);
 	}
 
-	/** Read and written through the component's own handles: neither mapper carries a map component. */
 	@Test
 	void aGenericMapPublicFieldASuperClassDeclaresKeepsTheValueTypeTheSubclassBinds() throws Throwable {
 		DataClassRecord record = record(CountFields.class);
@@ -1037,10 +973,9 @@ class GetSetFinderTest {
 				.arrayDataClass().typeClass());
 		TextArray value = new TextArray();
 		value.setItems(new String[] { "anchor", "chain" });
-		for (TextArray copy : roundTrips(value)) {
-			assertArrayEquals(new String[] { "anchor", "chain" }, copy.getItems());
-			assertEquals(String[].class, copy.getItems().getClass());
-		}
+		TextArray copy = rebuilt(value);
+		assertArrayEquals(new String[] { "anchor", "chain" }, copy.getItems());
+		assertEquals(String[].class, arrayHolding(record.fields()[0], "chain").getClass());
 	}
 
 	@Test
@@ -1049,10 +984,9 @@ class GetSetFinderTest {
 		assertEquals(List.of("items:String[] set"), shape(record));
 		TextArrayFields value = new TextArrayFields();
 		value.items = new String[] { "anchor", "chain" };
-		for (TextArrayFields copy : roundTrips(value)) {
-			assertArrayEquals(new String[] { "anchor", "chain" }, copy.items);
-			assertEquals(String[].class, copy.items.getClass());
-		}
+		TextArrayFields copy = rebuilt(value);
+		assertArrayEquals(new String[] { "anchor", "chain" }, copy.items);
+		assertEquals(String[].class, arrayHolding(record.fields()[0], "chain").getClass());
 	}
 
 	@Test
@@ -1062,10 +996,11 @@ class GetSetFinderTest {
 		TextArrayGetter value = new TextArrayGetter();
 		value.name = "anchor";
 		value.setItems(new String[] { "chain" });
-		for (TextArrayGetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertArrayEquals(new String[] { "chain" }, copy.getItems());
-		}
+		TextArrayGetter copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertArrayEquals(new String[] { "chain" }, copy.getItems());
+		assertArrayEquals(new String[] { "chain" }, assertInstanceOf(String[].class,
+				arrayHolding(record.fields()[0], "chain")));
 	}
 
 	@Test
@@ -1082,11 +1017,12 @@ class GetSetFinderTest {
 		@SuppressWarnings("unchecked")
 		List<String>[] lists = new List[] { List.of("chain"), List.of() };
 		value.setRows(lists);
-		for (TextListArrayGetter copy : roundTrips(value)) {
-			assertEquals("anchor", copy.name);
-			assertArrayEquals(lists, copy.getRows());
-			assertEquals(List[].class, copy.getRows().getClass());
-		}
+		TextListArrayGetter copy = rebuilt(value);
+		assertEquals("anchor", copy.name);
+		assertArrayEquals(lists, copy.getRows());
+		Object built = arrayHolding(record.fields()[1], List.of("chain"));
+		assertEquals(List[].class, built.getClass());
+		assertArrayEquals(new Object[] { List.of("chain") }, (Object[]) built);
 	}
 
 	/** As a record's wildcard component is: the binder describes no wildcard type argument. */
@@ -1128,13 +1064,41 @@ class GetSetFinderTest {
 		assertEquals(method, read.getName(), field.name());
 	}
 
-	/** {@code value} written and read back through an {@link ArrayMapper}, then through a {@link MapMapper}. */
-	private <T> List<T> roundTrips(T value) throws Throwable {
+	/**
+	 * What the constructor of {@code value}'s class builds from what each of its fields reads, {@code null} where the
+	 * field is absent.
+	 */
+	private <T> T rebuilt(T value) throws Throwable {
+		DataClassRecord record = record(value.getClass());
+		Object[] read = Arrays.stream(record.fields()).map(field -> field.isPresent(value) ? field.get(value) : null)
+				.toArray();
 		@SuppressWarnings("unchecked")
-		Class<T> type = (Class<T>) value.getClass();
-		ArrayMapper array = new ArrayMapper(context);
-		MapMapper map = new MapMapper(context);
-		return List.of(array.toObject(type, array.toArray(value)), type.cast(map.toObject(type, map.toMap(value))));
+		T built = (T) record.constructor().invoke(read);
+		return built;
+	}
+
+	/** Each field's name and what it reads of {@code value}, where present. */
+	private Map<String, Object> present(Object value) throws DataBindException {
+		Map<String, Object> present = new HashMap<>();
+		for (DataClassField field : record(value.getClass()).fields()) {
+			if (field.isPresent(value)) {
+				present.put(field.name(), field.get(value));
+			}
+		}
+		return present;
+	}
+
+	/** The array {@code field}'s array descriptor builds of one element, through its own handles. */
+	private static Object arrayHolding(DataClassField field, Object element) throws Throwable {
+		DataClassArray array = assertInstanceOf(DataClassArray.class, field.dataClass());
+		Object built = array.constructor().invoke(1);
+		array.put().invoke(built, array.iterator().invoke(built), element);
+		return built;
+	}
+
+	/** What each field reads of {@code value}, in order. */
+	private List<Object> values(Object value) throws DataBindException {
+		return Arrays.stream(record(value.getClass()).fields()).map(field -> field.get(value)).toList();
 	}
 
 	private String message(Class<?> type) {

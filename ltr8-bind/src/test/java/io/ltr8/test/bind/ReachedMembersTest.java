@@ -19,8 +19,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.analysis.CodeAnalysisException;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.ReachedMembers;
 import io.ltr8.test.data.ReachedMembers.HidesHiddenFinalField;
 import io.ltr8.test.data.ReachedMembers.HidesHiddenFinalFieldByType;
@@ -36,7 +34,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -78,9 +75,7 @@ class ReachedMembersTest {
 		DataClassRecord record = record(InheritsOtherTypedShadow.class);
 		assertEquals(List.of("name:String"), shape(record));
 		assertEquals("v", record.fields()[0].get(value));
-		for (Object copy : roundTrips(value)) {
-			assertEquals("v", record.fields()[0].get(copy));
-		}
+		assertEquals("v", record.fields()[0].get(construct(record, "v")));
 	}
 
 	@Test
@@ -89,9 +84,7 @@ class ReachedMembersTest {
 		DataClassRecord record = record(HidesHiddenFinalFieldByType.class);
 		assertEquals(List.of("name:String"), shape(record));
 		assertEquals("v", record.fields()[0].get(value));
-		for (Object copy : roundTrips(value)) {
-			assertEquals("v", record.fields()[0].get(copy));
-		}
+		assertEquals("v", record.fields()[0].get(construct(record, "v")));
 	}
 
 	@Test
@@ -105,7 +98,7 @@ class ReachedMembersTest {
 		DataClassRecord record = record(HidesPublicFinalField.class);
 		assertEquals(List.of("name:String"), shape(record));
 		assertEquals("v", record.fields()[0].get(value));
-		roundTrips(value);
+		assertEquals("v", record.fields()[0].get(construct(record, "v")));
 	}
 
 	// --- read and written as a public field or a pair
@@ -117,11 +110,7 @@ class ReachedMembersTest {
 		ReadsHiddenSetter written = new ReadsHiddenSetter();
 		record.fields()[0].set(written, "buoy");
 		assertEquals("buoy", written.getValue());
-		ReadsHiddenSetter value = new ReadsHiddenSetter();
-		value.setValue("anchor");
-		for (Object copy : roundTrips(value)) {
-			assertEquals("anchor", ((ReadsHiddenSetter) copy).getValue());
-		}
+		assertEquals("anchor", ((ReadsHiddenSetter) construct(record, "anchor")).getValue());
 	}
 
 	@Test
@@ -144,9 +133,7 @@ class ReachedMembersTest {
 		InheritsOtherTypedMutableShadow value = new InheritsOtherTypedMutableShadow();
 		record.fields()[0].set(value, "buoy");
 		assertEquals("buoy", record.fields()[0].get(value));
-		for (Object copy : roundTrips(value)) {
-			assertEquals("buoy", record.fields()[0].get(copy));
-		}
+		assertEquals("anchor", record.fields()[0].get(construct(record, "anchor")));
 	}
 
 	/** The described class resolves a name and type, and a field of another type does not take the name. */
@@ -157,7 +144,7 @@ class ReachedMembersTest {
 		HidesHiddenMutableFieldByType value = new HidesHiddenMutableFieldByType();
 		record.fields()[0].set(value, "buoy");
 		assertEquals("buoy", record.fields()[0].get(value));
-		assertEquals(Map.of("name", "buoy"), new MapMapper(context).toMap(value));
+		assertEquals("anchor", record.fields()[0].get(construct(record, "anchor")));
 	}
 
 	@Test
@@ -169,9 +156,7 @@ class ReachedMembersTest {
 		record.fields()[0].set(value, "buoy");
 		assertEquals("buoy", ((PublicMutableNameBase) value).name);
 		assertEquals("buoy", record.fields()[0].get(value));
-		for (Object copy : roundTrips(value)) {
-			assertEquals("buoy", ((PublicMutableNameBase) copy).name);
-		}
+		assertEquals("anchor", ((PublicMutableNameBase) construct(record, "anchor")).name);
 	}
 
 	// --- helpers
@@ -210,11 +195,7 @@ class ReachedMembersTest {
 				.toList();
 	}
 
-	/** {@code value} written and read back through an {@link ArrayMapper}, then through a {@link MapMapper}. */
-	private List<Object> roundTrips(Object value) throws Throwable {
-		Class<?> type = value.getClass();
-		ArrayMapper array = new ArrayMapper(context);
-		MapMapper map = new MapMapper(context);
-		return List.of(array.toObject(type, array.toArray(value)), map.toObject(type, map.toMap(value)));
+	private static Object construct(DataClassRecord record, Object... values) throws Throwable {
+		return record.constructor().invoke(values);
 	}
 }

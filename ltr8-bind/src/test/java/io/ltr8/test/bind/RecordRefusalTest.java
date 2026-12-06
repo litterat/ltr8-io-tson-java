@@ -31,8 +31,6 @@ import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.bind.analysis.CodeAnalysisException;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.RecordRefusals;
 import io.ltr8.test.data.RecordRefusals.CarrierNamedAlike;
 import io.ltr8.test.data.RecordRefusals.ComponentsNamedAlike;
@@ -437,8 +435,7 @@ class RecordRefusalTest {
 			DataClassField tag = record.fields()[0];
 			assertEquals("tag", tag.name());
 			assertInstanceOf(DataClassUnion.class, tag.dataClass());
-			MapMapper mapper = new MapMapper(context);
-			assertEquals(tag.get(value), tag.get(mapper.toObject(value.getClass(), mapper.toMap(value))));
+			assertEquals(tag.get(value), tag.get(record.constructor().invoke(new Object[] { tag.get(value) })));
 		}));
 	}
 
@@ -513,7 +510,7 @@ class RecordRefusalTest {
 		assertEquals(sharedName(ComponentsNamedAlike.class, "x"), message(ComponentsNamedAlike.class));
 	}
 
-	/** {@code RecordBindReader} in {@code tson-compiler} tells an unbound component by its name. */
+	/** A reader that meets a name on the wire tells an unbound component from a bound one by that name alone. */
 	@Test
 	void anUnboundComponentSharingABoundComponentsNameIsRefused() {
 		assertEquals(sharedName(UnboundNamedAlike.class, "x"), message(UnboundNamedAlike.class));
@@ -536,14 +533,14 @@ class RecordRefusalTest {
 	}
 
 	@Test
-	void theSameShapesNamedApartAreDescribedAndRoundTripThroughBothMappers() {
+	void theSameShapesNamedApartAreDescribedAndBuiltFromWhatTheirFieldsRead() {
 		assertAll(
 				() -> assertNames(FieldBesidePairNamedApart.class, "alias", "name"),
 				() -> assertNames(PairShadowsBaseComponentNamedApart.class, "name", "own"),
 				() -> assertNames(ComponentsNamedApart.class, "x", "y"),
-				() -> assertRoundTrips(new FieldBesidePairNamedApart("field", "pair")),
-				() -> assertRoundTrips(new PairShadowsBaseComponentNamedApart("base", "pair")),
-				() -> assertRoundTrips(new ComponentsNamedApart("a", "b")));
+				() -> assertBuiltFromWhatItsFieldsRead(new FieldBesidePairNamedApart("field", "pair")),
+				() -> assertBuiltFromWhatItsFieldsRead(new PairShadowsBaseComponentNamedApart("base", "pair")),
+				() -> assertBuiltFromWhatItsFieldsRead(new ComponentsNamedApart("a", "b")));
 	}
 
 	private void assertNames(Class<?> type, String... names) throws DataBindException {
@@ -551,11 +548,10 @@ class RecordRefusalTest {
 		assertEquals(List.of(names), Stream.of(record.fields()).map(DataClassField::name).toList());
 	}
 
-	private void assertRoundTrips(Object value) throws Throwable {
-		MapMapper maps = new MapMapper(context);
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertEquals(value, maps.toObject(value.getClass(), maps.toMap(value)), "map");
-		assertEquals(value, arrays.toObject(value.getClass(), arrays.toArray(value)), "array");
+	private void assertBuiltFromWhatItsFieldsRead(Object value) throws Throwable {
+		DataClassRecord record = assertInstanceOf(DataClassRecord.class, context.getDescriptor(value.getClass()));
+		assertEquals(value, record.constructor().invoke(Stream.of(record.fields()).map(field -> field.get(value))
+				.toArray()));
 	}
 
 	// --- refused directly: the reflective failures resolveRecord turns into a refusal

@@ -15,7 +15,8 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -27,8 +28,6 @@ import org.junit.jupiter.api.Test;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.OptionalPrimitivesMixed;
 
 public class OptionalPrimitivesMixedTest {
@@ -60,7 +59,6 @@ public class OptionalPrimitivesMixedTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(OptionalPrimitivesMixed.class, descriptor.typeClass());
-		//Assertions.assertEquals(OptionalPrimitivesMixed.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -84,80 +82,44 @@ public class OptionalPrimitivesMixedTest {
 	}
 
 	@Test
-	public void test1ToArray() throws Throwable {
+	public void anEmptyOptionalIsAbsentAndAFullOneIsPresentReadAsItsBoxedValue() throws Throwable {
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(OptionalPrimitivesMixed.class)).fields();
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test1);
-
-		// convert to object.
-		OptionalPrimitivesMixed object = arrayMap.toObject(OptionalPrimitivesMixed.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalPrimitivesMixed);
-
-		Assertions.assertEquals(test1.getOptionalInt(), object.getOptionalInt());
-		Assertions.assertEquals(test1.getOptionalLong(), object.getOptionalLong());
-		Assertions.assertEquals(test1.getOptionalDouble(), object.getOptionalDouble());
-
+		Assertions.assertTrue(Arrays.stream(fields).noneMatch(field -> field.isPresent(test1)));
+		Assertions.assertTrue(Arrays.stream(fields).allMatch(field -> field.isPresent(test2)));
+		Assertions.assertEquals(List.of(1, 2L, 3.0d), Arrays.stream(fields).map(field -> field.get(test2)).toList());
 	}
 
 	@Test
-	public void test1ToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test1);
+	public void theConstructorWrapsABoxedValueAndANullAsAnOptional() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(OptionalPrimitivesMixed.class);
 
-		OptionalPrimitivesMixed object = (OptionalPrimitivesMixed) mapMapper.toObject(OptionalPrimitivesMixed.class,
-				map);
+		OptionalPrimitivesMixed present = (OptionalPrimitivesMixed) descriptor.constructor()
+				.invoke(new Object[] { 1, 2L, 3.0d });
+		OptionalPrimitivesMixed absent = (OptionalPrimitivesMixed) descriptor.constructor()
+				.invoke(new Object[] { null, null, null });
 
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalPrimitivesMixed);
-
-		Assertions.assertEquals(test1.getOptionalInt(), object.getOptionalInt());
-		Assertions.assertEquals(test1.getOptionalLong(), object.getOptionalLong());
-		Assertions.assertEquals(test1.getOptionalDouble(), object.getOptionalDouble());
+		Assertions.assertEquals(List.of(OptionalInt.of(1), OptionalLong.of(2L), OptionalDouble.of(3.0d)),
+				List.of(present.getOptionalInt(), present.getOptionalLong(), present.getOptionalDouble()));
+		Assertions.assertEquals(List.of(OptionalInt.empty(), OptionalLong.empty(), OptionalDouble.empty()),
+				List.of(absent.getOptionalInt(), absent.getOptionalLong(), absent.getOptionalDouble()));
 	}
 
 	@Test
-	public void test2ToArray() throws Throwable {
+	public void eachSetterWritesTheFieldFromItsBoxedValueOrNull() throws Throwable {
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(OptionalPrimitivesMixed.class)).fields();
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
+		OptionalPrimitivesMixed written = new OptionalPrimitivesMixed();
+		fields[0].set(written, 1);
+		fields[1].set(written, 2L);
+		fields[2].set(written, 3.0d);
+		Assertions.assertEquals(List.of(OptionalInt.of(1), OptionalLong.of(2L), OptionalDouble.of(3.0d)),
+				List.of(written.getOptionalInt(), written.getOptionalLong(), written.getOptionalDouble()));
 
-		// write to array.
-		Object[] values = arrayMap.toArray(test2);
-
-		// convert to object.
-		OptionalPrimitivesMixed object = arrayMap.toObject(OptionalPrimitivesMixed.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalPrimitivesMixed);
-
-		Assertions.assertEquals(test2.getOptionalInt(), object.getOptionalInt());
-		Assertions.assertEquals(test2.getOptionalLong(), object.getOptionalLong());
-		Assertions.assertEquals(test2.getOptionalDouble(), object.getOptionalDouble());
+		for (DataClassField field : fields) {
+			field.set(written, null);
+		}
+		Assertions.assertEquals(List.of(OptionalInt.empty(), OptionalLong.empty(), OptionalDouble.empty()),
+				List.of(written.getOptionalInt(), written.getOptionalLong(), written.getOptionalDouble()));
 	}
-
-	@Test
-	public void test2ToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test2);
-
-		OptionalPrimitivesMixed object = (OptionalPrimitivesMixed) mapMapper.toObject(OptionalPrimitivesMixed.class,
-				map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalPrimitivesMixed);
-
-		Assertions.assertEquals(test2.getOptionalInt(), object.getOptionalInt());
-		Assertions.assertEquals(test2.getOptionalLong(), object.getOptionalLong());
-		Assertions.assertEquals(test2.getOptionalDouble(), object.getOptionalDouble());
-	}
-
 }

@@ -20,8 +20,6 @@ import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.BridgedFields.AbstractBaseBridge;
 import io.ltr8.test.data.BridgedFields.Constructed;
 import io.ltr8.test.data.BridgedFields.DefaultNumberBridge;
@@ -45,7 +43,7 @@ import io.ltr8.test.data.BridgedFields.TwoRecordedFields;
 import org.junit.jupiter.api.Test;
 
 import java.lang.invoke.MethodType;
-import java.util.Map;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -104,61 +102,51 @@ class BridgedFieldTest {
 	}
 
 	@Test
-	void aBridgedGetterAndSetterPairRoundTripsThroughBothMappers() throws Throwable {
+	void aBridgedGetterAndSetterPairIsBuiltFromTheWireValueAndFromNoValue() throws Throwable {
 		GetterSetter value = new GetterSetter();
 		value.setCount(42);
-		GetterSetter absent = new GetterSetter();
 
-		MapMapper maps = new MapMapper(context);
-		assertEquals(Map.of("count", "42"), maps.toMap(value));
-		assertEquals(42, ((GetterSetter) maps.toObject(GetterSetter.class, maps.toMap(value))).getCount());
-		assertEquals(Map.of(), maps.toMap(absent));
-		assertNull(((GetterSetter) maps.toObject(GetterSetter.class, Map.of())).getCount());
-
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertArrayEquals(new Object[] { "42" }, arrays.toArray(value));
-		assertEquals(42, arrays.toObject(GetterSetter.class, arrays.toArray(value)).getCount());
-		assertArrayEquals(new Object[] { null }, arrays.toArray(absent));
-		assertNull(arrays.toObject(GetterSetter.class, new Object[] { null }).getCount());
+		assertEquals("42", countField(GetterSetter.class).get(value));
+		assertEquals(42, ((GetterSetter) construct(GetterSetter.class, "42")).getCount());
+		assertNull(((GetterSetter) construct(GetterSetter.class, (Object) null)).getCount());
 	}
 
 	@Test
-	void aBridgedPublicFieldRoundTripsThroughBothMappers() throws Throwable {
+	void aBridgedPublicFieldIsBuiltFromTheWireValueAndFromNoValue() throws Throwable {
 		PublicField value = new PublicField();
 		value.count = 42;
-		PublicField absent = new PublicField();
 
-		MapMapper maps = new MapMapper(context);
-		assertEquals(Map.of("count", "42"), maps.toMap(value));
-		assertEquals(42, ((PublicField) maps.toObject(PublicField.class, maps.toMap(value))).count);
-		assertEquals(Map.of(), maps.toMap(absent));
-		assertNull(((PublicField) maps.toObject(PublicField.class, Map.of())).count);
-
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertArrayEquals(new Object[] { "42" }, arrays.toArray(value));
-		assertEquals(42, arrays.toObject(PublicField.class, arrays.toArray(value)).count);
-		assertArrayEquals(new Object[] { null }, arrays.toArray(absent));
-		assertNull(arrays.toObject(PublicField.class, new Object[] { null }).count);
+		DataClassField count = countField(PublicField.class);
+		assertEquals("42", count.get(value));
+		assertFalse(count.isPresent(new PublicField()));
+		assertEquals(42, ((PublicField) construct(PublicField.class, "42")).count);
+		assertNull(((PublicField) construct(PublicField.class, (Object) null)).count);
 	}
 
-	/** Describes {@code value}'s class in a fresh context and round-trips {@code value} through both mappers. */
-	private static void describeAndRoundTrip(Object value, int bridgedFields) throws Throwable {
+	/** {@code type}'s constructor handle invoked with {@code values}, one per field in order. */
+	private Object construct(Class<?> type, Object... values) throws Throwable {
+		return ((DataClassRecord) context.getDescriptor(type)).constructor().invoke(values);
+	}
+
+	/**
+	 * Describes {@code value}'s class in a fresh context, reads each field of {@code value} and builds a value from
+	 * what it read, which reads the same.
+	 */
+	private static void describeReadAndBuild(Object value, int bridgedFields) throws Throwable {
 		RecordingNumberAsText.BUILT.clear();
 		RecordingNumberAsText.CONVERTED.clear();
 		DataBindContext fresh = DataBindContext.builder().build();
 
 		fresh.getDescriptor(value.getClass());
 		assertEquals(bridgedFields, RecordingNumberAsText.BUILT.size(), "one bridge per bridged field");
-		fresh.getDescriptor(value.getClass());
+		DataClassRecord record = (DataClassRecord) fresh.getDescriptor(value.getClass());
 		assertEquals(bridgedFields, RecordingNumberAsText.BUILT.size(), "and none for a cached descriptor");
 
-		MapMapper maps = new MapMapper(fresh);
-		assertEquals(maps.toMap(value), maps.toMap(maps.toObject(value.getClass(), maps.toMap(value))));
-		ArrayMapper arrays = new ArrayMapper(fresh);
-		assertArrayEquals(arrays.toArray(value), arrays.toArray(arrays.toObject(value.getClass(),
-				arrays.toArray(value))));
+		Object[] read = Arrays.stream(record.fields()).map(field -> field.get(value)).toArray();
+		Object built = record.constructor().invoke(read);
+		assertArrayEquals(read, Arrays.stream(record.fields()).map(field -> field.get(built)).toArray());
 
-		assertEquals(bridgedFields, RecordingNumberAsText.BUILT.size(), "reading and writing build none");
+		assertEquals(bridgedFields, RecordingNumberAsText.BUILT.size(), "reading and building build none");
 		assertEquals(RecordingNumberAsText.BUILT, RecordingNumberAsText.CONVERTED,
 				"toData and toObject run on the one bridge built for the field");
 	}
@@ -167,24 +155,24 @@ class BridgedFieldTest {
 	void aBridgedGetterAndSetterPairBuildsOneBridgeForBothDirections() throws Throwable {
 		RecordedGetterSetter value = new RecordedGetterSetter();
 		value.setCount(42);
-		describeAndRoundTrip(value, 1);
+		describeReadAndBuild(value, 1);
 	}
 
 	@Test
 	void aBridgedPublicFieldBuildsOneBridgeForBothDirections() throws Throwable {
 		RecordedPublicField value = new RecordedPublicField();
 		value.count = 42;
-		describeAndRoundTrip(value, 1);
+		describeReadAndBuild(value, 1);
 	}
 
 	@Test
 	void aBridgedConstructorArgumentBuildsOneBridgeForBothDirections() throws Throwable {
-		describeAndRoundTrip(new RecordedConstructed(42), 1);
+		describeReadAndBuild(new RecordedConstructed(42), 1);
 	}
 
 	@Test
 	void eachBridgedFieldBuildsABridgeOfItsOwn() throws Throwable {
-		describeAndRoundTrip(new TwoRecordedFields(1, 2), 2);
+		describeReadAndBuild(new TwoRecordedFields(1, 2), 2);
 	}
 
 	@Test
@@ -195,112 +183,92 @@ class BridgedFieldTest {
 		assertEquals(2, RecordingNumberAsText.BUILT.size());
 	}
 
-	/** {@code type}'s one component, an {@code Integer count} bridged as text, round-tripped through both mappers. */
-	private void assertBridgedCountRoundTrips(Class<?> type) throws Throwable {
-		countField(type);
+	/** {@code type}'s one component, an {@code Integer count} bridged as text, read and built both ways. */
+	private void assertBridgedCountCarriesTheWireValue(Class<?> type) throws Throwable {
+		DataClassField count = countField(type);
 		Object value = type.getConstructor(Integer.class).newInstance(42);
 		Object absent = type.getConstructor(Integer.class).newInstance((Integer) null);
 
-		MapMapper maps = new MapMapper(context);
-		assertEquals(Map.of("count", "42"), maps.toMap(value));
-		assertEquals(value, maps.toObject(type, maps.toMap(value)));
-		assertEquals(Map.of(), maps.toMap(absent));
-		assertEquals(absent, maps.toObject(type, Map.of()));
-
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertArrayEquals(new Object[] { "42" }, arrays.toArray(value));
-		assertEquals(value, arrays.toObject(type, arrays.toArray(value)));
-		assertArrayEquals(new Object[] { null }, arrays.toArray(absent));
-		assertEquals(absent, arrays.toObject(type, new Object[] { null }));
+		assertEquals("42", count.get(value));
+		assertFalse(count.isPresent(absent));
+		assertEquals(value, construct(type, "42"));
+		assertEquals(absent, construct(type, (Object) null));
 	}
 
 	@Test
-	void aBridgeImplementingDataBridgeItselfRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(DirectBridge.class);
+	void aBridgeImplementingDataBridgeItselfCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(DirectBridge.class);
 	}
 
 	@Test
-	void aBridgeExtendingAnAbstractGenericBaseRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(AbstractBaseBridge.class);
+	void aBridgeExtendingAnAbstractGenericBaseCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(AbstractBaseBridge.class);
 	}
 
 	@Test
-	void aBridgeWhoseTypeArgumentsAreBoundTwoSuperClassesApartRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(TwoHopBridge.class);
+	void aBridgeWhoseTypeArgumentsAreBoundTwoSuperClassesApartCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(TwoHopBridge.class);
 	}
 
 	@Test
-	void aBridgeExtendingAConcreteBridgeRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(SubclassedBridge.class);
+	void aBridgeExtendingAConcreteBridgeCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(SubclassedBridge.class);
 	}
 
 	@Test
-	void aBridgeListingAPlainInterfaceBeforeDataBridgeRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(PlainInterfaceFirstBridge.class);
+	void aBridgeListingAPlainInterfaceBeforeDataBridgeCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(PlainInterfaceFirstBridge.class);
 	}
 
 	@Test
-	void aBridgeListingAGenericInterfaceBeforeDataBridgeRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(GenericInterfaceFirstBridge.class);
+	void aBridgeListingAGenericInterfaceBeforeDataBridgeCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(GenericInterfaceFirstBridge.class);
 	}
 
 	@Test
-	void aBridgeImplementingASubInterfaceOfDataBridgeRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(SubInterfaceBridge.class);
+	void aBridgeImplementingASubInterfaceOfDataBridgeCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(SubInterfaceBridge.class);
 	}
 
 	@Test
-	void aBridgeInheritingItsMethodsFromAGenericAbstractClassRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(ParsedNumberBridge.class);
+	void aBridgeInheritingItsMethodsFromAGenericAbstractClassCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(ParsedNumberBridge.class);
 	}
 
 	@Test
-	void aBridgeInheritingItsMethodsTwoGenericClassesUpRoundTripsThroughBothMappers() throws Throwable {
-		assertBridgedCountRoundTrips(TwoLevelsParsedNumberBridge.class);
+	void aBridgeInheritingItsMethodsTwoGenericClassesUpCarriesTheWireValueBothWays() throws Throwable {
+		assertBridgedCountCarriesTheWireValue(TwoLevelsParsedNumberBridge.class);
 	}
 
 	@Test
-	void aBridgeInheritingItsMethodsFromAClassThePublicLookupCannotAccessRoundTripsThroughBothMappers()
+	void aBridgeInheritingItsMethodsFromAClassThePublicLookupCannotAccessCarriesTheWireValueBothWays()
 			throws Throwable {
-		assertBridgedCountRoundTrips(HiddenBaseParsedNumberBridge.class);
+		assertBridgedCountCarriesTheWireValue(HiddenBaseParsedNumberBridge.class);
 	}
 
 	@Test
-	void aBridgeInheritingItsMethodsAsDefaultMethodsOfAGenericInterfaceRoundTripsThroughBothMappers()
+	void aBridgeInheritingItsMethodsAsDefaultMethodsOfAGenericInterfaceCarriesTheWireValueBothWays()
 			throws Throwable {
-		assertBridgedCountRoundTrips(DefaultNumberBridge.class);
+		assertBridgedCountCarriesTheWireValue(DefaultNumberBridge.class);
 	}
 
 	@Test
-	void aBridgeToABoxedPrimitiveInheritingItsMethodsRoundTripsThroughBothMappers() throws Throwable {
+	void aBridgeToABoxedPrimitiveInheritingItsMethodsCarriesTheWireValueBothWays() throws Throwable {
 		DataClassRecord record = assertInstanceOf(DataClassRecord.class, context.getDescriptor(LongWireBridge.class));
 		assertEquals(Long.class, record.fields()[0].type());
 		LongWireBridge value = new LongWireBridge(42);
 
-		MapMapper maps = new MapMapper(context);
-		assertEquals(Map.of("count", 42L), maps.toMap(value));
-		assertEquals(value, maps.toObject(LongWireBridge.class, maps.toMap(value)));
-
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertArrayEquals(new Object[] { 42L }, arrays.toArray(value));
-		assertEquals(value, arrays.toObject(LongWireBridge.class, arrays.toArray(value)));
+		assertEquals(42L, record.fields()[0].get(value));
+		assertEquals(value, construct(LongWireBridge.class, 42L));
 	}
 
 	@Test
-	void aBridgedConstructorArgumentRoundTripsThroughBothMappers() throws Throwable {
-		Constructed value = new Constructed(42);
-		Constructed absent = new Constructed(null);
+	void aBridgedConstructorArgumentIsBuiltFromTheWireValueAndFromNoValue() throws Throwable {
+		DataClassField count = countField(Constructed.class);
 
-		MapMapper maps = new MapMapper(context);
-		assertEquals(Map.of("count", "42"), maps.toMap(value));
-		assertEquals(42, ((Constructed) maps.toObject(Constructed.class, maps.toMap(value))).count());
-		assertEquals(Map.of(), maps.toMap(absent));
-		assertNull(((Constructed) maps.toObject(Constructed.class, Map.of())).count());
-
-		ArrayMapper arrays = new ArrayMapper(context);
-		assertArrayEquals(new Object[] { "42" }, arrays.toArray(value));
-		assertEquals(42, arrays.toObject(Constructed.class, arrays.toArray(value)).count());
-		assertArrayEquals(new Object[] { null }, arrays.toArray(absent));
-		assertNull(arrays.toObject(Constructed.class, new Object[] { null }).count());
+		assertEquals("42", count.get(new Constructed(42)));
+		assertFalse(count.isPresent(new Constructed(null)));
+		assertEquals(42, ((Constructed) construct(Constructed.class, "42")).count());
+		assertNull(((Constructed) construct(Constructed.class, (Object) null)).count());
 	}
 }

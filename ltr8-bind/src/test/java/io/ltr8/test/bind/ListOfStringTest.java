@@ -1,19 +1,17 @@
 package io.ltr8.test.bind;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.ListOfString;
 
 public class ListOfStringTest {
@@ -40,7 +38,6 @@ public class ListOfStringTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(ListOfString.class, descriptor.typeClass());
-		//Assertions.assertEquals(ListOfString.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -53,58 +50,51 @@ public class ListOfStringTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void aListOfStringsIsAnArrayOfTheStringAtom() throws Throwable {
+		DataClassField field = ((DataClassRecord) context.getDescriptor(ListOfString.class)).fields()[0];
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
-
-		// convert to object.
-		ListOfString object = arrayMap.toObject(ListOfString.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof ListOfString);
-
-		Assertions.assertEquals(TEST_ONE, object.list().get(0));
-		Assertions.assertEquals(TEST_TWO, object.list().get(1));
-		Assertions.assertEquals(TEST_THREE, object.list().get(2));
-
+		DataClassArray arrayClass = Assertions.assertInstanceOf(DataClassArray.class, field.dataClass());
+		Assertions.assertEquals(List.class, arrayClass.typeClass());
+		DataClassAtom element = Assertions.assertInstanceOf(DataClassAtom.class, arrayClass.arrayDataClass());
+		Assertions.assertEquals(String.class, element.typeClass());
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theArrayHandlesReadAListInOrderAndANullOnceItIsExhausted() throws Throwable {
+		DataClassArray arrayClass = (DataClassArray) ((DataClassRecord) context.getDescriptor(ListOfString.class))
+				.fields()[0].dataClass();
 
-		Assertions.assertEquals(true, map.containsKey("list"));
-		Object[] listArray = (Object[]) map.get("list");
-		System.out.println(Arrays.toString(listArray));
-
-		ListOfString object = (ListOfString) mapMapper.toObject(ListOfString.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof ListOfString);
-
-		Assertions.assertEquals(TEST_ONE, object.list().get(0));
-		Assertions.assertEquals(TEST_TWO, object.list().get(1));
-		Assertions.assertEquals(TEST_THREE, object.list().get(2));
+		Object iterator = arrayClass.iterator().invoke(testList);
+		Assertions.assertEquals(3, (int) arrayClass.size().invoke(testList));
+		Assertions.assertEquals(TEST_ONE, arrayClass.get().invoke(testList, iterator));
+		Assertions.assertEquals(TEST_TWO, arrayClass.get().invoke(testList, iterator));
+		Assertions.assertEquals(TEST_THREE, arrayClass.get().invoke(testList, iterator));
+		Assertions.assertNull(arrayClass.get().invoke(testList, iterator));
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theArrayHandlesBuildADeclaredListAsAnArrayListFilledInOrder() throws Throwable {
+		DataClassArray arrayClass = (DataClassArray) ((DataClassRecord) context.getDescriptor(ListOfString.class))
+				.fields()[0].dataClass();
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("list", "error");
+		Object built = arrayClass.constructor().invoke(3);
+		Object iterator = arrayClass.iterator().invoke(built);
+		for (String element : testList) {
+			arrayClass.put().invoke(built, iterator, element);
+		}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(ListOfString.class, map);
-		});
+		Assertions.assertEquals(ArrayList.class, built.getClass());
+		Assertions.assertEquals(testList, built);
+	}
 
+	@Test
+	public void theFieldReadsAndTheConstructorTakesTheListItself() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ListOfString.class);
+
+		Assertions.assertSame(testList, descriptor.fields()[0].get(test));
+		Assertions.assertSame(testList,
+				((ListOfString) descriptor.constructor().invoke(new Object[] { testList })).list());
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { "error" }));
 	}
 }

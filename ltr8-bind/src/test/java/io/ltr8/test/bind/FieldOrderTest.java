@@ -19,7 +19,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
 import io.ltr8.test.data.FieldOrders.OrderedByJavaName;
 import io.ltr8.test.data.FieldOrders.OrderedPublicFields;
 import io.ltr8.test.data.FieldOrders.OrderedRecord;
@@ -29,7 +28,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
@@ -42,38 +40,49 @@ class FieldOrderTest {
 
 	private final DataBindContext context = DataBindContext.builder().build();
 
-	private final ArrayMapper arrays = new ArrayMapper(context);
-
 	@Test
-	void aJavaRecordTakesItsOrderInFieldsAndOnTheWire() throws Throwable {
-		assertEquals(List.of("b", "a"), names(OrderedRecord.class));
+	void aJavaRecordTakesItsOrderInFieldsAndInItsConstructor() throws Throwable {
+		DataClassRecord record = record(OrderedRecord.class);
 		OrderedRecord value = new OrderedRecord("x", 1);
-		assertArrayEquals(new Object[] { 1, "x" }, arrays.toArray(value));
-		assertEquals(value, arrays.toObject(OrderedRecord.class, new Object[] { 1, "x" }));
+
+		assertEquals(List.of("b", "a"), names(record));
+		assertEquals(List.of(1, "x"), Stream.of(record.fields()).map(field -> field.get(value)).toList());
+		assertEquals(value, record.constructor().invoke(new Object[] { 1, "x" }));
 	}
 
 	@Test
-	void aClassOfPublicFieldsTakesItsOrderInFieldsAndOnTheWire() throws Throwable {
-		assertEquals(List.of("b", "a"), names(OrderedPublicFields.class));
+	void aClassOfPublicFieldsTakesItsOrderInFieldsAndInItsConstructor() throws Throwable {
+		DataClassRecord record = record(OrderedPublicFields.class);
 		OrderedPublicFields value = new OrderedPublicFields("x", 1);
-		assertArrayEquals(new Object[] { 1, "x" }, arrays.toArray(value));
-		assertEquals(value, arrays.toObject(OrderedPublicFields.class, new Object[] { 1, "x" }));
+
+		assertEquals(List.of("b", "a"), names(record));
+		assertEquals(List.of(1, "x"), Stream.of(record.fields()).map(field -> field.get(value)).toList());
+		assertEquals(value, record.constructor().invoke(new Object[] { 1, "x" }));
 	}
 
 	@Test
-	void anOrderNamesAComponentByItsJavaNameNotItsWireName() throws DataBindException {
-		assertEquals(List.of("y", "z"), names(OrderedByJavaName.class));
+	void anOrderNamesAComponentByItsJavaNameNotItsWireName() throws Throwable {
+		DataClassRecord record = record(OrderedByJavaName.class);
+
+		assertEquals(List.of("y", "z"), names(record));
+		assertEquals(new OrderedByJavaName("z", "y"), record.constructor().invoke(new Object[] { "y", "z" }));
 	}
 
+	/** The unbound component takes no field and no slot; the constructor gives it its type's zero. */
 	@Test
-	void anOrderListsAnUnboundComponentThatStaysOffTheWire() throws Throwable {
-		assertEquals(List.of("name"), names(OrderedWithUnbound.class));
-		assertArrayEquals(new Object[] { "n" }, arrays.toArray(new OrderedWithUnbound("n", 7)));
-		assertEquals(new OrderedWithUnbound("n", 0), arrays.toObject(OrderedWithUnbound.class, new Object[] { "n" }));
+	void anOrderListsAnUnboundComponentThatTakesNoField() throws Throwable {
+		DataClassRecord record = record(OrderedWithUnbound.class);
+
+		assertEquals(List.of("name"), names(record));
+		assertEquals("n", record.fields()[0].get(new OrderedWithUnbound("n", 7)));
+		assertEquals(new OrderedWithUnbound("n", 0), record.constructor().invoke(new Object[] { "n" }));
 	}
 
-	private List<String> names(Class<?> type) throws DataBindException {
-		DataClassRecord record = assertInstanceOf(DataClassRecord.class, context.getDescriptor(type));
+	private DataClassRecord record(Class<?> type) throws DataBindException {
+		return assertInstanceOf(DataClassRecord.class, context.getDescriptor(type));
+	}
+
+	private static List<String> names(DataClassRecord record) {
 		return Stream.of(record.fields()).map(DataClassField::name).toList();
 	}
 }

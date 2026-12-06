@@ -13,16 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.test.bind;
+package io.ltr8.bind.examples.mapper;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
-import io.ltr8.test.data.MapperShapes.NullableComponents;
-import io.ltr8.test.data.MapperShapes.OptionalArray;
-import io.ltr8.test.data.MapperShapes.OptionalList;
-import io.ltr8.test.data.MapperShapes.OptionalRecord;
-import io.ltr8.test.data.MapperShapes.Point;
+import io.ltr8.bind.examples.mapper.MapperShapes.NullableComponents;
+import io.ltr8.bind.examples.mapper.MapperShapes.OptionalArray;
+import io.ltr8.bind.examples.mapper.MapperShapes.OptionalList;
+import io.ltr8.bind.examples.mapper.MapperShapes.OptionalRecord;
+import io.ltr8.bind.examples.mapper.MapperShapes.Point;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
