@@ -130,7 +130,10 @@ public class RecordBinder {
 		// See if there's an empty constructor available.
 		MethodHandle creator = null;
 		try {
-			creator = Members.constructor(targetClass, targetClass.getConstructor());
+			Constructor<?> empty = targetClass.getDeclaredConstructor();
+			if (RecordConstructors.binds(empty)) {
+				creator = Members.constructor(targetClass, empty);
+			}
 		} catch (NoSuchMethodException e) {
 			// ignore.
 		}

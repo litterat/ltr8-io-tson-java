@@ -19,14 +19,22 @@ import io.ltr8.bind.annotation.Profile;
 import io.ltr8.bind.annotation.Record;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
- * The public constructor a record class is built through, chosen by the context's {@link Profile} and the class's
+ * The constructor a record class is built through, chosen by the context's {@link Profile} and the class's
  * {@link Record}, and failing both, a lone constructor or a Java record's canonical one.
+ *
+ * <p><b>The candidates are the public constructors and a Java record's canonical one, whatever its access.</b> A
+ * canonical constructor is at least as accessible as its record (JLS 8.10.4), and an implicit one takes the record's
+ * own access, so the lookup that reaches the record reaches it, and its author has nowhere to write {@code public}.
+ * Nothing ties another constructor's access to its class's. A private canonical constructor stays a candidate, so
+ * that selection reads the same declarations whatever the record's access, and {@link Members#constructor} refuses
+ * it.
  */
 final class RecordConstructors {
 
@@ -34,7 +42,11 @@ final class RecordConstructors {
 	}
 
 	static Constructor<?> getConstructor(Class<?> dataClass, String profile) throws CodeAnalysisException {
-		Constructor<?>[] declared = dataClass.getConstructors();
+		Constructor<?> canonical = canonical(dataClass);
+		Constructor<?>[] declared = canonical == null || Modifier.isPublic(canonical.getModifiers())
+				? dataClass.getConstructors()
+				: Stream.concat(Stream.of(dataClass.getConstructors()), Stream.of(canonical))
+						.toArray(Constructor<?>[]::new);
 		Constructor<?>[] constructors = declared;
 
 		// A profiled constructor wins, and wins ahead of everything -- including the single-constructor
@@ -70,8 +82,7 @@ final class RecordConstructors {
 			}
 		}
 
-		Constructor<?> canonical = unprofiledCanonical(dataClass, constructors);
-		if (canonical != null) {
+		if (canonical != null && canonical.getAnnotation(Profile.class) == null) {
 			return canonical;
 		}
 
@@ -98,27 +109,28 @@ final class RecordConstructors {
 
 	}
 
-	/**
-	 * A Java record's canonical constructor among {@code constructors}, where it claims no {@link Profile}: it takes
-	 * every component, so it binds the record's whole shape. Matched by parameter type, as
-	 * {@link RecordComponentFinder} tells it apart.
-	 *
-	 * @return the constructor, or {@code null} where {@code dataClass} is no record or its canonical constructor is
-	 *         not among them or claims a profile
-	 */
-	private static Constructor<?> unprofiledCanonical(Class<?> dataClass, Constructor<?>[] constructors) {
-		if (!dataClass.isRecord()) {
+	/** @return {@code type}'s canonical constructor, or {@code null} where it is no record */
+	static Constructor<?> canonical(Class<?> type) {
+		if (!type.isRecord()) {
 			return null;
 		}
-		Class<?>[] components = Arrays.stream(dataClass.getRecordComponents()).map(RecordComponent::getType)
-				.toArray(Class<?>[]::new);
-		for (Constructor<?> constructor : constructors) {
-			if (Arrays.equals(constructor.getParameterTypes(), components)
-					&& constructor.getAnnotation(Profile.class) == null) {
-				return constructor;
-			}
+		try {
+			return type.getDeclaredConstructor(Stream.of(type.getRecordComponents()).map(RecordComponent::getType)
+					.toArray(Class<?>[]::new));
+		} catch (NoSuchMethodException e) {
+			throw new IllegalStateException(String.format("Record %s declares no canonical constructor",
+					type.getName()), e);
 		}
-		return null;
+	}
+
+	static boolean isCanonical(Constructor<?> constructor) {
+		return constructor.equals(canonical(constructor.getDeclaringClass()));
+	}
+
+	/** Whether {@code constructor} is one a class is built through: public, or a record's canonical one not private. */
+	static boolean binds(Constructor<?> constructor) {
+		int modifiers = constructor.getModifiers();
+		return Modifier.isPublic(modifiers) || !Modifier.isPrivate(modifiers) && isCanonical(constructor);
 	}
 
 	/**

@@ -20,6 +20,7 @@ import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.analysis.CodeAnalysisException;
+import io.ltr8.bind.annotation.Atom;
 import io.ltr8.bind.annotation.Record;
 import org.junit.jupiter.api.Test;
 
@@ -46,8 +47,20 @@ class SuppliedLookupTest {
 		}
 	}
 
-	/** Its canonical constructor is as accessible as it is, so not public. */
-	record ShelvedImplicitly(String name) {
+	/** Its way in is a constructor the lookup could reach, and not public. */
+	static final class Tag {
+
+		private final String text;
+
+		@Atom
+		Tag(String text) {
+			this.text = text;
+		}
+
+		@Atom
+		public String text() {
+			return text;
+		}
 	}
 
 	/** Its edge back to itself is resolved after the analysis that met it has returned. */
@@ -134,10 +147,11 @@ class SuppliedLookupTest {
 	void aLookupReachesTheClassAndNoMemberThatIsNotPublic() {
 		DataBindContext context = DataBindContext.builder().lookup(MethodHandles.lookup()).build();
 
-		CodeAnalysisException refused = assertThrows(CodeAnalysisException.class,
-				() -> context.getDescriptor(ShelvedImplicitly.class));
+		CodeAnalysisException refused = assertThrows(CodeAnalysisException.class, () -> context.getDescriptor(Tag.class));
 
-		assertEquals("Could not find constructor: " + ShelvedImplicitly.class, refused.getMessage());
+		String tag = Tag.class.getName();
+		assertEquals(tag + " is bound through a member that is not accessible: constructor " + tag
+				+ "(java.lang.String), which is not public", refused.getMessage());
 	}
 
 	@Test

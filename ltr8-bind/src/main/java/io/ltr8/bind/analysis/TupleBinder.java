@@ -7,7 +7,6 @@ import io.ltr8.bind.DataClassElement;
 import io.ltr8.bind.DataClassTuple;
 
 import java.lang.invoke.MethodHandle;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.RecordComponent;
 import java.util.function.Supplier;
 
@@ -29,35 +28,18 @@ public class TupleBinder {
 		Class<?> targetClass = signals.type();
 		RecordComponent[] components = targetClass.getRecordComponents();
 
-		try {
-			DataClassElement[] elements = new DataClassElement[components.length];
-			Class<?>[] componentTypes = new Class<?>[components.length];
-			for (int i = 0; i < components.length; i++) {
-				RecordComponent component = components[i];
-				componentTypes[i] = component.getType();
-
-				Supplier<DataClass> elementDataClass =
-						context.componentSource(component.getType(), component.getGenericType());
-				MethodHandle accessor = Members.virtual(targetClass, component.getAccessor());
-				elements[i] = new DataClassElement(i, elementDataClass, accessor);
-			}
-
-			// The canonical constructor's parameter types are exactly the record components' own
-			// types, in order -- getDeclaredConstructor(componentTypes) finds it unambiguously
-			// even if the record also declares other (non-canonical) constructors.
-			Constructor<?> canonical = targetClass.getDeclaredConstructor(componentTypes);
-			MethodHandle constructor = Members.constructor(targetClass, canonical)
-					.asSpreader(Object[].class, components.length);
-
-			return new DataClassTuple(targetClass, constructor, elements);
-
-		} catch (NoSuchMethodException | SecurityException e) {
-			throw refused(targetClass, e);
+		DataClassElement[] elements = new DataClassElement[components.length];
+		for (int i = 0; i < components.length; i++) {
+			RecordComponent component = components[i];
+			Supplier<DataClass> elementDataClass =
+					context.componentSource(component.getType(), component.getGenericType());
+			MethodHandle accessor = Members.virtual(targetClass, component.getAccessor());
+			elements[i] = new DataClassElement(i, elementDataClass, accessor);
 		}
-	}
 
-	private static CodeAnalysisException refused(Class<?> targetClass, Exception cause) {
-		return new CodeAnalysisException("Failed to get tuple descriptor for " + targetClass, cause);
+		MethodHandle constructor = Members.constructor(targetClass, RecordConstructors.canonical(targetClass))
+				.asSpreader(Object[].class, components.length);
+		return new DataClassTuple(targetClass, constructor, elements);
 	}
 
 }

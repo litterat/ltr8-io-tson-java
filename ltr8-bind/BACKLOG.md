@@ -24,6 +24,11 @@ ships comes out entirely, and a won't-do is not an entry.
   through the constructor handle and the accessor alike ("Value '…$Op$1' not in valid types […$Op, java.lang.Integer]");
   the example mappers ask with `getDeclaringClass()` and hide it. Ask with the enum's declaring class, with a test
   through both handles.
+- [ ] **`@Profile` on a constructor nothing builds the class through is neither applied nor refused.**
+  `RecordConstructors` selects among the public constructors and a record's canonical one, so a context naming the
+  profile of a package-private non-canonical `@Profile` constructor falls back to the class's usual constructor and
+  binds another shape. Refuse it, as `KindMarks` refuses `@Record` on such a constructor
+  (`RECORD_ON_HIDDEN_CONSTRUCTOR`, `KindConflictRefusalTest`), with a test.
 - [ ] **`DataClassRecord.isMutable()` is always false, awaiting a ruling.** `RecordBinder` passes `false` for every
   class, a getter and setter class included, and nothing reads it. Rule on it: compute it from the class, with a test,
   or remove the method and the constructor parameter.

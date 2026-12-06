@@ -140,10 +140,11 @@ other position.
   such as a class registered twice. A built context has no setters and caches the descriptors it builds; one context
   may be shared between threads.
 - **Bound members are public, and a class that is not needs its module's lookup.** A class is read and built
-  through public members alone. One that is itself public, in a package its module exports, needs nothing more. One
-  that is not, a package-private record or a class in an unexported package, is reached once the context is given a
-  lookup made in its module, `DataBindContext.builder().lookup(MethodHandles.lookup())`; without it the class is
-  refused, naming that call.
+  through public members alone, save a record's canonical constructor, which binds at the record's own access
+  unless private. One that is itself public, in a package its module exports, needs nothing more. One that is not, a
+  package-private record or a class in an unexported package, is reached once the context is given a lookup made in
+  its module, `DataBindContext.builder().lookup(MethodHandles.lookup())`; without it the class is refused, naming
+  that call.
 - **A profile chooses among constructors.** A context built with `profile("api-2")` describes a class through its
   constructor marked `@Profile("api-2")`, and a class with none for that profile through its usual one:
 

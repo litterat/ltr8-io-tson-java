@@ -257,8 +257,8 @@ public class DataBindContext {
 		 *
 		 * <p>A class is reached through the lookup made in its own module, and a class of a module given no lookup
 		 * through the public lookup. What a class binds through is unchanged: its public constructors, accessors
-		 * and fields, as described without a lookup. The context hands {@code lookup} to no caller; what it hands
-		 * out is a descriptor's handles on those members.
+		 * and fields, and a record's canonical constructor unless private, which is as accessible as the record. The
+		 * context hands {@code lookup} to no caller; what it hands out is a descriptor's handles on those members.
 		 *
 		 * @param lookup a lookup with full privilege access ({@code MODULE} and {@code PRIVATE}), as
 		 *               {@code MethodHandles.lookup()} returns, in a module this builder holds no lookup in

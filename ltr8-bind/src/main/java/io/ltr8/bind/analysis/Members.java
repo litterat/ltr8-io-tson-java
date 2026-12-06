@@ -28,10 +28,11 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Handles on a public member of a described class, reached as the JVM reaches it: looked up by name and type through
- * the first class or interface from its declarer down to the described class that the lookup serving it
- * ({@link HostLookups}) can access. The JVM resolves a public member of a type that is not public through a public
- * subtype, but unreflecting resolves it against its declaring type alone.
+ * Handles on a public member of a described class, or a record's canonical constructor that is not private
+ * ({@link RecordConstructors}), reached as the JVM reaches it: looked up by name and type through the first class or
+ * interface from its declarer down to the described class that the lookup serving it ({@link HostLookups}) can
+ * access. The JVM resolves a public member of a type that is not public through a public subtype, but unreflecting
+ * resolves it against its declaring type alone.
  *
  * <p>A field is refused as hidden where, from a class it would be looked up through, its name and type resolve to
  * another field: the JVM resolves them so from every class further down too. A method needs no such check, since a
@@ -77,18 +78,23 @@ final class Members {
 
 	static MethodHandle constructor(Class<?> described, Constructor<?> constructor) throws CodeAnalysisException {
 		Class<?> declarer = constructor.getDeclaringClass();
-		if (!Modifier.isPublic(constructor.getModifiers())) {
+		if (!RecordConstructors.binds(constructor)) {
 			throw new CodeAnalysisException(String.format("%s is bound through a member that is not accessible: "
-					+ "constructor %s(%s), which is not public", described.getName(), declarer.getName(),
-					parameterNames(constructor)));
+					+ "constructor %s(%s), %s", described.getName(), declarer.getName(), parameterNames(constructor),
+					RecordConstructors.isCanonical(constructor) ? "the canonical constructor of a private record; to "
+							+ "bind it, make the record at least package-private" : "which is not public"));
 		}
+		boolean isPublic = Modifier.isPublic(constructor.getModifiers());
 		try {
 			return HostLookups.lookupFor(declarer).findConstructor(declarer,
 					MethodType.methodType(void.class, constructor.getParameterTypes()));
 		} catch (IllegalAccessException e) {
+			// Only the public lookup refuses: a held one has package access in the declarer's own package.
 			throw new CodeAnalysisException(String.format("%s is bound through a member that is not accessible: "
-					+ "constructor %s(%s), of a class the public lookup cannot access%s", described.getName(),
-					declarer.getName(), parameterNames(constructor), HostLookups.fix(declarer)), e);
+					+ "constructor %s(%s), %s%s", described.getName(), declarer.getName(), parameterNames(constructor),
+					isPublic ? "of a class the public lookup cannot access"
+							: "which is not public, so the public lookup cannot access it", HostLookups.fix(declarer)),
+					e);
 		} catch (NoSuchMethodException e) {
 			throw new IllegalStateException(declarer.getName() + "'s constructor is not found by its own type", e);
 		}
