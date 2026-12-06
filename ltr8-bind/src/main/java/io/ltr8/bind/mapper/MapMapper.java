@@ -15,7 +15,7 @@
  */
 package io.ltr8.bind.mapper;
 
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;

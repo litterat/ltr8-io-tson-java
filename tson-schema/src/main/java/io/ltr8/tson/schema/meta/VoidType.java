@@ -1,9 +1,7 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Typename;
-
-import java.util.List;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
 
 /**
  * The kernel's {@code void_type} constructor: an atom with no constraint vocabulary, whose parsing

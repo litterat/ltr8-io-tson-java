@@ -28,7 +28,7 @@ import java.util.Arrays;
  * Unlike {@code DataClassArray}/{@code DataClassMap}, there's no {@code size()} MethodHandle --
  * arity is fixed at the Java type level ({@code elements().length}), not runtime state to query --
  * and no {@code put()}/iterator: today's only source is a genuine Java {@code record} (see {@code
- * io.ltr8.annotation.Tuple}), which is built all at once via its canonical constructor, the same
+ * io.ltr8.bind.annotation.Tuple}), which is built all at once via its canonical constructor, the same
  * way {@link DataClassRecord} is, not filled in one slot at a time. Reading is a plain per-slot
  * {@link DataClassElement#accessor()} call, not a combined {@code get(tuple, pos)} MethodHandle --
  * each slot has its own type, so there's nothing to gain by forcing them through one dispatch point

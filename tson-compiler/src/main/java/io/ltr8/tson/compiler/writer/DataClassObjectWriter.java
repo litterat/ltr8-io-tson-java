@@ -1,9 +1,10 @@
 package io.ltr8.tson.compiler.writer;
 
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
-import io.ltr8.annotation.Transparent;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotated;
+import io.ltr8.bind.annotation.Annotations;
+import io.ltr8.bind.annotation.Transparent;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
@@ -465,7 +466,7 @@ public final class DataClassObjectWriter {
     private void writeNamespace(Namespace<?> namespace, TsonDataEmitter writer, Namespace<?> root) throws Throwable {
         boolean schemaMap = KernelNames.SCHEMA.equals(namespace.type());
         writer.beginMap();
-        for (Map.Entry<? extends io.ltr8.annotation.Annotated<String>, ?> entry
+        for (Map.Entry<? extends Annotated<String>, ?> entry
                 : namespace.entries().annotatedEntrySet()) {
             if (schemaMap && SchemaPaths.isPath(entry.getKey().value())) {
                 continue; // a nested map's member, written inside its map

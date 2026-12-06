@@ -1,6 +1,6 @@
 package io.ltr8.test.bind;
 
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClassRecord;
 import org.junit.jupiter.api.Test;

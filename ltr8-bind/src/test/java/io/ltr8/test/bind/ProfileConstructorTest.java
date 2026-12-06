@@ -1,8 +1,8 @@
 package io.ltr8.test.bind;
 
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Profile;
-import io.ltr8.annotation.Record;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Profile;
+import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;

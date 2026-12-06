@@ -16,6 +16,7 @@
 package io.ltr8.bind.analysis;
 
 import io.ltr8.bind.analysis.ClassSignals.Signal;
+import io.ltr8.bind.annotation.Annotated;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -23,7 +24,7 @@ import java.util.Set;
 
 /** What {@link ClassBinder} describes a class as, decided by {@link #of} from its {@link ClassSignals}. */
 enum Kind {
-	/** {@link io.ltr8.annotation.Annotated} itself: a value boxed with its own annotations. */
+	/** {@link Annotated} itself: a value boxed with its own annotations. */
 	ANNOTATED,
 	TRANSPARENT,
 	TUPLE,

@@ -16,7 +16,6 @@
 
 /**
  * What a class states about its own data form where the class alone does not say it: the annotations a binding
- * engine reads, the two interfaces a class or a component crosses to its data type through, and the carriers of
- * the annotations a value was written with.
+ * engine reads, and the carriers of the annotations a value was written with.
  */
-package io.ltr8.annotation;
+package io.ltr8.bind.annotation;

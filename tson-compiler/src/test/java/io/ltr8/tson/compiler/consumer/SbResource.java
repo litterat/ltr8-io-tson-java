@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.consumer;
 
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Typename;
 
 import java.util.Map;
 

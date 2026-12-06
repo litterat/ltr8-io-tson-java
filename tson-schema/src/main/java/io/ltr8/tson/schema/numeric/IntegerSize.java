@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.numeric;
 
-import io.ltr8.annotation.Record;
+import io.ltr8.bind.annotation.Record;
 
 import java.math.BigInteger;
 

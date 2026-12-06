@@ -15,7 +15,7 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.ToData;
+import io.ltr8.bind.bridge.ToData;
 import io.ltr8.test.data.ToDataBridges.Problem;
 
 import java.io.IOException;

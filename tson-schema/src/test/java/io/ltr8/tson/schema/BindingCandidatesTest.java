@@ -1,7 +1,7 @@
 package io.ltr8.tson.schema;
 
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Alias;

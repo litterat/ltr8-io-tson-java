@@ -8,7 +8,7 @@ import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.DiagnosticsReceiver;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.compiler.TsonObjectDocument;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.base.source.SchemaSource;

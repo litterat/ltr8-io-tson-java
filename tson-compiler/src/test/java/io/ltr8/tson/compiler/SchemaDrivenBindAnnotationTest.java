@@ -2,10 +2,10 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.annotation.Annotated;
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotated;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.compiler.config.ResolverBindContext;

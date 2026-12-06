@@ -501,7 +501,7 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **No BOM: a consumer states the version of each module it names.** Fourteen modules publish under
+- [ ] **No BOM: a consumer states the version of each module it names.** Thirteen modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
   `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying
   `java-platform`, constraining every published module to the build's version and published with the rest by

@@ -1,6 +1,6 @@
 # ltr8-bind — the generic binding engine
 
-Binds a `DataValue` to a Java object. Depends only on `ltr8-annotation`. Outstanding work is in this directory's
+Binds a `DataValue` to a Java object. Depends on nothing. Outstanding work is in this directory's
 `BACKLOG.md`, not the root one.
 
 - Knows nothing of schemas. A binding profile name is opaque — matched by equality, never interpreted.

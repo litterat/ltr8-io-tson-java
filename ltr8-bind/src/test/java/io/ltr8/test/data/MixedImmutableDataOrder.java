@@ -15,8 +15,8 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.FieldOrder;
-import io.ltr8.annotation.Record;
+import io.ltr8.bind.annotation.FieldOrder;
+import io.ltr8.bind.annotation.Record;
 
 @FieldOrder({ "location", "x", "y" })
 public class MixedImmutableDataOrder {

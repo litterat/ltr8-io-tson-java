@@ -4,13 +4,8 @@ plugins {
 
 dependencies {
     api(project(":tson-base"))
-    // api, not implementation -- this module now has a module-info.java (requires io.ltr8.annotation,
-    // deliberately not `requires transitive`, since no public schema-model method signature exposes an
-    // annotation type directly). JPMS module-path resolution still needs io.ltr8.annotation physically
-    // present for any downstream compilation that transitively requires io.ltr8.tson.schema (tson-compiler,
-    // tson) -- Gradle's own implementation/api split controls compile-classpath *type* visibility, which
-    // is a separate concern from the module graph's own presence requirement.
-    api(project(":ltr8-annotation"))
+    // A client of the binder: the model classes are bind targets, each bound to its schema version.
+    api(project(":ltr8-bind"))
 
     // `text_type.members` must answer to a `pattern` on the same body, which is a regex match. The engine
     // is an internal library like any other and the check belongs beside the length checks that share its

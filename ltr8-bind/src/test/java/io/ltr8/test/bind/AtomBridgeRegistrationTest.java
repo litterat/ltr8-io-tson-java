@@ -15,7 +15,7 @@
  */
 package io.ltr8.test.bind;
 
-import io.ltr8.annotation.DataBridge;
+import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassAtom;

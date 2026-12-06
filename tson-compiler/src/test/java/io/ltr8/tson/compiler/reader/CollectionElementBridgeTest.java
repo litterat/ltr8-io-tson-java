@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Typename;
 
 import org.junit.jupiter.api.Test;
 

@@ -13,7 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.annotation;
+package io.ltr8.bind.annotation;
+
+import io.ltr8.bind.bridge.DataBridge;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

@@ -8,8 +8,8 @@ import io.ltr8.bind.DataClassMap;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.AnnotatedMap;
+
 import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Iterator;

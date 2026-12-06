@@ -13,7 +13,7 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.DataBridge;
+import io.ltr8.bind.bridge.DataBridge;
 
 import java.util.Arrays;
 import java.util.Collection;

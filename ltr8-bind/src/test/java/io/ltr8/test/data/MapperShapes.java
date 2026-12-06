@@ -15,10 +15,10 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Transparent;
-import io.ltr8.annotation.Tuple;
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Transparent;
+import io.ltr8.bind.annotation.Tuple;
+import io.ltr8.bind.annotation.Union;
 import io.ltr8.test.data.union.InterfaceUnion;
 import io.ltr8.test.data.union.OpenBranchUnion;
 import io.ltr8.test.data.union.SealedInterfaceUnion;

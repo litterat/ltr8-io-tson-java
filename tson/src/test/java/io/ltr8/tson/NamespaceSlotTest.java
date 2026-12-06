@@ -1,5 +1,7 @@
 package io.ltr8.tson;
 
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.KernelNames;
@@ -90,7 +92,7 @@ class NamespaceSlotTest {
         Tson tson = tson();
         RecordBody person = person(tson);
         RecordBody marked = person.withFields(person.fields().withAnnotations("age",
-                io.ltr8.annotation.Annotations.of(List.of(io.ltr8.annotation.Annotation.of("note")))));
+                Annotations.of(List.of(Annotation.of("note")))));
         String written = tson.objectWriter().toTson(marked).replaceAll("\\s+", " ");
         assertTrue(written.contains("@note \"age\" => "), written);
         assertFalse(written.contains("@note @note"), written);

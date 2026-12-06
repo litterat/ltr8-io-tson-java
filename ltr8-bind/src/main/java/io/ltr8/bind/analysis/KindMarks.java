@@ -15,9 +15,9 @@
  */
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Atom;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Atom;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Union;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassAtom;

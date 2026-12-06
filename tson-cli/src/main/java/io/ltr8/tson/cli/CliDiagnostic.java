@@ -1,6 +1,6 @@
 package io.ltr8.tson.cli;
 
-import io.ltr8.annotation.Field;
+import io.ltr8.bind.annotation.Field;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SourcePosition;
 

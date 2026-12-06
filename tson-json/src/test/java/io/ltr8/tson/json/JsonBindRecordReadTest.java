@@ -1,7 +1,7 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Unbound;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Unbound;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;

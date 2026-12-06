@@ -15,8 +15,6 @@
  */
 package io.ltr8.bind.bridge;
 
-import io.ltr8.annotation.DataBridge;
-
 /**
  *
  * The identity bridge. Mainly here as a placeholder for the default bridge in @Field annotation.

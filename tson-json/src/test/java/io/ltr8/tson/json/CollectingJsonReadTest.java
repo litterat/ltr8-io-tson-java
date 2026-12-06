@@ -1,6 +1,6 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.annotation.Record;
+import io.ltr8.bind.annotation.Record;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ReadException;

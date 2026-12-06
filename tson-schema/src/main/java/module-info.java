@@ -8,7 +8,8 @@ module io.ltr8.tson.schema {
     exports io.ltr8.tson.schema.binary;
     exports io.ltr8.tson.schema.temporal;
 
-    requires io.ltr8.annotation;
+    // A client of the binder: the model classes are bind targets, each bound to its schema version.
+    requires io.ltr8.bind;
     requires io.ltr8.regex;
     requires transitive io.ltr8.tson.base;
 }

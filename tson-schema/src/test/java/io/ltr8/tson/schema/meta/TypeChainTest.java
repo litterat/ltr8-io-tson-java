@@ -1,5 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
+import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import org.junit.jupiter.api.Test;
 
@@ -111,7 +112,7 @@ class TypeChainTest {
     }
 
     private static RecordBody emptyParametricRecord(List<Param> parameters) {
-        return new RecordBody(TypeChain.EMPTY, parameters, new io.ltr8.annotation.AnnotatedMap<>(), List.of(),
+        return new RecordBody(TypeChain.EMPTY, parameters, new AnnotatedMap<>(), List.of(),
                 RecordExtensionType.OPEN, List.of(), Optional.empty());
     }
 }

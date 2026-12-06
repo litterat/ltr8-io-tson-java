@@ -15,7 +15,6 @@
  */
 package io.ltr8.test.bind;
 
-import io.ltr8.annotation.Atom;
 import io.ltr8.bind.DataBindContext;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -47,8 +46,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * A binding run with {@code io.ltr8.bind} itself a named module, as on an application's module path. Bind's tests run
  * on the class path, where its unnamed module reads every module, so a member found through bind's own lookup is
- * reached there and refused here: a named {@code io.ltr8.bind} reads no user module. Bind, its annotations and a user
- * module are loaded in a layer of their own, over the platform class loader, and the user module drives the binding.
+ * reached there and refused here: a named {@code io.ltr8.bind} reads no user module. Bind and a user module are
+ * loaded in a layer of their own, over the platform class loader, and the user module drives the binding.
  */
 class NamedModuleBindingTest {
 
@@ -62,12 +61,12 @@ class NamedModuleBindingTest {
 			Map.entry("shelf/api/Item.java", "package shelf.api; public record Item(String name, int count) { }"),
 			Map.entry("shelf/api/Point.java", """
 					package shelf.api;
-					@io.ltr8.annotation.Tuple
+					@io.ltr8.bind.annotation.Tuple
 					public record Point(int x, int y) { }
 					"""),
 			Map.entry("shelf/api/Code.java", """
 					package shelf.api;
-					import io.ltr8.annotation.Atom;
+					import io.ltr8.bind.annotation.Atom;
 					@Atom
 					public final class Code {
 					    private final String text;
@@ -152,11 +151,9 @@ class NamedModuleBindingTest {
 	@BeforeAll
 	static void compileAndLoad(@TempDir Path dir) throws IOException, URISyntaxException, ClassNotFoundException {
 		Path bind = location(DataBindContext.class);
-		Path annotation = location(Atom.class);
 		Path source = dir.resolve("src");
 		Path out = dir.resolve("out");
-		List<String> arguments = new ArrayList<>(List.of("-d", out.toString(), "--module-path",
-				bind + java.io.File.pathSeparator + annotation));
+		List<String> arguments = new ArrayList<>(List.of("-d", out.toString(), "--module-path", bind.toString()));
 		for (Map.Entry<String, String> file : SOURCES.entrySet()) {
 			Path path = source.resolve(file.getKey());
 			Files.createDirectories(path.getParent());
@@ -170,7 +167,7 @@ class NamedModuleBindingTest {
 		assertEquals(0, status, diagnostics.toString(StandardCharsets.UTF_8));
 
 		ModuleLayer boot = ModuleLayer.boot();
-		Configuration configuration = boot.configuration().resolve(ModuleFinder.of(out, bind, annotation),
+		Configuration configuration = boot.configuration().resolve(ModuleFinder.of(out, bind),
 				ModuleFinder.of(), Set.of("shelf.app"));
 		// Over the platform loader, so no class of bind's is found on the class path the tests run on.
 		layer = boot.defineModulesWithOneLoader(configuration, ClassLoader.getPlatformClassLoader());

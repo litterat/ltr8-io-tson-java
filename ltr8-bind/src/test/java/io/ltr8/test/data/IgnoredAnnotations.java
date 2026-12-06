@@ -15,17 +15,17 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.Annotations;
-import io.ltr8.annotation.Atom;
-import io.ltr8.annotation.DataBridge;
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Profile;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.ToData;
-import io.ltr8.annotation.Transparent;
-import io.ltr8.annotation.Tuple;
-import io.ltr8.annotation.Unbound;
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Annotations;
+import io.ltr8.bind.annotation.Atom;
+import io.ltr8.bind.bridge.DataBridge;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Profile;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.bridge.ToData;
+import io.ltr8.bind.annotation.Transparent;
+import io.ltr8.bind.annotation.Tuple;
+import io.ltr8.bind.annotation.Unbound;
+import io.ltr8.bind.annotation.Union;
 import io.ltr8.test.data.BridgedFields.NumberAsText;
 
 import java.util.ArrayList;

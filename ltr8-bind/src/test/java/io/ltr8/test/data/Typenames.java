@@ -15,11 +15,11 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.Atom;
-import io.ltr8.annotation.Transparent;
-import io.ltr8.annotation.Tuple;
-import io.ltr8.annotation.Typename;
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Atom;
+import io.ltr8.bind.annotation.Transparent;
+import io.ltr8.bind.annotation.Tuple;
+import io.ltr8.bind.annotation.Typename;
+import io.ltr8.bind.annotation.Union;
 
 import java.util.ArrayList;
 import java.util.HashMap;

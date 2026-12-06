@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.KernelNames;
@@ -113,7 +114,7 @@ final class ResolvedForm {
                 || !(entry.value() instanceof io.ltr8.tson.schema.meta.Namespace<?> members)) {
             return definition;
         }
-        io.ltr8.annotation.AnnotatedMap<String, Top> own = new io.ltr8.annotation.AnnotatedMap<>();
+        AnnotatedMap<String, Top> own = new AnnotatedMap<>();
         members.annotatedEntrySet().forEach(member -> {
             String path = name + "." + member.getKey().value();
             if (linked.originOf(path).equals(canonical) && !incomplete(path, linked)) {

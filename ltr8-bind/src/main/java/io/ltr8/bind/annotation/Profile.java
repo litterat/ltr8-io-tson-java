@@ -1,4 +1,4 @@
-package io.ltr8.annotation;
+package io.ltr8.bind.annotation;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

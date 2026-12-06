@@ -1,13 +1,13 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassAnnotated;
 import io.ltr8.tson.compiler.TsonTypeReader;
 
 /**
  * Turns the reader for a value into the reader for that value <em>boxed with the annotations written at its
- * position</em> ({@code io.ltr8.annotation.Annotated<T>}), when the bound Java type at that position asks
+ * position</em> ({@code io.ltr8.bind.annotation.Annotated<T>}), when the bound Java type at that position asks
  * for one.
  *
  * <p>Shared because every position boxes identically: capture first, then read. The order is the whole

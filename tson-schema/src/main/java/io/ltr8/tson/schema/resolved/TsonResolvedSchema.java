@@ -1,7 +1,8 @@
 package io.ltr8.tson.schema.resolved;
 
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.EntryFacts;
@@ -192,9 +193,9 @@ public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top>
 
     /** {@code annotations} with {@code @meta.application:application} added -- the key of an instantiation. */
     public static Annotations withApplication(Annotations annotations, ApplyBody application) {
-        List<io.ltr8.annotation.Annotation> values = new java.util.ArrayList<>(annotations.values());
+        List<Annotation> values = new java.util.ArrayList<>(annotations.values());
         values.removeIf(annotation -> annotation.name().equals(KernelNames.APPLICATION));
-        values.add(io.ltr8.annotation.Annotation.of(KernelNames.APPLICATION, application));
+        values.add(Annotation.of(KernelNames.APPLICATION, application));
         return Annotations.of(values);
     }
 
@@ -208,9 +209,9 @@ public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top>
 
     /** {@code annotations} with {@code @meta.completion:completion} added -- the key of a declared completion. */
     public static Annotations withCompletion(Annotations annotations, Completion completion) {
-        List<io.ltr8.annotation.Annotation> values = new java.util.ArrayList<>(annotations.values());
+        List<Annotation> values = new java.util.ArrayList<>(annotations.values());
         values.removeIf(annotation -> annotation.name().equals(KernelNames.COMPLETION));
-        values.add(io.ltr8.annotation.Annotation.of(KernelNames.COMPLETION, completion));
+        values.add(Annotation.of(KernelNames.COMPLETION, completion));
         return Annotations.of(values);
     }
 

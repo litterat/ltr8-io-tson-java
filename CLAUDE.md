@@ -82,8 +82,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | Module | Holds |
 |---|---|
 | `tson-base` | Shared by every encoding: `Diagnostic`, policies, schema sources, host atom values, byte I/O |
-| `ltr8-annotation` | Binding annotations and the `Annotations` carrier |
-| `ltr8-bind` | Generic `DataValue`↔object binding engine; knows nothing of schemas |
+| `ltr8-bind` | Generic `DataValue`↔object binding engine, its binding annotations and the `Annotations` carrier; knows nothing of schemas |
 | `tson-schema` | Resolved-schema value model (`schema.meta`, and a package per namespace), registry, `TsonBundledSchemas` |
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |

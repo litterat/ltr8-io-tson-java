@@ -15,7 +15,7 @@
  */
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Field;
+import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.analysis.ComponentInfo.Role;
 
 import java.lang.invoke.MethodHandle;

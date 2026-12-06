@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.annotation;
+package io.ltr8.bind.bridge;
 
 /**
  * A class whose data form is another type: it writes as what {@link #toData} returns, and reads back through its

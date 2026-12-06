@@ -1,6 +1,6 @@
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Transparent;
+import io.ltr8.bind.annotation.Transparent;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;

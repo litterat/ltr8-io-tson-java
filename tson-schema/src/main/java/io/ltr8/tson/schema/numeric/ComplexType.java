@@ -1,7 +1,7 @@
 package io.ltr8.tson.schema.numeric;
 
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;

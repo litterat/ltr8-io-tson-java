@@ -1,15 +1,16 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.bind.annotation.Tuple;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.annotation.Atom;
-import io.ltr8.annotation.DataBridge;
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Typename;
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Atom;
+import io.ltr8.bind.bridge.DataBridge;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Typename;
+import io.ltr8.bind.annotation.Union;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.bind.DataClassUnion;
@@ -19,9 +20,9 @@ import io.ltr8.net.CidrInet6Network;
 import io.ltr8.net.CidrNetwork;
 import io.ltr8.tson.base.atom.Complex;
 import io.ltr8.tson.base.atom.Rational;
-import io.ltr8.annotation.Annotated;
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotated;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.tree.TsonAtom;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
@@ -255,7 +256,7 @@ class TsonObjectReaderTest {
      * declaration-level tuple ({@code pair => [text, text]}) is not resolved yet, so there is no
      * schema-driven route to a tuple at all -- the boxing itself is position-shaped and identical either way.
      */
-    @io.ltr8.annotation.Tuple
+    @Tuple
     public record BoxedPair(Annotated<String> first, String second) {
     }
 
@@ -399,7 +400,7 @@ class TsonObjectReaderTest {
 
     // ── Tuples ───────────────────────────────────────────────────────────
 
-    @io.ltr8.annotation.Tuple
+    @Tuple
     public record NameAndAge(String name, int age) {
     }
 

@@ -5,7 +5,7 @@ import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
@@ -13,8 +13,8 @@ import io.ltr8.bind.DataClassArray;
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassElement;
 import io.ltr8.bind.DataClassAnnotated;
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.compiler.stream.*;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.bind.DataClassField;
@@ -75,7 +75,7 @@ import java.util.Set;
  * nothing resolves rather than reporting it. Built-in names are checked under both.
  *
  * <p>The two positions differ in how a name gets to "names the target". A <b>container</b> accepts the
- * target's {@link io.ltr8.annotation.Typename} or, failing that, its simple class name case-insensitively --
+ * target's {@link Typename} or, failing that, its simple class name case-insensitively --
  * so {@code !point { x: 3  y: 4 }} binds to a Java {@code Point} with nothing annotated, the same match a
  * union's members already get. An <b>atom</b> accepts a declared {@code @Typename} only: its vocabulary is
  * closed, so the loose match would let a UUID-targeted {@code !Uuid} through on the strength of the class
@@ -345,7 +345,7 @@ public final class DataClassObjectReader {
     // ── Records ──────────────────────────────────────────────────────────
 
     /**
-     * A component whose declared type is {@code io.ltr8.annotation.Annotations} is populated not from a same-named
+     * A component whose declared type is {@code io.ltr8.bind.annotation.Annotations} is populated not from a same-named
      * authored field but directly from the record value's *own* wire annotations (§3.1). The record names
      * its own carrier ({@link DataClassRecord#annotationsCarrier()}), settled during analysis, so there is
      * nothing to detect or validate here. Field values' own annotations are never captured -- only the

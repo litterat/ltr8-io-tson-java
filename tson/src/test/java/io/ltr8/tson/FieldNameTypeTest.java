@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.ltr8.bind.annotation.Field;
 import io.ltr8.tson.base.Diagnostic;
 import java.util.List;
 
@@ -135,8 +136,8 @@ class FieldNameTypeTest {
     }
 
     /** A JSON-LD node bound to a Java record, whose components name the members they hold. */
-    public record Node(@io.ltr8.annotation.Field("@id") String id,
-                       @io.ltr8.annotation.Field("$ref") String ref, String label) {
+    public record Node(@Field("@id") String id,
+                       @Field("$ref") String ref, String label) {
     }
 
     /** A name that is no identifier binds by the name the component states, as any other does. */

@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotations;
 
 import java.util.Objects;
 

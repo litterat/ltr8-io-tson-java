@@ -15,7 +15,7 @@
  */
 package io.ltr8.test.data.union;
 
-import io.ltr8.annotation.Record;
+import io.ltr8.bind.annotation.Record;
 
 /**
  * This could extend InterfaceUnionPoint, however, that represents another more complex use case.

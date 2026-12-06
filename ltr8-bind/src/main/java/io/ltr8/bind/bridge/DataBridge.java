@@ -13,7 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.annotation;
+package io.ltr8.bind.bridge;
+
+import io.ltr8.bind.annotation.Field;
 
 /**
  * The crossing between one component's Java type and its data type, named by {@link Field#bridge}. An

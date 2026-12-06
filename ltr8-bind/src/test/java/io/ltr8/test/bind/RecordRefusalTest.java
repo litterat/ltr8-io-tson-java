@@ -15,15 +15,15 @@
  */
 package io.ltr8.test.bind;
 
-import io.ltr8.annotation.Atom;
-import io.ltr8.annotation.DataBridge;
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Profile;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.ToData;
-import io.ltr8.annotation.Transparent;
-import io.ltr8.annotation.Tuple;
-import io.ltr8.annotation.Unbound;
+import io.ltr8.bind.annotation.Atom;
+import io.ltr8.bind.bridge.DataBridge;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Profile;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.bridge.ToData;
+import io.ltr8.bind.annotation.Transparent;
+import io.ltr8.bind.annotation.Tuple;
+import io.ltr8.bind.annotation.Unbound;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
@@ -188,7 +188,7 @@ class RecordRefusalTest {
 
 	@Test
 	void twoAnnotationsCarriersAreRefusedNamingTheClass() {
-		assertEquals("At most one component may have type io.ltr8.annotation.Annotations, the carrier for this "
+		assertEquals("At most one component may have type io.ltr8.bind.annotation.Annotations, the carrier for this "
 				+ "value's own wire-format annotations -- found 2 on " + TwoCarriers.class, message(TwoCarriers.class));
 	}
 

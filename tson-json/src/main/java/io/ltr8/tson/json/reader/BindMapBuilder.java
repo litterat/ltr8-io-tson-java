@@ -2,8 +2,8 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassAnnotated;
 import io.ltr8.bind.DataClassAtom;

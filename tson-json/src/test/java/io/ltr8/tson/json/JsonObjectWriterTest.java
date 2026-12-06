@@ -1,7 +1,7 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
 import org.junit.jupiter.api.DisplayNameGeneration;
@@ -239,16 +239,16 @@ class JsonObjectWriterTest {
                 new Annotation("unit", Optional.of("rgb")), new Annotation("doc", Optional.empty())));
         private static final String PLAIN = "{\"name\":\"w1\",\"colour\":\"red\",\"sizes\":[3,5]}";
 
-        public record Widget(Annotations annotations, String name, io.ltr8.annotation.Annotated<String> colour,
-                             List<io.ltr8.annotation.Annotated<Integer>> sizes) {
+        public record Widget(Annotations annotations, String name, io.ltr8.bind.annotation.Annotated<String> colour,
+                             List<io.ltr8.bind.annotation.Annotated<Integer>> sizes) {
         }
 
         public record Order(List<Widget> items) {
         }
 
         private static Widget widget(Annotations carrier, Annotations colour, Annotations secondSize) {
-            return new Widget(carrier, "w1", io.ltr8.annotation.Annotated.of("red", colour),
-                    List.of(io.ltr8.annotation.Annotated.of(3), io.ltr8.annotation.Annotated.of(5, secondSize)));
+            return new Widget(carrier, "w1", io.ltr8.bind.annotation.Annotated.of("red", colour),
+                    List.of(io.ltr8.bind.annotation.Annotated.of(3), io.ltr8.bind.annotation.Annotated.of(5, secondSize)));
         }
 
         private static String refusal(Object value) {
