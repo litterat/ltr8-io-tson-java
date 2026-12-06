@@ -47,9 +47,9 @@ record ClassSignals(Class<?> type, Set<Signal> present, Union union, Typename ty
 		TRANSPARENT,
 		TUPLE,
 		RECORD_ON_TYPE,
-		/** {@code @Record} on a public constructor; a constructor selection reads no other. */
+		/** {@code @Record} on a constructor a class is built through ({@link RecordConstructors#binds}). */
 		RECORD_ON_CONSTRUCTOR,
-		/** {@code @Record} on a constructor that is not public, which nothing builds the class through. */
+		/** {@code @Record} on any other constructor, which nothing builds the class through. */
 		RECORD_ON_HIDDEN_CONSTRUCTOR,
 		UNION,
 		ATOM_ON_TYPE,
@@ -102,9 +102,9 @@ record ClassSignals(Class<?> type, Set<Signal> present, Union union, Typename ty
 		add(present, Signal.MAP, Map.class.isAssignableFrom(type));
 		add(present, Signal.COLLECTION, Collection.class.isAssignableFrom(type));
 		for (Constructor<?> constructor : type.getDeclaredConstructors()) {
-			add(present, Signal.RECORD_ON_CONSTRUCTOR, Modifier.isPublic(constructor.getModifiers())
+			add(present, Signal.RECORD_ON_CONSTRUCTOR, RecordConstructors.binds(constructor)
 					&& constructor.isAnnotationPresent(Record.class));
-			add(present, Signal.RECORD_ON_HIDDEN_CONSTRUCTOR, !Modifier.isPublic(constructor.getModifiers())
+			add(present, Signal.RECORD_ON_HIDDEN_CONSTRUCTOR, !RecordConstructors.binds(constructor)
 					&& constructor.isAnnotationPresent(Record.class));
 			add(present, Signal.ATOM_ON_CONSTRUCTOR, constructor.isAnnotationPresent(Atom.class));
 		}

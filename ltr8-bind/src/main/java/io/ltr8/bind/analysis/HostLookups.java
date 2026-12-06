@@ -28,7 +28,8 @@ import java.util.stream.Collectors;
  * same whichever class asks for it first, and the context's cache holds one answer per class.
  *
  * <p><b>A held lookup changes which classes are reached, never which members bind.</b> The member rules choose the
- * members, public ones alone, before any lookup is asked; the lookup a class is reached through is one on the class
+ * members before any lookup is asked: public ones, and a record's canonical constructor unless private, since it is
+ * as accessible as its record ({@link RecordConstructors}). The lookup a class is reached through is one on the class
  * itself without {@code PRIVATE}, so even a rule that let a member through by mistake would not reach a private one.
  *
  * <p><b>Scoped and not passed</b>: the finders and binders that build handles are shared by every kind and take no

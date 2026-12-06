@@ -129,6 +129,16 @@ class SuppliedLookupNamedModuleTest {
 					    public Receipt { }
 					}
 					"""),
+			Map.entry("vault.app/vault/hidden/Note.java", """
+					package vault.hidden;
+					record Note(String text, int page) { }
+					"""),
+			Map.entry("vault.app/vault/hidden/Notes.java", """
+					package vault.hidden;
+					public final class Notes {
+					    public static Class<?> type() { return Note.class; }
+					}
+					"""),
 			Map.entry("vault.app/vault/hidden/FrontDesk.java", """
 					package vault.hidden;
 					public final class FrontDesk {
@@ -150,6 +160,7 @@ class SuppliedLookupNamedModuleTest {
 					import java.util.ArrayList;
 					import java.util.List;
 					import vault.hidden.FrontDesk;
+					import vault.hidden.Notes;
 					import vault.hidden.Secret;
 					import vault.lib.Lib;
 					public final class Drive {
@@ -189,6 +200,17 @@ class SuppliedLookupNamedModuleTest {
 					        read.set(2, code.bridge().orElseThrow().toData(read.get(2)));
 					        read.set(3, shelf.size().invoke(read.get(3)));
 					        read.set(4, ledger.size().invoke(read.get(4)));
+					        return read;
+					    }
+					    /** A note built through its descriptor's constructor and read through its accessors. */
+					    public static List<Object> note(String lookups) throws Throwable {
+					        DataClassRecord record = (DataClassRecord) context(lookups).getDescriptor(Notes.type());
+					        Object note = record.constructor().invoke(new Object[] { "margin", 4 });
+					        List<Object> read = new ArrayList<>();
+					        read.add(note.toString());
+					        for (DataClassField field : record.fields()) {
+					            read.add(field.accessor().invoke(note));
+					        }
 					        return read;
 					    }
 					    /** A filing made through the protocol's own invoker. */
@@ -276,6 +298,12 @@ class SuppliedLookupNamedModuleTest {
 		assertEquals("the lookup on vault.lib.open.Opened lacks MODULE access: DataBindContext.Builder.lookup(Lookup) "
 				+ "takes a lookup with full privilege access, MethodHandles.lookup() called in the module whose "
 				+ "classes it binds", refusal("secret", "opened"));
+	}
+
+	@Test
+	void aRecordThatIsNotPublicIsBuiltThroughItsImplicitCanonicalConstructorAndALookupTheModuleGives()
+			throws Exception {
+		assertEquals(List.of("Note[text=margin, page=4]", "margin", 4), invoke("note", "app"));
 	}
 
 	@Test

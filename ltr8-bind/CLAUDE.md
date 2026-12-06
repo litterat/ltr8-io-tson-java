@@ -41,4 +41,6 @@ Outstanding work is in this directory's `BACKLOG.md`, not the root one.
   fixtures.
 - A handle over a host class is built through the lookup given for that class's own module (`Builder.lookup`), and
   otherwise the public lookup; a lookup reaches a class, never a member the rules would not bind, and a module takes
-  one lookup (`SuppliedLookupTest`, `SuppliedLookupNamedModuleTest`).
+  one lookup (`SuppliedLookupTest`, `SuppliedLookupNamedModuleTest`). The rules bind public members alone, save a
+  record's canonical constructor unless private, since the language makes it as accessible as the record
+  (`CanonicalConstructorAccessTest`).

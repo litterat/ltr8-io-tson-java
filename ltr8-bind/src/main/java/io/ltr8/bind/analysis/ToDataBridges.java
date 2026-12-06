@@ -30,7 +30,8 @@ import java.util.List;
 
 /**
  * The {@link DataClassBridge} of a class bound through {@link ToData}: the record class its own clause names, the
- * public constructor taking that class, and its {@code toData()}.
+ * constructor taking that class, public or a record's canonical one ({@link RecordConstructors}), and its
+ * {@code toData()}.
  */
 final class ToDataBridges {
 
@@ -145,10 +146,14 @@ final class ToDataBridges {
 							+ "cannot be built", targetClass.getName(), dataType.getName()));
 		}
 		try {
-			return targetClass.getConstructor(dataType);
+			Constructor<?> constructor = targetClass.getDeclaredConstructor(dataType);
+			if (RecordConstructors.binds(constructor)) {
+				return constructor;
+			}
 		} catch (NoSuchMethodException e) {
-			throw new DataBindException(String.format("%s has no public constructor taking %s",
-					targetClass.getName(), dataType.getName()));
+			// refused below, as one that does not bind is
 		}
+		throw new DataBindException(String.format("%s has no public constructor taking %s", targetClass.getName(),
+				dataType.getName()));
 	}
 }

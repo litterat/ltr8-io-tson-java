@@ -85,13 +85,7 @@ final class TransparentBinder {
     private static DataClassBridge bridge(Class<?> targetClass, RecordComponent component)
             throws DataBindException {
         MethodHandle toData = Members.virtual(targetClass, component.getAccessor());
-        try {
-            MethodHandle toObject = Members.constructor(targetClass, targetClass.getConstructor(component.getType()));
-            return DataClassBridge.transparent(component.getType(), toData, toObject);
-        } catch (NoSuchMethodException e) {
-            throw new DataBindException(String.format(
-                    "@Transparent record %s needs a public canonical constructor taking its one component (%s)",
-                    targetClass.getName(), component.getType().getName()), e);
-        }
+        MethodHandle toObject = Members.constructor(targetClass, RecordConstructors.canonical(targetClass));
+        return DataClassBridge.transparent(component.getType(), toData, toObject);
     }
 }

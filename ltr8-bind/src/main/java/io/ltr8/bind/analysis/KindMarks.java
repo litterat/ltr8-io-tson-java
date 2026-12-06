@@ -29,7 +29,6 @@ import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -434,11 +433,14 @@ final class KindMarks {
 		};
 	}
 
-	/** The constructor of {@code type}, public or not, marked {@code annotation}, as {@code Name(Type, Type)}. */
-	private static String constructor(Class<?> type, Class<? extends Annotation> annotation, boolean isPublic) {
+	/**
+	 * The constructor of {@code type}, one it is built through ({@link RecordConstructors#binds}) or not, marked
+	 * {@code annotation}, as {@code Name(Type, Type)}.
+	 */
+	private static String constructor(Class<?> type, Class<? extends Annotation> annotation, boolean binds) {
 		for (Constructor<?> constructor : type.getDeclaredConstructors()) {
 			if (constructor.isAnnotationPresent(annotation)
-					&& Modifier.isPublic(constructor.getModifiers()) == isPublic) {
+					&& RecordConstructors.binds(constructor) == binds) {
 				return "the constructor " + type.getSimpleName() + parameters(constructor);
 			}
 		}
