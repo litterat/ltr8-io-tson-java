@@ -110,7 +110,7 @@ public class DataClassRecord extends DataClass {
 
 
 	/**
-	 * The field, if any, that receives this value's own TSON wire-format annotations rather than being bound
+	 * The field, if any, that receives the annotations written on this value rather than being bound
 	 * from an authored field -- the one component whose declared type is {@code io.ltr8.bind.annotation.Annotations}
 	 * (at most one; a second is an analysis error). Absent for the overwhelming majority of classes.
 	 *

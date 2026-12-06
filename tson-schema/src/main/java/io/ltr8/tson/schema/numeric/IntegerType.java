@@ -25,13 +25,6 @@ import java.util.Optional;
  * Top} variant round-trips through generic binding. Mutual exclusion between {@code min}/{@code
  * exclusiveMin} and between {@code max}/{@code exclusiveMax} is enforced by this record's own
  * compact constructor, not a separate wrapper.
- *
- * <p>The canonical (compact) constructor carries an explicit {@code @Record} -- required as soon
- * as a record has more than one public constructor (the convenience {@link
- * #IntegerType(IntegerSize)} one below is the second): {@code ltr8-bind}'s {@code
- * RecordConstructors.getConstructor} only auto-picks a bare class's sole constructor when exactly
- * one exists, and throws {@code CodeAnalysisException} ("Could not find constructor") otherwise
- * unless one is explicitly marked.
  */
 @Typename(name = "numeric.integer_type")
 public record IntegerType(TypeChain chain,

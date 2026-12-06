@@ -26,20 +26,19 @@ import java.util.Set;
 /**
  * A map whose keys carry annotations, presented as an ordinary {@code Map<K, V>}.
  *
- * <p>§3.1 lets an annotation attach to either side of a map entry, so a key is an annotatable position like
+ * <p>A format may annotate either side of a map entry, so a key is an annotatable position like
  * any other and {@link Annotated} is what carries one. But making that visible in the key *type* --
  * {@code Map<Annotated<K>, V>} -- is unusable in practice: {@link Map#get(Object)} takes {@code Object}, so
  * every existing {@code get(plainKey)} keeps compiling and starts returning {@code null}. This presents the
  * plain key type and keeps the annotations reachable beside it:
  *
  * <pre>{@code
- * AnnotatedMap<String, Top> entries = schema.entries();
- * Top person = entries.get("person");                            // as before
- * Annotations about  = entries.getAnnotations("person");         // and its own metadata
+ * AnnotatedMap<String, Order> orders = ledger.orders();
+ * Order first = orders.get("first");                             // as before
+ * Annotations about = orders.getAnnotations("first");            // and its own metadata
  * }</pre>
  *
- * <p>Insertion-ordered, and unmodifiable once built: §3.1 preserves annotations in source order, and the
- * schema map they key is itself ordered.
+ * <p>Insertion-ordered, and unmodifiable once built: the entries keep the order they were written in.
  *
  * <p><b>There is deliberately no {@code Map<Annotated<K>, V>} anywhere in this API</b>, because that shape
  * cannot answer the question it appears to. {@code Map} exposes no way to recover a *stored* key from an

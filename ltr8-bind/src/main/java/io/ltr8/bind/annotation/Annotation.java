@@ -18,17 +18,15 @@ package io.ltr8.bind.annotation;
 import java.util.Optional;
 
 /**
- * One TSON wire-format annotation ({@code @name} or {@code @name:value}) attached to a bound value.
+ * One annotation a data format wrote on a bound value: a name, and the value written with it if any.
  *
  * <p>An empty {@code value} is the valueless form. It is not the same as an annotation carrying an absent
- * value: the format treats bare {@code @T} as shorthand for {@code @T:_}, but that expansion belongs to the
- * layer that validates against the annotation's declared type, not here.
+ * value: whether a format reads one as shorthand for the other is for the layer that validates against the
+ * annotation's declared type, not here.
  *
- * <p><b>{@code value} is {@code Object} because its Java form depends on how the document was read.</b>
- * Where the annotation's name resolves to a type in the governing schema, it is that type's own bound
- * object; where it resolves to nothing, it is a structural node preserving what the reader could not
- * interpret. This module names neither type and should not — it is the one place the binding engine, the
- * resolved-schema value model and consumer code can all reach, which is exactly why it stays free of both.
+ * <p><b>{@code value} is {@code Object} because its Java form depends on how the data was read.</b> A reader
+ * that knows the annotation's type hands over that type's own bound object; one that does not hands over
+ * whatever it holds an uninterpreted value as. This module names neither type.
  */
 public record Annotation(String name, Optional<Object> value) {
 

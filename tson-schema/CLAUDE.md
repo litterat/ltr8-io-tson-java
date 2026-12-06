@@ -17,7 +17,8 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
   value of a namespace type and no `Top`. A parametric record is a `RecordBody` with `parameters`, and no type.
 - An atom body's components mirror its constructor's *resolved*, flattened shape — one component per schema field name.
   A nested or missing component binds `null` silently.
-- A bind target with more than one public constructor needs `@Record` on the canonical one.
+- A bind target that is no Java record and has more than one public constructor needs `@Record` on the one it is built
+  through. A record's canonical constructor is found without it.
 - A `TypeRef` is a name or, inside a parametric record, a `ParamRef`, never an application: an application is an
   `ApplyBody` written in place, whose arguments are names, compared by head and arguments.
 - A type slot holds a `TypeExpr`: a `TypeRef`, or a `TypeInline` wrapping a body with its constructor. A `TypeInline`

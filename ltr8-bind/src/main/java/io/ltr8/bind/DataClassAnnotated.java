@@ -15,7 +15,7 @@ import io.ltr8.bind.internal.Memoized;
  *
  * <p>{@link #valueClass()} is the descriptor for {@code T} -- what actually reads and writes the value; this
  * type adds no encoding of its own, since the annotations it carries are not part of the value's own
- * representation but of the framing around it (§3.1's {@code *annotation [type-ref] core-value}).
+ * representation but of the framing around it.
  *
  * <p><b>The MethodHandles are the interface.</b> A reader builds and reads a box through them and never names
  * the carrier class, which is what keeps the serialization layer free of any particular Java representation

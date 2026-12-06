@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The TSON wire-format annotations attached to a bound value, and a record's opt-in to receiving them.
+ * The annotations a data format wrote on a bound value, and a record's opt-in to receiving them.
  *
  * <p><b>Declaring a component of this type is the whole opt-in.</b> A record with one gets the annotations
  * on the value it was bound from; the component is not bound from an authored field of the same name and
@@ -41,8 +41,8 @@ import java.util.Optional;
  * live, and a {@code String} field has none. Wrapping such a position in a box that carries both is the
  * general answer, rather than a carrier convention per container kind.
  *
- * <p>Ordered, and a name may repeat: §3.1 permits any number of occurrences of one name on a single value
- * and preserves them in source order, so {@link #values()} is a list and {@link #getAll(String)} exists.
+ * <p>Ordered, and a name may repeat: a format may write one name any number of times on a single value, in
+ * an order it preserves, so {@link #values()} is a list and {@link #getAll(String)} exists.
  */
 public interface Annotations {
 
@@ -71,7 +71,7 @@ public interface Annotations {
     }
 
     /**
-     * Every value under {@code name}, as {@code type}, in source order -- §3.1 permits a name to repeat.
+     * Every value under {@code name}, as {@code type}, in source order -- a name may repeat.
      * Valueless occurrences contribute nothing.
      *
      * @throws ClassCastException if any occurrence has a value that is not a {@code type}

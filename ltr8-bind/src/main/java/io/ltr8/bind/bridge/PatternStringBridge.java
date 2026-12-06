@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
  * Bridge for java.util.regex.Pattern that converts to/from its source text (String). Not
  * auto-detected the way EnumStringBridge is for any Java enum -- Pattern has no equivalent
  * unambiguous JDK signal (no Class#isPattern()) for ClassBinder to key off of -- so a
- * caller registers it explicitly, e.g. context.registerAtom(Pattern.class, new
- * PatternStringBridge()), the same override mechanism every auto-detected type already exposes.
+ * caller registers it on the builder, e.g. {@code DataBindContext.builder().registerAtom(Pattern.class, new
+ * PatternStringBridge())}, the same override mechanism every auto-detected type already exposes.
  *
  * Note: Pattern has no equals()/hashCode() override, so two Pattern instances built from the same
  * source text are never equal() to each other; compare via pattern() (or toData(...)) instead.

@@ -23,8 +23,7 @@ import io.ltr8.bind.internal.Memoized;
 
 /**
  * 
- * A DataClass represents the interface into data classes. This is also the parent class for
- * DataClassAtom, DataClassRecord, DatClassArray and DataClassUnion.
+ * A DataClass represents the interface into data classes, and is the parent of every kind of descriptor.
  *
  */
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
