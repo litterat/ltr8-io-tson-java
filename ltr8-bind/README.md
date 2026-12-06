@@ -28,6 +28,8 @@ Point p2 = arrayMap.toObject(Point.class, values);
 
 The ArrayMapper and MapMapper are both examples of how the library can be used. The ArrayMapper is implemented using MethodHandles to demonstrate how the library might be used to generate highly efficient serialization code. The MapMapper provides a procedural example to show a more simple use of the library.
 
+Both are in `src/examples`, outside the published jar: copy one as a starting point.
+
 ## License
 
 Litterat-bind is available under the Apache 2 License. Please see the LICENSE file for more information.

@@ -19,7 +19,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.mapper.ArrayMapper;
+import io.ltr8.bind.examples.mapper.ArrayMapper;
 import io.ltr8.test.data.FieldOrders.OrderedByJavaName;
 import io.ltr8.test.data.FieldOrders.OrderedPublicFields;
 import io.ltr8.test.data.FieldOrders.OrderedRecord;

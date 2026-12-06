@@ -19,7 +19,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataParameterizedType;
-import io.ltr8.bind.mapper.MapMapper;
+import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.MapperShapes.Pair;
 import io.ltr8.test.data.MapperShapes.Point;
 import org.junit.jupiter.api.Test;

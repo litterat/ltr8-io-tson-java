@@ -20,8 +20,8 @@ import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassArray;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataParameterizedType;
-import io.ltr8.bind.mapper.ArrayMapper;
-import io.ltr8.bind.mapper.MapMapper;
+import io.ltr8.bind.examples.mapper.ArrayMapper;
+import io.ltr8.bind.examples.mapper.MapMapper;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

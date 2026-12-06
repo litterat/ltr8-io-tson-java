@@ -16,6 +16,7 @@
 package io.ltr8.test.bind;
 
 import io.ltr8.bind.DataBindContext;
+import io.ltr8.bind.examples.mapper.MapMapper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.lang.module.Configuration;
@@ -46,8 +48,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * A binding run with {@code io.ltr8.bind} itself a named module, as on an application's module path. Bind's tests run
  * on the class path, where its unnamed module reads every module, so a member found through bind's own lookup is
- * reached there and refused here: a named {@code io.ltr8.bind} reads no user module. Bind and a user module are
- * loaded in a layer of their own, over the platform class loader, and the user module drives the binding.
+ * reached there and refused here: a named {@code io.ltr8.bind} reads no user module. Bind, its examples and a user
+ * module are loaded in a layer of their own, over the platform class loader, and the user module drives the binding
+ * through an example mapper.
  */
 class NamedModuleBindingTest {
 
@@ -55,6 +58,7 @@ class NamedModuleBindingTest {
 			Map.entry("module-info.java", """
 					module shelf.app {
 					    requires io.ltr8.bind;
+					    requires io.ltr8.bind.examples;
 					    exports shelf.api;
 					}
 					"""),
@@ -105,7 +109,7 @@ class NamedModuleBindingTest {
 					package shelf.api;
 					import io.ltr8.bind.DataBindContext;
 					import io.ltr8.bind.DataClass;
-					import io.ltr8.bind.mapper.MapMapper;
+					import %s;
 					public final class Drive {
 					    public static Object sample(String name) {
 					        return switch (name) {
@@ -142,7 +146,7 @@ class NamedModuleBindingTest {
 					        return data;
 					    }
 					}
-					"""));
+					""".formatted(MapMapper.class.getName())));
 
 	private static ModuleLayer layer;
 
@@ -151,9 +155,11 @@ class NamedModuleBindingTest {
 	@BeforeAll
 	static void compileAndLoad(@TempDir Path dir) throws IOException, URISyntaxException, ClassNotFoundException {
 		Path bind = location(DataBindContext.class);
+		Path examples = location(MapMapper.class);
 		Path source = dir.resolve("src");
 		Path out = dir.resolve("out");
-		List<String> arguments = new ArrayList<>(List.of("-d", out.toString(), "--module-path", bind.toString()));
+		List<String> arguments = new ArrayList<>(List.of("-d", out.toString(), "--module-path",
+				bind + File.pathSeparator + examples));
 		for (Map.Entry<String, String> file : SOURCES.entrySet()) {
 			Path path = source.resolve(file.getKey());
 			Files.createDirectories(path.getParent());
@@ -167,7 +173,7 @@ class NamedModuleBindingTest {
 		assertEquals(0, status, diagnostics.toString(StandardCharsets.UTF_8));
 
 		ModuleLayer boot = ModuleLayer.boot();
-		Configuration configuration = boot.configuration().resolve(ModuleFinder.of(out, bind),
+		Configuration configuration = boot.configuration().resolve(ModuleFinder.of(out, bind, examples),
 				ModuleFinder.of(), Set.of("shelf.app"));
 		// Over the platform loader, so no class of bind's is found on the class path the tests run on.
 		layer = boot.defineModulesWithOneLoader(configuration, ClassLoader.getPlatformClassLoader());

@@ -720,7 +720,7 @@ it, and the engine always asks that one, with the canonical identity of the sche
 **Everything is fixed at `build()`** — atoms, the name binder and the profile are the builder's, and the
 built context has no mutators.
 
-Also exports `io.ltr8.bind.mapper`, `io.ltr8.bind.bridge` and `io.ltr8.bind.annotation` (below). See
+Also exports `io.ltr8.bind.bridge` and `io.ltr8.bind.annotation` (below). See
 `references/bindings.md`.
 
 ---

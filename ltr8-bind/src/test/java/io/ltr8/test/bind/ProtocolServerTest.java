@@ -21,7 +21,7 @@ import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataExchange;
 import io.ltr8.bind.DataExchangeHandler;
 import io.ltr8.bind.DataProtocol;
-import io.ltr8.bind.mapper.MapMapper;
+import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.Protocols.Order;
 import io.ltr8.test.data.Protocols.OrderRef;
 import io.ltr8.test.data.Protocols.Orders;

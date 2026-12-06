@@ -19,7 +19,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataExchange;
 import io.ltr8.bind.DataProtocol;
-import io.ltr8.bind.mapper.MapMapper;
+import io.ltr8.bind.examples.mapper.MapMapper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

@@ -16,8 +16,8 @@
 package io.ltr8.test.bind;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.mapper.ArrayMapper;
-import io.ltr8.bind.mapper.MapMapper;
+import io.ltr8.bind.examples.mapper.ArrayMapper;
+import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.MapperShapes.NullableComponents;
 import io.ltr8.test.data.MapperShapes.OptionalArray;
 import io.ltr8.test.data.MapperShapes.OptionalList;
