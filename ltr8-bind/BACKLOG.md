@@ -21,14 +21,6 @@ ships comes out entirely, and a won't-do is not an entry.
   implementing the interface may or may not take it as its way out. Rule on it: refuse it, as
   `ComponentAnnotations.refuseAtom` refuses `@Atom` on a class described as something else
   (`UnreadAtomRefusalTest`), or apply it, with a test either way.
-- [ ] **A bound class is reached through `MethodHandles.publicLookup()` alone, so it must be public in a package
-  its module exports.** Every handle the analysis builds over a host class (`Members`, `RecordFields`,
-  `RecordCreators`) comes from the public lookup, so a record a JPMS application keeps in an unexported package, or a
-  package-private one, cannot be bound, and `opens` does not help: nothing calls `privateLookupIn`. Take a
-  caller-supplied `Lookup` on `DataBindContext.Builder`, one per context or one per package for a deployment
-  binding classes from several modules, and build a host class's handles through it, the public lookup staying
-  the default. With a test binding a non-public record through a supplied lookup, and one showing the refusal
-  without it names the class and the fix.
 - [ ] **A union refuses an enum constant that has a body.** `DataClassUnion.checkIsMember` asks
   `isMemberType(value.getClass())`, and a constant with a body is an instance of its own anonymous class, not of the
   enum. So `record Tagged(@Union({ Op.class, Integer.class }) Object tag)` refuses `Op.PLUS` where `PLUS` has a body,

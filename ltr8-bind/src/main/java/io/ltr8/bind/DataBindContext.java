@@ -17,9 +17,11 @@ package io.ltr8.bind;
 
 import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.analysis.ClassBinder;
+import io.ltr8.bind.analysis.HostLookups;
 import io.ltr8.bind.analysis.RecordBinder;
 import io.ltr8.bind.analysis.ProtocolBinder;
 
+import java.lang.invoke.MethodHandles.Lookup;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -45,7 +47,7 @@ public class DataBindContext {
 
 	private final ConcurrentHashMap<Class<?>, DataProtocol<?>> protocols = new ConcurrentHashMap<>();
 
-	private final ProtocolBinder protocolBinder = new ProtocolBinder();
+	private final ProtocolBinder protocolBinder;
 
 	/**
 	 * What the call now running is part-way through resolving: bound by the outermost {@link #getDescriptor} for
@@ -163,6 +165,8 @@ public class DataBindContext {
 
 		final List<Registration> atoms = new ArrayList<>();
 
+		final Map<Module, Lookup> lookups = new LinkedHashMap<>();
+
 		/** One accumulated {@link #registerAtom} call, applied when the context is constructed. */
 		record Registration(Class<?> targetClass, DataBridge<?, ?> bridge) {
 		}
@@ -259,6 +263,45 @@ public class DataBindContext {
 			return this;
 		}
 
+		/**
+		 * Lets the context bind the classes of {@code lookup}'s module that the public lookup cannot reach: a class
+		 * that is not public, or one in a package its module does not export to every module. An application
+		 * binding its own classes passes {@code MethodHandles.lookup()}; a deployment binding the classes of several
+		 * modules calls this once with a lookup made in each.
+		 *
+		 * <p>A class is reached through the lookup made in its own module, and a class of a module given no lookup
+		 * through the public lookup. What a class binds through is unchanged: its public constructors, accessors
+		 * and fields, as described without a lookup. The context hands {@code lookup} to no caller; what it hands
+		 * out is a descriptor's handles on those members.
+		 *
+		 * @param lookup a lookup with full privilege access ({@code MODULE} and {@code PRIVATE}), as
+		 *               {@code MethodHandles.lookup()} returns, in a module this builder holds no lookup in
+		 * @throws IllegalArgumentException where {@code lookup} lacks {@code MODULE} or {@code PRIVATE} access, or a
+		 *                                  lookup made in its module is already given; the message names the lookup
+		 *                                  class of each and what to pass instead
+		 */
+		public Builder lookup(Lookup lookup) {
+			int modes = lookup.lookupModes();
+			if (!lookup.hasFullPrivilegeAccess()) {
+				String lacking = (modes & Lookup.MODULE) == 0
+						? (modes & Lookup.PRIVATE) == 0 ? "MODULE and PRIVATE" : "MODULE" : "PRIVATE";
+				throw new IllegalArgumentException(String.format("%s lacks %s access: "
+								+ "DataBindContext.Builder.lookup(Lookup) takes a lookup with full privilege access, "
+								+ "MethodHandles.lookup() called in the module whose classes it binds",
+						modes == Lookup.UNCONDITIONAL ? "the public lookup"
+								: "the lookup on " + lookup.lookupClass().getName(), lacking));
+			}
+			Module module = lookup.lookupClass().getModule();
+			Lookup given = lookups.putIfAbsent(module, lookup);
+			if (given != null) {
+				throw new IllegalArgumentException(String.format("the lookups on %s and %s are both made in %s: "
+								+ "DataBindContext.Builder.lookup(Lookup) takes one lookup in a module, which reaches "
+								+ "every class of it, so pass one of them alone", given.lookupClass().getName(),
+						lookup.lookupClass().getName(), HostLookups.moduleName(module)));
+			}
+			return this;
+		}
+
 		public DataBindContext build() {
 			return new DataBindContext(this);
 		}
@@ -272,13 +315,17 @@ public class DataBindContext {
 	private final boolean allowAny;
 	private final boolean allowSerializable;
 	private final List<Builder.Registration> atoms;
+	private final Map<Module, Lookup> lookups;
 
 	private DataBindContext(Builder builder) {
 		this.allowAny = builder.allowAny;
 		this.allowSerializable = builder.allowSerializable;
 		this.atoms = List.copyOf(builder.atoms);
+		this.lookups = Map.copyOf(builder.lookups);
 
-		this.dataClassResolver = new ClassBinder();
+		HostLookups hostLookups = new HostLookups(lookups);
+		this.dataClassResolver = new ClassBinder(hostLookups);
+		this.protocolBinder = new ProtocolBinder(hostLookups);
 		this.profile = builder.profile;
 		this.nameBinder = builder.nameBinder != null ? builder.nameBinder
 				: new DataNameBinder.DefaultDataNameBinder(builder.nameBinderPackages, builder.nameBinderAliases);
@@ -323,8 +370,8 @@ public class DataBindContext {
 	}
 
 	/**
-	 * A builder holding everything this context was built from -- its name binder, profile, permissions and atom
-	 * registrations -- so a caller can build a context that adds to this one rather than restating it.
+	 * A builder holding everything this context was built from -- its name binder, profile, permissions, atom
+	 * registrations and lookups -- so a caller can build a context that adds to this one rather than restating it.
 	 */
 	public Builder toBuilder() {
 		Builder builder = new Builder();
@@ -333,6 +380,7 @@ public class DataBindContext {
 		builder.profile = profile;
 		builder.nameBinder = nameBinder;
 		builder.atoms.addAll(atoms);
+		builder.lookups.putAll(lookups);
 		return builder;
 	}
 
@@ -479,7 +527,8 @@ public class DataBindContext {
 	 * taking {@code S}. Analysed whole on the first call and cached, so every call for one interface returns the
 	 * same instance; a lost race returns the winner's, as {@link #getDescriptor(Class, Type)} does.
 	 *
-	 * @param type a public interface, in a package its module exports to every module
+	 * @param type a public interface, in a package its module exports to every module, or an interface of a module
+	 *             this context is given a lookup in ({@link Builder#lookup})
 	 * @throws DataBindException where {@code type} is not such an interface, or a method of it is not an exchange;
 	 *                           the message names the interface, the method and what is wrong
 	 */

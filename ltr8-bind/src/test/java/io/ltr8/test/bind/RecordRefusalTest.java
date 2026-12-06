@@ -173,6 +173,9 @@ class RecordRefusalTest {
 
 	private static final String NOT_ACCESSIBLE = " is bound through a member that is not accessible: ";
 
+	private static final String TO_BIND = "; to bind it, pass DataBindContext.Builder.lookup(Lookup) "
+			+ "MethodHandles.lookup() called in the unnamed module of class loader 'app'";
+
 	private final DataBindContext context = DataBindContext.builder().build();
 
 	private final DataBindContext profiled = DataBindContext.builder().profile("v1").build();
@@ -336,7 +339,7 @@ class RecordRefusalTest {
 	void aFieldBridgeThatCannotBeBuiltIsRefused() {
 		DataBindException refused = refusal(context, BridgeConstructorThrows.class);
 		assertEquals("Failed to instantiate bridge", refused.getMessage());
-		assertEquals("this bridge will not be built", refused.getCause().getCause().getMessage());
+		assertEquals("this bridge will not be built", refused.getCause().getMessage());
 	}
 
 	// --- refused directly: a component finder
@@ -454,7 +457,6 @@ class RecordRefusalTest {
 	void aRecordComponentThePublicLookupCannotReadIsRefusedNamingTheClassAndComponent() {
 		String record = HiddenRecord.class.getName();
 		assertRefusedAlike(DataBindContext::builder, HiddenRecord.class,
-				"Failed to access accessor for record component 'text' on '" + record + "'",
 				unreachable(HiddenRecord.class, "method " + record + ".text"),
 				"symbolic reference class is not accessible: class " + record + ", from public Lookup");
 	}
@@ -463,7 +465,6 @@ class RecordRefusalTest {
 	void aRecordComponentOfAProfileThePublicLookupCannotReadIsRefusedNamingTheClassAndComponent() {
 		String record = HiddenProfiledRecord.class.getName();
 		assertRefusedAlike(() -> DataBindContext.builder().profile("v1"), HiddenProfiledRecord.class,
-				"Failed to access accessor for record component 'text' on '" + record + "'",
 				unreachable(HiddenProfiledRecord.class, "method " + record + ".text"),
 				"symbolic reference class is not accessible: class " + record + ", from public Lookup");
 	}
@@ -559,7 +560,7 @@ class RecordRefusalTest {
 	void aClassThePublicLookupCannotReachIsRefusedNamingTheClassWithTheCauseKept() {
 		DataBindException refused = refusal(context, HiddenEmpty.class);
 		assertEquals(HiddenEmpty.class.getName() + NOT_ACCESSIBLE + "constructor " + HiddenEmpty.class.getName()
-				+ "(), of a class the public lookup cannot access", refused.getMessage());
+				+ "(), of a class the public lookup cannot access" + TO_BIND, refused.getMessage());
 		assertInstanceOf(IllegalAccessException.class, refused.getCause());
 	}
 
@@ -568,7 +569,7 @@ class RecordRefusalTest {
 		DataBindException refused = refusal(context, HiddenTakingArguments.class);
 		assertEquals(HiddenTakingArguments.class.getName() + NOT_ACCESSIBLE + "constructor "
 				+ HiddenTakingArguments.class.getName() + "(java.lang.String, int, java.lang.String[]), of a class "
-				+ "the public lookup cannot access", refused.getMessage());
+				+ "the public lookup cannot access" + TO_BIND, refused.getMessage());
 		assertInstanceOf(IllegalAccessException.class, refused.getCause());
 	}
 
@@ -577,7 +578,7 @@ class RecordRefusalTest {
 		DataBindException refused = refusal(context, UsesHiddenBridge.class);
 		assertEquals(UsesHiddenBridge.class.getName() + NOT_ACCESSIBLE + HiddenBridge.class.getName()
 				+ ", the @Field bridge of " + UsesHiddenBridge.class.getName() + "'s field 'value', is a class the "
-				+ "public lookup cannot access", refused.getMessage());
+				+ "public lookup cannot access" + TO_BIND, refused.getMessage());
 		assertInstanceOf(IllegalAccessException.class, refused.getCause());
 	}
 
@@ -601,7 +602,7 @@ class RecordRefusalTest {
 		String atom = HiddenAtom.class.getName();
 		assertRefusedAlike(DataBindContext::builder, HiddenAtom.class,
 				atom + NOT_ACCESSIBLE + "constructor " + atom + "(java.lang.String), of a class the public lookup "
-						+ "cannot access",
+						+ "cannot access" + TO_BIND,
 				"symbolic reference class is not accessible: class " + atom + ", from public Lookup");
 	}
 
@@ -632,7 +633,6 @@ class RecordRefusalTest {
 	void aTupleThePublicLookupCannotReachIsRefusedAlikeInEveryContext() {
 		String tuple = HiddenTuple.class.getName();
 		assertRefusedAlike(DataBindContext::builder, HiddenTuple.class,
-				"Failed to get tuple descriptor for " + HiddenTuple.class,
 				unreachable(HiddenTuple.class, "method " + tuple + ".text"),
 				"symbolic reference class is not accessible: class " + tuple + ", from public Lookup");
 	}
@@ -641,8 +641,6 @@ class RecordRefusalTest {
 	void aTransparentRecordThePublicLookupCannotReachIsRefusedAlikeInEveryContext() {
 		String record = HiddenTransparent.class.getName();
 		assertRefusedAlike(DataBindContext::builder, HiddenTransparent.class,
-				"@Transparent record " + record + " needs a public canonical constructor taking its one component "
-						+ "(java.lang.String)",
 				unreachable(HiddenTransparent.class, "method " + record + ".value"),
 				"symbolic reference class is not accessible: class " + record + ", from public Lookup");
 	}
@@ -652,9 +650,9 @@ class RecordRefusalTest {
 		String bridged = HiddenToData.class.getName();
 		assertRefusedAlike(DataBindContext::builder, HiddenToData.class,
 				bridged + " is not accessible through the public lookup: a bridged class is public, in a package its "
-						+ "module exports",
+						+ "module exports, or of a module this context holds a lookup in" + TO_BIND,
 				bridged + NOT_ACCESSIBLE + "constructor " + bridged + "(" + Wrapped.class.getName() + "), of a class "
-						+ "the public lookup cannot access",
+						+ "the public lookup cannot access" + TO_BIND,
 				"symbolic reference class is not accessible: class " + bridged + ", from public Lookup");
 	}
 
@@ -662,7 +660,8 @@ class RecordRefusalTest {
 	void aCollectionClassThePublicLookupCannotReachIsRefusedAlikeInEveryContext() {
 		String list = HiddenList.class.getName();
 		assertRefusedAlike(DataBindContext::builder, HoldsHiddenList.class,
-				list + NOT_ACCESSIBLE + "constructor " + list + "(int), of a class the public lookup cannot access",
+				list + NOT_ACCESSIBLE + "constructor " + list + "(int), of a class the public lookup cannot access"
+						+ TO_BIND,
 				"symbolic reference class is not accessible: class " + list + ", from public Lookup");
 	}
 
@@ -670,12 +669,14 @@ class RecordRefusalTest {
 	void aMapClassThePublicLookupCannotReachIsRefusedAlikeInEveryContext() {
 		String map = HiddenMap.class.getName();
 		assertRefusedAlike(DataBindContext::builder, HoldsHiddenMap.class,
-				map + NOT_ACCESSIBLE + "constructor " + map + "(int), of a class the public lookup cannot access",
+				map + NOT_ACCESSIBLE + "constructor " + map + "(int), of a class the public lookup cannot access"
+						+ TO_BIND,
 				"symbolic reference class is not accessible: class " + map + ", from public Lookup");
 	}
 
 	private static String unreachable(Class<?> described, String member) {
-		return described.getName() + NOT_ACCESSIBLE + member + ", through no class the public lookup can access";
+		return described.getName() + NOT_ACCESSIBLE + member + ", through no class the public lookup can access"
+				+ TO_BIND;
 	}
 
 	/**

@@ -50,7 +50,8 @@ final class ToDataBridges {
 		} catch (CodeAnalysisException e) {
 			throw new DataBindException(String.format(
 					"%s is not accessible through the public lookup: a bridged class is public, in a package its "
-							+ "module exports", targetClass.getName()), e);
+							+ "module exports, or of a module this context holds a lookup in%s", targetClass.getName(),
+					HostLookups.fix(targetClass)), e);
 		} catch (NoSuchMethodException e) {
 			// ToData declares toData() public, so every class implementing it has one.
 			throw new IllegalStateException(e);

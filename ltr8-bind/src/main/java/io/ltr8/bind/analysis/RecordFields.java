@@ -30,7 +30,6 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodHandles.Lookup;
 import java.lang.invoke.MethodType;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
@@ -287,16 +286,21 @@ final class RecordFields {
 			throw new CodeAnalysisException("Bridge object type not assignable from field type");
 		}
 
-		// Looked up before the bridge is built: reflection would refuse a bridge out of the public lookup's reach naming
-		// this class as the one that cannot access it.
+		// Looked up before the bridge is built: its constructor's refusal would name the bridge as the class described,
+		// and not the field that names it.
 		ErasedBridge erased = erasedMethods(bridgeClass, String.format("%s is bound through a member that is not "
-				+ "accessible: %sis a class the public lookup cannot access", targetClass.getName(), bridgeOf));
+				+ "accessible: %sis a class the public lookup cannot access%s", targetClass.getName(), bridgeOf,
+				HostLookups.fix(bridgeClass)));
 
+		MethodHandle construct = Members.constructor(bridgeClass, bridgeClass.getConstructor());
 		@SuppressWarnings("rawtypes")
 		DataBridge bridge;
 		try {
-			bridge = bridgeClass.getConstructor().newInstance();
-		} catch (InstantiationException | IllegalArgumentException | InvocationTargetException e) {
+			bridge = (DataBridge) construct.invoke();
+		} catch (Error e) {
+			// A failed class initialisation among them: no refusal of the bridge, so it passes up as itself.
+			throw e;
+		} catch (Throwable e) {
 			throw new CodeAnalysisException("Failed to instantiate bridge", e);
 		}
 
@@ -319,7 +323,8 @@ final class RecordFields {
 			throw new CodeAnalysisException(String.format("%sconverts %s, not %s", bridgeOf,
 					bridgeTypes[1].getTypeName(), targetClass.getName()));
 		}
-		ErasedBridge erased = erasedMethods(bridgeClass, bridgeOf + "is a class the public lookup cannot access");
+		ErasedBridge erased = erasedMethods(bridgeClass, bridgeOf + "is a class the public lookup cannot access"
+				+ HostLookups.fix(bridgeClass));
 		return new DataClassBridge(dataClass,
 				erased.toData().bindTo(bridge).asType(MethodType.methodType(dataClass, targetClass)),
 				erased.toObject().bindTo(bridge).asType(MethodType.methodType(targetClass, dataClass)));
@@ -352,14 +357,15 @@ final class RecordFields {
 	/**
 	 * {@code toData} and {@code toObject} at {@code DataBridge}'s erased signature, which every implementation has: one
 	 * inheriting its methods from a generic class or interface has them at that class's erasure alone, never at the
-	 * types its arguments resolve to. Looked up by name and type rather than unreflected, so a bridge the public lookup
-	 * cannot reach is refused as {@code unreachable} over a cause naming nothing by identity.
+	 * types its arguments resolve to. Looked up by name and type rather than unreflected, so a bridge the lookup
+	 * serving it cannot reach is refused as {@code unreachable} over a cause naming nothing by identity.
 	 */
 	private static ErasedBridge erasedMethods(Class<?> bridgeClass, String unreachable) throws CodeAnalysisException {
 		MethodType erased = MethodType.methodType(Object.class, Object.class);
+		Lookup lookup = HostLookups.lookupFor(bridgeClass);
 		try {
-			return new ErasedBridge(MethodHandles.publicLookup().findVirtual(bridgeClass, TODATA_METHOD, erased),
-					MethodHandles.publicLookup().findVirtual(bridgeClass, TOOBJECT_METHOD, erased));
+			return new ErasedBridge(lookup.findVirtual(bridgeClass, TODATA_METHOD, erased),
+					lookup.findVirtual(bridgeClass, TOOBJECT_METHOD, erased));
 		} catch (IllegalAccessException e) {
 			throw new CodeAnalysisException(unreachable, e);
 		} catch (NoSuchMethodException e) {

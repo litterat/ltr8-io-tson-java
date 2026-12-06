@@ -60,6 +60,12 @@ import java.util.stream.Collectors;
  */
 public final class ProtocolBinder {
 
+	private final HostLookups lookups;
+
+	public ProtocolBinder(HostLookups lookups) {
+		this.lookups = lookups;
+	}
+
 	/** What one exchange was analysed to. The request and response are {@code null} where absent. */
 	public record Exchange(String name, DataClass request, DataClass response, List<DataClass> errors,
 			MethodHandle invoker) {
@@ -98,6 +104,10 @@ public final class ProtocolBinder {
 	}
 
 	public List<Exchange> resolve(DataBindContext context, Class<?> type) throws DataBindException {
+		return lookups.within(() -> exchanges(context, type));
+	}
+
+	private List<Exchange> exchanges(DataBindContext context, Class<?> type) throws DataBindException {
 		if (!type.isInterface() || type.isAnnotation()) {
 			throw new DataBindException(String.format("%s is %s: a protocol is read from an interface",
 					type.getName(), kindOf(type)));
@@ -152,8 +162,8 @@ public final class ProtocolBinder {
 		MethodHandle invoker;
 		try {
 			// Found on the interface given rather than unreflected from the declaring one: an inherited method's
-			// declarer may be an interface the public lookup cannot reach, where the one given is public.
-			invoker = MethodHandles.publicLookup().findVirtual(type, method.getName(),
+			// declarer may be an interface the lookup cannot reach, where the one given is reached.
+			invoker = HostLookups.lookupFor(type).findVirtual(type, method.getName(),
 					MethodType.methodType(method.getReturnType(), method.getParameterTypes()));
 		} catch (NoSuchMethodException e) {
 			throw new IllegalStateException(at + " is listed by getMethods() and not found by its own type", e);
@@ -270,15 +280,15 @@ public final class ProtocolBinder {
 	}
 
 	/**
-	 * The handles come from the public lookup, so a class that lookup cannot reach is refused here, naming what
-	 * is wrong, rather than surfacing as an {@code IllegalAccessException} from the record binder.
+	 * A class the lookup serving it cannot reach is refused here, naming what is wrong, rather than surfacing as an
+	 * {@code IllegalAccessException} from the record binder.
 	 */
 	private static void requireAccessible(Class<?> type, String subject) throws DataBindException {
 		if (type.isPrimitive()) {
 			return;
 		}
 		try {
-			MethodHandles.publicLookup().accessClass(type);
+			HostLookups.lookupFor(type).accessClass(type);
 		} catch (IllegalAccessException e) {
 			Module module = type.getModule();
 			String why = !Modifier.isPublic(type.getModifiers()) ? type.getName() + " is not public"
@@ -288,7 +298,8 @@ public final class ProtocolBinder {
 							: e.getMessage();
 			throw new DataBindException(String.format(
 					"%s is not accessible through the public lookup, since %s: a protocol and every class it "
-							+ "names are public, in a package exported to every module", subject, why), e);
+							+ "names are public, in a package exported to every module, or of a module this context "
+							+ "holds a lookup in%s", subject, why, HostLookups.fix(type)), e);
 		}
 	}
 

@@ -167,7 +167,9 @@ class AtomBridgeRegistrationTest {
 	void aBridgeThePublicLookupCannotReachIsRefusedAlikeInEveryContext() {
 		String bridge = HiddenTagBridge.class.getName();
 		assertRefusedAlike(new HiddenTagBridge(),
-				bridge + ", the bridge registered for atom " + TAG + ", is a class the public lookup cannot access",
+				bridge + ", the bridge registered for atom " + TAG + ", is a class the public lookup cannot access; to "
+						+ "bind it, pass DataBindContext.Builder.lookup(Lookup) MethodHandles.lookup() called in the "
+						+ "unnamed module of class loader 'app'",
 				"symbolic reference class is not accessible: class " + bridge + ", from public Lookup");
 	}
 

@@ -794,8 +794,9 @@ class GetSetFinderTest {
 	void aPublicFieldOfAClassThePublicLookupCannotReachIsRefusedNamingTheFieldWithTheCauseKept() {
 		DataBindException refused = refusal(HiddenWithPublicField.class);
 		assertEquals(HiddenWithPublicField.class.getName() + " is bound through a member that is not accessible: field "
-				+ HiddenWithPublicField.class.getName() + ".name, through no class the public lookup can access",
-				refused.getMessage());
+				+ HiddenWithPublicField.class.getName() + ".name, through no class the public lookup can access; to bind "
+				+ "it, pass DataBindContext.Builder.lookup(Lookup) MethodHandles.lookup() called in the unnamed module of "
+				+ "class loader 'app'", refused.getMessage());
 		assertInstanceOf(IllegalAccessException.class, refused.getCause());
 	}
 
@@ -876,8 +877,9 @@ class GetSetFinderTest {
 	void aPairOfAClassThePublicLookupCannotReachIsRefusedNamingThePairWithTheCauseKept() {
 		DataBindException refused = refusal(HiddenWithPublicPair.class);
 		assertEquals(HiddenWithPublicPair.class.getName() + " is bound through a member that is not accessible: method "
-				+ HiddenWithPublicPair.class.getName() + ".getValue, through no class the public lookup can access",
-				refused.getMessage());
+				+ HiddenWithPublicPair.class.getName() + ".getValue, through no class the public lookup can access; to "
+				+ "bind it, pass DataBindContext.Builder.lookup(Lookup) MethodHandles.lookup() called in the unnamed "
+				+ "module of class loader 'app'", refused.getMessage());
 		assertInstanceOf(IllegalAccessException.class, refused.getCause());
 	}
 

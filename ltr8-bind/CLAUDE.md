@@ -39,3 +39,6 @@ Outstanding work is in this directory's `BACKLOG.md`, not the root one.
   handles itself, so a round trip through a mapper cannot stand in for what the descriptor guarantees. A test whose
   subject is a mapper lives in `src/examplesTest`, run by the `examplesTest` task, which may reuse `src/test`'s
   fixtures.
+- A handle over a host class is built through the lookup given for that class's own module (`Builder.lookup`), and
+  otherwise the public lookup; a lookup reaches a class, never a member the rules would not bind, and a module takes
+  one lookup (`SuppliedLookupTest`, `SuppliedLookupNamedModuleTest`).

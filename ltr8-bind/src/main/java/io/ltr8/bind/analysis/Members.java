@@ -16,8 +16,6 @@
 package io.ltr8.bind.analysis;
 
 import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodHandles.Lookup;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -31,9 +29,9 @@ import java.util.stream.Collectors;
 
 /**
  * Handles on a public member of a described class, reached as the JVM reaches it: looked up by name and type through
- * the first class or interface from its declarer down to the described class that the public lookup can access. The
- * JVM resolves a public member of a type that is not public through a public subtype, but unreflecting resolves it
- * against its declaring type alone.
+ * the first class or interface from its declarer down to the described class that the lookup serving it
+ * ({@link HostLookups}) can access. The JVM resolves a public member of a type that is not public through a public
+ * subtype, but unreflecting resolves it against its declaring type alone.
  *
  * <p>A field is refused as hidden where, from a class it would be looked up through, its name and type resolve to
  * another field: the JVM resolves them so from every class further down too. A method needs no such check, since a
@@ -45,8 +43,6 @@ import java.util.stream.Collectors;
  */
 final class Members {
 
-	private static final Lookup LOOKUP = MethodHandles.publicLookup();
-
 	private Members() {
 	}
 
@@ -55,24 +51,28 @@ final class Members {
 
 	static MethodHandle getter(Class<?> described, Field field) throws CodeAnalysisException {
 		return reach(described, field, declarerDownTo(described, field),
-				through -> LOOKUP.findGetter(through, field.getName(), field.getType()));
+				through -> HostLookups.lookupFor(through).findGetter(through, field.getName(), field.getType()));
 	}
 
 	/** Read and write are reached together, through one class. */
 	static FieldHandles getterAndSetter(Class<?> described, Field field) throws CodeAnalysisException {
 		return reach(described, field, declarerDownTo(described, field), through -> new FieldHandles(
-				LOOKUP.findGetter(through, field.getName(), field.getType()),
-				LOOKUP.findSetter(through, field.getName(), field.getType())));
+				HostLookups.lookupFor(through).findGetter(through, field.getName(), field.getType()),
+				HostLookups.lookupFor(through).findSetter(through, field.getName(), field.getType())));
 	}
 
 	static MethodHandle virtual(Class<?> described, Method method) throws CodeAnalysisException {
-		return reach(described, method, declarerDownTo(described, method), through -> LOOKUP.findVirtual(through,
-				method.getName(), MethodType.methodType(method.getReturnType(), method.getParameterTypes())));
+		return reach(described, method, declarerDownTo(described, method), through -> HostLookups.lookupFor(through)
+				.findVirtual(through, method.getName(), typeOf(method)));
 	}
 
 	static MethodHandle staticMethod(Class<?> described, Method method) throws CodeAnalysisException {
-		return reach(described, method, List.of(method.getDeclaringClass()), through -> LOOKUP.findStatic(through,
-				method.getName(), MethodType.methodType(method.getReturnType(), method.getParameterTypes())));
+		return reach(described, method, List.of(method.getDeclaringClass()), through -> HostLookups.lookupFor(through)
+				.findStatic(through, method.getName(), typeOf(method)));
+	}
+
+	private static MethodType typeOf(Method method) {
+		return MethodType.methodType(method.getReturnType(), method.getParameterTypes());
 	}
 
 	static MethodHandle constructor(Class<?> described, Constructor<?> constructor) throws CodeAnalysisException {
@@ -83,11 +83,12 @@ final class Members {
 					parameterNames(constructor)));
 		}
 		try {
-			return LOOKUP.findConstructor(declarer, MethodType.methodType(void.class, constructor.getParameterTypes()));
+			return HostLookups.lookupFor(declarer).findConstructor(declarer,
+					MethodType.methodType(void.class, constructor.getParameterTypes()));
 		} catch (IllegalAccessException e) {
 			throw new CodeAnalysisException(String.format("%s is bound through a member that is not accessible: "
-					+ "constructor %s(%s), of a class the public lookup cannot access", described.getName(),
-					declarer.getName(), parameterNames(constructor)), e);
+					+ "constructor %s(%s), of a class the public lookup cannot access%s", described.getName(),
+					declarer.getName(), parameterNames(constructor), HostLookups.fix(declarer)), e);
 		} catch (NoSuchMethodException e) {
 			throw new IllegalStateException(declarer.getName() + "'s constructor is not found by its own type", e);
 		}
@@ -114,9 +115,8 @@ final class Members {
 				Field resolved = resolveField(through, field.getName(), field.getType());
 				if (!field.equals(resolved)) {
 					throw new CodeAnalysisException(String.format("%s is bound through field %s.%s, which a field "
-							+ "of %s hides from the public lookup", described.getName(),
-							field.getDeclaringClass().getName(), field.getName(),
-							resolved.getDeclaringClass().getName()));
+							+ "of %s hides from %s", described.getName(), field.getDeclaringClass().getName(),
+							field.getName(), resolved.getDeclaringClass().getName(), HostLookups.nameFor(through)));
 				}
 			}
 			try {
@@ -131,7 +131,8 @@ final class Members {
 						member.getDeclaringClass().getName(), member.getName(), through.getName()), e);
 			}
 		}
-		throw notAccessible(described, member, "through no class the public lookup can access", refused);
+		throw notAccessible(described, member, "through no class the public lookup can access"
+				+ HostLookups.fix(described), refused);
 	}
 
 	private static CodeAnalysisException notAccessible(Class<?> described, Member member, String why,

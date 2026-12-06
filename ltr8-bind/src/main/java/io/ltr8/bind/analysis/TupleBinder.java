@@ -38,13 +38,7 @@ public class TupleBinder {
 
 				Supplier<DataClass> elementDataClass =
 						context.componentSource(component.getType(), component.getGenericType());
-				MethodHandle accessor;
-				try {
-					accessor = Members.virtual(targetClass, component.getAccessor());
-				} catch (CodeAnalysisException e) {
-					throw refused(targetClass, e);
-				}
-
+				MethodHandle accessor = Members.virtual(targetClass, component.getAccessor());
 				elements[i] = new DataClassElement(i, elementDataClass, accessor);
 			}
 
@@ -52,18 +46,12 @@ public class TupleBinder {
 			// types, in order -- getDeclaredConstructor(componentTypes) finds it unambiguously
 			// even if the record also declares other (non-canonical) constructors.
 			Constructor<?> canonical = targetClass.getDeclaredConstructor(componentTypes);
-			MethodHandle rawConstructor;
-			try {
-				rawConstructor = Members.constructor(targetClass, canonical);
-			} catch (CodeAnalysisException e) {
-				throw refused(targetClass, e);
-			}
-			MethodHandle constructor = rawConstructor.asSpreader(Object[].class, components.length);
+			MethodHandle constructor = Members.constructor(targetClass, canonical)
+					.asSpreader(Object[].class, components.length);
 
 			return new DataClassTuple(targetClass, constructor, elements);
 
 		} catch (NoSuchMethodException | SecurityException e) {
-			// Not every CodeAnalysisException: an element's own refusal, from componentSource, passes up unwrapped.
 			throw refused(targetClass, e);
 		}
 	}
