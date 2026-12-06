@@ -18,11 +18,11 @@ package io.ltr8.bind.annotation;
 import java.util.Objects;
 
 /**
- * A value together with the TSON wire annotations (§3.1) written at the position it came from -- the opt-in
- * for positions that cannot hold an {@link Annotations} component of their own.
+ * A value together with the annotations written at the position it came from -- the opt-in for positions
+ * that cannot hold an {@link Annotations} component of their own.
  *
  * <p>{@link Annotations} works by being a component of a record, which serves the value a whole record was
- * bound from and nothing else. §3.1 attaches annotations to *any* value position -- a scalar field, an array
+ * bound from and nothing else. A format may annotate *any* value position -- a scalar field, an array
  * element, a tuple position, either side of a map entry -- and a bound {@code String} has nowhere to put
  * one. This moves the metadata into the position's own declared type instead:
  *
@@ -36,8 +36,7 @@ import java.util.Objects;
  * nothing where it is not used; a position typed {@code String} still binds to a plain {@code String}.
  *
  * <p><b>Equality and hash proxy to {@code value}</b>, deliberately. Annotations are metadata, and metadata
- * does not change what a value *is* -- the same rule that keeps them, and source positions, out of a resolved
- * schema value's equality. So a list of boxed elements compares equal to one whose elements carry
+ * does not change what a value *is*. So a list of boxed elements compares equal to one whose elements carry
  * different documentation, and {@code contains} finds a boxed value by an unannotated one. It also means a
  * box and its bare value are *not* equal, since {@code equals} is necessarily symmetric -- unwrap with
  * {@link #value()} to compare across the boundary.
@@ -78,7 +77,7 @@ public record Annotated<T>(T value, Annotations annotations) {
         return Objects.hashCode(value);
     }
 
-    /** The value's own {@code toString}, with any annotations named ahead of it, in §7.4's order. */
+    /** The value's own {@code toString}, with any annotations named ahead of it, in the order held. */
     @Override
     public String toString() {
         StringBuilder text = new StringBuilder();

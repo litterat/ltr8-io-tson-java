@@ -50,14 +50,14 @@ public class DataClassBridge {
     }
 
     /**
-     * @return A MethodHandle that has the signature T embed(Object[] values).
+     * @return a handle taking an instance of {@link #dataClass()} to an instance of the bridged class
      */
     public MethodHandle toObject() {
         return toObject;
     }
 
     /**
-     * @return A MethodHandle that has the signature Object[] project(T object)
+     * @return a handle taking an instance of the bridged class to an instance of {@link #dataClass()}
      */
     public MethodHandle toData() {
         return toData;

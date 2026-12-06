@@ -781,8 +781,8 @@ public final class DataClassObjectReader {
      * before this the list only ever grew as a side effect of something else in the process, and the same
      * document bound or failed depending on whether anything had written that member first.
      *
-     * <p>Resolving the descriptor is what registers it -- {@code RecordBinder} adds a class to its
-     * union's members as it analyses it -- so {@link DataClassUnion#isMemberType} is asked afterwards and
+     * <p>Resolving the descriptor is what registers it -- a class joins its open unions once its descriptor
+     * is cached -- so {@link DataClassUnion#isMemberType} is asked afterwards and
      * answers about a list that now holds the candidate. It still answers {@code false} for a class the
      * union does not admit, which is the case this must not turn into a bind.
      *

@@ -44,10 +44,10 @@ public class AtomBinder {
 	 * further to be readable or writable -- the boxes, {@link String}, and the two arbitrary-precision
 	 * numbers.
 	 *
-	 * <p>Each is a value both encodings carry directly: a string, a number, a boolean. {@link BigInteger}
-	 * and {@link BigDecimal} are the exact numeric tiers' own host types ([TSON-DATA] §5.3, [TSON-JSON]
-	 * §5.3) and are registered as core atoms alongside the boxes, so a class wrapping one has the same
-	 * standing as a class wrapping a {@code long}.
+	 * <p>Each is a value a data format carries directly: a string, a number, a boolean. {@link BigInteger}
+	 * and {@link BigDecimal} are what an exact number beyond a {@code long} or a {@code double} is held as,
+	 * and are core atoms alongside the boxes, so a class wrapping one has the same standing as a class
+	 * wrapping a {@code long}.
 	 *
 	 * <p>Membership is what the wire can carry, not what Java calls a primitive -- which is why this is
 	 * {@link #isWireScalar} rather than the {@code isPrimitive} it was named when it held only the boxes.
