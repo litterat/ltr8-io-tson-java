@@ -728,8 +728,9 @@ Also exports `io.ltr8.bind.mapper`, `io.ltr8.bind.bridge` and `io.ltr8.bind.anno
 ## `io.ltr8.bind.annotation` (module `ltr8-bind`)
 
 `@Typename`, `@Field`, `@Record`, `@Tuple`, `@Union`, `@Atom`, `@Transparent`, `@Profile`, `@Unbound`,
-`@FieldOrder`, plus `Annotations` / `Annotation` (the wire-annotation carrier),
-`Annotated` / `AnnotatedMap`, and the `DataBridge` / `ToData` conversion interfaces. See `references/bindings.md`.
+`@FieldOrder`, plus `Annotations` / `Annotation` (the wire-annotation carrier) and
+`Annotated` / `AnnotatedMap`. The `DataBridge` / `ToData` conversion interfaces are in `io.ltr8.bind.bridge`. See
+`references/bindings.md`.
 
 ---
 

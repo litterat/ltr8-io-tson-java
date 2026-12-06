@@ -15,7 +15,7 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.bind.annotation.ToData;
+import io.ltr8.bind.bridge.ToData;
 import io.ltr8.test.data.ToDataBridges.SkuNotFound;
 import io.ltr8.test.data.ToDataBridges.SkuNotFoundException;
 

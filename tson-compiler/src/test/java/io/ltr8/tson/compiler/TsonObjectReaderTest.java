@@ -7,7 +7,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.bind.annotation.Atom;
-import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Typename;
 import io.ltr8.bind.annotation.Union;

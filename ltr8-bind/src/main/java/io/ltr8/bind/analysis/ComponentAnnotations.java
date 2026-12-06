@@ -17,10 +17,10 @@ package io.ltr8.bind.analysis;
 
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.annotation.Atom;
-import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Profile;
-import io.ltr8.bind.annotation.ToData;
+import io.ltr8.bind.bridge.ToData;
 import io.ltr8.bind.annotation.Unbound;
 import io.ltr8.bind.annotation.Union;
 import io.ltr8.bind.analysis.ComponentInfo.Member;

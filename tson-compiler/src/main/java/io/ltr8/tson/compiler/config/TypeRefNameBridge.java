@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.config;
 
-import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.tson.atom.ReferenceGrammar;
 import io.ltr8.tson.schema.meta.NameRef;
 import io.ltr8.tson.schema.meta.TypeRef;

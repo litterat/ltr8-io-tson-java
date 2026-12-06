@@ -19,7 +19,7 @@ import io.ltr8.bind.annotation.Annotated;
 import io.ltr8.bind.annotation.Atom;
 import io.ltr8.bind.annotation.FieldOrder;
 import io.ltr8.bind.annotation.Record;
-import io.ltr8.bind.annotation.ToData;
+import io.ltr8.bind.bridge.ToData;
 import io.ltr8.bind.annotation.Transparent;
 import io.ltr8.bind.annotation.Tuple;
 import io.ltr8.bind.annotation.Typename;

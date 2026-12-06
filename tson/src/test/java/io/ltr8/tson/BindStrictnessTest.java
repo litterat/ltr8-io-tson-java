@@ -3,7 +3,7 @@ import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.base.source.SchemaAccess;
-import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Unbound;
 import io.ltr8.bind.DataBindContext;

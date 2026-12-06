@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.config;
 
-import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.tson.compiler.Position;
 import io.ltr8.tson.base.SourcePosition;
 

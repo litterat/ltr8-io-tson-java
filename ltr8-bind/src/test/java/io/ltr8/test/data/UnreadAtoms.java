@@ -17,7 +17,7 @@ package io.ltr8.test.data;
 
 import io.ltr8.bind.annotation.Atom;
 import io.ltr8.bind.annotation.Record;
-import io.ltr8.bind.annotation.ToData;
+import io.ltr8.bind.bridge.ToData;
 import io.ltr8.bind.annotation.Union;
 
 import java.util.ArrayList;

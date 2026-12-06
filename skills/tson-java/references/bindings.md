@@ -265,7 +265,7 @@ against that schema's fields, and a disagreement is a `BindMismatchException`.
 | `@FieldOrder`   | type                                | the wire order, when the constructor's own is not what you want       |
 
 `DataBridge` (the two-way conversion behind an `@Atom` or a registered host type) and `ToData` are
-interfaces in the same package, not annotations.
+interfaces in `io.ltr8.bind.bridge`, not annotations.
 
 **A schema-model bind target with more than one public constructor needs `@Record` on the canonical
 one**, or `RecordBinder` throws.

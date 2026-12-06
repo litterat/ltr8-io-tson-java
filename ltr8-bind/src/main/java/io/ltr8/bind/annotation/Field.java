@@ -15,6 +15,8 @@
  */
 package io.ltr8.bind.annotation;
 
+import io.ltr8.bind.bridge.DataBridge;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
