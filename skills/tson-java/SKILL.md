@@ -30,8 +30,7 @@ Fourteen JPMS modules, all published together as `io.ltr8:<module>`:
 | `tson-encoding`  | `io.ltr8.tson.encoding`   | `TsonTypeBinding`: which Java class a schema type binds to, as a compiled schema's `binding(…)` answers it |
 | `tson-tree`      | `io.ltr8.tson.tree`       | `TsonValue` and its node types — the read output of tree mode   |
 | `tson-schema`    | `io.ltr8.tson.schema`     | the resolved-schema value model and the registry                |
-| `ltr8-bind`      | `io.ltr8.bind`            | the generic `DataValue`↔Java-object binding engine              |
-| `ltr8-annotation`| `io.ltr8.annotation`      | `@Typename`/`@Field`/`@Record`/… and the `Annotations` carrier  |
+| `ltr8-bind`      | `io.ltr8.bind`            | the generic `DataValue`↔Java-object binding engine; `io.ltr8.bind.annotation` holds `@Typename`/`@Field`/`@Record`/… and the `Annotations` carrier |
 | `ltr8-regex`     | `io.ltr8.regex`           | a standalone RFC 9485 I-Regexp engine (no TSON dependency)      |
 | `ltr8-net`       | `io.ltr8.net`             | network text formats to their RFCs — `Iri` (RFC 3986/3987), IP addresses, CIDR, EUI-48, IDNA2008 host names, media types (no TSON dependency) |
 | `ltr8-unicode`   | `io.ltr8.unicode`         | Unicode properties and algorithms — XID, normalization, UAX #31 profiles, UTS #39 (no TSON dependency) |

@@ -1,11 +1,9 @@
 package io.ltr8.tson.schema.net;
 
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-
-import java.util.List;
 
 /**
  * net.tn's {@code net.host_type} constructor: a host name, an IPv4 address or an IPv6 address, one string-class

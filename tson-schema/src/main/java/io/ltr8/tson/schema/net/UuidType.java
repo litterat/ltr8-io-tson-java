@@ -1,12 +1,11 @@
 package io.ltr8.tson.schema.net;
 
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
 
-import java.util.List;
 import java.util.Optional;
 
 /**

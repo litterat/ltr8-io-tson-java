@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.schema.meta.Namespace;

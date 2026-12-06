@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
@@ -1561,7 +1562,7 @@ class DefinitionResolverTest {
                                                               Map<String, EntryFacts> facts) {
         // Its own meta, as the real kernel is: the readers of a schema that governs schemas read names only.
         TsonResolvedSchema synthetic = new TsonResolvedSchema(TsonBundledSchemas.META_ID, List.of(),
-                io.ltr8.annotation.AnnotatedMap.of(entries), false, Map.of(), facts);
+                AnnotatedMap.of(entries), false, Map.of(), facts);
         TsonSchema linkedSynthetic = AsLinked.of(synthetic);
         return new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext()).bootstrap(linkedSynthetic);
     }

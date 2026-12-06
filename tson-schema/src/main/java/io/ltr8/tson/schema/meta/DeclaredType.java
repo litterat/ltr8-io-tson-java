@@ -1,7 +1,7 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
 
 /**
  * The kernel's {@code declared_type} constructor: the open sum over the governing closure, whose one instance is

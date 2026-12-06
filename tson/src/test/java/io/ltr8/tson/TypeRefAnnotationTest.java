@@ -1,4 +1,6 @@
 package io.ltr8.tson;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.compiler.TsonObjectWriter;
@@ -87,8 +89,8 @@ class TypeRefAnnotationTest {
     void anAnnotationIsNotPartOfAReferencesIdentity() {
         TypeRef plain = TypeRef.of("token");
         TypeRef annotated = plain.withAnnotations(
-                new io.ltr8.annotation.Annotations.Builder()
-                        .add(new io.ltr8.annotation.Annotation("doc", java.util.Optional.of("a token")))
+                new Annotations.Builder()
+                        .add(new Annotation("doc", java.util.Optional.of("a token")))
                         .build());
 
         assertEquals(plain, annotated);

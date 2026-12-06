@@ -1,6 +1,6 @@
 package io.ltr8.tson.consumer;
 
-import io.ltr8.annotation.Field;
+import io.ltr8.bind.annotation.Field;
 
 import java.util.List;
 import java.util.Map;

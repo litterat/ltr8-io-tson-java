@@ -4,7 +4,7 @@ import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassAtom;

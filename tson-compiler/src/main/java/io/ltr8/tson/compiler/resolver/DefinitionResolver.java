@@ -59,9 +59,9 @@ import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.schema.Restatement;
 import io.ltr8.tson.schema.EntryFacts;
 

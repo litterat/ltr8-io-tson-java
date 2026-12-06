@@ -13,18 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.annotation;
+package io.ltr8.bind.annotation;
 
 /**
- * The crossing between one component's Java type and its data type, named by {@link Field#bridge}. An
- * implementation has a public constructor taking no arguments.
+ * A class whose data form is another type: it writes as what {@link #toData} returns, and reads back through its
+ * public constructor taking exactly {@code S}.
  *
- * @param <D> the data type the wire carries
- * @param <T> the component's Java type
+ * @param <S> the data form
  */
-public interface DataBridge<D, T> {
+public interface ToData<S> {
 
-	D toData(T object);
-
-	T toObject(D data);
+	S toData();
 }

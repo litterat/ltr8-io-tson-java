@@ -20,7 +20,6 @@ dependencies {
     // the report, the exit codes and the policy field are the run's, not an encoding's.
     implementation(project(":tson-json"))
     implementation(project(":ltr8-bind"))
-    implementation(project(":ltr8-annotation"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

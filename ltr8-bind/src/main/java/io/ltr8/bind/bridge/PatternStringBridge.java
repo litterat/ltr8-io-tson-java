@@ -13,7 +13,7 @@
  */
 package io.ltr8.bind.bridge;
 
-import io.ltr8.annotation.DataBridge;
+import io.ltr8.bind.annotation.DataBridge;
 
 import java.util.regex.Pattern;
 

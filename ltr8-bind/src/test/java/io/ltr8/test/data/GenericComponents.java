@@ -15,11 +15,11 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.DataBridge;
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Profile;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Tuple;
+import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Profile;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Tuple;
 
 import java.util.List;
 import java.util.Map;

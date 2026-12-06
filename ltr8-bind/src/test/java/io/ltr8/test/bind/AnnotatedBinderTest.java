@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 
-import io.ltr8.annotation.Annotated;
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotated;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataClassAnnotated;
 import io.ltr8.bind.DataClassArray;
 import io.ltr8.bind.DataBindContext;
@@ -245,10 +245,10 @@ public class AnnotatedBinderTest {
 	@Test
 	public void aBoxOfAWildcardOrAnUnboundVariableIsRefusedNamingItsType() {
 		Assertions.assertAll(
-				() -> assertRefused("io.ltr8.annotation.Annotated<? extends java.lang.Number>", BoxedWildcard.class),
-				() -> assertRefused("io.ltr8.annotation.Annotated<?>", BoxedAny.class),
-				() -> assertRefused("io.ltr8.annotation.Annotated<T>", BoxedVariable.class),
-				() -> assertRefused("io.ltr8.annotation.Annotated<T[]>", BoxedVariableArray.class));
+				() -> assertRefused("io.ltr8.bind.annotation.Annotated<? extends java.lang.Number>", BoxedWildcard.class),
+				() -> assertRefused("io.ltr8.bind.annotation.Annotated<?>", BoxedAny.class),
+				() -> assertRefused("io.ltr8.bind.annotation.Annotated<T>", BoxedVariable.class),
+				() -> assertRefused("io.ltr8.bind.annotation.Annotated<T[]>", BoxedVariableArray.class));
 	}
 
 	private void assertRefused(String type, Class<?> holder) {

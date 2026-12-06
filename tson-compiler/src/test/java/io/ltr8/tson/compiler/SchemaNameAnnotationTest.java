@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.EntryFacts;

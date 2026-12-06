@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 import io.ltr8.bind.internal.Memoized;
 
 /**
- * A position declared as {@code io.ltr8.annotation.Annotated<T>} -- the value's own descriptor, plus the
+ * A position declared as {@code io.ltr8.bind.annotation.Annotated<T>} -- the value's own descriptor, plus the
  * knowledge that a reader must wrap what it produces together with the annotations written at that position.
  *
  * <p>Modelled as a {@link DataClass} rather than a flag on {@link DataClassField} so that every position

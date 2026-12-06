@@ -1,7 +1,7 @@
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Annotations;
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Annotations;
+import io.ltr8.bind.annotation.Union;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;

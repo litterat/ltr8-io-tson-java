@@ -15,7 +15,7 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.DataBridge;
+import io.ltr8.bind.annotation.DataBridge;
 
 import java.util.UUID;
 

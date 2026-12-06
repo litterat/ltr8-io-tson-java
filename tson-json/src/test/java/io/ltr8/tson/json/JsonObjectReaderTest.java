@@ -2,11 +2,11 @@ package io.ltr8.tson.json;
 
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.annotation.Field;
+import io.ltr8.bind.annotation.Field;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;

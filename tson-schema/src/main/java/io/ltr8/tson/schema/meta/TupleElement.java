@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.annotation.Field;
+import io.ltr8.bind.annotation.Field;
 
 /**
  * The kernel's {@code meta.tuple_element} record (Part 2 §5.3, §8.1): one position of a resolved

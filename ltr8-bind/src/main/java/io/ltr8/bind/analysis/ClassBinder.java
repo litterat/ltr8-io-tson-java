@@ -1,8 +1,8 @@
 package io.ltr8.bind.analysis;
 
 
-import io.ltr8.annotation.DataBridge;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
@@ -10,10 +10,10 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassBridge;
 import io.ltr8.bind.analysis.ClassSignals.Signal;
 
-import io.ltr8.annotation.Annotated;
+import io.ltr8.bind.annotation.Annotated;
 import io.ltr8.bind.DataClassAnnotated;
 import java.lang.reflect.ParameterizedType;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotations;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;

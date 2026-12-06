@@ -1,9 +1,9 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Typename;
-import io.ltr8.annotation.Unbound;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
+import io.ltr8.bind.annotation.Unbound;
 
 import java.util.ArrayList;
 import java.util.List;

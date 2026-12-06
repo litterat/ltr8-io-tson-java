@@ -7,7 +7,7 @@ history lives in git.
 
 - Java 25; no external runtime dependencies in main code.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-regex` and `ltr8-unicode` are leaves, `ltr8-net` depends only on `ltr8-unicode`, and
+- `tson-tree`, `ltr8-bind`, `ltr8-regex` and `ltr8-unicode` are leaves, `ltr8-net` depends only on `ltr8-unicode`, and
   `tson-base` depends only on `ltr8-bind`, `ltr8-net` and `ltr8-unicode`; `tson-json` has no dependency on
   `tson-compiler`, and `tson-encoding` names no type of either stack.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
@@ -29,13 +29,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   I/O (`io`), plus `ProcessorConfig`. A pure leaf but for
   `ltr8-bind`, `ltr8-net` and `ltr8-unicode`.
   `design/tson-base.md` has each package and its rationale.
-- **`ltr8-annotation`** — `@Typename`/`@Field`/`@Record`, the binding annotations, plus `Annotations`/
-  `Annotation`, the wire-annotation carrier a bound class declares a component of. The carrier lives here
-  rather than with the engine because it is the one module `ltr8-bind` (which analyses classes),
-  `tson-schema` (whose `schema.meta` model is itself a bind target) and consumer code all see.
 - **`ltr8-bind`** — the generic `DataValue`↔Java-object binding engine (`DataBindContext`, `DataClass`
-  descriptors, `DataNameBinder`, bridges). Depends only on `ltr8-annotation`, whose annotations and carrier
-  types it reads off a class under analysis. A context may name a **binding profile**
+  descriptors, `DataNameBinder`, bridges), and in `io.ltr8.bind.annotation` what it reads off a class under
+  analysis: `@Typename`/`@Field`/`@Record`, the binding annotations, plus `Annotations`/`Annotation`, the
+  wire-annotation carrier a bound class declares a component of. Depends on nothing. A context may name a **binding profile**
   (`DataBindContext.Builder.profile`), selecting among a class's `@Profile` constructors so one class binds
   several shapes — one context per schema version, descriptors still cached per context. The name is opaque
   here: matched by equality, with nothing in the module knowing what it stands for, which is what keeps
@@ -75,15 +72,16 @@ module has a real `module-info.java`; module names mirror each module's root exp
   hold the resolver's output. The linker's public `link` overloads take one, an accepted `-Xlint:exports` warning.
   **The linker is not here** — it is an
   engine, not a value model, so `TsonSchemaLinker`/`ChoiceDisjointness` live in `tson-compiler` with the rest of the
-  pipeline; what stays is storage and the identity algorithm lookups compare by. Depends on `ltr8-annotation`, `tson-base`
-  (`requires transitive`) and `ltr8-regex` — the last so that `unicode.text_type`'s member-against-pattern coherence sits on
-  the family with the length checks it shares a rule with, rather than being split across modules by which engine each half
-  needs. The engine is an internal library like any other; the boundary worth keeping is the one that stops a value model
-  depending on the *pipeline*, and `ltr8-regex` is a leaf. **`tson-compiler` depends on `tson-schema`, not the reverse** —
-  the opposite of what the names suggest, deliberately so the compiler's resolver can hold and consult `schema.meta` types
-  directly. `schema.meta` names no `tson-compiler` type; where it needs one structurally it declares a local stand-in
-  (`schema.meta.Token` mirrors `ast.TokenValue`/`TokenForm`; `tson-base`'s `SourcePosition` is an interface `tson-compiler`'s
-  `Position` implements), converted at the one spot that needs it.
+  pipeline; what stays is storage and the identity algorithm lookups compare by. Depends on `ltr8-bind`, whose
+  client it is: its model classes are bind targets, each bound to its schema version. Also on `tson-base`
+  (`requires transitive`) and `ltr8-regex` — the last so that `unicode.text_type`'s member-against-pattern coherence
+  sits on the family with the length checks it shares a rule with, rather than being split across modules by which
+  engine each half needs. The engine is an internal library like any other; the boundary worth keeping is the one that stops
+  a value model depending on the *pipeline*, and `ltr8-regex` is a leaf. **`tson-compiler` depends on `tson-schema`, not the
+  reverse** — the opposite of what the names suggest, deliberately so the compiler's resolver can hold and consult
+  `schema.meta` types directly. `schema.meta` names no `tson-compiler` type; where it needs one structurally it declares a
+  local stand-in (`schema.meta.Token` mirrors `ast.TokenValue`/`TokenForm`; `tson-base`'s `SourcePosition` is an interface
+  `tson-compiler`'s `Position` implements), converted at the one spot that needs it.
 - **`tson-atom`** — the built-in atom vocabulary: which tokens each family accepts and what host value results (§5.2's
   parsing contracts). **A module rather than a package inside an engine, because the vocabulary is not an engine's** —
   [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser exactly as a TSON quoted token's text would be, so
@@ -117,7 +115,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   that a writer or a tree read needs without binding anything.
 - **`tson-tree`** — **only** `io.ltr8.tson.tree` (the data-document *value* model — `TsonValue` and its
   pure immutable node types, structure-preserving and query-ergonomic, the read output of tree mode). A
-  true leaf: depends on **nothing** (not even `ltr8-annotation` — the nodes aren't bind targets, they're
+  true leaf: depends on **nothing** (not even `ltr8-bind` — the nodes aren't bind targets, they're
   assembled by hand-written readers). The data-tree counterpart to `tson-schema`'s `schema.meta`: same
   "pure value model in its own module, engine depends on it not the reverse" shape, so JPMS keeps the tree
   from ever coupling to compiler internals. `tson-compiler` depends on it; it names no `tson-compiler` type.

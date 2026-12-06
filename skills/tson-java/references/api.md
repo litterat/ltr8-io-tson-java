@@ -537,7 +537,7 @@ everything, are fail-fast by design.
 
 ## `io.ltr8.tson.tree` (module `tson-tree`)
 
-A true leaf — depends on **nothing**, not even `ltr8-annotation`.
+A true leaf — depends on **nothing**, not even `ltr8-bind`.
 
 ```java
 public sealed interface TsonValue
@@ -720,11 +720,12 @@ it, and the engine always asks that one, with the canonical identity of the sche
 **Everything is fixed at `build()`** — atoms, the name binder and the profile are the builder's, and the
 built context has no mutators.
 
-Also exports `io.ltr8.bind.mapper` and `io.ltr8.bind.bridge`. See `references/bindings.md`.
+Also exports `io.ltr8.bind.mapper`, `io.ltr8.bind.bridge` and `io.ltr8.bind.annotation` (below). See
+`references/bindings.md`.
 
 ---
 
-## `io.ltr8.annotation` (module `ltr8-annotation`)
+## `io.ltr8.bind.annotation` (module `ltr8-bind`)
 
 `@Typename`, `@Field`, `@Record`, `@Tuple`, `@Union`, `@Atom`, `@Transparent`, `@Profile`, `@Unbound`,
 `@FieldOrder`, plus `Annotations` / `Annotation` (the wire-annotation carrier),

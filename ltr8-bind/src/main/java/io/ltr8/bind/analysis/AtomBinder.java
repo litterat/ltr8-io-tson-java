@@ -1,7 +1,7 @@
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Atom;
-import io.ltr8.annotation.ToData;
+import io.ltr8.bind.annotation.Atom;
+import io.ltr8.bind.annotation.ToData;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassBridge;

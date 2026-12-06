@@ -10,7 +10,6 @@ gradle.projectsEvaluated {
 
 include("tson-compiler")
 include("tson-base")
-include("ltr8-annotation")
 include("ltr8-bind")
 include("tson-schema")
 include("tson-atom")

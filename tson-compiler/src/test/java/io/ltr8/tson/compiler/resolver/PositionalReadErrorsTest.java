@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.Position;
@@ -84,7 +85,7 @@ class PositionalReadErrorsTest {
         entries.put("my_record", resolver.resolve(myRecordDeclaration, Optional.of(myRecordPosition)));
 
         TsonResolvedSchema schema = new TsonResolvedSchema("test-schema", List.of(),
-                io.ltr8.annotation.AnnotatedMap.of(entries), false, Map.of(),
+                AnnotatedMap.of(entries), false, Map.of(),
                 Map.of("my_record", resolver.factsOf("my_record")));
         TsonCompiledSchema compiled = compile(AsLinked.of(schema));
 

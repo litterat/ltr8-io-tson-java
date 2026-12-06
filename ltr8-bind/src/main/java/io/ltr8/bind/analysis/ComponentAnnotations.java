@@ -15,14 +15,14 @@
  */
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Annotations;
-import io.ltr8.annotation.Atom;
-import io.ltr8.annotation.DataBridge;
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Profile;
-import io.ltr8.annotation.ToData;
-import io.ltr8.annotation.Unbound;
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Annotations;
+import io.ltr8.bind.annotation.Atom;
+import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Profile;
+import io.ltr8.bind.annotation.ToData;
+import io.ltr8.bind.annotation.Unbound;
+import io.ltr8.bind.annotation.Union;
 import io.ltr8.bind.analysis.ComponentInfo.Member;
 import io.ltr8.bind.analysis.ComponentInfo.Role;
 

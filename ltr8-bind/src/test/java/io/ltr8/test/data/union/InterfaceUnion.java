@@ -15,7 +15,7 @@
  */
 package io.ltr8.test.data.union;
 
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Union;
 
 @Union
 public interface InterfaceUnion {

@@ -1,8 +1,8 @@
 package io.ltr8.tson.schema;
 
-import io.ltr8.annotation.Annotated;
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotated;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;

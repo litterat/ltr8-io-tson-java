@@ -15,9 +15,9 @@
  */
 package io.ltr8.test.bind;
 
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassMap;

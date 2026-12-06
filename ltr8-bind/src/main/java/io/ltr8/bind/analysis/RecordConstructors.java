@@ -15,8 +15,8 @@
  */
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Profile;
-import io.ltr8.annotation.Record;
+import io.ltr8.bind.annotation.Profile;
+import io.ltr8.bind.annotation.Record;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.RecordComponent;

@@ -13,7 +13,7 @@
  */
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Union;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.reflect.AnnotatedElement;

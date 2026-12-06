@@ -13,15 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.annotation;
 
 /**
- * A class whose data form is another type: it writes as what {@link #toData} returns, and reads back through its
- * public constructor taking exactly {@code S}.
- *
- * @param <S> the data form
+ * What a class states about its own data form where the class alone does not say it: the annotations a binding
+ * engine reads, the two interfaces a class or a component crosses to its data type through, and the carriers of
+ * the annotations a value was written with.
  */
-public interface ToData<S> {
-
-	S toData();
-}
+package io.ltr8.bind.annotation;

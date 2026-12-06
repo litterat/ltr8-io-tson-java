@@ -15,15 +15,15 @@
  */
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Annotated;
-import io.ltr8.annotation.Atom;
-import io.ltr8.annotation.FieldOrder;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.ToData;
-import io.ltr8.annotation.Transparent;
-import io.ltr8.annotation.Tuple;
-import io.ltr8.annotation.Typename;
-import io.ltr8.annotation.Union;
+import io.ltr8.bind.annotation.Annotated;
+import io.ltr8.bind.annotation.Atom;
+import io.ltr8.bind.annotation.FieldOrder;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.ToData;
+import io.ltr8.bind.annotation.Transparent;
+import io.ltr8.bind.annotation.Tuple;
+import io.ltr8.bind.annotation.Typename;
+import io.ltr8.bind.annotation.Union;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;

@@ -1,7 +1,7 @@
 # Object binding
 
 Reading straight into your own classes goes through **`ltr8-bind`** (`io.ltr8.bind`), a generic
-`DataValue`↔Java-object binding engine that depends only on `ltr8-annotation` and knows nothing about
+`DataValue`↔Java-object binding engine that depends on nothing and knows nothing about
 TSON. A `DataBindContext` holds the descriptors; `TsonObjectReader`/`TsonObjectWriter` drive it.
 
 Binding is **reflective** — descriptors are derived from a class under analysis, never authored by
@@ -249,7 +249,7 @@ mapping is the application's, and it is the one thing the application knows bett
 Pointing a profile at the wrong version does not bind quietly: the constructor it selects is checked
 against that schema's fields, and a disagreement is a `BindMismatchException`.
 
-## The annotations (`io.ltr8.annotation`)
+## The annotations (`io.ltr8.bind.annotation`)
 
 | Annotation      | On                                  | Does                                                                  |
 | --------------- | ----------------------------------- | ----------------------------------------------------------------------- |

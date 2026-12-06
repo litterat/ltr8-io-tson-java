@@ -147,7 +147,7 @@ class IgnoredAnnotationRefusalTest {
 	void theAnnotationsCarrierRefusesABridgeOrAUnion() {
 		assertAll(
 				refused(UnionOnCarrier.class, carrier(UnionOnCarrier.class, "the field UnionOnCarrier.notes",
-						"@Union({io.ltr8.annotation.Annotations.class})")),
+						"@Union({io.ltr8.bind.annotation.Annotations.class})")),
 				refused(BridgeOnCarrier.class, carrier(BridgeOnCarrier.class, "the field BridgeOnCarrier.notes",
 						"@Field(bridge = " + NumberAsText.class.getName() + ".class)")),
 				described(PLAIN, RequiredOnCarrier.class, "name, notes"));

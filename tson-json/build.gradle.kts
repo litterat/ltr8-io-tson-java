@@ -39,11 +39,6 @@ dependencies {
     // depending on that engine. `JsonCompiledSchema.binding(...)` returns its `TsonTypeBinding`, hence `api`.
     api(project(":tson-encoding"))
 
-    // Named directly now -- `@Typename`, read off a resolved body to learn which constructor it instantiates
-    // -- and needed on the module path regardless, since `ltr8-bind` declares it `implementation` and that
-    // does not propagate. `tson-compiler` carries the same line.
-    implementation(project(":ltr8-annotation"))
-
     // Tests only, and one direction only. Producing a `TsonSchema` means parsing, resolving and
     // linking a schema document, which is `tson-compiler`'s and reached here through the `:tson` front door
     // -- so the schema-directed readers are exercised against schemas resolved by the real pipeline, core.tn

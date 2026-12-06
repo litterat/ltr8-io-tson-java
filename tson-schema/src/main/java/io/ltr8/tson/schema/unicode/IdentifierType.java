@@ -1,8 +1,8 @@
 package io.ltr8.tson.schema.unicode;
 
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.net.UriType;

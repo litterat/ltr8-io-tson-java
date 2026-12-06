@@ -1,6 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;

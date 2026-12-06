@@ -7,10 +7,6 @@ dependencies {
     // JDK's own `java.net.http`, both of which this module already rests on. `base.bind` states what a
     // deployment binds with; the engine that does it is a system library, not a layer above this one.
     api(project(":ltr8-bind"))
-    // `io.ltr8.bind` requires it transitively, so the module path needs it here even though nothing in
-    // this module names one of its types -- `ltr8-bind` declares it `implementation`, which does not
-    // propagate. `tson-compiler` and `tson-json` carry the same line for the same reason.
-    implementation(project(":ltr8-annotation"))
     // Native recognizers for network text formats, a leaf like ltr8-regex. `api`: their values are host types
     // this module's AtomContext binds, so a consumer naming one in a class needs the module readable.
     api(project(":ltr8-net"))

@@ -15,8 +15,8 @@
  */
 package io.ltr8.bind.analysis;
 
-import io.ltr8.annotation.Annotations;
-import io.ltr8.annotation.FieldOrder;
+import io.ltr8.bind.annotation.Annotations;
+import io.ltr8.bind.annotation.FieldOrder;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 

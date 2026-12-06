@@ -7,7 +7,7 @@ import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
-import io.ltr8.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.Param;
 import io.ltr8.tson.schema.meta.ParamRef;

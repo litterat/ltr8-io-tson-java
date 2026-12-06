@@ -63,6 +63,4 @@ url/licence, so `publishToMavenLocal` gives another project on the same machine 
 configured, deliberately** — Maven Central needs signed artifacts and a POM with scm/developers, and
 publishing under a name is not a decision the build should make quietly. The jars carry real
 `module-info.class`es, so a consumer works on the class path or the module path. `ltr8-regex` lands in a
-consumer's POM at runtime scope (an `implementation` dependency of the modules that use it); `ltr8-annotation`
-lands at compile scope, because `tson-schema` declares it `api`: a module-path compile of anything requiring
-`io.ltr8.tson.schema` needs `io.ltr8.annotation` present, though no public signature names an annotation type.
+consumer's POM at runtime scope (an `implementation` dependency of the modules that use it).

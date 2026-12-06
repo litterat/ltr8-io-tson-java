@@ -1,8 +1,8 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.annotation.Field;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Typename;
+import io.ltr8.bind.annotation.Field;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.atom.AtomCoherence;
 
 import java.util.ArrayList;

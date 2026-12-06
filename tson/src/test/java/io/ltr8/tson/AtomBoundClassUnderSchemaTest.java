@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
-import io.ltr8.annotation.DataBridge;
-import io.ltr8.annotation.Transparent;
+import io.ltr8.bind.annotation.DataBridge;
+import io.ltr8.bind.annotation.Transparent;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.DiagnosticsCollector;

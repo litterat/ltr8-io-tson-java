@@ -1,6 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.annotation.Profile;
+import io.ltr8.bind.annotation.Profile;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;

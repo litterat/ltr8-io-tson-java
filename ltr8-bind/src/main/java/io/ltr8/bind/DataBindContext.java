@@ -15,7 +15,7 @@
  */
 package io.ltr8.bind;
 
-import io.ltr8.annotation.DataBridge;
+import io.ltr8.bind.annotation.DataBridge;
 import io.ltr8.bind.analysis.ClassBinder;
 import io.ltr8.bind.analysis.RecordBinder;
 import io.ltr8.bind.analysis.ProtocolBinder;

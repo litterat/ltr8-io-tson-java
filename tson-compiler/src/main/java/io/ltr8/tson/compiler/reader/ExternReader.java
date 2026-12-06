@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;

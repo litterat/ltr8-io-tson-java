@@ -15,9 +15,9 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.Profile;
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.Unbound;
+import io.ltr8.bind.annotation.Profile;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Unbound;
 
 import java.util.Objects;
 import java.util.Optional;

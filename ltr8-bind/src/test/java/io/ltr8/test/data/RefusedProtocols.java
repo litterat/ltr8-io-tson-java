@@ -15,7 +15,7 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.ToData;
+import io.ltr8.bind.annotation.ToData;
 import io.ltr8.test.data.Protocols.NewOrder;
 import io.ltr8.test.data.Protocols.Order;
 import io.ltr8.test.data.Protocols.OrderNotFoundException;

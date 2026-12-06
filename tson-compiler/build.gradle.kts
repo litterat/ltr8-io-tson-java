@@ -15,7 +15,6 @@ dependencies {
     // readers are built from, shared with tson-json so the two encodings bind by one implementation. Public
     // signatures return its TsonTypeBinding (TsonCompiledSchema.binding), so it is `requires transitive`.
     implementation(project(":tson-encoding"))
-    implementation(project(":ltr8-annotation"))
     // The immutable TsonValue tree model, a pure leaf module. tson-compiler holds the engine that produces
     // and consumes it (TsonTreeReader/TsonTreeWriter, the reader.*TreeReader family) -- the same direction
     // as the tson-schema dependency, model in its own module, engine here. Public tson-compiler signatures

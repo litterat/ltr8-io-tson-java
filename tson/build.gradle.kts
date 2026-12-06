@@ -32,7 +32,7 @@ dependencies {
 }
 
 // Gather this module's runtime jars -- itself plus its transitive dependencies (tson-compiler,
-// tson-schema, ltr8-bind, ltr8-annotation) -- into a single directory, so the single-file programs
+// tson-schema, ltr8-bind) -- into a single directory, so the single-file programs
 // in examples/ can run straight off the module path with no build tool:
 //   ./gradlew :tson:modules
 //   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/ObjectBinding.java

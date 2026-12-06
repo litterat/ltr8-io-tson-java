@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.VoidType;
@@ -42,7 +43,7 @@ public final class AliasChain {
      * the kernel's {@code meta.disjoint} names it as {@code @meta.disjoint} does, {@code meta.disjoint} itself being an
      * alias of {@code void}, so the walk asks whether {@code target} is on the chain, not at its end.
      */
-    public static boolean annotates(io.ltr8.annotation.Annotations annotations, String target,
+    public static boolean annotates(Annotations annotations, String target,
                                     Map<String, ? extends Top> entries) {
         return annotations.values().stream().anyMatch(a -> passesThrough(a.name(), target, entries));
     }

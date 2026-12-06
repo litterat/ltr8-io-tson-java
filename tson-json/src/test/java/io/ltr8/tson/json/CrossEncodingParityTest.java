@@ -2,6 +2,7 @@ package io.ltr8.tson.json;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
+import io.ltr8.bind.annotation.Tuple;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.ContentHashMismatchException;
@@ -23,7 +24,7 @@ import io.ltr8.tson.json.tree.JsonObject;
 import io.ltr8.tson.json.tree.JsonValue;
 import io.ltr8.tson.tree.TsonVoid;
 import io.ltr8.tson.tree.TsonRecord;
-import io.ltr8.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.unicode.TextType;
@@ -1556,11 +1557,11 @@ class CrossEncodingParityTest {
         return bindJson(context).objectReader().withSchema(BIND_ID).readAs(body, root, type);
     }
 
-    @io.ltr8.annotation.Tuple
+    @Tuple
     public record Duo(String label, int count) {
     }
 
-    @io.ltr8.annotation.Tuple
+    @Tuple
     public record WideDuo(String label, long count) {
     }
 

@@ -13,7 +13,7 @@
  */
 package io.ltr8.bind.bridge;
 
-import io.ltr8.annotation.DataBridge;
+import io.ltr8.bind.annotation.DataBridge;
 
 /**
  * Default bridge for an enum: a constant crosses as its {@code name()}, the one text {@link Enum#valueOf} reads

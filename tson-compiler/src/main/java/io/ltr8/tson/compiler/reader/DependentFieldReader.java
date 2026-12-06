@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.bind.annotation.Annotated;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.atom.ReferenceGrammar;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
@@ -160,7 +161,7 @@ public final class DependentFieldReader implements TsonTypeReader<Object> {
             return null; // a tree's void or missing node: the read produced no reference
         }
         Object value = decoded instanceof TsonAtom atom ? atom.value() : decoded;
-        if (value instanceof io.ltr8.annotation.Annotated<?> boxed) {
+        if (value instanceof Annotated<?> boxed) {
             value = boxed.value();
         }
         return switch (value) {

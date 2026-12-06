@@ -15,8 +15,8 @@
  */
 package io.ltr8.test.data;
 
-import io.ltr8.annotation.Record;
-import io.ltr8.annotation.ToData;
+import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.ToData;
 
 /**
  * This is an example of a class which uses the ToData interface to expose another class

@@ -7,9 +7,9 @@ import io.ltr8.tson.base.SchemaRefusalException;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.schema.*;
-import io.ltr8.annotation.Annotation;
-import io.ltr8.annotation.AnnotatedMap;
-import io.ltr8.annotation.Annotations;
+import io.ltr8.bind.annotation.Annotation;
+import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.FieldGroup;
@@ -216,7 +216,7 @@ class TsonSchemaLinkerTest {
         entries.put("generic", RecordBody.of(RecordBody.fieldMap()));
 
         AnnotatedMap<String, Top> annotated = AnnotatedMap.of(entries)
-                .withAnnotations("generic", TsonResolvedSchema.withApplication(io.ltr8.annotation.Annotations.empty(),
+                .withAnnotations("generic", TsonResolvedSchema.withApplication(Annotations.empty(),
                         otherOfToken));
         TsonSchema result = TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), annotated, false, Map.of(), Map.of()), NO_IMPORTS);
