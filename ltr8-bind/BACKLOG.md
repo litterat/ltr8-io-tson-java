@@ -31,3 +31,9 @@ ships comes out entirely, and a won't-do is not an entry.
   binding classes from several modules, and build a host class's handles through it, the public lookup staying
   the default. With a test binding a non-public record through a supplied lookup, and one showing the refusal
   without it names the class and the fix.
+- [ ] **The tests of the mappers' own contract sit among the binder's.** `ArrayMapperRootTest`,
+  `ArrayMapperInputTest`, `ArrayMapperArityTest` and `MapMapperRootTest` assert what a mapper does with its own data
+  form (the root it refuses, the input it leaves alone, the arity it reads), not what the binder describes; nine more
+  tests are named `*MapperTest` and unsorted. Give the `examples` source set tests of its own and move there each
+  test whose subject is a mapper. A test that uses a mapper only to drive a round trip stays with the binder,
+  `NamedModuleBindingTest` among them.
