@@ -24,7 +24,7 @@ import java.util.List;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.mapper.ArrayMapper;
+import io.ltr8.bind.examples.mapper.ArrayMapper;
 import io.ltr8.test.data.union.OpenBranchUnion;
 import io.ltr8.test.data.union.OpenBranchUnionCircle;
 import io.ltr8.test.data.union.OpenBranchUnionHolder;

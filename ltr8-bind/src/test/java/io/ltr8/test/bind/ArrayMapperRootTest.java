@@ -17,7 +17,7 @@ package io.ltr8.test.bind;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
-import io.ltr8.bind.mapper.ArrayMapper;
+import io.ltr8.bind.examples.mapper.ArrayMapper;
 import io.ltr8.test.data.SimpleEnum;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;

@@ -19,7 +19,7 @@ import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassAtom;
-import io.ltr8.bind.mapper.MapMapper;
+import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.UUIDBridge;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;

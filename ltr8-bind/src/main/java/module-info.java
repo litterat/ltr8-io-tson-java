@@ -13,7 +13,6 @@
  */
 module io.ltr8.bind {
 	exports io.ltr8.bind;
-	exports io.ltr8.bind.mapper;
     exports io.ltr8.bind.bridge;
 	exports io.ltr8.bind.annotation;
 }

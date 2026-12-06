@@ -16,8 +16,8 @@
 package io.ltr8.test.bind;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.mapper.ArrayMapper;
-import io.ltr8.bind.mapper.MapMapper;
+import io.ltr8.bind.examples.mapper.ArrayMapper;
+import io.ltr8.bind.examples.mapper.MapMapper;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

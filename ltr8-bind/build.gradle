@@ -22,7 +22,16 @@ repositories {
    mavenCentral()
 }
 
+// Worked examples of walking the descriptors, kept out of the published jar. The tests read and write through
+// them, so they compile and run with every build.
+sourceSets {
+    examples
+}
+
 dependencies {
+    examplesImplementation sourceSets.main.output
+    testImplementation sourceSets.examples.output
+
     testImplementation platform('org.junit:junit-bom:6.0.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
