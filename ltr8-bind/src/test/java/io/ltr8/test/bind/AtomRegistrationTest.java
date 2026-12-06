@@ -93,7 +93,7 @@ class AtomRegistrationTest {
     @Test
     void concurrentDescriptorLookupsAgreeOnOne() throws Exception {
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
-            DataBindContext context = DataBindContext.builder().allowAny().build();
+            DataBindContext context = DataBindContext.builder().build();
 
             List<Object> seen = inParallel(() -> context.getDescriptor(Second.class));
 
