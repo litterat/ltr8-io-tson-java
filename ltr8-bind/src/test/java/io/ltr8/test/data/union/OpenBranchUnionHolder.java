@@ -18,9 +18,8 @@ package io.ltr8.test.data.union;
 import java.util.List;
 
 /**
- * A record with union-typed members -- one slot, one list, one array -- so a round trip exercises every
- * path that asks the union about membership: the constructor's own {@code checkIsMember} handle, and
- * {@code ArrayMapper}'s per-element check.
+ * A record with union-typed components -- one slot, one list, one array -- each described by the one union, so an
+ * implementation admitted through any of them is admitted through all.
  */
 public record OpenBranchUnionHolder(OpenBranchUnion value, List<OpenBranchUnion> list,
 		OpenBranchUnion[] array) {

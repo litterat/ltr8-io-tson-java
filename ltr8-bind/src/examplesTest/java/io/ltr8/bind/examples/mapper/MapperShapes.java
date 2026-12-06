@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.test.data;
+package io.ltr8.bind.examples.mapper;
 
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Transparent;

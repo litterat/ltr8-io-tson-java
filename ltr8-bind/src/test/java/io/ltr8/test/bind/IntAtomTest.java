@@ -16,15 +16,14 @@ package io.ltr8.test.bind;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassAtom;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
+import io.ltr8.bind.DataClassBridge;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.test.data.IntAtom;
 import io.ltr8.test.data.IntAtomData;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
 
 public class IntAtomTest {
 
@@ -52,35 +51,23 @@ public class IntAtomTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void theBridgeWritesTheAtomByItsWayOutAndReadsItThroughItsFactory() throws Throwable {
+		DataClassBridge bridge = context.getDescriptor(IntAtom.class).bridge().orElseThrow();
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-		Object[] values = arrayMap.toArray(test);
-		Assertions.assertNotNull(values);
-		Assertions.assertInstanceOf(Integer.class, values[0]);
-		Assertions.assertEquals(INT_ATOM_TEST.id(), (int) values[0]);
-
-		// rebuild as an object.
-		IntAtomData object = arrayMap.toObject(IntAtomData.class, values);
-
-		// Validate
-		Assertions.assertNotNull(object);
-		Assertions.assertInstanceOf(IntAtomData.class, object);
-		Assertions.assertEquals(INT_ATOM_TEST, test.intAtom());
+		Assertions.assertEquals(23, bridge.toData(INT_ATOM_TEST));
+		Assertions.assertSame(INT_ATOM_TEST, bridge.toObject(23));
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
+	public void aFieldOfTheAtomHoldsTheAtomItselfDescribedByItsOwnDescriptor() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(IntAtomData.class);
+		DataClassField field = descriptor.fields()[0];
 
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
-
-		IntAtomData object = (IntAtomData) mapMapper.toObject(IntAtomData.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertInstanceOf(IntAtomData.class, object);
-		Assertions.assertEquals(INT_ATOM_TEST, test.intAtom());
+		Assertions.assertEquals("intAtom", field.name());
+		Assertions.assertEquals(IntAtom.class, field.type());
+		Assertions.assertSame(context.getDescriptor(IntAtom.class), field.dataClass());
+		Assertions.assertSame(INT_ATOM_TEST, field.get(test));
+		Assertions.assertSame(INT_ATOM_TEST,
+				((IntAtomData) descriptor.constructor().invoke(new Object[] { INT_ATOM_TEST })).intAtom());
 	}
 }

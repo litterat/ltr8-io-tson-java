@@ -15,7 +15,8 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Assertions;
@@ -23,8 +24,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
+import io.ltr8.bind.DataClass;
+import io.ltr8.bind.DataClassAtom;
+import io.ltr8.bind.DataClassBridge;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.test.data.SimpleUUIDImmutable;
 import io.ltr8.test.data.UUIDBridge;
 
@@ -43,38 +47,38 @@ public class UUIDBridgeTest {
 	}
 
 	@Test
-	public void checkDescriptor() throws Throwable {
+	public void theRegisteredAtomIsBridgedToTheBridgesDataForm() throws Throwable {
+		DataClass uuid = context.getDescriptor(UUID.class);
+		DataClassBridge bridge = uuid.bridge().orElseThrow();
+
+		Assertions.assertInstanceOf(DataClassAtom.class, uuid);
+		Assertions.assertEquals(String.class, uuid.dataClass());
+		Assertions.assertEquals(FIRST_UUID.toString(), bridge.toData(FIRST_UUID));
+		Assertions.assertEquals(FIRST_UUID, bridge.toObject(FIRST_UUID.toString()));
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-		Object[] values = arrayMap.toArray(test);
-		Assertions.assertNotNull(values);
+	public void eachFieldOfTheAtomIsDescribedByTheRegisteredAtom() throws Throwable {
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(SimpleUUIDImmutable.class)).fields();
+		DataClass uuid = context.getDescriptor(UUID.class);
 
-		// rebuild as an object.
-		SimpleUUIDImmutable object = arrayMap.toObject(SimpleUUIDImmutable.class, values);
-
-		// Validate
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimpleUUIDImmutable);
-		Assertions.assertEquals(FIRST_UUID, object.first());
-		Assertions.assertEquals(SECOND_UUID, object.second());
-
+		Assertions.assertEquals(List.of("first", "second"), Arrays.stream(fields).map(DataClassField::name).toList());
+		for (DataClassField field : fields) {
+			Assertions.assertEquals(UUID.class, field.type(), field.name());
+			Assertions.assertSame(uuid, field.dataClass(), field.name());
+		}
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void eachFieldReadsAndTheConstructorTakesTheAtomNotItsDataForm() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimpleUUIDImmutable.class);
+		SimpleUUIDImmutable built = (SimpleUUIDImmutable) descriptor.constructor()
+				.invoke(new Object[] { FIRST_UUID, SECOND_UUID });
 
-		SimpleUUIDImmutable object = (SimpleUUIDImmutable) mapMapper.toObject(SimpleUUIDImmutable.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimpleUUIDImmutable);
-		Assertions.assertEquals(FIRST_UUID, object.first());
-		Assertions.assertEquals(SECOND_UUID, object.second());
+		Assertions.assertEquals(List.of(FIRST_UUID, SECOND_UUID),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(test)).toList());
+		Assertions.assertEquals(List.of(FIRST_UUID, SECOND_UUID), List.of(built.first(), built.second()));
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { FIRST_UUID.toString(), SECOND_UUID }));
 	}
 }

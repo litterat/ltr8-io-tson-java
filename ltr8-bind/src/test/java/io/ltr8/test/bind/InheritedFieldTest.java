@@ -19,8 +19,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.InheritedFields.HoldsWeighed;
 import io.ltr8.test.data.InheritedFields.Weighed;
 import org.junit.jupiter.api.Test;
@@ -30,14 +28,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
  * A public field declared on a super class is read and written through handles that take the described class.
  */
 class InheritedFieldTest {
-
-	private static final List<Object> VALUES = List.of(Weighed.of("ballast", 40), Weighed.of(null, 3),
-			new HoldsWeighed(Weighed.of("anchor", 90)));
 
 	private final DataBindContext context = DataBindContext.builder().build();
 
@@ -48,22 +44,37 @@ class InheritedFieldTest {
 		for (DataClassField field : record.fields()) {
 			assertEquals(Weighed.class, field.accessor().type().parameterType(0), field.name() + " accessor");
 			assertEquals(Weighed.class, field.isPresent().type().parameterType(0), field.name() + " isPresent");
+			assertEquals(Weighed.class, field.setter().orElseThrow().type().parameterType(0), field.name() + " setter");
 		}
 	}
 
 	@Test
-	void roundTripsThroughAnArray() throws Throwable {
-		ArrayMapper mapper = new ArrayMapper(context);
-		for (Object value : VALUES) {
-			assertEquals(value, mapper.toObject(value.getClass(), mapper.toArray(value)), value.getClass().getName());
-		}
+	void eachFieldReadsItsPublicFieldWhereverItIsDeclared() throws DataBindException {
+		DataClassRecord record = (DataClassRecord) context.getDescriptor(Weighed.class);
+		Weighed absent = Weighed.of(null, 3);
+
+		assertEquals(List.of("ballast", 40),
+				Arrays.stream(record.fields()).map(field -> field.get(Weighed.of("ballast", 40))).toList());
+		assertEquals(List.of(false, true), Arrays.stream(record.fields()).map(field -> field.isPresent(absent)).toList());
 	}
 
 	@Test
-	void roundTripsThroughAMap() throws DataBindException {
-		MapMapper mapper = new MapMapper(context);
-		for (Object value : VALUES) {
-			assertEquals(value, mapper.toObject(value.getClass(), mapper.toMap(value)), value.getClass().getName());
+	void theConstructorWritesEachPublicFieldWhereverItIsDeclared() throws Throwable {
+		DataClassRecord record = (DataClassRecord) context.getDescriptor(Weighed.class);
+
+		assertEquals(Weighed.of("ballast", 40), record.constructor().invoke(new Object[] { "ballast", 40 }));
+		assertEquals(Weighed.of(null, 3), record.constructor().invoke(new Object[] { null, 3 }));
+	}
+
+	@Test
+	void aComponentOfTheClassIsDescribedByItsOwnDescriptor() throws Throwable {
+		DataClassRecord holder = (DataClassRecord) context.getDescriptor(HoldsWeighed.class);
+		Weighed value = Weighed.of("anchor", 90);
+
+		for (int read = 0; read < 2; read++) {
+			assertSame(context.getDescriptor(Weighed.class), holder.fields()[0].dataClass(), "read " + read);
 		}
+		assertSame(value,holder.fields()[0].get(new HoldsWeighed(value)));
+		assertEquals(new HoldsWeighed(value), holder.constructor().invoke(new Object[] { value }));
 	}
 }

@@ -15,7 +15,6 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Assertions;
@@ -25,8 +24,6 @@ import org.junit.jupiter.api.Test;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.OptionalImmutable;
 
 public class OptionalImmutableTest {
@@ -48,7 +45,6 @@ public class OptionalImmutableTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(OptionalImmutable.class, descriptor.typeClass());
-		//Assertions.assertEquals(OptionalImmutable.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -58,75 +54,25 @@ public class OptionalImmutableTest {
 		Assertions.assertEquals("optionalString", field.name());
 		Assertions.assertEquals(String.class, field.type());
 		Assertions.assertEquals(false, field.isRequired());
-
+		Assertions.assertTrue(field.setter().isEmpty());
 	}
 
 	@Test
-	public void test1ToArray() throws Throwable {
+	public void anEmptyOptionalIsAbsentAndAFullOneIsPresentReadAsItsValue() throws Throwable {
+		DataClassField field = ((DataClassRecord) context.getDescriptor(OptionalImmutable.class)).fields()[0];
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test1);
-
-		// convert to object.
-		OptionalImmutable object = arrayMap.toObject(OptionalImmutable.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalImmutable);
-
-		Assertions.assertEquals(test1.optionalString(), object.optionalString());
-
+		Assertions.assertFalse(field.isPresent(test1));
+		Assertions.assertTrue(field.isPresent(test2));
+		Assertions.assertEquals("test", field.get(test2));
 	}
 
 	@Test
-	public void test1ToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test1);
+	public void theConstructorWrapsAValueAndANullAsAnOptional() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(OptionalImmutable.class);
 
-		OptionalImmutable object = (OptionalImmutable) mapMapper.toObject(OptionalImmutable.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalImmutable);
-
-		Assertions.assertEquals(test1.optionalString(), object.optionalString());
+		Assertions.assertEquals(Optional.of("test"),
+				((OptionalImmutable) descriptor.constructor().invoke(new Object[] { "test" })).optionalString());
+		Assertions.assertEquals(Optional.empty(),
+				((OptionalImmutable) descriptor.constructor().invoke(new Object[] { null })).optionalString());
 	}
-
-	@Test
-	public void test2ToArray() throws Throwable {
-
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test2);
-
-		// convert to object.
-		OptionalImmutable object = arrayMap.toObject(OptionalImmutable.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalImmutable);
-
-		Assertions.assertEquals(test2.optionalString(), object.optionalString());
-
-	}
-
-	@Test
-	public void test2ToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test2);
-
-		OptionalImmutable object = (OptionalImmutable) mapMapper.toObject(OptionalImmutable.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof OptionalImmutable);
-
-		Assertions.assertEquals(test2.optionalString(), object.optionalString());
-	}
-
 }

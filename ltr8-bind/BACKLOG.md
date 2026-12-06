@@ -29,9 +29,12 @@ ships comes out entirely, and a won't-do is not an entry.
   binding classes from several modules, and build a host class's handles through it, the public lookup staying
   the default. With a test binding a non-public record through a supplied lookup, and one showing the refusal
   without it names the class and the fix.
-- [ ] **The tests of the mappers' own contract sit among the binder's.** `ArrayMapperRootTest`,
-  `ArrayMapperInputTest`, `ArrayMapperArityTest` and `MapMapperRootTest` assert what a mapper does with its own data
-  form (the root it refuses, the input it leaves alone, the arity it reads), not what the binder describes; nine more
-  tests are named `*MapperTest` and unsorted. Give the `examples` source set tests of its own and move there each
-  test whose subject is a mapper. A test that uses a mapper only to drive a round trip stays with the binder,
-  `NamedModuleBindingTest` among them.
+- [ ] **A union refuses an enum constant that has a body.** `DataClassUnion.checkIsMember` asks
+  `isMemberType(value.getClass())`, and a constant with a body is an instance of its own anonymous class, not of the
+  enum. So `record Tagged(@Union({ Op.class, Integer.class }) Object tag)` refuses `Op.PLUS` where `PLUS` has a body,
+  through the constructor handle and the accessor alike ("Value '…$Op$1' not in valid types […$Op, java.lang.Integer]");
+  the example mappers ask with `getDeclaringClass()` and hide it. Ask with the enum's declaring class, with a test
+  through both handles.
+- [ ] **`DataClassRecord.isMutable()` is always false, awaiting a ruling.** `RecordBinder` passes `false` for every
+  class, a getter and setter class included, and nothing reads it. Rule on it: compute it from the class, with a test,
+  or remove the method and the constructor parameter.

@@ -19,12 +19,15 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
 import io.ltr8.test.data.union.OpenBranchUnion;
 import io.ltr8.test.data.union.OpenBranchUnionCircle;
 import io.ltr8.test.data.union.OpenBranchUnionHolder;
@@ -39,9 +42,8 @@ import io.ltr8.test.data.union.OpenBranchUnionSquare;
  * <p>{@code UnionBinder} flattens a sealed hierarchy to its leaves but keeps a non-sealed permitted
  * type as a member in its own right, because its implementations cannot be known at analysis time; that is
  * also why the resulting union is built extensible ({@code isSealed == false}) and why
- * {@link DataClassUnion#addMemberType} exists. What was missing was the join: nothing resolved an
- * implementation against the member standing for it, so {@code isMemberType} answered {@code false} for
- * every one of them and a value that is plainly a member could be neither constructed with nor written.
+ * {@link DataClassUnion#addMemberType} exists. An implementation is a member through the open member standing for
+ * it, which membership by exact class would miss.
  */
 public class OpenBranchUnionTest {
 
@@ -68,10 +70,7 @@ public class OpenBranchUnionTest {
 		Assertions.assertEquals(2, union.memberTypes().length, "and those two are all that analysis can know");
 	}
 
-	/**
-	 * The rule: an implementation of the open branch is a member, though analysis never listed it. This is
-	 * the question that used to answer {@code false} -- the member standing for it was never consulted.
-	 */
+	/** The rule: an implementation of the open branch is a member, though analysis never listed it. */
 	@Test
 	public void anImplementationOfTheOpenBranchIsAMember() throws DataBindException {
 		Assertions.assertTrue(union().isMemberType(OpenBranchUnionCircle.class));
@@ -153,46 +152,66 @@ public class OpenBranchUnionTest {
 	}
 
 	/**
-	 * The round trip through the bind engine, which is where the rule has to hold to be worth anything: the
-	 * constructor slot goes through {@code checkIsMember}'s bound handle and the list and array elements go
-	 * through {@code ArrayMapper}'s own membership check. All three carry implementations of the open
-	 * branch, and all three come back as themselves.
+	 * A slot, a list's element and an array's element of the union's type are each described by the one union, so
+	 * an implementation admitted through any of them is a member through all of them.
 	 */
 	@Test
-	public void aRecordCarryingImplementationsOfTheOpenBranchRoundTrips() throws Throwable {
+	public void eachUnionTypedComponentIsDescribedByTheOneUnion() throws Throwable {
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(OpenBranchUnionHolder.class)).fields();
+		DataClassUnion union = union();
+
+		DataClassUnion element = (DataClassUnion) ((DataClassArray) fields[1].dataClass()).arrayDataClass();
+
+		Assertions.assertSame(union, fields[0].dataClass());
+		Assertions.assertSame(union, element);
+		Assertions.assertSame(union, ((DataClassArray) fields[2].dataClass()).arrayDataClass());
+
+		Assertions.assertTrue(element.isMemberType(OpenBranchUnionCircle.class));
+		Assertions.assertTrue(List.of(union.memberTypes()).contains(OpenBranchUnionCircle.class));
+	}
+
+	/** The constructor and the accessors pass implementations of the open branch through as themselves. */
+	@Test
+	public void theConstructorTakesImplementationsOfTheOpenBranchInEverySlot() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(OpenBranchUnionHolder.class);
 		OpenBranchUnion circle = new OpenBranchUnionCircle(1, 2);
 		OpenBranchUnion square = new OpenBranchUnionSquare(3, 4);
-		OpenBranchUnionHolder holder = new OpenBranchUnionHolder(circle,
-				java.util.List.of(circle, square), new OpenBranchUnion[] { square, circle });
+		List<OpenBranchUnion> list = List.of(circle, square);
+		OpenBranchUnion[] array = { square, circle };
 
-		ArrayMapper mapper = new ArrayMapper(context);
-		OpenBranchUnionHolder result =
-				mapper.toObject(OpenBranchUnionHolder.class, mapper.toArray(holder));
+		OpenBranchUnionHolder built =
+				(OpenBranchUnionHolder) descriptor.constructor().invoke(new Object[] { circle, list, array });
 
-		Assertions.assertEquals(circle, result.value());
-		Assertions.assertEquals(List.of(circle, square), result.list());
-		Assertions.assertArrayEquals(new OpenBranchUnion[] { square, circle }, result.array());
+		Assertions.assertEquals(List.of(circle, list, array),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(built)).toList());
 	}
 
-	/**
-	 * The read direction on its own. The round trip above writes before it reads, so the write pass has
-	 * already registered the implementation by the time the read asks -- which hides whether the read side
-	 * applies the rule itself. Reading into a <em>fresh</em> context, whose union has never seen the class,
-	 * is what actually tests it.
-	 */
+	/** The array's own handles store and give back implementations of the open branch, in order. */
 	@Test
-	public void readingIntoAFreshContextAdmitsTheImplementationToo() throws Throwable {
-		OpenBranchUnion circle = new OpenBranchUnionCircle(1, 2);
-		OpenBranchUnionHolder holder = new OpenBranchUnionHolder(circle, List.of(circle),
-				new OpenBranchUnion[] { circle });
+	public void theArrayHandlesCarryImplementationsOfTheOpenBranch() throws Throwable {
+		DataClassArray array = (DataClassArray) ((DataClassRecord) context.getDescriptor(OpenBranchUnionHolder.class))
+				.fields()[2].dataClass();
+		List<OpenBranchUnion> members = List.of(new OpenBranchUnionCircle(1, 2), new OpenBranchUnionSquare(3, 4));
 
-		Object[] values = new ArrayMapper(context).toArray(holder);
+		Object built = array.constructor().invoke(members.size());
+		Object writing = array.iterator().invoke(built);
+		for (OpenBranchUnion member : members) {
+			array.put().invoke(built, writing, member);
+		}
+		Object reading = array.iterator().invoke(built);
 
-		ArrayMapper reader = new ArrayMapper(DataBindContext.builder().build());
-		OpenBranchUnionHolder result = reader.toObject(OpenBranchUnionHolder.class, values);
-
-		Assertions.assertEquals(circle, result.value());
-		Assertions.assertEquals(List.of(circle), result.list());
+		Assertions.assertEquals(OpenBranchUnion[].class, built.getClass());
+		Assertions.assertEquals(members.size(), (int) array.size().invoke(built));
+		Assertions.assertEquals(members, List.of(array.get().invoke(built, reading), array.get().invoke(built, reading)));
 	}
 
+	/** An implementation's own descriptor is a record, so it is written and read as itself, not as the branch. */
+	@Test
+	public void anImplementationIsDescribedAsItself() throws Throwable {
+		DataClassRecord circle = (DataClassRecord) context.getDescriptor(OpenBranchUnionCircle.class);
+
+		Assertions.assertEquals(List.of("x", "radius"),
+				Arrays.stream(circle.fields()).map(DataClassField::name).toList());
+		Assertions.assertEquals(new OpenBranchUnionCircle(1, 2), circle.constructor().invoke(new Object[] { 1, 2 }));
+	}
 }

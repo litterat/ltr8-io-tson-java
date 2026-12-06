@@ -18,10 +18,10 @@ package io.ltr8.test.bind;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassMap;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataParameterizedType;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -33,6 +33,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -89,36 +90,71 @@ class ContainerSubclassTest {
 	}
 
 	@Test
-	void eachRoundTripsThroughBothMappers() throws Throwable {
+	void eachComponentIsDescribedAsItsOwnSubclassAtItsArguments() throws DataBindException {
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(Holder.class)).fields();
+
+		DataClassArray names = assertInstanceOf(DataClassArray.class, fields[0].dataClass());
+		DataClassMap counts = assertInstanceOf(DataClassMap.class, fields[1].dataClass());
+		DataClassMap labels = assertInstanceOf(DataClassMap.class, fields[2].dataClass());
+		assertAll(
+				() -> assertEquals(Names.class, names.typeClass()),
+				() -> assertEquals(String.class, names.arrayDataClass().typeClass()),
+				() -> assertEquals(Counts.class, counts.typeClass()),
+				() -> assertEquals(Labels.class, labels.typeClass()),
+				() -> assertEquals(String.class, labels.keyDataClass().typeClass()),
+				() -> assertEquals(Integer.class, labels.valueDataClass().typeClass()));
+	}
+
+	@Test
+	void aCollectionSubclassIsBuiltAndReadAsItself() throws Throwable {
+		DataClassArray names = (DataClassArray) context.getDescriptor(Names.class);
+
+		Object built = names.constructor().invoke(2);
+		Object into = names.iterator().invoke(built);
+		names.put().invoke(built, into, "a");
+		names.put().invoke(built, into, "b");
+		assertInstanceOf(Names.class, built);
+		assertEquals(List.of("a", "b"), built);
+
+		assertEquals(2, (int) names.size().invoke(built));
+		Object from = names.iterator().invoke(built);
+		assertEquals(List.of("a", "b"),
+				Arrays.asList(names.get().invoke(built, from), names.get().invoke(built, from)));
+	}
+
+	@Test
+	void aMapSubclassIsBuiltAndReadAsItself() throws Throwable {
+		DataClassMap labels = (DataClassMap) context.getDescriptor(Labels.class,
+				new DataParameterizedType(Labels.class, Integer.class));
+
+		Object built = labels.constructor().invoke(1);
+		labels.put().invoke(built, "y", 2);
+		assertInstanceOf(Labels.class, built);
+		assertEquals(Map.of("y", 2), built);
+
+		assertEquals(1, (int) labels.size().invoke(built));
+		Object entry = labels.next().invoke(labels.iterator().invoke(built));
+		assertEquals(List.of("y", 2), List.of(labels.key().invoke(entry), labels.value().invoke(entry)));
+	}
+
+	@Test
+	void theRecordsConstructorTakesEachSubclassAsItIs() throws Throwable {
 		Names names = new Names();
-		names.addAll(List.of("a", "b"));
+		names.add("a");
 		Counts counts = new Counts();
 		counts.put("x", 1);
 		Labels<Integer> labels = new Labels<>();
 		labels.put("y", 2);
-		Holder holder = new Holder(names, counts, labels);
+		DataClassRecord holder = (DataClassRecord) context.getDescriptor(Holder.class);
 
-		MapMapper maps = new MapMapper(context);
-		Map<String, Object> written = maps.toMap(holder);
-		assertAll(
-				() -> assertEquals(List.of("a", "b"), Arrays.asList((Object[]) written.get("names"))),
-				() -> assertEquals(Map.of("x", 1), written.get("counts")),
-				() -> assertEquals(Map.of("y", 2), written.get("labels")));
-		Holder read = assertInstanceOf(Holder.class, maps.toObject(Holder.class, written));
-		assertAll(
-				() -> assertEquals(holder, read),
-				() -> assertInstanceOf(Names.class, read.names()),
-				() -> assertInstanceOf(Counts.class, read.counts()),
-				() -> assertInstanceOf(Labels.class, read.labels()));
+		Holder built = (Holder) holder.constructor().invoke(new Object[] { names, counts, labels });
 
-		ArrayMapper arrays = new ArrayMapper(context);
-		Object[] array = arrays.toArray(holder);
-		Holder back = arrays.toObject(Holder.class, array);
 		assertAll(
-				() -> assertEquals(holder, back),
-				() -> assertInstanceOf(Names.class, back.names()),
-				() -> assertInstanceOf(Counts.class, back.counts()),
-				() -> assertInstanceOf(Labels.class, back.labels()),
-				() -> assertEquals(Arrays.deepToString(array), Arrays.deepToString(arrays.toArray(back))));
+				() -> assertSame(names, built.names()),
+				() -> assertSame(counts, built.counts()),
+				() -> assertSame(labels, built.labels()),
+				() -> assertSame(names, holder.fields()[0].accessor().invoke(built)),
+				() -> assertEquals(true, holder.fields()[0].isPresent().invoke(built)),
+				() -> assertSame(labels, holder.fields()[2].get(built)));
 	}
 }

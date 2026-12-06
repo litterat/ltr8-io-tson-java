@@ -13,11 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.test.bind;
+package io.ltr8.bind.examples.mapper;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** An enum constant is written by its {@code name()}, whatever its {@code toString()} says. */
+/**
+ * Both mappers write an enum constant as the name its descriptor's bridge gives, as a component and as a union
+ * member, a member tagged with the constant's enum even where the constant has a body of its own.
+ */
 class EnumNameMapperTest {
 
 	private static final Components COMPONENTS = new Components(Plain.ONE, Shouted.QUIET, Bodied.BODIED);

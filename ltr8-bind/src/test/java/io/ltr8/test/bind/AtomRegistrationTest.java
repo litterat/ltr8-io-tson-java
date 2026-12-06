@@ -21,17 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 /**
  * Registration closes when a context is built, and descriptor lookup after that is concurrent-safe.
  *
- * <p><b>The registration race is gone rather than guarded.</b> {@code registerAtom} used to be a method on a
- * built context, so two threads could claim one class and -- before {@code putIfAbsent} -- the second would
- * silently overwrite a descriptor {@code getDescriptor} may already have handed out. It is now a
- * {@link DataBindContext.Builder} method applied once, inside the constructor, on the thread that builds:
- * the API can no longer express the racing call, so the tests that guarded it have no subject left. What
- * survives is the rule they also pinned -- one claim per class -- which now fails at {@code build()}.
+ * <p>Registration is a {@link DataBindContext.Builder} method applied once, on the thread that builds, so no call
+ * can race it; the rule left to pin is one claim per class, refused at {@code build()}.
  *
- * <p><b>What is still a race is memoization</b>, and it is the one below. {@code getDescriptor} resolves a
- * class it was not explicitly given and caches the result, so two threads asking at once both do the work;
- * {@code putIfAbsent} settles which answer everyone then sees. That is duplicated work on a race and never
- * duplicated state, which is the guarantee {@code Tson}'s own concurrency note makes.
+ * <p><b>Memoization does race</b>, and it is the race below. {@code getDescriptor} resolves a class it was not
+ * explicitly given and caches the result, so two threads asking at once both do the work; {@code putIfAbsent}
+ * settles which answer everyone then sees. A race duplicates work and never state, so a caller sharing one context
+ * across threads is handed one descriptor per class.
  */
 class AtomRegistrationTest {
 

@@ -15,18 +15,16 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.SimplePublicFields;
 
 public class SimplePublicFieldsTest {
@@ -54,7 +52,7 @@ public class SimplePublicFieldsTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(SimplePublicFields.class, descriptor.typeClass());
-		//Assertions.assertEquals(SimplePublicFields.class, descriptor.dataClass());
+		Assertions.assertEquals(SimplePublicFields.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -73,51 +71,41 @@ public class SimplePublicFieldsTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void eachFieldReadsItsPublicField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePublicFields.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
-
-		// convert to object.
-		SimplePublicFields object = arrayMap.toObject(SimplePublicFields.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimplePublicFields);
-
-		Assertions.assertEquals(TEST_X, object.x);
-		Assertions.assertEquals(TEST_Y, object.y);
+		Assertions.assertEquals(List.of(TEST_X, TEST_Y),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(test)).toList());
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorWritesEachPublicField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePublicFields.class);
 
-		SimplePublicFields object = (SimplePublicFields) mapMapper.toObject(SimplePublicFields.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SimplePublicFields);
-
-		Assertions.assertEquals(TEST_X, object.x);
-		Assertions.assertEquals(TEST_Y, object.y);
+		SimplePublicFields built = (SimplePublicFields) descriptor.constructor()
+				.invoke(new Object[] { TEST_X, TEST_Y });
+		Assertions.assertEquals(TEST_X, built.x);
+		Assertions.assertEquals(TEST_Y, built.y);
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theCreatorAndEachSetterBuildTheClassOneFieldAtATime() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePublicFields.class);
+		DataClassField[] fields = descriptor.fields();
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("x", "error");
+		Assertions.assertTrue(Arrays.stream(fields).allMatch(field -> field.setter().isPresent()));
+		SimplePublicFields built = (SimplePublicFields) descriptor.creator().invoke();
+		fields[0].set(built, TEST_X);
+		fields[1].set(built, TEST_Y);
+		Assertions.assertEquals(TEST_X, built.x);
+		Assertions.assertEquals(TEST_Y, built.y);
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(SimplePublicFields.class, map);
-		});
+	@Test
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(SimplePublicFields.class);
 
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { "error", TEST_Y }));
 	}
 }

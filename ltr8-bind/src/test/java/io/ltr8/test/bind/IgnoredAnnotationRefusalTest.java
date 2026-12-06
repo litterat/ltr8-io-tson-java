@@ -17,10 +17,9 @@ package io.ltr8.test.bind;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataParameterizedType;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.BridgedFields.NumberAsText;
 import io.ltr8.test.data.IgnoredAnnotations.AtomWithMethod;
 import io.ltr8.test.data.IgnoredAnnotations.BridgeOnCarrier;
@@ -90,6 +89,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -97,7 +97,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -238,16 +237,10 @@ class IgnoredAnnotationRefusalTest {
 						+ "@Field(value = \"label\") on the overridden method LabelledBase.name()"),
 				refused(PrivateMethodOfSameName.class, noComponent(PrivateMethodOfSameName.class,
 						"method PrivateNameBase.name()", "@Field")));
-		roundTrip(new OverrideKeepsLabel("v"), Map.of("label", "v"), new Object[] { "v" });
+		assertEquals(new OverrideKeepsLabel("v"), readAndBuild(new OverrideKeepsLabel("v"), Map.of("label", "v")));
 		GetterOverrideKeepsLabel titled = new GetterOverrideKeepsLabel();
 		titled.setTitle("t");
-		MapMapper maps = new MapMapper(PLAIN);
-		assertEquals(Map.of("heading", "t"), maps.toMap(titled));
-		assertEquals("t", ((GetterOverrideKeepsLabel) maps.toObject(GetterOverrideKeepsLabel.class,
-				maps.toMap(titled))).getTitle());
-		ArrayMapper arrays = new ArrayMapper(PLAIN);
-		assertArrayEquals(new Object[] { "t" }, arrays.toArray(titled));
-		assertEquals("t", arrays.toObject(GetterOverrideKeepsLabel.class, arrays.toArray(titled)).getTitle());
+		assertEquals("t", ((GetterOverrideKeepsLabel) readAndBuild(titled, Map.of("heading", "t"))).getTitle());
 	}
 
 	@Test
@@ -255,13 +248,7 @@ class IgnoredAnnotationRefusalTest {
 		assertAll(described(PLAIN, SetterOverrideKeepsParameterLabel.class, "heading"));
 		SetterOverrideKeepsParameterLabel titled = new SetterOverrideKeepsParameterLabel();
 		titled.setTitle("t");
-		MapMapper maps = new MapMapper(PLAIN);
-		assertEquals(Map.of("heading", "t"), maps.toMap(titled));
-		assertEquals("t", ((SetterOverrideKeepsParameterLabel) maps.toObject(SetterOverrideKeepsParameterLabel.class,
-				maps.toMap(titled))).getTitle());
-		ArrayMapper arrays = new ArrayMapper(PLAIN);
-		assertArrayEquals(new Object[] { "t" }, arrays.toArray(titled));
-		assertEquals("t", arrays.toObject(SetterOverrideKeepsParameterLabel.class, arrays.toArray(titled))
+		assertEquals("t", ((SetterOverrideKeepsParameterLabel) readAndBuild(titled, Map.of("heading", "t")))
 				.getTitle());
 	}
 
@@ -280,7 +267,7 @@ class IgnoredAnnotationRefusalTest {
 						"method Derived.derived()", "@Field")),
 				refused(ImplementsKeyed.class, noComponent(ImplementsKeyed.class, "static field Keyed.KEY",
 						"@Field")));
-		roundTrip(new ImplementsLabelled("v"), Map.of("label", "v"), new Object[] { "v" });
+		assertEquals(new ImplementsLabelled("v"), readAndBuild(new ImplementsLabelled("v"), Map.of("label", "v")));
 	}
 
 	@Test
@@ -353,13 +340,28 @@ class IgnoredAnnotationRefusalTest {
 		}
 	}
 
-	private static void roundTrip(Object value, Map<String, Object> map, Object[] array) throws Throwable {
-		MapMapper maps = new MapMapper(PLAIN);
-		assertEquals(map, maps.toMap(value));
-		assertEquals(value, maps.toObject(value.getClass(), map));
-		ArrayMapper arrays = new ArrayMapper(PLAIN);
-		assertArrayEquals(array, arrays.toArray(value));
-		assertEquals(value, arrays.toObject(value.getClass(), array));
+	/**
+	 * Each present field of {@code value}, by name, read through its accessor, is {@code expected}; a value is then
+	 * built from those through the constructor handle, and returned once it reads the same.
+	 */
+	private static Object readAndBuild(Object value, Map<String, Object> expected) throws Throwable {
+		DataClassRecord record = (DataClassRecord) PLAIN.getDescriptor(value.getClass());
+		Map<String, Object> read = present(record, value);
+		assertEquals(expected, read);
+		Object built = record.constructor().invoke(Stream.of(record.fields()).map(field -> read.get(field.name()))
+				.toArray());
+		assertEquals(read, present(record, built));
+		return built;
+	}
+
+	private static Map<String, Object> present(DataClassRecord record, Object value) {
+		Map<String, Object> present = new LinkedHashMap<>();
+		for (DataClassField field : record.fields()) {
+			if (field.isPresent(value)) {
+				present.put(field.name(), field.get(value));
+			}
+		}
+		return present;
 	}
 
 	private static String unbound(Class<?> type, String component, String member, String annotation) {

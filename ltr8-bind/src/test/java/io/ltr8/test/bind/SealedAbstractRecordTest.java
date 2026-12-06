@@ -17,7 +17,6 @@ package io.ltr8.test.bind;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,24 +25,20 @@ import org.junit.jupiter.api.Test;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.SealedAbstractRecord.RecordCircle;
 import io.ltr8.test.data.SealedAbstractRecord.RecordPoint;
 import io.ltr8.test.data.SealedAbstractRecord.SealedShape;
 import io.ltr8.test.data.SealedAbstractRecord.SealedShapeList;
 
+/** A sealed abstract class is a union of the classes it permits, each a hand-written {@code @Record} class. */
 public class SealedAbstractRecordTest {
 
 	final static SealedShape TEST_ONE = new RecordPoint(1, 2);
 	final static SealedShape TEST_TWO = new RecordCircle(3, 4, 5);
-
-	List<SealedShape> testList = List.of(TEST_ONE, TEST_TWO);
-	SealedShape[] testArray = { TEST_ONE, TEST_TWO };
-
-	SealedShapeList test = new SealedShapeList(testList, testArray);
 
 	DataBindContext context;
 
@@ -56,87 +51,65 @@ public class SealedAbstractRecordTest {
 	public void checkDescriptor() throws Throwable {
 
 		DataClassUnion descriptor = (DataClassUnion) context.getDescriptor(SealedShape.class);
-		Assertions.assertNotNull(descriptor);
-
 		Assertions.assertEquals(SealedShape.class, descriptor.typeClass());
 
-		// A union initially has no implementations.
 		Class<?>[] components = descriptor.memberTypes();
-		Assertions.assertNotNull(components);
 		Assertions.assertEquals(2, components.length);
 
-		Class<?> memberClass = components[0];
-		DataClass memberType = context.getDescriptor(memberClass);
+		DataClass memberType = context.getDescriptor(components[0]);
 		Assertions.assertTrue(memberType instanceof DataClassRecord);
 		Assertions.assertEquals(RecordPoint.class, memberType.typeClass());
 
-		Class<?> memberClassCircle = components[1];
-		DataClass memberCircle = context.getDescriptor(memberClassCircle);
+		DataClass memberCircle = context.getDescriptor(components[1]);
 		Assertions.assertTrue(memberCircle instanceof DataClassRecord);
 		Assertions.assertEquals(RecordCircle.class, memberCircle.typeClass());
 	}
 
+	/** {@code RecordPoint} is non-sealed, so a class extending it may be met that no analysis could list. */
 	@Test
-	public void testToArray() throws Throwable {
-
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
-
-		// convert to object.
-		SealedShapeList object = arrayMap.toObject(SealedShapeList.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SealedShapeList);
-
-		Assertions.assertEquals(TEST_ONE, object.list().get(0));
-		Assertions.assertEquals(TEST_TWO, object.list().get(1));
-
-		Assertions.assertEquals(TEST_ONE, object.array()[0]);
-		Assertions.assertEquals(TEST_TWO, object.array()[1]);
+	public void aNonSealedMemberLeavesTheUnionOpen() throws Throwable {
+		Assertions.assertFalse(((DataClassUnion) context.getDescriptor(SealedShape.class)).isSealed());
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void eachMemberIsBuiltByItsConstructorFromWhatItsFieldsRead() throws Throwable {
+		for (SealedShape member : List.of(TEST_ONE, TEST_TWO)) {
+			DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(member.getClass());
+			Object[] values = Arrays.stream(descriptor.fields()).map(field -> field.get(member)).toArray();
 
-		Assertions.assertEquals(true, map.containsKey("list"));
-		Object[] listArray = (Object[]) map.get("list");
-		System.out.println(Arrays.toString(listArray));
-
-		SealedShapeList object = (SealedShapeList) mapMapper.toObject(SealedShapeList.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof SealedShapeList);
-
-		Assertions.assertEquals(TEST_ONE, object.list().get(0));
-		Assertions.assertEquals(TEST_TWO, object.list().get(1));
-
-		Assertions.assertEquals(TEST_ONE, object.array()[0]);
-		Assertions.assertEquals(TEST_TWO, object.array()[1]);
+			Assertions.assertEquals(member, descriptor.constructor().invoke(values));
+		}
 	}
 
 	@Test
-	@SuppressWarnings("unchecked")
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
+	public void theListAndTheArrayAreEachAnArrayOfTheUnion() throws Throwable {
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(SealedShape.class);
+		DataClassRecord holder = (DataClassRecord) context.getDescriptor(SealedShapeList.class);
 
-		Map<String, Object> map = mapMapper.toMap(test);
+		Assertions.assertEquals(List.of("list", "array"),
+				Arrays.stream(holder.fields()).map(DataClassField::name).toList());
+		for (DataClassField field : holder.fields()) {
+			Assertions.assertSame(union, ((DataClassArray) field.dataClass()).arrayDataClass(), field.name());
+		}
+	}
 
-		// Change the type of a value to a Rectangle which is not valid.
-		Object[] listOfUnion = (Object[]) map.get("list");
-		Map<String, Object> point = (Map<String, Object>) listOfUnion[0];
-		point.put("type", "io.ltr8.test.bind.union.SealedInterfaceUnionRectangle");
+	@Test
+	public void theConstructorTakesTheListAndTheArrayOfMembers() throws Throwable {
+		DataClassRecord holder = (DataClassRecord) context.getDescriptor(SealedShapeList.class);
+		List<SealedShape> list = List.of(TEST_ONE, TEST_TWO);
+		SealedShape[] array = { TEST_TWO, TEST_ONE };
 
-		// Fails because Rectangle is not part of the SealedInterfaceUnion union list.
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(SealedShapeList.class, map);
-		});
+		SealedShapeList built = (SealedShapeList) holder.constructor().invoke(new Object[] { list, array });
 
+		Assertions.assertSame(list, built.list());
+		Assertions.assertSame(array, built.array());
+	}
+
+	@Test
+	public void aClassOutsideTheHierarchyIsNoMember() throws Throwable {
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(SealedShape.class);
+
+		Assertions.assertFalse(union.isMemberType(String.class));
+		Assertions.assertThrows(DataBindException.class, () -> union.checkIsMember("not a shape"));
 	}
 }

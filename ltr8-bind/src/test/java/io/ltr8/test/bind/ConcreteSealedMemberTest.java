@@ -19,18 +19,22 @@ import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassAtom;
+import io.ltr8.bind.DataClassBridge;
+import io.ltr8.bind.DataClassField;
+import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A sealed class an instance of which can be a member is listed beside the classes it permits. */
@@ -46,14 +50,25 @@ class ConcreteSealedMemberTest {
 				() -> assertEquals(String.class, ((DataClassAtom) context.getDescriptor(Operation.class)).dataClass()));
 	}
 
+	/** A constant with a body is an instance of the body's class, and its enum's bridge carries it by name. */
 	@Test
-	void eachConstantOfAnEnumWithAConstantBodyRoundTrips() {
-		assertAll(List.of(Bodied.values()).stream().map(constant -> () -> {
-			EnumHolder holder = new EnumHolder(constant, Operation.PLUS);
-			assertEquals(Map.of("bodied", constant.name(), "operation", "PLUS"),
-					new MapMapper(DataBindContext.builder().build()).toMap(holder));
-			roundTrip(EnumHolder.class, holder);
-		}));
+	void eachConstantOfAnEnumWithAConstantBodyCrossesTheEnumsBridgeByName() throws Throwable {
+		DataBindContext context = DataBindContext.builder().build();
+		DataClassBridge bodied = context.getDescriptor(Bodied.class).bridge().orElseThrow();
+		DataClassBridge operation = context.getDescriptor(Operation.class).bridge().orElseThrow();
+		assertAll(Stream.of(Stream.of(Bodied.values()).map(constant -> crosses(bodied, constant)),
+				Stream.of(Operation.values()).map(constant -> crosses(operation, constant)))
+				.flatMap(each -> each));
+	}
+
+	/** A component of the enum's type is described by the enum's own atom. */
+	@Test
+	void aComponentOfAnEnumWithAConstantBodyIsTheEnumsAtom() throws Throwable {
+		DataBindContext context = DataBindContext.builder().build();
+		DataClassField[] fields = ((DataClassRecord) context.getDescriptor(EnumHolder.class)).fields();
+		assertAll(
+				() -> assertSame(context.getDescriptor(Bodied.class), fields[0].dataClass()),
+				() -> assertSame(context.getDescriptor(Operation.class), fields[1].dataClass()));
 	}
 
 	/** The enum is the member, never the class of a constant's body. */
@@ -65,10 +80,14 @@ class ConcreteSealedMemberTest {
 				() -> assertTrue(union.isSealed()));
 	}
 
+	/** A caller asks by the constant's declaring enum, which the union lists, and not by the body's class. */
 	@Test
-	void eachConstantOfAnEnumWithAConstantBodyRoundTripsAsAUnionValue() {
-		assertAll(List.of(Operation.values()).stream().map(constant -> () -> roundTrip(ChoiceHolder.class,
-				new ChoiceHolder(List.of(constant, new Count(1))))));
+	void eachConstantOfAnEnumWithAConstantBodyIsAMemberAsItsEnum() throws DataBindException {
+		DataClassUnion union = (DataClassUnion) DataBindContext.builder().build().getDescriptor(Choice.class);
+		assertAll(Stream.of(Operation.values()).map(constant -> () -> {
+			assertTrue(union.isMemberType(constant.getDeclaringClass()));
+			assertFalse(List.of(union.memberTypes()).contains(constant.getClass()));
+		}));
 	}
 
 	/** A sealed class described as a record is a member, and so is each class it permits. */
@@ -81,24 +100,27 @@ class ConcreteSealedMemberTest {
 				() -> assertTrue(union.isSealed(), "a sealed member's subclasses are all listed"));
 	}
 
+	/** The concrete sealed class is described as a record of its own fields, apart from the class it permits. */
 	@Test
-	void anInstanceOfAConcreteSealedClassRoundTripsAsAUnionValue() {
-		TopHolder holder = new TopHolder(List.of(new Middle(1), new MiddleLeaf(2, 3), new TopLeaf(4)));
-		roundTrip(TopHolder.class, holder);
+	void aConcreteSealedMemberAndTheClassItPermitsAreEachARecordOfTheirOwnFields() throws Throwable {
+		DataBindContext context = DataBindContext.builder().build();
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(Top.class);
+		assertAll(Stream.of(new Middle(1), new MiddleLeaf(2, 3), new TopLeaf(4)).map(member -> () -> {
+			DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(member.getClass());
+			Object[] values = Arrays.stream(descriptor.fields()).map(field -> field.get(member)).toArray();
+
+			assertTrue(union.isMemberType(member.getClass()));
+			assertEquals(member, descriptor.constructor().invoke(values));
+		}));
+		assertEquals(List.of("m", "leaf"), Arrays.stream(((DataClassRecord) context.getDescriptor(MiddleLeaf.class))
+				.fields()).map(DataClassField::name).toList());
 	}
 
-	private static void roundTrip(Class<?> holderClass, Object holder) {
-		assertAll(
-				() -> {
-					ArrayMapper mapper = new ArrayMapper(DataBindContext.builder().build());
-					assertEquals(holder, mapper.toObject(holderClass, mapper.toArray(holder)));
-				},
-				() -> {
-					MapMapper mapper = new MapMapper(DataBindContext.builder().build());
-					Object read = mapper.toObject(holderClass, mapper.toMap(holder));
-					assertInstanceOf(holderClass, read);
-					assertEquals(holder, read);
-				});
+	private static Executable crosses(DataClassBridge bridge, Enum<?> constant) {
+		return () -> {
+			assertEquals(constant.name(), bridge.toData(constant));
+			assertSame(constant, bridge.toObject(constant.name()));
+		};
 	}
 
 	public enum Bodied {
@@ -142,8 +164,6 @@ class ConcreteSealedMemberTest {
 	public record EnumHolder(Bodied bodied, Operation operation) {
 	}
 
-	public record ChoiceHolder(List<Choice> choices) {
-	}
 
 	public sealed interface Top permits TopLeaf, Middle {
 	}
@@ -196,8 +216,5 @@ class ConcreteSealedMemberTest {
 		public int hashCode() {
 			return 31 * m() + leaf;
 		}
-	}
-
-	public record TopHolder(List<Top> tops) {
 	}
 }

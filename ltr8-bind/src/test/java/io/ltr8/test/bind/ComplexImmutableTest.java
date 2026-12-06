@@ -15,18 +15,17 @@
  */
 package io.ltr8.test.bind;
 
-import java.util.Map;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.ComplexImmutable;
 
 public class ComplexImmutableTest {
@@ -50,7 +49,7 @@ public class ComplexImmutableTest {
 		Assertions.assertNotNull(descriptor);
 
 		Assertions.assertEquals(ComplexImmutable.class, descriptor.typeClass());
-		//Assertions.assertEquals(ComplexImmutable.class, descriptor.dataClass());
+		Assertions.assertEquals(ComplexImmutable.class, descriptor.dataClass());
 
 		DataClassField[] fields = descriptor.fields();
 		Assertions.assertNotNull(fields);
@@ -69,51 +68,34 @@ public class ComplexImmutableTest {
 	}
 
 	@Test
-	public void testToArray() throws Throwable {
+	public void theTypenameTheClassCarriesIsItsTypeName() throws Throwable {
+		Assertions.assertEquals(Optional.of("ComplexImmutable"), context.getDescriptor(ComplexImmutable.class).typeName());
+	}
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
+	/** {@code x} is read through its {@code @Field} accessor, {@code y} through the accessor its name finds. */
+	@Test
+	public void eachFieldReadsTheValueItsConstructorArgumentSet() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ComplexImmutable.class);
 
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
+		Assertions.assertEquals(List.of(TEST_X, TEST_Y),
+				Arrays.stream(descriptor.fields()).map(field -> field.get(test)).toList());
+	}
 
-		// convert to object.
-		ComplexImmutable object = arrayMap.toObject(ComplexImmutable.class, values);
+	/** {@code y}'s parameter, which the constructor stores computed, is matched by its {@code @Field} name. */
+	@Test
+	public void theConstructorTakesTheFieldsInOrder() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ComplexImmutable.class);
 
-		// validate result.
-		Assertions.assertNotNull(object);
-        Assertions.assertInstanceOf(ComplexImmutable.class, object);
-
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
+		ComplexImmutable built = (ComplexImmutable) descriptor.constructor().invoke(new Object[] { TEST_X, TEST_Y });
+		Assertions.assertEquals(TEST_X, built.x());
+		Assertions.assertEquals(TEST_Y, built.y());
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theConstructorRefusesAValueOfAnotherTypeForAField() throws Throwable {
+		DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(ComplexImmutable.class);
 
-		ComplexImmutable object = (ComplexImmutable) mapMapper.toObject(ComplexImmutable.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-        Assertions.assertInstanceOf(ComplexImmutable.class, object);
-
-		Assertions.assertEquals(TEST_X, object.x());
-		Assertions.assertEquals(TEST_Y, object.y());
-	}
-
-	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
-
-		// corrupting the map by putting an invalid value for x.
-		map.put("x", "error");
-
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(ComplexImmutable.class, map);
-		});
-
+		Assertions.assertThrows(ClassCastException.class,
+				() -> descriptor.constructor().invoke(new Object[] { "error", TEST_Y }));
 	}
 }

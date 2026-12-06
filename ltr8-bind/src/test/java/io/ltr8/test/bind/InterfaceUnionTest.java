@@ -17,7 +17,6 @@ package io.ltr8.test.bind;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,26 +25,22 @@ import org.junit.jupiter.api.Test;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClass;
+import io.ltr8.bind.DataClassArray;
+import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.bind.examples.mapper.ArrayMapper;
-import io.ltr8.bind.examples.mapper.MapMapper;
 import io.ltr8.test.data.union.InterfaceUnion;
 import io.ltr8.test.data.union.InterfaceUnionCircle;
 import io.ltr8.test.data.union.InterfaceUnionList;
 import io.ltr8.test.data.union.InterfaceUnionPoint;
 import io.ltr8.test.data.union.InterfaceUnionRectangle;
 
+/** An interface marked {@code @Union} with no members listed is open: each class described that implements it joins. */
 public class InterfaceUnionTest {
 
 	final static InterfaceUnion TEST_ONE = new InterfaceUnionPoint(1, 2);
 	final static InterfaceUnion TEST_TWO = new InterfaceUnionCircle(3, 4, 5);
 	final static InterfaceUnion TEST_THREE = new InterfaceUnionRectangle(6, 7, 8, 9);
-
-	List<InterfaceUnion> testList = List.of(TEST_ONE, TEST_TWO, TEST_THREE);
-	InterfaceUnion[] testArray = { TEST_ONE, TEST_TWO, TEST_THREE };
-
-	InterfaceUnionList test = new InterfaceUnionList(testList, testArray);
 
 	DataBindContext context;
 
@@ -58,89 +53,59 @@ public class InterfaceUnionTest {
 	public void checkDescriptor() throws Throwable {
 
 		DataClassUnion descriptor = (DataClassUnion) context.getDescriptor(InterfaceUnion.class);
-		Assertions.assertNotNull(descriptor);
-
 		Assertions.assertEquals(InterfaceUnion.class, descriptor.typeClass());
+		Assertions.assertFalse(descriptor.isSealed());
 
 		// A union initially has no implementations.
+		Assertions.assertEquals(0, descriptor.memberTypes().length);
+
+		context.getDescriptor(InterfaceUnionPoint.class);
+
 		Class<?>[] components = descriptor.memberTypes();
-		Assertions.assertNotNull(components);
-		Assertions.assertEquals(0, components.length);
-
-		DataClass pointDescriptor = context.getDescriptor(InterfaceUnionPoint.class);
-		Assertions.assertNotNull(pointDescriptor);
-
-		// Need to get hold of latest version of array.
-		components = descriptor.memberTypes();
 		Assertions.assertEquals(1, components.length);
 
-		Class<?> memberClass = components[0];
-		DataClass memberType = context.getDescriptor(memberClass);
+		DataClass memberType = context.getDescriptor(components[0]);
 		Assertions.assertTrue(memberType instanceof DataClassRecord);
 		Assertions.assertEquals(InterfaceUnionPoint.class, memberType.typeClass());
 	}
 
+	/** No member stands for an implementation, so a reader describes the class before it asks. */
 	@Test
-	public void testToArray() throws Throwable {
+	public void anImplementationIsAMemberOnceDescribed() throws Throwable {
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(InterfaceUnion.class);
 
-		// project to an array.
-		ArrayMapper arrayMap = new ArrayMapper(context);
-
-		// write to array.
-		Object[] values = arrayMap.toArray(test);
-
-		// convert to object.
-		InterfaceUnionList object = arrayMap.toObject(InterfaceUnionList.class, values);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof InterfaceUnionList);
-
-		Assertions.assertEquals(TEST_ONE, object.list().get(0));
-		Assertions.assertEquals(TEST_TWO, object.list().get(1));
-		Assertions.assertEquals(TEST_THREE, object.list().get(2));
-
-		Assertions.assertEquals(TEST_ONE, object.array()[0]);
-		Assertions.assertEquals(TEST_TWO, object.array()[1]);
-		Assertions.assertEquals(TEST_THREE, object.array()[2]);
-
+		Assertions.assertFalse(union.isMemberType(InterfaceUnionCircle.class));
+		context.getDescriptor(InterfaceUnionCircle.class);
+		Assertions.assertTrue(union.isMemberType(InterfaceUnionCircle.class));
 	}
 
 	@Test
-	public void testToMap() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void eachMemberIsBuiltByItsConstructorFromWhatItsFieldsRead() throws Throwable {
+		for (InterfaceUnion member : List.of(TEST_ONE, TEST_TWO, TEST_THREE)) {
+			DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(member.getClass());
+			Object[] values = Arrays.stream(descriptor.fields()).map(field -> field.get(member)).toArray();
 
-		Assertions.assertEquals(true, map.containsKey("list"));
-		Object[] listArray = (Object[]) map.get("list");
-		System.out.println(Arrays.toString(listArray));
-
-		InterfaceUnionList object = (InterfaceUnionList) mapMapper.toObject(InterfaceUnionList.class, map);
-
-		// validate result.
-		Assertions.assertNotNull(object);
-		Assertions.assertTrue(object instanceof InterfaceUnionList);
-
-		Assertions.assertEquals(TEST_ONE, object.list().get(0));
-		Assertions.assertEquals(TEST_TWO, object.list().get(1));
-		Assertions.assertEquals(TEST_THREE, object.list().get(2));
-
-		Assertions.assertEquals(TEST_ONE, object.array()[0]);
-		Assertions.assertEquals(TEST_TWO, object.array()[1]);
-		Assertions.assertEquals(TEST_THREE, object.array()[2]);
+			Assertions.assertEquals(member, descriptor.constructor().invoke(values));
+		}
 	}
 
 	@Test
-	public void testMapToObjectException() throws Throwable {
-		MapMapper mapMapper = new MapMapper(context);
-		Map<String, Object> map = mapMapper.toMap(test);
+	public void theListAndTheArrayAreEachAnArrayOfTheUnion() throws Throwable {
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(InterfaceUnion.class);
+		DataClassRecord holder = (DataClassRecord) context.getDescriptor(InterfaceUnionList.class);
 
-		// corrupting the map by putting an invalid value for x.
-		map.put("list", "error");
+		Assertions.assertEquals(List.of("list", "array"),
+				Arrays.stream(holder.fields()).map(DataClassField::name).toList());
+		for (DataClassField field : holder.fields()) {
+			Assertions.assertSame(union, ((DataClassArray) field.dataClass()).arrayDataClass(), field.name());
+		}
+	}
 
-		Assertions.assertThrows(DataBindException.class, () -> {
-			mapMapper.toObject(InterfaceUnionList.class, map);
-		});
+	@Test
+	public void aClassThatDoesNotImplementTheInterfaceIsNoMember() throws Throwable {
+		DataClassUnion union = (DataClassUnion) context.getDescriptor(InterfaceUnion.class);
 
+		Assertions.assertFalse(union.isMemberType(String.class));
+		Assertions.assertThrows(DataBindException.class, () -> union.checkIsMember("not a shape"));
 	}
 }
