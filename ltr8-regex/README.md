@@ -216,6 +216,10 @@ point and the answer.
   as `(a?){99999}` took 0.5 to 0.8 seconds per 1,000 characters of input, a figure that depends on the machine and is
   only indicative. A caller that takes both patterns and inputs from untrusted sources bounds the length of the input
   as well.
+- **A match of a typical pattern allocates nothing.** A pattern that compiles to at most 63 character tests, which
+  covers the usual field pattern, is matched without allocating, and one of up to 255, in an automaton of at most
+  1,024 instructions, with one small array. A larger pattern allocates 16 bytes for each instruction of its
+  automaton on every call, whatever the input, so at most 3.2 MB, which is garbage as soon as the call returns.
 - **A lone surrogate in the input matches nothing**, and one in a pattern is refused: RFC 9485's grammar admits only
   scalar values.
 - **`null` is refused** with a `NullPointerException` naming the argument.

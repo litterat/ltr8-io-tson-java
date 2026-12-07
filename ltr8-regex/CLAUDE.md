@@ -33,5 +33,8 @@ Outstanding work is in this directory's `BACKLOG.md`, not the root one.
   both, `MatchPathTest` the boundary). Lifting the 1,024 makes building cost stopping instructions times program.
 - `matches` keeps nothing between calls: a category source may match from within a match on the same thread
   (`ReentrantMatchTest`), which per-thread scratch would break.
-- A match of a program of at most 64 stopping instructions allocates nothing (`MatchAllocationTest`).
+- A match of a program of at most 64 stopping instructions allocates nothing (`MatchAllocationTest`). A program
+  matched by thread lists allocates 16 bytes an instruction on each call, and that stands: growing the arrays with
+  what a match reaches was measured at three times the worst case's time (0.48 to 1.5 seconds per 1,000 characters
+  at the limit), and a match of such a program already costs a step an instruction for each character.
 - Java 21: no language feature or API newer than 21, though the build here compiles for 25.

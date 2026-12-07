@@ -18,15 +18,6 @@ Each is a choice the first release fixes. A ruling takes its entry out, and what
 
 ## Work before the first release, in order
 
-- [ ] **A large program's `matches` allocates in proportion to the program, not the input.** A program of more than
-  256 stopping instructions or 1,024 in all is matched by thread lists, and each call allocates one `int` array of
-  four times its length, 3.2 MB at the limit of 200,000 instructions, even for an input that fails at its first
-  character. Growing the arrays with the instructions a match reaches was measured: it cuts that call to 416 bytes
-  but makes the worst case three times slower (0.48 to 1.5 seconds per 1,000 characters at the limit), the step loop
-  no longer holding its arrays fixed. What is wanted is a lazy scheme that keeps them fixed, or a ruling that the
-  allocation stands. Scratch kept per thread was measured too, and costs a busy flag (a category source may match
-  from within a match), a way round virtual threads and a cap on what a thread keeps.
-
 - [ ] **Build for Java 21.** The source compiles unchanged with `javac --release 21`, main and tests, and the build
   here compiles every module for 25. The module's tests pass on a Java 21 runtime when its toolchain is set to 21
   from outside the build; what is left is a build that compiles it for 21 itself.
