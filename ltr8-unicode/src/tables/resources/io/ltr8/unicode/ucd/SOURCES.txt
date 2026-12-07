@@ -1,0 +1,20 @@
+Each file in a version's directory here is byte for byte the file unicode.org serves at the URL below. All are
+published under the Unicode License V3, in license.txt beside this file, which is
+https://www.unicode.org/license.txt as served.
+
+UTS #39's two files sit under https://www.unicode.org/Public/security/<version>/ up to 16.0.0 and under
+https://www.unicode.org/Public/<version>/security/ from 17.0.0.
+
+16.0.0/ArabicShaping.txt              https://www.unicode.org/Public/16.0.0/ucd/ArabicShaping.txt
+16.0.0/DerivedCombiningClass.txt      https://www.unicode.org/Public/16.0.0/ucd/extracted/DerivedCombiningClass.txt
+16.0.0/DerivedCoreProperties.txt      https://www.unicode.org/Public/16.0.0/ucd/DerivedCoreProperties.txt
+16.0.0/DerivedGeneralCategory.txt     https://www.unicode.org/Public/16.0.0/ucd/extracted/DerivedGeneralCategory.txt
+16.0.0/DerivedNormalizationProps.txt  https://www.unicode.org/Public/16.0.0/ucd/DerivedNormalizationProps.txt
+16.0.0/IdentifierStatus.txt           https://www.unicode.org/Public/security/16.0.0/IdentifierStatus.txt
+16.0.0/IndicSyllabicCategory.txt      https://www.unicode.org/Public/16.0.0/ucd/IndicSyllabicCategory.txt
+16.0.0/PropList.txt                   https://www.unicode.org/Public/16.0.0/ucd/PropList.txt
+16.0.0/confusables.txt                https://www.unicode.org/Public/security/16.0.0/confusables.txt
+15.0.0/DerivedCoreProperties.txt      https://www.unicode.org/Public/15.0.0/ucd/DerivedCoreProperties.txt
+15.1.0/DerivedCoreProperties.txt      https://www.unicode.org/Public/15.1.0/ucd/DerivedCoreProperties.txt
+17.0.0/DerivedCoreProperties.txt      https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt
+18.0.0/DerivedCoreProperties.txt      https://www.unicode.org/Public/18.0.0/ucd/DerivedCoreProperties.txt

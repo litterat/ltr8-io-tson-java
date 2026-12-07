@@ -28,9 +28,9 @@ import java.util.Arrays;
  * controls, none of which is in {@code XID_Continue}. Standing them in unmodified put a byte-order mark, a
  * soft hyphen, a raw control and every bidi override inside identifiers, and every ASCII test still passed.
  *
- * <p>Subtracting the ignorable set and the two NFKC-exclusion tables leaves the properties exactly: verified
- * against {@code DerivedCoreProperties.txt} for {@link #UNICODE_VERSION} over all 1,112,064 non-surrogate
- * code points, zero over- and zero under-acceptance on both.
+ * <p>Subtracting the ignorable set and the two NFKC-exclusion tables leaves the properties exactly, which
+ * {@code UcdTablesTest} holds against {@code DerivedCoreProperties.txt} for {@link #UNICODE_VERSION} over all
+ * 1,112,064 non-surrogate code points.
  */
 public final class Xid {
 
@@ -41,7 +41,7 @@ public final class Xid {
      * The Unicode version whose properties this package implements, for a caller that must document the version
      * it judges against. It is the version the running JDK's character data carries, since {@link #NOT_XID_START}
      * and {@link #NOT_XID_CONTINUE} are derived against that data; a JDK whose Unicode version moves needs
-     * both tables re-derived (see their Javadoc for how).
+     * both tables re-derived.
      */
     public static final String UNICODE_VERSION = "16.0";
 
@@ -103,22 +103,18 @@ public final class Xid {
 
     /**
      * {@code ID_Start \ XID_Start} for Unicode 16.0: characters XID drops because their NFKC form is not
-     * itself an identifier. Re-derive from {@code DerivedCoreProperties.txt} against
-     * {@link Character#isUnicodeIdentifierStart} if the JDK's Unicode version moves.
+     * itself an identifier.
      */
-    private static final int[] NOT_XID_START = {
-        0x037A, 0x0E33, 0x0EB3, 0x2E2F, 0x309B, 0x309C,
-        0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63, 0xFDFA, 0xFDFB,
-        0xFE70, 0xFE72, 0xFE74, 0xFE76, 0xFE78, 0xFE7A, 0xFE7C, 0xFE7E,
-        0xFF9E, 0xFF9F,
+    static final int[] NOT_XID_START = {
+        0x037A, 0x0E33, 0x0EB3, 0x2E2F, 0x309B, 0x309C, 0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63,
+        0xFDFA, 0xFDFB, 0xFE70, 0xFE72, 0xFE74, 0xFE76, 0xFE78, 0xFE7A, 0xFE7C, 0xFE7E, 0xFF9E, 0xFF9F,
     };
 
     /**
      * {@code ID_Continue \ XID_Continue} for Unicode 16.0 -- {@link #NOT_XID_START} without the four that are continue-only.
      */
-    private static final int[] NOT_XID_CONTINUE = {
-        0x037A, 0x2E2F, 0x309B, 0x309C,
-        0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63, 0xFDFA, 0xFDFB,
+    static final int[] NOT_XID_CONTINUE = {
+        0x037A, 0x2E2F, 0x309B, 0x309C, 0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63, 0xFDFA, 0xFDFB,
         0xFE70, 0xFE72, 0xFE74, 0xFE76, 0xFE78, 0xFE7A, 0xFE7C, 0xFE7E,
     };
 }

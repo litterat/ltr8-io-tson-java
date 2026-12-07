@@ -24,28 +24,27 @@ costs valid input no allocation.
    241; `IdentifierStatus.txt`'s Allowed set falls from 112,778 to 33,791 in 17.0, 79,024 existing characters
    becoming Restricted, most of them rare CJK ideographs. Carry those two files for each supported Unicode version,
    as a base and each version's difference; answer from the pair of the JDK's version unless the caller forces
-   another; carry the joining tables once, at the newest version; and hold the three constant lists with a test
-   against each version's file. Java 21 to 28 is Unicode 15.0 to 18.0, which is four confusables tables (15.0 and
-   15.1 are one) and four Allowed sets (15.1 and 16.0 are one). The main sources compile with `--release 21`, and
-   the 62 tests pass on Java 21, 25, 26 and 28. Forcing a version changes the two UTS #39 tables and nothing else:
-   Script, General_Category and normalization stay the JDK's, and the Javadoc says so. `Confusables.skeleton`,
-   `ConfusableNames`, `IdentifierStatus.isAllowed` and `IdentifierProfile.restrictedCharacter` are static or hold no
-   version, so a forced one changes their shape. The generator under "At any time" is what writes a table per
-   version, and comes first.
+   another; and carry the joining tables once, at the newest version. Java 21 to 28 is Unicode 15.0 to 18.0, which
+   is four confusables tables (15.0 and 15.1 are one) and four Allowed sets (15.1 and 16.0 are one). The main
+   sources compile with `--release 21`. `UcdTablesTest` holds `Xid` and `NfkcCasefold` to the 16.0 files, so until
+   the tables follow the JDK it passes only on a JDK of Unicode 16.0, which this build's Java 25 is. Forcing a
+   version changes the two UTS #39 tables and nothing else: Script, General_Category and normalization stay the
+   JDK's, and the Javadoc says so. `Confusables.skeleton`, `ConfusableNames`, `IdentifierStatus.isAllowed` and
+   `IdentifierProfile.restrictedCharacter` are static or hold no version, so a forced one changes their shape.
 2. [ ] **Nothing detects the JDK's Unicode version.** Today on JDK 26 (Unicode 17.0), `Xid.isStart` admits 4,647
    code points 16.0's `XID_Start` does not, and `NfkcCasefold` differs from 16.0 at 29, while `IdentifierStatus`,
    `Confusables` and `JoiningControls` answer 16.0; on JDK 23 (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0
-   admits. The tests pass on every JDK alike, so none of them sees it. The JDK has no public method that states its
-   version, and one code point does not prove it: an update release may carry a character of a later version, as
-   the updates of Java 8 and 11 took U+32FF, the Reiwa era sign of Unicode 12.1. The six JDKs installed here (Oracle
-   21, 25 and 26, Temurin 23 and 24, the OpenJDK 28 early-access build) each agree with exactly one version's
-   `DerivedGeneralCategory.txt` and `Scripts.txt` at every code point, and differ from the nearest other version at
-   627 or more. So detect by General_Category over every code point, against a fingerprint of each carried version:
-   an exact match is the version, and no match is the nearest version with a warning. A JDK newer than every table,
-   as Java 28's early-access build (Unicode 18.0) is to a library at 17.0, answers from the newest tables and warns;
-   the library has no logging dependency, and `System.Logger` needs none. A forced version wins over detection. The
-   README's "Unicode version" section says how the version is found, what a JDK that matches none gets and how to
-   force one, in the same change.
+   admits. `UcdTablesTest` would fail on either, and the build runs on Java 25 alone. The JDK has no public method
+   that states its version, and one code point does not prove it: an update release may carry a character of a later
+   version, as the updates of Java 8 and 11 took U+32FF, the Reiwa era sign of Unicode 12.1. The six JDKs installed
+   here (Oracle 21, 25 and 26, Temurin 23 and 24, the OpenJDK 28 early-access build) each agree with exactly one
+   version's `DerivedGeneralCategory.txt` and `Scripts.txt` at every code point, and differ from the nearest other
+   version at 627 or more. So detect by General_Category over every code point, against a fingerprint of each
+   carried version: an exact match is the version, and no match is the nearest version with a warning. A JDK newer
+   than every table, as Java 28's early-access build (Unicode 18.0) is to a library at 17.0, answers from the newest
+   tables and warns; the library has no logging dependency, and `System.Logger` needs none. A forced version wins
+   over detection. The README's "Unicode version" section says how the version is found, what a JDK that matches
+   none gets and how to force one, in the same change.
 3. [ ] **One constant on one property's class stands for two versions.** `Xid.UNICODE_VERSION` is what five other
    classes' Javadoc cites, and step 1 leaves two facts where it is one: the JDK's Unicode version, which `HostName`
    (`ltr8-net`) quotes for an unassigned code point, and the version of the UTS #39 tables answered from, which
@@ -131,10 +130,13 @@ costs valid input no allocation.
   already folded (`NfkcCasefold.apply` always ends in `Normalizer.normalize`). `NFC.holds` calls
   `Normalizer.isNormalized` on every text, skipping `Nfc`'s allocation-free path. Return the input when the result
   equals it, route `NFC.holds` through the fast path, and pin both with `assertSame`.
-- [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The tables named in the last
-  section's first entry are data from the Unicode Character Database and UTS #39's data files, published under the
-  Unicode License V3, which asks that its copyright and permission notice accompany copies of the data or appear in
-  associated documentation. `src/test/resources/io/ltr8/unicode/idna-tables-12.0.0-properties.csv` is IANA registry
+- [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The carried tables (`Xid`'s
+  two exclusion lists, `NfkcCasefold`'s `DEFAULT_IGNORABLE`, `IdentifierStatus`'s `ALLOWED`, `Confusables`' `TABLE`
+  and `JoiningControls`' seven range tables) are data from the Unicode Character Database and UTS #39's data files,
+  published under the Unicode License V3, which asks that its copyright and permission notice accompany copies of
+  the data or appear in associated documentation. The files they are written from, in
+  `src/tables/resources/io/ltr8/unicode/ucd/`, have it beside them as `license.txt`; the published jar and its
+  documentation do not. `src/test/resources/io/ltr8/unicode/idna-tables-12.0.0-properties.csv` is IANA registry
   data, dedicated CC0, which asks nothing. Decide where the Unicode notice goes, and add it.
 - [ ] **The Javadoc speaks in one consumer's terms.** `Confusables.skeleton` explains its scan by "the schemaless
   tree path", `IdentifierProfile.invisible` keeps U+0020 as "how a name type holds words", `Normalization.NONE` is
@@ -143,17 +145,6 @@ costs valid input no allocation.
 
 ## At any time
 
-- [ ] **No carried table can be re-derived or checked from the source tree.** `Xid`'s two exclusion lists,
-  `NfkcCasefold`'s `DEFAULT_IGNORABLE`, `IdentifierStatus`'s `ALLOWED`, `Confusables`' `TABLE` and `JoiningControls`'
-  seven range tables were derived from the Unicode 16.0 files offline, by a process the repository does not hold.
-  The Javadoc says each was "verified against" its file, but no test reads a UCD file: `IdentifierStatusTest`,
-  `ConfusablesTest` and `NfkcCasefoldTest` are spot checks, and only `IdnaPropertyTest` compares every code point,
-  against IANA's Unicode 12.0 table. Each table matches its 16.0 file today over every code point (checked by a
-  scratch program reading `DerivedCoreProperties.txt`, `PropList.txt`, `DerivedNormalizationProps.txt`,
-  `IdentifierStatus.txt`, `confusables.txt`, `ArabicShaping.txt`, `DerivedCombiningClass.txt` and
-  `IndicSyllabicCategory.txt`), so moving a version means rewriting them by hand. Add a generator that writes each
-  table from the pinned files of each version carried, and a test that compares every table, and `Xid` and
-  `NfkcCasefold` over all 1,112,064 code points, with the files.
 - [ ] **Two tests say their sources hold no character beyond ASCII, and both do.** `IdnaPropertyTest`'s class
   comment and `BidiRuleTest`'s say every such character is an escape; both hold literal non-ASCII text, and
   `IdnaPropertyTest` holds literal U+200C and U+200D, which no reviewer can see. Write them as escapes.
