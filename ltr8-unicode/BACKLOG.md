@@ -9,25 +9,36 @@ What a caller can see is settled while the callers build with it: a changed sign
 a release there with a version change here once the module is a dependency. In order, since each answer shapes the
 steps after it.
 
-1. [ ] **The Java and Unicode contract, awaiting a ruling.** Part of every answer comes from the running JDK
-   (General_Category, Script, Bidi_Class, the identifier properties, `Normalizer`) and part from tables at Unicode
-   16.0, so the library is right on a JDK that carries Unicode 16.0, which is Java 24 and 25, and on no other. A
-   published artifact states three things this module does not: which JDKs it supports; what it does on another
-   (step 2's fail or report); and what a new Unicode version does to the artifact's version, since
-   `IdentifierStatus.isAllowed`, `Confusables.skeleton` and `Xid` then answer differently for the same input under
-   the same signatures. Rule on the three.
-2. [ ] **Nothing checks or reports that the JDK's Unicode version is the tables'.** `Xid.UNICODE_VERSION` is the
-   constant `"16.0"` whatever JDK runs. On JDK 26 (Unicode 17.0), `Xid.isStart` admits 4,647 code points 16.0's
-   `XID_Start` does not, and `NfkcCasefold` differs from 16.0 at 29, while `IdentifierStatus`, `Confusables` and
-   `JoiningControls` answer 16.0; on JDK 23 (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0 admits. The
-   module's 62 tests pass on JDK 23, 24 and 26 alike. Detect the JDK's Unicode version (a probe of a code point each
-   version first assigns), and fail, or report the version actually answered, when it is not the tables', as step 1
-   rules.
-3. [ ] **The version of every table is a constant of one property's class.** `Xid.UNICODE_VERSION` is what five
-   other classes' Javadoc cites and what `HostName` (`ltr8-net`) and `ProcessorPolicy` (`tson-base`) read, and it
-   sits beside `XID_Start`. `Xid.ZWNJ` and `Xid.ZWJ` are public there too, read by `IdentifierProfile`,
-   `IdnaProperty` and `JoiningControls` and by no caller outside. Give the version a type of its own, which is also
-   where step 2's check answers, and decide whether the two joiners are public at all.
+1. [ ] **The tables are fixed at Unicode 16.0 where every answer should follow the running JDK.** What is read from
+   the JDK (General_Category, Script, Bidi_Class, the identifier properties, `Normalizer`) moves with it already. The
+   carried data, compared across the files of 15.0, 15.1, 16.0 and 17.0, is of three kinds. `Xid`'s two exclusion
+   lists and `NfkcCasefold`'s default ignorables are the same sets in all four. `JoiningControls`' tables differ only
+   at newly assigned code points, so one copy at the newest version is right on an older JDK for every code point
+   that JDK assigns. The two UTS #39 files change for characters that already existed: `confusables.txt` gains 5
+   such mappings in 16.0 and 177 in 17.0, where 39 more change, and `IdentifierStatus.txt`'s Allowed set falls from
+   112,778 to 33,791 in 17.0, 79,024 existing characters becoming Restricted, most of them rare CJK ideographs.
+   Carry those two files for each supported Unicode version, as a base and each version's difference; answer from
+   the pair of the JDK's version unless the caller forces another; carry the joining tables once, at the newest
+   version; and hold the three constant lists with a test against each version's file. Forcing a version changes the
+   two UTS #39 tables and nothing else: Script, General_Category and normalization stay the JDK's, and the Javadoc
+   says so. `Confusables.skeleton`, `ConfusableNames`, `IdentifierStatus.isAllowed` and
+   `IdentifierProfile.restrictedCharacter` are static or hold no version, so a forced one changes their shape. The
+   generator under "At any time" is what writes a table per version, and comes first.
+2. [ ] **Nothing detects the JDK's Unicode version, and what a JDK newer than every table gets awaits a ruling.**
+   The JDK has no public method that states it; a probe of a code point each version first assigns answers. Today
+   on JDK 26 (Unicode 17.0), `Xid.isStart` admits 4,647 code points 16.0's `XID_Start` does not, and `NfkcCasefold`
+   differs from 16.0 at 29, while `IdentifierStatus`, `Confusables` and `JoiningControls` answer 16.0; on JDK 23
+   (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0 admits. The module's 62 tests pass on JDK 23, 24 and 26
+   alike. Detect the version and choose step 1's tables by it. Java 28's early-access build carries Unicode 18.0, so
+   a released library meets a JDK newer than its newest table as a matter of course: rule on the newest tables with
+   their version reported, or a failure.
+3. [ ] **One constant on one property's class stands for two versions.** `Xid.UNICODE_VERSION` is what five other
+   classes' Javadoc cites, and step 1 leaves two facts where it is one: the JDK's Unicode version, which `HostName`
+   (`ltr8-net`) quotes for an unassigned code point, and the version of the UTS #39 tables answered from, which
+   `ProcessorPolicy` (`tson-base`) reports. They differ when a version is forced or the JDK is the newer, and
+   neither is a constant or `Xid`'s. `Xid.ZWNJ` and `Xid.ZWJ` are public there too, read by `IdentifierProfile`,
+   `IdnaProperty` and `JoiningControls` and by no caller outside. Give the two versions a type of their own, and
+   decide whether the two joiners are public at all.
 4. [ ] **A violation is a sentence and nothing else, awaiting a ruling.** `IdentifierProfile.check` and
    `restrictedCharacter` and `BidiRule.violation` return `Optional<String>`, and `incoherence` a `List<String>`.
    `check` refuses for seven reasons, and a caller tells them apart, or finds the code point and its index, only by
@@ -109,8 +120,8 @@ steps after it.
   scratch program reading `DerivedCoreProperties.txt`, `PropList.txt`, `DerivedNormalizationProps.txt`,
   `IdentifierStatus.txt`, `confusables.txt`, `ArabicShaping.txt`, `DerivedCombiningClass.txt` and
   `IndicSyllabicCategory.txt`), so moving a version means rewriting them by hand. Add a generator that writes each
-  table from the pinned files, and a test that compares every table, and `Xid` and `NfkcCasefold` over all
-  1,112,064 code points, with the files.
+  table from the pinned files of each version carried, and a test that compares every table, and `Xid` and
+  `NfkcCasefold` over all 1,112,064 code points, with the files.
 - [ ] **Two tests say their sources hold no character beyond ASCII, and both do.** `IdnaPropertyTest`'s class
   comment and `BidiRuleTest`'s say every such character is an escape; both hold literal non-ASCII text, and
   `IdnaPropertyTest` holds literal U+200C and U+200D, which no reviewer can see. Write them as escapes.
