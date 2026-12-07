@@ -17,4 +17,6 @@ Outstanding work is in this directory's `BACKLOG.md`, not the root one.
   construct cut short by the end included (`RefusalPositionTest`).
 - An input holding a lone surrogate matches no pattern, and the category source is never asked about one
   (`LoneSurrogateTest`).
+- `NfaProgram`'s thread lists and closure stack are fixed at the program's size, which bounds them only while an
+  epsilon instruction has at most two targets and is expanded at most once per closure (`ClosureStackTest`).
 - Java 21: no language feature or API newer than 21, though the build here compiles for 25.
