@@ -30,27 +30,22 @@ final class Uts39Tables {
     private Uts39Tables() {
     }
 
-    /** The Unicode version {@link Confusables} and {@link IdentifierStatus} answer from. */
-    static final String VERSION = "16.0.0";
-
-    static Map<Integer, String> confusables(String version) {
+    static Map<Integer, String> confusables(UnicodeVersion version) {
         return switch (version) {
-            case "15.0.0", "15.1.0" -> Confusables15_0.MAPPING;
-            case "16.0.0" -> Confusables16_0.MAPPING;
-            case "17.0.0" -> Confusables17_0.MAPPING;
-            case "18.0.0" -> Confusables18_0.MAPPING;
-            default -> throw new IllegalArgumentException("no confusables.txt for Unicode " + version);
+            case V15_0, V15_1 -> Confusables15_0.MAPPING;
+            case V16_0 -> Confusables16_0.MAPPING;
+            case V17_0 -> Confusables17_0.MAPPING;
+            case V18_0 -> Confusables18_0.MAPPING;
         };
     }
 
     /** {@code Identifier_Status=Allowed} as flattened inclusive ranges, ascending: {@code [lo0, hi0, ...]}. */
-    static int[] allowed(String version) {
+    static int[] allowed(UnicodeVersion version) {
         return switch (version) {
-            case "15.0.0" -> Allowed15_0.RANGES;
-            case "15.1.0", "16.0.0" -> Allowed15_1.RANGES;
-            case "17.0.0" -> Allowed17_0.RANGES;
-            case "18.0.0" -> Allowed18_0.RANGES;
-            default -> throw new IllegalArgumentException("no IdentifierStatus.txt for Unicode " + version);
+            case V15_0 -> Allowed15_0.RANGES;
+            case V15_1, V16_0 -> Allowed15_1.RANGES;
+            case V17_0 -> Allowed17_0.RANGES;
+            case V18_0 -> Allowed18_0.RANGES;
         };
     }
 

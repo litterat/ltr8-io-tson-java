@@ -36,7 +36,7 @@ class OutputFormatTest {
             "{\"identifier_policy\":{\"level\":\"HIGHLY_RESTRICTIVE\",\"per_segment\":false,"
                     + "\"skeleton_distinctness\":true,\"permitting\":[]},"
                     + "\"token_policy\":{\"level\":\"UNRESTRICTED\",\"permitting\":[]},"
-                    + "\"unicode_data_version\":\"" + ProcessorPolicy.dataVersion() + "\","
+                    + "\"unicode_data_version\":\"" + ProcessorPolicy.defaults().unicodeDataVersion() + "\","
                     + "\"limits\":{\"max_depth\":64,\"max_token_length\":1048576,\"max_text_length\":1048576,"
                     + "\"max_numeric_literal_length\":4096,\"max_binary_size\":16777216,"
                     + "\"max_document_size\":16777216,\"max_elements\":1048576,\"max_entries\":1048576,"
@@ -229,7 +229,7 @@ class OutputFormatTest {
 
         assertEquals(original, reread);
         assertTrue(rendered.contains("RESTRICTED_SCRIPT"), rendered);
-        assertTrue(rendered.contains(ProcessorPolicy.dataVersion()), rendered);
+        assertTrue(rendered.contains(ProcessorPolicy.defaults().unicodeDataVersion()), rendered);
     }
 
     /**
@@ -284,7 +284,7 @@ class OutputFormatTest {
 
         String rendered = OutputFormat.JSON.render(new ValidationReport(Outcome.REJECTED, POLICY, List.of(refused)));
 
-        assertEquals(1, count(rendered, ProcessorPolicy.dataVersion()), rendered);
+        assertEquals(1, count(rendered, ProcessorPolicy.defaults().unicodeDataVersion()), rendered);
         assertTrue(rendered.contains("\"policy\":" + POLICY_JSON), rendered);
         assertTrue(rendered.contains("\"code\":\"CONFUSABLE_NAMES\""), rendered);
     }
@@ -310,7 +310,7 @@ class OutputFormatTest {
                 CliDiagnostic.minimal(Diagnostic.Code.RESTRICTED_SCRIPT, "mixes scripts"))));
         assertTrue(refused.contains("[RESTRICTED_SCRIPT] mixes scripts"), refused);
         assertTrue(refused.contains("note: refused under identifier policy HIGHLY_RESTRICTIVE,"
-                + " token policy UNRESTRICTED, Unicode " + ProcessorPolicy.dataVersion()), refused);
+                + " token policy UNRESTRICTED, Unicode " + ProcessorPolicy.defaults().unicodeDataVersion()), refused);
 
         String ordinary = OutputFormat.TEXT.render(
                 ValidationReport.failed(POLICY, Diagnostic.Code.TYPE_MISMATCH, "nope"));
@@ -351,7 +351,7 @@ class OutputFormatTest {
         assertEquals(String.join(System.lineSeparator(),
                 "identifier policy:          HIGHLY_RESTRICTIVE",
                 "token policy:               UNRESTRICTED",
-                "unicode data:               " + ProcessorPolicy.dataVersion(),
+                "unicode data:               " + ProcessorPolicy.defaults().unicodeDataVersion(),
                 "max depth:                  64",
                 "max token length:           1048576",
                 "max text length:            1048576",

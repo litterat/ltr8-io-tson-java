@@ -18,6 +18,9 @@ the wait depth are counted. Current form only; history lives in git.
 - It is not a diagnostic component: constant for a run, needed before a document is written, and a level says more
   than a version.
 - It is read off the reader that judged, not rebuilt from a configuration object.
+- The UCD version has one source, the identifier policy's `Unicode` (`Unicode.runtime()` unless `withUnicode` forces
+  another): the restricted-character rule and every skeleton scope read it off the policy they already hold, and
+  `ProcessorPolicy.unicodeDataVersion()` is its version. A version stated beside it could name tables not in force.
 - `LimitsPolicy` and `spec/m/policy.tn`'s `policy.limits` carry the whole §9.1 and §11.5 table with the spec's defaults,
   every field optional on the wire and typed `policy.limit` (1 to 2^63-1), and `PolicySchemaTest` holds the two to one
   order and one set of defaults. Two are counted: nesting depth in `TsonDataStream.advance` (and `JsonStream`) — the
@@ -86,7 +89,7 @@ a per-segment unit at the profile's separators (`IdentifierProfile.separates`: `
 is not `XID_Continue`). The scopes ask `appliesSkeletonDistinctness()` before they build one.
 
 **It carries three settings, not two.** The identifier policy, the token policy and the limits, plus the UCD
-version the first two were computed against. A nesting bound has no business inside a *Unicode* policy,
+version the identifier policy's UTS #39 tables answer from. A nesting bound has no business inside a *Unicode* policy,
 which is why the container is the processor's and the two Unicode policies are two of its components. A deployment
 states one policy; the three components stay independent, and changing one still says nothing about the
 others.
@@ -113,10 +116,10 @@ prints it as text, JSON, or a TSON document. Every `tson-cli` envelope carries o
 
 **Read off the reader that judged**, not rebuilt from a configuration object: a schemaless reader built under a
 policy of its own is where the two can differ, and a response quoting the wrong one is worse than quoting none.
-`ProcessorPolicy.dataVersion()` is the version as a static accessor over `Xid.UNICODE_VERSION`, so a caller holding a
-policy has the data version beside it. §8.2 requires exactly this shape: the policy and the data version are properties
-of the *report*, not of the refusal, and a processor MUST make both available with any report containing one and SHOULD
-make them available with no document in hand.
+`ProcessorPolicy.unicodeDataVersion()` is the version of the identifier policy's `Unicode`, so a caller holding a policy has
+the data version beside it, and no static can state a version a policy does not judge by. §8.2 requires exactly this shape:
+the policy and the data version are properties of the *report*, not of the refusal, and a processor MUST make both available
+with any report containing one and SHOULD make them available with no document in hand.
 
 **It is what makes a §8.2 divergence explainable**: the same bytes may be refused here and accepted elsewhere, and the
 reason is in neither the document nor the schema.

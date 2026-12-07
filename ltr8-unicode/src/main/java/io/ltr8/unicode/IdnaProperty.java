@@ -19,7 +19,7 @@ import java.text.Normalizer;
 
 /**
  * RFC 5892's derived property for IDNA2008: whether a code point may stand in a U-label, computed by the RFC's
- * own derivation (§3) from Unicode properties at {@link Xid#UNICODE_VERSION}, rather than read from a table.
+ * own derivation (§3) from the running JDK's Unicode properties, rather than read from a table.
  *
  * <p><b>Computed, because there is no table to read.</b> IANA published the derived values per Unicode version up
  * to Unicode 12.0 and no further; RFC 5892 §5.1 defines the property as the rules applied to a version's data, so
@@ -64,7 +64,7 @@ public enum IdnaProperty {
         if (isUnassigned(cp)) {
             return UNASSIGNED;
         }
-        if (cp == Xid.ZWNJ || cp == Xid.ZWJ) {
+        if (cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ) {
             return CONTEXTJ;
         }
         if (isUnstable(cp) || isIgnorableProperty(cp) || isIgnorableBlock(cp) || isOldHangulJamo(cp)) {

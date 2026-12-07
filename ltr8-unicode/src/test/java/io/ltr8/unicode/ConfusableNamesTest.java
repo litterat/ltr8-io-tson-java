@@ -32,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class ConfusableNamesTest {
 
+    private static final Unicode UNICODE = Unicode.ofVersion(UnicodeVersion.V16_0);
+
     /** Latin {@code pass}'s all-Cyrillic look-alike: U+0440 U+0430 U+0455 U+0455. */
     private static final String CYRILLIC_PASS = "раѕѕ";
 
@@ -46,14 +48,14 @@ class ConfusableNamesTest {
     }
 
     private static Optional<ConfusableNames.Collision> small(String... names) {
-        return ConfusableNames.firstCollision(List.of(names));
+        return ConfusableNames.firstCollision(List.of(names), UNICODE);
     }
 
     @Test
     void aPairIsReportedEarlierNameFirst() {
         ConfusableNames.Collision expected = new ConfusableNames.Collision("pass", CYRILLIC_PASS);
         assertEquals(Optional.of(expected), small("id", "pass", "note", CYRILLIC_PASS));
-        assertEquals(Optional.of(expected), ConfusableNames.firstCollision(large("pass", CYRILLIC_PASS)));
+        assertEquals(Optional.of(expected), ConfusableNames.firstCollision(large("pass", CYRILLIC_PASS), UNICODE));
     }
 
     /** ASCII alone can collide: {@code m} reads as {@code rn}. */
@@ -61,14 +63,14 @@ class ConfusableNamesTest {
     void anAsciiPairCollidesToo() {
         assertEquals(Optional.of(new ConfusableNames.Collision("payment", "payrnent")), small("payment", "payrnent"));
         assertEquals(Optional.of(new ConfusableNames.Collision("payment", "payrnent")),
-                ConfusableNames.firstCollision(large("payment", "payrnent")));
+                ConfusableNames.firstCollision(large("payment", "payrnent"), UNICODE));
     }
 
     /** A repeat is a duplicate, which is another rule's; it collides with nothing. */
     @Test
     void aRepeatedNameCollidesWithNothing() {
         assertEquals(Optional.empty(), small("pass", "pass"));
-        assertEquals(Optional.empty(), ConfusableNames.firstCollision(large("pass", "pass")));
+        assertEquals(Optional.empty(), ConfusableNames.firstCollision(large("pass", "pass"), UNICODE));
         assertEquals(Optional.of(new ConfusableNames.Collision("pass", CYRILLIC_PASS)),
                 small("pass", "pass", CYRILLIC_PASS));
     }
@@ -76,7 +78,7 @@ class ConfusableNamesTest {
     @Test
     void distinguishableNamesAndTinyScopesPass() {
         assertEquals(Optional.empty(), small("id", "customer", "placed", "lines", "note"));
-        assertEquals(Optional.empty(), ConfusableNames.firstCollision(large("id", "customer")));
+        assertEquals(Optional.empty(), ConfusableNames.firstCollision(large("id", "customer"), UNICODE));
         assertEquals(Optional.empty(), small());
         assertEquals(Optional.empty(), small("pass"));
     }

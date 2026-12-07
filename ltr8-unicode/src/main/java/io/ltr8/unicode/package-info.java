@@ -19,16 +19,16 @@
  * UTS #39 -- identifier status, confusables, the limited contexts for joining controls and restriction levels.
  *
  * <ul>
- *   <li>{@link io.ltr8.unicode.Xid} -- UAX #31's {@code XID_Start} and {@code XID_Continue}, exactly, and the
- *       Unicode version this package answers for.</li>
+ *   <li>{@link io.ltr8.unicode.Unicode} -- the Unicode version UTS #39's tables answer from, the JDK's or one
+ *       forced: {@code Identifier_Status=Allowed}, and {@code skeleton()}, which decides whether two strings are
+ *       confusable.</li>
+ *   <li>{@link io.ltr8.unicode.UnicodeVersion} -- the versions those tables are carried for.</li>
+ *   <li>{@link io.ltr8.unicode.Xid} -- UAX #31's {@code XID_Start} and {@code XID_Continue}, exactly.</li>
  *   <li>{@link io.ltr8.unicode.Nfc} -- Normalization Form C, allocation-free on text already in it.</li>
  *   <li>{@link io.ltr8.unicode.NfkcCasefold} -- the {@code NFKC_Casefold} mapping.</li>
  *   <li>{@link io.ltr8.unicode.Normalization} -- the text forms a string is judged and compared in.</li>
  *   <li>{@link io.ltr8.unicode.IdentifierProfile} -- a UAX #31 R1 identifier profile: its sets, its form, and
  *       which strings it admits.</li>
- *   <li>{@link io.ltr8.unicode.IdentifierStatus} -- UTS #39's {@code Identifier_Status=Allowed}.</li>
- *   <li>{@link io.ltr8.unicode.Confusables} -- UTS #39's {@code skeleton()}, which decides whether two strings
- *       are confusable.</li>
  *   <li>{@link io.ltr8.unicode.ConfusableNames} -- skeleton distinctness over a set of names.</li>
  *   <li>{@link io.ltr8.unicode.JoiningControls} -- UTS #39's limited contexts for ZWNJ and ZWJ.</li>
  *   <li>{@link io.ltr8.unicode.RestrictionLevel} -- UTS #39's restriction levels over one run of text.</li>
@@ -36,10 +36,11 @@
  *   <li>{@link io.ltr8.unicode.BidiRule} -- RFC 5893's Bidi rule for the labels of a domain name.</li>
  * </ul>
  *
- * <p><b>One Unicode version for every answer.</b> The JDK's own {@link java.lang.Character} data is read only where
- * it agrees with the version this package answers for, and a table carried at a newer version is read only at the
- * code points the JDK assigns, where the two versions agree, so a caller combining two of them never mixes two
- * versions' answers.
+ * <p><b>One Unicode version for every answer.</b> The JDK's own {@link java.lang.Character} data is read where it
+ * has the property, a table carried at a newer version is read only at the code points the JDK assigns, where the
+ * two versions agree, and UTS #39's two tables are carried for each version and answer from the JDK's
+ * ({@link io.ltr8.unicode.Unicode#runtime()}), so a caller combining them never mixes two versions' answers unless it
+ * forces one ({@link io.ltr8.unicode.Unicode#ofVersion}).
  *
  * <p><b>Nothing here is a policy.</b> Which profile a format names with, which form a type applies, and how
  * strictly a processor refuses look-alikes are the caller's decisions; this package states what the Unicode

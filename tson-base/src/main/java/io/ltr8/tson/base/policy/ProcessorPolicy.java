@@ -1,14 +1,14 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.unicode.Xid;
 
 import java.util.Objects;
 
 /**
  * What this processor will admit, and what it will spend -- everything about a read that is neither in the
  * document nor in the schema. The two surfaces [TSON-DATA] §8.2 defines, the
- * Unicode data version they were computed against, and the {@link LimitsPolicy} bounds of §9.1.
+ * Unicode data version they are computed against ({@link #unicodeDataVersion()}, the identifier policy's), and the
+ * {@link LimitsPolicy} bounds of §9.1.
  *
  * <p><b>Three settings, one value, because a deployment states one policy.</b> The limits used to sit
  * beside this record rather than inside it, on the argument that "what this processor will spend" and "what
@@ -66,59 +66,45 @@ import java.util.Objects;
  * @param identifierPolicy    the policy applied to names -- {@code ProcessorConfig.identifierPolicy}
  * @param tokenPolicy         the policy applied to token values -- {@code ProcessorConfig.tokenPolicy}
  * @param limits              what this processor will spend reading a document -- {@code ProcessorConfig.limits}
- * @param unicodeDataVersion  {@link #dataVersion()}, the UCD release whose tables the
- *                            rules were computed against ([TSON-DATA] §8.2 on why that is the
- *                            version §8.2's "UTS #39 data version" means)
  */
-public record ProcessorPolicy(IdentifierPolicy identifierPolicy, TokenPolicy tokenPolicy,
-                              LimitsPolicy limits, String unicodeDataVersion) {
+public record ProcessorPolicy(IdentifierPolicy identifierPolicy, TokenPolicy tokenPolicy, LimitsPolicy limits) {
 
     public ProcessorPolicy {
         Objects.requireNonNull(identifierPolicy, "identifierPolicy");
         Objects.requireNonNull(tokenPolicy, "tokenPolicy");
         Objects.requireNonNull(limits, "limits");
-        Objects.requireNonNull(unicodeDataVersion, "unicodeDataVersion");
     }
 
-    /**
-     * The two policies in force, stamped with the data version this build carries.
-     *
-     * <p>The version is not a parameter because it is not a choice: it is a property of the tables compiled
-     * into this library, and a caller stating a different one would be describing a processor that does not
-     * exist.
-     */
+    /** The two policies in force and the limits. */
     public static ProcessorPolicy of(IdentifierPolicy identifierPolicy, TokenPolicy tokenPolicy,
                                      LimitsPolicy limits) {
-        return new ProcessorPolicy(identifierPolicy, tokenPolicy, limits, dataVersion());
+        return new ProcessorPolicy(identifierPolicy, tokenPolicy, limits);
     }
 
     /**
-     * The UTS #39 data version every [TSON-DATA] §8.2 name-hygiene rule is computed against, as this build
-     * carries it.
+     * The UTS #39 data version every [TSON-DATA] §8.2 name-hygiene rule is computed against, {@code "16.0"}: the
+     * version of the identifier policy's {@link IdentifierPolicy#unicode() Unicode}, which is the JDK's unless the
+     * deployment forced another, so the version reported is always the one the tables in force answer from.
      *
      * <p><b>§8.2 requires a refusal to name it</b>, and the reason is that the three rules read {@code
      * confusables.txt}, {@code IdentifierStatus.txt} and the script data, none of which the Unicode
      * Consortium freezes: two conforming processors may legitimately disagree about one name, and the
      * version is the only thing that explains the disagreement.
      *
-     * <p><b>It is stated once, not once per refusal</b> (as {@link #unicodeDataVersion()}, which a run or a
-     * response carries beside its diagnostics). It is constant for the life of a process, so a copy on each
-     * problem is N copies of a string that cannot differ; and what a sender needs in order not to be refused
+     * <p><b>It is stated once, beside a run's or a response's diagnostics, not once per refusal.</b> It is
+     * constant for the life of a policy, so a copy on each problem is N copies of a string that cannot differ;
+     * and what a sender needs in order not to be refused
      * is this fact <em>before</em> it writes a document, which a channel that only opens on failure cannot
      * give it. What the refusal itself carries is the remedy -- which name, which rule, and what the policy
      * would admit.
-     *
-     * <p>Lives here rather than beside the tables it describes because the {@code unicode} package is the
-     * engines' and not a consumer's, and because it is a fact about all three mechanisms rather than about any
-     * one policy: this is the type that reports it.
      *
      * <p><b>It is the UCD version.</b> §8.2 asks for "the UTS #39 data version" and its detection note for
      * "the UTS #39 version they were computed against"; UTS #39's data files are versioned with the UCD
      * release that publishes them, so the two track and this states the one that exists --
      * [TSON-DATA] §8.2.
      */
-    public static String dataVersion() {
-        return Xid.UNICODE_VERSION;
+    public String unicodeDataVersion() {
+        return identifierPolicy.unicode().version().toString();
     }
 
     /** {@link #defaults()} is what a processor applies before a deployment says anything. */
@@ -147,7 +133,6 @@ public record ProcessorPolicy(IdentifierPolicy identifierPolicy, TokenPolicy tok
 
     @Override
     public String toString() {
-        return "identifier policy " + identifierPolicy + ", token policy " + tokenPolicy
-                + ", " + limits + ", Unicode " + unicodeDataVersion;
+        return "identifier policy " + identifierPolicy + ", token policy " + tokenPolicy + ", " + limits;
     }
 }

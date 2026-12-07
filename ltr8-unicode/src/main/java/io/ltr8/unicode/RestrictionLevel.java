@@ -52,7 +52,7 @@ public enum RestrictionLevel {
 
     /**
      * No script restriction, and characters need not be in the identifier profile either -- §5.2 is explicit that
-     * this level alone drops it, which means {@link IdentifierStatus} and with it the obsolete and technical
+     * this level alone drops it, which means {@link Unicode#isIdentifierAllowed} and with it the obsolete and technical
      * characters and the joiner exclusion. A caller that means "stop checking scripts" wants
      * {@link #MINIMALLY_RESTRICTIVE}; §5.2 calls this one a diagnostic tool.
      *

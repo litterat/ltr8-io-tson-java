@@ -29,19 +29,13 @@ import java.util.Arrays;
  * soft hyphen, a raw control and every bidi override inside identifiers, and every ASCII test still passed.
  *
  * <p>Subtracting the ignorable set and the two NFKC-exclusion tables leaves the properties exactly, which
- * {@code UcdTablesTest} holds against {@code DerivedCoreProperties.txt} for {@link #UNICODE_VERSION} over all
- * 1,112,064 non-surrogate code points.
+ * {@code UcdTablesTest} holds against the Unicode 16.0 {@code DerivedCoreProperties.txt} on Java 25, whose
+ * character data is that version, over all 1,112,064 non-surrogate code points.
  */
 public final class Xid {
 
     private Xid() {
     }
-
-    /**
-     * The Unicode version whose properties this package implements, for a caller that must document the version
-     * it judges against. It is the version the running JDK's character data carries.
-     */
-    public static final String UNICODE_VERSION = "16.0";
 
     /**
      * {@code XID_Start}, exactly. {@link Character#isUnicodeIdentifierStart} is {@code ID_Start}, which
@@ -60,9 +54,10 @@ public final class Xid {
      * this predicate is the property and nothing more.
      */
     public static boolean isContinue(int cp) {
+        // The ignorable subtraction takes the joiners with it, so they are added back.
         return (Character.isUnicodeIdentifierPart(cp) && !Character.isIdentifierIgnorable(cp)
                 && !excluded(NOT_XID_CONTINUE, cp))
-                || cp == ZWNJ || cp == ZWJ;
+                || cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ;
     }
 
     /**
@@ -79,17 +74,8 @@ public final class Xid {
      */
     public static boolean isIdContinue(int cp) {
         return (Character.isUnicodeIdentifierPart(cp) && !Character.isIdentifierIgnorable(cp))
-                || cp == ZWNJ || cp == ZWJ;
+                || cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ;
     }
-
-    /**
-     * U+200C ZERO WIDTH NON-JOINER -- {@code XID_Continue} , and re-added by {@link #isContinue} because the ignorable
-     * subtraction removes it.
-     */
-    public static final int ZWNJ = 0x200C;
-
-    /** U+200D ZERO WIDTH JOINER -- see {@link #ZWNJ}. */
-    public static final int ZWJ = 0x200D;
 
     /**
      * Sorted, so a lookup is a binary search -- guarded by the lowest member, since every exclusion is above U+0379 and the

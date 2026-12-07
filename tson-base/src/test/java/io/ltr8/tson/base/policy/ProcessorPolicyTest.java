@@ -1,13 +1,14 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.UnicodeVersion;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * The one value a deployment states, and the one invariant it holds for every route that assembles it.
@@ -35,11 +36,13 @@ class ProcessorPolicyTest {
             assertEquals(ProcessorPolicy.defaults().tokenPolicy(), raised.tokenPolicy());
         }
 
-        /** Not a choice, so not a parameter: it is a property of the tables this build carries. */
+        /** One source: the version the identifier policy's UTS #39 tables answer from. */
         @Test
-        void the_data_version_is_the_builds_own() {
-            assertEquals(ProcessorPolicy.dataVersion(), ProcessorPolicy.defaults().unicodeDataVersion());
-            assertNotNull(ProcessorPolicy.defaults().unicodeDataVersion());
+        void the_data_version_is_the_identifier_policys() {
+            assertEquals(Unicode.runtime().version().toString(), ProcessorPolicy.defaults().unicodeDataVersion());
+            ProcessorPolicy forced = ProcessorPolicy.defaults().withIdentifierPolicy(
+                    IdentifierPolicy.defaults().withUnicode(Unicode.ofVersion(UnicodeVersion.V17_0)));
+            assertEquals("17.0", forced.unicodeDataVersion());
         }
 
         @Test

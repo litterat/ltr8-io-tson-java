@@ -316,13 +316,14 @@ class TsonCliTest {
         String text = captureStdout(() -> assertEquals(0, TsonCli.run(new String[] {"policy"})));
         assertTrue(text.contains("identifier policy:          HIGHLY_RESTRICTIVE"), text);
         assertTrue(text.contains("token policy:               UNRESTRICTED"), text);
-        assertTrue(text.contains("unicode data:               " + ProcessorPolicy.dataVersion()), text);
+        assertTrue(text.contains("unicode data:               " + ProcessorPolicy.defaults().unicodeDataVersion()), text);
         assertTrue(text.contains("max depth:                  " + LimitsPolicy.DEFAULT_MAX_DEPTH), text);
 
         String json = captureStdout(() ->
                 assertEquals(0, TsonCli.run(new String[] {"policy", "--output", "json"})));
         assertTrue(json.strip().startsWith("{\"identifier_policy\":{\"level\":\"HIGHLY_RESTRICTIVE\""), json);
-        assertTrue(json.contains("\"unicode_data_version\":\"" + ProcessorPolicy.dataVersion() + "\""), json);
+        assertTrue(json.contains("\"unicode_data_version\":\"" + ProcessorPolicy.defaults().unicodeDataVersion()
+                + "\""), json);
     }
 
     /** A stray argument is a usage error, the same as anywhere else -- this command takes only {@code --output}. */

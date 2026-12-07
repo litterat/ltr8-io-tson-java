@@ -165,7 +165,7 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
         int count = 0;
         Set<Object> seen = new HashSet<>();
         ConfusableNames.Scope names = keysAreNames && ctx.identifierPolicy().appliesSkeletonDistinctness()
-                ? new ConfusableNames.Scope() : null;
+                ? new ConfusableNames.Scope(ctx.identifierPolicy().unicode()) : null;
         while (!(ctx.peek() instanceof MapEnd)) {
             TsonEvent keyPeek = ctx.peek();
             if (keyPeek instanceof VoidEvent) {

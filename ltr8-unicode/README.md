@@ -19,10 +19,24 @@ the form and the restriction level, and this library says what that choice admit
 
 ## Unicode version
 
-The tables this library carries answer Unicode 16.0, and `Xid.UNICODE_VERSION` says so. The other properties are read
-from the running JDK: `java.lang.Character` (General_Category, Script, Bidi_Class, the identifier properties) and
-`java.text.Normalizer`. Java 25 ships Unicode 16.0, so on Java 25 every answer is Unicode 16.0's. On a JDK of another
-Unicode version the two sources disagree, and nothing reports it.
+Most properties are read from the running JDK: `java.lang.Character` (General_Category, Script, Bidi_Class, the
+identifier properties) and `java.text.Normalizer`. A table that differs between versions only at newly assigned code
+points is carried at the newest version and read only where the JDK assigns. UTS #39's two data files,
+`IdentifierStatus.txt` and `confusables.txt`, change for characters that already existed, so they are carried for each
+`UnicodeVersion` (15.0, 15.1, 16.0, 17.0 and 18.0, what Java 21 to 28 ship), and a `Unicode` answers from one
+version's pair: `isIdentifierAllowed(cp)` and `skeleton(text)`.
+
+`Unicode.runtime()` is the JDK's version. The JDK states none, and one code point does not prove it: an update release
+may carry a single character of a later version, as the updates of Java 8 and 11 took U+32FF from Unicode 12.1. So the
+first call compares the JDK's General_Category at every code point with a fingerprint of each carried version, a pass
+of about 15 ms, once; an exact match is the version.
+
+A JDK that matches none, one newer than every table or one with a character backported, gets the newest version all
+of whose newly assigned characters it assigns (the oldest, if none), and one warning through `System.Logger` naming
+that version.
+
+`Unicode.ofVersion(UnicodeVersion.V16_0)` forces a version. It changes those two tables and nothing else:
+General_Category, Script, Bidi_Class, the identifier properties and normalization stay the JDK's.
 
 | Type                             | Implements                                                         | Data                            |
 |----------------------------------|--------------------------------------------------------------------|---------------------------------|
@@ -30,9 +44,9 @@ Unicode version the two sources disagree, and nothing reports it.
 | `Nfc`, `Normalization`           | UAX #15 NFC and NFKC; `toNFKC_Casefold`; ASCII case folding        | JDK                             |
 | `NfkcCasefold`                   | `toNFKC_Casefold` (The Unicode Standard §3.13)                     | JDK, carried default ignorables |
 | `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
-| `IdentifierStatus`               | UTS #39 §3.1 `Identifier_Status=Allowed`                           | carried                         |
+| `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |
 | `JoiningControls`                | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
-| `Confusables`, `ConfusableNames` | UTS #39 §4 `skeleton()`, and distinctness over a set of names      | carried `confusables.txt`       |
+| `ConfusableNames`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
 | `RestrictionLevel`               | UTS #39 §5.2 restriction levels                                    | JDK Script                      |
 | `IdnaProperty`                   | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
 | `BidiRule`                       | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
@@ -63,8 +77,9 @@ names.check("2nd_place");
 Two names that read alike share a skeleton, so a set of names can be checked for look-alikes:
 
 ```java
-Confusables.skeleton("admin").equals(Confusables.skeleton("\u0430dmin"));   // true: Cyrillic a
-ConfusableNames.firstCollision(List.of("order", "payment", "payrnent"));
+Unicode unicode = Unicode.runtime();
+unicode.skeleton("admin").equals(unicode.skeleton("\u0430dmin"));   // true: Cyrillic a
+ConfusableNames.firstCollision(List.of("order", "payment", "payrnent"), unicode);
 // Optional[Collision[first=payment, second=payrnent]]
 ```
 
@@ -95,19 +110,19 @@ Normalization.ASCII_CASEFOLD.apply("Content-Type");  // "content-type"
 Normalization.NFC.holds("cafe\u0301");               // false: e and a combining acute
 ```
 
-**Does this name read like another?** `Confusables.skeleton(text)` is UTS #39's skeleton: two strings are
-confusable exactly when their skeletons are equal. `ConfusableNames.firstCollision(names)` checks a whole set, and a
-`ConfusableNames.Scope` takes names one at a time:
+**Does this name read like another?** `unicode.skeleton(text)` is UTS #39's skeleton: two strings are
+confusable exactly when their skeletons are equal. `ConfusableNames.firstCollision(names, unicode)` checks a whole set,
+and a `ConfusableNames.Scope` takes names one at a time:
 
 ```java
-ConfusableNames.Scope keys = new ConfusableNames.Scope();
+ConfusableNames.Scope keys = new ConfusableNames.Scope(Unicode.runtime());
 keys.add("l0g");   // Optional.empty
 keys.add("I0g");   // Optional[Collision[first=l0g, second=I0g]]
 ```
 
-**Should this character be in a name at all?** `IdentifierStatus.isAllowed(cp)` is UTS #39's General Security
-Profile, which drops obsolete, technical and limited-use characters. `profile.restrictedCharacter(text)` applies it
-to a name, counting the profile's own additions as allowed.
+**Should this character be in a name at all?** `unicode.isIdentifierAllowed(cp)` is UTS #39's General Security
+Profile, which drops obsolete, technical and limited-use characters. `profile.restrictedCharacter(text, unicode)`
+applies it to a name, counting the profile's own additions as allowed.
 
 **Does this text mix scripts?** `RestrictionLevel` is UTS #39 §5.2's levels, from `ASCII_ONLY` to `UNRESTRICTED`.
 `admits(text, from, to, alsoAdmitted)` judges a range of the text, with extra script combinations the caller allows:

@@ -435,7 +435,9 @@ value whose type is a `unicode.identifier_type` family — with all three §8.2 
 the whole name (§8.2's SHOULD). Reach for `perSegment()`, or `permitting(scripts…)`, before
 loosening the level: both keep the rule everywhere else. A segment ends at `_`, and at whatever a name's profile
 adds that is not a letter or digit (`-` for core names, a `$` or a medial `.` for a family that adds one).
-`withSkeletonDistinctness(false)` drops the look-alike rule over a scope, independently of the level. `tokenPolicy`
+`withSkeletonDistinctness(false)` drops the look-alike rule over a scope, independently of the level, and
+`withUnicode(Unicode.ofVersion(UnicodeVersion.V16_0))` judges by that version's UTS #39 tables rather than the JDK's
+(the reported Unicode data version follows it; nothing else changes). `tokenPolicy`
 governs **every token a read pulls** and defaults to `unrestricted()`, a value being data that may
 legitimately be anything; raise it when values are more than payload (a service that renders what it
 reads into a UI). A token policy is a plain `TokenPolicy` and has **no unit**: `_` and `-` are ordinary

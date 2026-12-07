@@ -3,6 +3,7 @@ package io.ltr8.tson.atom;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.unicode.IdentifierProfile.Base;
 import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.Unicode;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -97,7 +98,7 @@ class IdentifierGrammarTest {
             String label = "U+%04X".formatted(cp);
             assertTrue(IdentifierGrammar.validate(text).isEmpty(),
                     () -> label + " is a well-formed identifier");
-            assertTrue(IdentifierGrammar.hygiene(text).orElseThrow(() -> new AssertionError(label))
+            assertTrue(IdentifierGrammar.hygiene(text, Unicode.runtime()).orElseThrow(() -> new AssertionError(label))
                     .contains("Identifier_Status=Restricted"), () -> label);
             // And read() -- the atom-parser path -- is the grammar too, so a restricted name reaches the
             // scope walk that refuses it rather than dying here as a malformed one.
@@ -110,7 +111,7 @@ class IdentifierGrammarTest {
     void aJoinerOutsideItsContextIsAGrammarFailureNotARefusal() {
         String text = "ab" + new String(Character.toChars(0x200C)) + "cd";
         assertTrue(rejects(text).contains("join control outside the contexts"));
-        assertTrue(IdentifierGrammar.hygiene(text).isEmpty(),
+        assertTrue(IdentifierGrammar.hygiene(text, Unicode.runtime()).isEmpty(),
                 "the restricted-character rule does not judge a joiner");
     }
 

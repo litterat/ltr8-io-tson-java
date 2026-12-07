@@ -2,8 +2,8 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.policy.*;
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.unicode.Xid;
 import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.Unicode;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -228,9 +228,6 @@ class PolicyRefusalTest {
      * of a process -- so they are stated once beside a run's diagnostics, and available before a document is
      * written at all. Read off the reader rather than a config object because a derived reader is exactly
      * where the two can differ.
-     *
-     * <p>The version is unreachable any other way: {@code io.ltr8.tson.compiler.lexer} is implementation and
-     * is not exported, so a consumer cannot read {@code Xid.UNICODE_VERSION} by hand.
      */
     @Test
     void theProcessorPolicyIsReachableWithoutARefusal() {
@@ -242,7 +239,6 @@ class PolicyRefusalTest {
         assertEquals(RestrictionLevel.SINGLE_SCRIPT, policy.identifierPolicy().level());
         assertTrue(policy.identifierPolicy().isPerSegment());
         assertEquals(RestrictionLevel.ASCII_ONLY, policy.tokenPolicy().level());
-        assertEquals(Xid.UNICODE_VERSION, policy.unicodeDataVersion());
-        assertEquals(Xid.UNICODE_VERSION, ProcessorPolicy.dataVersion());
+        assertEquals(Unicode.runtime().version().toString(), policy.unicodeDataVersion());
     }
 }

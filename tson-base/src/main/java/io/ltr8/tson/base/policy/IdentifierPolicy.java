@@ -3,6 +3,7 @@ package io.ltr8.tson.base.policy;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.Unicode;
 
 import java.lang.Character.UnicodeScript;
 import java.util.List;
@@ -35,8 +36,13 @@ import java.util.Set;
  * a relation over a set to a level that judges one name. The per-name rules are judged here; the relation is
  * judged where a scope is enumerated, and asks {@link #appliesSkeletonDistinctness()} first.
  *
- * <p>Instances are immutable; {@link #permitting}, {@link #perSegment()} and {@link #withSkeletonDistinctness}
- * return modified copies.
+ * <p><b>It judges by one {@link Unicode}</b> ({@link #unicode()}), the version UTS #39's two tables answer from:
+ * {@code IdentifierStatus.txt} for the restricted-character rule and {@code confusables.txt} for skeleton
+ * distinctness, wherever a scope is judged under this policy. It is {@link Unicode#runtime()}, the JDK's version,
+ * unless {@link #withUnicode} forces another.
+ *
+ * <p>Instances are immutable; {@link #permitting}, {@link #perSegment()}, {@link #withSkeletonDistinctness} and
+ * {@link #withUnicode} return modified copies.
  */
 public final class IdentifierPolicy {
 
@@ -49,21 +55,26 @@ public final class IdentifierPolicy {
     }
 
     private static final IdentifierPolicy NONE =
-            new IdentifierPolicy(new ScriptRule(RestrictionLevel.UNRESTRICTED), false, false);
+            new IdentifierPolicy(new ScriptRule(RestrictionLevel.UNRESTRICTED), false, false, Unicode.runtime());
 
     private final ScriptRule rule;
     private final boolean perSegment;
     private final boolean skeletonDistinctness;
+    private final Unicode unicode;
 
-    private IdentifierPolicy(ScriptRule rule, boolean perSegment, boolean skeletonDistinctness) {
+    private IdentifierPolicy(ScriptRule rule, boolean perSegment, boolean skeletonDistinctness, Unicode unicode) {
         this.rule = rule;
         this.perSegment = perSegment;
         this.skeletonDistinctness = skeletonDistinctness;
+        this.unicode = unicode;
     }
 
-    /** {@code level} over each whole name, with skeleton distinctness -- §8.2's defaults bar the level. */
+    /**
+     * {@code level} over each whole name, with skeleton distinctness, under {@link Unicode#runtime()} -- §8.2's
+     * defaults bar the level.
+     */
     public static IdentifierPolicy of(RestrictionLevel level) {
-        return new IdentifierPolicy(new ScriptRule(level), false, true);
+        return new IdentifierPolicy(new ScriptRule(level), false, true, Unicode.runtime());
     }
 
     /** §8.2's recommended policy: Highly Restrictive over the whole name, all three mechanisms on. */
@@ -87,7 +98,7 @@ public final class IdentifierPolicy {
      * IdentifierProfile#separates}).
      */
     public IdentifierPolicy perSegment() {
-        return new IdentifierPolicy(rule, true, skeletonDistinctness);
+        return new IdentifierPolicy(rule, true, skeletonDistinctness, unicode);
     }
 
     /**
@@ -95,12 +106,25 @@ public final class IdentifierPolicy {
      * Latn+Jpan: {@code permitting(LATIN, CYRILLIC)} admits that mix without dropping a level.
      */
     public IdentifierPolicy permitting(UnicodeScript... scripts) {
-        return new IdentifierPolicy(rule.permitting(scripts), perSegment, skeletonDistinctness);
+        return new IdentifierPolicy(rule.permitting(scripts), perSegment, skeletonDistinctness, unicode);
     }
 
     /** This policy with skeleton distinctness -- mechanism 1, the look-alike rule over a scope -- on or off. */
     public IdentifierPolicy withSkeletonDistinctness(boolean on) {
-        return new IdentifierPolicy(rule, perSegment, on);
+        return new IdentifierPolicy(rule, perSegment, on, unicode);
+    }
+
+    /**
+     * This policy judging by {@code unicode}'s UTS #39 tables. Forcing a version changes those two tables and
+     * nothing else: every other property a name is judged by stays the running JDK's.
+     */
+    public IdentifierPolicy withUnicode(Unicode unicode) {
+        return new IdentifierPolicy(rule, perSegment, skeletonDistinctness, Objects.requireNonNull(unicode, "unicode"));
+    }
+
+    /** The Unicode version this policy's UTS #39 tables answer from. */
+    public Unicode unicode() {
+        return unicode;
     }
 
     /** The UTS #39 §5.2 restriction level applied to each unit. */
@@ -143,7 +167,7 @@ public final class IdentifierPolicy {
      * before it iterates, and so pays for an iterator only on a refusal.
      */
     public List<Violation> judge(String name, IdentifierProfile profile) {
-        Optional<String> restricted = appliesIdentifierProfile() ? profile.restrictedCharacter(name)
+        Optional<String> restricted = appliesIdentifierProfile() ? profile.restrictedCharacter(name, unicode)
                 : Optional.empty();
         Optional<String> script = restrictedScript(name, profile);
         if (restricted.isEmpty()) {
@@ -186,18 +210,18 @@ public final class IdentifierPolicy {
     @Override
     public boolean equals(Object o) {
         return o instanceof IdentifierPolicy other && rule.equals(other.rule) && perSegment == other.perSegment
-                && skeletonDistinctness == other.skeletonDistinctness;
+                && skeletonDistinctness == other.skeletonDistinctness && unicode == other.unicode;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(rule, perSegment, skeletonDistinctness);
+        return Objects.hash(rule, perSegment, skeletonDistinctness, unicode);
     }
 
     @Override
     public String toString() {
         return level() + (perSegment ? " per segment" : "")
                 + (permittedScripts().isEmpty() ? "" : " permitting " + permittedScripts())
-                + (skeletonDistinctness ? "" : " without skeleton distinctness");
+                + (skeletonDistinctness ? "" : " without skeleton distinctness") + ", " + unicode;
     }
 }

@@ -18,11 +18,13 @@ package io.ltr8.unicode;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
  * Skeleton distinctness over a set of names: whether two names in one set share a UTS #39
- * {@link Confusables#skeleton}, and so read alike while differing.
+ * {@linkplain Unicode#skeleton skeleton}, and so read alike while differing. The skeletons are the given
+ * {@link Unicode}'s.
  *
  * <p><b>The set is the caller's, and it is what makes the question decidable.</b> UTS #39's confusable detection
  * is a relation between strings and answers nothing about a single identifier; over a closed set of names -- the
@@ -54,13 +56,14 @@ public final class ConfusableNames {
      * record costs one array of its names and their skeletons; past {@link #PAIRWISE} names the map's linear
      * time wins and a {@link Scope} is used.
      */
-    public static Optional<Collision> firstCollision(Collection<String> names) {
+    public static Optional<Collision> firstCollision(Collection<String> names, Unicode unicode) {
+        Objects.requireNonNull(unicode, "unicode");
         int size = names.size();
         if (size < 2) {
             return Optional.empty();
         }
         if (size > PAIRWISE) {
-            Scope scope = new Scope();
+            Scope scope = new Scope(unicode);
             for (String name : names) {
                 Optional<Collision> collision = scope.add(name);
                 if (collision.isPresent()) {
@@ -73,7 +76,7 @@ public final class ConfusableNames {
         String[] seen = new String[2 * size];
         int count = 0;
         for (String name : names) {
-            String skeleton = Confusables.skeleton(name);
+            String skeleton = unicode.skeleton(name);
             for (int i = 0; i < count; i += 2) {
                 if (seen[i + 1].equals(skeleton) && !seen[i].equals(name)) {
                     return Optional.of(new Collision(seen[i], name));
@@ -94,8 +97,11 @@ public final class ConfusableNames {
 
         private final Map<String, String> bySkeleton = new HashMap<>();
 
-        /** An empty scope. */
-        public Scope() {
+        private final Unicode unicode;
+
+        /** An empty scope over {@code unicode}'s skeletons. */
+        public Scope(Unicode unicode) {
+            this.unicode = Objects.requireNonNull(unicode, "unicode");
         }
 
         /**
@@ -103,7 +109,7 @@ public final class ConfusableNames {
          * added collides with nothing: a repeat is a duplicate, which is another rule's to report.
          */
         public Optional<Collision> add(String name) {
-            String previous = bySkeleton.putIfAbsent(Confusables.skeleton(name), name);
+            String previous = bySkeleton.putIfAbsent(unicode.skeleton(name), name);
             return previous == null || previous.equals(name) ? Optional.empty()
                     : Optional.of(new Collision(previous, name));
         }

@@ -3,7 +3,7 @@ package io.ltr8.net;
 import io.ltr8.unicode.BidiRule;
 import io.ltr8.unicode.IdnaProperty;
 import io.ltr8.unicode.Nfc;
-import io.ltr8.unicode.Xid;
+import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -225,7 +225,7 @@ public final class HostName implements Host {
                 }
                 case UNASSIGNED -> {
                     return "holds U+%04X, which is not assigned in Unicode %s, this processor's version"
-                            .formatted(cp, Xid.UNICODE_VERSION);
+                            .formatted(cp, Unicode.runtime().version());
                 }
                 case DISALLOWED -> {
                     String lower = Character.toString(cp).toLowerCase(Locale.ROOT);

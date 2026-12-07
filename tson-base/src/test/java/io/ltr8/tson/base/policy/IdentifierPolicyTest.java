@@ -5,6 +5,8 @@ import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.unicode.IdentifierProfile.Base;
 import io.ltr8.unicode.Normalization;
 import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.UnicodeVersion;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -143,8 +145,24 @@ class IdentifierPolicyTest {
         assertEquals(bilingual.perSegment(),
                 IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE).perSegment().permitting(CYRILLIC, LATIN));
         assertNotEquals(bilingual, IdentifierPolicy.defaults());
-        assertEquals("HIGHLY_RESTRICTIVE per segment permitting [" + Set.of(LATIN, CYRILLIC) + "]",
+        assertEquals("HIGHLY_RESTRICTIVE per segment permitting [" + Set.of(LATIN, CYRILLIC) + "], Unicode 16.0",
                 bilingual.perSegment().toString());
+    }
+
+    /**
+     * U+0114 LATIN CAPITAL LETTER E WITH BREVE is Allowed in 16.0's {@code IdentifierStatus.txt} and Restricted in
+     * 17.0's, so the restricted-character rule follows the policy's {@link Unicode}.
+     */
+    @Test
+    void theRestrictedCharacterRuleJudgesByThePolicysUnicode() {
+        IdentifierPolicy v16 = IdentifierPolicy.defaults().withUnicode(Unicode.ofVersion(UnicodeVersion.V16_0));
+        IdentifierPolicy v17 = v16.withUnicode(Unicode.ofVersion(UnicodeVersion.V17_0));
+        assertTrue(accepts(v16, "x\u0114", NAME));
+        assertEquals(List.of(Diagnostic.Code.RESTRICTED_CHARACTER), codes(v17, "x\u0114", NAME));
+        assertSame(Unicode.runtime(), IdentifierPolicy.defaults().unicode());
+        assertNotEquals(v16, v17);
+        assertEquals(v17, IdentifierPolicy.defaults().withUnicode(Unicode.ofVersion(UnicodeVersion.V17_0)));
+        assertEquals("HIGHLY_RESTRICTIVE, Unicode 17.0", v17.toString());
     }
 
     @Test
@@ -152,8 +170,8 @@ class IdentifierPolicyTest {
         assertEquals(PER_SEGMENT, IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE).perSegment());
         assertNotEquals(PER_SEGMENT, IdentifierPolicy.defaults());
         assertNotEquals(IdentifierPolicy.defaults(), IdentifierPolicy.defaults().withSkeletonDistinctness(false));
-        assertEquals("HIGHLY_RESTRICTIVE per segment without skeleton distinctness",
+        assertEquals("HIGHLY_RESTRICTIVE per segment without skeleton distinctness, Unicode 16.0",
                 PER_SEGMENT.withSkeletonDistinctness(false).toString());
-        assertEquals("HIGHLY_RESTRICTIVE", IdentifierPolicy.defaults().toString());
+        assertEquals("HIGHLY_RESTRICTIVE, Unicode 16.0", IdentifierPolicy.defaults().toString());
     }
 }

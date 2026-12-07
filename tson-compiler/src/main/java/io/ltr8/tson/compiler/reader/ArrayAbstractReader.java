@@ -138,7 +138,7 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
     final void readInto(TsonReadContext ctx, Consumer<Object> sink) {
         Set<Object> seen = body.uniqueItems() ? new LinkedHashSet<>() : null;
         ConfusableNames.Scope names = elementsAreNames && ctx.identifierPolicy().appliesSkeletonDistinctness()
-                ? new ConfusableNames.Scope() : null;
+                ? new ConfusableNames.Scope(ctx.identifierPolicy().unicode()) : null;
         int index = 0;
         while (!(ctx.peek() instanceof ArrayEnd)) {
             Object decoded = ctx.peek() instanceof VoidEvent ? defaultOrRequire(index, ctx)

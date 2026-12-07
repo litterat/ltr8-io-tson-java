@@ -185,11 +185,11 @@ class Class2ConformanceSuiteTest {
     private static void assertRefused(RecordValue sidecar, List<Diagnostic> problems, String subject) {
         RecordValue refusal = outcomePayload(sidecar);
         String stated = fieldText(refusal, "unicode");
-        // Through the public accessor, the way a consumer of this library reads it: `Xid` is in the
-        // unexported `lexer` package, so nothing outside `tson-compiler` can name the constant by hand.
-        Assumptions.assumeTrue(ProcessorPolicy.dataVersion().equals(stated),
+        // The version of the default policy, which the vectors are read under.
+        String inForce = ProcessorPolicy.defaults().unicodeDataVersion();
+        Assumptions.assumeTrue(inForce.equals(stated),
                 "vector computed against UTS #39 data for Unicode " + stated + "; this implementation "
-                        + "carries " + ProcessorPolicy.dataVersion());
+                        + "answers from " + inForce);
 
         assertFalse(problems.isEmpty(), "the " + subject + " is refused, but it was read without a diagnostic");
         assertTrue(problems.stream().anyMatch(diagnostic -> diagnostic.code().isNameRefusal()),
@@ -224,7 +224,7 @@ class Class2ConformanceSuiteTest {
      * happened" would pass a processor that refused for the wrong reason.
      *
      * <p><b>The data version §8.2 requires a refusal to name is the processor's, not the diagnostic's</b>
-     * ({@link ProcessorPolicy#dataVersion()}, which the caller has already matched against the vector's
+     * ({@link ProcessorPolicy#unicodeDataVersion()}, which the caller has already matched against the vector's
      * own {@code unicode} field before running it -- a version this implementation does not carry is a
      * legitimate skip). It is constant for every refusal in a run, so it is stated once beside the
      * diagnostics rather than stamped onto each of them.

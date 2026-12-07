@@ -27,7 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
  * is that the two spellings are indistinguishable in an editor -- a test written with literals would be
  * unreviewable and one careless normalisation away from testing nothing.
  */
-class ConfusablesTest {
+class SkeletonTest {
+
+    private static final Unicode UNICODE = Unicode.ofVersion(UnicodeVersion.V16_0);
 
     private static String cp(int... points) {
         StringBuilder sb = new StringBuilder();
@@ -38,12 +40,12 @@ class ConfusablesTest {
     }
 
     private static void confusable(String a, String b) {
-        assertEquals(Confusables.skeleton(a), Confusables.skeleton(b),
+        assertEquals(UNICODE.skeleton(a), UNICODE.skeleton(b),
                 () -> "expected confusable: " + a + " / " + b);
     }
 
     private static void distinct(String a, String b) {
-        assertNotEquals(Confusables.skeleton(a), Confusables.skeleton(b),
+        assertNotEquals(UNICODE.skeleton(a), UNICODE.skeleton(b),
                 () -> "expected distinct: " + a + " / " + b);
     }
 
@@ -87,7 +89,7 @@ class ConfusablesTest {
     }
 
     /**
-     * The pairs that are confusable without leaving ASCII -- and the reason {@link Confusables#skeleton}
+     * The pairs that are confusable without leaving ASCII -- and the reason {@link Unicode#skeleton}
      * may never take a "pure ASCII, nothing to do" shortcut.
      *
      * <p>Eight ASCII code points carry a mapping, {@code m -> rn} and {@code 1 -> l} among them, so two

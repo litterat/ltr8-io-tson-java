@@ -264,7 +264,8 @@ public final class SchemalessTreeReader {
             return;
         }
         // Tested rather than `ifPresent`-ed: a lambda capturing `ctx` allocates once per record, refused or not.
-        Optional<ConfusableNames.Collision> found = ConfusableNames.firstCollision(fieldNames);
+        Optional<ConfusableNames.Collision> found = ConfusableNames.firstCollision(fieldNames,
+                ctx.identifierPolicy().unicode());
         if (found.isPresent()) {
             ConfusableNames.Collision collision = found.get();
             ctx.field(collision.second()).report(Diagnostic.Code.CONFUSABLE_NAMES,
