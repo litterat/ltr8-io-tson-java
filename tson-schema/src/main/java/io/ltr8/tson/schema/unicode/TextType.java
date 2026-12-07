@@ -109,11 +109,9 @@ public record TextType(TypeChain chain,
      * where the source left it unset, or restate the source's own verbatim, and may never change it.
      *
      * <p>{@code pattern}'s reason is that the narrowing question is undecided: whether one I-Regexp accepts
-     * a subset of another's language is regular-language containment, and {@link IRegex} answers
-     * disjointness rather than containment, with no complement to build one from. Having the engine is not
-     * having the oracle. Refusing the change is the total rule available without it -- an undecidable
-     * narrowing is not waved through -- and it is the natural place an injected containment oracle would
-     * relax.
+     * a subset of another's language is regular-language containment, which {@link IRegex} does not decide.
+     * Refusing the change is the total rule available without a containment oracle -- an undecidable
+     * narrowing is not waved through -- and it is the natural place an injected one would relax.
      *
      * <p>{@code members}' reason is different, which is why {@code AtomNarrowing} takes it as a parameter: a
      * member set <em>is</em> decidably narrowable, and shares its logical position with a pattern that is
@@ -156,16 +154,14 @@ public record TextType(TypeChain chain,
      * neither stated facet contradicts the other <em>as a pair</em>.
      *
      * <p><b>{@link #pattern} emptiness is deliberately not checked, and this is a decision rather than a
-     * gap.</b> A pattern matching no string would leave the type uninhabited, and the check is cheap to
-     * write -- {@link IRegex}'s disjointness asked of a pattern against itself decides it exactly, and
-     * this module has the engine. It was built and removed, because
+     * gap.</b> A pattern matching no string would leave the type uninhabited, but
      * <b>an empty language is not reachable by mistake in RFC 9485</b>: I-Regexp has no lookaround, no
      * anchors and no character-class subtraction, and the two errors an author actually makes -- an inverted
      * range ({@code [z-a]}) and a backwards quantifier ({@code a{2,1}}) -- are <em>syntax</em> errors the
      * parser already reports, earlier and better. The one construction that works is a negated class holding
-     * a property and its own complement ({@code [^\p{L}\P{L}]}), which nobody writes by accident. The check
-     * would have run a product-NFA emptiness computation over every pattern facet at every schema load to
-     * catch a deliberate act.
+     * a property and its own complement ({@code [^\p{L}\P{L}]}), which nobody writes by accident. A check
+     * would run an emptiness computation over every pattern facet at every schema load to catch a deliberate
+     * act.
      *
      * <p>Whether a pattern admits no string of a length the same body permits ({@code min_length: 5} beside
      * {@code pattern: "a"}) is a separate question and equally unchecked, needing length-bounded emptiness

@@ -15,9 +15,8 @@
  */
 /**
  * A native RFC 9485 (I-Regexp) engine: {@link io.ltr8.regex.IRegex#parse} validates a pattern against
- * the RFC's grammar and builds its AST, {@link io.ltr8.regex.IRegex#matches} runs it in guaranteed
- * linear time over a Thompson NFA, and {@link io.ltr8.regex.IRegex#isDisjointFrom} decides whether
- * two patterns share any string at all.
+ * the RFC's grammar and builds its AST, and {@link io.ltr8.regex.IRegex#matches} runs it in guaranteed
+ * linear time over a Thompson NFA.
  *
  * <h2>Conformance statement</h2>
  *
@@ -27,8 +26,8 @@
  *
  * <p><b>The dialect is implemented here, not delegated.</b> {@code java.util.regex} is a Perl-derived
  * superset that accepts patterns I-Regexp excludes and matches shared constructs differently, so wrapping it
- * would make "what does this schema's pattern mean" a question about the JDK. Parsing, matching and
- * disjointness are all this module's own.
+ * would make "what does this schema's pattern mean" a question about the JDK. Parsing and matching are
+ * both this module's own.
  *
  * <p><b>What the grammar admits is exactly RFC 9485 §3's.</b> Rejected, as syntax errors rather than
  * silently reinterpreted: the shorthand classes {@code \d}/{@code \w}/{@code \s}, character-class
@@ -56,17 +55,9 @@
  * table -- which would then diverge from the JDK the rest of this library uses for XID and NFC. Anything
  * relying on category membership at the edge of a recent Unicode release should say which version it means.
  *
- * <h3>ReDoS, and why disjointness is exact</h3>
+ * <h3>ReDoS</h3>
  *
  * The Thompson-NFA simulation has no backtracking, so match time is linear in the input and no pattern is
  * adversarial -- an engine reading patterns out of untrusted schemas cannot afford otherwise.
- * {@link io.ltr8.regex.IRegex#isDisjointFrom} decides intersection-emptiness over a symbolic product
- * NFA, exactly, because regular languages permit it: the answer is yes or no, never "unknown".
- *
- * <p><b>What that exactness is not for.</b> It does not feed [TSON-SCHEMA] §5.4's choice disjointness, which
- * is discrimination-class distinctness and forbids proving more: "value-set separation such as disjoint
- * numeric bounds or disjoint patterns does not make a choice disjoint". Two {@code regex}-constrained
- * variants are both string-class and therefore never disjoint, however separated their languages. The
- * decision procedure is available for a schema author's own reasoning, not for dropping a variant tag.
  */
 package io.ltr8.regex;

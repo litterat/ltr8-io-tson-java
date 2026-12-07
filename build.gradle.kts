@@ -19,7 +19,7 @@ val moduleDescriptions = mapOf(
     "tson-encoding" to "Which host class each schema entry binds to: the one binding both encodings read objects through",
     "tson-tree" to "TSON data-document tree model: TsonValue and its pure immutable node types",
     "ltr8-bind" to "A binding engine between data values and Java objects: descriptors, annotations and bridges",
-    "ltr8-regex" to "A native RFC 9485 I-Regexp engine: parse, match, and decide whether two patterns are disjoint",
+    "ltr8-regex" to "A native RFC 9485 I-Regexp engine: parse a pattern and match whole strings in linear time",
     "ltr8-net" to "Native network text formats: URIs and IRIs, IPv4 and IPv6 addresses, CIDR networks, EUI-48",
     "ltr8-unicode" to "Unicode properties and algorithms: XID, normalization, UAX #31 profiles, UTS #39 security mechanisms",
     "tson-cli" to "The tson command-line application",

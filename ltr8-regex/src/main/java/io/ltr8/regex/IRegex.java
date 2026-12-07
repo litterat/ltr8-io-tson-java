@@ -68,21 +68,6 @@ public final class IRegex {
         return compiled.matches(input.codePoints().toArray());
     }
 
-    /**
-     * Whether this pattern and {@code other} are <b>disjoint</b> -- no string matches both. Exact (regular
-     * languages have a decidable intersection-emptiness), so this is a definitive yes/no, never "unknown".
-     *
-     * <p><b>Not a choice-disjointness derivation.</b> [TSON-SCHEMA] §5.4 decides that by discrimination
-     * class and forbids proving more -- "value-set separation such as disjoint numeric bounds or disjoint
-     * patterns does not make a choice disjoint" -- so two {@code regex}-constrained variants are both
-     * string-class and keep their tags however separated their languages. This answers the narrower
-     * question, for a schema author reasoning about their own patterns.
-     */
-    public boolean isDisjointFrom(IRegex other) {
-        Objects.requireNonNull(other, "other");
-        return RegexDisjointness.disjoint(ast, other.ast);
-    }
-
     /** The parsed syntax tree. */
     public RegexNode ast() {
         return ast;

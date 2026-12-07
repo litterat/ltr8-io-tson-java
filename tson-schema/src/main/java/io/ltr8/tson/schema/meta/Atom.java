@@ -67,8 +67,7 @@ public sealed interface Atom extends Type permits VoidType, EnumBody, RefBody, I
      *
      * <p>An implementation compares facets only where narrowing is decidable. Where it is not -- a
      * {@code pattern} against another {@code pattern} (regular-language containment, which the engine this
-     * module has does not decide: {@code IRegex} answers disjointness, and containment needs a
-     * complement it does not expose), or an ISO 8601 duration carried as unparsed text -- the
+     * module has does not decide), or an ISO 8601 duration carried as unparsed text -- the
      * facet is left unchecked rather than guessed at, and each implementation names its own gaps.
      */
     default List<String> constraintsCheck(Atom refined) {

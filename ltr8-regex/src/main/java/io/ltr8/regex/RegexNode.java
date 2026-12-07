@@ -20,9 +20,8 @@ import java.util.OptionalInt;
 
 /**
  * The abstract syntax tree of a parsed I-Regexp pattern (RFC 9485) -- a sealed hierarchy mirroring the RFC's
- * own grammar productions, produced by {@link IRegex#parse} and consumed by a matcher (and, in time, the
- * choice-disjointness and constrained-decoding backends). Nodes are pure, immutable values and carry no
- * matching behaviour.
+ * own grammar productions, produced by {@link IRegex#parse} and consumed by a matcher (and, in time, a
+ * constrained-decoding backend). Nodes are pure, immutable values and carry no matching behaviour.
  *
  * <p>I-Regexp has no anchors ({@code ^}/{@code $} are ordinary literal characters, never assertions), no
  * capture, and no back-references -- so there is no anchor, capture-group, or back-reference node.

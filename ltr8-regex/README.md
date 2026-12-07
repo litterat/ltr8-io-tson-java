@@ -1,8 +1,8 @@
 # ltr8-regex
 
 ltr8-regex is a Java implementation of I-Regexp, the interoperable regular expression format of
-[RFC 9485](https://www.rfc-editor.org/rfc/rfc9485). It parses a pattern against the RFC's grammar, tests whether a
-whole string matches it, and decides whether two patterns have any string in common.
+[RFC 9485](https://www.rfc-editor.org/rfc/rfc9485). It parses a pattern against the RFC's grammar and tests whether
+a whole string matches it.
 
 I-Regexp is a deliberately small dialect: literals, `.`, character classes, Unicode general categories (`\p{Lu}`),
 grouping, alternation and quantifiers. It has no captures, back-references, lookaround or anchors, so every pattern
@@ -40,23 +40,12 @@ try {
 }
 ```
 
-Two patterns are disjoint when no string matches both:
-
-```java
-IRegex lower = IRegex.parse("[a-z]+");
-IRegex digits = IRegex.parse("[0-9]+");
-IRegex decimal = IRegex.parse("\\p{Nd}+");
-lower.isDisjointFrom(digits);     // true
-digits.isDisjointFrom(decimal);   // false: "42" matches both
-```
-
 ## The public types
 
 | Task                                  | Type and member                                                     |
 |---------------------------------------|---------------------------------------------------------------------|
 | Parse a pattern                       | `IRegex.parse(String)`, throwing `IRegexSyntaxException`            |
 | Test a whole string                   | `IRegex.matches(String)`                                            |
-| Decide whether two patterns overlap   | `IRegex.isDisjointFrom(IRegex)`                                     |
 | Get the source back                   | `IRegex.pattern()`                                                  |
 | Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `pattern()`, `getMessage()`     |
 | Walk the parsed pattern               | `IRegex.ast()`, a `RegexNode`                                       |
@@ -85,8 +74,8 @@ IRegex.parse("ab|c").ast();
 - **Matching is by code point**, so `.` matches one supplementary character, not half a surrogate pair.
 - **The Unicode version is the running JDK's.** RFC 9485 names no Unicode version, and `\p{..}` is answered from
   `Character.getType`, so its answer moves with the JDK: Java 25 carries Unicode 16.0. A code point assigned or
-  recategorised in a later version can match `\p{Cn}` (unassigned) on one JDK and `\p{Lu}` on the next, and
-  `isDisjointFrom` can change its answer with it. Pin the JDK where that matters.
+  recategorised in a later version can match `\p{Cn}` (unassigned) on one JDK and `\p{Lu}` on the next. Pin the
+  JDK where that matters.
 
 ## Rules a newcomer meets
 
@@ -98,10 +87,6 @@ IRegex.parse("ab|c").ast();
   so `a{0,1000000}` parses, and its first `matches` throws `IRegexSyntaxException` ("pattern expands to too many
   states to compile", position 0). The limit is 200,000 automaton instructions; RFC 9485 §8 permits an
   implementation to limit range quantifiers. A quantity above `Integer.MAX_VALUE` is refused at parse.
-- **`isDisjointFrom` is exact, and can be expensive.** It answers yes or no for every pair, never "unknown". Its cost
-  is not linear: it explores combined sets of automaton states, which for some pairs of patterns grows
-  exponentially, `(a|b)*a(a|b){16}` against `(a|b)*b(a|b){16}` taking about a second. Do not run it on untrusted
-  pairs without a time budget.
 - **A lone surrogate in the input is a character.** Java strings may hold one; RFC 9485 matches only Unicode scalar
   values and does not say. Here it is one code point of category `C`, so `.`, `\p{C}` and a negated class match it.
 - **`null` is refused** with a `NullPointerException` naming the argument.
