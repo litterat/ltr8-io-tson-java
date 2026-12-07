@@ -293,12 +293,13 @@ public final class TsonSchemaLinker {
         merged.keySet().forEach(name -> scopes.computeIfAbsent(SchemaPaths.parent(name), map -> new LinkedHashMap<>())
                 .put(SchemaPaths.member(name), name));
         if (identifiers.appliesSkeletonDistinctness()) {
-            scopes.forEach((map, members) -> ConfusableNames.firstCollision(members.keySet()).ifPresent(collision -> {
-                String second = members.get(collision.second());
-                refuse(receiver, schema, second, at(facts, second), Diagnostic.Code.CONFUSABLE_NAMES,
-                        "in the namespace of '" + schema.id() + "'" + (map.isEmpty() ? "" : ", the schema map '"
-                                + map + "'") + ": " + collision.describe());
-            }));
+            scopes.forEach((map, members) -> ConfusableNames.firstCollision(members.keySet(), identifiers.unicode())
+                    .ifPresent(collision -> {
+                        String second = members.get(collision.second());
+                        refuse(receiver, schema, second, at(facts, second), Diagnostic.Code.CONFUSABLE_NAMES,
+                                "in the namespace of '" + schema.id() + "'" + (map.isEmpty() ? ""
+                                        : ", the schema map '" + map + "'") + ": " + collision.describe());
+                    }));
         }
 
         // The restricted-character and restricted-script rules over the same names, in the same pass. Where the
@@ -372,8 +373,8 @@ public final class TsonSchemaLinker {
                                    Optional<SourcePosition> definition, List<String> names, String noun,
                                    IdentifierPolicy identifiers, IdentifierProfile profile) {
         if (identifiers.appliesSkeletonDistinctness()) {
-            ConfusableNames.firstCollision(names).ifPresent(collision -> refuse(receiver, schema, entry,
-                    definition, Diagnostic.Code.CONFUSABLE_NAMES,
+            ConfusableNames.firstCollision(names, identifiers.unicode()).ifPresent(collision -> refuse(receiver,
+                    schema, entry, definition, Diagnostic.Code.CONFUSABLE_NAMES,
                     who + " has " + noun + " that read alike: " + collision.describe()));
         }
         String singular = noun.substring(0, noun.length() - 1);

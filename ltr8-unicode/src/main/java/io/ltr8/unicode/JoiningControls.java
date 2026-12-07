@@ -23,7 +23,7 @@ import java.util.Arrays;
  * are permitted in an identifier.
  *
  * <p><b>Why this exists rather than a flat exclusion.</b> Both joiners are
- * {@code Identifier_Status=Restricted}, so {@link IdentifierStatus} refuses them everywhere and that is right
+ * {@code Identifier_Status=Restricted}, so {@link Unicode#isIdentifierAllowed} refuses them everywhere and that is right
  * for the general case: dropped into Latin, {@code ad<ZWNJ>min} renders exactly as {@code admin} and is pure
  * spoofing surface. But they are not decoration in the scripts that use them -- ZWNJ breaks a cursive
  * connection and ZWJ forces one, so Persian {@code کتاب‌ها} ("books") is misspelled without it, and Indic
@@ -61,16 +61,22 @@ public final class JoiningControls {
     private JoiningControls() {
     }
 
+    /** U+200C ZERO WIDTH NON-JOINER. */
+    public static final int ZWNJ = 0x200C;
+
+    /** U+200D ZERO WIDTH JOINER. */
+    public static final int ZWJ = 0x200D;
+
     /**
      * Whether the join control at {@code index} sits in one of §3.1.1.1's three contexts. {@code text} must
      * be NFC; {@code index} must address U+200C or U+200D.
      */
     public static boolean permitted(String text, int index) {
         int cp = text.codePointAt(index);
-        if (cp == Xid.ZWNJ) {
+        if (cp == ZWNJ) {
             return breaksCursiveConnection(text, index) || inConjunct(text, index, true);
         }
-        return cp != Xid.ZWJ || inConjunct(text, index, false);
+        return cp != ZWJ || inConjunct(text, index, false);
     }
 
     /** A1: {@code /$LJ $T* ZWNJ $T* $RJ/}. */
@@ -246,7 +252,7 @@ public final class JoiningControls {
     }
 
     /**
-     * Flattened inclusive ranges, ascending -- see {@link IdentifierStatus#isAllowed} for the bisection. The tables
+     * Flattened inclusive ranges, ascending -- see {@link Unicode#isIdentifierAllowed} for the bisection. The tables
      * are the newest Unicode version's, so a code point the JDK leaves unassigned is in none of them: in the JDK's
      * version it has each property's default.
      */

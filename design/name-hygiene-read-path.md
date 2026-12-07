@@ -20,7 +20,7 @@ refusal interacts with the verdicts around it. Current form only; history lives 
   and skip their `UNRECOGNIZED_FIELD`.
 - Both surfaces are allocation-free when nothing is refused: `IdentifierPolicy.judge` answers a passing name with the
   constant empty list, and the call sites test `isEmpty()` rather than passing a lambda to `forEach`.
-- `Confusables.skeleton` must never skip the table for ASCII: `m → rn` and `1 → l` carry mappings.
+- `Unicode.skeleton` must never skip the table for ASCII: `m → rn` and `1 → l` carry mappings.
 - The token policy defaults to `unrestricted()`, the identifier policy to `IdentifierPolicy.defaults()` — all three
   mechanisms, Highly Restrictive over the whole name; a relaxation is stated in code, in the `ProcessorPolicy` a
   `Tson` or a schemaless reader is built under, never ambient.
@@ -122,13 +122,13 @@ per name it is the whole measured cost of a check that is otherwise free — ~11
 read on the name surface, and most of what a raised *token* policy would add. `AllocationHarnessTest` carries the
 figures and the ceiling that catches a capturing lambda.
 
-**The look-alike rule is the expensive one, and `Confusables.skeleton` is where its cost is controlled.** It runs
+**The look-alike rule is the expensive one, and `Unicode.skeleton` is where its cost is controlled.** It runs
 per name per record on the schemaless tree path, so normalising, building and re-normalising for every name
 whether or not it carries a confusable character is what it must not do. It scans first and returns the
 decomposition untouched when nothing maps — no builder, no second normalisation, and none of the stream and
 capturing lambda a `forEach` over `codePoints()` costs — which is worth ~2.4 KB of a ~27 KB tree read. **What it must never
 do is skip the table for ASCII**: eight ASCII code points carry a mapping, `m → rn` and `1 → l` among them,
-so `payment` and `payrnent` read alike without a single non-ASCII character. `ConfusablesTest`
+so `payment` and `payrnent` read alike without a single non-ASCII character. `SkeletonTest`
 pins that pair for exactly this reason.
 
 **A small scope is compared pairwise** (`ConfusableNames.firstCollision`): with a skeleton free for most names, the

@@ -14,7 +14,6 @@ import io.ltr8.tson.compiler.lexer.LexException;
 import io.ltr8.tson.compiler.lexer.Lexer;
 import io.ltr8.tson.compiler.lexer.Token;
 import io.ltr8.tson.compiler.lexer.TokenType;
-import io.ltr8.unicode.Xid;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
 import io.ltr8.tson.atom.number.BaseValue;
 import io.ltr8.tson.atom.number.NumberForm;
@@ -394,9 +393,10 @@ class ConformanceSuiteTest {
     private static void checkRefusedVector(byte[] raw, RecordValue sidecar) throws IOException {
         RecordValue refusal = outcomePayload(sidecar);
         String stated = fieldText(refusal, "unicode");
-        Assumptions.assumeTrue(Xid.UNICODE_VERSION.equals(stated),
+        String inForce = ProcessorPolicy.defaults().unicodeDataVersion();
+        Assumptions.assumeTrue(inForce.equals(stated),
                 "vector computed against UTS #39 data for Unicode " + stated + "; this implementation "
-                        + "carries " + Xid.UNICODE_VERSION + " (§8.2: two implementations may legitimately "
+                        + "answers from " + inForce + " (§8.2: two implementations may legitimately "
                         + "disagree, and the version is what explains it)");
 
         // A refusal is not a parse failure: the document is well-formed and the reader refuses it.
@@ -437,7 +437,7 @@ class ConformanceSuiteTest {
      * happened" would pass a processor that refused for the wrong reason.
      *
      * <p><b>The data version §8.2 requires a refusal to name is the processor's, not the diagnostic's</b>
-     * ({@link ProcessorPolicy#dataVersion()}, which the caller has already matched against the vector's
+     * ({@link ProcessorPolicy#unicodeDataVersion()}, which the caller has already matched against the vector's
      * own {@code unicode} field before running it -- a version this implementation does not carry is a
      * legitimate skip). It is constant for every refusal in a run, so it is stated once beside the
      * diagnostics rather than stamped onto each of them.

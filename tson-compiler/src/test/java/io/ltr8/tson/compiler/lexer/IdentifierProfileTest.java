@@ -1,7 +1,8 @@
 package io.ltr8.tson.compiler.lexer;
 
 import io.ltr8.tson.base.io.ByteSource;
-import io.ltr8.unicode.Xid;
+import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.UnicodeVersion;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
@@ -138,10 +139,10 @@ class IdentifierProfileTest {
         }
     }
 
-    /** §7.1 asks an implementation to document its Unicode version; this pins that it says so. */
+    /** §7.1 asks an implementation to document its Unicode version; this pins that it says so on Java 25. */
     @Test
     void theSupportedUnicodeVersionIsDeclared() {
-        assertEquals("16.0", Xid.UNICODE_VERSION);
+        assertEquals(UnicodeVersion.V16_0, Unicode.runtime().version());
     }
 
     /**

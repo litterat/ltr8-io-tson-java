@@ -122,7 +122,7 @@ class SchemaPolicyRefusalTest {
 
         assertEquals(RestrictionLevel.ASCII_ONLY,
                 tson.processorPolicy().identifierPolicy().level());
-        assertEquals(ProcessorPolicy.dataVersion(), tson.processorPolicy().unicodeDataVersion());
+        assertEquals(ProcessorPolicy.defaults().unicodeDataVersion(), tson.processorPolicy().unicodeDataVersion());
     }
 
     /**

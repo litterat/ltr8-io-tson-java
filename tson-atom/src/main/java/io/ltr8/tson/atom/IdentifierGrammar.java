@@ -2,6 +2,7 @@ package io.ltr8.tson.atom;
 
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.unicode.IdentifierProfile;
+import io.ltr8.unicode.Unicode;
 
 import java.util.Optional;
 
@@ -70,7 +71,8 @@ public final class IdentifierGrammar {
 
     /**
      * [TSON-DATA] §8.2's <b>restricted-character rule</b>, alone: every {@code XID_Continue} character of a
-     * name must be {@code Identifier_Status=Allowed} (UTS #39 §3.1). The violation, or empty.
+     * name must be {@code Identifier_Status=Allowed} (UTS #39 §3.1) in {@code unicode}'s
+     * {@code IdentifierStatus.txt}. The violation, or empty.
      *
      * <p>A violation here is a policy refusal rather than a validity error, because the table it reads is data
      * the Unicode Consortium declines to freeze.
@@ -78,7 +80,7 @@ public final class IdentifierGrammar {
      * <p>This is {@link #PROFILE}'s rule, the one every naming position of the series meets; {@link
      * IdentifierProfile#restrictedCharacter} states the exceptions.
      */
-    public static Optional<String> hygiene(String text) {
-        return PROFILE.restrictedCharacter(text);
+    public static Optional<String> hygiene(String text, Unicode unicode) {
+        return PROFILE.restrictedCharacter(text, unicode);
     }
 }

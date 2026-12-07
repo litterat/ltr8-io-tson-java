@@ -68,7 +68,7 @@ final class ArrayReader implements JsonTypeReader<Object> {
         List<Object> elements = new ArrayList<>();
         Set<Object> seen = plan.unique() ? new HashSet<>() : null;
         ConfusableNames.Scope names = plan.elementsAreNames() && ctx.identifierPolicy().appliesSkeletonDistinctness()
-                ? new ConfusableNames.Scope() : null;
+                ? new ConfusableNames.Scope(ctx.identifierPolicy().unicode()) : null;
         while (!(ctx.peek() instanceof JsonEvent.ArrayEnd)) {
             int index = elements.size();
             JsonReadContext at = ctx.index(index);

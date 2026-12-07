@@ -141,12 +141,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
   `AtomTypeParser` that adds the facets.
 - **`ltr8-unicode`** — **only** `io.ltr8.unicode`: Unicode Character Database properties and the algorithms over them,
-  each to its Unicode standard. The tables: `Xid` (UAX #31's `XID_Start`/`XID_Continue`, exact, and `UNICODE_VERSION`,
-  the one version every table is checked against), `Nfc` (UAX #15, allocation-free on text already in NFC),
-  `NfkcCasefold`, `IdentifierStatus`, `Confusables` (`skeleton`) and `IdnaProperty` (RFC 5892's derived property,
-  computed by the RFC's rules and checked against IANA's last table). The algorithms over them: `Normalization` (the
-  text forms), `IdentifierProfile` (a UAX #31 R1 profile), `JoiningControls` (UTS #39's limited contexts for ZWNJ and
-  ZWJ), `ConfusableNames` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39 §5.2's levels) and
+  each to its Unicode standard. The tables: `Xid` (UAX #31's `XID_Start`/`XID_Continue`, exact), `Nfc` (UAX #15,
+  allocation-free on text already in NFC), `NfkcCasefold`, `Unicode` (UTS #39's `Identifier_Status=Allowed` and
+  `skeleton`, from the tables of the JDK's Unicode version or a forced `UnicodeVersion`) and `IdnaProperty` (RFC 5892's
+  derived property, computed by the RFC's rules and checked against IANA's last table). The algorithms over them:
+  `Normalization` (the text forms), `IdentifierProfile` (a UAX #31 R1 profile), `JoiningControls` (UTS #39's limited contexts
+  for ZWNJ and ZWJ), `ConfusableNames` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39 §5.2's levels) and
   `BidiRule` (RFC 5893). A true leaf that knows nothing of TSON, named for the publisher rather than the format. The
   boundary is **mechanism versus choice**: what the Unicode standards define lives here, and what a format chooses —
   its own profile, the policy it applies and the words of a refusal — stays with the format (`tson-atom`'s

@@ -18,6 +18,7 @@ package io.ltr8.unicode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -124,7 +125,7 @@ public final class IdentifierProfile {
         for (int i = Character.charCount(first); i < text.length(); ) {
             int cp = text.codePointAt(i);
             if (isContinue(cp)) {
-                if ((cp == Xid.ZWNJ || cp == Xid.ZWJ) && !JoiningControls.permitted(text, i)) {
+                if ((cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ) && !JoiningControls.permitted(text, i)) {
                     return Optional.of(at(text, cp, i) + " is a join control outside the contexts "
                             + "UTS #39 §3.1.1.1 permits -- it has no shaping effect here, so it is invisible");
                 }
@@ -265,7 +266,8 @@ public final class IdentifierProfile {
     }
 
     /**
-     * The restricted-character rule over a name this profile admits -- the violation, or empty.
+     * The restricted-character rule over a name this profile admits, by {@code unicode}'s
+     * {@code IdentifierStatus.txt} -- the violation, or empty.
      *
      * <p>Every character of the name must be {@code Identifier_Status=Allowed} (UTS #39 §3.1), but some are the
      * grammar's rather than this rule's, though the table may restrict them. A character this profile adds --
@@ -275,10 +277,12 @@ public final class IdentifierProfile {
      * <em>form</em> and so {@link #check}'s: a joiner outside those contexts is not an identifier at all, where a
      * restricted character makes an identifier a caller may decline.
      */
-    public Optional<String> restrictedCharacter(String text) {
+    public Optional<String> restrictedCharacter(String text, Unicode unicode) {
+        Objects.requireNonNull(unicode, "unicode");
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
-            if (cp != Xid.ZWNJ && cp != Xid.ZWJ && !IdentifierStatus.isAllowed(cp) && !added(cp)) {
+            if (cp != JoiningControls.ZWNJ && cp != JoiningControls.ZWJ && !unicode.isIdentifierAllowed(cp)
+                    && !added(cp)) {
                 return Optional.of(at(text, cp, i) + " is Identifier_Status=Restricted (UTS #39)");
             }
             i += Character.charCount(cp);

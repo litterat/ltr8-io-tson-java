@@ -188,10 +188,9 @@ public record SchemaLocation(…)   // io.ltr8.tson.compiler -- id + pointer + p
 ```java
 public record ProcessorPolicy(IdentifierPolicy identifierPolicy,    // io.ltr8.tson.base.policy
                               TokenPolicy tokenPolicy,
-                              LimitsPolicy limits,
-                              String unicodeDataVersion) {
+                              LimitsPolicy limits) {
     public static ProcessorPolicy defaults();
-    public static String dataVersion();                // the Unicode data version this build carries, e.g. "16.0"
+    public String unicodeDataVersion();                // the identifier policy's Unicode version, e.g. "16.0"
     public static ProcessorPolicy of(IdentifierPolicy identifier, TokenPolicy token, LimitsPolicy limits);
     public ProcessorPolicy withIdentifierPolicy(IdentifierPolicy policy);
     public ProcessorPolicy withTokenPolicy(TokenPolicy policy);
@@ -234,12 +233,14 @@ public final class IdentifierPolicy {                       // io.ltr8.tson.base
     public IdentifierPolicy permitting(UnicodeScript... scripts);  // one more script combination admitted
     public IdentifierPolicy perSegment();                  // the level per segment, split at the profile's separators
     public IdentifierPolicy withSkeletonDistinctness(boolean on);  // mechanism 1, the look-alike rule over a scope
+    public IdentifierPolicy withUnicode(Unicode unicode);  // UTS #39's tables of a forced version; default runtime()
 
     public RestrictionLevel level();
     public List<Set<UnicodeScript>> permittedScripts();
     public boolean isPerSegment();
     public boolean appliesSkeletonDistinctness();
     public boolean appliesIdentifierProfile();
+    public Unicode unicode();
     public List<Violation> judge(String name, IdentifierProfile profile);   // the per-name rules; empty if none
     // equals/hashCode are by value: two policies configured alike are equal
 }
@@ -276,7 +277,8 @@ public final class TokenPolicy {                           // §8.2's token poli
 - `io.ltr8.unicode` (module `ltr8-unicode`) — the Unicode mechanisms beneath it, TSON-free: `RestrictionLevel`
   (`ASCII_ONLY` … `UNRESTRICTED`, the levels both §8.2 policies state), `Normalization` (`NONE`, `NFC`, `NFKC`,
   `NFKC_CASEFOLD`, `ASCII_CASEFOLD`; `apply(text)`, `holds(text)`), `IdentifierProfile`, `ConfusableNames`, `Xid`,
-  `Nfc.of(text)`, `NfkcCasefold.apply(text)`, `IdentifierStatus`, `Confusables.skeleton(text)`, `JoiningControls`.
+  `Nfc.of(text)`, `NfkcCasefold.apply(text)`, `JoiningControls`, and `Unicode` (`runtime()`, `ofVersion(UnicodeVersion)`;
+  `isIdentifierAllowed(cp)`, `skeleton(text)`), the version UTS #39's two tables answer from.
 - `io.ltr8.tson.base.diagnostics` — the rule classes whose prose and `expected` both encodings report.
 
 ---

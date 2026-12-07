@@ -18,6 +18,7 @@ package io.ltr8.unicode;
 import io.ltr8.unicode.tables.UcdFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -29,22 +30,18 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.TreeSet;
 import java.util.function.IntPredicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every carried table against the Unicode data files it is written from, the generator's resources in
  * {@code ucd/<version>/}, over every code point but the surrogates.
  *
  * <p>Where a predicate also reads the JDK ({@link Xid}, {@link NfkcCasefold}), it is compared with the 16.0.0
- * files, which holds only on a JDK whose Unicode version is 16.0: Java 25, this build's toolchain. So are the
- * public predicates over UTS #39's tables, which answer from {@link Uts39Tables#VERSION}; each carried version's
- * tables are compared with that version's files.
+ * files, which holds only on a JDK whose Unicode version is 16.0: Java 25, this build's toolchain. UTS #39's
+ * tables are compared through {@link Unicode#ofVersion}'s two methods with each carried version's files.
  *
  * <p>{@link JoiningControls}' tables are the newest version's, and {@link JoiningControls#isTransparent} reads the
  * JDK's General_Category, so they are compared with the newest files over the code points the running JDK assigns
@@ -109,35 +106,37 @@ class UcdTablesTest {
         assertEquals(0, count, "NFKC_CF: " + count + " code points differ, first " + differences);
     }
 
-    @Test
-    void identifierStatusAllowedIsTheFile() throws IOException {
-        assertSameSet("Identifier_Status=Allowed", file(VERSION, "IdentifierStatus.txt").where(1, "Allowed"),
-                IdentifierStatus::isAllowed);
-    }
-
-    @Test
-    void confusablesAreTheFile() throws IOException {
-        assertSameMapping("confusables.txt", file(VERSION, "confusables.txt").mapping(0, null, 1),
-                Confusables.MAPPING);
-    }
-
     @ParameterizedTest
-    @ValueSource(strings = {"15.0.0", "15.1.0", "16.0.0", "17.0.0", "18.0.0"})
-    void eachVersionsAllowedIsItsFile(String version) throws IOException {
-        int[] ranges = Uts39Tables.allowed(version);
-        BitSet carried = new BitSet();
-        for (int i = 0; i < ranges.length; i += 2) {
-            carried.set(ranges[i], ranges[i + 1] + 1);
-        }
+    @EnumSource(UnicodeVersion.class)
+    void eachVersionsAllowedIsItsFile(UnicodeVersion version) throws IOException {
         assertSameSet("Identifier_Status=Allowed " + version,
-                file(version, "IdentifierStatus.txt").where(1, "Allowed"), carried::get);
+                file(directory(version), "IdentifierStatus.txt").where(1, "Allowed"),
+                Unicode.ofVersion(version)::isIdentifierAllowed);
     }
 
+    /** UTS #39 §4's skeleton, computed from the file's mapping, of each code point alone. */
     @ParameterizedTest
-    @ValueSource(strings = {"15.0.0", "15.1.0", "16.0.0", "17.0.0", "18.0.0"})
-    void eachVersionsConfusablesAreItsFile(String version) throws IOException {
-        assertSameMapping("confusables.txt " + version, file(version, "confusables.txt").mapping(0, null, 1),
-                Uts39Tables.confusables(version));
+    @EnumSource(UnicodeVersion.class)
+    void eachVersionsSkeletonIsItsFile(UnicodeVersion version) throws IOException {
+        Map<Integer, String> mapping = file(directory(version), "confusables.txt").mapping(0, null, 1);
+        Unicode unicode = Unicode.ofVersion(version);
+        List<String> differences = new ArrayList<>();
+        int count = 0;
+        for (int cp = 0; cp <= Character.MAX_CODE_POINT; cp++) {
+            if (isSurrogate(cp)) {
+                continue;
+            }
+            StringBuilder mapped = new StringBuilder();
+            Normalizer.normalize(Character.toString(cp), Normalizer.Form.NFD).codePoints()
+                    .forEach(c -> mapped.append(mapping.getOrDefault(c, Character.toString(c))));
+            String expected = Normalizer.normalize(mapped, Normalizer.Form.NFD);
+            String actual = unicode.skeleton(Character.toString(cp));
+            if (!actual.equals(expected) && count++ < 10) {
+                differences.add(hex(cp) + " is " + hex(actual) + ", file " + hex(expected));
+            }
+        }
+        assertEquals(0, count, "skeleton, confusables.txt " + version + ": " + count + " code points differ, first "
+                + differences);
     }
 
     @Test
@@ -185,7 +184,12 @@ class UcdTablesTest {
         assertSameSet("White_Space", file(VERSION, "PropList.txt").where(1, "White_Space"), IdnaProperty::isWhiteSpace);
     }
 
-    private static UcdFile file(String version, String name) throws IOException {
+    /** The directory of {@code version}'s files: {@code 16.0.0} for {@code 16.0}. */
+    static String directory(UnicodeVersion version) {
+        return version + ".0";
+    }
+
+    static UcdFile file(String version, String name) throws IOException {
         URL url = UcdTablesTest.class.getResource("ucd/" + version + "/" + name);
         assertNotNull(url, "no ucd/" + version + "/" + name + " in the generator's resources");
         try {
@@ -193,22 +197,6 @@ class UcdTablesTest {
         } catch (URISyntaxException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    private static void assertSameMapping(String file, Map<Integer, String> expected, Map<Integer, String> carried) {
-        TreeSet<Integer> keys = new TreeSet<>(expected.keySet());
-        keys.addAll(carried.keySet());
-        List<String> differences = new ArrayList<>();
-        for (int cp : keys) {
-            String answer = carried.get(cp);
-            String inFile = expected.get(cp);
-            if (!Objects.equals(inFile, answer)) {
-                differences.add(hex(cp) + " carried " + (answer == null ? "none" : hex(answer))
-                        + ", file " + (inFile == null ? "none" : hex(inFile)));
-            }
-        }
-        assertTrue(differences.isEmpty(), file + ": " + differences.size() + " mappings differ, first "
-                + differences.subList(0, Math.min(10, differences.size())));
     }
 
     private static void assertSameSet(String property, BitSet expected, IntPredicate carried) {

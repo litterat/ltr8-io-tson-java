@@ -42,6 +42,11 @@ import java.util.stream.Stream;
  * declaration line and the closing {@code };}. Reads no property from the running JDK, so a table is the files'
  * whatever the JDK's Unicode version.
  *
+ * <p>{@code VersionDetection} recognises the JDK's Unicode version by General_Category over every code point, so for
+ * each version this writes the fingerprint of its {@code DerivedGeneralCategory.txt}, the hash
+ * {@code VersionDetection.fingerprint} computes over {@link Character#getType(int)}, and the code points it assigns
+ * that the version before it does not.
+ *
  * <p>Arguments: the directory holding a directory of files per version, and the directory holding the package's
  * sources.
  */
@@ -150,9 +155,74 @@ public final class GenerateTables {
             }
         }
         write(sources.resolve("Uts39Tables.java"),
-                new Table("Map<Integer, String> confusables(String version) {",
-                        selection(confusables, ".MAPPING", "confusables.txt")),
-                new Table("int[] allowed(String version) {", selection(allowed, ".RANGES", "IdentifierStatus.txt")));
+                new Table("Map<Integer, String> confusables(UnicodeVersion version) {",
+                        selection(confusables, ".MAPPING")),
+                new Table("int[] allowed(UnicodeVersion version) {", selection(allowed, ".RANGES")));
+
+        List<String> fingerprints = new ArrayList<>();
+        List<String> newlyAssigned = new ArrayList<>();
+        BitSet previous = null;
+        for (String version : versions) {
+            byte[] types = generalCategory(UcdFile.read(root.resolve(version).resolve("DerivedGeneralCategory.txt")));
+            fingerprints.add(String.format("        0x%016XL, // %s", fingerprint(types), version));
+            BitSet assigned = new BitSet(types.length);
+            for (int cp = 0; cp < types.length; cp++) {
+                if (types[cp] != Character.UNASSIGNED) {
+                    assigned.set(cp);
+                }
+            }
+            if (previous != null) {
+                newlyAssigned.add("        // " + version);
+                newlyAssigned.add("        {");
+                newlyAssigned.addAll(ints(ranges(difference(assigned, previous)), "            "));
+                newlyAssigned.add("        },");
+            }
+            previous = assigned;
+        }
+        write(sources.resolve("VersionDetection.java"), array("long[] FINGERPRINTS", fingerprints),
+                array("int[][] NEWLY_ASSIGNED", newlyAssigned));
+    }
+
+    /** General_Category's 30 values, as {@link Character#getType(int)} reports each. */
+    private static final Map<String, Byte> CATEGORIES = Map.ofEntries(
+            Map.entry("Cn", Character.UNASSIGNED), Map.entry("Lu", Character.UPPERCASE_LETTER),
+            Map.entry("Ll", Character.LOWERCASE_LETTER), Map.entry("Lt", Character.TITLECASE_LETTER),
+            Map.entry("Lm", Character.MODIFIER_LETTER), Map.entry("Lo", Character.OTHER_LETTER),
+            Map.entry("Mn", Character.NON_SPACING_MARK), Map.entry("Me", Character.ENCLOSING_MARK),
+            Map.entry("Mc", Character.COMBINING_SPACING_MARK), Map.entry("Nd", Character.DECIMAL_DIGIT_NUMBER),
+            Map.entry("Nl", Character.LETTER_NUMBER), Map.entry("No", Character.OTHER_NUMBER),
+            Map.entry("Zs", Character.SPACE_SEPARATOR), Map.entry("Zl", Character.LINE_SEPARATOR),
+            Map.entry("Zp", Character.PARAGRAPH_SEPARATOR), Map.entry("Cc", Character.CONTROL),
+            Map.entry("Cf", Character.FORMAT), Map.entry("Co", Character.PRIVATE_USE),
+            Map.entry("Cs", Character.SURROGATE), Map.entry("Pd", Character.DASH_PUNCTUATION),
+            Map.entry("Ps", Character.START_PUNCTUATION), Map.entry("Pe", Character.END_PUNCTUATION),
+            Map.entry("Pc", Character.CONNECTOR_PUNCTUATION), Map.entry("Po", Character.OTHER_PUNCTUATION),
+            Map.entry("Sm", Character.MATH_SYMBOL), Map.entry("Sc", Character.CURRENCY_SYMBOL),
+            Map.entry("Sk", Character.MODIFIER_SYMBOL), Map.entry("So", Character.OTHER_SYMBOL),
+            Map.entry("Pi", Character.INITIAL_QUOTE_PUNCTUATION), Map.entry("Pf", Character.FINAL_QUOTE_PUNCTUATION));
+
+    /** Each code point's General_Category as {@link Character#getType(int)} would report it; Cn where unlisted. */
+    private static byte[] generalCategory(UcdFile file) {
+        byte[] types = new byte[Character.MAX_CODE_POINT + 1];
+        BitSet known = new BitSet(types.length);
+        for (Map.Entry<String, Byte> category : CATEGORIES.entrySet()) {
+            BitSet set = file.where(1, category.getKey());
+            set.stream().forEach(cp -> types[cp] = category.getValue());
+            known.or(set);
+        }
+        if (!known.equals(file.listed())) {
+            throw new IllegalStateException("DerivedGeneralCategory.txt lists a value that is none of the 30");
+        }
+        return types;
+    }
+
+    /** FNV-1a over one byte per code point, as {@code VersionDetection.fingerprint} hashes. */
+    private static long fingerprint(byte[] types) {
+        long hash = 0xCBF29CE484222325L;
+        for (byte type : types) {
+            hash = (hash ^ type) * 0x100000001B3L;
+        }
+        return hash;
     }
 
     /**
@@ -180,15 +250,19 @@ public final class GenerateTables {
     }
 
     /** The {@code return switch} that maps each version to its holder's table. */
-    private static List<String> selection(Map<String, List<String>> holders, String field, String file) {
+    private static List<String> selection(Map<String, List<String>> holders, String field) {
         List<String> lines = new ArrayList<>();
         lines.add("        return switch (version) {");
         for (Map.Entry<String, List<String>> holder : holders.entrySet()) {
-            lines.add("            case \"" + String.join("\", \"", holder.getValue()) + "\" -> " + holder.getKey()
-                    + field + ";");
+            lines.add("            case " + String.join(", ", holder.getValue().stream().map(GenerateTables::constant)
+                    .toList()) + " -> " + holder.getKey() + field + ";");
         }
-        lines.add("            default -> throw new IllegalArgumentException(\"no " + file + " for Unicode \" + version);");
         return lines;
+    }
+
+    /** The {@code UnicodeVersion} constant naming {@code version}: {@code V16_0} for {@code 16.0.0}. */
+    private static String constant(String version) {
+        return "V" + version.substring(0, version.lastIndexOf('.')).replace('.', '_');
     }
 
     private static void writeHolder(Path sources, String name, String about, List<String> imports, List<String> body)
@@ -308,9 +382,13 @@ public final class GenerateTables {
 
     /** Twelve to a line, each line ending in a comma. */
     private static List<String> ints(int[] values) {
+        return ints(values, "        ");
+    }
+
+    private static List<String> ints(int[] values, String indent) {
         List<String> lines = new ArrayList<>();
         for (int i = 0; i < values.length; i += 12) {
-            StringBuilder line = new StringBuilder("       ");
+            StringBuilder line = new StringBuilder(indent.substring(1));
             for (int j = i; j < Math.min(i + 12, values.length); j++) {
                 line.append(String.format(" 0x%04X,", values[j]));
             }

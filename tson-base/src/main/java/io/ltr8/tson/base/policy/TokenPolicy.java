@@ -76,7 +76,7 @@ public final class TokenPolicy {
      * refuses differs by exactly these and an {@link IdentifierPolicy}'s own components, and a reader of the refusal
      * has no other way to learn which one moved: the policy that judged is not in the document, not in the
      * schema, and not in the diagnostic. See {@link ProcessorPolicy}, which is the policies plus
-     * {@link ProcessorPolicy#dataVersion()} as one value a run or a response states once.
+     * {@link ProcessorPolicy#unicodeDataVersion()} as one value a run or a response states once.
      */
     public RestrictionLevel level() {
         return rule.level();
