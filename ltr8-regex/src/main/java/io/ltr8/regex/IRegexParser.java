@@ -38,6 +38,14 @@ import java.util.OptionalInt;
  * quantifiers -- is a {@link IRegexSyntaxException}, no separate rejection pass needed. Each refusal is
  * reported at the first code point of the construct refused, which is why a production records where it starts
  * before it advances.
+ *
+ * <p>The ABNF productions quoted on the methods of this class are RFC 9485 §3's, and carry its terms:
+ *
+ * <p>Copyright (c) 2023 IETF Trust and the persons identified as authors of the code. All rights reserved.
+ *
+ * <p>Redistribution and use in source and binary forms, with or without modification, is permitted pursuant to, and
+ * subject to the license terms contained in, the Revised BSD License set forth in Section 4.c of the IETF Trust's
+ * Legal Provisions Relating to IETF Documents (https://trustee.ietf.org/license-info).
  */
 final class IRegexParser {
 

@@ -10,10 +10,6 @@ owner has to make, then the work, in the order it is best done.
 
 Each is a choice the first release fixes. A ruling takes its entry out, and what it asks for joins the work below.
 
-- [ ] **The RFC's grammar quoted in `IRegexParser`.** Its Javadoc quotes RFC 9485 §3's ABNF productions (`i-regexp`,
-  `branch`, `piece`, `atom`, `charClassExpr`, `range-quantifier`). The IETF Trust licenses ABNF definitions as Code
-  Components under the Revised BSD License, which asks for its copyright notice. Carry the notice, or cite the
-  sections and quote nothing.
 - [ ] **The first release's version, coordinates and home.** The version here is the TSON revision's
   (`0.40.0-SNAPSHOT`), which says nothing about this library. To settle: its own version, that the coordinates stay
   `io.ltr8:ltr8-regex` and the module `io.ltr8.regex` (javac lints the digit ending `ltr8`), the repository's name and
