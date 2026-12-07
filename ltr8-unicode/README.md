@@ -19,7 +19,7 @@ the form and the restriction level, and this library says what that choice admit
 
 ## Unicode version
 
-The tables this library carries are Unicode 16.0, and `Xid.UNICODE_VERSION` says so. The other properties are read
+The tables this library carries answer Unicode 16.0, and `Xid.UNICODE_VERSION` says so. The other properties are read
 from the running JDK: `java.lang.Character` (General_Category, Script, Bidi_Class, the identifier properties) and
 `java.text.Normalizer`. Java 25 ships Unicode 16.0, so on Java 25 every answer is Unicode 16.0's. On a JDK of another
 Unicode version the two sources disagree, and nothing reports it.

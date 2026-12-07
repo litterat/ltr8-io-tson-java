@@ -18,12 +18,11 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// `./gradlew :ltr8-unicode:generateUnicodeTables [-PunicodeVersion=16.0.0]`
+// `./gradlew :ltr8-unicode:generateUnicodeTables`
 tasks.register<JavaExec>("generateUnicodeTables") {
     group = "build"
-    description = "Writes the carried Unicode tables from the data files of one Unicode version."
-    val version = providers.gradleProperty("unicodeVersion").getOrElse("16.0.0")
+    description = "Writes the carried Unicode tables from the data files of every carried Unicode version."
     classpath = tables.runtimeClasspath
     mainClass.set("io.ltr8.unicode.tables.GenerateTables")
-    args(file("$ucd/$version"), file("src/main/java/io/ltr8/unicode"))
+    args(file(ucd), file("src/main/java/io/ltr8/unicode"))
 }
