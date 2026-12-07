@@ -39,16 +39,14 @@ public final class Xid {
 
     /**
      * The Unicode version whose properties this package implements, for a caller that must document the version
-     * it judges against. It is the version the running JDK's character data carries, since {@link #NOT_XID_START}
-     * and {@link #NOT_XID_CONTINUE} are derived against that data; a JDK whose Unicode version moves needs
-     * both tables re-derived.
+     * it judges against. It is the version the running JDK's character data carries.
      */
     public static final String UNICODE_VERSION = "16.0";
 
     /**
      * {@code XID_Start}, exactly. {@link Character#isUnicodeIdentifierStart} is {@code ID_Start}, which
-     * differs only by the characters XID drops for not being closed under NFKC -- {@link #NOT_XID_START},
-     * 24 of them for Unicode 16.0, and nothing in the other direction.
+     * differs only by the characters XID drops for not being closed under NFKC -- {@link #NOT_XID_START} --
+     * and nothing in the other direction.
      */
     public static boolean isStart(int cp) {
         return Character.isUnicodeIdentifierStart(cp) && !excluded(NOT_XID_START, cp);
@@ -102,8 +100,8 @@ public final class Xid {
     }
 
     /**
-     * {@code ID_Start \ XID_Start} for Unicode 16.0: characters XID drops because their NFKC form is not
-     * itself an identifier.
+     * {@code ID_Start \ XID_Start}: characters XID drops because their NFKC form is not itself an
+     * identifier.
      */
     static final int[] NOT_XID_START = {
         0x037A, 0x0E33, 0x0EB3, 0x2E2F, 0x309B, 0x309C, 0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63,
@@ -111,7 +109,7 @@ public final class Xid {
     };
 
     /**
-     * {@code ID_Continue \ XID_Continue} for Unicode 16.0 -- {@link #NOT_XID_START} without the four that are continue-only.
+     * {@code ID_Continue \ XID_Continue} -- {@link #NOT_XID_START} without the four that are continue-only.
      */
     static final int[] NOT_XID_CONTINUE = {
         0x037A, 0x2E2F, 0x309B, 0x309C, 0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63, 0xFDFA, 0xFDFB,

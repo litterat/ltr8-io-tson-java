@@ -20,7 +20,7 @@
  *
  * <ul>
  *   <li>{@link io.ltr8.unicode.Xid} -- UAX #31's {@code XID_Start} and {@code XID_Continue}, exactly, and the
- *       Unicode version every table here is checked against.</li>
+ *       Unicode version this package answers for.</li>
  *   <li>{@link io.ltr8.unicode.Nfc} -- Normalization Form C, allocation-free on text already in it.</li>
  *   <li>{@link io.ltr8.unicode.NfkcCasefold} -- the {@code NFKC_Casefold} mapping.</li>
  *   <li>{@link io.ltr8.unicode.Normalization} -- the text forms a string is judged and compared in.</li>
@@ -36,9 +36,10 @@
  *   <li>{@link io.ltr8.unicode.BidiRule} -- RFC 5893's Bidi rule for the labels of a domain name.</li>
  * </ul>
  *
- * <p><b>One Unicode version for every table.</b> Each table here is checked against the Unicode Character Database
- * of a single version, and the JDK's own {@link java.lang.Character} data is read only where it agrees with that
- * version, so a caller combining two of them never mixes two versions' answers.
+ * <p><b>One Unicode version for every answer.</b> The JDK's own {@link java.lang.Character} data is read only where
+ * it agrees with the version this package answers for, and a table carried at a newer version is read only at the
+ * code points the JDK assigns, where the two versions agree, so a caller combining two of them never mixes two
+ * versions' answers.
  *
  * <p><b>Nothing here is a policy.</b> Which profile a format names with, which form a type applies, and how
  * strictly a processor refuses look-alikes are the caller's decisions; this package states what the Unicode

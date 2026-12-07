@@ -41,13 +41,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Every carried table against the Unicode data files it is written from, the generator's resources in
  * {@code ucd/<version>/}, over every code point but the surrogates.
  *
- * <p>Where a predicate also reads the JDK ({@link Xid}, {@link NfkcCasefold}, {@link JoiningControls#isTransparent}),
- * it is compared with the 16.0.0 files, which holds only on a JDK whose Unicode version is 16.0: Java 25, this
- * build's toolchain.
+ * <p>Where a predicate also reads the JDK ({@link Xid}, {@link NfkcCasefold}), it is compared with the 16.0.0
+ * files, which holds only on a JDK whose Unicode version is 16.0: Java 25, this build's toolchain. So are the
+ * public predicates over UTS #39's tables, which answer from {@link Uts39Tables#VERSION}; each carried version's
+ * tables are compared with that version's files.
+ *
+ * <p>{@link JoiningControls}' tables are the newest version's, and {@link JoiningControls#isTransparent} reads the
+ * JDK's General_Category, so they are compared with the newest files over the code points the running JDK assigns
+ * and no others: on an older JDK the rest are unassigned, and there every property is its default.
  */
 class UcdTablesTest {
 
     private static final String VERSION = "16.0.0";
+
+    private static final String NEWEST = "18.0.0";
 
     /**
      * U+2E2F VERTICAL TILDE, in both of {@link Xid}'s lists and in neither {@code ID_Start \ XID_Start} nor
@@ -110,45 +117,67 @@ class UcdTablesTest {
 
     @Test
     void confusablesAreTheFile() throws IOException {
-        Map<Integer, String> expected = file(VERSION, "confusables.txt").mapping(0, null, 1);
-        TreeSet<Integer> keys = new TreeSet<>(expected.keySet());
-        keys.addAll(Confusables.MAPPING.keySet());
-        List<String> differences = new ArrayList<>();
-        for (int cp : keys) {
-            String carried = Confusables.MAPPING.get(cp);
-            String inFile = expected.get(cp);
-            if (!Objects.equals(inFile, carried)) {
-                differences.add(hex(cp) + " carried " + (carried == null ? "none" : hex(carried))
-                        + ", file " + (inFile == null ? "none" : hex(inFile)));
-            }
+        assertSameMapping("confusables.txt", file(VERSION, "confusables.txt").mapping(0, null, 1),
+                Confusables.MAPPING);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"15.0.0", "15.1.0", "16.0.0", "17.0.0", "18.0.0"})
+    void eachVersionsAllowedIsItsFile(String version) throws IOException {
+        int[] ranges = Uts39Tables.allowed(version);
+        BitSet carried = new BitSet();
+        for (int i = 0; i < ranges.length; i += 2) {
+            carried.set(ranges[i], ranges[i + 1] + 1);
         }
-        assertTrue(differences.isEmpty(), "confusables.txt: " + differences.size() + " mappings differ, first "
-                + differences.subList(0, Math.min(10, differences.size())));
+        assertSameSet("Identifier_Status=Allowed " + version,
+                file(version, "IdentifierStatus.txt").where(1, "Allowed"), carried::get);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"15.0.0", "15.1.0", "16.0.0", "17.0.0", "18.0.0"})
+    void eachVersionsConfusablesAreItsFile(String version) throws IOException {
+        assertSameMapping("confusables.txt " + version, file(version, "confusables.txt").mapping(0, null, 1),
+                Uts39Tables.confusables(version));
     }
 
     @Test
-    void joiningTypesAreTheFile() throws IOException {
-        UcdFile shaping = file(VERSION, "ArabicShaping.txt");
+    void joiningTypesAreTheNewestFile() throws IOException {
+        UcdFile shaping = file(NEWEST, "ArabicShaping.txt");
         BitSet dual = shaping.where(2, "D");
-        assertSameSet("Joining_Type D or L", union(dual, shaping.where(2, "L")), JoiningControls::isLeftJoining);
-        assertSameSet("Joining_Type D or R", union(dual, shaping.where(2, "R")), JoiningControls::isRightJoining);
+        assertSameAssigned("Joining_Type D or L", union(dual, shaping.where(2, "L")), JoiningControls::isLeftJoining);
+        assertSameAssigned("Joining_Type D or R", union(dual, shaping.where(2, "R")),
+                JoiningControls::isRightJoining);
         // ArabicShaping.txt's default, stated in its header: an unlisted Mn, Me or Cf is Transparent.
-        UcdFile category = file(VERSION, "DerivedGeneralCategory.txt");
+        UcdFile category = file(NEWEST, "DerivedGeneralCategory.txt");
         BitSet transparent = union(category.where(1, "Mn"), category.where(1, "Me"), category.where(1, "Cf"));
         transparent.andNot(shaping.listed());
         transparent.or(shaping.where(2, "T"));
-        assertSameSet("Joining_Type T", transparent, JoiningControls::isTransparent);
+        assertSameAssigned("Joining_Type T", transparent, JoiningControls::isTransparent);
     }
 
     @Test
-    void conjunctPropertiesAreTheFiles() throws IOException {
-        UcdFile combining = file(VERSION, "DerivedCombiningClass.txt");
-        assertSameSet("Canonical_Combining_Class=9", combining.where(1, "9"), JoiningControls::isVirama);
-        assertSameSet("Canonical_Combining_Class other than 0", difference(combining.listed(), combining.where(1, "0")),
-                JoiningControls::isNonzeroCombining);
-        assertSameSet("Indic_Syllabic_Category=Vowel_Dependent",
-                file(VERSION, "IndicSyllabicCategory.txt").where(1, "Vowel_Dependent"),
+    void conjunctPropertiesAreTheNewestFiles() throws IOException {
+        UcdFile combining = file(NEWEST, "DerivedCombiningClass.txt");
+        assertSameAssigned("Canonical_Combining_Class=9", combining.where(1, "9"), JoiningControls::isVirama);
+        assertSameAssigned("Canonical_Combining_Class other than 0",
+                difference(combining.listed(), combining.where(1, "0")), JoiningControls::isNonzeroCombining);
+        assertSameAssigned("Indic_Syllabic_Category=Vowel_Dependent",
+                file(NEWEST, "IndicSyllabicCategory.txt").where(1, "Vowel_Dependent"),
                 JoiningControls::isVowelDependent);
+    }
+
+    @Test
+    void aCodePointThisJdkLeavesUnassignedHasNoJoiningProperty() {
+        Map<String, IntPredicate> properties = Map.of(
+                "Joining_Type D or L", JoiningControls::isLeftJoining,
+                "Joining_Type D or R", JoiningControls::isRightJoining,
+                "Joining_Type T", JoiningControls::isTransparent,
+                "Canonical_Combining_Class=9", JoiningControls::isVirama,
+                "Canonical_Combining_Class other than 0", JoiningControls::isNonzeroCombining,
+                "Indic_Syllabic_Category=Vowel_Dependent", JoiningControls::isVowelDependent);
+        properties.forEach((property, carried) -> assertSameSet(
+                property + ", over the code points this JDK leaves unassigned", new BitSet(), carried,
+                cp -> Character.getType(cp) == Character.UNASSIGNED));
     }
 
     @Test
@@ -166,12 +195,40 @@ class UcdTablesTest {
         }
     }
 
+    private static void assertSameMapping(String file, Map<Integer, String> expected, Map<Integer, String> carried) {
+        TreeSet<Integer> keys = new TreeSet<>(expected.keySet());
+        keys.addAll(carried.keySet());
+        List<String> differences = new ArrayList<>();
+        for (int cp : keys) {
+            String answer = carried.get(cp);
+            String inFile = expected.get(cp);
+            if (!Objects.equals(inFile, answer)) {
+                differences.add(hex(cp) + " carried " + (answer == null ? "none" : hex(answer))
+                        + ", file " + (inFile == null ? "none" : hex(inFile)));
+            }
+        }
+        assertTrue(differences.isEmpty(), file + ": " + differences.size() + " mappings differ, first "
+                + differences.subList(0, Math.min(10, differences.size())));
+    }
+
     private static void assertSameSet(String property, BitSet expected, IntPredicate carried) {
+        assertSameSet(property, expected, carried, cp -> true);
+    }
+
+    private static void assertSameAssigned(String property, BitSet expected, IntPredicate carried) {
+        assertSameSet(property + ", over the code points this JDK assigns", expected, carried,
+                cp -> Character.getType(cp) != Character.UNASSIGNED);
+    }
+
+    private static void assertSameSet(String property, BitSet expected, IntPredicate carried, IntPredicate over) {
         List<String> differences = new ArrayList<>();
         int count = 0;
         for (int cp = 0; cp <= Character.MAX_CODE_POINT; cp++) {
+            if (isSurrogate(cp) || !over.test(cp)) {
+                continue;
+            }
             boolean answer = carried.test(cp);
-            if (!isSurrogate(cp) && answer != expected.get(cp) && count++ < 10) {
+            if (answer != expected.get(cp) && count++ < 10) {
                 differences.add(hex(cp) + (answer ? " carried, not in the file" : " in the file, not carried"));
             }
         }

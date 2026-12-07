@@ -14,26 +14,21 @@ may allocate and be slow. Steps 4 and 9 are both about refusals and both keep to
 answer for valid text, a violation and its message are built only on a refusal, and a test added for invalid input
 costs valid input no allocation.
 
-1. [ ] **The tables are fixed at Unicode 16.0 where every answer should follow the running JDK.** What is read from
-   the JDK (General_Category, Script, Bidi_Class, the identifier properties, `Normalizer`) moves with it already. The
-   carried data, compared across the files of 15.0, 15.1, 16.0, 17.0 and 18.0, is of three kinds. `Xid`'s two
-   exclusion lists and `NfkcCasefold`'s default ignorables are the same sets in all five. `JoiningControls`' tables
-   differ only at newly assigned code points, so one copy at the newest version is right on an older JDK for every
-   code point that JDK assigns. The two UTS #39 files change for characters that already existed: `confusables.txt`
-   gains 5 such mappings in 16.0 and 177 in 17.0, where 39 more change, and 18.0 adds 1,126, drops 1,069 and changes
-   241; `IdentifierStatus.txt`'s Allowed set falls from 112,778 to 33,791 in 17.0, 79,024 existing characters
-   becoming Restricted, most of them rare CJK ideographs. Carry those two files for each supported Unicode version,
-   as a base and each version's difference; answer from the pair of the JDK's version unless the caller forces
-   another; and carry the joining tables once, at the newest version. Java 21 to 28 is Unicode 15.0 to 18.0, which
-   is four confusables tables (15.0 and 15.1 are one) and four Allowed sets (15.1 and 16.0 are one). The main
-   sources compile with `--release 21`. `UcdTablesTest` holds `Xid` and `NfkcCasefold` to the 16.0 files, so until
-   the tables follow the JDK it passes only on a JDK of Unicode 16.0, which this build's Java 25 is. Forcing a
-   version changes the two UTS #39 tables and nothing else: Script, General_Category and normalization stay the
-   JDK's, and the Javadoc says so. `Confusables.skeleton`, `ConfusableNames`, `IdentifierStatus.isAllowed` and
-   `IdentifierProfile.restrictedCharacter` are static or hold no version, so a forced one changes their shape.
+1. [ ] **The two UTS #39 tables answer Unicode 16.0 where they should follow the running JDK.** `confusables.txt` and
+   `IdentifierStatus.txt` change for characters that already existed, so each is carried for every version from 15.0
+   to 18.0, which Java 21 to 28 ship, and `Uts39Tables.VERSION` fixes the pair answered from at 16.0. Answer from the
+   pair of the JDK's version unless the caller forces another. Forcing a version changes those two tables and nothing
+   else: Script, General_Category and normalization stay the JDK's, and the Javadoc says so. `Confusables.skeleton`,
+   `ConfusableNames`, `IdentifierStatus.isAllowed` and `IdentifierProfile.restrictedCharacter` are static or hold no
+   version, so a forced one is an object configured once: `Unicode.runtime()` and `Unicode.ofVersion(UnicodeVersion)`,
+   the second over an enum of the versions carried, each give a `Unicode` whose instance methods answer from that
+   version's pair, and `ConfusableNames` and `restrictedCharacter` take it. `UcdTablesTest` holds `Xid`,
+   `NfkcCasefold` and those public predicates to the 16.0 files, so until the tables follow the JDK it passes only on
+   a JDK of Unicode 16.0, which this build's Java 25 is. The main sources compile for Java 21 (`javac --release 21`);
+   the build compiles and tests on 25 alone.
 2. [ ] **Nothing detects the JDK's Unicode version.** Today on JDK 26 (Unicode 17.0), `Xid.isStart` admits 4,647
-   code points 16.0's `XID_Start` does not, and `NfkcCasefold` differs from 16.0 at 29, while `IdentifierStatus`,
-   `Confusables` and `JoiningControls` answer 16.0; on JDK 23 (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0
+   code points 16.0's `XID_Start` does not, and `NfkcCasefold` differs from 16.0 at 29, while `IdentifierStatus`
+   and `Confusables` answer 16.0; on JDK 23 (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0
    admits. `UcdTablesTest` would fail on either, and the build runs on Java 25 alone. The JDK has no public method
    that states its version, and one code point does not prove it: an update release may carry a character of a later
    version, as the updates of Java 8 and 11 took U+32FF, the Reiwa era sign of Unicode 12.1. The six JDKs installed
@@ -45,13 +40,13 @@ costs valid input no allocation.
    tables and warns; the library has no logging dependency, and `System.Logger` needs none. A forced version wins
    over detection. The README's "Unicode version" section says how the version is found, what a JDK that matches
    none gets and how to force one, in the same change.
-3. [ ] **One constant on one property's class stands for two versions.** `Xid.UNICODE_VERSION` is what five other
+3. [ ] **One constant on one property's class stands for two versions.** `Xid.UNICODE_VERSION` is what four other
    classes' Javadoc cites, and step 1 leaves two facts where it is one: the JDK's Unicode version, which `HostName`
    (`ltr8-net`) quotes for an unassigned code point, and the version of the UTS #39 tables answered from, which
-   `ProcessorPolicy` (`tson-base`) reports. They differ when a version is forced or the JDK is the newer, and
-   neither is a constant or `Xid`'s. `Xid.ZWNJ` and `Xid.ZWJ` are public there too, read by `IdentifierProfile`,
-   `IdnaProperty` and `JoiningControls` and by no caller outside. Give the two versions a type of their own, and
-   decide whether the two joiners are public at all.
+   `ProcessorPolicy` (`tson-base`) reports. They differ when a version is forced or the JDK is the newer, and neither
+   is a constant or `Xid`'s. `Xid.ZWNJ` and `Xid.ZWJ` are public there too, read by `IdentifierProfile`,
+   `IdnaProperty` and `JoiningControls` and by no caller outside. A `Unicode` states the version it answers from
+   (`version()`), and the two joiners move, public still, to `JoiningControls`, the class that is about them.
 4. [ ] **A violation is a sentence and nothing else.** `IdentifierProfile.check` and `restrictedCharacter` and
    `BidiRule.violation` return `Optional<String>`, and `incoherence` a `List<String>`. `check` refuses for seven
    reasons, and a caller tells them apart, or finds the code point and its index, only by reading a message the
@@ -107,6 +102,22 @@ costs valid input no allocation.
      is false off a joiner.
    - Text not in the form a method requires (NFC, for `permitted` and `contextual`) stays a stated precondition,
      which a check on each call would undo: the answer is unspecified and is never an exception.
+10. [ ] **Properties the library carries are closed to its callers, awaiting a ruling.**
+    `NfkcCasefold.isDefaultIgnorable` (Default_Ignorable_Code_Point), `IdnaProperty.isWhiteSpace` (White_Space) and
+    six predicates of `JoiningControls` (Joining_Type left, right and transparent, virama, a combining class other
+    than 0, `Indic_Syllabic_Category=Vowel_Dependent`) are package-private, though `UcdTablesTest` holds each to its
+    file. `java.lang.Character` has none of them, and the JDK's regular expressions only White_Space; a caller asking
+    whether a character is invisible wants the first. Script_Extensions joins them with step 8, and
+    `Pattern_White_Space`, which the JDK lacks too, is eleven characters carried privately by `Lexer`
+    (`tson-compiler`). Rule on which become public; each that does is a static method of `Unicode` (step 11). No named
+    code point is added beyond the two joiners, which the library has rules about.
+11. [ ] **Five public classes hold one or two static methods each.** `Xid`, `IdentifierStatus`, `Nfc`, `NfkcCasefold`
+    and `Confusables` are a property or a mapping apiece, and a caller finds each by knowing its class. Put them
+    behind one class, `Unicode`: a static method where the JDK answers and no version setting changes it
+    (`isXidStart`, `isXidContinue`, `isIdStart`, `isIdContinue`, `nfc`, `nfkcCasefold`), an instance method where the
+    version of step 1 does (`isIdentifierAllowed`, `skeleton`). The five classes leave the public API, which settles
+    step 7's names for them. A type that carries a choice or state stays its own: `IdentifierProfile`,
+    `Normalization`, `RestrictionLevel`, `IdnaProperty`, `ConfusableNames`, `JoiningControls`, `BidiRule`.
 
 ## The move
 
@@ -122,17 +133,17 @@ costs valid input no allocation.
 - [ ] **`Xid.isIdStart` and `Xid.isIdContinue` admit U+2E2F VERTICAL TILDE.** It is Pattern_Syntax, so it is in
   neither `ID_Start` nor `ID_Continue` (16.0, and 15.1 and 17.0 alike); the JDK documents its own Start as
   `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while their Javadoc says
-  "exactly". `IdentifierProfile.Base.ID` inherits it. `NOT_XID_START`'s Javadoc calls it `ID_Start \ XID_Start`
-  with 24 members; that set has 23, and the list is the JDK's Start set less `XID_Start`. Subtract U+2E2F from both,
-  with a test.
+  "exactly". `IdentifierProfile.Base.ID` inherits it. `NOT_XID_START`'s Javadoc calls it `ID_Start \ XID_Start`;
+  that set has 23 members where the list has 24, and the list is the JDK's Start set less `XID_Start`. Subtract
+  U+2E2F from both, with a test.
 - [ ] **`Normalization`'s Javadoc promises an identity it does not keep.** It says `apply` and `holds` "return the
   input itself" when the text is in the form; `NFKC_CASEFOLD.apply` returns a new `String` for text beyond ASCII
   already folded (`NfkcCasefold.apply` always ends in `Normalizer.normalize`). `NFC.holds` calls
   `Normalizer.isNormalized` on every text, skipping `Nfc`'s allocation-free path. Return the input when the result
   equals it, route `NFC.holds` through the fast path, and pin both with `assertSame`.
 - [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The carried tables (`Xid`'s
-  two exclusion lists, `NfkcCasefold`'s `DEFAULT_IGNORABLE`, `IdentifierStatus`'s `ALLOWED`, `Confusables`' `TABLE`
-  and `JoiningControls`' seven range tables) are data from the Unicode Character Database and UTS #39's data files,
+  two exclusion lists, `NfkcCasefold`'s `DEFAULT_IGNORABLE`, each version's `Allowed` and `Confusables`
+  holders and `JoiningControls`' seven range tables) are data from the Unicode Character Database and UTS #39's data files,
   published under the Unicode License V3, which asks that its copyright and permission notice accompany copies of
   the data or appear in associated documentation. The files they are written from, in
   `src/tables/resources/io/ltr8/unicode/ucd/`, have it beside them as `license.txt`; the published jar and its
