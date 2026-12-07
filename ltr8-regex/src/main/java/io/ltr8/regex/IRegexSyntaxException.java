@@ -16,30 +16,42 @@
 package io.ltr8.regex;
 
 /**
- * Thrown when a string is not a valid I-Regexp (RFC 9485) -- either malformed, or using a construct outside
- * the interoperable subset (an anchor used as an assertion, {@code \d}/{@code \w}/{@code \s}, character-class
- * subtraction, a capture/back-reference, a Unicode block, lookaround, ...). Unchecked, like the rest of the
- * read/parse stack. {@link #position()} is the code-point index into the pattern where parsing failed.
+ * Thrown by {@link IRegex#parse} when a pattern is not an I-Regexp: outside RFC 9485 §3's grammar, or within it and
+ * expanding past the limit RFC 9485 §8 permits an implementation to set on range quantifiers (see {@link IRegex}).
+ * {@link IRegex#matches} never throws it.
+ * <p>{@link #getMessage()} is {@link #description()} followed by the position and the pattern.
  */
 public final class IRegexSyntaxException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
+    private final String description;
     private final String pattern;
     private final int position;
 
-    public IRegexSyntaxException(String message, String pattern, int position) {
-        super(message + " (at position " + position + " in \"" + pattern + "\")");
+    IRegexSyntaxException(String description, String pattern, int position) {
+        super(description + " (at position " + position + " in \"" + pattern + "\")");
+        this.description = description;
         this.pattern = pattern;
         this.position = position;
     }
 
-    /** The pattern that failed to parse. */
+    /** Why the pattern was refused, without its position or the pattern, for a caller that words its own message. */
+    public String description() {
+        return description;
+    }
+
+    /** The pattern refused, as passed to {@link IRegex#parse}. */
     public String pattern() {
         return pattern;
     }
 
-    /** The code-point index into {@link #pattern()} where parsing failed. */
+    /**
+     * The index, counted in code points from 0, of the first code point of the construct refused: the {@code \} of
+     * an escape, the {@code [} of a class, the {@code (} of a group, the first character of a class range, the
+     * quantifier of a piece, or the character the grammar admits nowhere. A construct cut short by the end of the
+     * pattern is reported at its start, never at the end.
+     */
     public int position() {
         return position;
     }

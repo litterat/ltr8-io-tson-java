@@ -25,19 +25,24 @@ import io.ltr8.regex.RegexNode.Repeat;
 import io.ltr8.regex.RegexNode.Sequence;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.IntUnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@link IRegex}: parsing and subset-validating I-Regexp (RFC 9485). Proves the interoperable subset is
- * accepted, that constructs outside it (the whole point of the pin) are rejected, and that a few AST shapes
- * and I-Regexp's own semantic quirks (anchors are literals, {@code .} excludes line terminators) come out
- * right.
+ * accepted, that constructs outside it (the whole point of the pin) are rejected, that a few tree shapes
+ * and I-Regexp's own semantic quirks (anchors are literals) come out right, and the public contract of
+ * equality, text and null.
  */
 class IRegexTest {
 
@@ -88,36 +93,73 @@ class IRegexTest {
 
     @Test
     void anchorsAreLiteralsNotAssertions() {
-        // I-Regexp has no anchors: ^ and $ are ordinary literal characters.
-        assertEquals(new Literal('^'), IRegex.parse("^").ast());
-        assertEquals(new Literal('$'), IRegex.parse("$").ast());
+        assertEquals(new Literal('^', 0), tree("^"));
+        assertEquals(new Literal('$', 0), tree("$"));
     }
 
     @Test
-    void buildsTheExpectedAst() {
-        assertEquals(new Repeat(new Literal('a'), 2, OptionalInt.of(4)), IRegex.parse("a{2,4}").ast());
+    void buildsTheExpectedTree() {
+        assertEquals(new Repeat(new Literal('a', 0), 2, OptionalInt.of(4), 1), tree("a{2,4}"));
 
-        RegexNode alt = IRegex.parse("ab|cd").ast();
-        Alternation alternation = assertInstanceOf(Alternation.class, alt);
+        Alternation alternation = assertInstanceOf(Alternation.class, tree("ab|cd"));
         assertEquals(2, alternation.alternatives().size());
+        assertEquals(List.of(2), alternation.bars());
         assertInstanceOf(Sequence.class, alternation.alternatives().get(0));
 
-        CharClass cls = assertInstanceOf(CharClass.class, IRegex.parse("[^a-z0]").ast());
+        CharClass cls = assertInstanceOf(CharClass.class, tree("[^a-z0]"));
         assertTrue(cls.negated());
         assertEquals(new ClassRange('a', 'z'), cls.members().get(0));
-        assertEquals(new Literal('0'), cls.members().get(1));
+        assertEquals(new Literal('0', 5), cls.members().get(1));
 
-        CategoryEscape cat = assertInstanceOf(CategoryEscape.class, IRegex.parse("\\P{Nd}").ast());
-        assertEquals(RegexCategory.Nd, cat.category());
-        assertTrue(cat.complement());
-
-        assertInstanceOf(AnyChar.class, IRegex.parse(".").ast());
+        assertEquals(new CategoryEscape(RegexCategory.Nd, true, 1), ((Sequence) tree("x\\P{Nd}")).pieces().get(1));
+        assertEquals(new AnyChar(0), tree("."));
+        assertEquals(new Literal('\n', 0), tree("\\n"));
+        List<RegexNode.Member> escaped = List.of(new Literal(']', 1), new Literal('-', 3), new Literal('\\', 5));
+        assertEquals(new CharClass(false, escaped, 0), tree("[\\]\\-\\\\]"));
     }
 
     @Test
-    void reportsThePositionOfAFailure() {
-        IRegexSyntaxException e = assertThrows(IRegexSyntaxException.class, () -> IRegex.parse("ab\\d"));
-        assertEquals(3, e.position());          // the 'd' after the backslash
-        assertFalse(e.getMessage().isBlank());
+    void equalWhenPatternAndCategorySourceAreEqual() {
+        assertEquals(IRegex.parse("[a-z]+"), IRegex.parse("[a-z]+"));
+        assertEquals(IRegex.parse("[a-z]+").hashCode(), IRegex.parse("[a-z]+").hashCode());
+        assertNotEquals(IRegex.parse("[a-z]+"), IRegex.parse("[a-z]*"));
+
+        IntUnaryOperator source = Character::getType;
+        assertEquals(IRegex.parse("\\p{L}", source), IRegex.parse("\\p{L}", source));
+        assertEquals(IRegex.parse("\\p{L}", source).hashCode(), IRegex.parse("\\p{L}", source).hashCode());
+        // A method reference is equal only to itself, so another one names another source.
+        assertNotEquals(IRegex.parse("\\p{L}"), IRegex.parse("\\p{L}", source));
+        assertNotEquals(IRegex.parse("\\p{L}", source), IRegex.parse("\\p{L}", Character::getType));
+        assertNotEquals(IRegex.parse("a"), "a");
+    }
+
+    @Test
+    void itsTextIsThePattern() {
+        IRegex regex = IRegex.parse("[A-Z]{3}-[0-9]{4}");
+        assertEquals("[A-Z]{3}-[0-9]{4}", regex.pattern());
+        assertEquals("[A-Z]{3}-[0-9]{4}", regex.toString());
+    }
+
+    @Test
+    void refusesNull() {
+        NullPointerException pattern = assertThrows(NullPointerException.class, () -> IRegex.parse(null));
+        assertEquals("pattern", pattern.getMessage());
+        NullPointerException source = assertThrows(NullPointerException.class, () -> IRegex.parse("a", null));
+        assertEquals("generalCategory", source.getMessage());
+        NullPointerException input = assertThrows(NullPointerException.class, () -> IRegex.parse("a").matches(null));
+        assertEquals("input", input.getMessage());
+    }
+
+    @Test
+    void onlyIRegexAndItsExceptionArePublic() {
+        assertFalse(Modifier.isPublic(RegexNode.class.getModifiers()));
+        assertFalse(Modifier.isPublic(RegexCategory.class.getModifiers()));
+        for (Method method : IRegex.class.getMethods()) {
+            assertTrue(Modifier.isPublic(method.getReturnType().getModifiers()), method::toString);
+        }
+    }
+
+    private static RegexNode tree(String pattern) {
+        return new IRegexParser(pattern).parse();
     }
 }

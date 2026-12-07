@@ -120,8 +120,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   "pure value model in its own module, engine depends on it not the reverse" shape, so JPMS keeps the tree
   from ever coupling to compiler internals. `tson-compiler` depends on it; it names no `tson-compiler` type.
 - **`ltr8-regex`** — **only** `io.ltr8.regex`: a native RFC 9485 I-Regexp engine — `IRegex.parse`
-  builds a `RegexNode` AST (or `IRegexSyntaxException`), and `IRegex.matches` runs a Thompson-NFA/Pike-VM
-  simulation (linear-time, no backtracking → ReDoS-safe; `\p{…}` via JDK `Character.getType`).
+  compiles a pattern (or throws `IRegexSyntaxException`, the expansion limit included), and `IRegex.matches` runs
+  a Thompson-NFA/Pike-VM simulation (linear-time, no backtracking → ReDoS-safe; `\p{…}` via JDK
+  `Character.getType` unless the caller supplies a source). Its syntax tree is not exported.
   A true leaf — depends on **nothing**, I-Regexp being an external standard, not TSON-specific. The
   *engine* counterpart to `ltr8-bind` (a general dependency-free engine), not a value model like
   `tson-tree`; TSON pins its `regex` atom to I-Regexp (`unicode.regex_type`'s fixed `spec = rfc9485`), so

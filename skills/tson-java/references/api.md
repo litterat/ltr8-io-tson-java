@@ -739,13 +739,21 @@ Also exports `io.ltr8.bind.bridge` and `io.ltr8.bind.annotation` (below). See
 A native RFC 9485 I-Regexp engine — a true leaf, no TSON dependency.
 
 ```java
-public final class IRegex {
-    public static IRegex parse(String pattern);    // or IRegexSyntaxException
-    public boolean   matches(String input);          // Thompson-NFA / Pike-VM: linear time, ReDoS-safe
-    public RegexNode ast();
-    public String    pattern();
+public final class IRegex {                        // immutable, thread-safe; equal by pattern and category source
+    public static IRegex parse(String pattern);    // or IRegexSyntaxException; \p{..} by Character.getType
+    public static IRegex parse(String pattern, IntUnaryOperator generalCategory);  // code point -> getType constant
+    public boolean matches(CharSequence input);    // whole string; linear time, ReDoS-safe; a lone surrogate: false
+    public String  pattern();                      // toString() returns it too
+}
+
+public final class IRegexSyntaxException extends RuntimeException {   // only from parse, never from matches
+    public String description();  public String pattern();
+    public int position();        // code-point index of the first code point of the construct refused
 }
 ```
+
+A pattern whose automaton would pass 200,000 instructions (`a{0,1000000}`) is refused at `parse`. The syntax tree
+is not exported.
 
 TSON pins its `regex` atom to I-Regexp, so this owns those semantics rather than delegating to
 `java.util.regex`, a laxer superset.

@@ -16,70 +16,105 @@
 package io.ltr8.regex;
 
 import java.util.Objects;
+import java.util.function.IntUnaryOperator;
 
 /**
- * A parsed I-Regexp pattern (RFC 9485, "An Interoperable Regular Expression Format") -- this library's own
- * regex engine, so I-Regexp semantics are defined here rather than delegated to {@code java.util.regex} (which
- * accepts a large superset and matches shared constructs differently). {@link #parse} validates a pattern
- * against the RFC 9485 grammar and builds its {@link #ast() AST}, rejecting anything outside the interoperable
- * subset -- {@code \d}/{@code \w}/{@code \s}, character-class subtraction, capture/back-references, lookaround,
- * Unicode blocks, and so on. (I-Regexp treats {@code ^} and {@code $} as ordinary literal characters, not
- * anchors, so a pattern using them parses -- as literals.) This package's {@code package-info} carries the
- * conformance statement [TSON-SCHEMA] §9 requires, including the one divergence: the RFC pins no Unicode
- * version, and {@code \p{...}} resolves against the running JDK's.
- *
- * <p>{@link #matches(String)} tests a whole string against the pattern in guaranteed linear time (a Thompson
- * NFA, no backtracking -- no ReDoS). The name is the RFC's own, I-Regexp, which keeps it apart from {@code
- * java.util.regex} and any domain {@code Regex}/{@code Pattern} at a call site.
+ * A pattern in I-Regexp, the interoperable regular expression format of RFC 9485, tested against whole strings.
+ * <p>{@link #parse} accepts exactly the grammar of RFC 9485 §3 and refuses everything outside it, never
+ * reinterpreting: {@code \d}, {@code \w} and {@code \s}, character-class subtraction, back-references, lookaround,
+ * Unicode blocks. {@code ^} and {@code $} are literal characters, as the RFC has them. {@link #matches} returns the
+ * RFC's Boolean result in time linear in the input, without backtracking, so no pattern can stall it.
+ * <p><b>The expansion limit.</b> A pattern is compiled to an automaton of at most 200,000 instructions, in which
+ * a bounded quantifier repeats its atom, so {@code a{0,1000000}} and {@code (a{1000}){1000}} exceed it. RFC 9485
+ * §8 permits an implementation to limit range quantifiers; this one refuses such a pattern at {@link #parse}, with
+ * an {@link IRegexSyntaxException}, and {@link #matches} never throws one.
+ * <p>An {@code IRegex} is immutable and safe to share between threads, provided its category source is: the
+ * automaton is built by {@link #parse}, and every field is final.
  */
 public final class IRegex {
 
-    private final String pattern;
-    private final RegexNode ast;
-    private NfaProgram program; // compiled lazily on first match, then reused
+    private static final IntUnaryOperator JDK_CATEGORIES = Character::getType;
 
-    private IRegex(String pattern, RegexNode ast) {
+    private final String pattern;
+    private final IntUnaryOperator generalCategory;
+    private final NfaProgram program;
+
+    private IRegex(String pattern, IntUnaryOperator generalCategory, NfaProgram program) {
         this.pattern = pattern;
-        this.ast = ast;
+        this.generalCategory = generalCategory;
+        this.program = program;
     }
 
     /**
-     * Parses {@code pattern} as I-Regexp, returning its AST.
+     * Parses {@code pattern} as an I-Regexp whose {@code \p{..}} and {@code \P{..}} are judged by the running JDK's
+     * Unicode data, {@link Character#getType(int)}. Two patterns parsed this way are equal when their text is.
      *
-     * @throws IRegexSyntaxException if {@code pattern} is not valid I-Regexp
+     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or expands past the limit
+     * @throws NullPointerException if {@code pattern} is null
      */
     public static IRegex parse(String pattern) {
-        Objects.requireNonNull(pattern, "pattern");
-        return new IRegex(pattern, new IRegexParser(pattern).parse());
+        return parse(pattern, JDK_CATEGORIES);
     }
 
     /**
-     * Whether {@code input} matches this pattern in its entirety (RFC 9485 §3's full-match semantics). Runs a
-     * Thompson-NFA simulation in time linear in the input length -- no backtracking, so no catastrophic
-     * blow-up on adversarial patterns. The NFA is compiled on the first call and reused.
+     * Parses {@code pattern} as an I-Regexp whose {@code \p{..}} and {@code \P{..}} are judged by
+     * {@code generalCategory}, a function from a code point to its general category as one of
+     * {@link Character#getType(int)}'s constants ({@link Character#UPPERCASE_LETTER} and so on). It lets a caller
+     * judge by a Unicode version other than the running JDK's.
+     * <p>The function must be pure, safe to call from any thread, and total over every Unicode scalar value. It is
+     * called only by {@link #matches}, only when a category escape, alone or in a class, is tested against a code
+     * point of the input; it may be called more than once for one code point and not at all for another, and it is
+     * never asked about a surrogate. An answer that is no {@code Character.getType} constant, or is
+     * {@link Character#SURROGATE}, makes {@link #matches} throw {@link IllegalArgumentException}; an exception the
+     * function throws propagates from {@link #matches}.
+     *
+     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or expands past the limit
+     * @throws NullPointerException if either argument is null
      */
-    public boolean matches(String input) {
+    public static IRegex parse(String pattern, IntUnaryOperator generalCategory) {
+        Objects.requireNonNull(pattern, "pattern");
+        Objects.requireNonNull(generalCategory, "generalCategory");
+        RegexNode tree = new IRegexParser(pattern).parse();
+        return new IRegex(pattern, generalCategory, NfaProgram.compile(tree, pattern, generalCategory));
+    }
+
+    /**
+     * Whether the whole of {@code input} matches this pattern, RFC 9485 §3's Boolean result: the pattern is not
+     * searched for within the input. RFC 9485 matches sequences of Unicode scalar values, so an input holding a lone
+     * surrogate matches no pattern. Time is linear in the length of the input.
+     *
+     * @throws IllegalArgumentException if the category source answers with a value that is no
+     *         {@code Character.getType} constant, or is {@code SURROGATE}
+     * @throws NullPointerException if {@code input} is null
+     */
+    public boolean matches(CharSequence input) {
         Objects.requireNonNull(input, "input");
-        NfaProgram compiled = program;
-        if (compiled == null) {
-            compiled = NfaProgram.compile(ast, pattern);
-            program = compiled;
-        }
-        return compiled.matches(input.codePoints().toArray());
+        return program.matches(input);
     }
 
-    /** The parsed syntax tree. */
-    public RegexNode ast() {
-        return ast;
-    }
-
-    /** The source pattern text this was parsed from. */
+    /** The pattern as passed to {@link #parse}. */
     public String pattern() {
         return pattern;
     }
 
+    /** Returns the pattern, as {@link #pattern()} does. */
     @Override
     public String toString() {
-        return "IRegex[" + pattern + "]";
+        return pattern;
+    }
+
+    /**
+     * Equal when the patterns are equal and the category sources are equal by their own {@code equals}, which for a
+     * lambda or a method reference is identity. Every pattern parsed by {@link #parse(String)} shares one source.
+     */
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof IRegex other && pattern.equals(other.pattern)
+                && generalCategory.equals(other.generalCategory);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * pattern.hashCode() + generalCategory.hashCode();
     }
 }
