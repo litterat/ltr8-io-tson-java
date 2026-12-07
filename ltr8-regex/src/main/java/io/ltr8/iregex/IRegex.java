@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.regex;
+package io.ltr8.iregex;
 
 import java.util.Objects;
 import java.util.function.IntUnaryOperator;

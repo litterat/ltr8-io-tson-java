@@ -734,7 +734,7 @@ Also exports `io.ltr8.bind.bridge` and `io.ltr8.bind.annotation` (below). See
 
 ---
 
-## `io.ltr8.regex` (module `ltr8-regex`)
+## `io.ltr8.iregex` (module `ltr8-regex`)
 
 A native RFC 9485 I-Regexp engine — a true leaf, no TSON dependency.
 

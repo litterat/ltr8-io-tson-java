@@ -11,9 +11,10 @@ owner has to make, then the work, in the order it is best done.
 Each is a choice the first release fixes. A ruling takes its entry out, and what it asks for joins the work below.
 
 - [ ] **The first release's version, coordinates and home.** The version here is the TSON revision's
-  (`0.40.0-SNAPSHOT`), which says nothing about this library. To settle: its own version, that the coordinates stay
-  `io.ltr8:ltr8-regex` and the module `io.ltr8.regex` (javac lints the digit ending `ltr8`), the repository's name and
-  organisation, and where it publishes (Maven Central asks for signed artifacts and a POM naming scm and developers).
+  (`0.40.0-SNAPSHOT`), which says nothing about this library. To settle: its own version; whether the artifact
+  and the module take the package's name, which is `io.ltr8.iregex` while they are `io.ltr8:ltr8-regex` and
+  `io.ltr8.regex` (javac lints the digit ending `ltr8`); the repository's name and organisation; and where it
+  publishes (Maven Central asks for signed artifacts and a POM naming scm and developers).
 
 ## Work before the first release, in order
 

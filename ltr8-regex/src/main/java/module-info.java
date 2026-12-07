@@ -14,5 +14,5 @@
  * limitations under the License.
  */
 module io.ltr8.regex {
-    exports io.ltr8.regex;
+    exports io.ltr8.iregex;
 }

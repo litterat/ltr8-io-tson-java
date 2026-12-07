@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.regex;
+package io.ltr8.iregex;
 
 /**
  * Thrown by {@link IRegex#parse} when a pattern is not an I-Regexp: outside the grammar RFC 9485 defines, or within
