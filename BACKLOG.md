@@ -723,3 +723,9 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 - [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
   against a `pattern` "is a separate capability built on `ltr8-regex`'s AST (see `BACKLOG.md`)"; values are matched
   today, by `IRegex.matches`, and the module exports no AST. State what the class does.
+- [ ] **A refused `regex` value is quoted whole and unescaped in its diagnostic.** `RegexParser.read` (`tson-atom`)
+  reports `"'" + text + "' is not a valid I-Regexp (RFC 9485): " + e.getMessage()`. `IRegexSyntaxException`'s
+  message escapes control characters and shows a bounded excerpt of the pattern, and the value in front of it is
+  neither escaped nor bounded, so a pattern holding a newline still breaks the diagnostic's line and a long one is
+  repeated at full length. Quote the value as the other atom parsers quote a refused one, or leave the pattern to
+  the exception's message, with a test of a refused pattern holding a line feed and of one past the excerpt's length.
