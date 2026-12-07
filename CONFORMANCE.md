@@ -82,7 +82,7 @@ the RFC admits them. Accepting them would admit spaces, brackets and parentheses
 treat as a token — and §5.5 scopes the pin to exactly that core, so this is the contract rather than a
 narrowing of it. Pinned by `EmailParserTest`.
 
-**`RegexParser` is a real RFC 9485 (I-Regexp) validator, not `java.util.regex`.** The `ltr8-regex` module
+**`RegexParser` is a real RFC 9485 (I-Regexp) validator, not `java.util.regex`.** The `ltr8-iregex` library
 parses I-Regexp to its own AST and matches with a Thompson-NFA/Pike-VM — linear-time, so ReDoS-safe — which
 means this implementation defines I-Regexp behaviour rather than inheriting the JVM's Perl-derived superset.
 `TextParser`/`UriParser` match their `pattern` constraint through the same engine. [TSON-SCHEMA] §9 makes

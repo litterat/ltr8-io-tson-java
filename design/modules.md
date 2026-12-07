@@ -5,9 +5,9 @@ history lives in git.
 
 **Invariants**
 
-- Java 25; no external runtime dependencies in main code.
+- Java 25; one external runtime dependency in main code, `io.ltr8:ltr8-iregex`, which depends on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-bind`, `ltr8-regex` and `ltr8-unicode` are leaves, `ltr8-net` depends only on `ltr8-unicode`, and
+- `tson-tree`, `ltr8-bind` and `ltr8-unicode` are leaves, `ltr8-net` depends only on `ltr8-unicode`, and
   `tson-base` depends only on `ltr8-bind`, `ltr8-net` and `ltr8-unicode`; `tson-json` has no dependency on
   `tson-compiler`, and `tson-encoding` names no type of either stack.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
@@ -74,11 +74,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   engine, not a value model, so `TsonSchemaLinker`/`ChoiceDisjointness` live in `tson-compiler` with the rest of the
   pipeline; what stays is storage and the identity algorithm lookups compare by. Depends on `ltr8-bind`, whose
   client it is: its model classes are bind targets, each bound to its schema version. Also on `tson-base`
-  (`requires transitive`) and `ltr8-regex` — the last so that `unicode.text_type`'s member-against-pattern coherence
+  (`requires transitive`) and `ltr8-iregex` — the last so that `unicode.text_type`'s member-against-pattern coherence
   sits on the family with the length checks it shares a rule with, rather than being split across modules by which
   engine each half needs. The engine is an internal library like any other; the boundary worth keeping is the one that stops
-  a value model depending on the *pipeline*, and `ltr8-regex` is a leaf. **`tson-compiler` depends on `tson-schema`, not the
-  reverse** — the opposite of what the names suggest, deliberately so the compiler's resolver can hold and consult
+  a value model depending on the *pipeline*, and `ltr8-iregex` depends on nothing. **`tson-compiler` depends on
+  `tson-schema`, not the reverse** — the opposite of what the names suggest, deliberately so the compiler's resolver
+  can hold and consult
   `schema.meta` types directly. `schema.meta` names no `tson-compiler` type; where it needs one structurally it declares a
   local stand-in (`schema.meta.Token` mirrors `ast.TokenValue`/`TokenForm`; `tson-base`'s `SourcePosition` is an interface
   `tson-compiler`'s `Position` implements), converted at the one spot that needs it.
@@ -92,7 +93,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   exceptions a refusal arrives as; `io.ltr8.tson.atom.number` is §4's number production and
   the narrowing over it, exported because base type resolution stays with the text encoding and reads it;
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
-  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base` and `ltr8-regex`.
+  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base` and `ltr8-iregex`.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue` and
@@ -119,15 +120,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   assembled by hand-written readers). The data-tree counterpart to `tson-schema`'s `schema.meta`: same
   "pure value model in its own module, engine depends on it not the reverse" shape, so JPMS keeps the tree
   from ever coupling to compiler internals. `tson-compiler` depends on it; it names no `tson-compiler` type.
-- **`ltr8-regex`** — **only** `io.ltr8.iregex`: a native RFC 9485 I-Regexp engine — `IRegex.parse`
-  compiles a pattern (or throws `IRegexSyntaxException`, the expansion limit included), and `IRegex.matches` runs
-  a Thompson-NFA/Pike-VM simulation (linear-time, no backtracking → ReDoS-safe; `\p{…}` via JDK
-  `Character.getType` unless the caller supplies a source). Its syntax tree is not exported.
-  A true leaf — depends on **nothing**, I-Regexp being an external standard, not TSON-specific. The
-  *engine* counterpart to `ltr8-bind` (a general dependency-free engine), not a value model like
-  `tson-tree`; TSON pins its `regex` atom to I-Regexp (`unicode.regex_type`'s fixed `spec = rfc9485`), so
-  this owns I-Regexp semantics rather than delegating to `java.util.regex` (a laxer superset).
-  `tson-schema`, `tson-atom` and `tson-compiler` require it; it names no TSON type.
+- **`ltr8-iregex`** — not a module of this build: the library `io.ltr8:ltr8-iregex` (JPMS module and package
+  `io.ltr8.iregex`), a native RFC 9485 I-Regexp engine developed in its own repository and taken from Maven Central
+  at a released version. It is the one dependency from outside, and it depends on nothing. TSON pins its `regex`
+  atom to I-Regexp (`unicode.regex_type`'s fixed `spec = rfc9485`), so the library owns I-Regexp semantics rather
+  than `java.util.regex` (a laxer superset). `tson-schema`, `tson-atom` and `tson-compiler` require it. A defect in
+  matching or in a refusal is fixed there and arrives here as a version.
 - **`ltr8-net`** — **only** `io.ltr8.net`: native recognizers for network text formats, each to its RFC. `Iri.parse`
   reads an RFC 3986 URI-reference or RFC 3987 IRI-reference into its components as written (or throws
   `IriSyntaxException`), never resolving, normalising or percent-decoding. A library with no `Tson` prefix, as

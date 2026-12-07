@@ -721,8 +721,8 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   type's parser is built, and match every value against that one, with `:tson:allocationReport` before and after
   for a read of a patterned field.
 - [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
-  against a `pattern` "is a separate capability built on `ltr8-regex`'s AST (see `BACKLOG.md`)"; values are matched
-  today, by `IRegex.matches`, and the module exports no AST. State what the class does.
+  against a `pattern` "is a separate capability built on `ltr8-iregex`'s AST (see `BACKLOG.md`)"; values are matched
+  today, by `IRegex.matches`, and the library exports no AST. State what the class does.
 - [ ] **A refused `regex` value is quoted whole and unescaped in its diagnostic.** `RegexParser.read` (`tson-atom`)
   reports `"'" + text + "' is not a valid I-Regexp (RFC 9485): " + e.getMessage()`. `IRegexSyntaxException`'s
   message escapes control characters and shows a bounded excerpt of the pattern, and the value in front of it is

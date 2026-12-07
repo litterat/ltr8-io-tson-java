@@ -47,7 +47,7 @@ refinement narrows (`Atom.constraintsCheck`) and that a body's own facets admit 
   what a token means rather than narrowing the values, so no refinement moves it. Its members are judged as values in
   the form, and two that are one value are refused.
 - `members` against `pattern` is checked on the family with the length facets — one rule, one place. `tson-schema`
-  depends on `ltr8-regex` for it; the engine is an internal library like any other.
+  depends on `ltr8-iregex` for it; the engine is an internal library like any other.
 - Every count facet is the kernel's `numeric.count`, `!int64 ^ { min: 0 }` (0 to 2^63-1), and a Java `long` in the
   model (`Optional<Long>`);
   a facet holding a value of the constrained type keeps that family's type (`integer_type`'s bounds, `members` and
@@ -150,7 +150,7 @@ Related: `design/schema-resolution.md` (the resolution phase and its exception b
   - **`unicode.text_type.members` answers to every facet beside it, in one place.** `TextType.coherenceCheck` judges
     every member against the length facets and against the `pattern` — one rule ("every member satisfies the
     other facets on the same body"), not split by which engine each half needs, which is why `tson-schema`
-    depends on `ltr8-regex`. `net.uri_type`/`unicode.regex_type`/`net.email_type` reach it through `textConstraints()`, the
+    depends on `ltr8-iregex`. `net.uri_type`/`unicode.regex_type`/`net.email_type` reach it through `textConstraints()`, the
     same delegation their length rule already uses.
   - Unchecked by design, each documented on its class and matching that family's existing narrowing gap: `pattern` emptiness
     and selector facets. `temporal.duration_type` and `temporal.period_type` bounds are compared as the values they denote (a

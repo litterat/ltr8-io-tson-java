@@ -10,8 +10,8 @@ dependencies {
     // `text_type.members` must answer to a `pattern` on the same body, which is a regex match. The engine
     // is an internal library like any other and the check belongs beside the length checks that share its
     // method, so the constraint model carries the dependency rather than splitting one coherence rule
-    // across two modules. `implementation`: no public schema-model signature names a ltr8-regex type.
-    implementation(project(":ltr8-regex"))
+    // across two modules. `implementation`: no public schema-model signature names a ltr8-iregex type.
+    implementation("io.ltr8:ltr8-iregex:1.0.0")
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
