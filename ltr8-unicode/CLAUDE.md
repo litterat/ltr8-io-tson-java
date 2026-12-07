@@ -14,3 +14,5 @@ work is in this directory's `BACKLOG.md`, not the root one.
 - A JDK property is used only where it agrees with that version; where it does not, or the JDK lacks the
   property, the table is carried here.
 - No policy: the caller chooses the profile, the level and the form; this module answers what that choice admits.
+- A check is written for the text that passes: the valid path allocates nothing and does the least work, and a
+  refusal may allocate and be slow.
