@@ -742,15 +742,13 @@ A native RFC 9485 I-Regexp engine — a true leaf, no TSON dependency.
 public final class IRegex {
     public static IRegex parse(String pattern);    // or IRegexSyntaxException
     public boolean   matches(String input);          // Thompson-NFA / Pike-VM: linear time, ReDoS-safe
-    public boolean   isDisjointFrom(IRegex other);  // exact — a symbolic product-NFA emptiness check
     public RegexNode ast();
     public String    pattern();
 }
 ```
 
 TSON pins its `regex` atom to I-Regexp, so this owns those semantics rather than delegating to
-`java.util.regex`, a laxer superset. `isDisjointFrom` answers a narrower question an author may ask; it is not
-how a choice is judged — §5.4 decides choice disjointness by class, never by proving patterns apart.
+`java.util.regex`, a laxer superset.
 
 ---
 
