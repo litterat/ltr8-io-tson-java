@@ -11,27 +11,36 @@ steps after it.
 
 1. [ ] **The tables are fixed at Unicode 16.0 where every answer should follow the running JDK.** What is read from
    the JDK (General_Category, Script, Bidi_Class, the identifier properties, `Normalizer`) moves with it already. The
-   carried data, compared across the files of 15.0, 15.1, 16.0 and 17.0, is of three kinds. `Xid`'s two exclusion
-   lists and `NfkcCasefold`'s default ignorables are the same sets in all four. `JoiningControls`' tables differ only
-   at newly assigned code points, so one copy at the newest version is right on an older JDK for every code point
-   that JDK assigns. The two UTS #39 files change for characters that already existed: `confusables.txt` gains 5
-   such mappings in 16.0 and 177 in 17.0, where 39 more change, and `IdentifierStatus.txt`'s Allowed set falls from
-   112,778 to 33,791 in 17.0, 79,024 existing characters becoming Restricted, most of them rare CJK ideographs.
-   Carry those two files for each supported Unicode version, as a base and each version's difference; answer from
-   the pair of the JDK's version unless the caller forces another; carry the joining tables once, at the newest
-   version; and hold the three constant lists with a test against each version's file. Forcing a version changes the
-   two UTS #39 tables and nothing else: Script, General_Category and normalization stay the JDK's, and the Javadoc
-   says so. `Confusables.skeleton`, `ConfusableNames`, `IdentifierStatus.isAllowed` and
-   `IdentifierProfile.restrictedCharacter` are static or hold no version, so a forced one changes their shape. The
-   generator under "At any time" is what writes a table per version, and comes first.
-2. [ ] **Nothing detects the JDK's Unicode version, and what a JDK newer than every table gets awaits a ruling.**
-   The JDK has no public method that states it; a probe of a code point each version first assigns answers. Today
-   on JDK 26 (Unicode 17.0), `Xid.isStart` admits 4,647 code points 16.0's `XID_Start` does not, and `NfkcCasefold`
-   differs from 16.0 at 29, while `IdentifierStatus`, `Confusables` and `JoiningControls` answer 16.0; on JDK 23
-   (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0 admits. The module's 62 tests pass on JDK 23, 24 and 26
-   alike. Detect the version and choose step 1's tables by it. Java 28's early-access build carries Unicode 18.0, so
-   a released library meets a JDK newer than its newest table as a matter of course: rule on the newest tables with
-   their version reported, or a failure.
+   carried data, compared across the files of 15.0, 15.1, 16.0, 17.0 and 18.0, is of three kinds. `Xid`'s two
+   exclusion lists and `NfkcCasefold`'s default ignorables are the same sets in all five. `JoiningControls`' tables
+   differ only at newly assigned code points, so one copy at the newest version is right on an older JDK for every
+   code point that JDK assigns. The two UTS #39 files change for characters that already existed: `confusables.txt`
+   gains 5 such mappings in 16.0 and 177 in 17.0, where 39 more change, and 18.0 adds 1,126, drops 1,069 and changes
+   241; `IdentifierStatus.txt`'s Allowed set falls from 112,778 to 33,791 in 17.0, 79,024 existing characters
+   becoming Restricted, most of them rare CJK ideographs. Carry those two files for each supported Unicode version,
+   as a base and each version's difference; answer from the pair of the JDK's version unless the caller forces
+   another; carry the joining tables once, at the newest version; and hold the three constant lists with a test
+   against each version's file. Java 21 to 28 is Unicode 15.0 to 18.0, which is four confusables tables (15.0 and
+   15.1 are one) and four Allowed sets (15.1 and 16.0 are one). The main sources compile with `--release 21`, and
+   the 62 tests pass on Java 21, 25, 26 and 28. Forcing a version changes the two UTS #39 tables and nothing else:
+   Script, General_Category and normalization stay the JDK's, and the Javadoc says so. `Confusables.skeleton`,
+   `ConfusableNames`, `IdentifierStatus.isAllowed` and `IdentifierProfile.restrictedCharacter` are static or hold no
+   version, so a forced one changes their shape. The generator under "At any time" is what writes a table per
+   version, and comes first.
+2. [ ] **Nothing detects the JDK's Unicode version.** Today on JDK 26 (Unicode 17.0), `Xid.isStart` admits 4,647
+   code points 16.0's `XID_Start` does not, and `NfkcCasefold` differs from 16.0 at 29, while `IdentifierStatus`,
+   `Confusables` and `JoiningControls` answer 16.0; on JDK 23 (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0
+   admits. The tests pass on every JDK alike, so none of them sees it. The JDK has no public method that states its
+   version, and one code point does not prove it: an update release may carry a character of a later version, as
+   the updates of Java 8 and 11 took U+32FF, the Reiwa era sign of Unicode 12.1. The six JDKs installed here (Oracle
+   21, 25 and 26, Temurin 23 and 24, the OpenJDK 28 early-access build) each agree with exactly one version's
+   `DerivedGeneralCategory.txt` and `Scripts.txt` at every code point, and differ from the nearest other version at
+   627 or more. So detect by General_Category over every code point, against a fingerprint of each carried version:
+   an exact match is the version, and no match is the nearest version with a warning. A JDK newer than every table,
+   as Java 28's early-access build (Unicode 18.0) is to a library at 17.0, answers from the newest tables and warns;
+   the library has no logging dependency, and `System.Logger` needs none. A forced version wins over detection. The
+   README's "Unicode version" section says how the version is found, what a JDK that matches none gets and how to
+   force one, in the same change.
 3. [ ] **One constant on one property's class stands for two versions.** `Xid.UNICODE_VERSION` is what five other
    classes' Javadoc cites, and step 1 leaves two facts where it is one: the JDK's Unicode version, which `HostName`
    (`ltr8-net`) quotes for an unassigned code point, and the version of the UTS #39 tables answered from, which
@@ -64,13 +73,15 @@ steps after it.
    has 29 calls in the main code of six modules here, so the rename is one for the IDE.
 8. [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
    intersects each character's Script_Extensions, which the JDK does not expose; this reads `UnicodeScript.of` and
-   skips Common, Inherited and Unknown. So `"aً"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
-   and Syrc) is single-script here and is not under §5.1, and `"ހ٠"` (Thaana and ARABIC-INDIC DIGIT ZERO,
+   skips Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
+   and Syrc) is single-script here and is not under §5.1, and `"\u0780\u0660"` (Thaana and ARABIC-INDIC DIGIT ZERO,
    extensions Arab, Thaa and Yezi) is refused here and is single-script under §5.1. `JoiningControls`' script check
    over a matched span has the same shape. Carry Script_Extensions as a table and compute §5.1's resolved set, with
-   tests on both cases. It comes before the move because it decides signatures: `scriptsOf` returns the union of
-   Script values as a `Set<UnicodeScript>`, which a resolved script set is not, and returns the mutable `EnumSet` it
-   built; `admits` has only its range form, `(text, from, to, alsoAdmitted)`, and wants one over a whole string.
+   tests on both cases. Script_Extensions changes for characters that already existed in each of 15.1, 16.0, 17.0
+   and 18.0, so it is a table per version, as step 1's two are. It comes before the move because it decides
+   signatures: `scriptsOf` returns the union of Script values as a `Set<UnicodeScript>`, which a resolved script set
+   is not, and returns the mutable `EnumSet` it built; `admits` has only its range form,
+   `(text, from, to, alsoAdmitted)`, and wants one over a whole string.
 9. [ ] **Invalid input is answered, thrown or ignored, case by case, awaiting a ruling.** `JoiningControls.permitted`
    returns true for an index not at a joiner, where `IdnaProperty.contextual` returns false for a code point with no
    rule; `BidiRule.violation("")` throws `StringIndexOutOfBoundsException`; `IdnaProperty.of(-1)` is `DISALLOWED` and
