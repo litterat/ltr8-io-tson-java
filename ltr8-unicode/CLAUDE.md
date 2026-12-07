@@ -9,8 +9,8 @@ nothing and knows nothing of TSON, so it carries no `Tson` prefix and is usable 
 (`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`, for TSON's). Outstanding
 work is in this directory's `BACKLOG.md`, not the root one.
 
-- One Unicode version for every table, checked against that version's UCD files. A JDK whose Unicode version
-  moves needs every table re-derived here, together.
+- One Unicode version for every table, checked against that version's UCD files by `UcdTablesTest`. A JDK whose
+  Unicode version moves needs every table re-derived here, together (`:ltr8-unicode:generateUnicodeTables`).
 - A JDK property is used only where it agrees with that version; where it does not, or the JDK lacks the
   property, the table is carried here.
 - No policy: the caller chooses the profile, the level and the form; this module answers what that choice admits.

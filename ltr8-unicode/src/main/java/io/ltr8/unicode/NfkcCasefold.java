@@ -30,10 +30,9 @@ import java.util.Locale;
  * in exactly three places, each handled here: dotless {@code ı} folds to itself, the Cherokee letters fold to
  * their uppercase forms, and U+13F8..13FD fold onto U+13F0..13F5.
  *
- * <p>Verified against {@code DerivedNormalizationProps.txt}'s {@code NFKC_CF} property for
- * {@link Xid#UNICODE_VERSION} over all 1,112,064 non-surrogate code points: no difference. The
- * {@link #DEFAULT_IGNORABLE} ranges are {@code DerivedCoreProperties.txt}'s {@code Default_Ignorable_Code_Point}
- * for the same version. A JDK whose Unicode version moves needs both checks rerun.
+ * <p>{@code UcdTablesTest} holds it to {@code DerivedNormalizationProps.txt}'s {@code NFKC_CF} property for
+ * {@link Xid#UNICODE_VERSION} over all 1,112,064 non-surrogate code points, and the {@link #DEFAULT_IGNORABLE}
+ * ranges to {@code DerivedCoreProperties.txt}'s {@code Default_Ignorable_Code_Point} for the same version.
  */
 public final class NfkcCasefold {
 
@@ -117,8 +116,8 @@ public final class NfkcCasefold {
 
     /** Inclusive ranges, ascending. */
     private static final int[] DEFAULT_IGNORABLE = {
-            0x00AD, 0x00AD, 0x034F, 0x034F, 0x061C, 0x061C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180F,
-            0x200B, 0x200F, 0x202A, 0x202E, 0x2060, 0x206F, 0x3164, 0x3164, 0xFE00, 0xFE0F, 0xFEFF, 0xFEFF,
-            0xFFA0, 0xFFA0, 0xFFF0, 0xFFF8, 0x1BCA0, 0x1BCA3, 0x1D173, 0x1D17A, 0xE0000, 0xE0FFF,
+        0x00AD, 0x00AD, 0x034F, 0x034F, 0x061C, 0x061C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180F,
+        0x200B, 0x200F, 0x202A, 0x202E, 0x2060, 0x206F, 0x3164, 0x3164, 0xFE00, 0xFE0F, 0xFEFF, 0xFEFF,
+        0xFFA0, 0xFFA0, 0xFFF0, 0xFFF8, 0x1BCA0, 0x1BCA3, 0x1D173, 0x1D17A, 0xE0000, 0xE0FFF,
     };
 }

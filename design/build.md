@@ -35,6 +35,7 @@ No system Gradle — always use the wrapper:
 ./gradlew :tson:allocationReport  # the allocation harness alone, numbers on stdout
 ./gradlew :tson-base:test         # the shared vocabulary: diagnostics, policies, identity, schema sources
 ./gradlew :tson-json:test         # the JSON encoding's own stack
+./gradlew :ltr8-unicode:generateUnicodeTables  # rewrites the carried Unicode tables; -PunicodeVersion=16.0.0
 ```
 
 **Allocation is measured, not assumed** (`AllocationHarnessTest`, `tson/src/test/.../perf/`, with

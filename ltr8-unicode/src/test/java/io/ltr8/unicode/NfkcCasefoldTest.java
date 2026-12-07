@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Spot checks of {@code toNFKC_Casefold}, one per way the derivation can go wrong. The whole property is checked
- * against {@code DerivedNormalizationProps.txt} offline, as {@link NfkcCasefold}'s Javadoc records.
+ * against {@code DerivedNormalizationProps.txt} by {@link UcdTablesTest}.
  */
 class NfkcCasefoldTest {
 
