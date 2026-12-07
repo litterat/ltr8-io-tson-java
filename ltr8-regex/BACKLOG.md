@@ -20,10 +20,6 @@ Each is a choice the first release fixes. A ruling takes its entry out, and what
 - [ ] **Build for Java 21.** The source compiles unchanged with `javac --release 21`, main and tests, and the build
   here compiles every module for 25. The module's tests pass on a Java 21 runtime when its toolchain is set to 21
   from outside the build; what is left is a build that compiles it for 21 itself.
-- [ ] **A little of the matcher is reached by no test of this module.** The module's tests cover 99% of lines and
-  96% of branches (JaCoCo). Apart from invariant checks no input reaches, untested here: the growth of the closure
-  stack past the program's size (`NfaProgram.IntBag.add`), which needs a pattern whose epsilon closure revisits
-  enough instructions. Add a test that reaches it, or show that it cannot be reached and size the stack to fit.
 - [ ] **Stand the module up in its own repository.** A build of its own (the Gradle wrapper, `java-library`,
   `maven-publish` carrying what the chosen repository asks for, compiled for Java 21) and CI on Java 21 and 25. The
   TSON implementation then takes it as a published dependency: `tson-atom` and `tson-schema` use it,

@@ -40,6 +40,8 @@ class RefusalPositionTest {
                 arguments("\\d", "'\\d' is not a valid I-Regexp escape", 0),
                 arguments("ab\\d", "'\\d' is not a valid I-Regexp escape", 2),
                 arguments("[\\d]", "'\\d' is not a valid I-Regexp escape", 1),
+                arguments("\\&", "'\\&' is not a valid I-Regexp escape", 0),     // below the lowest metacharacter
+                arguments("[\\~]", "'\\~' is not a valid I-Regexp escape", 1),   // above the highest
                 arguments("\\pL", "expected '{'", 0),
                 arguments("\\p{L", "expected '}'", 0),
                 arguments("\\P{L", "expected '}'", 0),

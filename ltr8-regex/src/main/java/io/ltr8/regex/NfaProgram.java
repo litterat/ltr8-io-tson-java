@@ -27,7 +27,6 @@ import io.ltr8.regex.RegexNode.Repeat;
 import io.ltr8.regex.RegexNode.Sequence;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
@@ -383,19 +382,21 @@ final class NfaProgram {
         }
     }
 
-    /** A minimal growable int list, used both as a thread list and (LIFO) as the closure stack -- no boxing. */
+    /**
+     * An int list as long as the program, used both as a thread list and (LIFO) as the closure stack -- no boxing.
+     * Neither outgrows the program: an instruction joins a step's thread list at most once, and in a closure only a
+     * {@code SPLIT} first reached leaves the stack deeper than before, by one, so it never holds more than one entry
+     * beyond the program's {@code SPLIT}s, and the program ends with a {@code MATCH}.
+     */
     private static final class IntBag {
-        private int[] a;
+        private final int[] a;
         private int size;
 
         IntBag(int capacity) {
-            a = new int[Math.max(capacity, 8)];
+            a = new int[capacity];
         }
 
         void add(int value) {
-            if (size == a.length) {
-                a = Arrays.copyOf(a, a.length * 2);
-            }
             a[size++] = value;
         }
 
