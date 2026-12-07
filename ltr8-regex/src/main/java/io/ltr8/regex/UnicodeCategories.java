@@ -15,25 +15,29 @@
  */
 package io.ltr8.regex;
 
+import java.util.function.IntUnaryOperator;
+
 /**
- * Tests a code point's membership in an I-Regexp {@link RegexCategory}, leaning on the JDK's own Unicode
- * data ({@link Character#getType(int)}) rather than a table built from scratch -- the "own the rules, borrow
- * the JDK tables" split the lexer already makes for XID. A two-letter category (e.g. {@code Nd}) is an exact
- * general-category match; a one-letter category (e.g. {@code N}) matches any code point whose general
- * category falls under that top-level letter.
+ * Judges a code point's membership in an RFC 9485 category from its general category, as a caller's source answers
+ * it in {@link Character#getType(int)}'s constants. A two-letter category is one constant; a one-letter category is
+ * the group of its two-letter ones.
+ * <p>A source is asked only about Unicode scalar values, an input holding a lone surrogate being refused before any
+ * test, and no scalar value is a surrogate in any Unicode version. So {@link Character#SURROGATE} is refused as an
+ * answer, as is any value that is no constant.
  */
 final class UnicodeCategories {
 
     private UnicodeCategories() {
     }
 
-    static boolean matches(RegexCategory category, int codePoint) {
-        int type = Character.getType(codePoint);
+    static boolean matches(RegexCategory category, int codePoint, IntUnaryOperator generalCategory) {
+        int type = generalCategory.applyAsInt(codePoint);
+        char group = groupLetter(type, codePoint);
         int exact = exactType(category);
-        return exact >= 0 ? type == exact : groupLetter(type) == category.name().charAt(0);
+        return exact >= 0 ? type == exact : group == category.name().charAt(0);
     }
 
-    /** The exact {@link Character} general-category constant for a two-letter category, or -1 for a one-letter group. */
+    /** -1 for a one-letter group. */
     private static int exactType(RegexCategory category) {
         return switch (category) {
             case L, M, N, P, Z, S, C -> -1;
@@ -69,8 +73,7 @@ final class UnicodeCategories {
         };
     }
 
-    /** The top-level category letter for a {@link Character} general-category type. Surrogate/reserved fall under {@code C}. */
-    private static char groupLetter(int type) {
+    private static char groupLetter(int type, int codePoint) {
         return switch (type) {
             case Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER,
                  Character.MODIFIER_LETTER, Character.OTHER_LETTER -> 'L';
@@ -82,7 +85,10 @@ final class UnicodeCategories {
                  Character.INITIAL_QUOTE_PUNCTUATION, Character.FINAL_QUOTE_PUNCTUATION -> 'P';
             case Character.MATH_SYMBOL, Character.CURRENCY_SYMBOL, Character.MODIFIER_SYMBOL,
                  Character.OTHER_SYMBOL -> 'S';
-            default -> 'C'; // CONTROL / FORMAT / PRIVATE_USE / SURROGATE / UNASSIGNED / reserved
+            case Character.CONTROL, Character.FORMAT, Character.PRIVATE_USE, Character.UNASSIGNED -> 'C';
+            default -> throw new IllegalArgumentException(String.format(
+                    "the general category source returned %d for U+%04X, which is not a Character.getType constant"
+                            + " other than SURROGATE", type, codePoint));
         };
     }
 }

@@ -19,58 +19,48 @@ import java.util.List;
 import java.util.OptionalInt;
 
 /**
- * The abstract syntax tree of a parsed I-Regexp pattern (RFC 9485) -- a sealed hierarchy mirroring the RFC's
- * own grammar productions, produced by {@link IRegex#parse} and consumed by a matcher (and, in time, a
- * constrained-decoding backend). Nodes are pure, immutable values and carry no matching behaviour.
- *
- * <p>I-Regexp has no anchors ({@code ^}/{@code $} are ordinary literal characters, never assertions), no
- * capture, and no back-references -- so there is no anchor, capture-group, or back-reference node.
+ * The syntax tree of a parsed I-Regexp pattern, mirroring RFC 9485 §3's productions: built by {@link IRegexParser},
+ * compiled by {@link NfaProgram}. Not exported: exporting it later breaks no caller, and withdrawing it would.
+ * <p>A {@code position} is the code-point index in the pattern of the construct's first code point, held so that
+ * {@link NfaProgram} can refuse the expansion limit at the construct that crosses it.
  */
-public sealed interface RegexNode {
+sealed interface RegexNode {
 
-    /** {@code a|b|c} -- two or more alternative branches (a single branch is never wrapped in one). */
-    record Alternation(List<RegexNode> alternatives) implements RegexNode {
+    /** Two or more branches; {@code bars} holds the position of the {@code |} after each branch but the last. */
+    record Alternation(List<RegexNode> alternatives, List<Integer> bars) implements RegexNode {
         public Alternation {
             alternatives = List.copyOf(alternatives);
+            bars = List.copyOf(bars);
         }
     }
 
-    /** A concatenation of pieces (a {@code branch}); an empty sequence matches the empty string. */
+    /** A {@code branch}; an empty one matches the empty string. */
     record Sequence(List<RegexNode> pieces) implements RegexNode {
         public Sequence {
             pieces = List.copyOf(pieces);
         }
     }
 
-    /**
-     * A quantified atom (a {@code piece}). {@code min} is the lower bound; an empty {@code max} means
-     * unbounded. {@code *} is {@code (0, ∞)}, {@code +} is {@code (1, ∞)}, {@code ?} is {@code (0, 1)},
-     * {@code {n}} is {@code (n, n)}, {@code {n,}} is {@code (n, ∞)}, {@code {n,m}} is {@code (n, m)}.
-     */
-    record Repeat(RegexNode atom, int min, OptionalInt max) implements RegexNode {}
+    /** A quantified atom; an empty {@code max} is unbounded, and {@code position} is the quantifier's. */
+    record Repeat(RegexNode atom, int min, OptionalInt max, int position) implements RegexNode {}
 
-    /** A parenthesised sub-expression {@code ( ... )} -- grouping only; I-Regexp has no capture. */
     record Group(RegexNode body) implements RegexNode {}
 
-    /** {@code .} -- matches any single character except line feed (U+000A) and carriage return (U+000D). */
-    record AnyChar() implements RegexNode {}
+    record AnyChar(int position) implements RegexNode {}
 
-    /** A single literal code point -- a {@code NormalChar} or a {@code SingleCharEsc}. Also a {@link Member}. */
-    record Literal(int codePoint) implements RegexNode, Member {}
+    /** A {@code NormalChar} or a {@code SingleCharEsc}, as an atom or as a class member. */
+    record Literal(int codePoint, int position) implements RegexNode, Member {}
 
-    /** {@code [...]} / {@code [^...]} -- a character class, optionally negated, over one or more members. */
-    record CharClass(boolean negated, List<Member> members) implements RegexNode {
+    record CharClass(boolean negated, List<Member> members, int position) implements RegexNode {
         public CharClass {
             members = List.copyOf(members);
         }
     }
 
-    /** {@code \p{Cat}} / {@code \P{Cat}} -- a Unicode general-category class ({@code complement} for {@code \P}). Also a {@link Member}. */
-    record CategoryEscape(RegexCategory category, boolean complement) implements RegexNode, Member {}
+    /** {@code \p{..}}, or {@code \P{..}} when {@code complement}. */
+    record CategoryEscape(RegexCategory category, boolean complement, int position) implements RegexNode, Member {}
 
-    /** A member of a {@link CharClass}: a single {@link Literal}, a {@link ClassRange}, or a {@link CategoryEscape}. */
     sealed interface Member permits Literal, ClassRange, CategoryEscape {}
 
-    /** {@code a-z} inside a class -- an inclusive code-point range, {@code low <= high}. */
     record ClassRange(int low, int high) implements Member {}
 }

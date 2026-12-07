@@ -35,31 +35,25 @@ A pattern outside I-Regexp is refused when it is parsed:
 try {
     IRegex.parse("\\d{4}");
 } catch (IRegexSyntaxException e) {
-    e.position();     // 1
-    e.getMessage();   // '\d' is not a valid I-Regexp escape (at position 1 in "\d{4}")
+    e.position();      // 0
+    e.description();   // '\d' is not a valid I-Regexp escape
+    e.getMessage();    // '\d' is not a valid I-Regexp escape (at position 0 in "\d{4}")
 }
 ```
 
 ## The public types
 
-| Task                                  | Type and member                                                     |
-|---------------------------------------|---------------------------------------------------------------------|
-| Parse a pattern                       | `IRegex.parse(String)`, throwing `IRegexSyntaxException`            |
-| Test a whole string                   | `IRegex.matches(String)`                                            |
-| Get the source back                   | `IRegex.pattern()`                                                  |
-| Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `pattern()`, `getMessage()`     |
-| Walk the parsed pattern               | `IRegex.ast()`, a `RegexNode`                                       |
-| Name a Unicode general category       | `RegexCategory`, one constant per category the grammar admits       |
+| Task                                  | Type and member                                                       |
+|---------------------------------------|-----------------------------------------------------------------------|
+| Parse a pattern                       | `IRegex.parse(String)`, throwing `IRegexSyntaxException`              |
+| Parse, judging `\p{..}` by your data  | `IRegex.parse(String, IntUnaryOperator)`                              |
+| Test a whole string                   | `IRegex.matches(CharSequence)`                                        |
+| Get the source back                   | `IRegex.pattern()`, and `toString()`                                  |
+| Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `description()`, `pattern()`      |
 
-`RegexNode` is a sealed interface of records that mirror the RFC's grammar: `Alternation`, `Sequence`, `Repeat`,
-`Group`, `AnyChar`, `Literal`, `CharClass` and `CategoryEscape`, with `ClassRange` and the sealed `Member` for a
-class's contents. A `switch` over it is checked for exhaustiveness by the compiler. Printed, a tree reads as its
-records do:
-
-```java
-IRegex.parse("ab|c").ast();
-// Alternation[alternatives=[Sequence[pieces=[Literal[codePoint=97], Literal[codePoint=98]]], Literal[codePoint=99]]]
-```
+Those are the only two public types. Two `IRegex` are equal when their patterns are equal and they judge
+categories by the same source, so a parsed pattern serves as a cache key; every pattern parsed without a source
+shares one.
 
 ## Conformance to RFC 9485
 
@@ -68,27 +62,132 @@ IRegex.parse("ab|c").ast();
   quantifiers, character-class subtraction (`[a-z-[aeiou]]`), Unicode blocks (`\p{IsGreek}`), the short form `\pL`,
   and an empty class `[]`.
 - **The categories are the RFC's `IsCategory` production**, case-sensitive: `L`, `M`, `N`, `P`, `Z`, `S`, `C` and
-  their two-letter subcategories, except `Cs`, which the RFC does not admit.
+  their two-letter subcategories, except `Cs`, which the RFC does not admit. They are listed under
+  [Unicode general categories](#unicode-general-categories).
 - **Matching is whole-string**, as the RFC's Boolean result is. `^` and `$` are ordinary literal characters.
 - **`.` matches any character except line feed and carriage return.**
 - **Matching is by code point**, so `.` matches one supplementary character, not half a surrogate pair.
+- **An input holding a lone surrogate matches no pattern.** RFC 9485 matches sequences of Unicode scalar values,
+  and a Java string may hold an unpaired surrogate, which is none. `matches` returns `false` for such a string,
+  whatever the pattern, and throws nothing.
 - **The Unicode version is the running JDK's.** RFC 9485 names no Unicode version, and `\p{..}` is answered from
-  `Character.getType`, so its answer moves with the JDK: Java 25 carries Unicode 16.0. A code point assigned or
-  recategorised in a later version can match `\p{Cn}` (unassigned) on one JDK and `\p{Lu}` on the next. Pin the
-  JDK where that matters.
+  `Character.getType`, so choosing a Java version chooses the Unicode version a pattern is judged by: 15.0 on
+  Java 21, 16.0 on Java 25, 17.0 on Java 26, unless the caller supplies a source of categories. The library
+  carries no table of its own and reports no version. See
+  [The Unicode version moves with Java](#the-unicode-version-moves-with-java).
+
+## Unicode general categories
+
+`\p{Name}` matches a character in the category, `\P{Name}` one outside it, and either may stand in a class. These
+are the 36 names admitted, each with the `java.lang.Character` constant `Character.getType` answers for it, which is
+also what a [category source](#supplying-the-categories) returns. A one-letter group covers the subcategories it
+lists. Each example's category is the same on every Java from 21 on.
+
+| Name | Unicode name          | Constant in `Character`                   | Example |
+|------|-----------------------|-------------------------------------------|---------|
+| `L`  | Letter                | any of `Lu` `Ll` `Lt` `Lm` `Lo`           | `A`     |
+| `Lu` | Uppercase_Letter      | `UPPERCASE_LETTER`                        | `A`     |
+| `Ll` | Lowercase_Letter      | `LOWERCASE_LETTER`                        | `a`     |
+| `Lt` | Titlecase_Letter      | `TITLECASE_LETTER`                        | U+01C5  |
+| `Lm` | Modifier_Letter       | `MODIFIER_LETTER`                         | U+02B0  |
+| `Lo` | Other_Letter          | `OTHER_LETTER`                            | U+05D0  |
+| `M`  | Mark                  | any of `Mn` `Mc` `Me`                     | U+0300  |
+| `Mn` | Nonspacing_Mark       | `NON_SPACING_MARK`                        | U+0300  |
+| `Mc` | Spacing_Mark          | `COMBINING_SPACING_MARK`                  | U+0903  |
+| `Me` | Enclosing_Mark        | `ENCLOSING_MARK`                          | U+20DD  |
+| `N`  | Number                | any of `Nd` `Nl` `No`                     | `0`     |
+| `Nd` | Decimal_Number        | `DECIMAL_DIGIT_NUMBER`                    | `0`     |
+| `Nl` | Letter_Number         | `LETTER_NUMBER`                           | U+2160  |
+| `No` | Other_Number          | `OTHER_NUMBER`                            | U+00B2  |
+| `P`  | Punctuation           | any of `Pc` `Pd` `Ps` `Pe` `Pi` `Pf` `Po` | `!`     |
+| `Pc` | Connector_Punctuation | `CONNECTOR_PUNCTUATION`                   | `_`     |
+| `Pd` | Dash_Punctuation      | `DASH_PUNCTUATION`                        | `-`     |
+| `Ps` | Open_Punctuation      | `START_PUNCTUATION`                       | `(`     |
+| `Pe` | Close_Punctuation     | `END_PUNCTUATION`                         | `)`     |
+| `Pi` | Initial_Punctuation   | `INITIAL_QUOTE_PUNCTUATION`               | U+00AB  |
+| `Pf` | Final_Punctuation     | `FINAL_QUOTE_PUNCTUATION`                 | U+00BB  |
+| `Po` | Other_Punctuation     | `OTHER_PUNCTUATION`                       | `!`     |
+| `Z`  | Separator             | any of `Zs` `Zl` `Zp`                     | U+0020  |
+| `Zs` | Space_Separator       | `SPACE_SEPARATOR`                         | U+0020  |
+| `Zl` | Line_Separator        | `LINE_SEPARATOR`                          | U+2028  |
+| `Zp` | Paragraph_Separator   | `PARAGRAPH_SEPARATOR`                     | U+2029  |
+| `S`  | Symbol                | any of `Sm` `Sc` `Sk` `So`                | `+`     |
+| `Sm` | Math_Symbol           | `MATH_SYMBOL`                             | `+`     |
+| `Sc` | Currency_Symbol       | `CURRENCY_SYMBOL`                         | `$`     |
+| `Sk` | Modifier_Symbol       | `MODIFIER_SYMBOL`                         | `^`     |
+| `So` | Other_Symbol          | `OTHER_SYMBOL`                            | U+00A9  |
+| `C`  | Other                 | any of `Cc` `Cf` `Cn` `Co`                | U+0007  |
+| `Cc` | Control               | `CONTROL`                                 | U+0007  |
+| `Cf` | Format                | `FORMAT`                                  | U+00AD  |
+| `Cn` | Unassigned            | `UNASSIGNED`                              | U+FFFF  |
+| `Co` | Private_Use           | `PRIVATE_USE`                             | U+E000  |
+
+`Cs` (Surrogate) is not admitted: RFC 9485's character ranges leave the surrogates out, and an input holding a lone
+one matches nothing (see [Conformance](#conformance-to-rfc-9485)). So `C` covers `Cc`, `Cf`, `Cn` and `Co`, and no
+`\p{..}` or `\P{..}` meets a surrogate. Nor is `LC` (Cased_Letter) admitted. Any other name, a script such as
+`\p{Greek}` included, is refused, like the forms listed under [Conformance](#conformance-to-rfc-9485).
+
+## The Unicode version moves with Java
+
+Each Java release carries one version of the Unicode Character Database, and a later version assigns code points an
+earlier one leaves unassigned. `Character.getType` answers from that data, and so does every `\p{..}`:
+
+```java
+IRegex upper = IRegex.parse("\\p{Lu}");
+IRegex unassigned = IRegex.parse("\\p{Cn}");
+
+String tje = Character.toString(0x1C89);      // CYRILLIC CAPITAL LETTER TJE, assigned in Unicode 16.0
+Character.getType(0x1C89);                    // Java 21: UNASSIGNED          Java 25: UPPERCASE_LETTER
+upper.matches(tje);                           // Java 21: false               Java 25: true
+unassigned.matches(tje);                      // Java 21: true                Java 25: false
+
+String arkab = Character.toString(0x16EA0);   // BERIA ERFE CAPITAL LETTER ARKAB, assigned in Unicode 17.0
+upper.matches(arkab);                         // Java 21 and 25: false        Java 26: true
+```
+
+So a string one deployment refuses, another on a newer Java accepts, and the reverse for a pattern that names `Cn` or
+a negated category. A pattern holding no `\p{..}` or `\P{..}` answers the same on every Java version. Where two
+processes must agree on a pattern that does, run them on the same Java release, or give both the same source.
+
+### Supplying the categories
+
+`IRegex.parse(String, IntUnaryOperator)` takes a function from a code point to its general category, answered in
+`Character.getType`'s constants, those [listed with each category](#unicode-general-categories). A caller who must
+judge by one Unicode version on every Java passes a table of that version. The library still carries none, and since
+the vocabulary is the JDK's, the table's owner and this library need not name each other's types:
+
+```java
+// Stands in for a table generated from Unicode 15.0's UnicodeData.txt, which answers every code point.
+IntUnaryOperator unicode15 = cp -> cp == 0x1C89 ? Character.UNASSIGNED : Character.getType(cp);
+
+IRegex upper15 = IRegex.parse("\\p{Lu}", unicode15);
+upper15.matches(tje);                         // Java 21, 25 and 26: false
+upper15.equals(IRegex.parse("\\p{Lu}"));      // false: another source
+```
+
+The function must be pure, safe to call from any thread, and total over every Unicode scalar value. It is called
+only when a `\p{..}` or `\P{..}`, alone or in a class, is tested against a code point of the input, perhaps more than
+once for one code point, and never for a surrogate. An answer that is no `Character.getType` constant, or is
+`Character.SURROGATE`, which no scalar value has, makes `matches` throw `IllegalArgumentException` naming the code
+point and the answer.
 
 ## Rules a newcomer meets
 
-- **Parse once, match many.** `IRegex.parse` validates and builds the tree; the first `matches` compiles it to an
-  automaton that later calls reuse. An `IRegex` is never changed by its methods and may be shared between threads.
-- **Errors are unchecked.** `IRegexSyntaxException` extends `RuntimeException`. `position()` is a code-point index
-  into the pattern, at or just after the point where parsing stopped, and the message names the construct.
-- **Very large expansions are refused at the first match.** A bounded quantifier is compiled by repeating its atom,
-  so `a{0,1000000}` parses, and its first `matches` throws `IRegexSyntaxException` ("pattern expands to too many
-  states to compile", position 0). The limit is 200,000 automaton instructions; RFC 9485 §8 permits an
-  implementation to limit range quantifiers. A quantity above `Integer.MAX_VALUE` is refused at parse.
-- **A lone surrogate in the input is a character.** Java strings may hold one; RFC 9485 matches only Unicode scalar
-  values and does not say. Here it is one code point of category `C`, so `.`, `\p{C}` and a negated class match it.
+- **Parse once, match many.** `IRegex.parse` validates the pattern and compiles it to an automaton that every
+  `matches` reuses. An `IRegex` is immutable and may be shared between threads.
+- **Errors are unchecked, and come only from `parse`.** `IRegexSyntaxException` extends `RuntimeException`, and
+  `matches` never throws it. `position()` is the index, counted in code points from 0, of the first code point of
+  the construct refused: the `\` of an escape, the `[` of a class, the `(` of a group, the first character of a
+  class range, the quantifier of a piece. A construct cut short by the end of the pattern is reported at its start.
+  `description()` is the reason alone; `getMessage()` adds the position and the pattern.
+- **A pattern that expands too far is refused at parse.** A bounded quantifier is compiled by repeating its atom,
+  and the automaton may hold at most 200,000 instructions, the final accepting one included; RFC 9485 §8 permits an
+  implementation to limit range quantifiers. A character, `.`, a class or a category escape is one instruction, so
+  `a{199999}` is the longest run of one character, and `a{200000}`, `a{0,1000000}` and `(a{1000}){1000}` are
+  refused ("pattern expands to too many states to compile") at the quantifier whose repetition crosses the limit.
+  The limit is fixed. A quantity above `Integer.MAX_VALUE` is refused too.
+- **A lone surrogate in the input matches nothing**, and one in a pattern is refused: RFC 9485's grammar admits only
+  scalar values.
 - **`null` is refused** with a `NullPointerException` naming the argument.
 
 ## Licence

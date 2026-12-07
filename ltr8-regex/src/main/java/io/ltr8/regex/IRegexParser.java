@@ -35,8 +35,9 @@ import java.util.OptionalInt;
  * Code-point addressed (surrogate pairs are single atoms), so supplementary-plane characters parse. The
  * grammar itself is the subset gate: anything the productions don't admit -- {@code \d}/{@code \w}/{@code
  * \s}, character-class subtraction, capture/back-references, lookaround, Unicode blocks, non-greedy
- * quantifiers -- is a {@link IRegexSyntaxException}, no separate rejection pass needed. Package-private;
- * {@link IRegex#parse} is the entry point.
+ * quantifiers -- is a {@link IRegexSyntaxException}, no separate rejection pass needed. Each refusal is
+ * reported at the first code point of the construct refused, which is why a production records where it starts
+ * before it advances.
  */
 final class IRegexParser {
 
@@ -63,12 +64,14 @@ final class IRegexParser {
     /** {@code i-regexp = branch *( "|" branch )} */
     private RegexNode iRegexp() {
         List<RegexNode> branches = new ArrayList<>();
+        List<Integer> bars = new ArrayList<>();
         branches.add(branch());
         while (peek('|')) {
+            bars.add(pos);
             advance();
             branches.add(branch());
         }
-        return branches.size() == 1 ? branches.get(0) : new Alternation(branches);
+        return branches.size() == 1 ? branches.get(0) : new Alternation(branches, bars);
     }
 
     /** {@code branch = *piece} -- stops at {@code |}, {@code )}, or end. */
@@ -83,22 +86,24 @@ final class IRegexParser {
     /** {@code piece = atom [ quantifier ]} */
     private RegexNode piece() {
         RegexNode atom = atom();
+        int start = pos;
         Quant q = quantifier();
-        return q == null ? atom : new Repeat(atom, q.min(), q.max());
+        return q == null ? atom : new Repeat(atom, q.min(), q.max(), start);
     }
 
     /** {@code atom = NormalChar / charClass / ( "(" i-regexp ")" )} */
     private RegexNode atom() {
         int c = current();
+        int start = pos;
         if (c == '(') {
             advance();
             RegexNode body = iRegexp();
-            expect(')');
+            expect(')', start);
             return new Group(body);
         }
         if (c == '.') {
             advance();
-            return new AnyChar();
+            return new AnyChar(start);
         }
         if (c == '\\') {
             return escape();
@@ -108,40 +113,42 @@ final class IRegexParser {
         }
         if (isNormalChar(c)) {
             advance();
-            return new Literal(c);
+            return new Literal(c, start);
         }
         throw error("unexpected '" + display(c) + "' where an atom was expected");
     }
 
     /** {@code SingleCharEsc} (a literal) or {@code charClassEsc} ({@code \p}/{@code \P}). */
     private RegexNode escape() {
+        int start = pos;
         advance(); // the backslash
         if (atEnd()) {
-            throw error("trailing '\\' escape");
+            throw error("trailing '\\' escape", start);
         }
         int c = current();
         if (c == 'p' || c == 'P') {
-            return categoryEscape();
+            return categoryEscape(start);
         }
-        return new Literal(singleCharEsc());
+        return new Literal(singleCharEsc(start), start);
     }
 
     /** {@code catEsc}/{@code complEsc} -- {@code \p{Cat}}/{@code \P{Cat}}; current is {@code p}/{@code P}. */
-    private CategoryEscape categoryEscape() {
+    private CategoryEscape categoryEscape(int start) {
         boolean complement = current() == 'P';
         advance(); // 'p' or 'P'
-        expect('{');
+        expect('{', start);
         StringBuilder name = new StringBuilder();
         while (!atEnd() && current() != '}') {
             name.appendCodePoint(current());
             advance();
         }
-        expect('}');
-        return new CategoryEscape(category(name.toString()), complement);
+        expect('}', start);
+        return new CategoryEscape(category(name.toString(), start), complement, start);
     }
 
     /** {@code charClassExpr = "[" [ "^" ] ( "-" / CCE1 ) *CCE1 [ "-" ] "]"} */
     private CharClass charClassExpr() {
+        int start = pos;
         advance(); // '['
         boolean negated = !atEnd() && current() == '^';
         if (negated) {
@@ -151,60 +158,64 @@ final class IRegexParser {
         boolean first = true;
         while (true) {
             if (atEnd()) {
-                throw error("unterminated character class");
+                throw error("unterminated character class", start);
             }
             int c = current();
             if (c == ']') {
                 if (first) {
-                    throw error("empty character class");
+                    throw error("empty character class", start);
                 }
                 break;
             }
             if (c == '-' && (first || peekAt(pos + 1) == ']')) {
                 // A '-' is a literal only as the first member or immediately before the closing ']'.
-                members.add(new Literal('-'));
+                members.add(new Literal('-', pos));
                 advance();
             } else if (c == '\\' && (peekAt(pos + 1) == 'p' || peekAt(pos + 1) == 'P')) {
+                int escape = pos;
                 advance(); // '\'
-                members.add(categoryEscape());
+                members.add(categoryEscape(escape));
             } else {
+                int low = pos;
                 int lo = ccChar();
                 if (!atEnd() && current() == '-' && peekAt(pos + 1) != -1 && peekAt(pos + 1) != ']') {
                     advance(); // '-'
                     int hi = ccChar();
                     if (hi < lo) {
-                        throw error("character range '" + display(lo) + "-" + display(hi) + "' is out of order");
+                        throw error("character range '" + display(lo) + "-" + display(hi) + "' is out of order",
+                                low);
                     }
                     members.add(new ClassRange(lo, hi));
                 } else {
-                    members.add(new Literal(lo));
+                    members.add(new Literal(lo, low));
                 }
             }
             first = false;
         }
         advance(); // ']'
-        return new CharClass(negated, members);
+        return new CharClass(negated, members, start);
     }
 
     /** {@code CCchar} -- a bare class character or a {@code SingleCharEsc}. */
     private int ccChar() {
         int c = current();
+        int start = pos;
         if (c == '\\') {
             advance();
             if (atEnd()) {
-                throw error("trailing '\\' in character class");
+                throw error("trailing '\\' in character class", start);
             }
-            return singleCharEsc();
+            return singleCharEsc(start);
         }
         if (isCCchar(c)) {
             advance();
             return c;
         }
-        throw error("'" + display(c) + "' is not valid inside a character class");
+        throw error("'" + display(c) + "' is not valid inside a character class", start);
     }
 
-    /** A {@code SingleCharEsc} body (the char after {@code \}); returns the literal code point it denotes. */
-    private int singleCharEsc() {
+    /** A {@code SingleCharEsc} body (the char after the {@code \} at {@code start}); the code point it denotes. */
+    private int singleCharEsc(int start) {
         int c = current();
         int decoded = switch (c) {
             case 'n' -> '\n';
@@ -214,7 +225,7 @@ final class IRegexParser {
                 if (isSingleCharEscMeta(c)) {
                     yield c;
                 }
-                throw error("'\\" + display(c) + "' is not a valid I-Regexp escape");
+                throw error("'\\" + display(c) + "' is not a valid I-Regexp escape", start);
             }
         };
         advance();
@@ -237,37 +248,38 @@ final class IRegexParser {
 
     /** {@code range-quantifier = "{" QuantExact [ "," [ QuantExact ] ] "}"} */
     private Quant rangeQuantifier() {
+        int start = pos;
         advance(); // '{'
-        int min = quantExact();
+        int min = quantExact(start);
         OptionalInt max;
         if (!atEnd() && current() == ',') {
             advance();
             if (!atEnd() && current() == '}') {
                 max = OptionalInt.empty(); // {n,}
             } else {
-                int m = quantExact();
+                int m = quantExact(start);
                 if (m < min) {
-                    throw error("quantifier {" + min + "," + m + "} is out of order");
+                    throw error("quantifier {" + min + "," + m + "} is out of order", start);
                 }
                 max = OptionalInt.of(m);
             }
         } else {
             max = OptionalInt.of(min); // {n}
         }
-        expect('}');
+        expect('}', start);
         return new Quant(min, max);
     }
 
-    /** {@code QuantExact = 1*DIGIT} */
-    private int quantExact() {
+    /** {@code QuantExact = 1*DIGIT}, inside the quantifier at {@code start}. */
+    private int quantExact(int start) {
         if (atEnd() || !isDigit(current())) {
-            throw error("expected a decimal quantity");
+            throw error("expected a decimal quantity", start);
         }
         long value = 0;
         while (!atEnd() && isDigit(current())) {
             value = value * 10 + (current() - '0');
             if (value > Integer.MAX_VALUE) {
-                throw error("quantifier is too large");
+                throw error("quantifier is too large", start);
             }
             advance();
         }
@@ -308,11 +320,11 @@ final class IRegexParser {
         return c >= '0' && c <= '9';
     }
 
-    private RegexCategory category(String name) {
+    private RegexCategory category(String name, int start) {
         try {
             return RegexCategory.valueOf(name);
         } catch (IllegalArgumentException e) {
-            throw error("'\\p{" + name + "}' is not a valid I-Regexp Unicode category");
+            throw error("'\\p{" + name + "}' is not a valid I-Regexp Unicode category", start);
         }
     }
 
@@ -338,15 +350,20 @@ final class IRegexParser {
         pos++;
     }
 
-    private void expect(int ch) {
+    /** Consumes {@code ch}, or refuses the construct begun at {@code start} that needed it. */
+    private void expect(int ch, int start) {
         if (atEnd() || cp[pos] != ch) {
-            throw error("expected '" + display(ch) + "'");
+            throw error("expected '" + display(ch) + "'", start);
         }
         pos++;
     }
 
     private IRegexSyntaxException error(String message) {
-        return new IRegexSyntaxException(message, source, pos);
+        return error(message, pos);
+    }
+
+    private IRegexSyntaxException error(String message, int at) {
+        return new IRegexSyntaxException(message, source, at);
     }
 
     private static String display(int codePoint) {

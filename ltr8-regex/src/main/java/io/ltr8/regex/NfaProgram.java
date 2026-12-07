@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntPredicate;
+import java.util.function.IntUnaryOperator;
 
 /**
  * A {@link RegexNode} AST compiled to a Thompson NFA and matched by a Pike-VM simulation -- a set of active
@@ -39,8 +40,10 @@ import java.util.function.IntPredicate;
  * runs in linear time here.
  *
  * <p>Matching is <b>full-match</b> (the whole input must be consumed reaching an accepting state), per RFC
- * 9485 §3's XSD semantics. Code-point addressed throughout. Package-private; reached via {@link
- * IRegex#matches}.
+ * 9485 §3's XSD semantics. Code-point addressed throughout.
+ * <p>A bounded quantifier is compiled by copying its atom, so a program's size is judged from the tree before it is
+ * built ({@link #size}), and a pattern over {@link #MAX_INSTRUCTIONS} is refused as a syntax error at the construct
+ * that crosses the limit. {@link #size} and {@link Builder} must count alike, which {@link #compile} checks.
  */
 final class NfaProgram {
 
@@ -50,6 +53,9 @@ final class NfaProgram {
     private static final int SPLIT = 1;
     private static final int JUMP = 2;
     private static final int MATCH = 3;
+
+    /** Counts every instruction, the final {@code MATCH} included. */
+    static final int MAX_INSTRUCTIONS = 200_000;
 
     private final int[] op;
     private final IntPredicate[] consume; // non-null only for CONSUME
@@ -63,11 +69,23 @@ final class NfaProgram {
         this.y = y;
     }
 
-    static NfaProgram compile(RegexNode ast, String source) {
-        Builder builder = new Builder(source);
-        builder.node(ast);
+    /**
+     * @throws IRegexSyntaxException if the program would exceed {@link #MAX_INSTRUCTIONS}, at the position
+     *         {@link #crossing} names
+     */
+    static NfaProgram compile(RegexNode tree, String pattern, IntUnaryOperator generalCategory) {
+        long size = size(tree) + 1;
+        if (size > MAX_INSTRUCTIONS) {
+            throw new IRegexSyntaxException("pattern expands to too many states to compile", pattern,
+                    crossing(tree, MAX_INSTRUCTIONS - 1));
+        }
+        Builder builder = new Builder(generalCategory);
+        builder.node(tree);
         builder.emit(new Inst(MATCH, null));
         int n = builder.prog.size();
+        if (n != size) {
+            throw new IllegalStateException("built " + n + " instructions for \"" + pattern + "\", sized " + size);
+        }
         int[] op = new int[n];
         IntPredicate[] consume = new IntPredicate[n];
         int[] x = new int[n];
@@ -82,8 +100,8 @@ final class NfaProgram {
         return new NfaProgram(op, consume, x, y);
     }
 
-    /** Whether {@code input} (the whole of it) matches. */
-    boolean matches(int[] input) {
+    /** Whether the whole of {@code input} matches; never, where it holds a lone surrogate. */
+    boolean matches(CharSequence input) {
         int n = op.length;
         int[] seen = new int[n];
         IntBag current = new IntBag(n);
@@ -91,7 +109,21 @@ final class NfaProgram {
         IntBag stack = new IntBag(n);
         int gen = 1;
         addThreads(current, 0, seen, gen, stack);
-        for (int ch : input) {
+        int length = input.length();
+        int i = 0;
+        while (i < length) {
+            // Decoded here rather than by codePoints(), which yields a lone surrogate as a code point: RFC 9485
+            // matches scalar values, and a category source is never asked about a surrogate.
+            char unit = input.charAt(i++);
+            int ch = unit;
+            if (Character.isSurrogate(unit)) {
+                char low = i < length ? input.charAt(i) : 0;
+                if (!Character.isHighSurrogate(unit) || !Character.isLowSurrogate(low)) {
+                    return false;
+                }
+                ch = Character.toCodePoint(unit, low);
+                i++;
+            }
             if (current.isEmpty()) {
                 return false; // no live threads and input remains -- cannot full-match
             }
@@ -136,22 +168,107 @@ final class NfaProgram {
         }
     }
 
+    // ── Size, judged before construction ──────────────────────────────────────
+
+    /**
+     * The instructions {@link Builder} emits for {@code node}, capped at {@link #MAX_INSTRUCTIONS} {@code + 1} so that
+     * nested repeats cannot overflow.
+     */
+    static long size(RegexNode node) {
+        long size = switch (node) {
+            case Literal ignored -> 1;
+            case AnyChar ignored -> 1;
+            case CategoryEscape ignored -> 1;
+            case CharClass ignored -> 1;
+            case Group group -> size(group.body());
+            case Sequence seq -> seq.pieces().stream().mapToLong(NfaProgram::size).sum();
+            case Alternation alt -> alt.alternatives().stream().mapToLong(NfaProgram::size).sum()
+                    + 2L * (alt.alternatives().size() - 1);
+            case Repeat rep -> {
+                long atom = size(rep.atom());
+                long optional = rep.max().isEmpty() ? atom + 2 : (rep.max().getAsInt() - rep.min()) * (atom + 1);
+                yield rep.min() * atom + optional;
+            }
+        };
+        return Math.min(size, MAX_INSTRUCTIONS + 1L);
+    }
+
+    /**
+     * The position of the construct during whose emission the program passes {@code budget} instructions, walking
+     * in {@link Builder}'s order: the quantifier when the excess comes from a copy of its atom after the first or
+     * from its own {@code SPLIT}s and {@code JUMP}s, the {@code |} after a branch for that branch's {@code SPLIT}
+     * and {@code JUMP}, and otherwise the atom or class itself. Requires {@code size(node) > budget}.
+     */
+    private static int crossing(RegexNode node, long budget) {
+        switch (node) {
+            case Literal lit -> {
+                return lit.position();
+            }
+            case AnyChar any -> {
+                return any.position();
+            }
+            case CategoryEscape cat -> {
+                return cat.position();
+            }
+            case CharClass cc -> {
+                return cc.position();
+            }
+            case Group group -> {
+                return crossing(group.body(), budget);
+            }
+            case Sequence seq -> {
+                for (RegexNode piece : seq.pieces()) {
+                    long size = size(piece);
+                    if (size > budget) {
+                        return crossing(piece, budget);
+                    }
+                    budget -= size;
+                }
+            }
+            case Alternation alt -> {
+                List<RegexNode> branches = alt.alternatives();
+                for (int i = 0; i < branches.size(); i++) {
+                    boolean last = i == branches.size() - 1;
+                    if (!last && budget-- == 0) {
+                        return alt.bars().get(i);
+                    }
+                    long size = size(branches.get(i));
+                    if (size > budget) {
+                        return crossing(branches.get(i), budget);
+                    }
+                    budget -= size;
+                    if (!last && budget-- == 0) {
+                        return alt.bars().get(i);
+                    }
+                }
+            }
+            case Repeat rep -> {
+                // The first copy is the atom's own: a crossing inside it is the atom's. Every later copy, and every
+                // SPLIT and JUMP, is the quantifier's.
+                long first = rep.min() > 0 ? budget : budget - 1;
+                if (first >= 0 && size(rep.atom()) > first) {
+                    return crossing(rep.atom(), first);
+                }
+                return rep.position();
+            }
+        }
+        throw new IllegalStateException("no construct of " + node + " crosses " + budget);
+    }
+
     // ── Thompson construction ─────────────────────────────────────────────────
 
     private static final class Builder {
 
-        private static final int MAX_INSTRUCTIONS = 200_000;
-
         private final List<Inst> prog = new ArrayList<>();
-        private final String source;
+        private final IntUnaryOperator generalCategory;
 
-        Builder(String source) {
-            this.source = source;
+        Builder(IntUnaryOperator generalCategory) {
+            this.generalCategory = generalCategory;
         }
 
         int emit(Inst inst) {
             if (prog.size() >= MAX_INSTRUCTIONS) {
-                throw new IRegexSyntaxException("pattern expands to too many states to compile", source, 0);
+                throw new IllegalStateException("a program sized within the limit grew past it");
             }
             prog.add(inst);
             return prog.size() - 1;
@@ -161,8 +278,8 @@ final class NfaProgram {
             switch (node) {
                 case Literal lit -> emit(new Inst(CONSUME, cp -> cp == lit.codePoint()));
                 case AnyChar ignored -> emit(new Inst(CONSUME, cp -> cp != '\n' && cp != '\r'));
-                case CategoryEscape cat -> emit(new Inst(CONSUME, categoryPredicate(cat)));
-                case CharClass cc -> emit(new Inst(CONSUME, charClassPredicate(cc)));
+                case CategoryEscape cat -> emit(new Inst(CONSUME, categoryPredicate(cat, generalCategory)));
+                case CharClass cc -> emit(new Inst(CONSUME, charClassPredicate(cc, generalCategory)));
                 case Group group -> node(group.body());
                 case Sequence seq -> seq.pieces().forEach(this::node);
                 case Alternation alt -> alternation(alt.alternatives());
@@ -230,24 +347,24 @@ final class NfaProgram {
 
     // ── Predicates ─────────────────────────────────────────────────────────────
 
-    private static IntPredicate categoryPredicate(CategoryEscape cat) {
-        IntPredicate base = cp -> UnicodeCategories.matches(cat.category(), cp);
+    private static IntPredicate categoryPredicate(CategoryEscape cat, IntUnaryOperator generalCategory) {
+        IntPredicate base = cp -> UnicodeCategories.matches(cat.category(), cp, generalCategory);
         return cat.complement() ? base.negate() : base;
     }
 
-    private static IntPredicate charClassPredicate(CharClass cc) {
+    private static IntPredicate charClassPredicate(CharClass cc, IntUnaryOperator generalCategory) {
         IntPredicate union = cp -> false;
         for (Member member : cc.members()) {
-            union = union.or(memberPredicate(member));
+            union = union.or(memberPredicate(member, generalCategory));
         }
         return cc.negated() ? union.negate() : union;
     }
 
-    private static IntPredicate memberPredicate(Member member) {
+    private static IntPredicate memberPredicate(Member member, IntUnaryOperator generalCategory) {
         return switch (member) {
             case Literal lit -> cp -> cp == lit.codePoint();
             case ClassRange range -> cp -> cp >= range.low() && cp <= range.high();
-            case CategoryEscape cat -> categoryPredicate(cat);
+            case CategoryEscape cat -> categoryPredicate(cat, generalCategory);
         };
     }
 

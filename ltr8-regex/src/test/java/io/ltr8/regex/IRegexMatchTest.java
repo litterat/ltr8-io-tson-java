@@ -82,6 +82,7 @@ class IRegexMatchTest {
         assertTrue(matches("a.c", "a c"));
         assertFalse(matches("a.c", "a\nc")); // '.' excludes line terminators
         assertFalse(matches(".", "\n"));
+        assertFalse(matches(".", "\r"));
         assertFalse(matches(".", ""));
     }
 
@@ -97,6 +98,60 @@ class IRegexMatchTest {
         assertTrue(matches("café", "café"));  // accented literal
         assertTrue(matches("😀+", "😀😀")); // supplementary-plane atom (emoji)
         assertFalse(matches("😀+", "😀x"));
+    }
+
+    @Test
+    void classesOfSingleCharactersCategoriesAndEscapes() {
+        assertTrue(matches("[a_]+", "a_a"));
+        assertFalse(matches("[a_]", "b"));
+        assertTrue(matches("[\\p{L}_]+", "Ab_"));
+        assertFalse(matches("[\\p{L}_]", "1"));
+        assertTrue(matches("[\\]\\-\\\\]+", "]-\\"));
+        assertFalse(matches("[\\]\\-\\\\]", "a"));
+        assertTrue(matches("[^\\p{Nd}a]", "b"));
+        assertFalse(matches("[^\\p{Nd}a]", "7"));
+    }
+
+    @Test
+    void everyMetacharacterEscapesToItself() {
+        String metas = "()*+-.?[\\]^{|}";
+        for (char meta : metas.toCharArray()) {
+            String escaped = "\\" + meta;
+            assertTrue(matches(escaped, String.valueOf(meta)), escaped);
+            assertTrue(matches("[" + escaped + "]", String.valueOf(meta)), escaped);
+            assertFalse(matches(escaped, "a"), escaped);
+        }
+    }
+
+    @Test
+    void theRfcsCharacterRangesAtTheirEdges() {
+        // NormalChar and CCchar run to the surrogates and resume after them; each edge is an ordinary character.
+        int[] edges = {0x00, 0x27, 0x2C, 0x2F, 0x3E, 0x40, 0x5A, 0x5E, 0x7A, 0x7E, 0xD7FF, 0xE000, 0x10FFFF};
+        for (int cp : edges) {
+            String c = Character.toString(cp);
+            assertTrue(matches(c, c), () -> Integer.toHexString(cp));
+            assertTrue(matches("[a" + c + "]", c), () -> Integer.toHexString(cp));
+        }
+        assertTrue(matches("[.]", "."));
+        assertTrue(matches("[\\P{L}]+", "1 !"));
+        assertFalse(matches("[\\P{L}]", "a"));
+        assertTrue(matches("[\uD7FF-\uE000]", "\uE000"));
+    }
+
+    @Test
+    void controlEscapes() {
+        assertTrue(matches("a\\nb\\rc\\td", "a\nb\rc\td"));
+        assertFalse(matches("\\n", "n"));
+        assertTrue(matches("[\\t\\n]+", "\t\n\t"));
+    }
+
+    @Test
+    void matchesAnyCharSequenceAndAgainOnTheSameInstance() {
+        IRegex regex = IRegex.parse("(ab)+");
+        assertTrue(regex.matches(new StringBuilder("abab")));
+        assertFalse(regex.matches(new StringBuilder("aba")));
+        assertTrue(regex.matches("ab"));
+        assertTrue(regex.matches(java.nio.CharBuffer.wrap("ababab")));
     }
 
     @Test
