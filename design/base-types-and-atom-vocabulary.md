@@ -14,7 +14,7 @@ reads typed ones. Current form only; history lives in git.
 - `NumberGrammar` identifies and extracts a `NumberForm`; it does not convert to a host numeric type — binding does.
 - Three indices, three questions, and no fourth: `BuiltinTypeVocabulary` (name), `AtomParsers` (resolved body),
   `HostAtoms` (host class); a second body→parser table is what drifts.
-- Pattern facets are `String`, validated and matched through `ltr8-regex` (I-Regexp), never `java.util.regex`.
+- Pattern facets are `String`, validated and matched through `ltr8-iregex` (I-Regexp), never `java.util.regex`.
 - Every atom is told apart by its body's constructor, never by its declared name — `value`, `void` and
   `meta.identifier` included, each with a constructor of its own. `boolean` is the one name-keyed read, and only for
   its host value.
@@ -73,7 +73,7 @@ answer the same way. `HostAtoms.forTypedPosition` is the lookup (`DataClassObjec
 - **The grammar is hand-written, one method per ABNF rule** (`NumberScanner`, package-private beneath
   `NumberGrammar`), because of what a *reference* implementation should contain: a `java.util.regex` pattern with
   named groups is stated in a dialect no other language shares, an unspecified host dependency in the artifact other
-  implementations copy. `ltr8-regex` is not the substitute: I-Regexp has no named groups, so it cannot extract what
+  implementations copy. `ltr8-iregex` is not the substitute: I-Regexp has no named groups, so it cannot extract what
   `NumberForm` carries. The scanner is single-pass, with explicit `mark`/`reset` at each optional group a regex
   would backtrack over (a fraction, an exponent, a radix prefix whose digits do not follow), and is checked against a
   regex oracle: `NumberScannerEquivalenceTest` runs both over every string up to length three across the grammar's

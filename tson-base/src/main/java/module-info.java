@@ -55,7 +55,7 @@ module io.ltr8.tson.base {
     requires transitive java.net.http;
 
     // A dependency-free binding engine that knows nothing about TSON -- system-library standing, like
-    // java.net.http above and ltr8-regex elsewhere. What this module adds is the TSON-side configuration:
+    // java.net.http above and ltr8-iregex elsewhere. What this module adds is the TSON-side configuration:
     // which host types bind as atoms, and (in time) the rest of what a deployment states about binding.
     requires transitive io.ltr8.bind;
 

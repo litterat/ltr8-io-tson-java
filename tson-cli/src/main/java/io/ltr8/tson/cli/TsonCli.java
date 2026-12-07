@@ -12,9 +12,8 @@ import java.util.Set;
 /**
  * Entry point for the {@code tson} command ({@code BACKLOG.md}'s "Front door / ergonomics" -- a CLI,
  * ajv-cli-style): {@code tson validate [--output text|json|tson] <file|->...} and {@code tson compile
- * [--output text|json|tson] <schema>}. Hand-rolled argument parsing --
- * deliberately, matching this codebase's own "no external runtime dependencies" constraint; the
- * flag set is small and fixed enough that a real parsing library buys nothing here.
+ * [--output text|json|tson] <schema>}. Hand-rolled argument parsing, deliberately: the flag set is small and
+ * fixed enough that a parsing library buys nothing here.
  *
  * <p><b>Help is two levels, and the split is what keeps either readable.</b> {@code tson --help} lists the
  * commands and nothing else; {@code tson <command> --help} gives that command what it needs -- what it does,

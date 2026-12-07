@@ -3,11 +3,11 @@ plugins {
 }
 
 dependencies {
-    // A general binding engine with no knowledge of TSON -- the same standing as `ltr8-regex` and the
+    // A general binding engine with no knowledge of TSON -- the same standing as `ltr8-iregex` and the
     // JDK's own `java.net.http`, both of which this module already rests on. `base.bind` states what a
     // deployment binds with; the engine that does it is a system library, not a layer above this one.
     api(project(":ltr8-bind"))
-    // Native recognizers for network text formats, a leaf like ltr8-regex. `api`: their values are host types
+    // Native recognizers for network text formats. `api`: their values are host types
     // this module's AtomContext binds, so a consumer naming one in a class needs the module readable.
     api(project(":ltr8-net"))
     // Unicode properties and algorithms, a leaf like ltr8-net. `api`: the engines above read the tables directly

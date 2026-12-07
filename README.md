@@ -24,7 +24,8 @@ network connections, issues such as insufficient memory would be possible with l
 is one of four things here that JEP 540 names as non-goals; schemas, binding and collected diagnostics are
 the others.
 
-**Requires Java 25.** No external runtime dependencies. **Not yet published to Maven Central** — to use it
+**Requires Java 25.** One runtime dependency, the I-Regexp engine
+[`io.ltr8:ltr8-iregex`](https://github.com/ltr8-io/ltr8-iregex-java). **Not yet published to Maven Central** — to use it
 from another project on the same machine, see [Use it from another project](#use-it-from-another-project).
 Need Java 25? Quick install via [SDKMAN!](https://sdkman.io) (`sdk install java 25-tem`) or an
 [Adoptium](https://adoptium.net/temurin/releases/?version=25) build.
@@ -865,7 +866,7 @@ dependencies {
 ```
 
 `io.ltr8:tson` is the front door and pulls in the rest; depend on a single module directly
-(`io.ltr8:ltr8-regex`, say) if that is all you want. **The jars carry real `module-info.class`es**, so a
+(`io.ltr8:ltr8-net`, say) if that is all you want. **The jars carry real `module-info.class`es**, so a
 consumer works either way — plain classpath, or a `module-info.java` of its own:
 
 ```java
@@ -883,7 +884,8 @@ POM, and that is a separate decision. For the command-line tool, `./gradlew :tso
 ## Requirements
 
 - Java 25
-- No external runtime dependencies. JUnit (Jupiter) is used for tests only.
+- One external runtime dependency, `io.ltr8:ltr8-iregex` from Maven Central, which has none of its own. JUnit
+  (Jupiter) is used for tests only.
 
 ## Build and test
 

@@ -62,5 +62,6 @@ url/licence, so `publishToMavenLocal` gives another project on the same machine 
 `io.ltr8:tson:0.40.0-SNAPSHOT` dependency instead of an included build. **No remote repository is
 configured, deliberately** — Maven Central needs signed artifacts and a POM with scm/developers, and
 publishing under a name is not a decision the build should make quietly. The jars carry real
-`module-info.class`es, so a consumer works on the class path or the module path. `ltr8-regex` lands in a
-consumer's POM at runtime scope (an `implementation` dependency of the modules that use it).
+`module-info.class`es, so a consumer works on the class path or the module path. `io.ltr8:ltr8-iregex`, the one
+dependency from outside this build, lands in a consumer's POM at runtime scope (an `implementation` dependency of
+the modules that use it) and resolves from Maven Central.

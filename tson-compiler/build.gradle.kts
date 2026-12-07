@@ -23,9 +23,9 @@ dependencies {
     // The native RFC 9485 I-Regexp engine. The atom vocabulary (RegexParser, and TextParser/UriParser via
     // their `pattern` constraint) validates regex values against it rather than java.util.regex, so this
     // implementation defines I-Regexp semantics rather than inheriting the JVM's. Used internally only (no
-    // public tson-compiler signature returns a ltr8-regex type), so `implementation` + a non-transitive
+    // public tson-compiler signature returns a ltr8-iregex type), so `implementation` + a non-transitive
     // `requires` in module-info.
-    implementation(project(":ltr8-regex"))
+    implementation("io.ltr8:ltr8-iregex:1.0.0")
     // ltr8-bind has no dependency on tson-compiler/tson-schema (a leaf module), so depending on it
     // here directly is clean -- needed in main scope because the class-driven read/write front doors
     // (TsonObjectReader/TsonObjectWriter, and the DataClassObjectReader engine under them) live in
