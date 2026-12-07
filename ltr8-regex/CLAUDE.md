@@ -2,7 +2,12 @@
 
 A Thompson-NFA/Pike-VM matcher (linear time, no backtracking). Depends on nothing and knows nothing of TSON. Never
 delegate to `java.util.regex` — it is a laxer superset and not ReDoS-safe.
-Outstanding work is in this directory's `BACKLOG.md`, not the root one.
+
+**This copy is frozen: change nothing in this directory.** The library is developed in its own repository (the
+sibling checkout `../ltr8-iregex-java`, artifact `io.ltr8:ltr8-iregex`), which carries this module's history. A fix
+or a feature goes there, and its `BACKLOG.md` holds the outstanding work; the one here is as it stood at the move.
+This module stays as it is until a version of the library is published to Maven, when the TSON modules take that
+dependency and this directory is removed.
 
 - `\p{..}` is answered by the running JDK (`Character.getType`) unless the caller passes a source of categories in
   its constants: choosing a Java version chooses the Unicode version. The module carries no category table and
