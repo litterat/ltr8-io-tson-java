@@ -17,7 +17,7 @@ search within a string, capture groups or replace text.
 ## Requirements
 
 - Java 25.
-- JPMS module `io.ltr8.regex`, exporting the package `io.ltr8.iregex`.
+- JPMS module `io.ltr8.iregex`, exporting the package `io.ltr8.iregex`.
 - No dependencies.
 - Maven coordinates `io.ltr8:ltr8-regex`.
 
