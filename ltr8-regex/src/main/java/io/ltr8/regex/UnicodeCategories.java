@@ -18,7 +18,7 @@ package io.ltr8.regex;
 import java.util.function.IntUnaryOperator;
 
 /**
- * Judges a code point's membership in an RFC 9485 category from its general category, as a caller's source answers
+ * Judges a code point's membership in the RFC 9485 categories from its general category, as a caller's source answers
  * it in {@link Character#getType(int)}'s constants. A two-letter category is one constant; a one-letter category is
  * the group of its two-letter ones.
  * <p>A source is asked only about Unicode scalar values, an input holding a lone surrogate being refused before any
@@ -27,14 +27,38 @@ import java.util.function.IntUnaryOperator;
  */
 final class UnicodeCategories {
 
+    /** Indexed by {@code Character.getType} constant; 0 where the constant is no answer. */
+    private static final long[] MEMBERSHIP = new long[Character.FINAL_QUOTE_PUNCTUATION + 1];
+
+    static {
+        for (RegexCategory category : RegexCategory.values()) {
+            int type = exactType(category);
+            if (type >= 0) {
+                MEMBERSHIP[type] = bit(category) | bit(RegexCategory.valueOf(category.name().substring(0, 1)));
+            }
+        }
+    }
+
     private UnicodeCategories() {
     }
 
-    static boolean matches(RegexCategory category, int codePoint, IntUnaryOperator generalCategory) {
+    static long bit(RegexCategory category) {
+        return 1L << category.ordinal();
+    }
+
+    /**
+     * The categories holding {@code codePoint}, its own two-letter one and its group, as {@link #bit}s, asking
+     * {@code generalCategory} once.
+     */
+    static long membership(int codePoint, IntUnaryOperator generalCategory) {
         int type = generalCategory.applyAsInt(codePoint);
-        char group = groupLetter(type, codePoint);
-        int exact = exactType(category);
-        return exact >= 0 ? type == exact : group == category.name().charAt(0);
+        long membership = type >= 0 && type < MEMBERSHIP.length ? MEMBERSHIP[type] : 0;
+        if (membership == 0) {
+            throw new IllegalArgumentException(String.format(
+                    "the general category source returned %d for U+%04X, which is not a Character.getType constant"
+                            + " other than SURROGATE", type, codePoint));
+        }
+        return membership;
     }
 
     /** -1 for a one-letter group. */
@@ -70,25 +94,6 @@ final class UnicodeCategories {
             case Cf -> Character.FORMAT;
             case Co -> Character.PRIVATE_USE;
             case Cn -> Character.UNASSIGNED;
-        };
-    }
-
-    private static char groupLetter(int type, int codePoint) {
-        return switch (type) {
-            case Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER,
-                 Character.MODIFIER_LETTER, Character.OTHER_LETTER -> 'L';
-            case Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> 'M';
-            case Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER -> 'N';
-            case Character.SPACE_SEPARATOR, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR -> 'Z';
-            case Character.DASH_PUNCTUATION, Character.START_PUNCTUATION, Character.END_PUNCTUATION,
-                 Character.CONNECTOR_PUNCTUATION, Character.OTHER_PUNCTUATION,
-                 Character.INITIAL_QUOTE_PUNCTUATION, Character.FINAL_QUOTE_PUNCTUATION -> 'P';
-            case Character.MATH_SYMBOL, Character.CURRENCY_SYMBOL, Character.MODIFIER_SYMBOL,
-                 Character.OTHER_SYMBOL -> 'S';
-            case Character.CONTROL, Character.FORMAT, Character.PRIVATE_USE, Character.UNASSIGNED -> 'C';
-            default -> throw new IllegalArgumentException(String.format(
-                    "the general category source returned %d for U+%04X, which is not a Character.getType constant"
-                            + " other than SURROGATE", type, codePoint));
         };
     }
 }

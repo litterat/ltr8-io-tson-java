@@ -42,13 +42,15 @@
  * surrogate, which is no sequence of scalar values, matches no pattern.
  *
  * <p><b>Matching runs in time linear in the input.</b> The RFC leaves out the constructs that need backtracking so
- * that this is possible: a Thompson-NFA simulation has none, so no pattern is expensive to match and one from an
- * untrusted source is safe to run.
+ * that this is possible, and a Thompson-NFA simulation has none: no pattern makes matching worse than linear. The
+ * cost of each character is bounded by the size of the compiled automaton, which can be large, so a caller taking
+ * both patterns and inputs from untrusted sources bounds the length of the input too; {@link io.ltr8.regex.IRegex}
+ * gives a measured figure.
  *
  * <p><b>A pattern that expands too far is refused.</b> A bounded quantifier such as {@code a{2,4}} repeats its atom
  * when compiled, so {@code a{0,1000000}} or the nested {@code (a{1000}){1000}} would compile to an enormous
  * automaton. The RFC allows an implementation to limit such quantifiers, and {@link io.ltr8.regex.IRegex#parse}
- * refuses a pattern whose compiled form passes a fixed size.
+ * refuses a pattern whose compiled form passes a fixed size, and one whose groups nest more than a fixed depth.
  *
  * <h3>The Unicode version is the caller's choice</h3>
  *

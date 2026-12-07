@@ -9,10 +9,19 @@ Outstanding work is in this directory's `BACKLOG.md`, not the root one.
   neither detects nor reports a version; a test of a category uses a code point whose category is the same on every
   supported Java (`GeneralCategoryTest`). A source's answer that is no constant, or is `SURROGATE`, is an
   `IllegalArgumentException` from `matches` (`CategorySourceTest`).
-- The syntax tree (`RegexNode`, `RegexCategory`) is not exported; `IRegex` and `IRegexSyntaxException` are the API
-  (`IRegexTest`).
+- The syntax tree (`RegexNode`, `RegexCategory`) is not exported; `IRegex` and `IRegexSyntaxException` are the only
+  public types, with exactly the public members `IRegexTest.onlyIRegexAndItsExceptionArePublic` lists.
 - `parse` judges the expansion limit and compiles; `matches` never throws `IRegexSyntaxException`. `NfaProgram.size`
   and its builder count alike, which `compile` checks on every pattern (`ExpansionLimitTest`).
+- The builder walks each node once and makes a later copy of an atom by moving the first copy's instructions, never
+  by walking it again, and skips the copies of an atom that emits nothing: compiling costs the tree and the
+  instructions, never a quantity (`ExpansionLimitTest.anAtomThatCompilesToNothingCostsNothingToRepeat`).
+- Nothing recurses over the pattern: the parser keeps its open groups on a heap stack, and `Sizes`, `crossing` and
+  the builder iterate. A recursive walk would fail the 256 KB-stack tests (`NestingLimitTest`, `SmallStack`).
+- A class or category escape compiles once to a `CodePointSet` that every copy shares; a test is a binary search and
+  at most one question to the category source, never a pass over the members (`CodePointSetTest`).
+- Whatever a description or message quotes of the pattern goes through `IRegexSyntaxException.show`, and the message
+  shows at most 64 code points of the pattern (`RefusalMessageTest`).
 - `IRegexSyntaxException.position()` is the code-point index of the first code point of the construct refused, a
   construct cut short by the end included (`RefusalPositionTest`).
 - An input holding a lone surrogate matches no pattern, and the category source is never asked about one

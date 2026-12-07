@@ -25,24 +25,31 @@ import io.ltr8.regex.RegexNode.Repeat;
 import io.ltr8.regex.RegexNode.Sequence;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.Set;
+import java.util.StringJoiner;
+import java.util.TreeSet;
 import java.util.function.IntUnaryOperator;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@link IRegex}: parsing and subset-validating I-Regexp (RFC 9485). Proves the interoperable subset is
- * accepted, that constructs outside it (the whole point of the pin) are rejected, that a few tree shapes
- * and I-Regexp's own semantic quirks (anchors are literals) come out right, and the public contract of
- * equality, text and null.
+ * {@link IRegex}: parsing and checking I-Regexp (RFC 9485). The patterns the RFC's grammar admits are accepted, and
+ * the constructs of other regular expression languages it leaves out are refused rather than reinterpreted; a few
+ * tree shapes and I-Regexp's own quirks (anchors are literals) come out right; and the public contract holds:
+ * equality, text, null, and exactly two public types.
  */
 class IRegexTest {
 
@@ -150,13 +157,69 @@ class IRegexTest {
         assertEquals("input", input.getMessage());
     }
 
+    /** Every class of the package, read from where its classes were loaded, is internal but the two. */
     @Test
-    void onlyIRegexAndItsExceptionArePublic() {
-        assertFalse(Modifier.isPublic(RegexNode.class.getModifiers()));
-        assertFalse(Modifier.isPublic(RegexCategory.class.getModifiers()));
-        for (Method method : IRegex.class.getMethods()) {
-            assertTrue(Modifier.isPublic(method.getReturnType().getModifiers()), method::toString);
+    void onlyIRegexAndItsExceptionArePublic() throws Exception {
+        Path root = Path.of(IRegex.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path dir = root.resolve("io/ltr8/regex");
+        assertTrue(Files.isDirectory(dir), dir::toString);
+        Set<String> exported = new TreeSet<>();
+        int classes = 0;
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path file : (Iterable<Path>) files::iterator) {
+                String name = file.getFileName().toString();
+                if (!name.endsWith(".class") || name.equals("package-info.class")) {
+                    continue;
+                }
+                Class<?> type = Class.forName("io.ltr8.regex." + name.substring(0, name.length() - ".class".length()));
+                classes++;
+                if (accessible(type)) {
+                    exported.add(type.getSimpleName());
+                }
+            }
         }
+        assertTrue(classes > 10, "found " + classes + " classes in " + dir);
+        assertEquals(Set.of("IRegex", "IRegexSyntaxException"), exported);
+
+        assertEquals(Set.of("parse(String)", "parse(String,IntUnaryOperator)", "matches(CharSequence)", "pattern()",
+                "toString()", "equals(Object)", "hashCode()"), publicMembers(IRegex.class));
+        assertEquals(Set.of("description()", "pattern()", "position()", "getMessage()"),
+                publicMembers(IRegexSyntaxException.class));
+    }
+
+    /** Public, and public all the way out, so that code outside the package can name it. */
+    private static boolean accessible(Class<?> type) {
+        for (Class<?> c = type; c != null; c = c.getEnclosingClass()) {
+            if (!Modifier.isPublic(c.getModifiers())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The public members {@code type} declares, constructors and fields included, as name and parameter types. */
+    private static Set<String> publicMembers(Class<?> type) {
+        Set<String> members = new TreeSet<>();
+        for (Method method : type.getDeclaredMethods()) {
+            if (Modifier.isPublic(method.getModifiers())) {
+                StringJoiner parameters = new StringJoiner(",", method.getName() + "(", ")");
+                for (Class<?> parameter : method.getParameterTypes()) {
+                    parameters.add(parameter.getSimpleName());
+                }
+                members.add(parameters.toString());
+            }
+        }
+        for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+            if (Modifier.isPublic(constructor.getModifiers())) {
+                members.add("new " + constructor);
+            }
+        }
+        for (Field field : type.getDeclaredFields()) {
+            if (Modifier.isPublic(field.getModifiers())) {
+                members.add("field " + field.getName());
+            }
+        }
+        return members;
     }
 
     private static RegexNode tree(String pattern) {

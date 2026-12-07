@@ -17,6 +17,12 @@ Each is a choice the first release fixes. A ruling takes its entry out, and what
 
 ## Work before the first release, in order
 
+- [ ] **`matches` allocates in proportion to the program, not the input.** Each call allocates four `int` arrays as
+  long as the compiled program (the seen marks, both thread lists and the closure stack), 3.2 MB for a pattern at
+  the limit of 200,000 instructions, even to test an empty string. Either size the lists lazily, growing them with
+  the threads a match actually reaches, or keep scratch arrays per thread for reuse, which an immutable, shared
+  `IRegex` has to do without making a call depend on the last.
+
 - [ ] **Build for Java 21.** The source compiles unchanged with `javac --release 21`, main and tests, and the build
   here compiles every module for 25. The module's tests pass on a Java 21 runtime when its toolchain is set to 21
   from outside the build; what is left is a build that compiles it for 21 itself.

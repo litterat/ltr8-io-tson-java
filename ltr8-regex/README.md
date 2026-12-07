@@ -6,8 +6,9 @@ a whole string matches it.
 
 I-Regexp is a deliberately small dialect: literals, `.`, character classes, Unicode general categories (`\p{Lu}`),
 grouping, alternation and quantifiers. It has no captures, back-references, lookaround or anchors, so every pattern
-is a regular language. That is what lets this library match in time linear in the input, with no backtracking, so a
-pattern from an untrusted source cannot stall it.
+is a regular language. That is what lets this library match in time linear in the input, with no backtracking, at a
+cost per character that the size of the compiled pattern bounds (see
+[Rules a newcomer meets](#rules-a-newcomer-meets)).
 
 It is not `java.util.regex`, and does not wrap it. `java.util.regex` accepts a large superset of I-Regexp and
 matches some shared constructs differently; this library refuses everything outside the RFC's grammar. It does not
@@ -49,7 +50,8 @@ try {
 | Parse, judging `\p{..}` by your data  | `IRegex.parse(String, IntUnaryOperator)`                              |
 | Test a whole string                   | `IRegex.matches(CharSequence)`                                        |
 | Get the source back                   | `IRegex.pattern()`, and `toString()`                                  |
-| Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `description()`, `pattern()`      |
+| Where and why a pattern was refused   | `IRegexSyntaxException.position()`, `description()`, `getMessage()`   |
+| The pattern refused, whole            | `IRegexSyntaxException.pattern()`                                     |
 
 Those are the only two public types. Two `IRegex` are equal when their patterns are equal and they judge
 categories by the same source, so a parsed pattern serves as a cache key; every pattern parsed without a source
@@ -57,10 +59,13 @@ shares one.
 
 ## Conformance to RFC 9485
 
-- **The grammar is RFC 9485's, exactly**, and every pattern is checked against it, which the RFC calls a checking
+- **The grammar is RFC 9485's**, and every pattern is checked against it, which the RFC calls a checking
   implementation. Everything outside the grammar is a syntax error, never reinterpreted: the escapes `\d`, `\w`,
   `\s` and their complements, `\b`, back-references, `(?:` and lookaround, non-greedy quantifiers, character-class
   subtraction (`[a-z-[aeiou]]`), Unicode blocks (`\p{IsGreek}`), the short form `\pL`, and an empty class `[]`.
+- **A range or quantifier out of order is refused too.** The grammar alone admits `[z-a]` and `a{2,1}`, but the RFC
+  gives a pattern the meaning XML Schema gives its regular expressions, and XML Schema makes a range whose start is
+  above its end invalid and defines a quantifier `{n,m}` only where `n` is at most `m`.
 - **The categories are the Unicode general categories the RFC's grammar lists**, case-sensitive: `L`, `M`, `N`,
   `P`, `Z`, `S`, `C` and their two-letter subcategories, except `Cs`, which the RFC does not admit. They are listed
   under [Unicode general categories](#unicode-general-categories).
@@ -130,8 +135,10 @@ one matches nothing (see [Conformance](#conformance-to-rfc-9485)). So `C` covers
 
 ## The Unicode version moves with Java
 
-Each Java release carries one version of the Unicode Character Database, and a later version assigns code points an
-earlier one leaves unassigned. `Character.getType` answers from that data, and so does every `\p{..}`:
+Each Java release carries one version of the Unicode Character Database. A later version assigns code points an
+earlier one leaves unassigned, and now and then moves an assigned code point to another category: U+0295 is `Ll` on
+Java 21 and 25 and `Lo` on Java 26, and U+1171E is `Mn` on Java 21 and `Mc` on Java 25. A later Java carries a later
+Unicode version still. `Character.getType` answers from that data, and so does every `\p{..}`:
 
 ```java
 IRegex upper = IRegex.parse("\\p{Lu}");
@@ -181,12 +188,34 @@ point and the answer.
   the construct refused: the `\` of an escape, the `[` of a class, the `(` of a group, the first character of a
   class range, the quantifier of a piece. A construct cut short by the end of the pattern is reported at its start.
   `description()` is the reason alone; `getMessage()` adds the position and the pattern.
+- **A refusal's message can be logged whatever the pattern.** `getMessage()` shows a pattern longer than 64 code
+  points as the 64 around the position refused, each end cut off marked `...`, and shows a control character
+  (U+0000 to U+001F, U+007F to U+009F), U+2028, U+2029 or a lone surrogate as `\uXXXX`, in the pattern and in the
+  description alike, so a pattern cannot break or forge a line of a log. `pattern()` is the pattern exactly as passed:
+
+  ```java
+  try {
+      IRegex.parse("ok\n\\d");
+  } catch (IRegexSyntaxException e) {
+      e.getMessage();    // '\d' is not a valid I-Regexp escape (at position 3 in "ok\u000A\d")
+      e.pattern();       // "ok\n\\d", its line feed included
+  }
+  ```
 - **A pattern that expands too far is refused at parse.** A bounded quantifier is compiled by repeating its atom,
   and the automaton may hold at most 200,000 instructions, the final accepting one included; RFC 9485 allows an
   implementation to limit bounded quantifiers. A character, `.`, a class or a category escape is one instruction, so
   `a{199999}` is the longest run of one character, and `a{200000}`, `a{0,1000000}` and `(a{1000}){1000}` are
   refused ("pattern expands to too many states to compile") at the quantifier whose repetition crosses the limit.
   The limit is fixed. A quantity above `Integer.MAX_VALUE` is refused too.
+- **A pattern that nests too deeply is refused at parse.** Groups nest at most 1,000 deep; a deeper pattern is
+  refused ("groups are nested too deeply") at the `(` that passes the limit. The limit is fixed. Neither `parse` nor
+  `matches` takes more of the thread's stack for a longer or more deeply nested pattern.
+- **Matching is linear in the input, at a cost per character the expansion limit bounds.** There is no
+  backtracking, so no pattern makes matching worse than linear, but each character of the input may take a step
+  through every instruction of the automaton, up to 200,000 of them: measured on JDK 25, patterns of that size such
+  as `(a?){99999}` took 0.5 to 0.8 seconds per 1,000 characters of input, a figure that depends on the machine and is
+  only indicative. A caller that takes both patterns and inputs from untrusted sources bounds the length of the input
+  as well.
 - **A lone surrogate in the input matches nothing**, and one in a pattern is refused: RFC 9485's grammar admits only
   scalar values.
 - **`null` is refused** with a `NullPointerException` naming the argument.
