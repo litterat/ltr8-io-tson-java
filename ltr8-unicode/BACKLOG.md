@@ -9,6 +9,11 @@ What a caller can see is settled while the callers build with it: a changed sign
 a release there with a version change here once the module is a dependency. In order, since each answer shapes the
 steps after it.
 
+A check is written for the text that passes. The valid path allocates nothing and does the least work; a refusal
+may allocate and be slow. Steps 4 and 9 are both about refusals and both keep to it: `Optional.empty()` stays the
+answer for valid text, a violation and its message are built only on a refusal, and a test added for invalid input
+costs valid input no allocation.
+
 1. [ ] **The tables are fixed at Unicode 16.0 where every answer should follow the running JDK.** What is read from
    the JDK (General_Category, Script, Bidi_Class, the identifier properties, `Normalizer`) moves with it already. The
    carried data, compared across the files of 15.0, 15.1, 16.0, 17.0 and 18.0, is of three kinds. `Xid`'s two
@@ -48,12 +53,16 @@ steps after it.
    neither is a constant or `Xid`'s. `Xid.ZWNJ` and `Xid.ZWJ` are public there too, read by `IdentifierProfile`,
    `IdnaProperty` and `JoiningControls` and by no caller outside. Give the two versions a type of their own, and
    decide whether the two joiners are public at all.
-4. [ ] **A violation is a sentence and nothing else, awaiting a ruling.** `IdentifierProfile.check` and
-   `restrictedCharacter` and `BidiRule.violation` return `Optional<String>`, and `incoherence` a `List<String>`.
-   `check` refuses for seven reasons, and a caller tells them apart, or finds the code point and its index, only by
-   reading a message the README says is not a format to parse; tests in `tson`, `tson-atom`, `tson-base` and
-   `tson-compiler` hold its words. Rule on a violation value (which rule, the code point, the index, the message)
-   or on strings whose wording is outside the contract; a first release fixes whichever stands.
+4. [ ] **A violation is a sentence and nothing else.** `IdentifierProfile.check` and `restrictedCharacter` and
+   `BidiRule.violation` return `Optional<String>`, and `incoherence` a `List<String>`. `check` refuses for seven
+   reasons, and a caller tells them apart, or finds the code point and its index, only by reading a message the
+   README says is not a format to parse. Return a value, `Violation(rule, index, codePoint, message)`: `rule` is an
+   enum of the reasons a check refuses (`check`'s seven, `restrictedCharacter`'s one, RFC 5893's six conditions);
+   `index` and `codePoint` are -1 where a refusal has no place, as an empty identifier or text not in its form has
+   none; `message` is today's sentence, unchanged, and stated to be outside the contract. `incoherence` returns the
+   same type. The five callers in main code (`IdentifierGrammar`, `IdentifierParser`, `IdentifierPolicy`,
+   `IdentifierType`, `HostName`) read `message()`, and the tests in `tson`, `tson-atom`, `tson-base` and
+   `tson-compiler` that hold its words stand as they are.
 5. [ ] **A profile can be built and not read.** `IdentifierProfile` has no accessor for its bases, its four sets or
    its form, and no `toString`, so `IdentifierType` (`tson-schema`) keeps all seven as fields of its own and builds
    a profile on each `profile()` call. `of` takes seven positional arguments, four of them adjacent `String`s
@@ -82,11 +91,23 @@ steps after it.
    signatures: `scriptsOf` returns the union of Script values as a `Set<UnicodeScript>`, which a resolved script set
    is not, and returns the mutable `EnumSet` it built; `admits` has only its range form,
    `(text, from, to, alsoAdmitted)`, and wants one over a whole string.
-9. [ ] **Invalid input is answered, thrown or ignored, case by case, awaiting a ruling.** `JoiningControls.permitted`
-   returns true for an index not at a joiner, where `IdnaProperty.contextual` returns false for a code point with no
-   rule; `BidiRule.violation("")` throws `StringIndexOutOfBoundsException`; `IdnaProperty.of(-1)` is `DISALLOWED` and
-   `IdnaProperty.of(0x110000)` is `UNASSIGNED`. Rule on one behaviour for a code point outside 0..10FFFF, an empty
-   string and a broken precondition, and apply it to every public method, with tests.
+9. [ ] **Invalid input is answered, thrown or ignored, case by case.** `JoiningControls.permitted` returns true for
+   an index not at a joiner, where `IdnaProperty.contextual` returns false for a code point with no rule;
+   `BidiRule.violation("")` throws `StringIndexOutOfBoundsException`; `IdnaProperty.of(-1)` is `DISALLOWED` and
+   `IdnaProperty.of(0x110000)` is `UNASSIGNED`. One rule for every public method, with a test for each case: input
+   that is data never throws, and where a rule cannot hold the answer is the refusing one; a caller's error throws
+   at once.
+   - `null` is a `NullPointerException` at entry. `IdentifierProfile.of` checks its `Base`s and its form when it
+     builds, where today the first check does.
+   - An `int` outside 0..10FFFF is no code point: a predicate answers false and `IdnaProperty.of` answers
+     `DISALLOWED`, where `UNASSIGNED` says a later version may assign it.
+   - An empty string has an answer, and a violation where the rule cannot hold on it: `BidiRule.violation("")`
+     returns one.
+   - An index out of bounds is an `IndexOutOfBoundsException`.
+   - An index in bounds that is not at a character the rule is about answers false, so `JoiningControls.permitted`
+     is false off a joiner.
+   - Text not in the form a method requires (NFC, for `permitted` and `contextual`) stays a stated precondition,
+     which a check on each call would undo: the answer is unspecified and is never an exception.
 
 ## The move
 
