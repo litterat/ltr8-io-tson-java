@@ -6,12 +6,12 @@ import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassUnion;
 import io.ltr8.tson.base.BindMismatchException;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.schema.meta.FieldGroup;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +55,7 @@ final class BindGroupUnionBuilder implements RecordBuilder {
                             + "field it is the label for");
                     continue;
                 }
-                int at = plan.slotOf(Nfc.of(record.fields()[0].name()));
+                int at = plan.slotOf(Unicode.nfc(record.fields()[0].name()));
                 if (at < 0 || members[at] != null) {
                     mismatches.add("member " + memberType.getName() + "'s component '" + record.fields()[0].name()
                             + "' labels " + (at < 0 ? "no field of the record" : "a field another member labels"));

@@ -1,11 +1,11 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.unicode.Nfc;
 import io.ltr8.tson.json.tree.JsonArray;
 import io.ltr8.tson.json.tree.JsonNumber;
 import io.ltr8.tson.json.tree.JsonObject;
 import io.ltr8.tson.json.tree.JsonString;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.unicode.Unicode;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -46,7 +46,7 @@ final class ValueIdentity {
         return switch (decoded) {
             case Identified identified -> identified.identity();
             case JsonValue node -> ofNode(node);
-            case String text -> Nfc.of(text);
+            case String text -> Unicode.nfc(text);
             case byte[] octets -> ByteBuffer.wrap(octets);
             case BigDecimal number -> number.stripTrailingZeros();
             case OffsetDateTime moment -> moment.toInstant();
@@ -66,11 +66,11 @@ final class ValueIdentity {
     private static Object ofNode(JsonValue node) {
         return switch (node) {
             case JsonNumber number -> number.toBigDecimal().stripTrailingZeros();
-            case JsonString string -> Nfc.of(string.value());
+            case JsonString string -> Unicode.nfc(string.value());
             case JsonArray array -> array.elements().stream().map(ValueIdentity::ofNode).toList();
             case JsonObject object -> {
                 Map<Object, Object> members = new LinkedHashMap<>();
-                object.members().forEach((key, value) -> members.put(Nfc.of(key), ofNode(value)));
+                object.members().forEach((key, value) -> members.put(Unicode.nfc(key), ofNode(value)));
                 yield Map.copyOf(members);
             }
             default -> node;

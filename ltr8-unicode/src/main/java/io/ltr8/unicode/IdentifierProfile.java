@@ -235,9 +235,9 @@ public final class IdentifierProfile {
 
     private static boolean inBase(Base base, int cp, boolean start) {
         return switch (base) {
-            case XID -> start ? Xid.isStart(cp) : Xid.isContinue(cp);
-            case ID -> start ? Xid.isIdStart(cp) : Xid.isIdContinue(cp);
-            case ASCII -> cp < 0x80 && (start ? Xid.isStart(cp) : Xid.isContinue(cp));
+            case XID -> start ? Unicode.isXidStart(cp) : Unicode.isXidContinue(cp);
+            case ID -> start ? Unicode.isIdStart(cp) : Unicode.isIdContinue(cp);
+            case ASCII -> cp < 0x80 && (start ? Unicode.isXidStart(cp) : Unicode.isXidContinue(cp));
             case NONE -> false;
         };
     }
@@ -302,7 +302,7 @@ public final class IdentifierProfile {
      * cannot.
      */
     public boolean separates(int cp) {
-        return cp == '_' || (added(cp) && !Xid.isContinue(cp));
+        return cp == '_' || (added(cp) && !Unicode.isXidContinue(cp));
     }
 
     /** Names the offending code point rather than printing it -- much of what this rejects is invisible. */

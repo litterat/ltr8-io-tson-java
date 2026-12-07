@@ -189,14 +189,14 @@ class IdentifierProfileTest {
         int startOnly = 0;
         int continueOnly = 0;
         for (int cp = 0; cp <= Character.MAX_CODE_POINT; cp++) {
-            if (Xid.isStart(cp)) {
-                assertTrue(Xid.isIdStart(cp), () -> "XID_Start outside ID_Start");
-            } else if (Xid.isIdStart(cp)) {
+            if (Unicode.isXidStart(cp)) {
+                assertTrue(Unicode.isIdStart(cp), () -> "XID_Start outside ID_Start");
+            } else if (Unicode.isIdStart(cp)) {
                 startOnly++;
             }
-            if (Xid.isContinue(cp)) {
-                assertTrue(Xid.isIdContinue(cp), () -> "XID_Continue outside ID_Continue");
-            } else if (Xid.isIdContinue(cp)) {
+            if (Unicode.isXidContinue(cp)) {
+                assertTrue(Unicode.isIdContinue(cp), () -> "XID_Continue outside ID_Continue");
+            } else if (Unicode.isIdContinue(cp)) {
                 continueOnly++;
             }
         }

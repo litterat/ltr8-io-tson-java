@@ -8,7 +8,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.SubsumptionDiagnostics;
 import io.ltr8.unicode.IdentifierProfile;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Normalization;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonSchemaLocation;
@@ -21,6 +20,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.unicode.Unicode;
 
 import java.util.HashMap;
 import java.util.List;
@@ -137,7 +137,7 @@ final class RecordPlan {
         for (int i = 0; i < count; i++) {
             RecordField field = fields[i];
             String declared = declaredNames[i];
-            names[i] = Nfc.of(declared);
+            names[i] = Unicode.nfc(declared);
             byName.put(nameForm.apply(names[i]), i);
             omitted[i] = field.omitted(body.groups().stream().anyMatch(group -> group.hasMember(declared)));
             siblingOf[i] = -1;
@@ -204,7 +204,7 @@ final class RecordPlan {
      */
     void duplicate(JsonReadContext ctx, int at, String memberName, JsonEvent.MemberName first) {
         field(ctx, at, memberName).report(first == null ? rules.duplicateField(memberName)
-                : rules.duplicateField(memberName, declaredNames[at], Nfc.of(first.name()), first.position()));
+                : rules.duplicateField(memberName, declaredNames[at], Unicode.nfc(first.name()), first.position()));
     }
 
     /** Whether this record's name type folds, so a repeat may be another spelling ({@link #duplicate}). */
@@ -353,9 +353,9 @@ final class RecordPlan {
             for (int o = 0; o < members.size(); o++) {
                 List<String> option = members.get(o);
                 options[o] = option.stream()
-                        .mapToInt(member -> byName.getOrDefault(form.apply(Nfc.of(member)), -1)).toArray();
+                        .mapToInt(member -> byName.getOrDefault(form.apply(Unicode.nfc(member)), -1)).toArray();
                 required[o] = option.stream().filter(member -> !group.optionalMembers().contains(member))
-                        .mapToInt(member -> byName.getOrDefault(form.apply(Nfc.of(member)), -1)).toArray();
+                        .mapToInt(member -> byName.getOrDefault(form.apply(Unicode.nfc(member)), -1)).toArray();
                 optionText[o] = String.join(" ", option);
             }
             return new GroupPlan(group, options, required, optionText, group.describe());

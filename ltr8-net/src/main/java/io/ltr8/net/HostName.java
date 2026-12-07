@@ -2,7 +2,6 @@ package io.ltr8.net;
 
 import io.ltr8.unicode.BidiRule;
 import io.ltr8.unicode.IdnaProperty;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayList;
@@ -200,7 +199,7 @@ public final class HostName implements Host {
 
     /** RFC 5891 §5.4's U-label checks over an ASCII-folded label: why it is not one, or null. */
     private static String uLabelProblem(String label) {
-        if (!Nfc.of(label).equals(label)) {
+        if (!Unicode.nfc(label).equals(label)) {
             return "is not in Normalization Form C";
         }
         if (label.length() >= 4 && label.charAt(2) == '-' && label.charAt(3) == '-') {
@@ -242,7 +241,7 @@ public final class HostName implements Host {
 
     /** The lowercase, NFC spelling of {@code text} as a fix to name, where that would be a host name. */
     private static String suggestion(String text) {
-        String fixed = Nfc.of(text.toLowerCase(Locale.ROOT));
+        String fixed = Unicode.nfc(text.toLowerCase(Locale.ROOT));
         if (fixed.equals(text)) {
             return "";
         }

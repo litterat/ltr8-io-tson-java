@@ -15,6 +15,8 @@
  */
 package io.ltr8.unicode;
 
+import io.ltr8.unicode.data.CoreProperties;
+
 import java.text.Normalizer;
 import java.util.Locale;
 
@@ -31,17 +33,17 @@ import java.util.Locale;
  * their uppercase forms, and U+13F8..13FD fold onto U+13F0..13F5.
  *
  * <p>{@code UcdTablesTest} holds it to {@code DerivedNormalizationProps.txt}'s {@code NFKC_CF} property of Unicode 16.0 on
- * Java 25, whose character data is that version, over all 1,112,064 non-surrogate code points, and the {@link
- * #DEFAULT_IGNORABLE} ranges to {@code DerivedCoreProperties.txt}'s {@code Default_Ignorable_Code_Point} for the same
+ * Java 25, whose character data is that version, over all 1,112,064 non-surrogate code points, and
+ * {@link #isDefaultIgnorable} to {@code DerivedCoreProperties.txt}'s {@code Default_Ignorable_Code_Point} for the same
  * version.
  */
-public final class NfkcCasefold {
+final class NfkcCasefold {
 
     private NfkcCasefold() {
     }
 
     /** {@code toNFKC_Casefold(text)}. ASCII text is lowercased in place of the general path. */
-    public static String apply(String text) {
+    static String apply(String text) {
         int n = text.length();
         boolean ascii = true;
         boolean upper = false;
@@ -62,7 +64,7 @@ public final class NfkcCasefold {
     }
 
     /** Whether {@code text} is already its own {@code toNFKC_Casefold}. */
-    public static boolean isFolded(String text) {
+    static boolean isFolded(String text) {
         return apply(text).equals(text);
     }
 
@@ -104,21 +106,6 @@ public final class NfkcCasefold {
 
     /** {@code Default_Ignorable_Code_Point}, which {@code NFKC_Casefold} removes. */
     static boolean isDefaultIgnorable(int cp) {
-        for (int i = 0; i < DEFAULT_IGNORABLE.length; i += 2) {
-            if (cp < DEFAULT_IGNORABLE[i]) {
-                return false;
-            }
-            if (cp <= DEFAULT_IGNORABLE[i + 1]) {
-                return true;
-            }
-        }
-        return false;
+        return CoreProperties.DEFAULT_IGNORABLE.contains(cp);
     }
-
-    /** Inclusive ranges, ascending. */
-    private static final int[] DEFAULT_IGNORABLE = {
-        0x00AD, 0x00AD, 0x034F, 0x034F, 0x061C, 0x061C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180F,
-        0x200B, 0x200F, 0x202A, 0x202E, 0x2060, 0x206F, 0x3164, 0x3164, 0xFE00, 0xFE0F, 0xFEFF, 0xFEFF,
-        0xFFA0, 0xFFA0, 0xFFF0, 0xFFF8, 0x1BCA0, 0x1BCA3, 0x1D173, 0x1D17A, 0xE0000, 0xE0FFF,
-    };
 }

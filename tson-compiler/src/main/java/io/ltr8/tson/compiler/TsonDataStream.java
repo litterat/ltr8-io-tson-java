@@ -15,7 +15,6 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.compiler.lexer.LexException;
 import io.ltr8.tson.compiler.lexer.Lexer;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.tson.compiler.lexer.Token;
 import io.ltr8.tson.compiler.lexer.TokenType;
 import io.ltr8.tson.compiler.stream.VoidEvent;
@@ -36,6 +35,7 @@ import io.ltr8.tson.compiler.stream.TokenEvent;
 import io.ltr8.tson.compiler.stream.TsonEvent;
 import io.ltr8.tson.compiler.stream.TsonEventSource;
 import io.ltr8.tson.compiler.stream.TypeRef;
+import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -966,7 +966,7 @@ public final class TsonDataStream implements TsonEventSource {
                     advance(); // field-name token
                     advance(); // ':'
                     ready.add(new RecordStart(lbrace.start()));
-                    ready.add(new FieldName(Nfc.of(t1.text()), t1.start()));
+                    ready.add(new FieldName(Unicode.nfc(t1.text()), t1.start()));
                     pushFrame(new RecordFrame());
                     pushFrame(new DataValueFrame());
                     return;
@@ -1010,7 +1010,7 @@ public final class TsonDataStream implements TsonEventSource {
             }
             Token name = expectFieldNameToken("a record field name");
             expect(TokenType.COLON, "a record field's ':'");
-            ready.add(new FieldName(Nfc.of(name.text()), name.start()));
+            ready.add(new FieldName(Unicode.nfc(name.text()), name.start()));
             pushFrame(new RecordFrame());
             pushFrame(new DataValueFrame());
         }

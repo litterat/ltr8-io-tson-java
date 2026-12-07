@@ -11,8 +11,8 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.net.EmailType;
 import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.tson.schema.numeric.IntegerType;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -90,7 +90,7 @@ public record TextType(TypeChain chain,
      * text values goes below ([TSON-SCHEMA] §5.5): the values a token's own NFC is matched against.
      */
     public Optional<List<String>> normalizedMembers() {
-        return members.map(set -> set.stream().map(member -> Nfc.of(normalization.apply(member))).toList());
+        return members.map(set -> set.stream().map(member -> Unicode.nfc(normalization.apply(member))).toList());
     }
 
     /** {@code text => !unicode.text_type {}} -- the unconstrained text type. */
@@ -186,7 +186,7 @@ public record TextType(TypeChain chain,
         Map<String, String> spelledBy = new HashMap<>();
         members.ifPresent(set -> set.forEach(written -> {
             String member = normalization.apply(written);
-            String earlier = spelledBy.putIfAbsent(Nfc.of(member), written);
+            String earlier = spelledBy.putIfAbsent(Unicode.nfc(member), written);
             if (earlier != null) {
                 violations.add("members '" + earlier + "' and '" + written + "' are one value under "
                         + normalization);

@@ -48,11 +48,11 @@ public enum Normalization {
     public String apply(String text) {
         return switch (this) {
             case NONE -> text;
-            case NFC -> Nfc.of(text);
+            case NFC -> Unicode.nfc(text);
             case NFKC -> Normalizer.isNormalized(text, Normalizer.Form.NFKC)
                     ? text
                     : Normalizer.normalize(text, Normalizer.Form.NFKC);
-            case NFKC_CASEFOLD -> NfkcCasefold.apply(text);
+            case NFKC_CASEFOLD -> Unicode.nfkcCasefold(text);
             case ASCII_CASEFOLD -> asciiLowercase(text);
         };
     }

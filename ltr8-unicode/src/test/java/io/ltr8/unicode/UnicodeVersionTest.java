@@ -35,7 +35,7 @@ class UnicodeVersionTest {
 
     @ParameterizedTest
     @EnumSource(UnicodeVersion.class)
-    void ofReadsWhatToStringWrites(UnicodeVersion version) {
+    void nfcReadsWhatToStringWrites(UnicodeVersion version) {
         assertEquals(version, UnicodeVersion.of(version.toString()));
     }
 

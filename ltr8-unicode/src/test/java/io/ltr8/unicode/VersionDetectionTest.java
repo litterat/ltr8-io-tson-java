@@ -15,6 +15,8 @@
  */
 package io.ltr8.unicode;
 
+import io.ltr8.unicode.data.GeneralCategories;
+import io.ltr8.unicode.data.RangeTable;
 import io.ltr8.unicode.tables.UcdFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -97,8 +99,6 @@ class VersionDetectionTest {
     @Test
     void theNewlyAssignedCodePointsAreEachVersionsFileLessThePrevious() throws IOException {
         UnicodeVersion[] versions = UnicodeVersion.values();
-        assertEquals(versions.length, VersionDetection.FINGERPRINTS.length);
-        assertEquals(versions.length - 1, VersionDetection.NEWLY_ASSIGNED.length);
         for (int i = 1; i < versions.length; i++) {
             byte[] previous = generalCategory(versions[i - 1]);
             byte[] current = generalCategory(versions[i]);
@@ -109,9 +109,11 @@ class VersionDetectionTest {
                 }
             }
             BitSet carried = new BitSet();
-            int[] ranges = VersionDetection.NEWLY_ASSIGNED[i - 1];
-            for (int j = 0; j < ranges.length; j += 2) {
-                carried.set(ranges[j], ranges[j + 1] + 1);
+            RangeTable table = GeneralCategories.newlyAssigned(versions[i]);
+            for (int cp = 0; cp < current.length; cp++) {
+                if (table.contains(cp)) {
+                    carried.set(cp);
+                }
             }
             assertEquals(expected, carried, "assigned in " + versions[i] + ", not in " + versions[i - 1]);
         }

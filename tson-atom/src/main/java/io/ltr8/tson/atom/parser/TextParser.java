@@ -2,10 +2,11 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Normalization;
 import io.ltr8.iregex.IRegex;
 import io.ltr8.tson.schema.unicode.TextType;
+import io.ltr8.unicode.Unicode;
+
 import java.util.Optional;
 
 /**
@@ -75,7 +76,7 @@ public record TextParser(TextType constraints) implements AtomTypeParser<String>
         // Last, as on the numeric tiers: a member set names the whole value space, so where it is present the
         // other facets hold vacuously and their messages are the less useful of the two.
         constraints.normalizedMembers().ifPresent(members -> {
-            if (!members.contains(Nfc.of(text))) {
+            if (!members.contains(Unicode.nfc(text))) {
                 throw new AtomValidationException(
                         subject + " is not a member of this type -- expected one of " + members,
                         "one of (" + String.join(", ", members) + ")");

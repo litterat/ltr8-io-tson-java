@@ -42,12 +42,9 @@ costs valid input no allocation.
    `IdentifierPolicy`'s (`tson-base`), its one caller. `ConfusableNames.Collision.describe()` is a diagnostic's
    clause, ending "one of them must be renamed", called from `ArrayDiagnostics`, `MapDiagnostics`, `TsonSchemaLinker`
    and `SchemalessTreeReader`. Both break this module's "no policy". Move each to its callers.
-5. [ ] **One operation has two names, and one kind of method has four.** NFC is `Nfc.of(text)` and
-   `Normalization.NFC.apply(text)`; the fold is `NfkcCasefold.apply` and `isFolded`, and
-   `Normalization.NFKC_CASEFOLD.apply` and `holds`. Whether a contextual character stands where its rule permits is
-   `JoiningControls.permitted(text, index)` and `IdnaProperty.contextual(label, index)`. A refusal comes from
-   `check`, `violation`, `restrictedCharacter` and `incoherence`. Choose one word for each and rename; `Nfc.of` alone
-   has 29 calls in the main code of six modules here, so the rename is one for the IDE.
+5. [ ] **One kind of method has two names, and another four.** Whether a contextual character stands where its rule
+   permits is `JoiningControls.permitted(text, index)` and `IdnaProperty.contextual(label, index)`. A refusal comes
+   from `check`, `violation`, `restrictedCharacter` and `incoherence`. Choose one word for each and rename.
 6. [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
    intersects each character's Script_Extensions, which the JDK does not expose; this reads `UnicodeScript.of` and
    skips Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
@@ -85,15 +82,8 @@ costs valid input no allocation.
    `java.lang.Character` has none of them, and the JDK's regular expressions only White_Space; a caller asking whether
    a character is invisible wants the first. Script_Extensions joins them with step 6, and `Pattern_White_Space`,
    which the JDK lacks too, is eleven characters carried privately by `Lexer` (`tson-compiler`). Rule on which become
-   public; each that does is a static method of `Unicode` (step 9). No named code point is added beyond the two
+   public; each that does is a static method of `Unicode`. No named code point is added beyond the two
    joiners, which the library has rules about.
-9. [ ] **Three public classes hold one or two static methods each.** `Xid`, `Nfc` and `NfkcCasefold` are a property or
-   a mapping apiece, and a caller finds each by knowing its class. Put them on `Unicode`, beside the instance methods
-   that answer from its version, as static methods, since the JDK answers and no version setting changes it:
-   `isXidStart`, `isXidContinue`, `isIdStart`, `isIdContinue`, `nfc`, `nfkcCasefold`. The three classes leave the
-   public API, which settles step 5's names for them. A type that carries a choice or state stays its own:
-   `IdentifierProfile`, `Normalization`, `RestrictionLevel`, `IdnaProperty`, `ConfusableNames`, `JoiningControls`,
-   `BidiRule`.
 
 ## The move
 
@@ -106,25 +96,25 @@ costs valid input no allocation.
 
 ## Before a first release, on either side of the move
 
-- [ ] **`Xid.isIdStart` and `Xid.isIdContinue` admit U+2E2F VERTICAL TILDE.** It is Pattern_Syntax, so it is in
+- [ ] **`Unicode.isIdStart` and `isIdContinue` admit U+2E2F VERTICAL TILDE.** It is Pattern_Syntax, so it is in
   neither `ID_Start` nor `ID_Continue` (16.0, and 15.1 and 17.0 alike); the JDK documents its own Start as
-  `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while their Javadoc says
-  "exactly". `IdentifierProfile.Base.ID` inherits it. `NOT_XID_START`'s Javadoc calls it `ID_Start \ XID_Start`;
-  that set has 23 members where the list has 24, and the list is the JDK's Start set less `XID_Start`. Subtract
-  U+2E2F from both, with a test.
+  `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while `Xid`'s Javadoc says
+  "exactly". `IdentifierProfile.Base.ID` inherits it. Subtract U+2E2F from both, with a test.
 - [ ] **`Normalization`'s Javadoc promises an identity it does not keep.** It says `apply` and `holds` "return the
   input itself" when the text is in the form; `NFKC_CASEFOLD.apply` returns a new `String` for text beyond ASCII
   already folded (`NfkcCasefold.apply` always ends in `Normalizer.normalize`). `NFC.holds` calls
   `Normalizer.isNormalized` on every text, skipping `Nfc`'s allocation-free path. Return the input when the result
   equals it, route `NFC.holds` through the fast path, and pin both with `assertSame`.
-- [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The carried tables (`Xid`'s
-  two exclusion lists, `NfkcCasefold`'s `DEFAULT_IGNORABLE`, each version's `Allowed` and `Confusables`
-  holders and `JoiningControls`' seven range tables) are data from the Unicode Character Database and UTS #39's data files,
-  published under the Unicode License V3, which asks that its copyright and permission notice accompany copies of
-  the data or appear in associated documentation. The files they are written from, in
+- [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The generated tables of
+  `io.ltr8.unicode.data` are data from the Unicode Character Database and UTS #39's data files, published under the
+  Unicode License V3, which asks that its copyright and permission notice accompany copies of the data or appear in
+  associated documentation. The files they are written from, in
   `src/tables/resources/io/ltr8/unicode/ucd/`, have it beside them as `license.txt`; the published jar and its
   documentation do not. `src/test/resources/io/ltr8/unicode/idna-tables-12.0.0-properties.csv` is IANA registry
   data, dedicated CC0, which asks nothing. Decide where the Unicode notice goes, and add it.
+- [ ] **The published Javadoc documents `io.ltr8.unicode.data`.** The package is not exported and is not API, and
+  the javadoc task is given every source file, so its public lookups appear beside the API's. Leave the package out
+  of the published Javadoc.
 - [ ] **The Javadoc speaks in one consumer's terms.** `IdentifierProfile.invisible` keeps U+0020 as "how a name
   type holds words", `Normalization.NONE` is "the value", and `ASCII_CASEFOLD` says the value "still compares in
   NFC, as every text value does". A reader who has never seen the format these describe cannot follow them. Restate

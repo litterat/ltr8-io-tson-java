@@ -1,12 +1,12 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.unicode.Nfc;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.atom.JsonAtoms;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.meta.FieldRole;
 import io.ltr8.tson.schema.meta.RecordField;
+import io.ltr8.unicode.Unicode;
 
 import java.util.Objects;
 
@@ -114,7 +114,7 @@ final class RecordReader implements JsonTypeReader<Object>, ExactReader {
                 EventSkip.value(ctx, opening);
                 return builder.refused();
             }
-            String memberName = Nfc.of(name);
+            String memberName = Unicode.nfc(name);
             int at = plan.slotOf(memberName);
             if (at < 0) {
                 plan.unmatched(ctx, memberName);

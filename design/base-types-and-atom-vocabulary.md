@@ -141,7 +141,7 @@ names the token as written and then the value it was judged as —
 `'PUT' (read as 'put' under NFKC_CASEFOLD) is not a member of this type` — through `TextParser.subject`: the written spelling
 is what a reader or a repair loop has to find, and the value is what the facet compared.
 
-- **`ASCII_CASEFOLD` against `NFKC_CASEFOLD`** (`ltr8-unicode`'s `NfkcCasefold`): the first lowercases A..Z and
+- **`ASCII_CASEFOLD` against `NFKC_CASEFOLD`** (`ltr8-unicode`'s `Unicode.nfkcCasefold`): the first lowercases A..Z and
   touches nothing else — no NFC either — so a profile of ASCII letters under it refuses the full-width and Kelvin-sign
   spellings `NFKC_CASEFOLD` would fold into the profile. It is the form of the case-insensitive ASCII naming systems
   (field names, schemes, DNS names), and `net.scheme_name` uses it; `NFKC_CASEFOLD` is for names compared without case

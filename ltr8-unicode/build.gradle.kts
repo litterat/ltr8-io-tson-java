@@ -21,8 +21,8 @@ dependencies {
 // `./gradlew :ltr8-unicode:generateUnicodeTables`
 tasks.register<JavaExec>("generateUnicodeTables") {
     group = "build"
-    description = "Writes the carried Unicode tables from the data files of every carried Unicode version."
+    description = "Writes the carried Unicode tables, as io.ltr8.unicode.data, from every carried version's data files."
     classpath = tables.runtimeClasspath
     mainClass.set("io.ltr8.unicode.tables.GenerateTables")
-    args(file(ucd), file("src/main/java/io/ltr8/unicode"))
+    args(file(ucd), file("src/main/java/io/ltr8/unicode/data"))
 }

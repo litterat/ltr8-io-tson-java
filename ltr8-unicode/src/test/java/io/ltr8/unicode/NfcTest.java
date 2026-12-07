@@ -47,17 +47,17 @@ class NfcTest {
     @Test
     void aNameBelowTheCombiningMarksComesBackAsItIs() {
         String name = "caf\u00e9_total";
-        assertSame(name, Nfc.of(name));
+        assertSame(name, Unicode.nfc(name));
     }
 
     @Test
     void aDecomposedNameComposes() {
-        assertEquals("caf\u00e9", Nfc.of("cafe\u0301"));
+        assertEquals("caf\u00e9", Unicode.nfc("cafe\u0301"));
     }
 
     @Test
     void anNfcNameAboveTheCombiningMarksComesBackAsItIs() {
         String name = "\u03b1\u03b2\u03b3";
-        assertSame(name, Nfc.of(name));
+        assertSame(name, Unicode.nfc(name));
     }
 }
