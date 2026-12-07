@@ -19,15 +19,16 @@ import io.ltr8.regex.RegexNode.Alternation;
 import io.ltr8.regex.RegexNode.AnyChar;
 import io.ltr8.regex.RegexNode.CategoryEscape;
 import io.ltr8.regex.RegexNode.CharClass;
-import io.ltr8.regex.RegexNode.ClassRange;
 import io.ltr8.regex.RegexNode.Group;
 import io.ltr8.regex.RegexNode.Literal;
-import io.ltr8.regex.RegexNode.Member;
 import io.ltr8.regex.RegexNode.Repeat;
 import io.ltr8.regex.RegexNode.Sequence;
 
-import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
 
@@ -41,8 +42,8 @@ import java.util.function.IntUnaryOperator;
  * <p>Matching is <b>full-match</b> (the whole input must be consumed reaching an accepting state), the one
  * operation RFC 9485 defines. Code-point addressed throughout.
  * <p>A bounded quantifier is compiled by copying its atom, so a program's size is judged from the tree before it is
- * built ({@link #size}), and a pattern over {@link #MAX_INSTRUCTIONS} is refused as a syntax error at the construct
- * that crosses the limit. {@link #size} and {@link Builder} must count alike, which {@link #compile} checks.
+ * built ({@link Sizes}), and a pattern over {@link #MAX_INSTRUCTIONS} is refused as a syntax error at the construct
+ * that crosses the limit. {@link Sizes} and {@link Builder} must count alike, which {@link #compile} checks.
  */
 final class NfaProgram {
 
@@ -55,6 +56,8 @@ final class NfaProgram {
 
     /** Counts every instruction, the final {@code MATCH} included. */
     static final int MAX_INSTRUCTIONS = 200_000;
+
+    private static final IntPredicate ANY_CHAR = cp -> cp != '\n' && cp != '\r';
 
     private final int[] op;
     private final IntPredicate[] consume; // non-null only for CONSUME
@@ -70,33 +73,26 @@ final class NfaProgram {
 
     /**
      * @throws IRegexSyntaxException if the program would exceed {@link #MAX_INSTRUCTIONS}, at the position
-     *         {@link #crossing} names
+     *         {@link Sizes#crossing} names
      */
     static NfaProgram compile(RegexNode tree, String pattern, IntUnaryOperator generalCategory) {
-        long size = size(tree) + 1;
+        long size = Sizes.ofRoot().of(tree) + 1;
         if (size > MAX_INSTRUCTIONS) {
             throw new IRegexSyntaxException("pattern expands to too many states to compile", pattern,
-                    crossing(tree, MAX_INSTRUCTIONS - 1));
+                    Sizes.remembered().crossing(tree, MAX_INSTRUCTIONS - 1));
         }
-        Builder builder = new Builder(generalCategory);
-        builder.node(tree);
-        builder.emit(new Inst(MATCH, null));
-        int n = builder.prog.size();
-        if (n != size) {
-            throw new IllegalStateException("built " + n + " instructions for \"" + pattern + "\", sized " + size);
+        Builder builder = new Builder((int) size, generalCategory);
+        builder.build(tree);
+        builder.emit(MATCH, null);
+        if (builder.length != size) {
+            throw new IllegalStateException("built " + builder.length + " instructions, sized " + size);
         }
-        int[] op = new int[n];
-        IntPredicate[] consume = new IntPredicate[n];
-        int[] x = new int[n];
-        int[] y = new int[n];
-        for (int i = 0; i < n; i++) {
-            Inst inst = builder.prog.get(i);
-            op[i] = inst.op;
-            consume[i] = inst.consume;
-            x[i] = inst.x;
-            y[i] = inst.y;
-        }
-        return new NfaProgram(op, consume, x, y);
+        return new NfaProgram(builder.op, builder.consume, builder.x, builder.y);
+    }
+
+    /** The instructions {@link Builder} emits for {@code node}, capped at {@link #MAX_INSTRUCTIONS} {@code + 1}. */
+    static long size(RegexNode node) {
+        return Sizes.ofRoot().of(node);
     }
 
     /** Whether the whole of {@code input} matches; never, where it holds a lone surrogate. */
@@ -170,217 +166,393 @@ final class NfaProgram {
     // ── Size, judged before construction ──────────────────────────────────────
 
     /**
-     * The instructions {@link Builder} emits for {@code node}, capped at {@link #MAX_INSTRUCTIONS} {@code + 1} so that
-     * nested repeats cannot overflow.
+     * The instructions {@link Builder} emits for each node, capped at {@link #MAX_INSTRUCTIONS} {@code + 1} so that
+     * nested repeats cannot overflow, summed on a stack of its own. Only a refused pattern needs the size of any node
+     * but the root, for {@link #crossing}, so only then are sizes remembered, by identity, the tree's records being
+     * equal by value.
      */
-    static long size(RegexNode node) {
-        long size = switch (node) {
-            case Literal ignored -> 1;
-            case AnyChar ignored -> 1;
-            case CategoryEscape ignored -> 1;
-            case CharClass ignored -> 1;
-            case Group group -> size(group.body());
-            case Sequence seq -> seq.pieces().stream().mapToLong(NfaProgram::size).sum();
-            case Alternation alt -> alt.alternatives().stream().mapToLong(NfaProgram::size).sum()
-                    + 2L * (alt.alternatives().size() - 1);
-            case Repeat rep -> {
-                long atom = size(rep.atom());
-                long optional = rep.max().isEmpty() ? atom + 2 : (rep.max().getAsInt() - rep.min()) * (atom + 1);
-                yield rep.min() * atom + optional;
-            }
-        };
-        return Math.min(size, MAX_INSTRUCTIONS + 1L);
-    }
+    private static final class Sizes {
 
-    /**
-     * The position of the construct during whose emission the program passes {@code budget} instructions, walking
-     * in {@link Builder}'s order: the quantifier when the excess comes from a copy of its atom after the first or
-     * from its own {@code SPLIT}s and {@code JUMP}s, the {@code |} after a branch for that branch's {@code SPLIT}
-     * and {@code JUMP}, and otherwise the atom or class itself. Requires {@code size(node) > budget}.
-     */
-    private static int crossing(RegexNode node, long budget) {
-        switch (node) {
-            case Literal lit -> {
-                return lit.position();
+        private final Map<RegexNode, Long> known;
+
+        private Sizes(Map<RegexNode, Long> known) {
+            this.known = known;
+        }
+
+        static Sizes ofRoot() {
+            return new Sizes(null);
+        }
+
+        static Sizes remembered() {
+            return new Sizes(new IdentityHashMap<>());
+        }
+
+        long of(RegexNode root) {
+            Long size = remembered(root);
+            if (size != null) {
+                return size;
             }
-            case AnyChar any -> {
-                return any.position();
-            }
-            case CategoryEscape cat -> {
-                return cat.position();
-            }
-            case CharClass cc -> {
-                return cc.position();
-            }
-            case Group group -> {
-                return crossing(group.body(), budget);
-            }
-            case Sequence seq -> {
-                for (RegexNode piece : seq.pieces()) {
-                    long size = size(piece);
-                    if (size > budget) {
-                        return crossing(piece, budget);
+            Deque<Sum> sums = new ArrayDeque<>();
+            sums.push(new Sum(root));
+            while (true) {
+                Sum sum = sums.peek();
+                if (sum.next < sum.children.size()) {
+                    RegexNode child = sum.children.get(sum.next++);
+                    Long childSize = remembered(child);
+                    if (childSize != null) {
+                        sum.total += childSize;
+                    } else {
+                        sums.push(new Sum(child));
                     }
-                    budget -= size;
+                    continue;
                 }
-            }
-            case Alternation alt -> {
-                List<RegexNode> branches = alt.alternatives();
-                for (int i = 0; i < branches.size(); i++) {
-                    boolean last = i == branches.size() - 1;
-                    if (!last && budget-- == 0) {
-                        return alt.bars().get(i);
-                    }
-                    long size = size(branches.get(i));
-                    if (size > budget) {
-                        return crossing(branches.get(i), budget);
-                    }
-                    budget -= size;
-                    if (!last && budget-- == 0) {
-                        return alt.bars().get(i);
-                    }
+                sums.pop();
+                long total = Math.min(sum.size(), MAX_INSTRUCTIONS + 1L);
+                if (known != null) {
+                    known.put(sum.node, total);
                 }
-            }
-            case Repeat rep -> {
-                // The first copy is the atom's own: a crossing inside it is the atom's. Every later copy, and every
-                // SPLIT and JUMP, is the quantifier's.
-                long first = rep.min() > 0 ? budget : budget - 1;
-                if (first >= 0 && size(rep.atom()) > first) {
-                    return crossing(rep.atom(), first);
+                if (sums.isEmpty()) {
+                    return total;
                 }
-                return rep.position();
+                sums.peek().total += total;
             }
         }
-        throw new IllegalStateException("no construct of " + node + " crosses " + budget);
+
+        /** A leaf's size, or a compound node's when remembered; otherwise null. */
+        private Long remembered(RegexNode node) {
+            if (node instanceof Literal || node instanceof AnyChar || node instanceof CategoryEscape
+                    || node instanceof CharClass) {
+                return 1L;
+            }
+            return known == null ? null : known.get(node);
+        }
+
+        /** A compound node being sized: the children summed so far. */
+        private static final class Sum {
+
+            final RegexNode node;
+            final List<RegexNode> children;
+            int next;
+            long total;
+
+            Sum(RegexNode node) {
+                this.node = node;
+                this.children = switch (node) {
+                    case Group group -> List.of(group.body());
+                    case Sequence seq -> seq.pieces();
+                    case Alternation alt -> alt.alternatives();
+                    case Repeat rep -> List.of(rep.atom());
+                    case Literal ignored -> throw new IllegalStateException("a literal is sized without a sum");
+                    case AnyChar ignored -> throw new IllegalStateException("'.' is sized without a sum");
+                    case CategoryEscape ignored -> throw new IllegalStateException("a category is sized without a sum");
+                    case CharClass ignored -> throw new IllegalStateException("a class is sized without a sum");
+                };
+            }
+
+            /** The node's size from its children's, uncapped. */
+            long size() {
+                return switch (node) {
+                    case Alternation alt -> total + 2L * (alt.alternatives().size() - 1);
+                    case Repeat rep -> rep.min() * total + (rep.max().isEmpty()
+                            ? total + 2
+                            : (rep.max().getAsInt() - rep.min()) * (total + 1));
+                    default -> total;
+                };
+            }
+        }
+
+        /**
+         * The position of the construct during whose emission the program passes {@code budget} instructions,
+         * walking in {@link Builder}'s order: the quantifier when the excess comes from a copy of its atom after the
+         * first or from its own {@code SPLIT}s and {@code JUMP}s, the {@code |} after a branch for that branch's
+         * {@code SPLIT} and {@code JUMP}, and otherwise the atom or class itself. Requires {@code of(root) > budget},
+         * and so descends into one child at most at each node.
+         */
+        int crossing(RegexNode root, long budget) {
+            RegexNode node = root;
+            while (true) {
+                RegexNode into = null;
+                switch (node) {
+                    case Literal lit -> {
+                        return lit.position();
+                    }
+                    case AnyChar any -> {
+                        return any.position();
+                    }
+                    case CategoryEscape cat -> {
+                        return cat.position();
+                    }
+                    case CharClass cc -> {
+                        return cc.position();
+                    }
+                    case Group group -> into = group.body();
+                    case Sequence seq -> {
+                        for (RegexNode piece : seq.pieces()) {
+                            long size = of(piece);
+                            if (size > budget) {
+                                into = piece;
+                                break;
+                            }
+                            budget -= size;
+                        }
+                    }
+                    case Alternation alt -> {
+                        List<RegexNode> branches = alt.alternatives();
+                        for (int i = 0; i < branches.size() && into == null; i++) {
+                            boolean last = i == branches.size() - 1;
+                            if (!last && budget-- == 0) {
+                                return alt.bars().get(i);
+                            }
+                            long size = of(branches.get(i));
+                            if (size > budget) {
+                                into = branches.get(i);
+                            } else {
+                                budget -= size;
+                                if (!last && budget-- == 0) {
+                                    return alt.bars().get(i);
+                                }
+                            }
+                        }
+                    }
+                    case Repeat rep -> {
+                        // The first copy is the atom's own: a crossing inside it is the atom's. Every later copy, and
+                        // every SPLIT and JUMP, is the quantifier's.
+                        long first = rep.min() > 0 ? budget : budget - 1;
+                        if (first < 0 || of(rep.atom()) <= first) {
+                            return rep.position();
+                        }
+                        into = rep.atom();
+                        budget = first;
+                    }
+                }
+                if (into == null) {
+                    throw new IllegalStateException("no construct crosses " + budget);
+                }
+                node = into;
+            }
+        }
     }
 
     // ── Thompson construction ─────────────────────────────────────────────────
 
+    /**
+     * Emits into arrays of the size judged, walking the tree on a stack of its own. Each node is walked once: the
+     * first copy of a repeated atom is emitted by walking it and every later one is the first's instructions moved,
+     * which shares the first's predicates and makes the work of a copy that of the instructions it adds.
+     */
     private static final class Builder {
 
-        private final List<Inst> prog = new ArrayList<>();
+        private final int[] op;
+        private final IntPredicate[] consume;
+        private final int[] x;
+        private final int[] y;
         private final IntUnaryOperator generalCategory;
+        private int length;
 
-        Builder(IntUnaryOperator generalCategory) {
+        Builder(int capacity, IntUnaryOperator generalCategory) {
+            this.op = new int[capacity];
+            this.consume = new IntPredicate[capacity];
+            this.x = new int[capacity];
+            this.y = new int[capacity];
             this.generalCategory = generalCategory;
         }
 
-        int emit(Inst inst) {
-            if (prog.size() >= MAX_INSTRUCTIONS) {
+        int emit(int opcode, IntPredicate test) {
+            if (length == op.length) {
                 throw new IllegalStateException("a program sized within the limit grew past it");
             }
-            prog.add(inst);
-            return prog.size() - 1;
+            op[length] = opcode;
+            consume[length] = test;
+            x[length] = -1;
+            y[length] = -1;
+            return length++;
         }
 
-        void node(RegexNode node) {
-            switch (node) {
-                case Literal lit -> emit(new Inst(CONSUME, cp -> cp == lit.codePoint()));
-                case AnyChar ignored -> emit(new Inst(CONSUME, cp -> cp != '\n' && cp != '\r'));
-                case CategoryEscape cat -> emit(new Inst(CONSUME, categoryPredicate(cat, generalCategory)));
-                case CharClass cc -> emit(new Inst(CONSUME, charClassPredicate(cc, generalCategory)));
-                case Group group -> node(group.body());
-                case Sequence seq -> seq.pieces().forEach(this::node);
-                case Alternation alt -> alternation(alt.alternatives());
-                case Repeat rep -> repeat(rep);
-            }
-        }
-
-        /** {@code a|b|c}: each non-final branch guarded by a SPLIT, each branch jumping to a shared end. */
-        private void alternation(List<RegexNode> alternatives) {
-            List<Integer> jumpsToEnd = new ArrayList<>();
-            for (int i = 0; i < alternatives.size(); i++) {
-                boolean last = i == alternatives.size() - 1;
-                int split = last ? -1 : emit(new Inst(SPLIT, null));
-                if (!last) {
-                    prog.get(split).x = prog.size(); // branch body starts next
-                }
-                node(alternatives.get(i));
-                if (!last) {
-                    jumpsToEnd.add(emit(new Inst(JUMP, null)));
-                    prog.get(split).y = prog.size(); // the "try the next branch" path
+        void build(RegexNode root) {
+            Deque<Step> steps = new ArrayDeque<>();
+            steps.push(new Step(root));
+            while (!steps.isEmpty()) {
+                RegexNode child = next(steps.peek());
+                if (child == null) {
+                    steps.pop();
+                } else {
+                    steps.push(new Step(child));
                 }
             }
-            int end = prog.size();
-            for (int jump : jumpsToEnd) {
-                prog.get(jump).x = end;
+        }
+
+        /** Emits what {@code step}'s node emits before its next child, and returns that child, or null when done. */
+        private RegexNode next(Step step) {
+            switch (step.node) {
+                case Literal lit -> {
+                    int codePoint = lit.codePoint();
+                    emit(CONSUME, cp -> cp == codePoint);
+                    return null;
+                }
+                case AnyChar ignored -> {
+                    emit(CONSUME, ANY_CHAR);
+                    return null;
+                }
+                case CategoryEscape cat -> {
+                    emit(CONSUME, CodePointSet.of(cat, generalCategory));
+                    return null;
+                }
+                case CharClass cc -> {
+                    emit(CONSUME, CodePointSet.of(cc, generalCategory));
+                    return null;
+                }
+                case Group group -> {
+                    return step.phase++ == 0 ? group.body() : null;
+                }
+                case Sequence seq -> {
+                    return step.phase < seq.pieces().size() ? seq.pieces().get(step.phase++) : null;
+                }
+                case Alternation alt -> {
+                    return alternation(step, alt.alternatives());
+                }
+                case Repeat rep -> {
+                    return repeat(step, rep);
+                }
             }
         }
 
-        private void repeat(Repeat rep) {
-            for (int i = 0; i < rep.min(); i++) {
-                node(rep.atom());
+        /**
+         * {@code a|b|c}: each non-final branch guarded by a SPLIT, each branch jumping to a shared end. The phase is
+         * the number of branches begun.
+         */
+        private RegexNode alternation(Step step, List<RegexNode> branches) {
+            int last = branches.size() - 1;
+            if (step.phase == 0) {
+                step.jumps = new int[last];
+            } else if (step.phase <= last) {
+                step.jumps[step.phase - 1] = emit(JUMP, null);
+                y[step.mark] = length; // the "try the next branch" path
             }
-            if (rep.max().isEmpty()) {
-                star(rep.atom());
-            } else {
-                optional(rep.atom(), rep.max().getAsInt() - rep.min());
+            if (step.phase <= last) {
+                if (step.phase < last) {
+                    step.mark = emit(SPLIT, null);
+                    x[step.mark] = length; // branch body starts next
+                }
+                return branches.get(step.phase++);
+            }
+            for (int jump : step.jumps) {
+                x[jump] = length;
+            }
+            return null;
+        }
+
+        private static final int BEGIN = 0;
+        private static final int MIN_WALKED = 1;
+        private static final int TAIL = 2;
+        private static final int STAR_WALKED = 3;
+        private static final int STAR_END = 4;
+        private static final int OPTIONAL_WALKED = 5;
+        private static final int OPTIONAL_REST = 6;
+
+        /**
+         * {@code min} copies of the atom, then for {@code atom*} {@code L: split BODY, END; BODY: <atom>; jmp L; END:}
+         * or for {@code {n,m}} {@code m - n} optional copies, each behind a SPLIT skipping to a shared end. The atom
+         * is walked for its first copy, wherever that falls, and every other copy is {@link #copy}.
+         */
+        private RegexNode repeat(Step step, Repeat rep) {
+            while (true) {
+                switch (step.phase) {
+                    case BEGIN -> {
+                        if (rep.min() > 0) {
+                            step.start = length;
+                            step.phase = MIN_WALKED;
+                            return rep.atom();
+                        }
+                        step.phase = TAIL;
+                    }
+                    case MIN_WALKED -> {
+                        step.end = length;
+                        // An atom that compiles to nothing has nothing to copy, however large the quantity.
+                        for (int i = 1; i < rep.min() && step.end > step.start; i++) {
+                            copy(step);
+                        }
+                        step.phase = TAIL;
+                    }
+                    case TAIL -> {
+                        if (rep.max().isPresent() && rep.max().getAsInt() == rep.min()) {
+                            return null;
+                        }
+                        step.mark = emit(SPLIT, null);
+                        x[step.mark] = length;
+                        boolean star = rep.max().isEmpty();
+                        if (step.start < 0) {
+                            step.start = length;
+                            step.phase = star ? STAR_WALKED : OPTIONAL_WALKED;
+                            return rep.atom();
+                        }
+                        copy(step);
+                        step.phase = star ? STAR_END : OPTIONAL_REST;
+                    }
+                    case STAR_WALKED -> {
+                        step.end = length;
+                        step.phase = STAR_END;
+                    }
+                    case STAR_END -> {
+                        int jump = emit(JUMP, null);
+                        x[jump] = step.mark;
+                        y[step.mark] = length;
+                        return null;
+                    }
+                    case OPTIONAL_WALKED -> {
+                        step.end = length;
+                        step.phase = OPTIONAL_REST;
+                    }
+                    case OPTIONAL_REST -> {
+                        int count = rep.max().getAsInt() - rep.min();
+                        for (int i = 1; i < count; i++) {
+                            int split = emit(SPLIT, null);
+                            x[split] = length;
+                            copy(step);
+                        }
+                        // Every copy is as long as the first, so the SPLITs stand at a fixed stride.
+                        int stride = step.end - step.start + 1;
+                        for (int split = step.mark; split < length; split += stride) {
+                            y[split] = length;
+                        }
+                        return null;
+                    }
+                    default -> throw new IllegalStateException("no phase " + step.phase);
+                }
             }
         }
 
-        /** {@code atom*}: {@code L: split BODY, END; BODY: <atom>; jmp L; END:} */
-        private void star(RegexNode atom) {
-            int split = emit(new Inst(SPLIT, null));
-            prog.get(split).x = prog.size();
-            node(atom);
-            int jump = emit(new Inst(JUMP, null));
-            prog.get(jump).x = split;
-            prog.get(split).y = prog.size();
-        }
-
-        /** {@code count} optional copies of {@code atom}, each SPLIT skipping to a shared end ({@code {n,m}}). */
-        private void optional(RegexNode atom, int count) {
-            List<Integer> splits = new ArrayList<>();
-            for (int i = 0; i < count; i++) {
-                int split = emit(new Inst(SPLIT, null));
-                splits.add(split);
-                prog.get(split).x = prog.size();
-                node(atom);
-            }
-            int end = prog.size();
-            for (int split : splits) {
-                prog.get(split).y = end;
+        /**
+         * Emits the instructions of the first copy of {@code step}'s atom again. Its jumps all land within it or just
+         * past its end, so moving one is adding the distance moved.
+         */
+        private void copy(Step step) {
+            int distance = length - step.start;
+            for (int pc = step.start; pc < step.end; pc++) {
+                int at = emit(op[pc], consume[pc]);
+                x[at] = x[pc] < 0 ? -1 : x[pc] + distance;
+                y[at] = y[pc] < 0 ? -1 : y[pc] + distance;
             }
         }
-    }
 
-    // ── Predicates ─────────────────────────────────────────────────────────────
+        /** A node being emitted, and how far: its phase, and the positions its later instructions patch. */
+        private static final class Step {
 
-    private static IntPredicate categoryPredicate(CategoryEscape cat, IntUnaryOperator generalCategory) {
-        IntPredicate base = cp -> UnicodeCategories.matches(cat.category(), cp, generalCategory);
-        return cat.complement() ? base.negate() : base;
-    }
+            final RegexNode node;
+            int phase;
+            /** An alternation's or a star's pending SPLIT, or the first SPLIT of a bounded repeat's optional copies. */
+            int mark = -1;
+            /** A repeat's first copy of its atom, {@code [start, end)}. */
+            int start = -1;
+            int end = -1;
+            int[] jumps;
 
-    private static IntPredicate charClassPredicate(CharClass cc, IntUnaryOperator generalCategory) {
-        IntPredicate union = cp -> false;
-        for (Member member : cc.members()) {
-            union = union.or(memberPredicate(member, generalCategory));
+            Step(RegexNode node) {
+                this.node = node;
+            }
         }
-        return cc.negated() ? union.negate() : union;
-    }
-
-    private static IntPredicate memberPredicate(Member member, IntUnaryOperator generalCategory) {
-        return switch (member) {
-            case Literal lit -> cp -> cp == lit.codePoint();
-            case ClassRange range -> cp -> cp >= range.low() && cp <= range.high();
-            case CategoryEscape cat -> categoryPredicate(cat, generalCategory);
-        };
     }
 
     // ── Small helpers ──────────────────────────────────────────────────────────
-
-    /** A mutable instruction during construction; targets {@code x}/{@code y} are patched as forward refs resolve. */
-    private static final class Inst {
-        final int op;
-        final IntPredicate consume;
-        int x = -1;
-        int y = -1;
-
-        Inst(int op, IntPredicate consume) {
-            this.op = op;
-            this.consume = consume;
-        }
-    }
 
     /**
      * An int list as long as the program, used both as a thread list and (LIFO) as the closure stack -- no boxing.

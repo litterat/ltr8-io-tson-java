@@ -21,12 +21,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.time.Duration;
 import java.util.Random;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -105,6 +107,31 @@ class ExpansionLimitTest {
         IRegex regex = IRegex.parse("x(a{1000000}){0}((a{1000}){1000}){0}");
         assertTrue(regex.matches("x"));
         assertFalse(regex.matches("xa"));
+    }
+
+    /**
+     * An atom that compiles to nothing is repeated at no cost however large its quantity, and an atom holding many
+     * that compile to nothing costs its instructions per copy, not its length. Neither pattern finishes where the
+     * builder walks the atom once per copy.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"(){2147483647}", "((){2147483647}){2147483647}", "x(a{0}){2147483647}", "(()|){99999}"})
+    void anAtomThatCompilesToNothingCostsNothingToRepeat(String pattern) {
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            IRegex regex = IRegex.parse(pattern);
+            assertTrue(regex.matches(pattern.startsWith("x") ? "x" : ""));
+            assertFalse(regex.matches("a"));
+        });
+    }
+
+    @Test
+    void aCopyCostsTheInstructionsItAddsNotTheLengthOfItsAtom() {
+        String pattern = "(" + "()".repeat(100_000) + "a){199998}";
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            IRegex regex = IRegex.parse(pattern);
+            assertTrue(regex.matches("a".repeat(199_998)));
+            assertFalse(regex.matches("a".repeat(199_997)));
+        });
     }
 
     @Test

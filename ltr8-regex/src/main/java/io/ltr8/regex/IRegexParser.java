@@ -26,18 +26,23 @@ import io.ltr8.regex.RegexNode.Member;
 import io.ltr8.regex.RegexNode.Repeat;
 import io.ltr8.regex.RegexNode.Sequence;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.OptionalInt;
 
 /**
- * A recursive-descent parser for the grammar of RFC 9485 (I-Regexp), producing a {@link RegexNode} tree.
+ * A parser for the grammar of RFC 9485 (I-Regexp), producing a {@link RegexNode} tree.
  * Code-point addressed (surrogate pairs are single atoms), so supplementary-plane characters parse. The
  * grammar itself is the subset gate: anything the productions don't admit -- {@code \d}/{@code \w}/{@code
  * \s}, character-class subtraction, capture/back-references, lookaround, Unicode blocks, non-greedy
  * quantifiers -- is a {@link IRegexSyntaxException}, no separate rejection pass needed. Each refusal is
  * reported at the first code point of the construct refused, which is why a production records where it starts
- * before it advances.
+ * before it advances. A fragment of the pattern a description quotes is shown as {@link IRegexSyntaxException#show}
+ * makes it.
+ * <p>The groups open are kept on a stack of their own rather than the Java stack, so that a parse takes the same
+ * Java stack however deeply the pattern nests; {@link #MAX_NESTING} bounds that heap stack and the tree's depth.
  *
  * <p>The ABNF productions quoted on the methods of this class are from section 3 of RFC 9485, and carry its terms:
  *
@@ -49,6 +54,12 @@ import java.util.OptionalInt;
  */
 final class IRegexParser {
 
+    /** The deepest nesting of groups admitted. */
+    static final int MAX_NESTING = 1000;
+
+    /** The code points of an unknown category's name that its description quotes. */
+    private static final int CATEGORY_NAME_SHOWN = 16;
+
     private final String source;
     private final int[] cp;
     private int pos;
@@ -58,57 +69,88 @@ final class IRegexParser {
         this.cp = source.codePoints().toArray();
     }
 
-    /** {@code i-regexp} to end of input. */
+    /** {@code i-regexp} to end of input, with the {@code "(" i-regexp ")"} of each group. */
     RegexNode parse() {
-        RegexNode node = iRegexp();
-        if (!atEnd()) {
-            throw error("unexpected '" + display(current()) + "'");
+        Deque<Level> open = new ArrayDeque<>();
+        Level level = new Level(-1);
+        while (!atEnd()) {
+            int c = current();
+            if (c == '|') {
+                level.bar(pos);
+                advance();
+            } else if (c == ')') {
+                if (open.isEmpty()) {
+                    throw error("unexpected ')'");
+                }
+                advance();
+                RegexNode group = new Group(level.close());
+                level = open.pop();
+                level.add(piece(group));
+            } else if (c == '(') {
+                if (open.size() == MAX_NESTING) {
+                    throw error("groups are nested too deeply");
+                }
+                open.push(level);
+                level = new Level(pos);
+                advance();
+            } else {
+                level.add(piece(atom()));
+            }
         }
-        return node;
+        if (!open.isEmpty()) {
+            throw error("expected ')'", level.start);
+        }
+        return level.close();
     }
 
     // ── Grammar productions ──────────────────────────────────────────────────
 
-    /** {@code i-regexp = branch *( "|" branch )} */
-    private RegexNode iRegexp() {
-        List<RegexNode> branches = new ArrayList<>();
-        List<Integer> bars = new ArrayList<>();
-        branches.add(branch());
-        while (peek('|')) {
-            bars.add(pos);
-            advance();
+    /**
+     * {@code i-regexp = branch *( "|" branch )} and {@code branch = *piece}, as far as they are read: the whole
+     * pattern's, or a group's, opened at {@code start}.
+     */
+    private static final class Level {
+
+        private final int start;
+        private final List<RegexNode> branches = new ArrayList<>();
+        private final List<Integer> bars = new ArrayList<>();
+        private List<RegexNode> pieces = new ArrayList<>();
+
+        Level(int start) {
+            this.start = start;
+        }
+
+        void add(RegexNode piece) {
+            pieces.add(piece);
+        }
+
+        void bar(int position) {
             branches.add(branch());
+            bars.add(position);
+            pieces = new ArrayList<>();
         }
-        return branches.size() == 1 ? branches.get(0) : new Alternation(branches, bars);
+
+        RegexNode close() {
+            branches.add(branch());
+            return branches.size() == 1 ? branches.get(0) : new Alternation(branches, bars);
+        }
+
+        private RegexNode branch() {
+            return pieces.size() == 1 ? pieces.get(0) : new Sequence(pieces);
+        }
     }
 
-    /** {@code branch = *piece} -- stops at {@code |}, {@code )}, or end. */
-    private RegexNode branch() {
-        List<RegexNode> pieces = new ArrayList<>();
-        while (!atEnd() && !peek('|') && !peek(')')) {
-            pieces.add(piece());
-        }
-        return pieces.size() == 1 ? pieces.get(0) : new Sequence(pieces);
-    }
-
-    /** {@code piece = atom [ quantifier ]} */
-    private RegexNode piece() {
-        RegexNode atom = atom();
+    /** {@code piece = atom [ quantifier ]}, the atom read. */
+    private RegexNode piece(RegexNode atom) {
         int start = pos;
         Quant q = quantifier();
         return q == null ? atom : new Repeat(atom, q.min(), q.max(), start);
     }
 
-    /** {@code atom = NormalChar / charClass / ( "(" i-regexp ")" )} */
+    /** {@code atom = NormalChar / charClass}; a group is read by {@link #parse}. */
     private RegexNode atom() {
         int c = current();
         int start = pos;
-        if (c == '(') {
-            advance();
-            RegexNode body = iRegexp();
-            expect(')', start);
-            return new Group(body);
-        }
         if (c == '.') {
             advance();
             return new AnyChar(start);
@@ -174,6 +216,10 @@ final class IRegexParser {
                     throw error("empty character class", start);
                 }
                 break;
+            }
+            if (c == '-' && peekAt(pos + 1) == -1) {
+                // Only a range or the closing ']' may follow a '-', so the class, not the '-', is cut short.
+                throw error("unterminated character class", start);
             }
             if (c == '-' && (first || peekAt(pos + 1) == ']')) {
                 // A '-' is a literal only as the first member or immediately before the closing ']'.
@@ -332,7 +378,10 @@ final class IRegexParser {
         try {
             return RegexCategory.valueOf(name);
         } catch (IllegalArgumentException e) {
-            throw error("'\\p{" + name + "}' is not a valid I-Regexp Unicode category", start);
+            boolean cut = name.codePointCount(0, name.length()) > CATEGORY_NAME_SHOWN;
+            String shown = cut ? name.substring(0, name.offsetByCodePoints(0, CATEGORY_NAME_SHOWN)) + "..." : name;
+            throw error("'\\p{" + IRegexSyntaxException.show(shown) + "}' is not a valid I-Regexp Unicode category",
+                    start);
         }
     }
 
@@ -344,10 +393,6 @@ final class IRegexParser {
 
     private int current() {
         return cp[pos];
-    }
-
-    private boolean peek(int ch) {
-        return !atEnd() && cp[pos] == ch;
     }
 
     private int peekAt(int index) {
@@ -375,7 +420,7 @@ final class IRegexParser {
     }
 
     private static String display(int codePoint) {
-        return codePoint < 0 ? "<end>" : new String(Character.toChars(codePoint));
+        return IRegexSyntaxException.show(Character.toString(codePoint));
     }
 
     /** A parsed quantifier's bounds; {@code max} empty means unbounded. */

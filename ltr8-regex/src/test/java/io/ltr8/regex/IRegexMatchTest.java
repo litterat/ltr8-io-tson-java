@@ -113,6 +113,34 @@ class IRegexMatchTest {
     }
 
     @Test
+    void emptyBranchesAndGroupsAndNestedQuantifiers() {
+        assertTrue(matches("|", ""));
+        assertFalse(matches("|", "a"));
+        assertTrue(matches("()", ""));
+        assertFalse(matches("()", "a"));
+        assertTrue(matches("(a*)*", ""));
+        assertTrue(matches("(a*)*", "aaa"));
+        assertFalse(matches("(a*)*", "ab"));
+        assertTrue(matches("(a{0})*", ""));
+        assertFalse(matches("(a{0})*", "a"));
+        assertTrue(matches("(a|)*", ""));
+        assertTrue(matches("(a|)*", "aa"));
+        assertFalse(matches("(a|)*", "b"));
+    }
+
+    @Test
+    void aHyphenFirstOrLastInAClassIsLiteral() {
+        assertTrue(matches("[--]", "-"));
+        assertFalse(matches("[--]", "a"));
+        assertFalse(matches("[--]", "--"));
+        assertTrue(matches("[^-]", "a"));
+        assertFalse(matches("[^-]", "-"));
+        assertTrue(matches("[\\p{L}-]", "-"));
+        assertTrue(matches("[\\p{L}-]", "x"));
+        assertFalse(matches("[\\p{L}-]", "1"));
+    }
+
+    @Test
     void everyMetacharacterEscapesToItself() {
         String metas = "()*+-.?[\\]^{|}";
         for (char meta : metas.toCharArray()) {

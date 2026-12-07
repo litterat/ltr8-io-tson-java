@@ -20,14 +20,26 @@ import java.util.function.IntUnaryOperator;
 
 /**
  * A pattern in I-Regexp, the interoperable regular expression format of RFC 9485, tested against whole strings.
- * <p>{@link #parse} accepts exactly the grammar RFC 9485 defines and refuses everything outside it, never
- * reinterpreting: {@code \d}, {@code \w} and {@code \s}, character-class subtraction, back-references, lookaround,
- * Unicode blocks. {@code ^} and {@code $} are literal characters, as the RFC has them. {@link #matches} returns the
- * RFC's Boolean result in time linear in the input, without backtracking, so no pattern can stall it.
+ * <p>{@link #parse} accepts the grammar RFC 9485 defines and refuses everything outside it, never reinterpreting:
+ * {@code \d}, {@code \w} and {@code \s}, character-class subtraction, back-references, lookaround, Unicode blocks.
+ * It also refuses a class range whose start is above its end, such as {@code [z-a]}, and a quantifier {@code {n,m}}
+ * with {@code n} above {@code m}, such as {@code a{2,1}}: the grammar alone admits them, but the RFC gives a pattern
+ * the meaning XML Schema gives its regular expressions, and XML Schema makes such a range invalid and defines a
+ * quantifier only where {@code n} is at most {@code m}. {@code ^} and {@code $} are literal characters, as the RFC
+ * has them.
+ * <p><b>The cost of matching.</b> {@link #matches} returns the RFC's Boolean result without backtracking, in time
+ * linear in the length of the input: each character costs at most one step through each instruction of the
+ * automaton, which the expansion limit holds to 200,000. So a pattern near the limit makes every character
+ * expensive: measured on JDK 25, such a pattern took 0.5 to 0.8 seconds per 1,000 characters of input, a figure that
+ * depends on the machine and is only indicative. A caller that takes both patterns and inputs from untrusted sources
+ * bounds the length of the input as well.
  * <p><b>The expansion limit.</b> A pattern is compiled to an automaton of at most 200,000 instructions, in which
  * a bounded quantifier repeats its atom, so {@code a{0,1000000}} and {@code (a{1000}){1000}} exceed it. RFC 9485
  * allows an implementation to limit bounded quantifiers; this one refuses such a pattern at {@link #parse}, with
  * an {@link IRegexSyntaxException}, and {@link #matches} never throws one.
+ * <p><b>The nesting limit.</b> Groups nest at most 1,000 deep; a pattern nesting deeper is refused at
+ * {@link #parse}, at the {@code (} that passes the limit. Neither {@link #parse} nor {@link #matches} takes more
+ * of the thread's stack for a longer or deeper pattern.
  * <p>An {@code IRegex} is immutable and safe to share between threads, provided its category source is: the
  * automaton is built by {@link #parse}, and every field is final.
  */
@@ -49,7 +61,8 @@ public final class IRegex {
      * Parses {@code pattern} as an I-Regexp whose {@code \p{..}} and {@code \P{..}} are judged by the running JDK's
      * Unicode data, {@link Character#getType(int)}. Two patterns parsed this way are equal when their text is.
      *
-     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or expands past the limit
+     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or passes the expansion or the nesting
+     *         limit
      * @throws NullPointerException if {@code pattern} is null
      */
     public static IRegex parse(String pattern) {
@@ -68,7 +81,8 @@ public final class IRegex {
      * {@link Character#SURROGATE}, makes {@link #matches} throw {@link IllegalArgumentException}; an exception the
      * function throws propagates from {@link #matches}.
      *
-     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or expands past the limit
+     * @throws IRegexSyntaxException if {@code pattern} is not an I-Regexp, or passes the expansion or the nesting
+     *         limit
      * @throws NullPointerException if either argument is null
      */
     public static IRegex parse(String pattern, IntUnaryOperator generalCategory) {
@@ -81,7 +95,8 @@ public final class IRegex {
     /**
      * Whether the whole of {@code input} matches this pattern, the one operation RFC 9485 defines: the pattern is
      * not searched for within the input. RFC 9485 matches sequences of Unicode scalar values, so an input holding a lone
-     * surrogate matches no pattern. Time is linear in the length of the input.
+     * surrogate matches no pattern. Time is linear in the length of the input, at a cost per character the expansion
+     * limit bounds (see {@link IRegex}).
      *
      * @throws IllegalArgumentException if the category source answers with a value that is no
      *         {@code Character.getType} constant, or is {@code SURROGATE}
