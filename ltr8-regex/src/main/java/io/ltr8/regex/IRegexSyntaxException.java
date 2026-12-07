@@ -16,8 +16,8 @@
 package io.ltr8.regex;
 
 /**
- * Thrown by {@link IRegex#parse} when a pattern is not an I-Regexp: outside RFC 9485 §3's grammar, or within it and
- * expanding past the limit RFC 9485 §8 permits an implementation to set on range quantifiers (see {@link IRegex}).
+ * Thrown by {@link IRegex#parse} when a pattern is not an I-Regexp: outside the grammar RFC 9485 defines, or within
+ * it and compiling to more than the expansion limit allows (see {@link IRegex}).
  * {@link IRegex#matches} never throws it.
  * <p>{@link #getMessage()} is {@link #description()} followed by the position and the pattern.
  */

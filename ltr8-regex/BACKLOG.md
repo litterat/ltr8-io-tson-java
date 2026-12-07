@@ -24,10 +24,6 @@ Each is a choice the first release fixes. A ruling takes its entry out, and what
   96% of branches (JaCoCo). Apart from invariant checks no input reaches, untested here: the growth of the closure
   stack past the program's size (`NfaProgram.IntBag.add`), which needs a pattern whose epsilon closure revisits
   enough instructions. Add a test that reaches it, or show that it cannot be reached and size the stack to fit.
-- [ ] **The Javadoc states conformance in another specification's terms.** `package-info.java` presents itself as
-  the conformance statement "[TSON-SCHEMA] §9 requires", compares with "the lexer" for XID, and says an engine reads
-  patterns "out of untrusted schemas". State conformance against RFC 9485 alone. `build.gradle.kts`'s comment says
-  "a matcher follows" and names its dependants.
 - [ ] **Stand the module up in its own repository.** A build of its own (the Gradle wrapper, `java-library`,
   `maven-publish` carrying what the chosen repository asks for, compiled for Java 21) and CI on Java 21 and 25. The
   TSON implementation then takes it as a published dependency: `tson-atom` and `tson-schema` use it,

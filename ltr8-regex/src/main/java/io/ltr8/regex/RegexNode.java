@@ -19,8 +19,9 @@ import java.util.List;
 import java.util.OptionalInt;
 
 /**
- * The syntax tree of a parsed I-Regexp pattern, mirroring RFC 9485 §3's productions: built by {@link IRegexParser},
- * compiled by {@link NfaProgram}. Not exported: exporting it later breaks no caller, and withdrawing it would.
+ * The syntax tree of a parsed I-Regexp pattern, mirroring the productions of RFC 9485's grammar: built by
+ * {@link IRegexParser}, compiled by {@link NfaProgram}. Not exported: exporting it later breaks no caller, and
+ * withdrawing it would.
  * <p>A {@code position} is the code-point index in the pattern of the construct's first code point, held so that
  * {@link NfaProgram} can refuse the expansion limit at the construct that crosses it.
  */

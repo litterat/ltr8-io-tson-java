@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.OptionalInt;
 
 /**
- * A recursive-descent parser for the RFC 9485 I-Regexp grammar (§3), producing a {@link RegexNode} tree.
+ * A recursive-descent parser for the grammar of RFC 9485 (I-Regexp), producing a {@link RegexNode} tree.
  * Code-point addressed (surrogate pairs are single atoms), so supplementary-plane characters parse. The
  * grammar itself is the subset gate: anything the productions don't admit -- {@code \d}/{@code \w}/{@code
  * \s}, character-class subtraction, capture/back-references, lookaround, Unicode blocks, non-greedy
@@ -39,7 +39,7 @@ import java.util.OptionalInt;
  * reported at the first code point of the construct refused, which is why a production records where it starts
  * before it advances.
  *
- * <p>The ABNF productions quoted on the methods of this class are RFC 9485 §3's, and carry its terms:
+ * <p>The ABNF productions quoted on the methods of this class are from section 3 of RFC 9485, and carry its terms:
  *
  * <p>Copyright (c) 2023 IETF Trust and the persons identified as authors of the code. All rights reserved.
  *

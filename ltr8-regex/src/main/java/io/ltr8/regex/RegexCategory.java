@@ -16,7 +16,7 @@
 package io.ltr8.regex;
 
 /**
- * The Unicode general categories RFC 9485's {@code IsCategory} production admits in {@code \p{..}} and
+ * The Unicode general categories RFC 9485's grammar admits in {@code \p{..}} and
  * {@code \P{..}}: the seven groups and their subcategories, without {@code Cs}. Each constant's {@link #name()} is
  * the case-sensitive token; {@link UnicodeCategories} says which {@code Character.getType} constants each covers.
  */

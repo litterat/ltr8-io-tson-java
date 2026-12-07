@@ -39,8 +39,8 @@ import java.util.function.IntUnaryOperator;
  * language (no back-references or lookaround): a pattern like {@code (a+)+b} that hangs a backtracking engine
  * runs in linear time here.
  *
- * <p>Matching is <b>full-match</b> (the whole input must be consumed reaching an accepting state), per RFC
- * 9485 §3's XSD semantics. Code-point addressed throughout.
+ * <p>Matching is <b>full-match</b> (the whole input must be consumed reaching an accepting state), the one
+ * operation RFC 9485 defines. Code-point addressed throughout.
  * <p>A bounded quantifier is compiled by copying its atom, so a program's size is judged from the tree before it is
  * built ({@link #size}), and a pattern over {@link #MAX_INSTRUCTIONS} is refused as a syntax error at the construct
  * that crosses the limit. {@link #size} and {@link Builder} must count alike, which {@link #compile} checks.

@@ -57,14 +57,15 @@ shares one.
 
 ## Conformance to RFC 9485
 
-- **The grammar is RFC 9485 §3's, exactly.** Everything outside it is a syntax error, never reinterpreted: the
-  escapes `\d`, `\w`, `\s` and their complements, `\b`, back-references, `(?:` and lookaround, non-greedy
-  quantifiers, character-class subtraction (`[a-z-[aeiou]]`), Unicode blocks (`\p{IsGreek}`), the short form `\pL`,
-  and an empty class `[]`.
-- **The categories are the RFC's `IsCategory` production**, case-sensitive: `L`, `M`, `N`, `P`, `Z`, `S`, `C` and
-  their two-letter subcategories, except `Cs`, which the RFC does not admit. They are listed under
-  [Unicode general categories](#unicode-general-categories).
-- **Matching is whole-string**, as the RFC's Boolean result is. `^` and `$` are ordinary literal characters.
+- **The grammar is RFC 9485's, exactly**, and every pattern is checked against it, which the RFC calls a checking
+  implementation. Everything outside the grammar is a syntax error, never reinterpreted: the escapes `\d`, `\w`,
+  `\s` and their complements, `\b`, back-references, `(?:` and lookaround, non-greedy quantifiers, character-class
+  subtraction (`[a-z-[aeiou]]`), Unicode blocks (`\p{IsGreek}`), the short form `\pL`, and an empty class `[]`.
+- **The categories are the Unicode general categories the RFC's grammar lists**, case-sensitive: `L`, `M`, `N`,
+  `P`, `Z`, `S`, `C` and their two-letter subcategories, except `Cs`, which the RFC does not admit. They are listed
+  under [Unicode general categories](#unicode-general-categories).
+- **Matching is whole-string.** The RFC defines one operation, whether a whole string matches a pattern, so a
+  pattern is never searched for within the input, and `^` and `$` are ordinary literal characters.
 - **`.` matches any character except line feed and carriage return.**
 - **Matching is by code point**, so `.` matches one supplementary character, not half a surrogate pair.
 - **An input holding a lone surrogate matches no pattern.** RFC 9485 matches sequences of Unicode scalar values,
@@ -181,8 +182,8 @@ point and the answer.
   class range, the quantifier of a piece. A construct cut short by the end of the pattern is reported at its start.
   `description()` is the reason alone; `getMessage()` adds the position and the pattern.
 - **A pattern that expands too far is refused at parse.** A bounded quantifier is compiled by repeating its atom,
-  and the automaton may hold at most 200,000 instructions, the final accepting one included; RFC 9485 §8 permits an
-  implementation to limit range quantifiers. A character, `.`, a class or a category escape is one instruction, so
+  and the automaton may hold at most 200,000 instructions, the final accepting one included; RFC 9485 allows an
+  implementation to limit bounded quantifiers. A character, `.`, a class or a category escape is one instruction, so
   `a{199999}` is the longest run of one character, and `a{200000}`, `a{0,1000000}` and `(a{1000}){1000}` are
   refused ("pattern expands to too many states to compile") at the quantifier whose repetition crosses the limit.
   The limit is fixed. A quantity above `Integer.MAX_VALUE` is refused too.

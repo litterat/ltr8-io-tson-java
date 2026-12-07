@@ -20,13 +20,13 @@ import java.util.function.IntUnaryOperator;
 
 /**
  * A pattern in I-Regexp, the interoperable regular expression format of RFC 9485, tested against whole strings.
- * <p>{@link #parse} accepts exactly the grammar of RFC 9485 §3 and refuses everything outside it, never
+ * <p>{@link #parse} accepts exactly the grammar RFC 9485 defines and refuses everything outside it, never
  * reinterpreting: {@code \d}, {@code \w} and {@code \s}, character-class subtraction, back-references, lookaround,
  * Unicode blocks. {@code ^} and {@code $} are literal characters, as the RFC has them. {@link #matches} returns the
  * RFC's Boolean result in time linear in the input, without backtracking, so no pattern can stall it.
  * <p><b>The expansion limit.</b> A pattern is compiled to an automaton of at most 200,000 instructions, in which
  * a bounded quantifier repeats its atom, so {@code a{0,1000000}} and {@code (a{1000}){1000}} exceed it. RFC 9485
- * §8 permits an implementation to limit range quantifiers; this one refuses such a pattern at {@link #parse}, with
+ * allows an implementation to limit bounded quantifiers; this one refuses such a pattern at {@link #parse}, with
  * an {@link IRegexSyntaxException}, and {@link #matches} never throws one.
  * <p>An {@code IRegex} is immutable and safe to share between threads, provided its category source is: the
  * automaton is built by {@link #parse}, and every field is final.
@@ -79,8 +79,8 @@ public final class IRegex {
     }
 
     /**
-     * Whether the whole of {@code input} matches this pattern, RFC 9485 §3's Boolean result: the pattern is not
-     * searched for within the input. RFC 9485 matches sequences of Unicode scalar values, so an input holding a lone
+     * Whether the whole of {@code input} matches this pattern, the one operation RFC 9485 defines: the pattern is
+     * not searched for within the input. RFC 9485 matches sequences of Unicode scalar values, so an input holding a lone
      * surrogate matches no pattern. Time is linear in the length of the input.
      *
      * @throws IllegalArgumentException if the category source answers with a value that is no
