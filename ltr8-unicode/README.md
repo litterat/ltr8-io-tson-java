@@ -1,0 +1,163 @@
+# ltr8-unicode
+
+ltr8-unicode answers the questions a program asks before it accepts a name or compares two strings: is this text an
+identifier under the rules I chose, which form should it be compared in, does it read like another name, and may it
+stand in a domain name. Each answer follows a Unicode standard or an IDNA RFC: identifier syntax (UAX #31),
+normalization (UAX #15 and `NFKC_Casefold`), the security mechanisms of UTS #39, and IDNA2008's derived property
+and Bidi rule (RFC 5892, RFC 5893).
+
+It is not a general Unicode library. It has no collation, segmentation, case mapping or bidi reordering, and no IDNA
+processing: no Punycode, no UTS #46 mapping, no A-labels. It sets no policy either. The caller chooses the profile,
+the form and the restriction level, and this library says what that choice admits.
+
+## Requirements
+
+- Java 25.
+- JPMS module `io.ltr8.unicode`, exporting `io.ltr8.unicode`.
+- No dependencies.
+- Maven coordinates `io.ltr8:ltr8-unicode`.
+
+## Unicode version
+
+The tables this library carries are Unicode 16.0, and `Xid.UNICODE_VERSION` says so. The other properties are read
+from the running JDK: `java.lang.Character` (General_Category, Script, Bidi_Class, the identifier properties) and
+`java.text.Normalizer`. Java 25 ships Unicode 16.0, so on Java 25 every answer is Unicode 16.0's. On a JDK of another
+Unicode version the two sources disagree, and nothing reports it.
+
+| Type                             | Implements                                                         | Data                            |
+|----------------------------------|--------------------------------------------------------------------|---------------------------------|
+| `Xid`                            | UAX #31 `XID_Start`, `XID_Continue`, `ID_Start`, `ID_Continue`      | JDK, less two carried lists     |
+| `Nfc`, `Normalization`           | UAX #15 NFC and NFKC; `toNFKC_Casefold`; ASCII case folding        | JDK                             |
+| `NfkcCasefold`                   | `toNFKC_Casefold` (The Unicode Standard §3.13)                     | JDK, carried default ignorables |
+| `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
+| `IdentifierStatus`               | UTS #39 §3.1 `Identifier_Status=Allowed`                           | carried                         |
+| `JoiningControls`                | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
+| `Confusables`, `ConfusableNames` | UTS #39 §4 `skeleton()`, and distinctness over a set of names      | carried `confusables.txt`       |
+| `RestrictionLevel`               | UTS #39 §5.2 restriction levels                                    | JDK Script                      |
+| `IdnaProperty`                   | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
+| `BidiRule`                       | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
+
+Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; UTS #39's `Identifier_Type`,
+`bidiSkeleton()`, mixed-number detection and whole-script confusable sets; and the IDNA protocol of RFC 5891.
+`RestrictionLevel` judges by the Script property, where UTS #39 §5.1 resolves Script_Extensions, which the JDK does
+not expose.
+
+## A first look
+
+An identifier profile says which strings are names: the UAX #31 shape `Start Continue* (Medial Continue+)*`, each set
+drawn from a Unicode property and adjusted, and the form the text must be in.
+
+```java
+IdentifierProfile names = IdentifierProfile.of(
+        Base.XID, Base.XID,     // Start from XID_Start, Continue from XID_Continue
+        "_", "", "", "",         // start_add, continue_add, medial, exclude
+        Normalization.NFKC_CASEFOLD);
+
+names.check("total_count");     // Optional.empty
+names.check("Total");           // Optional['Total' is not in NFKC_CASEFOLD form]
+names.check(Normalization.NFKC_CASEFOLD.apply("Total"));   // Optional.empty: "total"
+names.check("2nd_place");
+// Optional['2nd_place': U+0032 at index 0 cannot start an identifier -- its Start characters are XID_Start and '_']
+```
+
+Two names that read alike share a skeleton, so a set of names can be checked for look-alikes:
+
+```java
+Confusables.skeleton("admin").equals(Confusables.skeleton("\u0430dmin"));   // true: Cyrillic a
+ConfusableNames.firstCollision(List.of("order", "payment", "payrnent"));
+// Optional[Collision[first=payment, second=payrnent]]
+```
+
+## A tour by task
+
+**Is this text an identifier?** `IdentifierProfile.of(start, continue, startAdd, continueAdd, medial, exclude, form)`
+builds a profile: a `Base` for Start and for Continue (`XID`, `ID`, `ASCII` or `NONE`), four strings read as sets of
+code points, and a `Normalization`. `check(text)` returns the violation or empty. `incoherence()` lists what makes a
+profile admit nothing or admit ambiguously, `admits(cp)` says whether a code point may stand anywhere in a name, and
+`separates(cp)` whether it divides a name into words. `Xid.isStart` and `Xid.isContinue` are the bare properties.
+
+```java
+IdentifierProfile header = IdentifierProfile.of(
+        Base.ASCII, Base.ASCII, "", "", "-", "", Normalization.ASCII_CASEFOLD);
+header.check("content-type");   // Optional.empty
+header.check("content--type");
+// Optional['content--type': U+002D at index 8 follows another medial character]
+```
+
+**Which form do I compare in?** `Normalization` is `NONE`, `NFC`, `NFKC`, `NFKC_CASEFOLD` or `ASCII_CASEFOLD`.
+`apply(text)` puts text into the form and `holds(text)` says whether it already is. `Nfc.of` and `NfkcCasefold.apply`
+are the same forms as static calls.
+
+```java
+Normalization.NFKC.apply("\uFB01le");                // "file", from the fi ligature
+Normalization.NFKC_CASEFOLD.apply("Stra\u00DFe");    // "strasse"
+Normalization.ASCII_CASEFOLD.apply("Content-Type");  // "content-type"
+Normalization.NFC.holds("cafe\u0301");               // false: e and a combining acute
+```
+
+**Does this name read like another?** `Confusables.skeleton(text)` is UTS #39's skeleton: two strings are
+confusable exactly when their skeletons are equal. `ConfusableNames.firstCollision(names)` checks a whole set, and a
+`ConfusableNames.Scope` takes names one at a time:
+
+```java
+ConfusableNames.Scope keys = new ConfusableNames.Scope();
+keys.add("l0g");   // Optional.empty
+keys.add("I0g");   // Optional[Collision[first=l0g, second=I0g]]
+```
+
+**Should this character be in a name at all?** `IdentifierStatus.isAllowed(cp)` is UTS #39's General Security
+Profile, which drops obsolete, technical and limited-use characters. `profile.restrictedCharacter(text)` applies it
+to a name, counting the profile's own additions as allowed.
+
+**Does this text mix scripts?** `RestrictionLevel` is UTS #39 §5.2's levels, from `ASCII_ONLY` to `UNRESTRICTED`.
+`admits(text, from, to, alsoAdmitted)` judges a range of the text, with extra script combinations the caller allows:
+
+```java
+String name = "id_\u043F\u043E\u043B\u044C";   // Latin and Cyrillic
+RestrictionLevel.MODERATELY_RESTRICTIVE.admits(name, 0, name.length(), List.of());   // false
+RestrictionLevel.MODERATELY_RESTRICTIVE.admits(name, 0, name.length(),
+        List.of(Set.of(UnicodeScript.LATIN, UnicodeScript.CYRILLIC)));                // true
+```
+
+A level judges one string alone and refuses every mixed-script name it does not admit; where the names of a set are
+known, `ConfusableNames` refuses only a real collision.
+
+**May this code point stand in a domain name?** `IdnaProperty.of(cp)` is RFC 5892's value: `PVALID`, `CONTEXTJ`,
+`CONTEXTO`, `DISALLOWED` or `UNASSIGNED`. `IdnaProperty.contextual(label, index)` applies Appendix A's rule to a
+contextual code point, and `BidiRule` applies RFC 5893 to a name holding right-to-left text:
+
+```java
+IdnaProperty.of('\u00FC');                 // PVALID: u with diaeresis
+IdnaProperty.of('\u00DC');                 // DISALLOWED: its capital, unstable under case folding
+IdnaProperty.contextual("l\u00B7l", 1);    // true: a middle dot between two l
+BidiRule.hasRightToLeft("\u0645\u062B\u0627\u0644");   // true
+BidiRule.violation("1abc");
+// Optional[its first character is neither left-to-right nor right-to-left, which a label of a name holding
+// right-to-left text must begin with (RFC 5893 §2 rule 1)]
+```
+
+## Rules a newcomer meets
+
+- **A code point is an `int`, text is a `String`, and an index counts UTF-16 units.** The ranges `RestrictionLevel`
+  judges and the positions `JoiningControls` and `IdnaProperty.contextual` take are `String` indices.
+- **A check returns its violation; it does not throw.** `IdentifierProfile.check`, `restrictedCharacter` and
+  `BidiRule.violation` return `Optional<String>`, empty when the text passes. The message is English for a person,
+  names the offending code point as `U+XXXX` because much of what is refused is invisible, and is not a format to
+  parse.
+- **A profile judges text already in its form.** `check` refuses text that is not in the profile's `Normalization`
+  rather than normalising it. Put the text into the form first and store it that way; equal names are then equal
+  strings.
+- **ZWNJ and ZWJ are `XID_Continue`, and a profile admits them only where they shape text.** `check` admits a joiner
+  only in UTS #39 §3.1.1.1's contexts: under an NFC profile, a Persian word that needs ZWNJ passes and `ad`, U+200C,
+  `min` does not. `NFKC_CASEFOLD` removes both joiners, so a profile in that form admits neither.
+- **Preconditions are the caller's.** `null` is never a valid argument: it throws `NullPointerException`, at once,
+  or at the first check for a profile's `Base` or form. `BidiRule.violation` takes a non-empty label;
+  `JoiningControls.permitted` takes NFC text and the index of a joiner. Neither checks.
+- **Everything is immutable and thread-safe, save one.** The classes are static functions and immutable values; a
+  `ConfusableNames.Scope` is a mutable set for one thread.
+- **Text already in a form comes back as itself.** `apply` returns the same instance when nothing changes, save
+  `NFKC_CASEFOLD` over text beyond ASCII, so a caller that normalises before every comparison rarely copies.
+
+## Licence
+
+Apache License 2.0; see [LICENSE](LICENSE).
