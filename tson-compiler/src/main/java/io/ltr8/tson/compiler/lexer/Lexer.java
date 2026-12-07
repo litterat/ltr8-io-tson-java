@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.lexer;
 
-import io.ltr8.unicode.Xid;
+import io.ltr8.unicode.Unicode;
 import io.ltr8.tson.compiler.Position;
 import java.io.IOException;
 import io.ltr8.tson.base.io.ByteSource;
@@ -356,7 +356,7 @@ public final class Lexer {
 
     /** §7.1's {@code Start = XID_Start ∪ Nd ∪ { - + . }} -- the three extension characters are dispatched before this is reached ("Profile boundaries"). */
     private static boolean isUnquotedStart(int cp) {
-        return Xid.isStart(cp) || isDecimalDigit(cp);
+        return Unicode.isXidStart(cp) || isDecimalDigit(cp);
     }
 
     /**
@@ -373,7 +373,7 @@ public final class Lexer {
      * is outside this production entirely.
      */
     private static boolean isUnquotedContinuation(int cp) {
-        return Xid.isContinue(cp) || cp == '-' || cp == '+' || cp == '.';
+        return Unicode.isXidContinue(cp) || cp == '-' || cp == '+' || cp == '.';
     }
 
     private static boolean isDecimalDigit(int cp) {

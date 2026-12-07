@@ -5,7 +5,7 @@ import io.ltr8.net.HostName;
 import io.ltr8.net.HostSyntaxException;
 import io.ltr8.net.Iri;
 import io.ltr8.net.IriSyntaxException;
-import io.ltr8.unicode.Nfc;
+import io.ltr8.unicode.Unicode;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -325,9 +325,9 @@ public final class CanonicalIdentity {
             i = end;
         }
         String result = path.toString();
-        if (!Nfc.of(result).equals(result)) {
+        if (!Unicode.nfc(result).equals(result)) {
             throw new SchemaValidationException("'" + reference + "' has a path not in Normalization Form C -- the "
-                    + "path is '" + Nfc.of(result) + "'");
+                    + "path is '" + Unicode.nfc(result) + "'");
         }
         return result;
     }

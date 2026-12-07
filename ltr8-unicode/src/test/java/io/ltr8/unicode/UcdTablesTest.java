@@ -15,6 +15,7 @@
  */
 package io.ltr8.unicode;
 
+import io.ltr8.unicode.data.CoreProperties;
 import io.ltr8.unicode.tables.UcdFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -54,7 +55,8 @@ class UcdTablesTest {
     private static final String NEWEST = "18.0.0";
 
     /**
-     * U+2E2F VERTICAL TILDE, in both of {@link Xid}'s lists and in neither {@code ID_Start \ XID_Start} nor
+     * U+2E2F VERTICAL TILDE, in both {@link CoreProperties#NOT_XID_START} and {@link CoreProperties#NOT_XID_CONTINUE}
+     * and in neither {@code ID_Start \ XID_Start} nor
      * {@code ID_Continue \ XID_Continue}: {@link Character#isUnicodeIdentifierStart} and {@code Part} are
      * documented as the properties plus this one character, and the lists are what {@link Xid} subtracts from them.
      */
@@ -62,13 +64,13 @@ class UcdTablesTest {
 
     @Test
     void xidStartIsTheProperty() throws IOException {
-        assertSameSet("XID_Start", file(VERSION, "DerivedCoreProperties.txt").where(1, "XID_Start"), Xid::isStart);
+        assertSameSet("XID_Start", file(VERSION, "DerivedCoreProperties.txt").where(1, "XID_Start"), Unicode::isXidStart);
     }
 
     @Test
     void xidContinueIsTheProperty() throws IOException {
         BitSet expected = file(VERSION, "DerivedCoreProperties.txt").where(1, "XID_Continue");
-        assertSameSet("XID_Continue", expected, Xid::isContinue);
+        assertSameSet("XID_Continue", expected, Unicode::isXidContinue);
     }
 
     @ParameterizedTest
@@ -77,11 +79,12 @@ class UcdTablesTest {
         UcdFile core = file(version, "DerivedCoreProperties.txt");
         BitSet notXidStart = difference(core.where(1, "ID_Start"), core.where(1, "XID_Start"));
         notXidStart.set(JDK_IDENTIFIER_EXTRA);
-        assertSameSet("ID_Start \\ XID_Start, and U+2E2F, " + version, notXidStart, in(Xid.NOT_XID_START));
+        assertSameSet("ID_Start \\ XID_Start, and U+2E2F, " + version, notXidStart,
+                CoreProperties.NOT_XID_START::contains);
         BitSet notXidContinue = difference(core.where(1, "ID_Continue"), core.where(1, "XID_Continue"));
         notXidContinue.set(JDK_IDENTIFIER_EXTRA);
         assertSameSet("ID_Continue \\ XID_Continue, and U+2E2F, " + version, notXidContinue,
-                in(Xid.NOT_XID_CONTINUE));
+                CoreProperties.NOT_XID_CONTINUE::contains);
         assertSameSet("Default_Ignorable_Code_Point " + version, core.where(1, "Default_Ignorable_Code_Point"),
                 NfkcCasefold::isDefaultIgnorable);
     }
@@ -98,7 +101,7 @@ class UcdTablesTest {
             }
             String expected = Normalizer.normalize(nfkcCf.getOrDefault(cp, Character.toString(cp)),
                     Normalizer.Form.NFC);
-            String actual = NfkcCasefold.apply(Character.toString(cp));
+            String actual = Unicode.nfkcCasefold(Character.toString(cp));
             if (!actual.equals(expected) && count++ < 10) {
                 differences.add(hex(cp) + " is " + hex(actual) + ", file " + hex(expected));
             }
@@ -221,14 +224,6 @@ class UcdTablesTest {
             }
         }
         assertEquals(0, count, property + ": " + count + " code points differ, first " + differences);
-    }
-
-    private static IntPredicate in(int[] list) {
-        BitSet set = new BitSet();
-        for (int cp : list) {
-            set.set(cp);
-        }
-        return set::get;
     }
 
     private static boolean isSurrogate(int cp) {

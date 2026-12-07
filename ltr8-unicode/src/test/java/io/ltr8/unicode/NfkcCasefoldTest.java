@@ -30,58 +30,58 @@ class NfkcCasefoldTest {
 
     @Test
     void asciiLowercases() {
-        assertEquals("content-type", NfkcCasefold.apply("Content-Type"));
+        assertEquals("content-type", Unicode.nfkcCasefold("Content-Type"));
     }
 
     @Test
     void foldedAsciiComesBackAsItIs() {
         String name = "idempotency-key";
-        assertSame(name, NfkcCasefold.apply(name));
+        assertSame(name, Unicode.nfkcCasefold(name));
     }
 
     @Test
     void compatibilityCharactersFoldToTheirAsciiForms() {
-        assertEquals("content", NfkcCasefold.apply("Ｃｏｎｔｅｎｔ"));
-        assertEquals("file", NfkcCasefold.apply("ﬁle"));
-        assertEquals("k", NfkcCasefold.apply("K"));
+        assertEquals("content", Unicode.nfkcCasefold("Ｃｏｎｔｅｎｔ"));
+        assertEquals("file", Unicode.nfkcCasefold("ﬁle"));
+        assertEquals("k", Unicode.nfkcCasefold("K"));
     }
 
     @Test
     void sharpSFoldsToTwoLettersAndTheCapitalNeedsASecondPass() {
-        assertEquals("strasse", NfkcCasefold.apply("straße"));
-        assertEquals("ss", NfkcCasefold.apply("ẞ"));
+        assertEquals("strasse", Unicode.nfkcCasefold("straße"));
+        assertEquals("ss", Unicode.nfkcCasefold("ẞ"));
     }
 
     @Test
     void dotlessIFoldsToItself() {
-        assertEquals("ı", NfkcCasefold.apply("ı"));
-        assertEquals("i̇", NfkcCasefold.apply("İ"));
+        assertEquals("ı", Unicode.nfkcCasefold("ı"));
+        assertEquals("i̇", Unicode.nfkcCasefold("İ"));
     }
 
     @Test
     void cherokeeFoldsToUppercase() {
-        assertEquals("Ꭰ", NfkcCasefold.apply("ꭰ"));
-        assertEquals("Ᏸ", NfkcCasefold.apply("ᏸ"));
-        assertEquals("Ꭰ", NfkcCasefold.apply("Ꭰ"));
+        assertEquals("Ꭰ", Unicode.nfkcCasefold("ꭰ"));
+        assertEquals("Ᏸ", Unicode.nfkcCasefold("ᏸ"));
+        assertEquals("Ꭰ", Unicode.nfkcCasefold("Ꭰ"));
     }
 
     @Test
     void finalSigmaAndMicroFoldToTheirOrdinaryForms() {
-        assertEquals("σ", NfkcCasefold.apply("ς"));
-        assertEquals("μ", NfkcCasefold.apply("µ"));
+        assertEquals("σ", Unicode.nfkcCasefold("ς"));
+        assertEquals("μ", Unicode.nfkcCasefold("µ"));
     }
 
     @Test
     void defaultIgnorablesAreRemoved() {
-        assertEquals("ab", NfkcCasefold.apply("a‍b"));
-        assertEquals("ab", NfkcCasefold.apply("a­b"));
+        assertEquals("ab", Unicode.nfkcCasefold("a‍b"));
+        assertEquals("ab", Unicode.nfkcCasefold("a­b"));
         assertTrue(NfkcCasefold.isDefaultIgnorable(0xe0001));
         assertFalse(NfkcCasefold.isDefaultIgnorable('a'));
     }
 
     @Test
     void theResultIsNfc() {
-        assertEquals("café", NfkcCasefold.apply("CAFÉ"));
+        assertEquals("café", Unicode.nfkcCasefold("CAFÉ"));
     }
 
     @Test

@@ -19,13 +19,12 @@
  * UTS #39 -- identifier status, confusables, the limited contexts for joining controls and restriction levels.
  *
  * <ul>
- *   <li>{@link io.ltr8.unicode.Unicode} -- the Unicode version UTS #39's tables answer from, the JDK's or one
- *       forced: {@code Identifier_Status=Allowed}, and {@code skeleton()}, which decides whether two strings are
- *       confusable.</li>
- *   <li>{@link io.ltr8.unicode.UnicodeVersion} -- the versions those tables are carried for.</li>
- *   <li>{@link io.ltr8.unicode.Xid} -- UAX #31's {@code XID_Start} and {@code XID_Continue}, exactly.</li>
- *   <li>{@link io.ltr8.unicode.Nfc} -- Normalization Form C, allocation-free on text already in it.</li>
- *   <li>{@link io.ltr8.unicode.NfkcCasefold} -- the {@code NFKC_Casefold} mapping.</li>
+ *   <li>{@link io.ltr8.unicode.Unicode} -- the properties and mappings of a code point or a string: UAX #31's
+ *       {@code XID_Start} and {@code XID_Continue}, exactly; Normalization Form C, allocation-free on text already
+ *       in it; the {@code NFKC_Casefold} mapping; and, from the Unicode version it is configured with, the JDK's or
+ *       one forced, UTS #39's {@code Identifier_Status=Allowed} and {@code skeleton()}, which decides whether two
+ *       strings are confusable.</li>
+ *   <li>{@link io.ltr8.unicode.UnicodeVersion} -- the versions UTS #39's tables are carried for.</li>
  *   <li>{@link io.ltr8.unicode.Normalization} -- the text forms a string is judged and compared in.</li>
  *   <li>{@link io.ltr8.unicode.IdentifierProfile} -- a UAX #31 R1 identifier profile: its sets, its form, and
  *       which strings it admits.</li>

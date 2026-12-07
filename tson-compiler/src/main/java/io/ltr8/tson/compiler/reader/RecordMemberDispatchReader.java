@@ -6,7 +6,6 @@ import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
@@ -21,6 +20,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -137,7 +137,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
                     AtomParsers.forRead(inline.of(), io.ltr8.unicode.Normalization.NONE);
         }).orElseThrow(() -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
                 + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
-        return new Selector(Nfc.of(name), parser);
+        return new Selector(Unicode.nfc(name), parser);
     }
 
     /** One member's pins in the base's declaration order, or null where it does not pin them all. */
@@ -145,7 +145,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
         List<Object> key = new ArrayList<>(selectors.size());
         for (Selector selector : selectors) {
             Optional<RecordField> field = record.fields().entrySet().stream()
-                    .filter(f -> Nfc.of(f.getKey()).equals(selector.name())).map(Map.Entry::getValue).findFirst();
+                    .filter(f -> Unicode.nfc(f.getKey()).equals(selector.name())).map(Map.Entry::getValue).findFirst();
             if (field.isEmpty() || field.get().role() != FieldRole.FIXED
                     || field.get().value().isEmpty()) {
                 return null; // the linker already refused this; the family is read without it
@@ -243,7 +243,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
     /** Whether {@code pin}, written for the selector {@code name}, is the value {@code found} holds there. */
     private boolean samePin(String name, String pin, Map<String, TokenEvent> found) {
         for (Selector selector : selectors) {
-            if (selector.name().equals(Nfc.of(name)) && found.get(selector.name()) != null) {
+            if (selector.name().equals(Unicode.nfc(name)) && found.get(selector.name()) != null) {
                 Object written = decode(selector, pin);
                 return written != null && written.equals(decode(selector, found.get(selector.name()).text()));
             }

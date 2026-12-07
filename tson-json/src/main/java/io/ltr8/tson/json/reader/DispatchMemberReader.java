@@ -8,7 +8,6 @@ import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.Refusal;
 import io.ltr8.tson.schema.meta.Namespace;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Normalization;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonSchemaLocation;
@@ -21,6 +20,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -158,7 +158,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         AtomType<?> parser = AtomParsers.forRead(definition, form).orElseThrow(
                 () -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
                         + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
-        return new Selector(Nfc.of(name), parser, AtomForm.of(definition));
+        return new Selector(Unicode.nfc(name), parser, AtomForm.of(definition));
     }
 
     /** One member's pins in the base's declaration order, or null where it does not pin them all. */
@@ -166,7 +166,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         List<Object> key = new ArrayList<>(selectors.size());
         for (Selector selector : selectors) {
             Optional<RecordField> field = record.fields().entrySet().stream()
-                    .filter(f -> Nfc.of(f.getKey()).equals(selector.name())).map(Map.Entry::getValue).findFirst();
+                    .filter(f -> Unicode.nfc(f.getKey()).equals(selector.name())).map(Map.Entry::getValue).findFirst();
             if (field.isEmpty() || field.get().role() != FieldRole.FIXED
                     || field.get().value().isEmpty()) {
                 return null; // the linker already refused this; the family is read without it

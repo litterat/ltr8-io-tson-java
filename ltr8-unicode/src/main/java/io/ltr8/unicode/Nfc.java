@@ -28,7 +28,7 @@ import java.text.Normalizer;
  * construction ({@code NfcTest} checks every such character and pair). Only a string that is not already NFC
  * pays for {@link Normalizer#normalize}.
  */
-public final class Nfc {
+final class Nfc {
 
     /** The first character that can take part in NFC's reordering or composition; see the class comment. */
     private static final char FIRST_COMBINING = '\u0300';
@@ -37,7 +37,7 @@ public final class Nfc {
     }
 
     /** {@code text} in NFC, returning it unchanged when it already is. */
-    public static String of(String text) {
+    static String of(String text) {
         for (int i = 0; i < text.length(); i++) {
             if (text.charAt(i) >= FIRST_COMBINING) {
                 return Normalizer.isNormalized(text, Normalizer.Form.NFC)

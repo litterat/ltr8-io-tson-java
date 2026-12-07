@@ -15,7 +15,7 @@
  */
 package io.ltr8.unicode;
 
-import java.util.Arrays;
+import io.ltr8.unicode.data.CoreProperties;
 
 /**
  * UAX #31's {@code XID_Start} and {@code XID_Continue}, exactly, over the running JDK's character data. A
@@ -28,22 +28,22 @@ import java.util.Arrays;
  * controls, none of which is in {@code XID_Continue}. Standing them in unmodified put a byte-order mark, a
  * soft hyphen, a raw control and every bidi override inside identifiers, and every ASCII test still passed.
  *
- * <p>Subtracting the ignorable set and the two NFKC-exclusion tables leaves the properties exactly, which
- * {@code UcdTablesTest} holds against the Unicode 16.0 {@code DerivedCoreProperties.txt} on Java 25, whose
- * character data is that version, over all 1,112,064 non-surrogate code points.
+ * <p>Subtracting the ignorable set and the two NFKC-exclusion tables ({@link CoreProperties}) leaves the
+ * properties exactly, which {@code UcdTablesTest} holds against the Unicode 16.0 {@code DerivedCoreProperties.txt}
+ * on Java 25, whose character data is that version, over all 1,112,064 non-surrogate code points.
  */
-public final class Xid {
+final class Xid {
 
     private Xid() {
     }
 
     /**
      * {@code XID_Start}, exactly. {@link Character#isUnicodeIdentifierStart} is {@code ID_Start}, which
-     * differs only by the characters XID drops for not being closed under NFKC -- {@link #NOT_XID_START} --
-     * and nothing in the other direction.
+     * differs only by the characters XID drops for not being closed under NFKC --
+     * {@link CoreProperties#NOT_XID_START} -- and nothing in the other direction.
      */
-    public static boolean isStart(int cp) {
-        return Character.isUnicodeIdentifierStart(cp) && !excluded(NOT_XID_START, cp);
+    static boolean isStart(int cp) {
+        return Character.isUnicodeIdentifierStart(cp) && !CoreProperties.NOT_XID_START.contains(cp);
     }
 
     /**
@@ -53,52 +53,27 @@ public final class Xid {
      * one's -- UTS #39's contextual rule ({@link JoiningControls}) is the usual way to admit them safely -- so
      * this predicate is the property and nothing more.
      */
-    public static boolean isContinue(int cp) {
+    static boolean isContinue(int cp) {
         // The ignorable subtraction takes the joiners with it, so they are added back.
         return (Character.isUnicodeIdentifierPart(cp) && !Character.isIdentifierIgnorable(cp)
-                && !excluded(NOT_XID_CONTINUE, cp))
+                && !CoreProperties.NOT_XID_CONTINUE.contains(cp))
                 || cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ;
     }
 
     /**
      * {@code ID_Start}, exactly: {@link Character#isUnicodeIdentifierStart} is the property itself, and
-     * {@link #isStart} is it minus {@link #NOT_XID_START}.
+     * {@link #isStart} is it minus {@link CoreProperties#NOT_XID_START}.
      */
-    public static boolean isIdStart(int cp) {
+    static boolean isIdStart(int cp) {
         return Character.isUnicodeIdentifierStart(cp);
     }
 
     /**
-     * {@code ID_Continue}, exactly -- {@link #isContinue} without the {@link #NOT_XID_CONTINUE} subtraction, the
-     * joiners included on the same terms.
+     * {@code ID_Continue}, exactly -- {@link #isContinue} without the {@link CoreProperties#NOT_XID_CONTINUE}
+     * subtraction, the joiners included on the same terms.
      */
-    public static boolean isIdContinue(int cp) {
+    static boolean isIdContinue(int cp) {
         return (Character.isUnicodeIdentifierPart(cp) && !Character.isIdentifierIgnorable(cp))
                 || cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ;
     }
-
-    /**
-     * Sorted, so a lookup is a binary search -- guarded by the lowest member, since every exclusion is above U+0379 and the
-     * code points that matter in practice are not.
-     */
-    private static boolean excluded(int[] table, int cp) {
-        return cp >= table[0] && Arrays.binarySearch(table, cp) >= 0;
-    }
-
-    /**
-     * {@code ID_Start \ XID_Start}: characters XID drops because their NFKC form is not itself an
-     * identifier.
-     */
-    static final int[] NOT_XID_START = {
-        0x037A, 0x0E33, 0x0EB3, 0x2E2F, 0x309B, 0x309C, 0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63,
-        0xFDFA, 0xFDFB, 0xFE70, 0xFE72, 0xFE74, 0xFE76, 0xFE78, 0xFE7A, 0xFE7C, 0xFE7E, 0xFF9E, 0xFF9F,
-    };
-
-    /**
-     * {@code ID_Continue \ XID_Continue} -- {@link #NOT_XID_START} without the four that are continue-only.
-     */
-    static final int[] NOT_XID_CONTINUE = {
-        0x037A, 0x2E2F, 0x309B, 0x309C, 0xFC5E, 0xFC5F, 0xFC60, 0xFC61, 0xFC62, 0xFC63, 0xFDFA, 0xFDFB,
-        0xFE70, 0xFE72, 0xFE74, 0xFE76, 0xFE78, 0xFE7A, 0xFE7C, 0xFE7E,
-    };
 }

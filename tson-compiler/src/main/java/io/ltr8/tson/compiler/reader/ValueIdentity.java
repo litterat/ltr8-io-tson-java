@@ -1,9 +1,9 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.bind.annotation.Annotated;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonAtom;
+import io.ltr8.unicode.Unicode;
 
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
@@ -67,7 +67,7 @@ public final class ValueIdentity {
      */
     public static Object of(Object decoded) {
         return switch (decoded) {
-            case String text -> Nfc.of(text);
+            case String text -> Unicode.nfc(text);
             // ByteBuffer.wrap is a view, not a copy: it takes the same array and adds the value equality and
             // hash the array itself does not have. Nothing mutates a decoded value, so sharing is safe.
             case byte[] octets -> ByteBuffer.wrap(octets);

@@ -14,6 +14,9 @@ work is in this directory's `BACKLOG.md`, not the root one.
 - A table that changes for existing characters (UTS #39's two) is carried per version; one that changes only at new
   code points is carried at the newest and read only where the JDK assigns. `UcdTablesTest` holds each to its
   files, and `:ltr8-unicode:generateUnicodeTables` writes them all.
+- A generated table is a whole file in `io.ltr8.unicode.data`, which is not exported; the generator edits no
+  hand-written file. The class path does not hide that package, so no public member there exposes an array or a
+  collection: what crosses to `io.ltr8.unicode` is a lookup.
 - A JDK property is used only where it agrees with the JDK's Unicode version; where it does not, or the JDK lacks
   the property, the table is carried here.
 - No policy: the caller chooses the profile, the level and the form; this module answers what that choice admits.

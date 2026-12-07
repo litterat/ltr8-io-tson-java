@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.unicode.Nfc;
+import io.ltr8.unicode.Unicode;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -79,7 +79,7 @@ public final class FamilySelectors {
      * never by spelling.
      */
     private static <F> Optional<Map.Entry<String, F>> field(Map<String, F> fields, String name) {
-        String wanted = Nfc.of(name);
-        return fields.entrySet().stream().filter(f -> Nfc.of(f.getKey()).equals(wanted)).findFirst();
+        String wanted = Unicode.nfc(name);
+        return fields.entrySet().stream().filter(f -> Unicode.nfc(f.getKey()).equals(wanted)).findFirst();
     }
 }

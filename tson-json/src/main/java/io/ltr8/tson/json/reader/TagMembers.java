@@ -9,8 +9,8 @@ import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.Top;
 
-import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.Unicode;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -121,7 +121,7 @@ final class TagMembers {
         }
         Map<String, JsonEvent> selectors = wanted.isEmpty() ? Map.of() : new LinkedHashMap<>();
         while (selectors.size() < wanted.size() && event instanceof JsonEvent.MemberName member) {
-            String name = form.apply(Nfc.of(member.name()));
+            String name = form.apply(Unicode.nfc(member.name()));
             JsonEvent value = ctx.peek();
             if (!wanted.contains(name) || selectors.containsKey(name) || !isScalar(value)) {
                 break;

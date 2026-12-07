@@ -5,9 +5,10 @@ import java.util.Optional;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
-import io.ltr8.unicode.Nfc;
 import io.ltr8.unicode.Normalization;
 import io.ltr8.tson.schema.meta.EnumBody;
+import io.ltr8.unicode.Unicode;
+
 import java.util.List;
 
 /**
@@ -62,9 +63,9 @@ public record EnumParser(EnumBody constraints, Normalization form) implements At
     @Override
     public String read(String text) {
         String value = form.apply(text);
-        String compared = Nfc.of(value);
+        String compared = Unicode.nfc(value);
         for (String member : constraints.members()) {
-            if (Nfc.of(form.apply(member)).equals(compared)) {
+            if (Unicode.nfc(form.apply(member)).equals(compared)) {
                 return value;
             }
         }

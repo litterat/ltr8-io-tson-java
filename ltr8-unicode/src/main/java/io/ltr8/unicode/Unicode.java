@@ -15,9 +15,11 @@
  */
 package io.ltr8.unicode;
 
+import io.ltr8.unicode.data.ConfusableTable;
+import io.ltr8.unicode.data.RangeTable;
+import io.ltr8.unicode.data.Uts39Tables;
+
 import java.text.Normalizer;
-import java.util.Arrays;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
@@ -32,6 +34,9 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * nothing else</b>: every property this library reads from the JDK -- General_Category, Script, Bidi_Class, the
  * identifier properties and normalization -- stays the JDK's whatever the version here.
  *
+ * <p>The static methods are the properties and mappings the running JDK answers, exact where the JDK's own are
+ * not; no version here changes them.
+ *
  * <p>There is one instance per version, immutable and safe to share between threads.
  */
 public final class Unicode {
@@ -40,8 +45,8 @@ public final class Unicode {
             new AtomicReferenceArray<>(UnicodeVersion.values().length);
 
     private final UnicodeVersion version;
-    private final int[] allowed;
-    private final Map<Integer, String> confusables;
+    private final RangeTable allowed;
+    private final ConfusableTable confusables;
 
     private Unicode(UnicodeVersion version) {
         this.version = version;
@@ -76,6 +81,52 @@ public final class Unicode {
         return instance;
     }
 
+    /**
+     * {@code text} in Normalization Form C (UAX #15): {@code text} itself when it already is, which costs no
+     * allocation for text with no character at or above U+0300.
+     */
+    public static String nfc(String text) {
+        return Nfc.of(text);
+    }
+
+    /**
+     * {@code toNFKC_Casefold(text)} (The Unicode Standard §3.13), the form UAX #31 §5 gives identifiers compared
+     * without case.
+     */
+    public static String nfkcCasefold(String text) {
+        return NfkcCasefold.apply(text);
+    }
+
+    /**
+     * Whether {@code codePoint} is {@code XID_Start} (UAX #31). {@link Character#isUnicodeIdentifierStart} is
+     * {@code ID_Start}, which admits characters whose NFKC form is no identifier.
+     */
+    public static boolean isXidStart(int codePoint) {
+        return Xid.isStart(codePoint);
+    }
+
+    /**
+     * Whether {@code codePoint} is {@code XID_Continue} (UAX #31), U+200C and U+200D included, which are members of
+     * the property; whether a profile admits them is that profile's decision ({@link JoiningControls}).
+     * {@link Character#isUnicodeIdentifierPart} is not this property: it adds every format character and control.
+     */
+    public static boolean isXidContinue(int codePoint) {
+        return Xid.isContinue(codePoint);
+    }
+
+    /** Whether {@code codePoint} is {@code ID_Start} (UAX #31), as {@link Character#isUnicodeIdentifierStart} has it. */
+    public static boolean isIdStart(int codePoint) {
+        return Xid.isIdStart(codePoint);
+    }
+
+    /**
+     * Whether {@code codePoint} is {@code ID_Continue} (UAX #31): {@link Character#isUnicodeIdentifierPart} less
+     * the format characters and controls it adds, U+200C and U+200D kept.
+     */
+    public static boolean isIdContinue(int codePoint) {
+        return Xid.isIdContinue(codePoint);
+    }
+
     /** The version this answers from. */
     public UnicodeVersion version() {
         return version;
@@ -89,11 +140,7 @@ public final class Unicode {
      * is not Allowed.
      */
     public boolean isIdentifierAllowed(int codePoint) {
-        int i = Arrays.binarySearch(allowed, codePoint);
-        // An exact hit is a range boundary -- a start at an even index, an end at an odd one -- and both are
-        // inside. Otherwise the insertion point counts the entries below codePoint: inside a range it has passed
-        // that range's start but not its end, so the count is odd; between ranges it is even.
-        return i >= 0 || ((-(i + 1)) % 2 == 1);
+        return allowed.contains(codePoint);
     }
 
     /**
@@ -112,7 +159,7 @@ public final class Unicode {
         int first = -1;
         for (int i = 0; i < decomposed.length(); ) {
             int cp = decomposed.codePointAt(i);
-            if (confusables.containsKey(cp)) {
+            if (confusables.mapping(cp) != null) {
                 first = i;
                 break;
             }
@@ -125,7 +172,7 @@ public final class Unicode {
         mapped.append(decomposed, 0, first);
         for (int i = first; i < decomposed.length(); ) {
             int cp = decomposed.codePointAt(i);
-            String replacement = confusables.get(cp);
+            String replacement = confusables.mapping(cp);
             if (replacement == null) {
                 mapped.appendCodePoint(cp);
             } else {

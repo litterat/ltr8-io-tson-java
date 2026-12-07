@@ -40,9 +40,9 @@ General_Category, Script, Bidi_Class, the identifier properties and normalizatio
 
 | Type                             | Implements                                                         | Data                            |
 |----------------------------------|--------------------------------------------------------------------|---------------------------------|
-| `Xid`                            | UAX #31 `XID_Start`, `XID_Continue`, `ID_Start`, `ID_Continue`      | JDK, less two carried lists     |
-| `Nfc`, `Normalization`           | UAX #15 NFC and NFKC; `toNFKC_Casefold`; ASCII case folding        | JDK                             |
-| `NfkcCasefold`                   | `toNFKC_Casefold` (The Unicode Standard §3.13)                     | JDK, carried default ignorables |
+| `Unicode` (static)               | UAX #31 `XID_Start`, `XID_Continue`, `ID_Start`, `ID_Continue`      | JDK, less two carried lists     |
+| `Unicode` (static)               | UAX #15 NFC; `toNFKC_Casefold` (The Unicode Standard §3.13)        | JDK, carried default ignorables |
+| `Normalization`                  | UAX #15 NFC and NFKC; `toNFKC_Casefold`; ASCII case folding        | JDK                             |
 | `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
 | `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |
 | `JoiningControls`                | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
@@ -89,7 +89,8 @@ ConfusableNames.firstCollision(List.of("order", "payment", "payrnent"), unicode)
 builds a profile: a `Base` for Start and for Continue (`XID`, `ID`, `ASCII` or `NONE`), four strings read as sets of
 code points, and a `Normalization`. `check(text)` returns the violation or empty. `incoherence()` lists what makes a
 profile admit nothing or admit ambiguously, `admits(cp)` says whether a code point may stand anywhere in a name, and
-`separates(cp)` whether it divides a name into words. `Xid.isStart` and `Xid.isContinue` are the bare properties.
+`separates(cp)` whether it divides a name into words. `Unicode.isXidStart` and `Unicode.isXidContinue` are the bare
+properties.
 
 ```java
 IdentifierProfile header = IdentifierProfile.of(
@@ -100,8 +101,8 @@ header.check("content--type");
 ```
 
 **Which form do I compare in?** `Normalization` is `NONE`, `NFC`, `NFKC`, `NFKC_CASEFOLD` or `ASCII_CASEFOLD`.
-`apply(text)` puts text into the form and `holds(text)` says whether it already is. `Nfc.of` and `NfkcCasefold.apply`
-are the same forms as static calls.
+`apply(text)` puts text into the form and `holds(text)` says whether it already is. `Unicode.nfc` and
+`Unicode.nfkcCasefold` are the same forms as static calls.
 
 ```java
 Normalization.NFKC.apply("\uFB01le");                // "file", from the fi ligature
