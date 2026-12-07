@@ -3,6 +3,103 @@
 Outstanding work on the Unicode module and nothing else: every entry is something someone could pick up. An item
 that ships comes out entirely, and a won't-do is not an entry.
 
+## Before the module moves to its own repository
+
+What a caller can see is settled while the callers build with it: a changed signature is one pull request here, and
+a release there with a version change here once the module is a dependency. In order, since each answer shapes the
+steps after it.
+
+1. [ ] **The Java and Unicode contract, awaiting a ruling.** Part of every answer comes from the running JDK
+   (General_Category, Script, Bidi_Class, the identifier properties, `Normalizer`) and part from tables at Unicode
+   16.0, so the library is right on a JDK that carries Unicode 16.0, which is Java 24 and 25, and on no other. A
+   published artifact states three things this module does not: which JDKs it supports; what it does on another
+   (step 2's fail or report); and what a new Unicode version does to the artifact's version, since
+   `IdentifierStatus.isAllowed`, `Confusables.skeleton` and `Xid` then answer differently for the same input under
+   the same signatures. Rule on the three.
+2. [ ] **Nothing checks or reports that the JDK's Unicode version is the tables'.** `Xid.UNICODE_VERSION` is the
+   constant `"16.0"` whatever JDK runs. On JDK 26 (Unicode 17.0), `Xid.isStart` admits 4,647 code points 16.0's
+   `XID_Start` does not, and `NfkcCasefold` differs from 16.0 at 29, while `IdentifierStatus`, `Confusables` and
+   `JoiningControls` answer 16.0; on JDK 23 (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0 admits. The
+   module's 62 tests pass on JDK 23, 24 and 26 alike. Detect the JDK's Unicode version (a probe of a code point each
+   version first assigns), and fail, or report the version actually answered, when it is not the tables', as step 1
+   rules.
+3. [ ] **The version of every table is a constant of one property's class.** `Xid.UNICODE_VERSION` is what five
+   other classes' Javadoc cites and what `HostName` (`ltr8-net`) and `ProcessorPolicy` (`tson-base`) read, and it
+   sits beside `XID_Start`. `Xid.ZWNJ` and `Xid.ZWJ` are public there too, read by `IdentifierProfile`,
+   `IdnaProperty` and `JoiningControls` and by no caller outside. Give the version a type of its own, which is also
+   where step 2's check answers, and decide whether the two joiners are public at all.
+4. [ ] **A violation is a sentence and nothing else, awaiting a ruling.** `IdentifierProfile.check` and
+   `restrictedCharacter` and `BidiRule.violation` return `Optional<String>`, and `incoherence` a `List<String>`.
+   `check` refuses for seven reasons, and a caller tells them apart, or finds the code point and its index, only by
+   reading a message the README says is not a format to parse; tests in `tson`, `tson-atom`, `tson-base` and
+   `tson-compiler` hold its words. Rule on a violation value (which rule, the code point, the index, the message)
+   or on strings whose wording is outside the contract; a first release fixes whichever stands.
+5. [ ] **A profile can be built and not read.** `IdentifierProfile` has no accessor for its bases, its four sets or
+   its form, and no `toString`, so `IdentifierType` (`tson-schema`) keeps all seven as fields of its own and builds
+   a profile on each `profile()` call. `of` takes seven positional arguments, four of them adjacent `String`s
+   (`startAdd`, `continueAdd`, `medial`, `exclude`) that transpose without a compile error; the README's example
+   labels them in a comment. `hashCode` reads four of the seven fields `equals` compares. Add the accessors and
+   `toString`, a way to build that names each set, beside `of`, and a `hashCode` over what `equals` reads.
+6. [ ] **Two public members hold one caller's rule.** `IdentifierProfile.separates(cp)` hard-codes `_` and defines
+   the segments "a per-segment restriction level judges"; no Unicode standard states a segment, and the rule is
+   `IdentifierPolicy`'s (`tson-base`), its one caller. `ConfusableNames.Collision.describe()` is a diagnostic's
+   clause, ending "one of them must be renamed", called from `ArrayDiagnostics`, `MapDiagnostics`, `TsonSchemaLinker`
+   and `SchemalessTreeReader`. Both break this module's "no policy". Move each to its callers.
+7. [ ] **One operation has two names, and one kind of method has four.** NFC is `Nfc.of(text)` and
+   `Normalization.NFC.apply(text)`; the fold is `NfkcCasefold.apply` and `isFolded`, and
+   `Normalization.NFKC_CASEFOLD.apply` and `holds`. Whether a contextual character stands where its rule permits is
+   `JoiningControls.permitted(text, index)` and `IdnaProperty.contextual(label, index)`. A refusal comes from
+   `check`, `violation`, `restrictedCharacter` and `incoherence`. Choose one word for each and rename; `Nfc.of` alone
+   has 29 calls in the main code of six modules here, so the rename is one for the IDE.
+8. [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
+   intersects each character's Script_Extensions, which the JDK does not expose; this reads `UnicodeScript.of` and
+   skips Common, Inherited and Unknown. So `"aً"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
+   and Syrc) is single-script here and is not under §5.1, and `"ހ٠"` (Thaana and ARABIC-INDIC DIGIT ZERO,
+   extensions Arab, Thaa and Yezi) is refused here and is single-script under §5.1. `JoiningControls`' script check
+   over a matched span has the same shape. Carry Script_Extensions as a table and compute §5.1's resolved set, with
+   tests on both cases. It comes before the move because it decides signatures: `scriptsOf` returns the union of
+   Script values as a `Set<UnicodeScript>`, which a resolved script set is not, and returns the mutable `EnumSet` it
+   built; `admits` has only its range form, `(text, from, to, alsoAdmitted)`, and wants one over a whole string.
+9. [ ] **Invalid input is answered, thrown or ignored, case by case, awaiting a ruling.** `JoiningControls.permitted`
+   returns true for an index not at a joiner, where `IdnaProperty.contextual` returns false for a code point with no
+   rule; `BidiRule.violation("")` throws `StringIndexOutOfBoundsException`; `IdnaProperty.of(-1)` is `DISALLOWED` and
+   `IdnaProperty.of(0x110000)` is `UNASSIGNED`. Rule on one behaviour for a code point outside 0..10FFFF, an empty
+   string and a broken precondition, and apply it to every public method, with tests.
+
+## The move
+
+- [ ] **The module becomes the library `io.ltr8:ltr8-unicode`, as `ltr8-iregex` did.** Its history is carried into
+  the new repository, and it is published before anything here changes. Two things differ from `ltr8-iregex`.
+  `tson-base` takes it as `api` and `requires transitive`, so its types are in TSON's own public signatures and a
+  consumer of TSON meets the library's version. `ltr8-net` depends on it, so `ltr8-net` takes the published
+  artifact here and moves after it. The root `CLAUDE.md`'s hard constraint, its module table and
+  `design/modules.md` then name a second library.
+
+## Before a first release, on either side of the move
+
+- [ ] **`Xid.isIdStart` and `Xid.isIdContinue` admit U+2E2F VERTICAL TILDE.** It is Pattern_Syntax, so it is in
+  neither `ID_Start` nor `ID_Continue` (16.0, and 15.1 and 17.0 alike); the JDK documents its own Start as
+  `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while their Javadoc says
+  "exactly". `IdentifierProfile.Base.ID` inherits it. `NOT_XID_START`'s Javadoc calls it `ID_Start \ XID_Start`
+  with 24 members; that set has 23, and the list is the JDK's Start set less `XID_Start`. Subtract U+2E2F from both,
+  with a test.
+- [ ] **`Normalization`'s Javadoc promises an identity it does not keep.** It says `apply` and `holds` "return the
+  input itself" when the text is in the form; `NFKC_CASEFOLD.apply` returns a new `String` for text beyond ASCII
+  already folded (`NfkcCasefold.apply` always ends in `Normalizer.normalize`). `NFC.holds` calls
+  `Normalizer.isNormalized` on every text, skipping `Nfc`'s allocation-free path. Return the input when the result
+  equals it, route `NFC.holds` through the fast path, and pin both with `assertSame`.
+- [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The tables named in the last
+  section's first entry are data from the Unicode Character Database and UTS #39's data files, published under the
+  Unicode License V3, which asks that its copyright and permission notice accompany copies of the data or appear in
+  associated documentation. `src/test/resources/io/ltr8/unicode/idna-tables-12.0.0-properties.csv` is IANA registry
+  data, dedicated CC0, which asks nothing. Decide where the Unicode notice goes, and add it.
+- [ ] **The Javadoc speaks in one consumer's terms.** `Confusables.skeleton` explains its scan by "the schemaless
+  tree path", `IdentifierProfile.invisible` keeps U+0020 as "how a name type holds words", `Normalization.NONE` is
+  "the value", and `ASCII_CASEFOLD` says the value "still compares in NFC, as every text value does". A reader who
+  has never seen the format these describe cannot follow them. Restate each in this module's own terms.
+
+## At any time
+
 - [ ] **No carried table can be re-derived or checked from the source tree.** `Xid`'s two exclusion lists,
   `NfkcCasefold`'s `DEFAULT_IGNORABLE`, `IdentifierStatus`'s `ALLOWED`, `Confusables`' `TABLE` and `JoiningControls`'
   seven range tables were derived from the Unicode 16.0 files offline, by a process the repository does not hold.
@@ -14,46 +111,6 @@ that ships comes out entirely, and a won't-do is not an entry.
   `IndicSyllabicCategory.txt`), so moving a version means rewriting them by hand. Add a generator that writes each
   table from the pinned files, and a test that compares every table, and `Xid` and `NfkcCasefold` over all
   1,112,064 code points, with the files.
-- [ ] **Nothing checks or reports that the JDK's Unicode version is the tables'.** `Xid.UNICODE_VERSION` is the
-  constant `"16.0"` whatever JDK runs. On JDK 26 (Unicode 17.0), `Xid.isStart` admits 4,647 code points 16.0's
-  `XID_Start` does not, and `NfkcCasefold` differs from 16.0 at 29, while `IdentifierStatus`, `Confusables` and
-  `JoiningControls` answer 16.0; on JDK 23 (Unicode 15.1), `Xid.isStart` refuses 4,302 that 16.0 admits. The
-  module's 62 tests pass on JDK 23, 24 and 26 alike. Detect the JDK's Unicode version (a probe of a code point each
-  version first assigns), and fail, or report the version actually answered, when it is not the tables'; which of the
-  two is a ruling.
-- [ ] **`Xid.isIdStart` and `Xid.isIdContinue` admit U+2E2F VERTICAL TILDE.** It is Pattern_Syntax, so it is in
-  neither `ID_Start` nor `ID_Continue` (16.0, and 15.1 and 17.0 alike); the JDK documents its own Start as
-  `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while their Javadoc says
-  "exactly". `IdentifierProfile.Base.ID` inherits it. `NOT_XID_START`'s Javadoc calls it `ID_Start \ XID_Start`
-  with 24 members; that set has 23, and the list is the JDK's Start set less `XID_Start`. Subtract U+2E2F from both,
-  with a test.
-- [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
-  intersects each character's Script_Extensions, which the JDK does not expose; this reads `UnicodeScript.of` and
-  skips Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
-  and Syrc) is single-script here and is not under §5.1, and `"\u0780\u0660"` (Thaana and ARABIC-INDIC DIGIT ZERO,
-  extensions Arab, Thaa and Yezi) is refused here and is single-script under §5.1. `JoiningControls`' script check
-  over a matched span has the same shape. Carry Script_Extensions as a table and compute §5.1's resolved set, with
-  tests on both cases.
-- [ ] **`Normalization`'s Javadoc promises an identity it does not keep.** It says `apply` and `holds` "return the
-  input itself" when the text is in the form; `NFKC_CASEFOLD.apply` returns a new `String` for text beyond ASCII
-  already folded (`NfkcCasefold.apply` always ends in `Normalizer.normalize`). `NFC.holds` calls
-  `Normalizer.isNormalized` on every text, skipping `Nfc`'s allocation-free path. Return the input when the result
-  equals it, route `NFC.holds` through the fast path, and pin both with `assertSame`.
-- [ ] **Invalid input is answered, thrown or ignored, case by case, awaiting a ruling.** `JoiningControls.permitted`
-  returns true for an index not at a joiner, where `IdnaProperty.contextual` returns false for a code point with no
-  rule; `BidiRule.violation("")` throws `StringIndexOutOfBoundsException`; `IdnaProperty.of(-1)` is `DISALLOWED` and
-  `IdnaProperty.of(0x110000)` is `UNASSIGNED`. Rule on one behaviour for a code point outside 0..10FFFF, an empty
-  string and a broken precondition, and apply it to every public method, with tests.
-- [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The tables named in the first
-  entry are data from the Unicode Character Database and UTS #39's data files, published under the Unicode License
-  V3, which asks that its copyright and permission notice accompany copies of the data or appear in associated
-  documentation. `src/test/resources/io/ltr8/unicode/idna-tables-12.0.0-properties.csv` is IANA registry data,
-  dedicated CC0, which asks nothing. Decide where the Unicode notice goes, and add it.
-- [ ] **The Javadoc speaks in one consumer's terms.** `Confusables.skeleton` explains its scan by "the schemaless
-  tree path", `IdentifierProfile.invisible` keeps U+0020 as "how a name type holds words", `Normalization.NONE` is
-  "the value", `ASCII_CASEFOLD` says the value "still compares in NFC, as every text value does", and
-  `ConfusableNames.Collision.describe` tells the reader "one of them must be renamed", a policy. A reader who has
-  never seen the format these describe cannot follow them. Restate each in this module's own terms.
 - [ ] **Two tests say their sources hold no character beyond ASCII, and both do.** `IdnaPropertyTest`'s class
   comment and `BidiRuleTest`'s say every such character is an escape; both hold literal non-ASCII text, and
   `IdnaPropertyTest` holds literal U+200C and U+200D, which no reviewer can see. Write them as escapes.
