@@ -713,3 +713,13 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `StackOverflowError` escapes the CLI, which exits 1, the code for a rejected document. Hand the parser the
   configured `LimitsPolicy`, and bound an argument list's depth (§5.2's nesting limit on inline forms) so that no
   schema reaches a host fault.
+
+- [ ] **A `pattern` facet is parsed and compiled again for every value it judges.** `TextParser.validate`,
+  `UriParser` and `EmailParser` (`tson-atom`) each call `IRegex.parse(p).matches(text)` per value read, and
+  `TextType` (`tson-schema`) per member of a `members` facet, so a document of a thousand patterned strings builds
+  the same automaton a thousand times. An `IRegex` is immutable and safe to share. Parse the pattern once, where the
+  type's parser is built, and match every value against that one, with `:tson:allocationReport` before and after
+  for a read of a patterned field.
+- [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
+  against a `pattern` "is a separate capability built on `ltr8-regex`'s AST (see `BACKLOG.md`)"; values are matched
+  today, by `IRegex.matches`, and the module exports no AST. State what the class does.
