@@ -28,4 +28,10 @@ Outstanding work is in this directory's `BACKLOG.md`, not the root one.
   (`LoneSurrogateTest`).
 - `NfaProgram`'s thread lists and closure stack are fixed at the program's size, which bounds them only while an
   epsilon instruction has at most two targets and is expanded at most once per closure (`ClosureStackTest`).
+- A program of at most 256 stopping instructions and 1,024 in all is matched by sets of bits, its closures taken when
+  built, and a larger one by thread lists; both must answer alike (`ClosureStackTest` runs each random pattern on
+  both, `MatchPathTest` the boundary). Lifting the 1,024 makes building cost stopping instructions times program.
+- `matches` keeps nothing between calls: a category source may match from within a match on the same thread
+  (`ReentrantMatchTest`), which per-thread scratch would break.
+- A match of a program of at most 64 stopping instructions allocates nothing (`MatchAllocationTest`).
 - Java 21: no language feature or API newer than 21, though the build here compiles for 25.

@@ -63,12 +63,15 @@ final class NfaProgram {
     private final IntPredicate[] consume; // non-null only for CONSUME
     private final int[] x;
     private final int[] y;
+    /** Null where {@link Bits#of} declines the program. */
+    private final Bits bits;
 
     private NfaProgram(int[] op, IntPredicate[] consume, int[] x, int[] y) {
         this.op = op;
         this.consume = consume;
         this.x = x;
         this.y = y;
+        this.bits = Bits.of(this);
     }
 
     /**
@@ -97,69 +100,223 @@ final class NfaProgram {
 
     /** Whether the whole of {@code input} matches; never, where it holds a lone surrogate. */
     boolean matches(CharSequence input) {
+        if (bits != null) {
+            return bits.matches(input);
+        }
         int n = op.length;
-        int[] seen = new int[n];
-        IntBag current = new IntBag(n);
-        IntBag next = new IntBag(n);
-        IntBag stack = new IntBag(n);
+        // One allocation: the seen marks, then the two thread lists, then the closure stack, each as long as the
+        // program, which none outgrows (see addThreads).
+        int[] work = new int[4 * n];
+        int current = n;
+        int next = 2 * n;
         int gen = 1;
-        addThreads(current, 0, seen, gen, stack);
+        int currentSize = addThreads(work, current, 0, 0, gen);
         int length = input.length();
         int i = 0;
         while (i < length) {
-            // Decoded here rather than by codePoints(), which yields a lone surrogate as a code point: RFC 9485
-            // matches scalar values, and a category source is never asked about a surrogate.
-            char unit = input.charAt(i++);
-            int ch = unit;
-            if (Character.isSurrogate(unit)) {
-                char low = i < length ? input.charAt(i) : 0;
-                if (!Character.isHighSurrogate(unit) || !Character.isLowSurrogate(low)) {
-                    return false;
-                }
-                ch = Character.toCodePoint(unit, low);
-                i++;
+            int ch = scalarAt(input, i);
+            if (ch < 0) {
+                return false;
             }
-            if (current.isEmpty()) {
+            i += Character.charCount(ch);
+            if (currentSize == 0) {
                 return false; // no live threads and input remains -- cannot full-match
             }
             gen++;
-            for (int k = 0; k < current.size(); k++) {
-                int pc = current.get(k);
+            int nextSize = 0;
+            for (int k = 0; k < currentSize; k++) {
+                int pc = work[current + k];
                 if (op[pc] == CONSUME && consume[pc].test(ch)) {
-                    addThreads(next, pc + 1, seen, gen, stack);
+                    nextSize = addThreads(work, next, nextSize, pc + 1, gen);
                 }
             }
-            IntBag swap = current;
+            int swap = current;
             current = next;
             next = swap;
-            next.clear();
+            currentSize = nextSize;
         }
-        for (int k = 0; k < current.size(); k++) {
-            if (op[current.get(k)] == MATCH) {
+        for (int k = 0; k < currentSize; k++) {
+            if (op[work[current + k]] == MATCH) {
                 return true;
             }
         }
         return false;
     }
 
-    /** Adds a thread and its epsilon-closure to {@code list}, deduped by {@code seen}/{@code gen}. */
-    private void addThreads(IntBag list, int start, int[] seen, int gen, IntBag stack) {
-        stack.clear();
-        stack.add(start);
-        while (!stack.isEmpty()) {
-            int pc = stack.removeLast();
-            if (seen[pc] == gen) {
+    /**
+     * Adds a thread and its epsilon-closure to the list at {@code list} in {@code work}, holding {@code size}, deduped
+     * by the marks at the front of {@code work}; returns the list's new size. Neither a list nor the stack outgrows
+     * the program: an instruction joins a step's list at most once, and in a closure only a {@code SPLIT} first
+     * reached leaves the stack deeper than before, by one, so it never holds more than one entry beyond the
+     * program's {@code SPLIT}s, and the program ends with a {@code MATCH}.
+     */
+    private int addThreads(int[] work, int list, int size, int start, int gen) {
+        int bottom = 3 * op.length;
+        int top = bottom;
+        work[top++] = start;
+        while (top > bottom) {
+            int pc = work[--top];
+            if (work[pc] == gen) {
                 continue;
             }
-            seen[pc] = gen;
+            work[pc] = gen;
             switch (op[pc]) {
-                case JUMP -> stack.add(x[pc]);
+                case JUMP -> work[top++] = x[pc];
                 case SPLIT -> {
-                    stack.add(x[pc]);
-                    stack.add(y[pc]);
+                    work[top++] = x[pc];
+                    work[top++] = y[pc];
                 }
-                default -> list.add(pc); // CONSUME or MATCH -- a stopping instruction
+                default -> work[list + size++] = pc; // CONSUME or MATCH -- a stopping instruction
             }
+        }
+        return size;
+    }
+
+    /**
+     * The code point at {@code i}, or -1 where a lone surrogate stands: RFC 9485 matches scalar values, and a category
+     * source is never asked about a surrogate.
+     */
+    private static int scalarAt(CharSequence input, int i) {
+        int ch = Character.codePointAt(input, i);
+        return ch >= Character.MIN_SURROGATE && ch <= Character.MAX_SURROGATE ? -1 : ch;
+    }
+
+    /**
+     * A program of at most 256 stopping instructions ({@code CONSUME} and {@code MATCH}) matched as sets of them, one
+     * bit each in up to four words, with every epsilon closure taken once, when the program is built: a step is a
+     * test of each live thread and the union of the closures of those that pass. A match of one word allocates
+     * nothing, and of more, one array of two sets. It asks each predicate exactly what the thread lists would ask,
+     * the live threads being the same set.
+     */
+    private static final class Bits {
+
+        private static final int MAX_WORDS = 4;
+        private static final int MAX_PROGRAM = 1024;
+
+        private final int words;
+        private final long[] start;
+        private final int accept;
+        /** By bit, {@link #words} each: the closure after the {@code CONSUME}; the {@code MATCH}'s is unused. */
+        private final long[] follow;
+        private final IntPredicate[] tests;
+
+        private Bits(int words, long[] start, int accept, long[] follow, IntPredicate[] tests) {
+            this.words = words;
+            this.start = start;
+            this.accept = accept;
+            this.follow = follow;
+            this.tests = tests;
+        }
+
+        static Bits of(NfaProgram program) {
+            int[] op = program.op;
+            int n = op.length;
+            // Each closure is a walk of up to the whole program, so a long program of few stopping instructions
+            // would make building cost their product.
+            if (n > MAX_PROGRAM) {
+                return null;
+            }
+            int[] bit = new int[n];
+            int m = 0;
+            for (int pc = 0; pc < n; pc++) {
+                if (op[pc] == CONSUME || op[pc] == MATCH) {
+                    if (m == MAX_WORDS * Long.SIZE) {
+                        return null;
+                    }
+                    bit[pc] = m++;
+                }
+            }
+            int words = (m + Long.SIZE - 1) / Long.SIZE;
+            long[] follow = new long[m * words];
+            IntPredicate[] tests = new IntPredicate[m];
+            int[] work = new int[4 * n];
+            int gen = 1;
+            for (int pc = 0; pc < n; pc++) {
+                if (op[pc] == CONSUME) {
+                    tests[bit[pc]] = program.consume[pc];
+                    closure(program, pc + 1, bit, work, gen++, follow, bit[pc] * words);
+                }
+            }
+            long[] start = new long[words];
+            closure(program, 0, bit, work, gen, start, 0);
+            return new Bits(words, start, bit[n - 1], follow, tests);
+        }
+
+        private static void closure(NfaProgram program, int pc, int[] bit, int[] work, int gen, long[] into, int at) {
+            int list = program.op.length;
+            int size = program.addThreads(work, list, 0, pc, gen);
+            for (int k = 0; k < size; k++) {
+                int b = bit[work[list + k]];
+                into[at + b / Long.SIZE] |= 1L << b;
+            }
+        }
+
+        boolean matches(CharSequence input) {
+            return words == 1 ? matchesOneWord(input) : matchesWords(input);
+        }
+
+        private boolean matchesWords(CharSequence input) {
+            long[] sets = new long[2 * words];
+            System.arraycopy(start, 0, sets, 0, words);
+            int current = 0;
+            int next = words;
+            int length = input.length();
+            int i = 0;
+            while (i < length) {
+                int ch = scalarAt(input, i);
+                if (ch < 0) {
+                    return false;
+                }
+                i += Character.charCount(ch);
+                boolean live = false;
+                for (int w = 0; w < words; w++) {
+                    live |= sets[current + w] != 0;
+                    sets[next + w] = 0;
+                }
+                if (!live) {
+                    return false;
+                }
+                for (int w = 0; w < words; w++) {
+                    for (long rest = sets[current + w]; rest != 0; rest &= rest - 1) {
+                        int b = w * Long.SIZE + Long.numberOfTrailingZeros(rest);
+                        if (b != accept && tests[b].test(ch)) {
+                            for (int v = 0, f = b * words; v < words; v++) {
+                                sets[next + v] |= follow[f + v];
+                            }
+                        }
+                    }
+                }
+                int swap = current;
+                current = next;
+                next = swap;
+            }
+            return (sets[current + accept / Long.SIZE] & 1L << accept) != 0;
+        }
+
+        private boolean matchesOneWord(CharSequence input) {
+            long accept = 1L << this.accept;
+            long current = start[0];
+            int length = input.length();
+            int i = 0;
+            while (i < length) {
+                int ch = scalarAt(input, i);
+                if (ch < 0) {
+                    return false;
+                }
+                i += Character.charCount(ch);
+                if (current == 0) {
+                    return false;
+                }
+                long next = 0;
+                for (long live = current & ~accept; live != 0; live &= live - 1) {
+                    int b = Long.numberOfTrailingZeros(live);
+                    if (tests[b].test(ch)) {
+                        next |= follow[b];
+                    }
+                }
+                current = next;
+            }
+            return (current & accept) != 0;
         }
     }
 
@@ -549,47 +706,6 @@ final class NfaProgram {
             Step(RegexNode node) {
                 this.node = node;
             }
-        }
-    }
-
-    // ── Small helpers ──────────────────────────────────────────────────────────
-
-    /**
-     * An int list as long as the program, used both as a thread list and (LIFO) as the closure stack -- no boxing.
-     * Neither outgrows the program: an instruction joins a step's thread list at most once, and in a closure only a
-     * {@code SPLIT} first reached leaves the stack deeper than before, by one, so it never holds more than one entry
-     * beyond the program's {@code SPLIT}s, and the program ends with a {@code MATCH}.
-     */
-    private static final class IntBag {
-        private final int[] a;
-        private int size;
-
-        IntBag(int capacity) {
-            a = new int[capacity];
-        }
-
-        void add(int value) {
-            a[size++] = value;
-        }
-
-        int get(int i) {
-            return a[i];
-        }
-
-        int removeLast() {
-            return a[--size];
-        }
-
-        int size() {
-            return size;
-        }
-
-        boolean isEmpty() {
-            return size == 0;
-        }
-
-        void clear() {
-            size = 0;
         }
     }
 }

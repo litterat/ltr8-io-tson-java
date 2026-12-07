@@ -20,7 +20,6 @@ import io.ltr8.iregex.RegexNode.Group;
 import io.ltr8.iregex.RegexNode.Literal;
 import io.ltr8.iregex.RegexNode.Repeat;
 import io.ltr8.iregex.RegexNode.Sequence;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -56,10 +55,12 @@ class ClosureStackTest {
     /**
      * Random patterns over {@code a} and {@code b} rich in empty groups, empty branches and nested quantifiers, the
      * shapes that make deep closures, each matched against every input of up to four characters and compared with
-     * the set of positions the pattern's tree reaches.
+     * the set of positions the pattern's tree reaches. Each is matched alone and as a branch beside a run of
+     * {@code c}s long enough to carry the program onto each of {@link NfaProgram}'s ways of matching.
      */
-    @Test
-    void randomPatternsMatchTheLanguageOfTheirTree() {
+    @ParameterizedTest
+    @ValueSource(strings = {"", "|c{64}", "|c{256}"})
+    void randomPatternsMatchTheLanguageOfTheirTree(String beside) {
         List<String> inputs = new ArrayList<>();
         inputs.add("");
         for (int length = 1; length <= 4; length++) {
@@ -74,7 +75,7 @@ class ClosureStackTest {
         Random random = new Random(9485);
         int matched = 0;
         for (int p = 0; p < 1000; p++) {
-            String pattern = randomPattern(random, 3);
+            String pattern = beside.isEmpty() ? randomPattern(random, 3) : "(" + randomPattern(random, 3) + ")" + beside;
             RegexNode tree = new IRegexParser(pattern).parse();
             IRegex regex = IRegex.parse(pattern);
             for (String input : inputs) {
