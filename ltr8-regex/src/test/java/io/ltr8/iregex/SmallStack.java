@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.regex;
+package io.ltr8.iregex;
 
 /**
  * Runs a task on a thread of 256 KB of stack, a quarter of a common default, so that a test of stack depth fails here

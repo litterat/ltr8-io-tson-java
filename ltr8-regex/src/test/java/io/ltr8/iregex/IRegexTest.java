@@ -13,16 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.regex;
+package io.ltr8.iregex;
 
-import io.ltr8.regex.RegexNode.Alternation;
-import io.ltr8.regex.RegexNode.AnyChar;
-import io.ltr8.regex.RegexNode.CategoryEscape;
-import io.ltr8.regex.RegexNode.CharClass;
-import io.ltr8.regex.RegexNode.ClassRange;
-import io.ltr8.regex.RegexNode.Literal;
-import io.ltr8.regex.RegexNode.Repeat;
-import io.ltr8.regex.RegexNode.Sequence;
+import io.ltr8.iregex.RegexNode.Alternation;
+import io.ltr8.iregex.RegexNode.AnyChar;
+import io.ltr8.iregex.RegexNode.CategoryEscape;
+import io.ltr8.iregex.RegexNode.CharClass;
+import io.ltr8.iregex.RegexNode.ClassRange;
+import io.ltr8.iregex.RegexNode.Literal;
+import io.ltr8.iregex.RegexNode.Repeat;
+import io.ltr8.iregex.RegexNode.Sequence;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Constructor;
@@ -161,7 +161,8 @@ class IRegexTest {
     @Test
     void onlyIRegexAndItsExceptionArePublic() throws Exception {
         Path root = Path.of(IRegex.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        Path dir = root.resolve("io/ltr8/regex");
+        String packageName = IRegex.class.getPackageName();
+        Path dir = root.resolve(packageName.replace('.', '/'));
         assertTrue(Files.isDirectory(dir), dir::toString);
         Set<String> exported = new TreeSet<>();
         int classes = 0;
@@ -171,7 +172,7 @@ class IRegexTest {
                 if (!name.endsWith(".class") || name.equals("package-info.class")) {
                     continue;
                 }
-                Class<?> type = Class.forName("io.ltr8.regex." + name.substring(0, name.length() - ".class".length()));
+                Class<?> type = Class.forName(packageName + "." + name.substring(0, name.length() - ".class".length()));
                 classes++;
                 if (accessible(type)) {
                     exported.add(type.getSimpleName());

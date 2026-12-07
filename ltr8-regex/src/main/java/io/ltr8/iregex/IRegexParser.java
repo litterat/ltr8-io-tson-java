@@ -13,18 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.regex;
+package io.ltr8.iregex;
 
-import io.ltr8.regex.RegexNode.Alternation;
-import io.ltr8.regex.RegexNode.AnyChar;
-import io.ltr8.regex.RegexNode.CategoryEscape;
-import io.ltr8.regex.RegexNode.CharClass;
-import io.ltr8.regex.RegexNode.ClassRange;
-import io.ltr8.regex.RegexNode.Group;
-import io.ltr8.regex.RegexNode.Literal;
-import io.ltr8.regex.RegexNode.Member;
-import io.ltr8.regex.RegexNode.Repeat;
-import io.ltr8.regex.RegexNode.Sequence;
+import io.ltr8.iregex.RegexNode.Alternation;
+import io.ltr8.iregex.RegexNode.AnyChar;
+import io.ltr8.iregex.RegexNode.CategoryEscape;
+import io.ltr8.iregex.RegexNode.CharClass;
+import io.ltr8.iregex.RegexNode.ClassRange;
+import io.ltr8.iregex.RegexNode.Group;
+import io.ltr8.iregex.RegexNode.Literal;
+import io.ltr8.iregex.RegexNode.Member;
+import io.ltr8.iregex.RegexNode.Repeat;
+import io.ltr8.iregex.RegexNode.Sequence;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

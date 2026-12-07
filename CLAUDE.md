@@ -145,7 +145,7 @@ fact that must survive its entry goes in the note, the Javadoc or the test that 
 **`Tson` is a prefix, never an infix** (`TsonCompiledSchema`, never `CompiledTsonSchema`), and only on types a consumer
 names in their own code; internal machinery is bare (`Lexer`, `SchemaResolver`). `tson-base` drops it; `tson-json`
 uses `Json` on the same terms. A module that knows nothing of TSON is named `ltr8-<name>`, carries no prefix and lives
-at `io.ltr8.<name>` (`ltr8-bind`, `ltr8-net`, `ltr8-regex`, `ltr8-unicode`), usable on its own.
+at `io.ltr8.<name>` (`ltr8-bind`, `ltr8-net`, `ltr8-unicode`; `ltr8-regex` at `io.ltr8.iregex`), usable on its own.
 
 **Exception classification is a policy.** `SchemaValidationException`: the author's schema is wrong and the spec
 says so. `UnsupportedOperationException`: this library has not implemented that yet. `IllegalStateException`: an

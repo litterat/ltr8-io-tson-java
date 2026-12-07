@@ -10,6 +10,6 @@ module io.ltr8.tson.schema {
 
     // A client of the binder: the model classes are bind targets, each bound to its schema version.
     requires io.ltr8.bind;
-    requires io.ltr8.regex;
+    requires io.ltr8.iregex;
     requires transitive io.ltr8.tson.base;
 }
