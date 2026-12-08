@@ -36,10 +36,11 @@ import java.util.Set;
  * a relation over a set to a level that judges one name. The per-name rules are judged here; the relation is
  * judged where a scope is enumerated, and asks {@link #appliesSkeletonDistinctness()} first.
  *
- * <p><b>It judges by one {@link Unicode}</b> ({@link #unicode()}), the version UTS #39's two tables answer from:
- * {@code IdentifierStatus.txt} for the restricted-character rule and {@code confusables.txt} for skeleton
- * distinctness, wherever a scope is judged under this policy. It is {@link Unicode#runtime()}, the JDK's version,
- * unless {@link #withUnicode} forces another.
+ * <p><b>It judges by one {@link Unicode}</b> ({@link #unicode()}), the version every rule here answers from:
+ * {@code IdentifierStatus.txt} for the restricted-character rule, {@code confusables.txt} for skeleton
+ * distinctness, wherever a scope is judged under this policy, and Script_Extensions and that version's rules for
+ * the level. It is {@link Unicode#runtime()}, the JDK's version, unless {@link #withUnicode} forces another;
+ * {@link ProcessorPolicy#withUnicode} forces one for both policies.
  *
  * <p>Instances are immutable; {@link #permitting}, {@link #perSegment()}, {@link #withSkeletonDistinctness} and
  * {@link #withUnicode} return modified copies.
@@ -116,14 +117,15 @@ public final class IdentifierPolicy {
     }
 
     /**
-     * This policy judging by {@code unicode}'s UTS #39 tables. Forcing a version changes those two tables and
-     * nothing else: every other property a name is judged by stays the running JDK's.
+     * This policy judging by {@code unicode}: its UTS #39 tables, its Script_Extensions and its rules for the level,
+     * as {@link Unicode#ofVersion} states. Every other property a name is judged by stays the running JDK's. A
+     * {@link ProcessorPolicy} holds both policies at one version, which {@link ProcessorPolicy#withUnicode} sets.
      */
     public IdentifierPolicy withUnicode(Unicode unicode) {
         return new IdentifierPolicy(rule, perSegment, skeletonDistinctness, Objects.requireNonNull(unicode, "unicode"));
     }
 
-    /** The Unicode version this policy's UTS #39 tables answer from. */
+    /** The Unicode version this policy judges by. */
     public Unicode unicode() {
         return unicode;
     }
@@ -186,7 +188,7 @@ public final class IdentifierPolicy {
             return Optional.empty();
         }
         if (!perSegment) {
-            return rule.checkUnit(name, 0, name.length(), false);
+            return rule.checkUnit(unicode, name, 0, name.length(), false);
         }
         int start = 0;
         for (int i = 0; i <= name.length(); ) {
@@ -196,7 +198,7 @@ public final class IdentifierPolicy {
                 continue;
             }
             if (i > start) {
-                Optional<String> failure = rule.checkUnit(name, start, i, true);
+                Optional<String> failure = rule.checkUnit(unicode, name, start, i, true);
                 if (failure.isPresent()) {
                     return failure;
                 }

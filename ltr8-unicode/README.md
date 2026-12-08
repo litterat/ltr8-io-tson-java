@@ -25,7 +25,7 @@ points is carried at the newest version and read only where the JDK assigns. UTS
 `IdentifierStatus.txt` and `confusables.txt`, and `ScriptExtensions.txt`, whose property the JDK does not expose, change for
 characters that already existed, so they are carried for each `UnicodeVersion` (15.0, 15.1, 16.0, 17.0 and 18.0, what
 Java 21 to 28 ship), and a `Unicode` answers from one version's three: `isIdentifierAllowed(cp)`, `skeleton(text)`
-and `scriptExtensions(cp)`.
+and `scriptExtensions(cp)`, and `admits(level, text)`, which judges a restriction level by them.
 
 `Unicode.runtime()` is the JDK's version. The JDK states none, and one code point does not prove it: an update release
 may carry a single character of a later version, as the updates of Java 8 and 11 took U+32FF from Unicode 12.1. So the
@@ -36,7 +36,9 @@ A JDK that matches none, one newer than every table or one with a character back
 of whose newly assigned characters it assigns (the oldest, if none), and one warning through `System.Logger` naming
 that version.
 
-`Unicode.ofVersion(UnicodeVersion.V16_0)` forces a version. It changes those three tables and nothing else:
+`Unicode.ofVersion(UnicodeVersion.V16_0)` forces a version. It changes those three tables and the rules a restriction
+level applies, and nothing else: the rule a level applies is its version's, as the tables are -- the writing systems
+UTS #39 §5.1 adds to a script set (Hntl from 18.0) and UAX #31 Table 5's Recommended scripts (Bopomofo until 16.0).
 General_Category, Script, Bidi_Class, the identifier properties and normalization stay the JDK's. A version newer than
 the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scriptExtensions` leaves those out.
 
@@ -52,15 +54,15 @@ the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scri
 | `Unicode`, `UnicodeVersion`      | UAX #24 Script_Extensions                                          | carried per version, JDK Script |
 | `Unicode` (static)               | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
 | `ConfusableScope`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
-| `RestrictionLevel`               | UTS #39 §5.2 restriction levels                                    | JDK Script                      |
+| `Unicode`, `RestrictionLevel`    | UTS #39 §5.1 resolved script set and §5.2 restriction levels       | Script_Extensions, per version  |
 | `Idna`                           | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
 | `Idna`                           | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
 | `Idna`                           | RFC 3492 Punycode, with §5's parameters                            | none                            |
 
 Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; UTS #39's `Identifier_Type`,
 `bidiSkeleton()`, mixed-number detection and whole-script confusable sets; and the IDNA protocol of RFC 5891.
-`RestrictionLevel` judges by the Script property, where UTS #39 §5.1 resolves Script_Extensions: `Unicode` carries
-Script_Extensions, and the rule has not been moved onto it.
+`Unicode.joinerPermitted` asks that a joiner's context lie in one script by the Script property, not §5.1's
+Script_Extensions, so that it and `IdentifierProfile.violation`, which applies it, stay static and hold no version.
 
 ## A first look
 
@@ -155,14 +157,18 @@ applies it to a name, counting the profile's own additions as allowed.
 
 **Does this text mix scripts?** `unicode.scriptExtensions(cp)` is the set of scripts a character is used with: its
 Script_Extensions where the version lists one, as U+0640 ARABIC TATWEEL is used with Arabic, Syriac and others, and its
-Script otherwise. `RestrictionLevel` is UTS #39 §5.2's levels, from `ASCII_ONLY` to `UNRESTRICTED`.
-`admits(text, from, to, alsoAdmitted)` judges a range of the text, with extra script combinations the caller allows:
+Script otherwise. `RestrictionLevel` is UTS #39 §5.2's levels, from `ASCII_ONLY` to `UNRESTRICTED`, and
+`unicode.admits(level, text)` judges text by one, from those sets as §5.1 resolves them: Han with kana is one script,
+Japanese, and Latin with U+064B ARABIC FATHATAN two. `admits(level, text, from, to, alsoAdmitted)` judges a range,
+with extra script combinations the caller allows, and `scripts(text, from, to)` names the scripts a refusal mixed:
 
 ```java
+Unicode unicode = Unicode.runtime();
 String name = "id_\u043F\u043E\u043B\u044C";   // Latin and Cyrillic
-RestrictionLevel.MODERATELY_RESTRICTIVE.admits(name, 0, name.length(), List.of());   // false
-RestrictionLevel.MODERATELY_RESTRICTIVE.admits(name, 0, name.length(),
-        List.of(Set.of(UnicodeScript.LATIN, UnicodeScript.CYRILLIC)));                // true
+unicode.admits(RestrictionLevel.MODERATELY_RESTRICTIVE, name);                       // false
+unicode.admits(RestrictionLevel.MODERATELY_RESTRICTIVE, name, 0, name.length(),
+        List.of(Set.of(UnicodeScript.LATIN, UnicodeScript.CYRILLIC)));               // true
+unicode.scripts(name, 0, name.length());                                             // [LATIN, CYRILLIC]
 ```
 
 A level judges one string alone and refuses every mixed-script name it does not admit; where the names of a set are
@@ -187,7 +193,7 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
 
 ## Rules a newcomer meets
 
-- **A code point is an `int`, text is a `String`, and an index counts UTF-16 units.** The ranges `RestrictionLevel`
+- **A code point is an `int`, text is a `String`, and an index counts UTF-16 units.** The ranges `Unicode.admits`
   judges, the positions `Unicode.joinerPermitted` and `Idna.permitted` take, and a `Violation`'s `index` are `String`
   indices.
 - **A check returns a `Violation`; it does not throw.** `IdentifierProfile.violation`, `Unicode.restrictedCharacter`

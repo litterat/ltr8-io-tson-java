@@ -1,6 +1,7 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.Unicode;
 
 import java.lang.Character.UnicodeScript;
 import java.util.ArrayList;
@@ -51,11 +52,12 @@ record ScriptRule(RestrictionLevel level, List<Set<UnicodeScript>> permittedScri
     }
 
     /**
-     * This level over {@code text[from, to)}, the whole text or one segment of a name; {@code segment} says which,
-     * for the message. Allocation-free when the unit passes, as {@link RestrictionLevel#admits} is.
+     * This level over {@code text[from, to)} by {@code unicode}'s rules, the whole text or one segment of a name;
+     * {@code segment} says which, for the message. Allocation-free when the unit passes, as {@link Unicode#admits}
+     * is.
      */
-    Optional<String> checkUnit(String text, int from, int to, boolean segment) {
-        if (level.admits(text, from, to, permittedScripts)) {
+    Optional<String> checkUnit(Unicode unicode, String text, int from, int to, boolean segment) {
+        if (unicode.admits(level, text, from, to, permittedScripts)) {
             return Optional.empty();
         }
         String unit = text.substring(from, to);
@@ -63,7 +65,7 @@ record ScriptRule(RestrictionLevel level, List<Set<UnicodeScript>> permittedScri
             return Optional.of("'" + unit + "' is not ASCII, and this processor requires ASCII-only "
                     + (segment ? "segments" : "names") + " (UTS #39 §5.2)");
         }
-        return Optional.of("'" + unit + "' mixes the scripts " + RestrictionLevel.scriptsOf(text, from, to)
+        return Optional.of("'" + unit + "' mixes the scripts " + unicode.scripts(text, from, to)
                 + ", which UTS #39 §5.2's " + level + " does not admit -- a homograph reads as another name exactly "
                 + "by mixing scripts inside one word");
     }

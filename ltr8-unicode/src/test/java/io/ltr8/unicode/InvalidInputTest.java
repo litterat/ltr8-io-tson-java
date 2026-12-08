@@ -109,7 +109,9 @@ class InvalidInputTest {
                 call("ConfusableScope.add", () -> UNICODE.confusableScope().add(null)),
                 call("ConfusableScope.Collision, first", () -> new Collision(null, "a")),
                 call("ConfusableScope.Collision, second", () -> new Collision("a", null)),
-                call("RestrictionLevel.scriptsOf", () -> RestrictionLevel.scriptsOf(null, 0, 0)),
+                call("Unicode.scripts", () -> UNICODE.scripts(null, 0, 0)),
+                call("Unicode.admits, level", () -> UNICODE.admits(null, "a")),
+                call("Unicode.admits over a range, level", () -> UNICODE.admits(null, "a", 0, 1, List.of())),
                 call("Idna.permitted", () -> IDNA.permitted(null, 0)),
                 call("Idna.hasRightToLeft", () -> IDNA.hasRightToLeft(null)),
                 call("Idna.bidiViolation", () -> IDNA.bidiViolation(null)),
@@ -122,10 +124,12 @@ class InvalidInputTest {
                 call("Normalization." + form + ".holds", () -> form.holds(null))));
         List<Set<UnicodeScript>> holdingNull = Arrays.asList(Set.of(UnicodeScript.LATIN), null);
         Stream<Arguments> levels = Arrays.stream(RestrictionLevel.values()).flatMap(level -> Stream.of(
-                call("RestrictionLevel." + level + ".admits, text", () -> level.admits(null, 0, 0, List.of())),
-                call("RestrictionLevel." + level + ".admits, alsoAdmitted", () -> level.admits("a", 0, 1, null)),
-                call("RestrictionLevel." + level + ".admits, a null combination",
-                        () -> level.admits("a", 0, 1, holdingNull))));
+                call("Unicode.admits at " + level + ", text", () -> UNICODE.admits(level, null)),
+                call("Unicode.admits over a range at " + level + ", text",
+                        () -> UNICODE.admits(level, null, 0, 0, List.of())),
+                call("Unicode.admits at " + level + ", alsoAdmitted", () -> UNICODE.admits(level, "a", 0, 1, null)),
+                call("Unicode.admits at " + level + ", a null combination",
+                        () -> UNICODE.admits(level, "a", 0, 1, holdingNull))));
         return Stream.of(calls, normalizations, levels).flatMap(s -> s);
     }
 
@@ -208,10 +212,11 @@ class InvalidInputTest {
             assertTrue(form.holds(""), form.toString());
         }
         for (RestrictionLevel level : RestrictionLevel.values()) {
-            assertTrue(level.admits("", 0, 0, List.of()), level.toString());
-            assertTrue(level.admits("abc", 1, 1, List.of()), level.toString());
+            assertTrue(UNICODE.admits(level, ""), level.toString());
+            assertTrue(UNICODE.admits(level, "", 0, 0, List.of()), level.toString());
+            assertTrue(UNICODE.admits(level, "abc", 1, 1, List.of()), level.toString());
         }
-        assertEquals(Set.of(), RestrictionLevel.scriptsOf("", 0, 0));
+        assertEquals(Set.of(), UNICODE.scripts("", 0, 0));
         assertFalse(IDNA.hasRightToLeft(""));
         assertEquals(Optional.of(""), IDNA.encodePunycode(""));
         assertEquals(Optional.of(""), IDNA.decodePunycode(""));
@@ -243,11 +248,11 @@ class InvalidInputTest {
                 call("Idna.permitted on an empty label", () -> IDNA.permitted("", 0)));
         int[][] ranges = {{-1, 1}, {0, text.length() + 1}, {2, 1}, {text.length() + 1, text.length() + 1}};
         Stream<Arguments> levels = Arrays.stream(ranges).flatMap(range -> Stream.concat(
-                Stream.of(call("RestrictionLevel.scriptsOf [" + range[0] + ", " + range[1] + ")",
-                        () -> RestrictionLevel.scriptsOf(text, range[0], range[1]))),
+                Stream.of(call("Unicode.scripts [" + range[0] + ", " + range[1] + ")",
+                        () -> UNICODE.scripts(text, range[0], range[1]))),
                 Arrays.stream(RestrictionLevel.values()).map(level -> call(
-                        "RestrictionLevel." + level + ".admits [" + range[0] + ", " + range[1] + ")",
-                        () -> level.admits(text, range[0], range[1], List.of())))));
+                        "Unicode.admits at " + level + " [" + range[0] + ", " + range[1] + ")",
+                        () -> UNICODE.admits(level, text, range[0], range[1], List.of())))));
         return Stream.of(indices, empty, levels).flatMap(s -> s);
     }
 

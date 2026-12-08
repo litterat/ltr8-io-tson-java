@@ -10,8 +10,9 @@ TSON, so it carries no `Tson` prefix and is usable on its own. What a format cho
 work is in this directory's `BACKLOG.md`, not the root one.
 
 - Every answer is the running JDK's Unicode version's, which `Unicode.runtime()` detects (`VersionDetectionTest`),
-  unless the caller forces a `Unicode`, and that changes three tables and nothing else: UTS #39's two and
-  Script_Extensions.
+  unless the caller forces a `Unicode`, and that changes three tables, UTS #39's two and Script_Extensions, and the
+  rules a restriction level applies, and nothing else: the rule is its version's, as the tables are
+  (`ScriptResolution`).
 - A table that changes for existing characters (UTS #39's two, Script_Extensions) is carried per version; one that
   changes only at new code points is carried at the newest and read only where the JDK assigns. `UcdTablesTest`
   holds each to its files, and `:ltr8-unicode:generateUnicodeTables` writes them all.

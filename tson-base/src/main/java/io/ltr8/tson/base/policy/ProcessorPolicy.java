@@ -1,13 +1,14 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.unicode.Unicode;
 
 import java.util.Objects;
 
 /**
  * What this processor will admit, and what it will spend -- everything about a read that is neither in the
  * document nor in the schema. The two surfaces [TSON-DATA] §8.2 defines, the
- * Unicode data version they are computed against ({@link #unicodeDataVersion()}, the identifier policy's), and the
+ * Unicode data version they are computed against ({@link #unicodeDataVersion()}, one for both), and the
  * {@link LimitsPolicy} bounds of §9.1.
  *
  * <p><b>Three settings, one value, because a deployment states one policy.</b> The limits used to sit
@@ -69,10 +70,19 @@ import java.util.Objects;
  */
 public record ProcessorPolicy(IdentifierPolicy identifierPolicy, TokenPolicy tokenPolicy, LimitsPolicy limits) {
 
+    /**
+     * @throws IllegalArgumentException if the two policies judge by different Unicode versions: a processor has one
+     *                                  data version to state, and {@link #withUnicode} sets it for both
+     */
     public ProcessorPolicy {
         Objects.requireNonNull(identifierPolicy, "identifierPolicy");
         Objects.requireNonNull(tokenPolicy, "tokenPolicy");
         Objects.requireNonNull(limits, "limits");
+        if (identifierPolicy.unicode() != tokenPolicy.unicode()) {
+            throw new IllegalArgumentException("the identifier policy judges by " + identifierPolicy.unicode()
+                    + " and the token policy by " + tokenPolicy.unicode() + "; a processor judges by one version,"
+                    + " which ProcessorPolicy.withUnicode(Unicode) sets for both");
+        }
     }
 
     /** The two policies in force and the limits. */
@@ -82,9 +92,9 @@ public record ProcessorPolicy(IdentifierPolicy identifierPolicy, TokenPolicy tok
     }
 
     /**
-     * The UTS #39 data version every [TSON-DATA] §8.2 name-hygiene rule is computed against, {@code "16.0"}: the
-     * version of the identifier policy's {@link IdentifierPolicy#unicode() Unicode}, which is the JDK's unless the
-     * deployment forced another, so the version reported is always the one the tables in force answer from.
+     * The UTS #39 data version every [TSON-DATA] §8.2 rule is computed against, {@code "16.0"}: the version of the
+     * {@link Unicode} both policies judge by, which is the JDK's unless the deployment forced another
+     * ({@link #withUnicode}), so the version reported is always the one the tables and rules in force answer from.
      *
      * <p><b>§8.2 requires a refusal to name it</b>, and the reason is that the three rules read {@code
      * confusables.txt}, {@code IdentifierStatus.txt} and the script data, none of which the Unicode
@@ -129,6 +139,15 @@ public record ProcessorPolicy(IdentifierPolicy identifierPolicy, TokenPolicy tok
 
     public ProcessorPolicy withLimits(LimitsPolicy policy) {
         return of(identifierPolicy, tokenPolicy, policy);
+    }
+
+    /**
+     * This policy with both policies judging by {@code unicode} -- the way to force a Unicode version, which
+     * changes the UTS #39 tables, Script_Extensions and the rules a level applies, as {@link Unicode#ofVersion}
+     * states, and nothing else. {@link #unicodeDataVersion()} then reports it.
+     */
+    public ProcessorPolicy withUnicode(Unicode unicode) {
+        return of(identifierPolicy.withUnicode(unicode), tokenPolicy.withUnicode(unicode), limits);
     }
 
     @Override

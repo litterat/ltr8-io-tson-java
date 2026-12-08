@@ -26,14 +26,15 @@
  *       Normalization Form C, allocation-free on text already in it; the {@code NFKC_Casefold} mapping; and, from
  *       the Unicode version it is configured with, the JDK's or one forced, UTS #39's
  *       {@code Identifier_Status=Allowed} and {@code skeleton()}, which decides whether two strings are
- *       confusable, and Script_Extensions (UAX #24).</li>
+ *       confusable, Script_Extensions (UAX #24), and whether text satisfies a restriction level.</li>
  *   <li>{@link io.ltr8.unicode.UnicodeVersion} -- the versions UTS #39's tables and Script_Extensions are carried
  *       for.</li>
  *   <li>{@link io.ltr8.unicode.Normalization} -- the text forms a string is judged and compared in.</li>
  *   <li>{@link io.ltr8.unicode.IdentifierProfile} -- a UAX #31 R1 identifier profile: its sets, its form, and
  *       which strings it admits.</li>
  *   <li>{@link io.ltr8.unicode.ConfusableScope} -- skeleton distinctness over a set of names.</li>
- *   <li>{@link io.ltr8.unicode.RestrictionLevel} -- UTS #39's restriction levels over one run of text.</li>
+ *   <li>{@link io.ltr8.unicode.RestrictionLevel} -- UTS #39's restriction levels, which a {@code Unicode} applies
+ *       to one run of text.</li>
  *   <li>{@link io.ltr8.unicode.Idna} -- IDNA2008 over a label of a domain name: RFC 5892's derived property and
  *       contextual rules, RFC 5893's Bidi rule and RFC 3492's Punycode.</li>
  *   <li>{@link io.ltr8.unicode.Violation} -- why a check refused a text: the rule broken, and the index and code
@@ -44,7 +45,8 @@
  * has the property, a table carried at a newer version is read only at the code points the JDK assigns, where the
  * two versions agree, and UTS #39's two tables and Script_Extensions are carried for each version and answer from
  * the JDK's ({@link io.ltr8.unicode.Unicode#runtime()}), so a caller combining them never mixes two versions'
- * answers unless it forces one ({@link io.ltr8.unicode.Unicode#ofVersion}).
+ * answers unless it forces one ({@link io.ltr8.unicode.Unicode#ofVersion}). The rule a restriction level applies is
+ * its version's, as the tables are.
  *
  * <p><b>Data never throws; a caller's error does, at once.</b> Input that is data has an answer, and where a rule
  * cannot hold on it the answer is the refusing one: an {@code int} that is no code point has no property, and

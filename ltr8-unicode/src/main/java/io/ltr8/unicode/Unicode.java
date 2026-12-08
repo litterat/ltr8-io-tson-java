@@ -24,6 +24,7 @@ import io.ltr8.unicode.data.Uts39Tables;
 import java.lang.Character.UnicodeScript;
 import java.text.Normalizer;
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -35,12 +36,14 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * ({@link #scriptExtensions}). All three change between versions for characters that already existed, so this
  * library carries them for every {@link UnicodeVersion}, and a caller configures the version once, in this object,
  * and asks it whatever reads the three tables ({@link #confusableScope}, {@link #firstCollision},
- * {@link #restrictedCharacter}).
+ * {@link #restrictedCharacter}, {@link #admits}, {@link #scripts}).
  *
  * <p>{@link #runtime()} is the version of the running JDK's character data, and the one to use unless a caller has a
- * reason to pin one. {@link #ofVersion} forces a version, and <b>a forced version changes these three tables and
- * nothing else</b>: every property this library reads from the JDK -- General_Category, Script, Bidi_Class, the
- * identifier properties and normalization -- stays the JDK's whatever the version here.
+ * reason to pin one. {@link #ofVersion} forces a version, and <b>a forced version changes these three tables and the
+ * rules a restriction level applies, and nothing else</b>: the rule a level applies is its version's, as the tables
+ * are -- the writing systems UTS #39 §5.1 augments a script set with, and the Recommended scripts of UAX #31 Table 5
+ * that Moderately Restrictive reads. Every property this library reads from the JDK -- General_Category, Script,
+ * Bidi_Class, the identifier properties and normalization -- stays the JDK's whatever the version here.
  *
  * <p>The static methods are the properties and mappings of the running JDK's character data: the JDK's own, exact
  * where its own are not, and the properties it lacks, carried here; no version here changes them.
@@ -62,12 +65,14 @@ public final class Unicode {
     private final RangeTable allowed;
     private final ConfusableTable confusables;
     private final ScriptExtensionTable scriptExtensions;
+    private final ScriptResolution resolution;
 
     private Unicode(UnicodeVersion version) {
         this.version = version;
         this.allowed = Uts39Tables.allowed(version);
         this.confusables = Uts39Tables.confusables(version);
         this.scriptExtensions = ScriptExtensionTables.of(version);
+        this.resolution = new ScriptResolution(version, scriptExtensions);
     }
 
     /**
@@ -294,6 +299,51 @@ public final class Unicode {
      */
     public Set<UnicodeScript> scriptExtensions(int codePoint) {
         return scriptExtensions.scriptExtensions(codePoint);
+    }
+
+    /**
+     * Whether the whole of {@code text} satisfies {@code level}, as {@link #admits(RestrictionLevel, String, int, int,
+     * List)} judges it with no combination admitted beside the level's own.
+     */
+    public boolean admits(RestrictionLevel level, String text) {
+        return admits(level, text, 0, text.length(), List.of());
+    }
+
+    /**
+     * Whether {@code text[from, to)} satisfies {@code level} (UTS #39 §5.2), or is covered by one of
+     * {@code alsoAdmitted}: a combination of scripts a caller admits beside the level's own, as §5.2 itself admits
+     * Latn+Jpan. The scripts are §5.1's: each character's Script_Extensions in this version, augmented with the
+     * writing systems of this version's UTS #39 (Jpan, Kore, Hanb, and Hntl from 18.0), a Common or Inherited
+     * character standing for every script. Single Script asks that the sets meet; Highly Restrictive that the
+     * characters without Latin share Jpan, Hanb or Kore; Moderately Restrictive, that they share one Recommended
+     * script of this version's UAX #31 Table 5 other than Cyrillic and Greek. A combination covers the text when it
+     * meets every character's set. A level that restricts no scripts admits everything, and {@code ASCII_ONLY}
+     * admits ASCII alone, whatever is listed.
+     *
+     * <p>Allocates nothing when the text passes, at every level.
+     *
+     * @throws IndexOutOfBoundsException if {@code [from, to)} is not a range of {@code text}
+     */
+    public boolean admits(RestrictionLevel level, String text, int from, int to,
+                          List<Set<UnicodeScript>> alsoAdmitted) {
+        Objects.requireNonNull(level, "level");
+        Objects.checkFromToIndex(from, to, text.length());
+        for (int i = 0; i < alsoAdmitted.size(); i++) {
+            Objects.requireNonNull(alsoAdmitted.get(i), "alsoAdmitted holds null");
+        }
+        return resolution.admits(level, text, from, to, alsoAdmitted);
+    }
+
+    /**
+     * The scripts {@code text[from, to)} is written in, for a refusal to name: the union of each character's
+     * Script_Extensions in this version, leaving out a character that is Common or Inherited, which stands for every
+     * script. Immutable.
+     *
+     * @throws IndexOutOfBoundsException if {@code [from, to)} is not a range of {@code text}
+     */
+    public Set<UnicodeScript> scripts(String text, int from, int to) {
+        Objects.checkFromToIndex(from, to, text.length());
+        return resolution.scripts(text, from, to);
     }
 
     /** {@code "Unicode 16.0"}. */

@@ -1,10 +1,16 @@
 package io.ltr8.tson.base.policy;
 
+import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.UnicodeVersion;
 import org.junit.jupiter.api.Test;
 
 import static java.lang.Character.UnicodeScript.CYRILLIC;
 import static java.lang.Character.UnicodeScript.LATIN;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -38,7 +44,7 @@ class TokenPolicyTest {
 
         accepts(policy, "admin");
         accepts(policy, "пользователь");
-        accepts(policy, HAN + HAN + "id");                    // Latin + Han, the Jpan augmented set
+        accepts(policy, HAN + HAN + "id");                    // Latin + Han, covered by Latn + Jpan
         refuses(policy, CYR_A + "dmin");                      // the homograph
         refuses(policy, "id_" + CYR_P);                       // and an ordinary compound, which is the cost
         refuses(policy, "alpha_" + GREEK_ALPHA);
@@ -64,10 +70,27 @@ class TokenPolicyTest {
         refuses(policy, "alpha_" + GREEK_ALPHA);
     }
 
+    /** UTS #39 Revision 34, for Unicode 18.0, augments Latin and Han with Hntl; Revision 32 does not. */
     @Test
-    void singleScriptRefusesEvenTheAugmentedSets() {
+    void singleScriptRefusesLatinWithHanUntilUnicode18() {
         accepts(TokenPolicy.singleScript(), "admin");
-        refuses(TokenPolicy.singleScript(), HAN + HAN + "id");
+        refuses(TokenPolicy.singleScript().withUnicode(Unicode.ofVersion(UnicodeVersion.V17_0)), HAN + HAN + "id");
+        accepts(TokenPolicy.singleScript().withUnicode(Unicode.ofVersion(UnicodeVersion.V18_0)), HAN + HAN + "id");
+    }
+
+    @Test
+    void aPolicyJudgesByItsUnicode() {
+        TokenPolicy v17 = TokenPolicy.singleScript().withUnicode(Unicode.ofVersion(UnicodeVersion.V17_0));
+        assertSame(Unicode.runtime(), TokenPolicy.singleScript().unicode());
+        assertSame(Unicode.ofVersion(UnicodeVersion.V17_0), v17.unicode());
+        assertEquals(v17, TokenPolicy.singleScript().withUnicode(Unicode.ofVersion(UnicodeVersion.V17_0)));
+        assertEquals(v17.hashCode(),
+                TokenPolicy.singleScript().withUnicode(Unicode.ofVersion(UnicodeVersion.V17_0)).hashCode());
+        assertNotEquals(v17, v17.withUnicode(Unicode.ofVersion(UnicodeVersion.V18_0)));
+        assertEquals(v17.permitting(LATIN, CYRILLIC).unicode(), v17.unicode());
+        assertEquals("SINGLE_SCRIPT, Unicode 17.0", v17.toString());
+        assertEquals("SINGLE_SCRIPT permitting [[LATIN]], Unicode 17.0", v17.permitting(LATIN).toString());
+        assertThrows(NullPointerException.class, () -> v17.withUnicode(null));
     }
 
     @Test
