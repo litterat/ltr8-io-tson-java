@@ -1,7 +1,7 @@
 package io.ltr8.tson.base.policy;
 
-import io.ltr8.unicode.RestrictionLevel;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.lang.Character.UnicodeScript;
 import java.util.List;

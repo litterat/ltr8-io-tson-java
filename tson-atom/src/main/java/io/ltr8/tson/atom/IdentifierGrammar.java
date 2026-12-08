@@ -1,9 +1,9 @@
 package io.ltr8.tson.atom;
 
 import io.ltr8.tson.schema.unicode.IdentifierType;
-import io.ltr8.unicode.IdentifierProfile;
-import io.ltr8.unicode.Unicode;
-import io.ltr8.unicode.Violation;
+import io.ltr8.unicode.identifier.IdentifierProfile;
+import io.ltr8.unicode.identifier.Unicode;
+import io.ltr8.unicode.identifier.Violation;
 
 import java.util.Optional;
 

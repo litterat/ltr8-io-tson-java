@@ -1,4 +1,4 @@
-# ltr8-unicode — Unicode properties and algorithms (`io.ltr8.unicode`)
+# ltr8-unicode — Unicode properties and algorithms (`io.ltr8.unicode.identifier`)
 
 Unicode Character Database properties and the algorithms over them, each to its Unicode standard: identifier
 properties and profiles (UAX #31), normalization forms (UAX #15, NFKC_Casefold) and UTS #39's security mechanisms —
@@ -18,9 +18,9 @@ work is in this directory's `BACKLOG.md`, not the root one.
   carried for a version only where what is read from it changes, for a character that already existed, against the
   next copy carried, so a test reads the oldest copy at or after the JDK's version. `UcdTablesTest` holds each table
   to its files, and `:ltr8-unicode:generateUnicodeTables` writes them all.
-- A generated table is a whole file in `io.ltr8.unicode.data`, which is not exported; the generator edits no
+- A generated table is a whole file in `io.ltr8.unicode.identifier.data`, which is not exported; the generator edits no
   hand-written file. The class path does not hide that package, so no public member there exposes an array or a
-  mutable collection: what crosses to `io.ltr8.unicode` is a lookup, which may answer an immutable set per code
+  mutable collection: what crosses to `io.ltr8.unicode.identifier` is a lookup, which may answer an immutable set per code
   point.
 - A JDK property is used only where it agrees with the JDK's Unicode version; where it does not, or the JDK lacks
   the property, the table is carried here. One answer is not the JDK's version's: U+200C and U+200D are

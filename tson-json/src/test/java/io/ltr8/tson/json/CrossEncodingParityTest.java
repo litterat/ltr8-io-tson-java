@@ -28,7 +28,7 @@ import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.unicode.TextType;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 

@@ -4,7 +4,7 @@ import io.ltr8.bind.annotation.Field;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
-import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.identifier.RestrictionLevel;
 import io.ltr8.tson.base.policy.TokenPolicy;
 
 import java.lang.Character.UnicodeScript;

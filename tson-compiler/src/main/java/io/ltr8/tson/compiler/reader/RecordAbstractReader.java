@@ -21,6 +21,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -164,7 +165,7 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
      * it, so a name the type holds equal to a declared one is that field.
      */
     private final Map<String, Integer> matchIndex;
-    private final io.ltr8.unicode.Normalization nameForm;
+    private final Normalization nameForm;
     final List<FieldGroup> groups;
 
     /** Each field group as field indexes, compiled once ({@link GroupPlan}). */
@@ -303,7 +304,7 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
         }
         this.siblingMayBeAbsent = absentSibling;
         this.nameForm = fieldNames.form();
-        if (nameForm == io.ltr8.unicode.Normalization.NFC) {
+        if (nameForm == Normalization.NFC) {
             this.matchIndex = fieldIndex;
         } else {
             this.matchIndex = new HashMap<>();

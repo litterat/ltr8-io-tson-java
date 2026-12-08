@@ -5,7 +5,7 @@ import io.ltr8.net.HostName;
 import io.ltr8.net.HostSyntaxException;
 import io.ltr8.net.Iri;
 import io.ltr8.net.IriSyntaxException;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;

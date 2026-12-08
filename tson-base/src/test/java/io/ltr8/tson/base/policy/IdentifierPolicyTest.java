@@ -1,10 +1,10 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.unicode.IdentifierProfile;
-import io.ltr8.unicode.RestrictionLevel;
-import io.ltr8.unicode.Unicode;
-import io.ltr8.unicode.UnicodeVersion;
+import io.ltr8.unicode.identifier.IdentifierProfile;
+import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.unicode.identifier.Unicode;
+import io.ltr8.unicode.identifier.UnicodeVersion;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -2,7 +2,7 @@ package io.ltr8.tson.cli;
 
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
-import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.identifier.RestrictionLevel;
 import org.junit.jupiter.api.Test;
 
 import java.lang.Character.UnicodeScript;

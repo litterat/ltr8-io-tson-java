@@ -10,7 +10,7 @@ import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.tson.schema.unicode.TextFamily;
 import io.ltr8.tson.schema.unicode.TextType;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.ArrayList;
 import java.util.List;

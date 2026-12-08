@@ -6,7 +6,7 @@ import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.unicode.TextFamily;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.List;
 import java.util.Optional;

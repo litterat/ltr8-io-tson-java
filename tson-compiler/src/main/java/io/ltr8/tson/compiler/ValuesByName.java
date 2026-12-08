@@ -42,7 +42,7 @@ import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.unicode.IdentifierType;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.ArrayList;
 import java.util.List;

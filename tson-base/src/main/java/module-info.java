@@ -65,7 +65,7 @@ module io.ltr8.tson.base {
 
     // Unicode properties and algorithms -- system-library standing again. The policies are built on its profiles
     // and restriction levels, and the engines above read its normalization forms and identifier profiles directly.
-    requires transitive io.ltr8.unicode;
+    requires transitive io.ltr8.unicode.identifier;
 
     exports io.ltr8.tson.base;
     exports io.ltr8.tson.base.io;
@@ -91,7 +91,7 @@ module io.ltr8.tson.base {
      * than ambient: this is where that code points.
      *
      * <p>The mechanisms the policies configure -- UTS #39's restriction levels, skeleton distinctness, the
-     * identifier profiles -- are {@code io.ltr8.unicode}'s; what is here is the choice a deployment makes with
+     * identifier profiles -- are {@code io.ltr8.unicode.identifier}'s; what is here is the choice a deployment makes with
      * them. A consumer names this, with {@code RestrictionLevel} for a level, to configure a processor.
      */
     exports io.ltr8.tson.base.policy;

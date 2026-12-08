@@ -8,7 +8,7 @@ import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.Refusal;
 import io.ltr8.tson.schema.meta.Namespace;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.json.JsonTypeReader;
@@ -20,7 +20,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -141,7 +141,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         // A selector is an atom or an enum the linker judged; one written in place (a reference) is read by its body,
         // and has no entry an enum's form is recorded under.
         Top definition;
-        io.ltr8.unicode.Normalization form;
+        Normalization form;
         switch (field.typeExpr()) {
             case io.ltr8.tson.schema.meta.TypeRef reference -> {
                 AliasChain.Resolved target = AliasChain.terminal(linked, reference.name()).orElseThrow(
@@ -152,7 +152,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
             }
             case io.ltr8.tson.schema.meta.TypeInline inline -> {
                 definition = inline.of();
-                form = io.ltr8.unicode.Normalization.NONE;
+                form = Normalization.NONE;
             }
         }
         AtomType<?> parser = AtomParsers.forRead(definition, form).orElseThrow(

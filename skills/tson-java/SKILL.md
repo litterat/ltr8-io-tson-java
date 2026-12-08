@@ -1,14 +1,15 @@
 ---
 name: tson-java
-description: Read, validate, write and bind TSON (`.tn`) documents with the `io.ltr8:tson` Java library, and run its `tson`
-  command line. Use this skill whenever Java code imports `io.ltr8.tson`, `io.ltr8.tson.compiler`, `io.ltr8.tson.tree`,
-  `io.ltr8.tson.base`, `io.ltr8.tson.json`, `io.ltr8.bind`, `io.ltr8.net`, `io.ltr8.iregex` or `io.ltr8.unicode`; whenever
-  names like `Tson`, `Json`, `ProcessorConfig`, `TsonTreeReader`, `TsonObjectReader`, `TsonValue`, `Diagnostic`,
-  `ReadException`, `SchemaSource`, `TsonCompiledSchema` or `TsonBundledSchemas` appear; whenever work happens inside the
-  `ltr8-io-tson-java` repository; and whenever someone wants to check, compile or hash `.tn` files (or validate `.json`
-  against a TSON schema) from a shell, a script, a Gradle task or a CI job — `tson validate`, a pre-commit hook, a lint step
-  — whatever language the surrounding project is written in. For authoring TSON *data* documents use the tson-data skill; for
-  *schema* documents use tson-schema. This skill is the Java implementation and its CLI, not the notation.
+description: Read, validate, write and bind TSON (`.tn`) documents with the `io.ltr8:tson` Java library, and run its
+  `tson` command line. Use this skill whenever Java code imports `io.ltr8.tson`, `io.ltr8.tson.compiler`,
+  `io.ltr8.tson.tree`, `io.ltr8.tson.base`, `io.ltr8.tson.json`, `io.ltr8.bind`, `io.ltr8.net`, `io.ltr8.iregex` or
+  `io.ltr8.unicode.identifier`; whenever names like `Tson`, `Json`, `ProcessorConfig`, `TsonTreeReader`,
+  `TsonObjectReader`, `TsonValue`, `Diagnostic`, `ReadException`, `SchemaSource`, `TsonCompiledSchema` or
+  `TsonBundledSchemas` appear; whenever work happens inside the `ltr8-io-tson-java` repository; and whenever someone
+  wants to check, compile or hash `.tn` files (or validate `.json` against a TSON schema) from a shell, a script, a
+  Gradle task or a CI job — `tson validate`, a pre-commit hook, a lint step — whatever language the surrounding
+  project is written in. For authoring TSON *data* documents use the tson-data skill; for *schema* documents use
+  tson-schema. This skill is the Java implementation and its CLI, not the notation.
 ---
 
 # `io.ltr8:tson` — the Java implementation
@@ -33,7 +34,7 @@ Fourteen JPMS modules, all published together as `io.ltr8:<module>`:
 | `ltr8-bind`      | `io.ltr8.bind`            | the generic `DataValue`↔Java-object binding engine; `io.ltr8.bind.annotation` holds `@Typename`/`@Field`/`@Record`/… and the `Annotations` carrier |
 | `ltr8-iregex`    | `io.ltr8.iregex`          | the RFC 9485 I-Regexp engine: a library of its own, `io.ltr8:ltr8-iregex` from Maven Central, not built here |
 | `ltr8-net`       | `io.ltr8.net`             | network text formats to their RFCs — `Iri` (RFC 3986/3987), IP addresses, CIDR, EUI-48, IDNA2008 host names and `Idna` (RFC 5892, RFC 5893, Punycode), media types (no TSON dependency) |
-| `ltr8-unicode`   | `io.ltr8.unicode`         | Unicode properties and algorithms — XID, normalization, UAX #31 profiles, UTS #39 (no TSON dependency) |
+| `ltr8-unicode`   | `io.ltr8.unicode.identifier`         | Unicode properties and algorithms — XID, normalization, UAX #31 profiles, UTS #39 (no TSON dependency) |
 | `tson-json`      | `io.ltr8.tson.json`       | the JSON encoding: `Json`, its readers and writers, `JsonValue` — no dependency on `tson-compiler` |
 | `tson-cli`       | `io.ltr8.tson.cli`        | the `tson` command (`validate`, `compile`, `policy`, `hash`, …) |
 

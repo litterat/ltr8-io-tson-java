@@ -48,7 +48,7 @@ unicode.firstCollision(List.of("order", "payment", "payrnent"));
 ## Requirements
 
 - Java 25.
-- JPMS module `io.ltr8.unicode`, exporting `io.ltr8.unicode`.
+- JPMS module `io.ltr8.unicode.identifier`, exporting `io.ltr8.unicode.identifier`.
 - No dependencies.
 - Maven coordinates `io.ltr8:ltr8-unicode`.
 
@@ -68,7 +68,7 @@ point is one of the profile's own additions. `Unicode.isXidStart`,
 index, which every profile applies.
 
 ```java
-import io.ltr8.unicode.IdentifierProfile.Base;
+import io.ltr8.unicode.identifier.IdentifierProfile.Base;
 
 IdentifierProfile header = Unicode.identifierProfile()
         .base(Base.ASCII).medial("-").normalization(Normalization.ASCII_CASEFOLD).build();

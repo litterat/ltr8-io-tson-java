@@ -3,7 +3,7 @@ package io.ltr8.tson.json.reader;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.atom.IdentifierGrammar;
-import io.ltr8.unicode.IdentifierProfile;
+import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.tson.json.JsonReadContext;
 
 import java.util.List;
