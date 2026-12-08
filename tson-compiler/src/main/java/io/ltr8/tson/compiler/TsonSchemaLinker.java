@@ -6,6 +6,7 @@ import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.base.diagnostics.ConfusableDiagnostics;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.CountingReceiver;
 import io.ltr8.tson.base.Diagnostic;
@@ -298,7 +299,8 @@ public final class TsonSchemaLinker {
                         String second = members.get(collision.second());
                         refuse(receiver, schema, second, at(facts, second), Diagnostic.Code.CONFUSABLE_NAMES,
                                 "in the namespace of '" + schema.id() + "'" + (map.isEmpty() ? ""
-                                        : ", the schema map '" + map + "'") + ": " + collision.describe());
+                                        : ", the schema map '" + map + "'") + ": "
+                                        + ConfusableDiagnostics.readAlike(collision));
                     }));
         }
 
@@ -375,7 +377,7 @@ public final class TsonSchemaLinker {
         if (identifiers.appliesSkeletonDistinctness()) {
             identifiers.unicode().firstCollision(names).ifPresent(collision -> refuse(receiver,
                     schema, entry, definition, Diagnostic.Code.CONFUSABLE_NAMES,
-                    who + " has " + noun + " that read alike: " + collision.describe()));
+                    who + " has " + noun + " that read alike: " + ConfusableDiagnostics.readAlike(collision)));
         }
         String singular = noun.substring(0, noun.length() - 1);
         names.forEach(member -> perName(receiver, schema, entry, definition, member,

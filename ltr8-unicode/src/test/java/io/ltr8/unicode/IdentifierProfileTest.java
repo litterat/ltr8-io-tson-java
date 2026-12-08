@@ -16,6 +16,7 @@
 package io.ltr8.unicode;
 
 import io.ltr8.unicode.IdentifierProfile.Base;
+import io.ltr8.unicode.Violation.Rule;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,12 +42,26 @@ class IdentifierProfileTest {
 
     private static void admits(IdentifierProfile profile, String... texts) {
         for (String text : texts) {
-            assertTrue(profile.check(text).isEmpty(), () -> "should admit " + text + ": " + profile.check(text));
+            assertTrue(profile.violation(text).isEmpty(), () -> "should admit " + text + ": "
+                    + profile.violation(text));
         }
     }
 
     private static String refuses(IdentifierProfile profile, String text) {
-        return profile.check(text).orElseGet(() -> fail("should refuse: " + text));
+        return refusal(profile, text).message();
+    }
+
+    private static Violation refusal(IdentifierProfile profile, String text) {
+        return profile.violation(text).orElseGet(() -> fail("should refuse: " + text));
+    }
+
+    /** What a caller routes on: the rule, the {@code String} index and the code point. */
+    private static List<Object> where(Violation violation) {
+        return List.of(violation.rule(), violation.index(), violation.codePoint());
+    }
+
+    private static List<String> messages(List<Violation> violations) {
+        return violations.stream().map(Violation::message).toList();
     }
 
     private static IdentifierProfile profile(Base start, Base cont, String startAdd, String continueAdd,
@@ -218,7 +233,7 @@ class IdentifierProfileTest {
     @Test
     void anEmptyStartSetIsIncoherent() {
         assertEquals(List.of("the Start set is empty, so no text is an identifier"),
-                profile(Base.NONE, Base.XID, "", "", "", "", Normalization.NFC).incoherence());
+                messages(profile(Base.NONE, Base.XID, "", "", "", "", Normalization.NFC).incoherence()));
         assertEquals(1, profile(Base.NONE, Base.XID, "a", "", "", "a", Normalization.NFC).incoherence().size());
         assertEquals(List.of(), profile(Base.NONE, Base.XID, "a", "", "", "", Normalization.NFC).incoherence());
     }
@@ -226,10 +241,63 @@ class IdentifierProfileTest {
     @Test
     void aMedialThatIsAlsoContinueIsIncoherent() {
         assertEquals(List.of("U+002D is medial and also Start or Continue"),
-                profile(Base.XID, Base.XID, "", "-", "-", "", Normalization.NFC).incoherence());
+                messages(profile(Base.XID, Base.XID, "", "-", "-", "", Normalization.NFC).incoherence()));
         assertEquals(List.of("U+005F is medial and also Start or Continue"),
-                profile(Base.XID, Base.XID, "", "", "_", "", Normalization.NFC).incoherence());
+                messages(profile(Base.XID, Base.XID, "", "", "_", "", Normalization.NFC).incoherence()));
         assertEquals(List.of(), profile(Base.XID, Base.XID, "", "", "_", "_", Normalization.NFC).incoherence());
+    }
+
+    /** Each of the seven reasons a text is refused, with the place it names; -1 where a refusal has none. */
+    @Test
+    void aRefusalNamesItsRuleIndexAndCodePoint() {
+        IdentifierProfile kebab = profile(Base.XID, Base.XID, "", "", "-", "", Normalization.NFC);
+        IdentifierProfile js = profile(Base.ID, Base.ID, "$_", "$", "", "", Normalization.NFC);
+        assertEquals(List.of(Rule.EMPTY, -1, -1), where(refusal(DASH_CONTINUES, "")));
+        assertEquals(List.of(Rule.NOT_IN_FORM, -1, -1), where(refusal(DASH_CONTINUES, "cafe\u0301")));
+        assertEquals(List.of(Rule.NOT_START, 0, (int) '2'), where(refusal(DASH_CONTINUES, "2d")));
+        assertEquals(List.of(Rule.JOINER_OUT_OF_CONTEXT, 2, Unicode.ZWNJ),
+                where(refusal(DASH_CONTINUES, "ab\u200Cc")));
+        assertEquals(List.of(Rule.MEDIAL_AFTER_MEDIAL, 2, (int) '-'), where(refusal(kebab, "a--b")));
+        assertEquals(List.of(Rule.NOT_IDENTIFIER_CHARACTER, 1, (int) '-'), where(refusal(js, "a-b")));
+        assertEquals(List.of(Rule.MEDIAL_AT_END, 1, (int) '-'), where(refusal(kebab, "a-")));
+        assertEquals("'2d': U+0032 at index 0 cannot start an identifier -- an identifier never begins with a digit "
+                + "or a sign", refuses(DASH_CONTINUES, "2d"));
+    }
+
+    /** The index is a {@code String} index: a supplementary character before the offender counts two. */
+    @Test
+    void theIndexCountsUtf16Units() {
+        Violation after = refusal(DASH_CONTINUES, "a\uD835\uDC00!");
+        assertEquals(List.of(Rule.NOT_IDENTIFIER_CHARACTER, 3, (int) '!'), where(after));
+        assertTrue(after.message().contains("at index 3"), after.message());
+    }
+
+    @Test
+    void eachIncoherenceNamesItsRuleAndCodePoint() {
+        assertEquals(List.of(List.of(Rule.EMPTY_START_SET, -1, -1)),
+                profile(Base.NONE, Base.XID, "", "", "", "", Normalization.NFC).incoherence().stream()
+                        .map(IdentifierProfileTest::where).toList());
+        assertEquals(List.of(List.of(Rule.MEDIAL_ALSO_START_OR_CONTINUE, -1, (int) '-')),
+                profile(Base.XID, Base.XID, "", "-", "-", "", Normalization.NFC).incoherence().stream()
+                        .map(IdentifierProfileTest::where).toList());
+        List<Violation> softHyphen = profile(Base.XID, Base.XID, "", "\u00AD", "", "", Normalization.NFC)
+                .incoherence();
+        assertEquals(List.of(List.of(Rule.INVISIBLE_ADDITION, -1, 0x00AD)),
+                softHyphen.stream().map(IdentifierProfileTest::where).toList());
+        assertTrue(softHyphen.getFirst().message().startsWith("U+00AD is Default_Ignorable_Code_Point"),
+                softHyphen.getFirst().message());
+    }
+
+    /** An addition is a character a profile lists, in any of its three added sets; its base and exclusions are not. */
+    @Test
+    void aProfileAddsWhatItsAdditionsList() {
+        IdentifierProfile added = profile(Base.XID, Base.XID, "$", "-", ".", "q", Normalization.NFC);
+        assertTrue(added.adds('$'));
+        assertTrue(added.adds('-'));
+        assertTrue(added.adds('.'));
+        assertFalse(added.adds('a'));
+        assertFalse(added.adds('q'));
+        assertFalse(DASH_CONTINUES.adds('_'));
     }
 
     /**

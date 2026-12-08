@@ -43,6 +43,12 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  */
 public final class Unicode {
 
+    /** U+200C ZERO WIDTH NON-JOINER. */
+    public static final int ZWNJ = 0x200C;
+
+    /** U+200D ZERO WIDTH JOINER. */
+    public static final int ZWJ = 0x200D;
+
     private static final AtomicReferenceArray<Unicode> INSTANCES =
             new AtomicReferenceArray<>(UnicodeVersion.values().length);
 
@@ -109,7 +115,7 @@ public final class Unicode {
 
     /**
      * Whether {@code codePoint} is {@code XID_Continue} (UAX #31), U+200C and U+200D included, which are members of
-     * the property; whether a profile admits them is that profile's decision ({@link JoiningControls}).
+     * the property; whether a profile admits them is that profile's decision ({@link #joinerPermitted}).
      * {@link Character#isUnicodeIdentifierPart} is not this property: it adds every format character and control.
      */
     public static boolean isXidContinue(int codePoint) {
@@ -127,6 +133,17 @@ public final class Unicode {
      */
     public static boolean isIdContinue(int codePoint) {
         return Xid.isIdContinue(codePoint);
+    }
+
+    /**
+     * Whether the ZWNJ or ZWJ at {@code index} in {@code text} stands in one of the three contexts UTS #39
+     * §3.1.1.1 permits it in: where it has a shaping effect -- ZWNJ breaking a cursive connection, either joiner in
+     * an Indic conjunct -- rather than being invisible. Each context must lie in one script, Common and Inherited
+     * aside. {@code text} must be in NFC, which this does not check, and {@code index} a {@code String} index; a
+     * code point there other than a joiner is permitted.
+     */
+    public static boolean joinerPermitted(String text, int index) {
+        return JoiningControls.permitted(text, index);
     }
 
     /**
@@ -151,7 +168,7 @@ public final class Unicode {
      * Whether {@code codePoint} is {@code Identifier_Status=Allowed} (UTS #39 §3.1), the General Security Profile:
      * {@code XID_Continue} less the characters UTS #39 calls Obsolete, Technical, Limited_Use and Exclusion. It is
      * per character, with no cross-script judgement, so it refuses no ordinary mixed-script name. ZWNJ and ZWJ are
-     * Restricted; {@link JoiningControls} admits them where they shape text. An {@code int} that is no code point
+     * Restricted; {@link #joinerPermitted} admits them where they shape text. An {@code int} that is no code point
      * is not Allowed.
      */
     public boolean isIdentifierAllowed(int codePoint) {
@@ -215,9 +232,9 @@ public final class Unicode {
     /**
      * The restricted-character rule over a name {@code profile} admits: the first character that is not
      * {@code Identifier_Status=Allowed} in this version and that the profile did not add itself, as a violation,
-     * or empty. ZWNJ and ZWJ are passed over, their admission being {@link IdentifierProfile#check}'s.
+     * or empty. ZWNJ and ZWJ are passed over, their admission being {@link IdentifierProfile#violation}'s.
      */
-    public Optional<String> restrictedCharacter(String text, IdentifierProfile profile) {
+    public Optional<Violation> restrictedCharacter(String text, IdentifierProfile profile) {
         return profile.restrictedCharacter(text, this);
     }
 

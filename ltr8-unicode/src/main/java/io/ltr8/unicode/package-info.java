@@ -20,19 +20,21 @@
  *
  * <ul>
  *   <li>{@link io.ltr8.unicode.Unicode} -- the properties and mappings of a code point or a string: UAX #31's
- *       {@code XID_Start} and {@code XID_Continue}, exactly; Normalization Form C, allocation-free on text already
- *       in it; the {@code NFKC_Casefold} mapping; and, from the Unicode version it is configured with, the JDK's or
- *       one forced, UTS #39's {@code Identifier_Status=Allowed} and {@code skeleton()}, which decides whether two
- *       strings are confusable.</li>
+ *       {@code XID_Start} and {@code XID_Continue}, exactly; UTS #39's limited contexts for ZWNJ and ZWJ;
+ *       Normalization Form C, allocation-free on text already in it; the {@code NFKC_Casefold} mapping; and, from
+ *       the Unicode version it is configured with, the JDK's or one forced, UTS #39's
+ *       {@code Identifier_Status=Allowed} and {@code skeleton()}, which decides whether two strings are
+ *       confusable.</li>
  *   <li>{@link io.ltr8.unicode.UnicodeVersion} -- the versions UTS #39's tables are carried for.</li>
  *   <li>{@link io.ltr8.unicode.Normalization} -- the text forms a string is judged and compared in.</li>
  *   <li>{@link io.ltr8.unicode.IdentifierProfile} -- a UAX #31 R1 identifier profile: its sets, its form, and
  *       which strings it admits.</li>
  *   <li>{@link io.ltr8.unicode.ConfusableScope} -- skeleton distinctness over a set of names.</li>
- *   <li>{@link io.ltr8.unicode.JoiningControls} -- UTS #39's limited contexts for ZWNJ and ZWJ.</li>
  *   <li>{@link io.ltr8.unicode.RestrictionLevel} -- UTS #39's restriction levels over one run of text.</li>
  *   <li>{@link io.ltr8.unicode.Idna} -- IDNA2008 over a label of a domain name: RFC 5892's derived property and
  *       contextual rules, RFC 5893's Bidi rule and RFC 3492's Punycode.</li>
+ *   <li>{@link io.ltr8.unicode.Violation} -- why a check refused a text: the rule broken, and the index and code
+ *       point it broke at.</li>
  * </ul>
  *
  * <p><b>One Unicode version for every answer.</b> The JDK's own {@link java.lang.Character} data is read where it

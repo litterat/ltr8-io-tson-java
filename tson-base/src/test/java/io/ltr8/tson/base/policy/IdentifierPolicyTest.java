@@ -83,11 +83,13 @@ class IdentifierPolicyTest {
         assertFalse(accepts(PER_SEGMENT, "com." + CYR_P, NAME));
         assertFalse(accepts(PER_SEGMENT, "id$" + CYR_A + "dmin", JS), "a homograph inside one word still is one");
 
-        assertTrue(JS.separates('$'));
-        assertTrue(JS.separates('_'));
-        assertFalse(JS.separates('-'));
-        assertTrue(NAME.separates('-'));
-        assertFalse(NAME.separates('.'));
+        assertTrue(IdentifierPolicy.separates('$', JS));
+        assertTrue(IdentifierPolicy.separates('_', JS));
+        assertFalse(IdentifierPolicy.separates('-', JS));
+        assertTrue(IdentifierPolicy.separates('-', NAME));
+        assertFalse(IdentifierPolicy.separates('.', NAME));
+        assertTrue(IdentifierPolicy.separates('.', DOTTED));
+        assertTrue(IdentifierPolicy.separates('_', DOTTED), "_ separates under a profile that does not add it");
     }
 
     /** Both rules are judged, and each one failed is reported: two rules, two fixes. */

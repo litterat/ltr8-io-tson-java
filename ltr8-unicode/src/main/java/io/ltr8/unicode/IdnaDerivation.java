@@ -49,7 +49,7 @@ final class IdnaDerivation {
         if (isUnassigned(cp)) {
             return Idna.Property.UNASSIGNED;
         }
-        if (cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ) {
+        if (cp == Unicode.ZWNJ || cp == Unicode.ZWJ) {
             return Idna.Property.CONTEXTJ;
         }
         if (isUnstable(cp) || isIgnorableProperty(cp) || isIgnorableBlock(cp) || isOldHangulJamo(cp)) {

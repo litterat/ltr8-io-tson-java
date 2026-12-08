@@ -111,8 +111,8 @@ fixed rather than kept.
 - **ZWNJ/ZWJ continue a token; whether they may appear in a *name* is decided one layer up.** U+200C and
   U+200D are in `XID_Continue` (Unicode 16.0 `DerivedCoreProperties.txt`), and §7.1 admits them on that basis,
   naming them as the two exceptions to its no-`Cf` rule. The lexer follows the property, and `IdentifierProfile`
-  applies UTS #39 §3.1.1.1's contextual rule (`JoiningControls`): a joiner is admitted where it has a shaping effect —
-  Persian `کتاب<ZWNJ>ها`, a Malayalam conjunct — and refused where it is invisible, which is every Latin
+  applies UTS #39 §3.1.1.1's contextual rule (`Unicode.joinerPermitted`): a joiner is admitted where it has a shaping
+  effect — Persian `کتاب<ZWNJ>ها`, a Malayalam conjunct — and refused where it is invisible, which is every Latin
   position. That is sharper than a blanket exclusion in both directions, and it is why quoting is no
   remedy: the token profile governs unquoted tokens only, so a quoted spelling is the route by which
   `"ad<ZWNJ>min"` would reach a name. §7.7 rule 2 requires all three conditions for that reason.

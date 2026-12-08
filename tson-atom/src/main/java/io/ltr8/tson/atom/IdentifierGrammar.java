@@ -3,6 +3,7 @@ package io.ltr8.tson.atom;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.Violation;
 
 import java.util.Optional;
 
@@ -44,8 +45,9 @@ import java.util.Optional;
  * <p><b>§8.2 and the profile's own characters.</b> A character a profile adds -- this one's {@code -}, another's
  * {@code $} -- carries no {@code Identifier_Status} and participates in no name-hygiene rule, as §8.2 says, which
  * is {@link Unicode#restrictedCharacter}'s exception. And a character a profile adds that is not
- * {@code XID_Continue} divides a name into §8.2's segments ({@link IdentifierProfile#separates}), so §8.2's
- * {@code _}/{@code -} is exactly this profile's answer.
+ * {@code XID_Continue} divides a name into §8.2's segments
+ * ({@link io.ltr8.tson.base.policy.IdentifierPolicy#perSegment}), so §8.2's {@code _}/{@code -} is exactly this
+ * profile's answer.
  */
 public final class IdentifierGrammar {
 
@@ -66,7 +68,7 @@ public final class IdentifierGrammar {
      * <em>validity</em> error where {@link #hygiene}'s is a policy refusal.
      */
     public static Optional<String> validate(String text) {
-        return PROFILE.check(text);
+        return PROFILE.violation(text).map(Violation::message);
     }
 
     /**
@@ -81,6 +83,6 @@ public final class IdentifierGrammar {
      * Unicode#restrictedCharacter} states the exceptions.
      */
     public static Optional<String> hygiene(String text, Unicode unicode) {
-        return unicode.restrictedCharacter(text, PROFILE);
+        return unicode.restrictedCharacter(text, PROFILE).map(Violation::message);
     }
 }

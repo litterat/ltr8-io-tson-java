@@ -47,11 +47,11 @@ import java.util.Optional;
  *
  * <p><b>Both bases admit ZWNJ and ZWJ</b>, both being {@code XID_Continue} and {@code ID_Continue}.
  * {@code Identifier_Status} refuses both, and every profile carves the exception back through UTS #39
- * §3.1.1.1's contexts ({@link JoiningControls}), which admit a joiner where it has a shaping effect and refuse it
+ * §3.1.1.1's contexts ({@link Unicode#joinerPermitted}), which admit a joiner where it has a shaping effect and refuse it
  * where it is invisible: an invisible joiner is as much a spoofing surface in one system's names as in another's.
  *
- * <p><b>The profile judges text already in its {@link Normalization} form.</b> {@link #check} refuses text not
- * in the form rather than normalising it, so a caller that holds a value puts it into the form first, the stored
+ * <p><b>The profile judges text already in its {@link Normalization} form.</b> {@link #violation} refuses text
+ * not in the form rather than normalising it, so a caller that holds a value puts it into the form first, the stored
  * name equals the compared name, and duplicate detection is string equality.
  *
  * <p><b>Every check reports a violation rather than throwing one</b>, and returns {@link Optional#empty()}
@@ -196,42 +196,43 @@ public final class IdentifierProfile {
     }
 
     /** This profile over {@code text}: the violation, or empty if {@code text} is an identifier under it. */
-    public Optional<String> check(String text) {
+    public Optional<Violation> violation(String text) {
         if (text.isEmpty()) {
-            return Optional.of("an identifier may not be empty");
+            return Optional.of(new Violation(Violation.Rule.EMPTY, -1, -1, "an identifier may not be empty"));
         }
-        // Before anything else: UTS #39 §3.1.1.1's global conditions include NFC, and JoiningControls is
+        // Before anything else: UTS #39 §3.1.1.1's global conditions include NFC, and Unicode.joinerPermitted is
         // written to that assumption rather than re-checking it per joiner.
         if (!normalization.holds(text)) {
-            return Optional.of("'" + text + "' is not in " + normalization + " form");
+            return Optional.of(new Violation(Violation.Rule.NOT_IN_FORM, -1, -1,
+                    "'" + text + "' is not in " + normalization + " form"));
         }
         int first = text.codePointAt(0);
         if (!isStart(first)) {
-            return Optional.of(at(text, first, 0) + " cannot start an identifier" + whyNotStart(first));
+            return at(Violation.Rule.NOT_START, text, first, 0, " cannot start an identifier" + whyNotStart(first));
         }
         boolean afterMedial = false;
         for (int i = Character.charCount(first); i < text.length(); ) {
             int cp = text.codePointAt(i);
             if (isContinue(cp)) {
-                if ((cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ) && !JoiningControls.permitted(text, i)) {
-                    return Optional.of(at(text, cp, i) + " is a join control outside the contexts "
-                            + "UTS #39 §3.1.1.1 permits -- it has no shaping effect here, so it is invisible");
+                if ((cp == Unicode.ZWNJ || cp == Unicode.ZWJ) && !Unicode.joinerPermitted(text, i)) {
+                    return at(Violation.Rule.JOINER_OUT_OF_CONTEXT, text, cp, i, " is a join control outside the "
+                            + "contexts UTS #39 §3.1.1.1 permits -- it has no shaping effect here, so it is invisible");
                 }
                 afterMedial = false;
             } else if (contains(medial, cp)) {
                 if (afterMedial) {
-                    return Optional.of(at(text, cp, i) + " follows another medial character");
+                    return at(Violation.Rule.MEDIAL_AFTER_MEDIAL, text, cp, i, " follows another medial character");
                 }
                 afterMedial = true;
             } else {
-                return Optional.of(at(text, cp, i) + " cannot appear in an identifier");
+                return at(Violation.Rule.NOT_IDENTIFIER_CHARACTER, text, cp, i, " cannot appear in an identifier");
             }
             i += Character.charCount(cp);
         }
         if (afterMedial) {
             int last = text.codePointBefore(text.length());
-            return Optional.of(at(text, last, text.length() - Character.charCount(last))
-                    + " is a medial character and cannot end an identifier");
+            return at(Violation.Rule.MEDIAL_AT_END, text, last, text.length() - Character.charCount(last),
+                    " is a medial character and cannot end an identifier");
         }
         return Optional.empty();
     }
@@ -241,21 +242,23 @@ public final class IdentifierProfile {
      * Start set left empty admits nothing at all; a medial character that is also Start or Continue could be
      * read as either, which the grammar's placement rule cannot decide.
      */
-    public List<String> incoherence() {
-        List<String> problems = new ArrayList<>();
+    public List<Violation> incoherence() {
+        List<Violation> problems = new ArrayList<>();
         if (startBase == Base.NONE && Arrays.stream(startAdd).allMatch(cp -> contains(exclude, cp))) {
-            problems.add("the Start set is empty, so no text is an identifier");
+            problems.add(new Violation(Violation.Rule.EMPTY_START_SET, -1, -1,
+                    "the Start set is empty, so no text is an identifier"));
         }
         for (int cp : medial) {
             if (isStart(cp) || isContinue(cp)) {
-                problems.add("U+%04X is medial and also Start or Continue".formatted(cp));
+                problems.add(new Violation(Violation.Rule.MEDIAL_ALSO_START_OR_CONTINUE, -1, cp,
+                        "U+%04X is medial and also Start or Continue".formatted(cp)));
             }
         }
         for (int[] added : new int[][] {startAdd, continueAdd, medial}) {
             for (int cp : added) {
-                invisible(cp).ifPresent(why -> problems.add("U+%04X is %s, which a profile may not add: a name "
-                        .formatted(cp, why) + "holding it reads as one without it, so no name rule could tell "
-                        + "the two apart"));
+                invisible(cp).ifPresent(why -> problems.add(new Violation(Violation.Rule.INVISIBLE_ADDITION, -1, cp,
+                        "U+%04X is %s, which a profile may not add: a name ".formatted(cp, why)
+                                + "holding it reads as one without it, so no name rule could tell the two apart")));
             }
         }
         return List.copyOf(problems);
@@ -390,38 +393,27 @@ public final class IdentifierProfile {
      * {@code start_add}, {@code continue_add} or {@code medial} -- is the profile's own extension: a profile that
      * admits {@code $} has decided {@code $} belongs in its names. ZWNJ and ZWJ are
      * {@code Identifier_Status=Restricted}, and UTS #39 §3.1.1.1's contexts make their admission a question of
-     * <em>form</em> and so {@link #check}'s: a joiner outside those contexts is not an identifier at all, where a
-     * restricted character makes an identifier a caller may decline.
+     * <em>form</em> and so {@link #violation}'s: a joiner outside those contexts is not an identifier at all,
+     * where a restricted character makes an identifier a caller may decline.
      */
-    Optional<String> restrictedCharacter(String text, Unicode unicode) {
+    Optional<Violation> restrictedCharacter(String text, Unicode unicode) {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
-            if (cp != JoiningControls.ZWNJ && cp != JoiningControls.ZWJ && !unicode.isIdentifierAllowed(cp)
-                    && !added(cp)) {
-                return Optional.of(at(text, cp, i) + " is Identifier_Status=Restricted (UTS #39)");
+            if (cp != Unicode.ZWNJ && cp != Unicode.ZWJ && !unicode.isIdentifierAllowed(cp) && !adds(cp)) {
+                return at(Violation.Rule.RESTRICTED_CHARACTER, text, cp, i, " is Identifier_Status=Restricted (UTS #39)");
             }
             i += Character.charCount(cp);
         }
         return Optional.empty();
     }
 
-    private boolean added(int cp) {
-        return contains(startAdd, cp) || contains(continueAdd, cp) || contains(medial, cp);
-    }
-
-    /**
-     * Whether {@code cp} divides a name under this profile into the segments a per-segment restriction level
-     * ({@link RestrictionLevel}) judges one at a time: {@code _}, and every character this profile adds that is
-     * not {@code XID_Continue} -- a {@code -} added to Continue, a {@code $}, a medial {@code .}. Such a character
-     * is the profile's own punctuation, so a script change across it sits between words, where a homograph
-     * cannot.
-     */
-    public boolean separates(int cp) {
-        return cp == '_' || (added(cp) && !Unicode.isXidContinue(cp));
+    /** Whether {@code codePoint} is one this profile adds: in {@link #startAdd}, {@link #continueAdd} or {@link #medial}. */
+    public boolean adds(int codePoint) {
+        return contains(startAdd, codePoint) || contains(continueAdd, codePoint) || contains(medial, codePoint);
     }
 
     /** Names the offending code point rather than printing it -- much of what this rejects is invisible. */
-    private static String at(String text, int cp, int index) {
-        return "'%s': U+%04X at index %d".formatted(text, cp, index);
+    private static Optional<Violation> at(Violation.Rule rule, String text, int cp, int index, String why) {
+        return Optional.of(new Violation(rule, index, cp, "'%s': U+%04X at index %d".formatted(text, cp, index) + why));
     }
 }

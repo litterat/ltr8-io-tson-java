@@ -147,9 +147,9 @@ public record IdentifierType(TypeChain chain,
     public List<String> coherenceCheck() {
         List<String> violations = new ArrayList<>(textConstraints().coherenceCheck());
         IdentifierProfile profile = profile();
-        violations.addAll(profile.incoherence());
-        members.ifPresent(set -> set.forEach(member -> profile.check(normalization.apply(member)).ifPresent(why ->
-                violations.add("member '" + member + "' is not an identifier: " + why))));
+        profile.incoherence().forEach(problem -> violations.add(problem.message()));
+        members.ifPresent(set -> set.forEach(member -> profile.violation(normalization.apply(member)).ifPresent(why ->
+                violations.add("member '" + member + "' is not an identifier: " + why.message()))));
         return List.copyOf(violations);
     }
 

@@ -57,7 +57,7 @@ final class Xid {
         // The ignorable subtraction takes the joiners with it, so they are added back.
         return (Character.isUnicodeIdentifierPart(cp) && !Character.isIdentifierIgnorable(cp)
                 && !CoreProperties.NOT_XID_CONTINUE.contains(cp))
-                || cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ;
+                || cp == Unicode.ZWNJ || cp == Unicode.ZWJ;
     }
 
     /**
@@ -74,6 +74,6 @@ final class Xid {
      */
     static boolean isIdContinue(int cp) {
         return (Character.isUnicodeIdentifierPart(cp) && !Character.isIdentifierIgnorable(cp))
-                || cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ;
+                || cp == Unicode.ZWNJ || cp == Unicode.ZWJ;
     }
 }

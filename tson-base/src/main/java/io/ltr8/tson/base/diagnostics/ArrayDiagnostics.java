@@ -59,8 +59,9 @@ public record ArrayDiagnostics(String typeName) {
      */
     public Refusal confusableElements(ConfusableScope.Collision collision) {
         return new Refusal(Diagnostic.Code.CONFUSABLE_NAMES,
-                (typeName == null ? "elements read alike: %s".formatted(collision.describe())
-                        : "'%s' has elements that read alike: %s".formatted(typeName, collision.describe())),
+                (typeName == null ? "elements read alike: %s".formatted(ConfusableDiagnostics.readAlike(collision))
+                        : "'%s' has elements that read alike: %s"
+                                .formatted(typeName, ConfusableDiagnostics.readAlike(collision))),
                 "elements a reader can tell apart", "'" + collision.second() + "'");
     }
 

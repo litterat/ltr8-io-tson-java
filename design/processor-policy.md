@@ -85,7 +85,7 @@ its messages — is `ScriptRule`.
 **`IdentifierPolicy.judge(name, profile)` is the one place the per-name rules are applied** — the read contexts of
 both encodings, the bind reader and the linker all call it, each reporting the violations it returns in its own
 shape. It gates the restricted-character rule on the level, exempts the profile's own added characters, and divides
-a per-segment unit at the profile's separators (`IdentifierProfile.separates`: `_` and whatever the profile adds that
+a per-segment unit at the profile's separators (`IdentifierPolicy.separates`: `_` and whatever the profile adds that
 is not `XID_Continue`). The scopes ask `appliesSkeletonDistinctness()` before they build one.
 
 **It carries three settings, not two.** The identifier policy, the token policy and the limits, plus the UCD
