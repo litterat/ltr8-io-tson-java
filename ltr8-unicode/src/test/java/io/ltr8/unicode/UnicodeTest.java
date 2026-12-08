@@ -20,9 +20,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.lang.Character.UnicodeScript;
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UnicodeTest {
@@ -82,6 +86,52 @@ class UnicodeTest {
         assertFalse(Unicode.joinerPermitted("ad\u200Cmin", 2));
         assertEquals(0x200C, Unicode.ZWNJ);
         assertEquals(0x200D, Unicode.ZWJ);
+    }
+
+    /**
+     * U+0CE6 KANNADA DIGIT ZERO is Knda Nand in 15.1's {@code ScriptExtensions.txt} and Knda Nand Tutg in 16.0's,
+     * which adds Tulu-Tigalari.
+     */
+    @Test
+    void aForcedVersionAnswersFromItsOwnScriptExtensions() {
+        assertEquals(Set.of(UnicodeScript.KANNADA, UnicodeScript.NANDINAGARI),
+                Unicode.ofVersion(UnicodeVersion.V15_1).scriptExtensions(0x0CE6));
+        assertEquals(Set.of(UnicodeScript.KANNADA, UnicodeScript.NANDINAGARI, UnicodeScript.TULU_TIGALARI),
+                Unicode.ofVersion(UnicodeVersion.V16_0).scriptExtensions(0x0CE6));
+    }
+
+    /** An unlisted code point's set is its Script value, Common, Inherited and Unknown included, built once. */
+    @ParameterizedTest
+    @EnumSource(UnicodeVersion.class)
+    void anUnlistedCodePointHasItsScript(UnicodeVersion version) {
+        Unicode unicode = Unicode.ofVersion(version);
+        assertEquals(Set.of(UnicodeScript.LATIN), unicode.scriptExtensions('a'));
+        assertEquals(Set.of(UnicodeScript.COMMON), unicode.scriptExtensions(' '));
+        assertEquals(Set.of(UnicodeScript.INHERITED), unicode.scriptExtensions(0x20D0));
+        assertEquals(Set.of(UnicodeScript.UNKNOWN), unicode.scriptExtensions(0x0378));
+        assertSame(unicode.scriptExtensions('a'), unicode.scriptExtensions('b'));
+    }
+
+    @Test
+    void aSetOfScriptsCannotBeChanged() {
+        Unicode unicode = Unicode.ofVersion(UnicodeVersion.V16_0);
+        for (int cp : new int[] {0x0CE6, 'a', -1}) {
+            Set<UnicodeScript> scripts = unicode.scriptExtensions(cp);
+            assertThrows(UnsupportedOperationException.class, () -> scripts.add(UnicodeScript.HAN));
+            assertThrows(UnsupportedOperationException.class, () -> scripts.clear());
+        }
+    }
+
+    /**
+     * U+12550 is Pcun Xsux in 18.0's {@code ScriptExtensions.txt}. Java 25 has no constant for Proto-Cuneiform, new
+     * in 18.0, so a forced 18.0 answers Cuneiform alone.
+     */
+    @Test
+    void aScriptTheJdkCannotNameIsDropped() {
+        assertThrows(IllegalArgumentException.class, () -> UnicodeScript.forName("Pcun"),
+                "this JDK names Proto-Cuneiform; pin the drop with another script it lacks");
+        assertEquals(Set.of(UnicodeScript.CUNEIFORM),
+                Unicode.ofVersion(UnicodeVersion.V18_0).scriptExtensions(0x12550));
     }
 
     @Test

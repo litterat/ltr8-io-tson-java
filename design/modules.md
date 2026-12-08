@@ -143,18 +143,19 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `AtomTypeParser` that adds the facets.
 - **`ltr8-unicode`** — **only** `io.ltr8.unicode`: Unicode Character Database properties and the algorithms over them,
   each to its Unicode standard. The tables: `Unicode` (UAX #31's `XID_Start`/`XID_Continue`, exact; NFC, allocation-free
-  on text already in it; `NFKC_Casefold`; and UTS #39's `Identifier_Status=Allowed` and `skeleton`, from the tables of
-  the JDK's Unicode version or a forced `UnicodeVersion`) and `Idna`'s derived property (RFC 5892's, computed by the
-  RFC's rules and checked against IANA's last table). The algorithms over them: `Normalization` (the text forms),
-  `IdentifierProfile` (a UAX #31 R1 profile), `Unicode.joinerPermitted` (UTS #39's limited contexts for ZWNJ and ZWJ),
-  `ConfusableScope` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39 §5.2's levels) and `Idna` (RFC
-  5893's Bidi rule, RFC 3492's Punycode). A true leaf that knows nothing of TSON, named for the publisher rather than
-  the format. The boundary is **mechanism versus choice**: what the Unicode standards define lives here, and what a
-  format chooses — its own profile, the policy it applies and the words of a refusal — stays with the format
-  (`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`). One version for every table
-  is the reason it is one module: a JDK whose Unicode version moves re-derives them together. `tson-base` requires it
-  transitively, so the engines above read `Unicode`, `Normalization` and `IdentifierProfile` without naming a second
-  module, and a consumer naming a level names `RestrictionLevel`, since the levels are Unicode's.
+  on text already in it; `NFKC_Casefold`; and UTS #39's `Identifier_Status=Allowed` and `skeleton` and UAX #24's
+  Script_Extensions, from the tables of the JDK's Unicode version or a forced `UnicodeVersion`) and `Idna`'s derived
+  property (RFC 5892's, computed by the RFC's rules and checked against IANA's last table). The algorithms over them:
+  `Normalization` (the text forms), `IdentifierProfile` (a UAX #31 R1 profile), `Unicode.joinerPermitted` (UTS #39's
+  limited contexts for ZWNJ and ZWJ), `ConfusableScope` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39
+  §5.2's levels) and `Idna` (RFC 5893's Bidi rule, RFC 3492's Punycode). A true leaf that knows nothing of TSON, named
+  for the publisher rather than the format. The boundary is **mechanism versus choice**: what the Unicode standards
+  define lives here, and what a format chooses — its own profile, the policy it applies and the words of a refusal —
+  stays with the format (`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`). One
+  version for every table is the reason it is one module: a JDK whose Unicode version moves re-derives them together.
+  `tson-base` requires it transitively, so the engines above read `Unicode`, `Normalization` and `IdentifierProfile`
+  without naming a second module, and a consumer naming a level names `RestrictionLevel`, since the levels are
+  Unicode's.
 - **`tson-compiler`** — the engine: lexer, both grammars, base type resolution, the token-side atom glue
   (`atom`: `RawTokenParser`, `ValueParser` — the vocabulary itself is `tson-atom`'s),
   schema resolution, Class 2 compilation, the compiled reader stack, the schema-aware read facades

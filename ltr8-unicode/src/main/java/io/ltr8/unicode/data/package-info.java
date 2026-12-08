@@ -15,12 +15,13 @@
  */
 /**
  * The Unicode tables {@code io.ltr8.unicode} reads, generated from the Unicode data files by
- * {@code io.ltr8.unicode.tables.GenerateTables}, and the two hand-written types that hold them,
- * {@link io.ltr8.unicode.data.RangeTable} and {@link io.ltr8.unicode.data.ConfusableTable}. Not API, and not
- * exported: what is public here is public only to reach {@code io.ltr8.unicode}.
+ * {@code io.ltr8.unicode.tables.GenerateTables}, and the three hand-written types that hold them,
+ * {@link io.ltr8.unicode.data.RangeTable}, {@link io.ltr8.unicode.data.ConfusableTable} and
+ * {@link io.ltr8.unicode.data.ScriptExtensionTable}. Not API, and not exported: what is public here is public only to
+ * reach {@code io.ltr8.unicode}.
  *
  * <p>On the class path a non-exported package is reachable, so no public member here returns or exposes an array
- * or a collection: every table is private to the type that holds it, and what crosses is a lookup answering a
- * primitive or a {@code String}.
+ * or a mutable collection: every table is private to the type that holds it, and what crosses is a lookup answering a
+ * primitive, a {@code String} or an immutable set per code point.
  */
 package io.ltr8.unicode.data;

@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.lang.Character.UnicodeScript;
@@ -178,6 +179,14 @@ class InvalidInputTest {
     void anIntThatIsNoCodePointIsDisallowedInALabel() {
         for (int cp : NO_CODE_POINTS) {
             assertEquals(Idna.Property.DISALLOWED, IDNA.property(cp), Integer.toString(cp));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(UnicodeVersion.class)
+    void anIntThatIsNoCodePointHasNoScripts(UnicodeVersion version) {
+        for (int cp : NO_CODE_POINTS) {
+            assertEquals(Set.of(), Unicode.ofVersion(version).scriptExtensions(cp), () -> Integer.toString(cp));
         }
     }
 

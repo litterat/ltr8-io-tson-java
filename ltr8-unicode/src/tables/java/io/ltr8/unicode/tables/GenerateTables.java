@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 
 /**
@@ -36,12 +37,14 @@ import java.util.stream.Stream;
  * that package it did not write this run is deleted if it is generated, and a run that changes nothing writes
  * nothing.
  *
- * <p>UTS #39's two files change between versions for characters that already existed, so each version's tables
- * are a generated holder class of their own, {@code Confusables<major>_<minor>} and {@code Allowed<major>_<minor>},
- * named for the oldest version that has them; a version whose table equals an older one's shares that holder, and
- * {@code Uts39Tables} maps each version to its holders. Every other table differs between versions only at newly
- * assigned code points, so it is written once, from the newest version. Reads no property from the running JDK,
- * so a table is the files' whatever the JDK's Unicode version.
+ * <p>UTS #39's two files and {@code ScriptExtensions.txt} change between versions for characters that already
+ * existed, so each version's tables are a generated holder class of their own, {@code Confusables<major>_<minor>},
+ * {@code Allowed<major>_<minor>} and {@code ScriptExtensions<major>_<minor>}, named for the oldest version that has
+ * them; a version whose table equals an older one's shares that holder, and {@code Uts39Tables} and
+ * {@code ScriptExtensionTables} map each version to its holders. Every other table differs between versions only at
+ * newly assigned code points, so it is written once, from the newest version. Reads no property from the running
+ * JDK, so a table is the files' whatever the JDK's Unicode version: Script_Extensions is written as ISO 15924 codes,
+ * which {@code ScriptExtensionTable} resolves against the JDK's scripts when it is loaded.
  *
  * <p>{@code VersionDetection} recognises the JDK's Unicode version by General_Category over every code point, so for
  * each version this writes the fingerprint of its {@code DerivedGeneralCategory.txt}, the hash
@@ -189,6 +192,59 @@ public final class GenerateTables {
                 + "version is asked for; versions whose tables are equal share one holder.",
                 List.of("io.ltr8.unicode.UnicodeVersion"), selection);
 
+        Map<String, List<String>> extensions = new LinkedHashMap<>();
+        List<Map<Integer, String>> extensionMappings = new ArrayList<>();
+        for (String version : versions) {
+            share(extensions, extensionMappings,
+                    scriptExtensions(UcdFile.read(root.resolve(version).resolve("ScriptExtensions.txt"))),
+                    "ScriptExtensions", version);
+        }
+        i = 0;
+        for (Map.Entry<String, List<String>> holder : extensions.entrySet()) {
+            Map<Integer, String> mapping = extensionMappings.get(i++);
+            List<String> distinct = new ArrayList<>();
+            List<Integer> runs = new ArrayList<>();
+            for (Map.Entry<Integer, String> entry : mapping.entrySet()) {
+                int cp = entry.getKey();
+                int set = distinct.indexOf(entry.getValue());
+                if (set < 0) {
+                    set = distinct.size();
+                    distinct.add(entry.getValue());
+                }
+                int last = runs.size() - 3;
+                if (last >= 0 && runs.get(last + 1) == cp - 1 && runs.get(last + 2) == set) {
+                    runs.set(last + 1, cp);
+                } else {
+                    runs.addAll(List.of(cp, cp, set));
+                }
+            }
+            String about = "{@code ScriptExtensions.txt} of Unicode " + versionList(holder.getValue()) + ": "
+                    + String.format("%,d", mapping.size()) + " code points in " + runs.size() / 3 + " runs, over "
+                    + distinct.size() + " distinct sets of scripts.";
+            List<String> body = new ArrayList<>();
+            body.add("    static final ScriptExtensionTable TABLE = new ScriptExtensionTable(new String[] {");
+            for (String set : distinct) {
+                String line = "        \"" + set + "\",";
+                if (line.length() > LINE) {
+                    throw new IllegalStateException("a set of scripts is over " + LINE + " characters: " + line);
+                }
+                body.add(line);
+            }
+            body.add("    }, new int[] {");
+            body.addAll(triples(runs));
+            body.add("    });");
+            writeClass(sources, written, "", holder.getKey(), about, null, List.of(), body);
+        }
+        List<String> extensionSelection = new ArrayList<>();
+        extensionSelection.addAll(javadoc("{@code version}'s {@code ScriptExtensions.txt}."));
+        extensionSelection.add("    public static ScriptExtensionTable of(UnicodeVersion version) {");
+        extensionSelection.addAll(selection(extensions));
+        writeClass(sources, written, "public", "ScriptExtensionTables", "{@code ScriptExtensions.txt} of Unicode "
+                + and(versions) + ": which holder class has each version's table.", "The file changes between "
+                + "versions for characters that already existed, so each version's table is in a holder class of its "
+                + "own, which the JVM loads only when that version is asked for; versions whose tables are equal "
+                + "share one holder.", List.of("io.ltr8.unicode.UnicodeVersion"), extensionSelection);
+
         List<String> fingerprints = new ArrayList<>();
         List<String> newlyAssigned = new ArrayList<>();
         List<String> newlyAssignedTables = new ArrayList<>();
@@ -276,6 +332,26 @@ public final class GenerateTables {
             throw new IllegalStateException("DerivedGeneralCategory.txt lists a value that is none of the 30");
         }
         return types;
+    }
+
+    /**
+     * Each code point the file lists, mapped to its scripts as ISO 15924 codes, sorted and separated by one space.
+     * A code is checked for its shape, because it is written into a string literal of generated source.
+     */
+    private static Map<Integer, String> scriptExtensions(UcdFile file) {
+        Map<Integer, String> mapping = new TreeMap<>();
+        for (Map.Entry<Integer, String> entry : file.values(1).entrySet()) {
+            String[] codes = entry.getValue().split("\\s+");
+            for (String code : codes) {
+                if (!code.matches("[A-Z][a-z]{3}")) {
+                    throw new IllegalStateException("ScriptExtensions.txt names '" + code + "', which is no ISO "
+                            + "15924 code, at U+" + Integer.toHexString(entry.getKey()));
+                }
+            }
+            Arrays.sort(codes);
+            mapping.put(entry.getKey(), String.join(" ", codes));
+        }
+        return mapping;
     }
 
     /** FNV-1a over one byte per code point, as {@code VersionDetection.fingerprint} hashes. */
@@ -454,6 +530,19 @@ public final class GenerateTables {
             }
             if (line.length() > LINE) {
                 throw new IllegalStateException("a row of twelve is over " + LINE + " characters: " + line);
+            }
+            lines.add(line.toString());
+        }
+        return lines;
+    }
+
+    /** Runs {@code lo, hi, set}, four to a line, each line ending in a comma. */
+    private static List<String> triples(List<Integer> runs) {
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < runs.size(); i += 12) {
+            StringBuilder line = new StringBuilder("       ");
+            for (int j = i; j < Math.min(i + 12, runs.size()); j += 3) {
+                line.append(String.format(" 0x%04X, 0x%04X, %3d,", runs.get(j), runs.get(j + 1), runs.get(j + 2)));
             }
             lines.add(line.toString());
         }

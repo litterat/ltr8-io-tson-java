@@ -8,10 +8,12 @@ https://www.unicode.org/Public/<version>/security/ from 17.0.0.
 15.0.0/DerivedCoreProperties.txt      https://www.unicode.org/Public/15.0.0/ucd/DerivedCoreProperties.txt
 15.0.0/DerivedGeneralCategory.txt     https://www.unicode.org/Public/15.0.0/ucd/extracted/DerivedGeneralCategory.txt
 15.0.0/IdentifierStatus.txt           https://www.unicode.org/Public/security/15.0.0/IdentifierStatus.txt
+15.0.0/ScriptExtensions.txt           https://www.unicode.org/Public/15.0.0/ucd/ScriptExtensions.txt
 15.0.0/confusables.txt                https://www.unicode.org/Public/security/15.0.0/confusables.txt
 15.1.0/DerivedCoreProperties.txt      https://www.unicode.org/Public/15.1.0/ucd/DerivedCoreProperties.txt
 15.1.0/DerivedGeneralCategory.txt     https://www.unicode.org/Public/15.1.0/ucd/extracted/DerivedGeneralCategory.txt
 15.1.0/IdentifierStatus.txt           https://www.unicode.org/Public/security/15.1.0/IdentifierStatus.txt
+15.1.0/ScriptExtensions.txt           https://www.unicode.org/Public/15.1.0/ucd/ScriptExtensions.txt
 15.1.0/confusables.txt                https://www.unicode.org/Public/security/15.1.0/confusables.txt
 16.0.0/ArabicShaping.txt              https://www.unicode.org/Public/16.0.0/ucd/ArabicShaping.txt
 16.0.0/DerivedCombiningClass.txt      https://www.unicode.org/Public/16.0.0/ucd/extracted/DerivedCombiningClass.txt
@@ -21,10 +23,12 @@ https://www.unicode.org/Public/<version>/security/ from 17.0.0.
 16.0.0/IdentifierStatus.txt           https://www.unicode.org/Public/security/16.0.0/IdentifierStatus.txt
 16.0.0/IndicSyllabicCategory.txt      https://www.unicode.org/Public/16.0.0/ucd/IndicSyllabicCategory.txt
 16.0.0/PropList.txt                   https://www.unicode.org/Public/16.0.0/ucd/PropList.txt
+16.0.0/ScriptExtensions.txt           https://www.unicode.org/Public/16.0.0/ucd/ScriptExtensions.txt
 16.0.0/confusables.txt                https://www.unicode.org/Public/security/16.0.0/confusables.txt
 17.0.0/DerivedCoreProperties.txt      https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt
 17.0.0/DerivedGeneralCategory.txt     https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt
 17.0.0/IdentifierStatus.txt           https://www.unicode.org/Public/17.0.0/security/IdentifierStatus.txt
+17.0.0/ScriptExtensions.txt           https://www.unicode.org/Public/17.0.0/ucd/ScriptExtensions.txt
 17.0.0/confusables.txt                https://www.unicode.org/Public/17.0.0/security/confusables.txt
 18.0.0/ArabicShaping.txt              https://www.unicode.org/Public/18.0.0/ucd/ArabicShaping.txt
 18.0.0/DerivedCombiningClass.txt      https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedCombiningClass.txt
@@ -32,4 +36,5 @@ https://www.unicode.org/Public/<version>/security/ from 17.0.0.
 18.0.0/DerivedGeneralCategory.txt     https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedGeneralCategory.txt
 18.0.0/IdentifierStatus.txt           https://www.unicode.org/Public/18.0.0/security/IdentifierStatus.txt
 18.0.0/IndicSyllabicCategory.txt      https://www.unicode.org/Public/18.0.0/ucd/IndicSyllabicCategory.txt
+18.0.0/ScriptExtensions.txt           https://www.unicode.org/Public/18.0.0/ucd/ScriptExtensions.txt
 18.0.0/confusables.txt                https://www.unicode.org/Public/18.0.0/security/confusables.txt

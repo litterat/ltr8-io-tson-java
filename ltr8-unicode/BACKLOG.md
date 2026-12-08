@@ -18,20 +18,21 @@ the version's tables are read; no other type takes a `Unicode` or has a public c
 question a caller asks, named for the question and not for the section of a standard that answers it.
 
 - [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
-  intersects each character's Script_Extensions, which the JDK does not expose; this reads `UnicodeScript.of` and
-  skips Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
-  and Syrc) is single-script here and is not under §5.1, and `"\u0780\u0660"` (Thaana and ARABIC-INDIC DIGIT ZERO,
-  extensions Arab, Thaa and Yezi) is refused here and is single-script under §5.1. `Unicode.joinerPermitted`'s
-  script check over a matched span has the same shape. Carry Script_Extensions as a table and compute §5.1's resolved
-  set, with tests on both cases. Script_Extensions changes for characters that already existed in each of 15.1, 16.0,
-  17.0 and 18.0, so it is a table per version, as UTS #39's two are, and a `Unicode` answers from it. `TokenPolicy`
-  (`tson-base`) judges by a `RestrictionLevel` and holds no `Unicode`, where `IdentifierPolicy` holds the one its
-  names are judged by; decide then whether `ProcessorPolicy` holds the one both read. It comes before the move
-  because it decides signatures: `scriptsOf` returns the union of Script values as a `Set<UnicodeScript>`, which a
-  resolved script set is not, and returns the mutable `EnumSet` it built; `admits` has only its range form, `(text,
-  from, to, alsoAdmitted)`, and wants one over a whole string. Script_Extensions is then a candidate for a public
-  property of `Unicode`, as Default_Ignorable_Code_Point, White_Space and Pattern_White_Space are: the JDK does not
-  expose it, and a caller judging scripts wants it.
+  intersects each character's Script_Extensions, which `unicode.scriptExtensions(cp)` answers; the levels read
+  `UnicodeScript.of` and skip Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script
+  Inherited, extensions Arab and Syrc) is single-script here and is not under §5.1; `"\u0780\u0660"` (Thaana and
+  ARABIC-INDIC DIGIT ZERO, extensions Arab, Thaa and Yezi) is refused here and is single-script under §5.1; and Han
+  with kana, which §5.1 resolves to Jpan, is mixed here and passes only from `HIGHLY_RESTRICTIVE`. Compute §5.1's
+  resolved set, with a test on each of the three. The levels then read a version's table, so they are asked of the
+  `Unicode`: `unicode.admits(level, text)`, `unicode.admits(level, text, from, to, alsoAdmitted)` and
+  `unicode.scripts(text, from, to)` for a diagnostic replace `RestrictionLevel.admits` and `scriptsOf`, and
+  `RestrictionLevel` stays the enum of six levels. In `tson-base`, `TokenPolicy` gains `unicode()` and `withUnicode`
+  as `IdentifierPolicy` has them, `ProcessorPolicy.withUnicode` sets both, and its constructor refuses two policies
+  whose versions differ. `Unicode.joinerPermitted` keeps reading Script, so that it and `IdentifierProfile.violation`
+  stay static, and the README says so. To settle while doing it: whether §5.2's Moderately Restrictive requires the
+  one script beside Latin to be Recommended, where this admits any; whether a conformance vector pins one of the three
+  changed cases, in which case the corpus moves first; and the passing path's allocation and time, measured before and
+  after.
 
 ## The move
 
@@ -98,8 +99,8 @@ question a caller asks, named for the question and not for the section of a stan
   the code points the JDK assigns. 16.0's `ArabicShaping.txt`, `DerivedCombiningClass.txt` and
   `IndicSyllabicCategory.txt` are read by nothing and go. `DerivedCoreProperties.txt` is kept for 15.0 and 18.0 and
   dropped for 15.1, 16.0 and 17.0, which differ from 18.0 only at new code points. That is 5 MB of the 13 MB carried.
-  `DerivedGeneralCategory.txt`, `IdentifierStatus.txt` and `confusables.txt` stay per version: the first is how a
-  version is detected, and the other two change for existing characters. The rule then joins
+  `DerivedGeneralCategory.txt`, `IdentifierStatus.txt`, `confusables.txt` and `ScriptExtensions.txt` stay per version:
+  the first is how a version is detected, and the rest change for existing characters. The rule then joins
   `ltr8-unicode/CLAUDE.md`'s invariants.
 - [ ] **A forced version does not reach General_Category.** `ltr8-iregex` takes a function from a code point to its
   `Character.getType` constant (`IRegex.parse(String, IntUnaryOperator)`), so that a caller can judge `\p{..}` by one

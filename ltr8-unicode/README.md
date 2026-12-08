@@ -22,9 +22,10 @@ chooses the profile, the form and the restriction level, and this library says w
 Most properties are read from the running JDK: `java.lang.Character` (General_Category, Script, Bidi_Class, the
 identifier properties) and `java.text.Normalizer`. A table that differs between versions only at newly assigned code
 points is carried at the newest version and read only where the JDK assigns. UTS #39's two data files,
-`IdentifierStatus.txt` and `confusables.txt`, change for characters that already existed, so they are carried for each
-`UnicodeVersion` (15.0, 15.1, 16.0, 17.0 and 18.0, what Java 21 to 28 ship), and a `Unicode` answers from one
-version's pair: `isIdentifierAllowed(cp)` and `skeleton(text)`.
+`IdentifierStatus.txt` and `confusables.txt`, and `ScriptExtensions.txt`, whose property the JDK does not expose, change for
+characters that already existed, so they are carried for each `UnicodeVersion` (15.0, 15.1, 16.0, 17.0 and 18.0, what
+Java 21 to 28 ship), and a `Unicode` answers from one version's three: `isIdentifierAllowed(cp)`, `skeleton(text)`
+and `scriptExtensions(cp)`.
 
 `Unicode.runtime()` is the JDK's version. The JDK states none, and one code point does not prove it: an update release
 may carry a single character of a later version, as the updates of Java 8 and 11 took U+32FF from Unicode 12.1. So the
@@ -35,8 +36,9 @@ A JDK that matches none, one newer than every table or one with a character back
 of whose newly assigned characters it assigns (the oldest, if none), and one warning through `System.Logger` naming
 that version.
 
-`Unicode.ofVersion(UnicodeVersion.V16_0)` forces a version. It changes those two tables and nothing else:
-General_Category, Script, Bidi_Class, the identifier properties and normalization stay the JDK's.
+`Unicode.ofVersion(UnicodeVersion.V16_0)` forces a version. It changes those three tables and nothing else:
+General_Category, Script, Bidi_Class, the identifier properties and normalization stay the JDK's. A version newer than
+the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scriptExtensions` leaves those out.
 
 | Type                             | Implements                                                         | Data                            |
 |----------------------------------|--------------------------------------------------------------------|---------------------------------|
@@ -47,6 +49,7 @@ General_Category, Script, Bidi_Class, the identifier properties and normalizatio
 | `Normalization`                  | UAX #15 NFC and NFKC; `toNFKC_Casefold`; ASCII case folding        | JDK                             |
 | `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
 | `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |
+| `Unicode`, `UnicodeVersion`      | UAX #24 Script_Extensions                                          | carried per version, JDK Script |
 | `Unicode` (static)               | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
 | `ConfusableScope`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
 | `RestrictionLevel`               | UTS #39 §5.2 restriction levels                                    | JDK Script                      |
@@ -56,8 +59,8 @@ General_Category, Script, Bidi_Class, the identifier properties and normalizatio
 
 Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; UTS #39's `Identifier_Type`,
 `bidiSkeleton()`, mixed-number detection and whole-script confusable sets; and the IDNA protocol of RFC 5891.
-`RestrictionLevel` judges by the Script property, where UTS #39 §5.1 resolves Script_Extensions, which the JDK does
-not expose.
+`RestrictionLevel` judges by the Script property, where UTS #39 §5.1 resolves Script_Extensions: `Unicode` carries
+Script_Extensions, and the rule has not been moved onto it.
 
 ## A first look
 
@@ -150,7 +153,9 @@ keys.add("I0g");   // Optional[Collision[first=l0g, second=I0g]]
 Profile, which drops obsolete, technical and limited-use characters. `unicode.restrictedCharacter(text, profile)`
 applies it to a name, counting the profile's own additions as allowed.
 
-**Does this text mix scripts?** `RestrictionLevel` is UTS #39 §5.2's levels, from `ASCII_ONLY` to `UNRESTRICTED`.
+**Does this text mix scripts?** `unicode.scriptExtensions(cp)` is the set of scripts a character is used with: its
+Script_Extensions where the version lists one, as U+0640 ARABIC TATWEEL is used with Arabic, Syriac and others, and its
+Script otherwise. `RestrictionLevel` is UTS #39 §5.2's levels, from `ASCII_ONLY` to `UNRESTRICTED`.
 `admits(text, from, to, alsoAdmitted)` judges a range of the text, with extra script combinations the caller allows:
 
 ```java

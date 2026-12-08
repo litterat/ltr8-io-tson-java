@@ -282,9 +282,10 @@ public final class TokenPolicy {                           // §8.2's token poli
   `isIdContinue(cp)`, `isDefaultIgnorable(cp)`, `isWhiteSpace(cp)`, `isPatternWhiteSpace(cp)`,
   `joinerPermitted(text, index)`, `identifierProfile()`, a builder, and `idna()` (RFC 5892's `property(cp)`, RFC
   5893's Bidi rule, Punycode); and `runtime()` or `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`,
-  `skeleton(text)`, `firstCollision(names)`, `confusableScope()` and `restrictedCharacter(text, profile)`, the
-  version UTS #39's two tables answer from. Data never throws: an `int` outside 0..10FFFF has no property, and
-  where a rule cannot hold on empty text the answer is a `Violation`; `null` and an index out of bounds throw.
+  `skeleton(text)`, `firstCollision(names)`, `confusableScope()`, `restrictedCharacter(text, profile)` and
+  `scriptExtensions(cp)` (an immutable `Set<UnicodeScript>`), the version UTS #39's two tables and Script_Extensions
+  answer from. Data never throws: an `int` outside 0..10FFFF has no property, and where a rule cannot hold on
+  empty text the answer is a `Violation`; `null` and an index out of bounds throw.
 - `io.ltr8.tson.base.diagnostics` — the rule classes whose prose and `expected` both encodings report.
 
 ---
