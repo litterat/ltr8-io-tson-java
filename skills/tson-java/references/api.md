@@ -278,11 +278,13 @@ public final class TokenPolicy {                           // §8.2's token poli
   (`ASCII_ONLY` … `UNRESTRICTED`, the levels both §8.2 policies state), `Normalization` (`NONE`, `NFC`, `NFKC`,
   `NFKC_CASEFOLD`, `ASCII_CASEFOLD`; `apply(text)`, `holds(text)`), `IdentifierProfile` (`violation(text)`), the
   `Violation` a check returns (`rule`, `index`, `codePoint`; `message` is for a person, not the contract), and
-  `Unicode`: static `nfc(text)`, `nfkcCasefold(text)`, `isXidStart(cp)`, `isXidContinue(cp)`,
+  `Unicode`: static `nfc(text)`, `nfkcCasefold(text)`, `isXidStart(cp)`, `isXidContinue(cp)`, `isIdStart(cp)`,
+  `isIdContinue(cp)`, `isDefaultIgnorable(cp)`, `isWhiteSpace(cp)`, `isPatternWhiteSpace(cp)`,
   `joinerPermitted(text, index)`, `identifierProfile()`, a builder, and `idna()` (RFC 5892's `property(cp)`, RFC
   5893's Bidi rule, Punycode); and `runtime()` or `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`,
   `skeleton(text)`, `firstCollision(names)`, `confusableScope()` and `restrictedCharacter(text, profile)`, the
-  version UTS #39's two tables answer from.
+  version UTS #39's two tables answer from. Data never throws: an `int` outside 0..10FFFF has no property, and
+  where a rule cannot hold on empty text the answer is a `Violation`; `null` and an index out of bounds throw.
 - `io.ltr8.tson.base.diagnostics` — the rule classes whose prose and `expected` both encodings report.
 
 ---

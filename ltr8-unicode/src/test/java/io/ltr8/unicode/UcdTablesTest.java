@@ -86,7 +86,7 @@ class UcdTablesTest {
         assertSameSet("ID_Continue \\ XID_Continue, and U+2E2F, " + version, notXidContinue,
                 CoreProperties.NOT_XID_CONTINUE::contains);
         assertSameSet("Default_Ignorable_Code_Point " + version, core.where(1, "Default_Ignorable_Code_Point"),
-                NfkcCasefold::isDefaultIgnorable);
+                Unicode::isDefaultIgnorable);
     }
 
     /** A code point the file does not list maps to itself. */
@@ -184,7 +184,13 @@ class UcdTablesTest {
 
     @Test
     void whiteSpaceIsTheFile() throws IOException {
-        assertSameSet("White_Space", file(VERSION, "PropList.txt").where(1, "White_Space"), IdnaDerivation::isWhiteSpace);
+        assertSameSet("White_Space", file(VERSION, "PropList.txt").where(1, "White_Space"), Unicode::isWhiteSpace);
+    }
+
+    @Test
+    void patternWhiteSpaceIsTheFile() throws IOException {
+        assertSameSet("Pattern_White_Space", file(VERSION, "PropList.txt").where(1, "Pattern_White_Space"),
+                Unicode::isPatternWhiteSpace);
     }
 
     /** The directory of {@code version}'s files: {@code 16.0.0} for {@code 16.0}. */

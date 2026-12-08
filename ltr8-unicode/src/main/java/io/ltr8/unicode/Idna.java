@@ -15,6 +15,7 @@
  */
 package io.ltr8.unicode;
 
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -57,8 +58,9 @@ public final class Idna {
 
     /**
      * RFC 5892's derived property of {@code codePoint}: whether it may stand in a U-label. A code point that is
-     * {@code PVALID} stays so in every later Unicode version. It costs one normalization of a code point beyond
-     * ASCII and nothing for ASCII.
+     * {@code PVALID} stays so in every later Unicode version, and an {@code int} that is no code point is
+     * {@code DISALLOWED}, since no version assigns it. It costs one normalization of a code point beyond ASCII and
+     * nothing for ASCII.
      */
     public Property property(int codePoint) {
         return IdnaDerivation.of(codePoint);
@@ -66,10 +68,14 @@ public final class Idna {
 
     /**
      * RFC 5892 Appendix A: whether the {@code CONTEXTJ} or {@code CONTEXTO} code point at {@code index} in
-     * {@code label} stands where its rule permits it. {@code label} is one label, in NFC. A code point with no
-     * rule -- one whose property is neither contextual value -- is never permitted by this.
+     * {@code label} stands where its rule permits it. A code point with no rule -- one whose property is neither
+     * contextual value -- is never permitted by this. {@code label} is one label, in NFC, which this does not
+     * check: on other text the answer is unspecified, and it is never an exception.
+     *
+     * @throws IndexOutOfBoundsException if {@code index} is not an index of {@code label}
      */
     public boolean permitted(String label, int index) {
+        Objects.checkIndex(index, label.length());
         return IdnaDerivation.permitted(label, index);
     }
 
@@ -82,8 +88,9 @@ public final class Idna {
     }
 
     /**
-     * RFC 5893 §2's six conditions over one non-empty label of a bidi domain name: the violation, or empty. The
-     * rule applies to every label of such a name, its ASCII labels included, so {@code 1abc} is refused beside an
+     * RFC 5893 §2's six conditions over one label of a bidi domain name: the violation, or empty. An empty label
+     * breaks rule 1, having no first character to begin with, and its violation has neither index nor code point.
+     * The rule applies to every label of such a name, its ASCII labels included, so {@code 1abc} is refused beside an
      * Arabic label, its first character being a European number. A caller judges the whole name first
      * ({@link #hasRightToLeft}) and applies this to each label only when the name is a bidi one.
      */

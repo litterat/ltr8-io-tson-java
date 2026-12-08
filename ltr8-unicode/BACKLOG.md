@@ -6,13 +6,11 @@ that ships comes out entirely, and a won't-do is not an entry.
 ## Before the module moves to its own repository
 
 What a caller can see is settled while the callers build with it: a changed signature is one pull request here, and a
-release there with a version change here once the module is a dependency. In order, since each answer shapes the
-entries after it.
+release there with a version change here once the module is a dependency.
 
-A check is written for the text that passes. The valid path allocates nothing and does the least work; a refusal may
-allocate and be slow. The rule for invalid input is about refusals and keeps to it: `Optional.empty()` stays the answer
-for valid text, a `Violation` is built only on a refusal, and a test added for invalid input costs valid input no
-allocation.
+A signature changed here keeps two of the module's rules: a check is written for the text that passes, so the valid
+path allocates nothing and a `Violation` is built only on a refusal; and input that is data never throws, where a
+caller's error throws at once, which `InvalidInputTest` holds for every public method.
 
 Two rules make the library one a caller can find their way around. `Unicode` is the way in: every capability is
 reached from it, a static method where the JDK answers or the value made holds no version, an instance method where
@@ -31,31 +29,9 @@ question a caller asks, named for the question and not for the section of a stan
   names are judged by; decide then whether `ProcessorPolicy` holds the one both read. It comes before the move
   because it decides signatures: `scriptsOf` returns the union of Script values as a `Set<UnicodeScript>`, which a
   resolved script set is not, and returns the mutable `EnumSet` it built; `admits` has only its range form, `(text,
-  from, to, alsoAdmitted)`, and wants one over a whole string.
-- [ ] **Invalid input is answered, thrown or ignored, case by case.** `Unicode.joinerPermitted` returns true for an
-  index not at a joiner, where `Idna.permitted` returns false for a code point with no rule; `Idna.bidiViolation("")`
-  throws `StringIndexOutOfBoundsException`; `Idna.property(-1)` is `DISALLOWED` and `Idna.property(0x110000)` is
-  `UNASSIGNED`. One rule for every public method, with a test for each case: input that is data never throws, and
-  where a rule cannot hold the answer is the refusing one; a caller's error throws at once.
-  - `null` is a `NullPointerException` at entry.
-  - An `int` outside 0..10FFFF is no code point: a predicate answers false and `Idna.property` answers `DISALLOWED`,
-    where `UNASSIGNED` says a later version may assign it.
-  - An empty string has an answer, and a violation where the rule cannot hold on it: `Idna.bidiViolation("")` returns
-    one, under `BIDI_RULE_1` with no index or a `Violation.Rule` of its own.
-  - An index out of bounds is an `IndexOutOfBoundsException`.
-  - An index in bounds that is not at a character the rule is about answers false, so `Unicode.joinerPermitted` is
-    false off a joiner.
-  - Text not in the form a method requires (NFC, for `Unicode.joinerPermitted` and `Idna.permitted`) stays a stated
-    precondition, which a check on each call would undo: the answer is unspecified and is never an exception.
-- [ ] **Properties the library carries are closed to its callers, awaiting a ruling.**
-  `NfkcCasefold.isDefaultIgnorable` (Default_Ignorable_Code_Point), `IdnaDerivation.isWhiteSpace` (White_Space) and
-  six predicates of `JoiningControls` (Joining_Type left, right and transparent, virama, a combining class other than
-  0, `Indic_Syllabic_Category=Vowel_Dependent`) are package-private, though `UcdTablesTest` holds each to its file.
-  `java.lang.Character` has none of them, and the JDK's regular expressions only White_Space; a caller asking whether
-  a character is invisible wants the first. Script_Extensions joins them with the `RestrictionLevel` entry, and
-  `Pattern_White_Space`, which the JDK lacks too, is eleven characters carried privately by `Lexer` (`tson-compiler`).
-  Rule on which become public; each that does is a static method of `Unicode`. No named code point is added beyond
-  `Unicode.ZWNJ` and `Unicode.ZWJ`, which the library has rules about.
+  from, to, alsoAdmitted)`, and wants one over a whole string. Script_Extensions is then a candidate for a public
+  property of `Unicode`, as Default_Ignorable_Code_Point, White_Space and Pattern_White_Space are: the JDK does not
+  expose it, and a caller judging scripts wants it.
 
 ## The move
 
@@ -69,21 +45,26 @@ question a caller asks, named for the question and not for the section of a stan
   own, compile for Java 21 and run the tests on Java 21 and on the latest Java, as `ltr8-iregex` does; here the build
   is Java 25's. Main and test sources compile with `--release 21` as they stand. On Java 21 (Unicode 15.0) five tests
   fail and on Java 26 (17.0) four. `UcdTablesTest`'s `XID_Start`, `XID_Continue` and NFKC_Casefold tests hold `Xid`
-  and `NfkcCasefold`, which read the JDK, to the 16.0 files: hold each to the files of the version `Unicode.runtime()`
-  finds, which needs `DerivedNormalizationProps.txt` and `PropList.txt` for 15.0, 15.1, 17.0 and 18.0.
+  and `NfkcCasefold`, which read the JDK, to the 16.0 files: hold each to the newest file at the code points the JDK
+  assigns. From 15.0 to 18.0 the three change for an existing character only in 15.1, where `ID_Continue` and
+  `XID_Continue` gain U+200C, U+200D, U+30FB and U+FF65, so a JDK of 15.0 is held to 15.0's file at those four.
   `UnicodeTest.theRuntimeIsTheJdksVersion` expects 16.0 on every Java. `UcdTablesTest.joiningTypesAreTheNewestFile`
   fails on Java 21 at U+1171E, `Mn` in 15.0 and `Mc` from 16.0: transparency reads the JDK's General_Category, so the
-  test takes it from the detected version's `DerivedGeneralCategory.txt`. Java 23 (15.1) and the Java 28 early-access
-  build (18.0) have not been run.
+  test takes it from the detected version's `DerivedGeneralCategory.txt`. Not yet checked: `NfkcCasefold` on Java 21
+  and 26 once its test reads the newest file; Javadoc under JDK 21; and any test on Java 23 (15.1) or the Java 28
+  early-access build (18.0). The run that found this used a Gradle init script and edited no build file:
+  `options.release = 21` on the compile tasks of `ltr8-unicode` and `ltr8-net`, and each test task's `javaLauncher`
+  set to the JDK under test.
 
 ## Before a first release, on either side of the move
 
 - [ ] **`Unicode.isXidContinue` and `isIdContinue` admit U+200C and U+200D on Java 21.** The two joiners are
   `ID_Continue` and `XID_Continue` from Unicode 15.1 (`DerivedCoreProperties.txt` lists `200C..200D` in 15.1 and not
   in 15.0), and `Xid` adds them whatever the JDK. So on a JDK of Unicode 15.0 the library answers 15.1's property
-  while `Unicode.runtime()` reports 15.0, and no test catches it, `UcdTablesTest` comparing against 16.0. Add them
-  only where the JDK's version is 15.1 or later; the `XID_Continue` test held to the detected version's file then
-  covers it.
+  while `Unicode.runtime()` reports 15.0, and no test catches it, `UcdTablesTest` comparing against 16.0. Add them to
+  the two properties only where the JDK's version is 15.1 or later, which the `XID_Continue` test held to the detected
+  version's file then covers. `IdentifierProfile` keeps admitting a joiner in §3.1.1.1's contexts on every version, as
+  UAX #31's R1a allowed before 15.1, so that a name valid on Java 22 is valid on Java 21; a test holds that on both.
 - [ ] **`Unicode.isIdStart` and `isIdContinue` admit U+2E2F VERTICAL TILDE.** It is Pattern_Syntax, so it is in
   neither `ID_Start` nor `ID_Continue` (16.0, and 15.1 and 17.0 alike); the JDK documents its own Start as
   `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while `Xid`'s Javadoc says
@@ -110,6 +91,16 @@ question a caller asks, named for the question and not for the section of a stan
 
 ## At any time
 
+- [ ] **A data file is carried for a version only where a newer one says otherwise.** A file is kept at the newest
+  version unless what is read from it changes for a character that already existed. `PropList.txt` and
+  `DerivedNormalizationProps.txt` are carried at 16.0 and not 18.0: White_Space and Pattern_White_Space are identical
+  from 15.0 to 18.0 and NFKC_Casefold changes only at new code points, so each becomes 18.0's, its test reading it at
+  the code points the JDK assigns. 16.0's `ArabicShaping.txt`, `DerivedCombiningClass.txt` and
+  `IndicSyllabicCategory.txt` are read by nothing and go. `DerivedCoreProperties.txt` is kept for 15.0 and 18.0 and
+  dropped for 15.1, 16.0 and 17.0, which differ from 18.0 only at new code points. That is 5 MB of the 13 MB carried.
+  `DerivedGeneralCategory.txt`, `IdentifierStatus.txt` and `confusables.txt` stay per version: the first is how a
+  version is detected, and the other two change for existing characters. The rule then joins
+  `ltr8-unicode/CLAUDE.md`'s invariants.
 - [ ] **A forced version does not reach General_Category.** `ltr8-iregex` takes a function from a code point to its
   `Character.getType` constant (`IRegex.parse(String, IntUnaryOperator)`), so that a caller can judge `\p{..}` by one
   Unicode version on every Java, and carries no table. This library carries `DerivedGeneralCategory.txt` for every

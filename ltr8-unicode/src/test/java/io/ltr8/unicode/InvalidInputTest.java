@@ -1,0 +1,291 @@
+/*
+ * Copyright (c) 2026, Litterat Pty Ltd. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.ltr8.unicode;
+
+import io.ltr8.unicode.ConfusableScope.Collision;
+import io.ltr8.unicode.IdentifierProfile.Base;
+import io.ltr8.unicode.Violation.Rule;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.lang.Character.UnicodeScript;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The one rule for invalid input, over every public method of the package: input that is data never throws, and
+ * where a rule cannot hold, the answer is the refusing one; a caller's error throws at once. Characters beyond ASCII
+ * are escapes.
+ */
+class InvalidInputTest {
+
+    private static final Unicode UNICODE = Unicode.ofVersion(UnicodeVersion.V16_0);
+
+    private static final Idna IDNA = Unicode.idna();
+
+    private static final IdentifierProfile PROFILE = Unicode.identifierProfile().build();
+
+    /** One profile on each base, so that every branch of membership meets an {@code int} that is no code point. */
+    private static final List<IdentifierProfile> PROFILES = List.of(PROFILE,
+            Unicode.identifierProfile().base(Base.ID).exclude("_").build(),
+            Unicode.identifierProfile().base(Base.ASCII).medial("-").build(),
+            Unicode.identifierProfile().base(Base.NONE).startAdd("$").continueAdd("$0").medial(".").build());
+
+    private static final int[] NO_CODE_POINTS = {Integer.MIN_VALUE, -1, Character.MAX_CODE_POINT + 1,
+            Integer.MAX_VALUE};
+
+    /** {@code ketab-ha}, Persian for "books": ZWNJ at index 4 breaks the cursive connection, as UTS #39 permits. */
+    private static final String PERSIAN = "کتاب‌ها";
+
+    private static Arguments call(String method, Executable call) {
+        return Arguments.of(method, call);
+    }
+
+    static Stream<Arguments> nullArguments() {
+        List<String> large = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            large.add("name" + i);
+        }
+        large.set(0, "payment");
+        large.set(1, "payrnent");
+        large.set(19, null);
+        Stream<Arguments> calls = Stream.of(
+                call("Unicode.ofVersion", () -> Unicode.ofVersion(null)),
+                call("Unicode.nfc", () -> Unicode.nfc(null)),
+                call("Unicode.nfkcCasefold", () -> Unicode.nfkcCasefold(null)),
+                call("Unicode.joinerPermitted", () -> Unicode.joinerPermitted(null, 0)),
+                call("Unicode.skeleton", () -> UNICODE.skeleton(null)),
+                call("Unicode.firstCollision", () -> UNICODE.firstCollision(null)),
+                call("Unicode.firstCollision, a null name", () -> UNICODE.firstCollision(Arrays.asList("a", null))),
+                call("Unicode.firstCollision, one null name in a list",
+                        () -> UNICODE.firstCollision(Collections.singletonList(null))),
+                call("Unicode.firstCollision, one null name in a set",
+                        () -> UNICODE.firstCollision(Collections.singleton(null))),
+                call("Unicode.firstCollision, a null name after a collision",
+                        () -> UNICODE.firstCollision(Arrays.asList("payment", "payrnent", null))),
+                call("Unicode.firstCollision, a null name after a collision in a large set",
+                        () -> UNICODE.firstCollision(large)),
+                call("Unicode.restrictedCharacter, text", () -> UNICODE.restrictedCharacter(null, PROFILE)),
+                call("Unicode.restrictedCharacter, profile", () -> UNICODE.restrictedCharacter("a", null)),
+                call("UnicodeVersion.of", () -> UnicodeVersion.of(null)),
+                call("IdentifierProfile.violation", () -> PROFILE.violation(null)),
+                call("IdentifierProfile.Builder.base", () -> Unicode.identifierProfile().base(null)),
+                call("IdentifierProfile.Builder.startBase", () -> Unicode.identifierProfile().startBase(null)),
+                call("IdentifierProfile.Builder.continueBase", () -> Unicode.identifierProfile().continueBase(null)),
+                call("IdentifierProfile.Builder.startAdd", () -> Unicode.identifierProfile().startAdd(null)),
+                call("IdentifierProfile.Builder.continueAdd", () -> Unicode.identifierProfile().continueAdd(null)),
+                call("IdentifierProfile.Builder.medial", () -> Unicode.identifierProfile().medial(null)),
+                call("IdentifierProfile.Builder.exclude", () -> Unicode.identifierProfile().exclude(null)),
+                call("IdentifierProfile.Builder.normalization",
+                        () -> Unicode.identifierProfile().normalization(null)),
+                call("ConfusableScope.add", () -> UNICODE.confusableScope().add(null)),
+                call("ConfusableScope.Collision, first", () -> new Collision(null, "a")),
+                call("ConfusableScope.Collision, second", () -> new Collision("a", null)),
+                call("RestrictionLevel.scriptsOf", () -> RestrictionLevel.scriptsOf(null, 0, 0)),
+                call("Idna.permitted", () -> IDNA.permitted(null, 0)),
+                call("Idna.hasRightToLeft", () -> IDNA.hasRightToLeft(null)),
+                call("Idna.bidiViolation", () -> IDNA.bidiViolation(null)),
+                call("Idna.encodePunycode", () -> IDNA.encodePunycode(null)),
+                call("Idna.decodePunycode", () -> IDNA.decodePunycode(null)),
+                call("Violation, rule", () -> new Violation(null, -1, -1, "refused")),
+                call("Violation, message", () -> new Violation(Rule.EMPTY, -1, -1, null)));
+        Stream<Arguments> normalizations = Arrays.stream(Normalization.values()).flatMap(form -> Stream.of(
+                call("Normalization." + form + ".apply", () -> form.apply(null)),
+                call("Normalization." + form + ".holds", () -> form.holds(null))));
+        List<Set<UnicodeScript>> holdingNull = Arrays.asList(Set.of(UnicodeScript.LATIN), null);
+        Stream<Arguments> levels = Arrays.stream(RestrictionLevel.values()).flatMap(level -> Stream.of(
+                call("RestrictionLevel." + level + ".admits, text", () -> level.admits(null, 0, 0, List.of())),
+                call("RestrictionLevel." + level + ".admits, alsoAdmitted", () -> level.admits("a", 0, 1, null)),
+                call("RestrictionLevel." + level + ".admits, a null combination",
+                        () -> level.admits("a", 0, 1, holdingNull))));
+        return Stream.of(calls, normalizations, levels).flatMap(s -> s);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("nullArguments")
+    void nullIsANullPointerException(String method, Executable call) {
+        assertThrows(NullPointerException.class, call);
+    }
+
+    @Test
+    void aRefusedNullLeavesTheBuilderAsItWas() {
+        IdentifierProfile.Builder builder = Unicode.identifierProfile().base(Base.ID).startAdd("$").medial("-");
+        assertThrows(NullPointerException.class, () -> builder.base(null));
+        assertThrows(NullPointerException.class, () -> builder.startAdd(null));
+        assertThrows(NullPointerException.class, () -> builder.medial(null));
+        assertThrows(NullPointerException.class, () -> builder.normalization(null));
+        assertEquals(Unicode.identifierProfile().base(Base.ID).startAdd("$").medial("-").build(), builder.build());
+    }
+
+    @Test
+    void aRefusedNullLeavesTheScopeAsItWas() {
+        ConfusableScope scope = UNICODE.confusableScope();
+        scope.add("payment");
+        assertThrows(NullPointerException.class, () -> scope.add(null));
+        assertEquals(Optional.of(new Collision("payment", "payrnent")), scope.add("payrnent"));
+    }
+
+    @Test
+    void anIntThatIsNoCodePointHasNoProperty() {
+        for (int cp : NO_CODE_POINTS) {
+            String what = Integer.toString(cp);
+            assertFalse(Unicode.isXidStart(cp), what);
+            assertFalse(Unicode.isXidContinue(cp), what);
+            assertFalse(Unicode.isIdStart(cp), what);
+            assertFalse(Unicode.isIdContinue(cp), what);
+            assertFalse(Unicode.isDefaultIgnorable(cp), what);
+            assertFalse(Unicode.isWhiteSpace(cp), what);
+            assertFalse(Unicode.isPatternWhiteSpace(cp), what);
+            for (UnicodeVersion version : UnicodeVersion.values()) {
+                assertFalse(Unicode.ofVersion(version).isIdentifierAllowed(cp), what + " in " + version);
+            }
+            for (IdentifierProfile profile : PROFILES) {
+                assertFalse(profile.admits(cp), what + " under " + profile);
+                assertFalse(profile.adds(cp), what + " under " + profile);
+            }
+        }
+    }
+
+    /** {@code UNASSIGNED} would say a later version may assign it, which no version can. */
+    @Test
+    void anIntThatIsNoCodePointIsDisallowedInALabel() {
+        for (int cp : NO_CODE_POINTS) {
+            assertEquals(Idna.Property.DISALLOWED, IDNA.property(cp), Integer.toString(cp));
+        }
+    }
+
+    @Test
+    void emptyTextHasAnAnswer() {
+        assertEquals("", Unicode.nfc(""));
+        assertEquals("", Unicode.nfkcCasefold(""));
+        assertEquals("", UNICODE.skeleton(""));
+        assertEquals(Optional.empty(), UNICODE.restrictedCharacter("", PROFILE));
+        assertEquals(Optional.empty(), UNICODE.firstCollision(List.of()));
+        assertEquals(Optional.empty(), UNICODE.firstCollision(List.of("")));
+        assertEquals(Optional.empty(), UNICODE.firstCollision(List.of("", "")));
+        ConfusableScope scope = UNICODE.confusableScope();
+        assertEquals(Optional.empty(), scope.add(""));
+        assertEquals(Optional.empty(), scope.add(""));
+        assertEquals(PROFILE, Unicode.identifierProfile().startAdd("").continueAdd("").medial("").exclude("").build());
+        for (Normalization form : Normalization.values()) {
+            assertEquals("", form.apply(""), form.toString());
+            assertTrue(form.holds(""), form.toString());
+        }
+        for (RestrictionLevel level : RestrictionLevel.values()) {
+            assertTrue(level.admits("", 0, 0, List.of()), level.toString());
+            assertTrue(level.admits("abc", 1, 1, List.of()), level.toString());
+        }
+        assertEquals(Set.of(), RestrictionLevel.scriptsOf("", 0, 0));
+        assertFalse(IDNA.hasRightToLeft(""));
+        assertEquals(Optional.of(""), IDNA.encodePunycode(""));
+        assertEquals(Optional.of(""), IDNA.decodePunycode(""));
+    }
+
+    @Test
+    void anEmptyIdentifierIsRefusedWithNoPlace() {
+        Violation violation = PROFILE.violation("").orElseThrow();
+        assertEquals(List.of(Rule.EMPTY, -1, -1), List.of(violation.rule(), violation.index(), violation.codePoint()));
+    }
+
+    /** Rule 1 is about the first character, which an empty label lacks, so the refusal points at nothing. */
+    @Test
+    void anEmptyLabelBreaksBidiRuleOneWithNoPlace() {
+        Violation violation = IDNA.bidiViolation("").orElseThrow();
+        assertEquals(List.of(Rule.BIDI_RULE_1, -1, -1),
+                List.of(violation.rule(), violation.index(), violation.codePoint()));
+        assertTrue(violation.message().contains("RFC 5893 §2 rule 1"), violation.message());
+    }
+
+    static Stream<Arguments> indicesOutOfBounds() {
+        String text = "a‌b";
+        Stream<Arguments> indices = Stream.of(-1, text.length(), Integer.MIN_VALUE, Integer.MAX_VALUE)
+                .flatMap(index -> Stream.of(
+                        call("Unicode.joinerPermitted at " + index, () -> Unicode.joinerPermitted(text, index)),
+                        call("Idna.permitted at " + index, () -> IDNA.permitted(text, index))));
+        Stream<Arguments> empty = Stream.of(
+                call("Unicode.joinerPermitted on empty text", () -> Unicode.joinerPermitted("", 0)),
+                call("Idna.permitted on an empty label", () -> IDNA.permitted("", 0)));
+        int[][] ranges = {{-1, 1}, {0, text.length() + 1}, {2, 1}, {text.length() + 1, text.length() + 1}};
+        Stream<Arguments> levels = Arrays.stream(ranges).flatMap(range -> Stream.concat(
+                Stream.of(call("RestrictionLevel.scriptsOf [" + range[0] + ", " + range[1] + ")",
+                        () -> RestrictionLevel.scriptsOf(text, range[0], range[1]))),
+                Arrays.stream(RestrictionLevel.values()).map(level -> call(
+                        "RestrictionLevel." + level + ".admits [" + range[0] + ", " + range[1] + ")",
+                        () -> level.admits(text, range[0], range[1], List.of())))));
+        return Stream.of(indices, empty, levels).flatMap(s -> s);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("indicesOutOfBounds")
+    void anIndexOutOfBoundsIsAnIndexOutOfBoundsException(String method, Executable call) {
+        assertThrows(IndexOutOfBoundsException.class, call);
+    }
+
+    @Test
+    void aJoinerRuleOffAJoinerAnswersFalse() {
+        assertTrue(Unicode.joinerPermitted(PERSIAN, 4));
+        for (int i = 0; i < PERSIAN.length(); i++) {
+            if (i != 4) {
+                assertFalse(Unicode.joinerPermitted(PERSIAN, i), "index " + i);
+            }
+        }
+        assertFalse(Unicode.joinerPermitted("abc", 1));
+        // Index 2 is the low surrogate of U+1F600.
+        assertFalse(Unicode.joinerPermitted("a😀", 1));
+        assertFalse(Unicode.joinerPermitted("a😀", 2));
+    }
+
+    @Test
+    void aContextualRuleOffAContextualCodePointAnswersFalse() {
+        assertTrue(IDNA.permitted("l·l", 1));
+        assertFalse(IDNA.permitted("l·l", 0));
+        assertFalse(IDNA.permitted("l·l", 2));
+        assertFalse(IDNA.permitted(PERSIAN, 3));
+        assertFalse(IDNA.permitted("a😀", 2));
+    }
+
+    /**
+     * Each text is not in NFC -- a decomposed letter, marks out of canonical order, conjoining jamo, a lone
+     * surrogate -- with a joiner or a contextual code point in it. The answer is unspecified; it is no exception.
+     */
+    @Test
+    void textNotInNfcGetsAnAnswerAndNoException() {
+        List<String> texts = List.of("é‌x", "á̖‍", "가‌가",
+                "क्‌ष̖́", "ĺ·l", "͵ά", "\uDC00‌\uD800",
+                "・́ア", "٠۰́", "‌", "‍́");
+        for (String text : texts) {
+            for (int i = 0; i < text.length(); i++) {
+                int index = i;
+                assertDoesNotThrow(() -> Unicode.joinerPermitted(text, index));
+                assertDoesNotThrow(() -> IDNA.permitted(text, index));
+            }
+        }
+    }
+}

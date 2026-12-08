@@ -40,6 +40,11 @@ final class BidiRule {
     }
 
     static Optional<Violation> violation(String label) {
+        if (label.isEmpty()) {
+            return Optional.of(new Violation(Violation.Rule.BIDI_RULE_1, -1, -1,
+                    "it is empty, and a label of a name holding right-to-left text must begin with a left-to-right "
+                            + "or right-to-left character (RFC 5893 \u00A72 rule 1)"));
+        }
         byte first = Character.getDirectionality(label.codePointAt(0));
         boolean rtl;
         if (first == Character.DIRECTIONALITY_RIGHT_TO_LEFT

@@ -20,7 +20,9 @@
  *
  * <ul>
  *   <li>{@link io.ltr8.unicode.Unicode} -- the properties and mappings of a code point or a string: UAX #31's
- *       {@code XID_Start} and {@code XID_Continue}, exactly; UTS #39's limited contexts for ZWNJ and ZWJ;
+ *       {@code XID_Start} and {@code XID_Continue}, exactly, and {@code ID_Start} and {@code ID_Continue};
+ *       {@code Default_Ignorable_Code_Point}, {@code White_Space} and {@code Pattern_White_Space}, which
+ *       {@link java.lang.Character} lacks; UTS #39's limited contexts for ZWNJ and ZWJ;
  *       Normalization Form C, allocation-free on text already in it; the {@code NFKC_Casefold} mapping; and, from
  *       the Unicode version it is configured with, the JDK's or one forced, UTS #39's
  *       {@code Identifier_Status=Allowed} and {@code skeleton()}, which decides whether two strings are
@@ -42,6 +44,14 @@
  * two versions agree, and UTS #39's two tables are carried for each version and answer from the JDK's
  * ({@link io.ltr8.unicode.Unicode#runtime()}), so a caller combining them never mixes two versions' answers unless it
  * forces one ({@link io.ltr8.unicode.Unicode#ofVersion}).
+ *
+ * <p><b>Data never throws; a caller's error does, at once.</b> Input that is data has an answer, and where a rule
+ * cannot hold on it the answer is the refusing one: an {@code int} that is no code point has no property, and
+ * empty text that a rule cannot judge is a {@link io.ltr8.unicode.Violation}. An index in bounds that is not at the
+ * character a rule is about answers false. {@code null}, or a collection holding {@code null}, is a
+ * {@link NullPointerException}, and an index outside the text an {@link IndexOutOfBoundsException}, each before any
+ * other effect. Text not in the form a method requires is a stated precondition: the answer is unspecified, and
+ * never an exception.
  *
  * <p><b>Nothing here is a policy.</b> Which profile a format names with, which form a type applies, and how
  * strictly a processor refuses look-alikes are the caller's decisions; this package states what the Unicode

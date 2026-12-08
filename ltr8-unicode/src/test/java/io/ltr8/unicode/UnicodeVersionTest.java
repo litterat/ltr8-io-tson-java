@@ -47,9 +47,4 @@ class UnicodeVersionTest {
         assertTrue(refusal.getMessage().contains("'" + text + "'"), refusal.getMessage());
         assertTrue(refusal.getMessage().contains("[15.0, 15.1, 16.0, 17.0, 18.0]"), refusal.getMessage());
     }
-
-    @Test
-    void nullIsRefusedAtOnce() {
-        assertThrows(NullPointerException.class, () -> UnicodeVersion.of(null));
-    }
 }
