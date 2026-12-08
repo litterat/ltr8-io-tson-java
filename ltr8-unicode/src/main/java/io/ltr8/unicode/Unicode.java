@@ -236,7 +236,8 @@ public final class Unicode {
      * {@code skeleton(text)} (UTS #39 §4): {@code text} in NFD, each code point replaced by its mapping, and NFD
      * again. Two strings are confusable exactly when their skeletons are equal; the value itself means nothing and
      * is not for display. It is a relation, so it says nothing about one string alone: {@link ConfusableScope}
-     * applies it to a set.
+     * applies it to a set. It folds no case, {@code PayPal} and {@code paypal} having different skeletons: names
+     * compared without regard to case are folded first ({@link Normalization#NFKC_CASEFOLD}).
      */
     public String skeleton(String text) {
         String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
@@ -300,8 +301,9 @@ public final class Unicode {
 
     /**
      * The restricted-character rule over a name {@code profile} admits: the first character that is not
-     * {@code Identifier_Status=Allowed} in this version and that the profile did not add itself, as a violation,
-     * or empty. ZWNJ and ZWJ are passed over, their admission being {@link IdentifierProfile#violation}'s.
+     * {@code Identifier_Status=Allowed} in this version and that the profile did not add itself, as a
+     * {@code RESTRICTED_CHARACTER} violation, or empty. ZWNJ and ZWJ are passed over, their admission being
+     * {@link IdentifierProfile#violation}'s.
      */
     public Optional<Violation> restrictedCharacter(String text, IdentifierProfile profile) {
         return profile.restrictedCharacter(text, this);
@@ -351,6 +353,7 @@ public final class Unicode {
      * does not check: {@code admits(SINGLE_SCRIPT, "abc\u01C0")} is true though U+01C0 is not Allowed. That condition
      * is {@link #restrictedCharacter(String, IdentifierProfile)}, which counts a profile's own additions as allowed,
      * and {@link RestrictionLevel#restrictsCharacters()} says whether a level applies it.
+     * {@link #admits(RestrictionLevel, String, IdentifierProfile)} judges both.
      *
      * <p>Allocates nothing when the text passes, at every level.
      *
@@ -364,6 +367,20 @@ public final class Unicode {
             Objects.requireNonNull(alsoAdmitted.get(i), "alsoAdmitted holds null");
         }
         return resolution.admits(level, text, from, to, alsoAdmitted);
+    }
+
+    /**
+     * Whether the whole of {@code text} meets {@code level} entire (UTS #39 \u00A75.2): its script conditions, as
+     * {@link #admits(RestrictionLevel, String)} judges them, and, at every level below
+     * {@link RestrictionLevel#UNRESTRICTED}, no {@link #restrictedCharacter(String, IdentifierProfile) restricted
+     * character}, {@code profile}'s own additions counting as allowed. It does not ask that {@code text} be an
+     * identifier of {@code profile}, which is {@link IdentifierProfile#violation}'s.
+     *
+     * <p>Allocates nothing.
+     */
+    public boolean admits(RestrictionLevel level, String text, IdentifierProfile profile) {
+        Objects.requireNonNull(profile, "profile");
+        return admits(level, text) && !(level.restrictsCharacters() && profile.restrictedIndex(text, this) >= 0);
     }
 
     /**
@@ -382,7 +399,8 @@ public final class Unicode {
      *
      * <p>The answer is {@code ASCII_ONLY} to {@code MINIMALLY_RESTRICTIVE}, and never {@code UNRESTRICTED}: \u00A75.2's
      * levels 5 and 6 restrict no scripts, and differ only in level 6 dropping the {@code Identifier_Status}
-     * condition, which this judges no more than {@code admits} does ({@link #restrictedCharacter}).
+     * condition, which this judges no more than {@code admits} does ({@link #restrictedCharacter});
+     * {@link #restrictionLevel(String, IdentifierProfile)} judges it.
      *
      * <p>Allocates nothing.
      *
@@ -391,6 +409,18 @@ public final class Unicode {
     public RestrictionLevel restrictionLevel(String text, int from, int to) {
         Objects.checkFromToIndex(from, to, text.length());
         return resolution.level(text, from, to);
+    }
+
+    /**
+     * The tightest level the whole of {@code text} meets entire, so that
+     * {@link #admits(RestrictionLevel, String, IdentifierProfile)} is true of a level exactly when it is this one or
+     * looser: {@code UNRESTRICTED} for text holding a {@link #restrictedCharacter(String, IdentifierProfile)
+     * restricted character}, and {@link #restrictionLevel(String)} otherwise.
+     *
+     * <p>Allocates nothing.
+     */
+    public RestrictionLevel restrictionLevel(String text, IdentifierProfile profile) {
+        return profile.restrictedIndex(text, this) >= 0 ? RestrictionLevel.UNRESTRICTED : restrictionLevel(text);
     }
 
     /** The scripts the whole of {@code text} is written in, as {@link #scripts(String, int, int)} names them. */

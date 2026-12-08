@@ -257,6 +257,41 @@ class RestrictionLevelTest {
         }
     }
 
+    @ParameterizedTest
+    @EnumSource(UnicodeVersion.class)
+    void aLevelEntireIsItsScriptsAndNoRestrictedCharacter(UnicodeVersion version) {
+        Unicode unicode = Unicode.ofVersion(version);
+        IdentifierProfile adding = Unicode.identifierProfile().continueAdd("\u01C0").build();
+        for (IdentifierProfile profile : List.of(Unicode.identifierProfile().build(), adding)) {
+            for (String text : CORPUS) {
+                boolean restricted = unicode.restrictedCharacter(text, profile).isPresent();
+                RestrictionLevel found = unicode.restrictionLevel(text, profile);
+                assertEquals(restricted ? UNRESTRICTED : unicode.restrictionLevel(text), found, text);
+                for (RestrictionLevel level : RestrictionLevel.values()) {
+                    assertEquals(unicode.admits(level, text) && !(restricted && level.restrictsCharacters()),
+                            unicode.admits(level, text, profile), text + " at " + level);
+                    assertEquals(unicode.admits(level, text, profile), found.compareTo(level) <= 0,
+                            text + " at " + level);
+                }
+            }
+        }
+    }
+
+    /** U+01C0 LATIN LETTER DENTAL CLICK is Latin and not {@code Identifier_Status=Allowed}. */
+    @Test
+    void aRestrictedCharacterLeavesOnlyUnrestrictedUnlessTheProfileAddsIt() {
+        IdentifierProfile plain = Unicode.identifierProfile().build();
+        IdentifierProfile adding = Unicode.identifierProfile().continueAdd("\u01C0").build();
+        assertFalse(SIXTEEN.admits(SINGLE_SCRIPT, "abc\u01C0", plain));
+        assertFalse(SIXTEEN.admits(MINIMALLY_RESTRICTIVE, "abc\u01C0", plain));
+        assertTrue(SIXTEEN.admits(UNRESTRICTED, "abc\u01C0", plain));
+        assertEquals(UNRESTRICTED, SIXTEEN.restrictionLevel("abc\u01C0", plain));
+        assertTrue(SIXTEEN.admits(SINGLE_SCRIPT, "abc\u01C0", adding));
+        assertEquals(SINGLE_SCRIPT, SIXTEEN.restrictionLevel("abc\u01C0", adding));
+        assertFalse(SIXTEEN.admits(ASCII_ONLY, "a b", plain));
+        assertEquals(MINIMALLY_RESTRICTIVE, SIXTEEN.restrictionLevel(LATIN_CYRILLIC, plain));
+    }
+
     @Test
     void aWholeTextIsTheRangeOfAllOfIt() {
         List<Set<UnicodeScript>> russian = List.of(Set.of(UnicodeScript.LATIN, UnicodeScript.CYRILLIC));

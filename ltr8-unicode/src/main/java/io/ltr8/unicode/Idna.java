@@ -105,8 +105,9 @@ public final class Idna {
     }
 
     /**
-     * RFC 5893 §2's six conditions over one label of a bidi domain name: the violation, or empty. An empty label
-     * breaks rule 1, having no first character to begin with, and its violation has neither index nor code point.
+     * RFC 5893 §2's six conditions over one label of a bidi domain name: the violation, {@code BIDI_RULE_1} to
+     * {@code BIDI_RULE_6} by the condition broken, or empty. An empty label breaks rule 1, having no first character
+     * to begin with, and its violation has neither index nor code point.
      * The rule applies to every label of such a name, its ASCII labels included, so {@code 1abc} is refused beside an
      * Arabic label, its first character being a European number. A caller judges the whole name first
      * ({@link #hasRightToLeft}) and applies this to each label only when the name is a bidi one.

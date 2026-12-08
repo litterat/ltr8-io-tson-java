@@ -116,6 +116,9 @@ class InvalidInputTest {
                 call("Unicode.admits with alsoAdmitted, level", () -> UNICODE.admits(null, "a", List.of())),
                 call("Unicode.restrictionLevel", () -> UNICODE.restrictionLevel(null)),
                 call("Unicode.restrictionLevel over a range", () -> UNICODE.restrictionLevel(null, 0, 0)),
+                call("Unicode.restrictionLevel with a profile, text", () -> UNICODE.restrictionLevel(null, PROFILE)),
+                call("Unicode.restrictionLevel with a profile, profile", () -> UNICODE.restrictionLevel("a", null)),
+                call("Unicode.admits with a profile, level", () -> UNICODE.admits(null, "a", PROFILE)),
                 call("Unicode.confusable, first", () -> UNICODE.confusable(null, "a")),
                 call("Unicode.confusable, second", () -> UNICODE.confusable("a", null)),
                 call("Unicode.confusable, both", () -> UNICODE.confusable(null, null)),
@@ -141,7 +144,11 @@ class InvalidInputTest {
                 call("Unicode.admits with alsoAdmitted at " + level + ", text",
                         () -> UNICODE.admits(level, null, List.of())),
                 call("Unicode.admits with alsoAdmitted at " + level + ", alsoAdmitted",
-                        () -> UNICODE.admits(level, "a", null)),
+                        () -> UNICODE.admits(level, "a", (List<Set<UnicodeScript>>) null)),
+                call("Unicode.admits with a profile at " + level + ", text",
+                        () -> UNICODE.admits(level, null, PROFILE)),
+                call("Unicode.admits with a profile at " + level + ", profile",
+                        () -> UNICODE.admits(level, "a", (IdentifierProfile) null)),
                 call("Unicode.admits with alsoAdmitted at " + level + ", a null combination",
                         () -> UNICODE.admits(level, "a", holdingNull))));
         return Stream.of(calls, normalizations, levels).flatMap(s -> s);
@@ -233,8 +240,10 @@ class InvalidInputTest {
             assertTrue(UNICODE.admits(level, "", List.of()), level.toString());
             assertTrue(UNICODE.admits(level, "", 0, 0, List.of()), level.toString());
             assertTrue(UNICODE.admits(level, "abc", 1, 1, List.of()), level.toString());
+            assertTrue(UNICODE.admits(level, "", PROFILE), level.toString());
         }
         assertEquals(RestrictionLevel.ASCII_ONLY, UNICODE.restrictionLevel(""));
+        assertEquals(RestrictionLevel.ASCII_ONLY, UNICODE.restrictionLevel("", PROFILE));
         assertEquals(RestrictionLevel.ASCII_ONLY, UNICODE.restrictionLevel("\u0430bc", 1, 1));
         assertFalse(UNICODE.confusable("", ""));
         assertEquals(Set.of(), UNICODE.scripts("", 0, 0));
