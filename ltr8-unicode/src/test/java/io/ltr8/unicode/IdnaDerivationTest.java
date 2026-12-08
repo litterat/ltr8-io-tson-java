@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -137,5 +138,54 @@ class IdnaDerivationTest {
         assertTrue(IDNA.permitted("ب١", 1));
         assertFalse(IDNA.permitted("١۱", 0));
         assertFalse(IDNA.permitted("۱١", 0));
+    }
+
+    /** {@code permitted} answers every code point: its property, and Appendix A's rule where it has one. */
+    @Test
+    void aCodePointIsPermittedByItsPropertyOrItsRule() {
+        assertTrue(IDNA.permitted("abc", 0), "PVALID ASCII");
+        assertTrue(IDNA.permitted("b\u00FCcher", 1), "PVALID beyond ASCII");
+        assertTrue(IDNA.permitted("l\u00B7l", 1), "CONTEXTO in context");
+        assertFalse(IDNA.permitted("a\u00B7l", 1), "CONTEXTO out of context");
+        assertFalse(IDNA.permitted("B", 0), "DISALLOWED");
+        assertFalse(IDNA.permitted("a\u0378", 1), "UNASSIGNED");
+        assertFalse(IDNA.permitted("a\uD83D\uDE00", 2), "the low half of a surrogate pair");
+        // Every contextual code point here stands in context, so each index answers by its property alone.
+        String label = "\u0915\u094D\u200C\u0937l\u00B7l\u0628\u200C\u0628xY";
+        for (int i = 0; i < label.length(); i++) {
+            boolean expected = switch (IDNA.property(label.codePointAt(i))) {
+                case PVALID, CONTEXTJ, CONTEXTO -> true;
+                case DISALLOWED, UNASSIGNED -> false;
+            };
+            assertEquals(expected, IDNA.permitted(label, i), "index " + i);
+        }
+    }
+
+    @Test
+    void aLabelOfPermittedCodePointsHasNoCharacterViolation() {
+        assertEquals(Optional.empty(), IDNA.characterViolation("b\u00FCcher"));
+        assertEquals(Optional.empty(), IDNA.characterViolation("\u0915\u094D\u200C\u0937"));
+        assertEquals(Optional.empty(), IDNA.characterViolation("l\u00B7l"));
+        assertEquals(Optional.empty(), IDNA.characterViolation(""), "the empty label is the protocol's");
+        assertEquals(Optional.empty(), IDNA.characterViolation("-ab-"), "hyphens are the protocol's");
+        assertEquals(Optional.empty(), IDNA.characterViolation("\u0301a"), "a leading mark is the protocol's");
+    }
+
+    @Test
+    void theFirstCodePointNotPermittedIsTheCharacterViolation() {
+        assertViolation(Violation.Rule.DISALLOWED_CHARACTER, 4, 'B', IDNA.characterViolation("abc-Bx\u00B7"));
+        assertViolation(Violation.Rule.DISALLOWED_CHARACTER, 1, 0x00DC, IDNA.characterViolation("b\u00DCcher"));
+        assertViolation(Violation.Rule.UNASSIGNED_CHARACTER, 1, 0x0378, IDNA.characterViolation("a\u0378b"));
+        assertViolation(Violation.Rule.CHARACTER_OUT_OF_CONTEXT, 1, 0x00B7, IDNA.characterViolation("a\u00B7l"));
+        assertViolation(Violation.Rule.CHARACTER_OUT_OF_CONTEXT, 2, 0x200C, IDNA.characterViolation("ab\u200Cc"));
+        assertViolation(Violation.Rule.DISALLOWED_CHARACTER, 1, 0x1F600,
+                IDNA.characterViolation("a\uD83D\uDE00"));
+    }
+
+    private static void assertViolation(Violation.Rule rule, int index, int codePoint, Optional<Violation> found) {
+        Violation violation = found.orElseThrow();
+        assertEquals(List.of(rule, index, codePoint),
+                List.of(violation.rule(), violation.index(), violation.codePoint()), violation.message());
+        assertTrue(violation.message().contains("U+%04X".formatted(codePoint)), violation.message());
     }
 }

@@ -168,7 +168,21 @@ final class ScriptResolution {
             }
             return true;
         }
+        if (level(text, from, to).compareTo(level) <= 0) {
+            return true;
+        }
+        for (int i = 0; i < alsoAdmitted.size(); i++) {
+            if (covers(alsoAdmitted.get(i), text, from, to)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The tightest level whose script conditions {@code text[from, to)} meets, in one scan. */
+    RestrictionLevel level(String text, int from, int to) {
         int latin = LATIN.ordinal() * WORDS;
+        boolean ascii = true;
         // The intersection of every augmented set, and of those without Latin: §5.2's algorithm removes the
         // entries containing Latin before it asks what covers the rest.
         long all0 = -1L, all1 = -1L, all2 = -1L, all3 = -1L;
@@ -185,6 +199,7 @@ final class ScriptResolution {
                 }
                 continue;
             }
+            ascii = false;
             int codePoint = text.codePointAt(i);
             i += Character.charCount(codePoint);
             int index = table.listedIndex(codePoint);
@@ -202,24 +217,20 @@ final class ScriptResolution {
                 rest3 &= m3;
             }
         }
+        if (ascii) {
+            return RestrictionLevel.ASCII_ONLY;
+        }
         if ((all0 | all1 | all2 | all3) != 0) {
-            return true;
+            return RestrictionLevel.SINGLE_SCRIPT;
         }
-        if (level != RestrictionLevel.SINGLE_SCRIPT) {
-            if (((rest0 & beside[0]) | (rest1 & beside[1]) | (rest2 & beside[2]) | (rest3 & beside[3])) != 0) {
-                return true;
-            }
-            if (level == RestrictionLevel.MODERATELY_RESTRICTIVE && ((rest0 & recommended[0])
-                    | (rest1 & recommended[1]) | (rest2 & recommended[2]) | (rest3 & recommended[3])) != 0) {
-                return true;
-            }
+        if (((rest0 & beside[0]) | (rest1 & beside[1]) | (rest2 & beside[2]) | (rest3 & beside[3])) != 0) {
+            return RestrictionLevel.HIGHLY_RESTRICTIVE;
         }
-        for (int i = 0; i < alsoAdmitted.size(); i++) {
-            if (covers(alsoAdmitted.get(i), text, from, to)) {
-                return true;
-            }
+        if (((rest0 & recommended[0]) | (rest1 & recommended[1]) | (rest2 & recommended[2])
+                | (rest3 & recommended[3])) != 0) {
+            return RestrictionLevel.MODERATELY_RESTRICTIVE;
         }
-        return false;
+        return RestrictionLevel.MINIMALLY_RESTRICTIVE;
     }
 
     /** Whether {@code scripts} covers {@code text[from, to)}, §5.1: it meets every character's augmented set. */

@@ -22,7 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** {@link Normalization#ASCII_CASEFOLD}: A..Z lowercased, and no other character touched. */
+/**
+ * {@link Normalization#ASCII_CASEFOLD}: A..Z lowercased, and no other character touched; and the decomposed forms
+ * the JDK's {@code Normalizer} computes.
+ */
 class NormalizationTest {
 
     @Test
@@ -35,8 +38,41 @@ class NormalizationTest {
     void asciiCasefoldReturnsAFoldedTextAsItIs() {
         String name = "idempotency-key";
         assertSame(name, Normalization.ASCII_CASEFOLD.apply(name));
-        assertTrue(Normalization.ASCII_CASEFOLD.holds(name));
-        assertFalse(Normalization.ASCII_CASEFOLD.holds("Idempotency-Key"));
+        assertTrue(Normalization.ASCII_CASEFOLD.isNormalized(name));
+        assertFalse(Normalization.ASCII_CASEFOLD.isNormalized("Idempotency-Key"));
+    }
+
+    /** The decomposed forms of UAX #15, beside the composed ones: e with an acute, and the fi ligature. */
+    @Test
+    void theDecomposedFormsSplitWhatTheComposedFormsJoin() {
+        String composed = "caf\u00E9";
+        String decomposed = "cafe\u0301";
+        assertEquals(decomposed, Normalization.NFD.apply(composed));
+        assertEquals(decomposed, Normalization.NFKD.apply(composed));
+        assertEquals(composed, Normalization.NFC.apply(decomposed));
+        assertEquals("\uFB01", Normalization.NFD.apply("\uFB01"));
+        assertEquals("fi", Normalization.NFKD.apply("\uFB01"));
+        assertEquals("e\u0301", Normalization.NFKD.apply("\uFF45\u0301"));
+        assertTrue(Normalization.NFD.isNormalized(decomposed));
+        assertFalse(Normalization.NFD.isNormalized(composed));
+        assertTrue(Normalization.NFKD.isNormalized(decomposed));
+        assertFalse(Normalization.NFKD.isNormalized("\uFB01"));
+        assertTrue(Normalization.NFD.isNormalized("\uFB01"));
+    }
+
+    @Test
+    void eachFormReturnsTextAlreadyInItAsItIs() {
+        String decomposed = "cafe\u0301";
+        assertSame(decomposed, Normalization.NFD.apply(decomposed));
+        assertSame(decomposed, Normalization.NFKD.apply(decomposed));
+        for (Normalization form : Normalization.values()) {
+            String text = form.apply("Caf\u00E9 \uFB01le");
+            assertTrue(form.isNormalized(text), form.toString());
+            // NFKC_CASEFOLD copies text beyond ASCII even when it is folded already.
+            if (form != Normalization.NFKC_CASEFOLD) {
+                assertSame(text, form.apply(text), form.toString());
+            }
+        }
     }
 
     @Test

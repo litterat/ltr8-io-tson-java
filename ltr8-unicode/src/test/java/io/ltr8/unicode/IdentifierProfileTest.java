@@ -304,7 +304,7 @@ class IdentifierProfileTest {
         IdentifierProfile kebab = profile(Base.XID, Base.XID, "", "", "-", "", Normalization.NFC);
         IdentifierProfile js = profile(Base.ID, Base.ID, "$_", "$", "", "", Normalization.NFC);
         assertEquals(List.of(Rule.EMPTY, -1, -1), where(refusal(DASH_CONTINUES, "")));
-        assertEquals(List.of(Rule.NOT_IN_FORM, -1, -1), where(refusal(DASH_CONTINUES, "cafe\u0301")));
+        assertEquals(List.of(Rule.NOT_NORMALIZED, -1, -1), where(refusal(DASH_CONTINUES, "cafe\u0301")));
         assertEquals(List.of(Rule.NOT_START_CHARACTER, 0, (int) '2'), where(refusal(DASH_CONTINUES, "2d")));
         assertEquals(List.of(Rule.JOINER_OUT_OF_CONTEXT, 2, Unicode.ZWNJ),
                 where(refusal(DASH_CONTINUES, "ab\u200Cc")));

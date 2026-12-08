@@ -35,8 +35,8 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * ({@link #isIdentifierAllowed}) and {@code confusables.txt} ({@link #skeleton}), and {@code ScriptExtensions.txt}
  * ({@link #scriptExtensions}). All three change between versions for characters that already existed, so this
  * library carries them for every {@link UnicodeVersion}, and a caller configures the version once, in this object,
- * and asks it whatever reads the three tables ({@link #confusableScope}, {@link #firstCollision},
- * {@link #restrictedCharacter}, {@link #admits}, {@link #scripts}).
+ * and asks it whatever reads the three tables ({@link #confusable}, {@link #confusableScope}, {@link #firstCollision},
+ * {@link #restrictedCharacter}, {@link #admits}, {@link #restrictionLevel}, {@link #scripts}).
  *
  * <p>{@link #runtime()} is the version of the running JDK's character data, and the one to use unless a caller has a
  * reason to pin one. {@link #ofVersion} forces a version, and <b>a forced version changes these three tables and the
@@ -269,6 +269,18 @@ public final class Unicode {
         return Normalizer.normalize(mapped, Normalizer.Form.NFD);
     }
 
+    /**
+     * Whether {@code first} and {@code second} read alike under this version's {@code confusables.txt}: their
+     * skeletons are equal and the strings differ. UTS #39 \u00A74's definition, taken literally, makes every string
+     * confusable with itself; here a string is not, as {@link ConfusableScope} treats a repeat as a duplicate and
+     * not a collision.
+     */
+    public boolean confusable(String first, String second) {
+        Objects.requireNonNull(first, "first");
+        Objects.requireNonNull(second, "second");
+        return !first.equals(second) && skeleton(first).equals(skeleton(second));
+    }
+
     /** An empty scope of names, judged by this version's skeletons as each is added. */
     public ConfusableScope confusableScope() {
         return new ConfusableScope(this);
@@ -305,15 +317,23 @@ public final class Unicode {
     }
 
     /**
-     * Whether the whole of {@code text} satisfies {@code level}, as {@link #admits(RestrictionLevel, String, int, int,
-     * List)} judges it with no combination admitted beside the level's own.
+     * Whether the whole of {@code text} meets {@code level}'s script conditions, as {@link #admits(RestrictionLevel,
+     * String, int, int, List)} judges them with no combination admitted beside the level's own.
      */
     public boolean admits(RestrictionLevel level, String text) {
         return admits(level, text, 0, text.length(), List.of());
     }
 
     /**
-     * Whether {@code text[from, to)} satisfies {@code level} (UTS #39 §5.2), or is covered by one of
+     * Whether the whole of {@code text} meets {@code level}'s script conditions or is covered by one of
+     * {@code alsoAdmitted}, as {@link #admits(RestrictionLevel, String, int, int, List)} judges them.
+     */
+    public boolean admits(RestrictionLevel level, String text, List<Set<UnicodeScript>> alsoAdmitted) {
+        return admits(level, text, 0, text.length(), alsoAdmitted);
+    }
+
+    /**
+     * Whether {@code text[from, to)} meets {@code level}'s script conditions (UTS #39 \u00A75.2), or is covered by one of
      * {@code alsoAdmitted}: a combination of scripts a caller admits beside the level's own, as §5.2 itself admits
      * Latn+Jpan. The scripts are §5.1's: each character's Script_Extensions in this version, augmented with the
      * writing systems of this version's UTS #39 (Jpan, Kore, Hanb, and Hntl from 18.0), a Common or Inherited
@@ -322,6 +342,12 @@ public final class Unicode {
      * script of this version's UAX #31 Table 5 other than Cyrillic and Greek. A combination covers the text when it
      * meets every character's set. A level that restricts no scripts admits everything, and {@code ASCII_ONLY}
      * admits ASCII alone, whatever is listed.
+     *
+     * <p><b>It judges the script conditions alone.</b> \u00A75.2 also asks, at every level below
+     * {@link RestrictionLevel#UNRESTRICTED}, that each character be {@code Identifier_Status=Allowed}, which this
+     * does not check: {@code admits(SINGLE_SCRIPT, "abc\u01C0")} is true though U+01C0 is not Allowed. That condition
+     * is {@link #restrictedCharacter(String, IdentifierProfile)}, which counts a profile's own additions as allowed,
+     * and {@link RestrictionLevel#restrictsCharacters()} says whether a level applies it.
      *
      * <p>Allocates nothing when the text passes, at every level.
      *
@@ -335,6 +361,38 @@ public final class Unicode {
             Objects.requireNonNull(alsoAdmitted.get(i), "alsoAdmitted holds null");
         }
         return resolution.admits(level, text, from, to, alsoAdmitted);
+    }
+
+    /**
+     * The tightest level whose script conditions the whole of {@code text} meets, as
+     * {@link #restrictionLevel(String, int, int)} finds it.
+     */
+    public RestrictionLevel restrictionLevel(String text) {
+        return restrictionLevel(text, 0, text.length());
+    }
+
+    /**
+     * The tightest level whose script conditions {@code text[from, to)} meets, in one scan: the first level, in
+     * {@link RestrictionLevel}'s order, at which {@link #admits(RestrictionLevel, String, int, int, List) admits}
+     * with nothing also admitted is true, so a level admits the text exactly when it is this one or looser. Empty
+     * text, and text all ASCII, is {@code ASCII_ONLY}.
+     *
+     * <p>The answer is {@code ASCII_ONLY} to {@code MINIMALLY_RESTRICTIVE}, and never {@code UNRESTRICTED}: \u00A75.2's
+     * levels 5 and 6 restrict no scripts, and differ only in level 6 dropping the {@code Identifier_Status}
+     * condition, which this judges no more than {@code admits} does ({@link #restrictedCharacter}).
+     *
+     * <p>Allocates nothing.
+     *
+     * @throws IndexOutOfBoundsException if {@code [from, to)} is not a range of {@code text}
+     */
+    public RestrictionLevel restrictionLevel(String text, int from, int to) {
+        Objects.checkFromToIndex(from, to, text.length());
+        return resolution.level(text, from, to);
+    }
+
+    /** The scripts the whole of {@code text} is written in, as {@link #scripts(String, int, int)} names them. */
+    public Set<UnicodeScript> scripts(String text) {
+        return scripts(text, 0, text.length());
     }
 
     /**

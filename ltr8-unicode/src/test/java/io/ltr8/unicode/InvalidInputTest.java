@@ -110,9 +110,17 @@ class InvalidInputTest {
                 call("ConfusableScope.Collision, first", () -> new Collision(null, "a")),
                 call("ConfusableScope.Collision, second", () -> new Collision("a", null)),
                 call("Unicode.scripts", () -> UNICODE.scripts(null, 0, 0)),
+                call("Unicode.scripts, whole text", () -> UNICODE.scripts(null)),
                 call("Unicode.admits, level", () -> UNICODE.admits(null, "a")),
                 call("Unicode.admits over a range, level", () -> UNICODE.admits(null, "a", 0, 1, List.of())),
+                call("Unicode.admits with alsoAdmitted, level", () -> UNICODE.admits(null, "a", List.of())),
+                call("Unicode.restrictionLevel", () -> UNICODE.restrictionLevel(null)),
+                call("Unicode.restrictionLevel over a range", () -> UNICODE.restrictionLevel(null, 0, 0)),
+                call("Unicode.confusable, first", () -> UNICODE.confusable(null, "a")),
+                call("Unicode.confusable, second", () -> UNICODE.confusable("a", null)),
+                call("Unicode.confusable, both", () -> UNICODE.confusable(null, null)),
                 call("Idna.permitted", () -> IDNA.permitted(null, 0)),
+                call("Idna.characterViolation", () -> IDNA.characterViolation(null)),
                 call("Idna.hasRightToLeft", () -> IDNA.hasRightToLeft(null)),
                 call("Idna.bidiViolation", () -> IDNA.bidiViolation(null)),
                 call("Idna.encodePunycode", () -> IDNA.encodePunycode(null)),
@@ -121,7 +129,7 @@ class InvalidInputTest {
                 call("Violation, message", () -> new Violation(Rule.EMPTY, -1, -1, null)));
         Stream<Arguments> normalizations = Arrays.stream(Normalization.values()).flatMap(form -> Stream.of(
                 call("Normalization." + form + ".apply", () -> form.apply(null)),
-                call("Normalization." + form + ".holds", () -> form.holds(null))));
+                call("Normalization." + form + ".isNormalized", () -> form.isNormalized(null))));
         List<Set<UnicodeScript>> holdingNull = Arrays.asList(Set.of(UnicodeScript.LATIN), null);
         Stream<Arguments> levels = Arrays.stream(RestrictionLevel.values()).flatMap(level -> Stream.of(
                 call("Unicode.admits at " + level + ", text", () -> UNICODE.admits(level, null)),
@@ -129,7 +137,13 @@ class InvalidInputTest {
                         () -> UNICODE.admits(level, null, 0, 0, List.of())),
                 call("Unicode.admits at " + level + ", alsoAdmitted", () -> UNICODE.admits(level, "a", 0, 1, null)),
                 call("Unicode.admits at " + level + ", a null combination",
-                        () -> UNICODE.admits(level, "a", 0, 1, holdingNull))));
+                        () -> UNICODE.admits(level, "a", 0, 1, holdingNull)),
+                call("Unicode.admits with alsoAdmitted at " + level + ", text",
+                        () -> UNICODE.admits(level, null, List.of())),
+                call("Unicode.admits with alsoAdmitted at " + level + ", alsoAdmitted",
+                        () -> UNICODE.admits(level, "a", null)),
+                call("Unicode.admits with alsoAdmitted at " + level + ", a null combination",
+                        () -> UNICODE.admits(level, "a", holdingNull))));
         return Stream.of(calls, normalizations, levels).flatMap(s -> s);
     }
 
@@ -212,14 +226,20 @@ class InvalidInputTest {
         assertEquals(PROFILE, Unicode.identifierProfile().startAdd("").continueAdd("").medial("").exclude("").build());
         for (Normalization form : Normalization.values()) {
             assertEquals("", form.apply(""), form.toString());
-            assertTrue(form.holds(""), form.toString());
+            assertTrue(form.isNormalized(""), form.toString());
         }
         for (RestrictionLevel level : RestrictionLevel.values()) {
             assertTrue(UNICODE.admits(level, ""), level.toString());
+            assertTrue(UNICODE.admits(level, "", List.of()), level.toString());
             assertTrue(UNICODE.admits(level, "", 0, 0, List.of()), level.toString());
             assertTrue(UNICODE.admits(level, "abc", 1, 1, List.of()), level.toString());
         }
+        assertEquals(RestrictionLevel.ASCII_ONLY, UNICODE.restrictionLevel(""));
+        assertEquals(RestrictionLevel.ASCII_ONLY, UNICODE.restrictionLevel("\u0430bc", 1, 1));
+        assertFalse(UNICODE.confusable("", ""));
         assertEquals(Set.of(), UNICODE.scripts("", 0, 0));
+        assertEquals(Set.of(), UNICODE.scripts(""));
+        assertEquals(Optional.empty(), IDNA.characterViolation(""));
         assertFalse(IDNA.hasRightToLeft(""));
         assertEquals(Optional.of(""), IDNA.encodePunycode(""));
         assertEquals(Optional.of(""), IDNA.decodePunycode(""));
@@ -252,7 +272,9 @@ class InvalidInputTest {
         int[][] ranges = {{-1, 1}, {0, text.length() + 1}, {2, 1}, {text.length() + 1, text.length() + 1}};
         Stream<Arguments> levels = Arrays.stream(ranges).flatMap(range -> Stream.concat(
                 Stream.of(call("Unicode.scripts [" + range[0] + ", " + range[1] + ")",
-                        () -> UNICODE.scripts(text, range[0], range[1]))),
+                                () -> UNICODE.scripts(text, range[0], range[1])),
+                        call("Unicode.restrictionLevel [" + range[0] + ", " + range[1] + ")",
+                                () -> UNICODE.restrictionLevel(text, range[0], range[1]))),
                 Arrays.stream(RestrictionLevel.values()).map(level -> call(
                         "Unicode.admits at " + level + " [" + range[0] + ", " + range[1] + ")",
                         () -> UNICODE.admits(level, text, range[0], range[1], List.of())))));
@@ -279,13 +301,12 @@ class InvalidInputTest {
         assertFalse(Unicode.joinerPermitted("a😀", 2));
     }
 
+    /** The low half of a surrogate pair is at no code point; read alone, it is a surrogate, which is DISALLOWED. */
     @Test
-    void aContextualRuleOffAContextualCodePointAnswersFalse() {
-        assertTrue(IDNA.permitted("l·l", 1));
-        assertFalse(IDNA.permitted("l·l", 0));
-        assertFalse(IDNA.permitted("l·l", 2));
-        assertFalse(IDNA.permitted(PERSIAN, 3));
+    void aLabelIndexInsideASurrogatePairAnswersFalse() {
+        assertTrue(IDNA.permitted("a\uD83D\uDE00", 0));
         assertFalse(IDNA.permitted("a😀", 2));
+        assertFalse(IDNA.permitted("\u00E9\uD800\uDF80", 2));
     }
 
     /**

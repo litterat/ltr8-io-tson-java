@@ -16,6 +16,7 @@
 package io.ltr8.unicode;
 
 import java.text.Normalizer;
+import java.util.Optional;
 
 /**
  * RFC 5892's derived property ({@link Idna#property}) and Appendix A's contextual rules ({@link Idna#permitted}),
@@ -61,9 +62,43 @@ final class IdnaDerivation {
         return isLetterDigit(cp) ? Idna.Property.PVALID : Idna.Property.DISALLOWED;
     }
 
-    /** RFC 5892 Appendix A's rule for the code point at {@code index}, false for a code point with none. */
+    /** Whether the code point at {@code index} may stand there: its property, and Appendix A's rule where it has one. */
     static boolean permitted(String label, int index) {
         int cp = label.codePointAt(index);
+        return switch (of(cp)) {
+            case PVALID -> true;
+            case CONTEXTJ, CONTEXTO -> contextHolds(label, index, cp);
+            case DISALLOWED, UNASSIGNED -> false;
+        };
+    }
+
+    /** The first code point of {@code label} that may not stand where it does, or empty. */
+    static Optional<Violation> characterViolation(String label) {
+        for (int i = 0; i < label.length(); ) {
+            int cp = label.codePointAt(i);
+            Violation.Rule broken = switch (of(cp)) {
+                case PVALID -> null;
+                case CONTEXTJ, CONTEXTO -> contextHolds(label, i, cp) ? null : Violation.Rule.CHARACTER_OUT_OF_CONTEXT;
+                case DISALLOWED -> Violation.Rule.DISALLOWED_CHARACTER;
+                case UNASSIGNED -> Violation.Rule.UNASSIGNED_CHARACTER;
+            };
+            if (broken != null) {
+                return Optional.of(new Violation(broken, i, cp, "U+%04X at index %d ".formatted(cp, i)
+                        + switch (broken) {
+                            case CHARACTER_OUT_OF_CONTEXT -> "stands where RFC 5892 Appendix A's rule for it does "
+                                    + "not hold";
+                            case UNASSIGNED_CHARACTER -> "is not assigned in the JDK's Unicode version, so a U-label "
+                                    + "may not hold it until a version assigns it (RFC 5892 \u00A72.8)";
+                            default -> "is DISALLOWED, never permitted in a U-label (RFC 5892)";
+                        }));
+            }
+            i += Character.charCount(cp);
+        }
+        return Optional.empty();
+    }
+
+    /** RFC 5892 Appendix A's rule for the code point at {@code index}, false for a code point with none. */
+    private static boolean contextHolds(String label, int index, int cp) {
         return switch (cp) {
             case 0x200C -> afterVirama(label, index) || joinsAcross(label, index);
             case 0x200D -> afterVirama(label, index);

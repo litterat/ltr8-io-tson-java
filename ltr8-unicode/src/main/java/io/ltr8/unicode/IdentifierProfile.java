@@ -228,8 +228,8 @@ public final class IdentifierProfile {
         }
         // Before anything else: UTS #39 §3.1.1.1's global conditions include NFC, and Unicode.joinerPermitted is
         // written to that assumption rather than re-checking it per joiner.
-        if (!normalization.holds(text)) {
-            return Optional.of(new Violation(Violation.Rule.NOT_IN_FORM, -1, -1,
+        if (!normalization.isNormalized(text)) {
+            return Optional.of(new Violation(Violation.Rule.NOT_NORMALIZED, -1, -1,
                     "'" + text + "' is not in " + normalization + " form"));
         }
         int first = text.codePointAt(0);
