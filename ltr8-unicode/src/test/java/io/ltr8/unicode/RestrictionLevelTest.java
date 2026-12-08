@@ -197,6 +197,76 @@ class RestrictionLevelTest {
         assertFalse(SIXTEEN.admits(SINGLE_SCRIPT, name, 3, name.length(), List.of()));
     }
 
+    /** Text beside every pair of adjacent levels, and the cases above. */
+    private static final List<String> CORPUS = List.of("", "admin_1", " ", "caf\u00E9", "\u0438\u043C\u044F_1",
+            LATIN_FATHATAN, "\u0628\u064B", THAANA_DIGIT, JAPANESE, "\u306D\u30AC", LATIN_HAN, LATIN_BOPOMOFO,
+            LATIN_CYRILLIC, "ab\u6F22\u3072\u30AB", "ab\u6F22\u3105", "ab\u6F22\uD55C", "ab\uD55C", "ab\u3072",
+            "ab\u3072\uD55C", "ab\u3105\u3072", "ab\uD55C\u3105", "ab\u0915", "ab\u0915\u093E", "ab\u0E01",
+            "ab\u03B1", "ab\u0915\u0E01", "ab\u1820", "\u0915\u0E01", "ab\u0915\u0E01\u03B1", "a\u0378",
+            "\u0378\u0379", "\uD800\uDF80\u0CE6", "\u0640", "a\u0640", "\u01C0", "1\u0660", "\uD83D\uDE00a",
+            "\uD800", "a\uDC00", "\u05D0\u05D1c", "\u4E2D\u6587ABC", "\u0410\u0412\u0421");
+
+    @ParameterizedTest
+    @EnumSource(UnicodeVersion.class)
+    void theRestrictionLevelIsTheTightestLevelAdmits(UnicodeVersion version) {
+        Unicode unicode = Unicode.ofVersion(version);
+        for (String text : CORPUS) {
+            RestrictionLevel found = unicode.restrictionLevel(text);
+            for (RestrictionLevel level : RestrictionLevel.values()) {
+                assertEquals(unicode.admits(level, text), found.compareTo(level) <= 0, text + " at " + level);
+            }
+            for (int from = 0; from <= text.length(); from++) {
+                RestrictionLevel range = unicode.restrictionLevel(text, from, text.length());
+                for (RestrictionLevel level : RestrictionLevel.values()) {
+                    assertEquals(unicode.admits(level, text, from, text.length(), List.of()),
+                            range.compareTo(level) <= 0, text + " from " + from + " at " + level);
+                }
+            }
+        }
+    }
+
+    /** Levels 5 and 6 differ only in the character condition, which no scan of scripts judges. */
+    @ParameterizedTest
+    @EnumSource(UnicodeVersion.class)
+    void theRestrictionLevelNamesEachScriptLevelAndNeverUnrestricted(UnicodeVersion version) {
+        Unicode unicode = Unicode.ofVersion(version);
+        assertEquals(ASCII_ONLY, unicode.restrictionLevel(""));
+        assertEquals(ASCII_ONLY, unicode.restrictionLevel("admin_1"));
+        assertEquals(SINGLE_SCRIPT, unicode.restrictionLevel("caf\u00E9"));
+        assertEquals(SINGLE_SCRIPT, unicode.restrictionLevel(JAPANESE));
+        assertEquals(HIGHLY_RESTRICTIVE, unicode.restrictionLevel("ab\u6F22\u3072\u30AB"));
+        assertEquals(MODERATELY_RESTRICTIVE, unicode.restrictionLevel("ab\u0915\u093E"));
+        assertEquals(MINIMALLY_RESTRICTIVE, unicode.restrictionLevel(LATIN_CYRILLIC));
+        String name = "id_" + LATIN_CYRILLIC;
+        assertEquals(MINIMALLY_RESTRICTIVE, unicode.restrictionLevel(name, 0, name.length()));
+        assertEquals(SINGLE_SCRIPT, unicode.restrictionLevel(name, 3, 4));
+        assertEquals(ASCII_ONLY, unicode.restrictionLevel(name, 4, name.length()));
+        for (String text : CORPUS) {
+            assertTrue(unicode.restrictionLevel(text) != UNRESTRICTED, text);
+        }
+    }
+
+    /** UTS #39 \u00A75.2's character condition is {@link Unicode#restrictedCharacter}'s, which levels 1 to 5 apply. */
+    @Test
+    void admitsJudgesScriptsAloneAndEveryLevelButTheLastRestrictsCharacters() {
+        assertTrue(SIXTEEN.admits(SINGLE_SCRIPT, "abc\u01C0"));
+        assertFalse(SIXTEEN.isIdentifierAllowed(0x01C0));
+        assertEquals(SINGLE_SCRIPT, SIXTEEN.restrictionLevel("abc\u01C0"));
+        for (RestrictionLevel level : RestrictionLevel.values()) {
+            assertEquals(level != UNRESTRICTED, level.restrictsCharacters(), level.toString());
+        }
+    }
+
+    @Test
+    void aWholeTextIsTheRangeOfAllOfIt() {
+        List<Set<UnicodeScript>> russian = List.of(Set.of(UnicodeScript.LATIN, UnicodeScript.CYRILLIC));
+        assertTrue(SIXTEEN.admits(HIGHLY_RESTRICTIVE, LATIN_CYRILLIC, russian));
+        assertFalse(SIXTEEN.admits(HIGHLY_RESTRICTIVE, LATIN_CYRILLIC, List.of()));
+        assertFalse(SIXTEEN.admits(ASCII_ONLY, LATIN_CYRILLIC, russian));
+        assertEquals(Set.of(UnicodeScript.LATIN, UnicodeScript.CYRILLIC), SIXTEEN.scripts(LATIN_CYRILLIC + " 1"));
+        assertEquals(Set.of(), SIXTEEN.scripts("1 _"));
+    }
+
     @Test
     void theScriptsOfTextAreTheUnionOfItsExtensions() {
         assertEquals(Set.of(UnicodeScript.LATIN, UnicodeScript.ARABIC, UnicodeScript.SYRIAC),

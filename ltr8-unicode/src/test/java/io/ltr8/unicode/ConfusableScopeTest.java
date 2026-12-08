@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Skeleton distinctness over one scope. A small scope is compared pairwise and a large one
@@ -93,6 +95,24 @@ class ConfusableScopeTest {
         assertEquals(Optional.empty(), Unicode.ofVersion(UnicodeVersion.V17_0).firstCollision(names));
         assertEquals(Optional.empty(), Unicode.ofVersion(UnicodeVersion.V17_0).confusableScope().add("o")
                 .or(() -> Unicode.ofVersion(UnicodeVersion.V17_0).confusableScope().add("\u0CE6")));
+    }
+
+    /** The pair test answers as a scope of two does, a string with itself included. */
+    @Test
+    void twoStringsAreConfusableWhenTheyDifferAndShareASkeleton() {
+        assertTrue(UNICODE.confusable("pass", CYRILLIC_PASS));
+        assertTrue(UNICODE.confusable("payrnent", "payment"));
+        assertFalse(UNICODE.confusable("pass", "pass"));
+        assertFalse(UNICODE.confusable("", ""));
+        assertFalse(UNICODE.confusable("pass", "note"));
+        assertFalse(UNICODE.confusable("PayPal", "paypal"), "a skeleton keeps case");
+        assertTrue(Unicode.ofVersion(UnicodeVersion.V16_0).confusable("o", "\u0CE6"));
+        assertFalse(Unicode.ofVersion(UnicodeVersion.V17_0).confusable("o", "\u0CE6"));
+        for (List<String> pair : List.of(List.of("pass", CYRILLIC_PASS), List.of("pass", "pass"),
+                List.of("id", "note"))) {
+            assertEquals(small(pair.get(0), pair.get(1)).isPresent(), UNICODE.confusable(pair.get(0), pair.get(1)),
+                    pair.toString());
+        }
     }
 
     @Test

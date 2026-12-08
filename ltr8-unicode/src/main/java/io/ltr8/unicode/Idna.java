@@ -67,16 +67,33 @@ public final class Idna {
     }
 
     /**
-     * RFC 5892 Appendix A: whether the {@code CONTEXTJ} or {@code CONTEXTO} code point at {@code index} in
-     * {@code label} stands where its rule permits it. A code point with no rule -- one whose property is neither
-     * contextual value -- is never permitted by this. {@code label} is one label, in NFC, which this does not
-     * check: on other text the answer is unspecified, and it is never an exception.
+     * Whether the code point at {@code index} in {@code label} may stand there in a U-label (RFC 5892): true for
+     * {@code PVALID}, RFC 5892 Appendix A's rule for {@code CONTEXTJ} and {@code CONTEXTO}, and false for
+     * {@code DISALLOWED} and {@code UNASSIGNED}. An index inside a surrogate pair is at no code point, and is
+     * false. {@code label} is one label, in NFC, which this does not check: on other text the answer is
+     * unspecified, and it is never an exception.
      *
      * @throws IndexOutOfBoundsException if {@code index} is not an index of {@code label}
      */
     public boolean permitted(String label, int index) {
         Objects.checkIndex(index, label.length());
         return IdnaDerivation.permitted(label, index);
+    }
+
+    /**
+     * The first code point of {@code label} that is not {@link #permitted} where it stands, as a violation, or
+     * empty: {@code DISALLOWED_CHARACTER}, {@code UNASSIGNED_CHARACTER} or {@code CHARACTER_OUT_OF_CONTEXT}, by its
+     * {@link #property}. An empty label holds no such code point and passes.
+     *
+     * <p>It judges characters alone, RFC 5891 \u00A74.2.2's rule and \u00A74.2.3.3's contextual rules. The rest of
+     * \u00A74.2.3 is not checked here: that a label has no {@code --} in its third and fourth places and no
+     * hyphen at its start or end (\u00A74.2.3.1), does not begin with a combining mark (\u00A74.2.3.2), and,
+     * in a name holding right-to-left text, meets the Bidi rule (\u00A74.2.3.4, {@link #bidiViolation}). NFC,
+     * which RFC 5891 also requires, is this method's precondition, as {@link #permitted}'s. A label's length, the
+     * empty label's among them, is the protocol's.
+     */
+    public Optional<Violation> characterViolation(String label) {
+        return IdnaDerivation.characterViolation(label);
     }
 
     /**
@@ -99,8 +116,14 @@ public final class Idna {
     }
 
     /**
-     * {@code text}'s Punycode (RFC 3492, with §5's parameters), or empty where the arithmetic overflows (§6.4).
-     * The result carries no {@code xn--}, and basic code points are copied as given, in whatever case.
+     * {@code text}'s Punycode (RFC 3492, with \u00A75's parameters), or empty where the arithmetic overflows (\u00A76.4):
+     * given a U-label, the part of its A-label after the {@code xn--} prefix, which the caller adds. Basic code
+     * points are copied as given, in whatever case, and {@code text} is encoded whole, so an {@code xn--} in it is
+     * encoded as four more basic code points.
+     *
+     * <p>Text all ASCII encodes to itself and the delimiter, {@code abc} to {@code abc-}, as RFC 3492 \u00A76.3 has it.
+     * That is no A-label's rest: an A-label is the form of a U-label, which holds a character beyond ASCII (RFC 5890
+     * \u00A72.3.2.1), so a caller encodes only a label that does.
      */
     public Optional<String> encodePunycode(String text) {
         return Optional.ofNullable(Punycode.encode(text));
@@ -108,8 +131,11 @@ public final class Idna {
 
     /**
      * The text {@code encoded} decodes to, or empty where it is not Punycode: a non-basic code point before the
-     * last delimiter, a character that is not a digit after it, a truncated integer, or overflow. {@code encoded}
-     * is given without {@code xn--}.
+     * last delimiter, a character that is not a digit after it, a truncated integer, or overflow. {@code encoded} is
+     * the part of an A-label after its {@code xn--} prefix, and the answer the U-label. Given the whole A-label it
+     * decodes the prefix as basic code points like any other, so {@code xn--bcher-kva} answers {@code xn--b},
+     * U+00CA, {@code cher}: present, and another text. Text with no delimiter is read as digits alone, so
+     * {@code abc} decodes to U+0082 U+0081 U+0080.
      */
     public Optional<String> decodePunycode(String encoded) {
         return Optional.ofNullable(Punycode.decode(encoded));

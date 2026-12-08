@@ -17,7 +17,9 @@ package io.ltr8.unicode;
 
 /**
  * UTS #39 §5.2's restriction levels, loosest last: which script combinations one run of text may contain.
- * {@link Unicode#admits} judges text by one, by the rules of that {@code Unicode}'s version.
+ * {@link Unicode#admits} judges text by one, by the rules of that {@code Unicode}'s version, and
+ * {@link Unicode#restrictionLevel} names the tightest a text meets. Both judge scripts alone: the character condition
+ * levels 1 to 5 add is {@link Unicode#restrictedCharacter}'s ({@link #restrictsCharacters}).
  *
  * <p><b>A level judges text alone</b>, with no set to compare against, which is what makes it the rule where
  * there is none -- one identifier judged on its own, a value, a domain name a browser shows. Where the names of a
@@ -49,7 +51,7 @@ public enum RestrictionLevel {
      */
     MODERATELY_RESTRICTIVE,
 
-    /** No script restriction. The identifier profile still applies -- see {@link #UNRESTRICTED}. */
+    /** No script restriction. Characters must still be {@code Identifier_Status=Allowed} -- see {@link #UNRESTRICTED}. */
     MINIMALLY_RESTRICTIVE,
 
     /**
@@ -68,8 +70,11 @@ public enum RestrictionLevel {
         return this != MINIMALLY_RESTRICTIVE && this != UNRESTRICTED;
     }
 
-    /** Whether the identifier profile ({@code Identifier_Status}) still applies -- every level but 6. */
-    public boolean keepsIdentifierProfile() {
+    /**
+     * Whether \u00A75.2 also asks that every character be {@code Identifier_Status=Allowed} -- every level but 6. The
+     * script conditions are {@link Unicode#admits}'s and this one is {@link Unicode#restrictedCharacter}'s.
+     */
+    public boolean restrictsCharacters() {
         return this != UNRESTRICTED;
     }
 }

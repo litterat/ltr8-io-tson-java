@@ -2,6 +2,7 @@ package io.ltr8.net;
 
 import io.ltr8.unicode.Idna;
 import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.Violation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,7 @@ import java.util.Locale;
  * form, the canonical text.
  *
  * <p><b>Validity is IDNA2008's, and nothing is mapped.</b> A U-label must already be in its one valid form -- NFC,
- * every code point {@code PVALID} or meeting its contextual rule ({@link Idna#property}), the name meeting RFC
+ * every code point {@code PVALID} or meeting its contextual rule ({@link Idna#characterViolation}), the name meeting RFC
  * 5893's Bidi rule -- and text that is not is refused with what to write instead, never rewritten into it. UTS
  * #46's mapping is what would rewrite it, and its tables move with each Unicode release. The one fold is ASCII's:
  * {@code A}-{@code Z} read as {@code a}-{@code z}, in an LDH label, an A-label or a U-label alike, which is how DNS
@@ -214,30 +215,21 @@ public final class HostName implements Host {
                 || firstType == Character.ENCLOSING_MARK) {
             return "begins with a combining mark (RFC 5891 §4.2.3.2)";
         }
-        for (int i = 0; i < label.length(); ) {
-            int cp = label.codePointAt(i);
-            switch (IDNA.property(cp)) {
-                case PVALID -> { }
-                case CONTEXTJ, CONTEXTO -> {
-                    if (!IDNA.permitted(label, i)) {
-                        return "holds U+%04X where RFC 5892's contextual rule for it does not hold".formatted(cp);
-                    }
-                }
-                case UNASSIGNED -> {
-                    return "holds U+%04X, which is not assigned in Unicode %s, this processor's version"
-                            .formatted(cp, Unicode.runtime().version());
-                }
-                case DISALLOWED -> {
-                    String lower = Character.toString(cp).toLowerCase(Locale.ROOT);
-                    return !lower.equals(Character.toString(cp))
-                            ? "holds the uppercase U+%04X, and a host name has no uppercase beyond ASCII"
-                                    .formatted(cp)
-                            : "holds U+%04X, which IDNA2008 does not permit in a host name (RFC 5892)".formatted(cp);
-                }
-            }
-            i += Character.charCount(cp);
+        Violation violation = IDNA.characterViolation(label).orElse(null);
+        if (violation == null) {
+            return null;
         }
-        return null;
+        int cp = violation.codePoint();
+        return switch (violation.rule()) {
+            case CHARACTER_OUT_OF_CONTEXT ->
+                    "holds U+%04X where RFC 5892's contextual rule for it does not hold".formatted(cp);
+            case UNASSIGNED_CHARACTER -> "holds U+%04X, which is not assigned in Unicode %s, this processor's version"
+                    .formatted(cp, Unicode.runtime().version());
+            case DISALLOWED_CHARACTER -> !Character.toString(cp).toLowerCase(Locale.ROOT).equals(Character.toString(cp))
+                    ? "holds the uppercase U+%04X, and a host name has no uppercase beyond ASCII".formatted(cp)
+                    : "holds U+%04X, which IDNA2008 does not permit in a host name (RFC 5892)".formatted(cp);
+            default -> throw new IllegalStateException("a character violation with the rule " + violation.rule());
+        };
     }
 
     /** The lowercase, NFC spelling of {@code text} as a fix to name, where that would be a host name. */

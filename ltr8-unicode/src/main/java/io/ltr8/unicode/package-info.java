@@ -26,7 +26,7 @@
  *       Normalization Form C, allocation-free on text already in it; the {@code NFKC_Casefold} mapping; and, from
  *       the Unicode version it is configured with, the JDK's or one forced, UTS #39's
  *       {@code Identifier_Status=Allowed} and {@code skeleton()}, which decides whether two strings are
- *       confusable, Script_Extensions (UAX #24), and whether text satisfies a restriction level.</li>
+ *       confusable, Script_Extensions (UAX #24), and which restriction levels' script conditions text meets.</li>
  *   <li>{@link io.ltr8.unicode.UnicodeVersion} -- the versions UTS #39's tables and Script_Extensions are carried
  *       for.</li>
  *   <li>{@link io.ltr8.unicode.Normalization} -- the text forms a string is judged and compared in.</li>

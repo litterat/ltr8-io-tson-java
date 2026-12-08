@@ -67,6 +67,19 @@ class PunycodeTest {
         assertEquals(s, IDNA.decodePunycode(IDNA.encodePunycode(s).orElseThrow()).orElseThrow());
     }
 
+    /** RFC 3492 \u00A76.3 writes the delimiter after any basic code points, so all-ASCII text gains one. */
+    @Test
+    void asciiTextEncodesToItselfAndTheDelimiter() {
+        roundTrips("abc", "abc-");
+    }
+
+    /** The {@code xn--} prefix is no part of Punycode: passed in, it is four basic code points like any other. */
+    @Test
+    void thePrefixIsTextLikeAnyOther() {
+        assertEquals("xn--b\u00CAcher", IDNA.decodePunycode("xn--bcher-kva").orElseThrow());
+        assertEquals("xn--bcher-u9a", IDNA.encodePunycode("xn--b\u00FCcher").orElseThrow());
+    }
+
     @Test
     void notPunycodeDecodesToNull() {
         assertTrue(IDNA.decodePunycode("bcher-kv!").isEmpty());

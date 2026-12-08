@@ -19,18 +19,22 @@ import java.text.Normalizer;
 import java.util.Objects;
 
 /**
- * A text form a string is put into before it is judged or compared: Unicode's normalization forms (UAX #15), the
+ * A text form a string is put into before it is judged or compared: the four normalization forms of UAX #15, the
  * {@code NFKC_Casefold} mapping, ASCII case folding, or none. {@link #apply} puts text into the form and
- * {@link #holds} tests whether it already is; both return the input itself when it is, so the common case
- * allocates nothing.
+ * {@link #isNormalized} tests whether it already is; {@code apply} returns the input itself when it is, so the
+ * common case allocates nothing.
  */
 public enum Normalization {
     /** The value is the text as written. */
     NONE,
     /** NFC: canonical composition, so a precomposed and a decomposed spelling are one text. */
     NFC,
+    /** NFD: canonical decomposition, each precomposed character as its base and combining marks. */
+    NFD,
     /** NFKC: compatibility variants fold to their ordinary forms -- {@code ﬁ} to {@code fi}, full-width to ASCII. */
     NFKC,
+    /** NFKD: compatibility decomposition, NFKC's folds with every character left decomposed. */
+    NFKD,
     /**
      * {@code toNFKC_Casefold}, UAX #31 §5's form for names compared without case: NFKC, a full case fold, and the
      * default ignorables removed. Over ASCII it is lowercasing.
@@ -51,24 +55,30 @@ public enum Normalization {
         return switch (this) {
             case NONE -> text;
             case NFC -> Unicode.nfc(text);
-            case NFKC -> Normalizer.isNormalized(text, Normalizer.Form.NFKC)
-                    ? text
-                    : Normalizer.normalize(text, Normalizer.Form.NFKC);
+            case NFD -> jdk(text, Normalizer.Form.NFD);
+            case NFKC -> jdk(text, Normalizer.Form.NFKC);
+            case NFKD -> jdk(text, Normalizer.Form.NFKD);
             case NFKC_CASEFOLD -> Unicode.nfkcCasefold(text);
             case ASCII_CASEFOLD -> asciiLowercase(text);
         };
     }
 
     /** Whether {@code text} is already in this form. */
-    public boolean holds(String text) {
+    public boolean isNormalized(String text) {
         Objects.requireNonNull(text, "text");
         return switch (this) {
             case NONE -> true;
             case NFC -> Normalizer.isNormalized(text, Normalizer.Form.NFC);
+            case NFD -> Normalizer.isNormalized(text, Normalizer.Form.NFD);
             case NFKC -> Normalizer.isNormalized(text, Normalizer.Form.NFKC);
+            case NFKD -> Normalizer.isNormalized(text, Normalizer.Form.NFKD);
             case NFKC_CASEFOLD -> NfkcCasefold.isFolded(text);
             case ASCII_CASEFOLD -> asciiLowercase(text) == text;
         };
+    }
+
+    private static String jdk(String text, Normalizer.Form form) {
+        return Normalizer.isNormalized(text, form) ? text : Normalizer.normalize(text, form);
     }
 
     /** {@code text} with A..Z lowercased, the same instance when it has none. */

@@ -19,8 +19,8 @@ import java.util.Objects;
 
 /**
  * Why a check refused a text: the rule it broke, and where. {@link IdentifierProfile#violation},
- * {@link Unicode#restrictedCharacter} and {@link Idna#bidiViolation} return one for text they refuse, and
- * {@link IdentifierProfile.Builder#incoherence} one for each thing wrong with a profile.
+ * {@link Unicode#restrictedCharacter}, {@link Idna#characterViolation} and {@link Idna#bidiViolation} return one for
+ * text they refuse, and {@link IdentifierProfile.Builder#incoherence} one for each thing wrong with a profile.
  *
  * <p>{@code rule}, {@code index} and {@code codePoint} are the contract a caller routes on; {@code message} is not.
  *
@@ -44,7 +44,7 @@ public record Violation(Rule rule, int index, int codePoint, String message) {
         EMPTY,
 
         /** The text is not in the normalization form its profile requires. */
-        NOT_IN_FORM,
+        NOT_NORMALIZED,
 
         /** The first character is not in the profile's Start set. */
         NOT_START_CHARACTER,
@@ -63,6 +63,15 @@ public record Violation(Rule rule, int index, int codePoint, String message) {
 
         /** A character is not {@code Identifier_Status=Allowed} (UTS #39 §3.1) and its profile did not add it. */
         RESTRICTED_CHARACTER,
+
+        /** A character's RFC 5892 property is {@code DISALLOWED}, so no U-label may hold it. */
+        DISALLOWED_CHARACTER,
+
+        /** A character is {@code UNASSIGNED} in the JDK's Unicode version, so no U-label may hold it yet. */
+        UNASSIGNED_CHARACTER,
+
+        /** A {@code CONTEXTJ} or {@code CONTEXTO} character stands where RFC 5892 Appendix A's rule for it fails. */
+        CHARACTER_OUT_OF_CONTEXT,
 
         /** RFC 5893 §2 rule 1: the label is empty, or its first character is not of Bidi_Class L, R or AL. */
         BIDI_RULE_1,

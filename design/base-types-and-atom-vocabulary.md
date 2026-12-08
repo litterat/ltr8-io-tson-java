@@ -129,7 +129,8 @@ last, as the numeric tiers do: a member set names the whole value space, so the 
 present.
 
 **A text family's value is its text in the type's `normalization` form** (`Normalization`, `ltr8-unicode`'s, which
-the schema model binds the kernel's enum to directly; [TSON-SCHEMA] §5.5). `unicode.text_type` carries the facet and every
+the schema model binds the kernel's enum to directly, by name, so the forms it holds beyond the kernel's, `NFD` and
+`NFKD`, are unreachable from a schema; [TSON-SCHEMA] §5.5). `unicode.text_type` carries the facet and every
 family composing it inherits it — `NONE` by default, `NFC` on `unicode.identifier_type`, fixed to `NONE` on
 `unicode.regex_type` (folding a pattern changes what it matches) and on `net.uri_type`, `net.iri_type` and `net.email_type`
 (a URI's path and query and a mailbox's local part compare with case). Each parser puts the text into the form first and

@@ -48,7 +48,7 @@ record ScriptRule(RestrictionLevel level, List<Set<UnicodeScript>> permittedScri
 
     /** Whether the identifier profile ({@code Identifier_Status}) still applies -- everything but level 6. */
     boolean appliesIdentifierProfile() {
-        return level.keepsIdentifierProfile();
+        return level.restrictsCharacters();
     }
 
     /**

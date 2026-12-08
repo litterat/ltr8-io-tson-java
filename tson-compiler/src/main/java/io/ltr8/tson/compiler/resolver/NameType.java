@@ -167,6 +167,10 @@ public final class NameType {
                     + "ASCII_CASEFOLD, which leaves text beyond ASCII unnormalized, and its profile admits such text; "
                     + "a name type's form implies NFC -- use NFKC_CASEFOLD, or admit only ASCII "
                     + "('start: ASCII  continue: ASCII')");
+            // unicode.normalization offers neither decomposed form, so no schema reaches these; the refusal is the
+            // one either would earn.
+            case NFD, NFKD -> Optional.of("its normalization is " + type.normalization() + ", a decomposed form, "
+                    + "under which no name holding a composite character is in NFC; a name type's form implies NFC");
             case NFC, NFKC, NFKC_CASEFOLD -> Optional.empty();
         };
     }
