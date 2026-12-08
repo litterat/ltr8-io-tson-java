@@ -5,7 +5,7 @@ import io.ltr8.net.IriSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.iregex.IRegex;
 import io.ltr8.tson.schema.net.UriType;
 import java.net.URI;

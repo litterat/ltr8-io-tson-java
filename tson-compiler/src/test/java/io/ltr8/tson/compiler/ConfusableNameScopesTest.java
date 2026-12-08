@@ -9,7 +9,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.identifier.RestrictionLevel;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -6,7 +6,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.base.bind.AtomContext;
-import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.identifier.RestrictionLevel;
 import java.util.Objects;
 
 /**

@@ -16,8 +16,8 @@
 package io.ltr8.net;
 
 import io.ltr8.net.Idna.Violation;
-import io.ltr8.unicode.JoiningType;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.JoiningType;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.Optional;
 

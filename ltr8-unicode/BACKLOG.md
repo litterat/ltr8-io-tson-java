@@ -39,12 +39,12 @@ that ships comes out entirely, and a won't-do is not an entry.
   `Normalizer.isNormalized` on every text, skipping `Nfc`'s allocation-free path. Return the input when the result
   equals it, route `NFC.isNormalized` through the fast path, and pin both with `assertSame`.
 - [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The generated tables of
-  `io.ltr8.unicode.data` are data from the Unicode Character Database and UTS #39's data files, published under the
-  Unicode License V3, which asks that its copyright and permission notice accompany copies of the data or appear in
-  associated documentation. The files they are written from, in
-  `src/tables/resources/io/ltr8/unicode/ucd/`, have it beside them as `license.txt`; the published jar and its
-  documentation do not. Decide where the Unicode notice goes, and add it.
-- [ ] **The published Javadoc documents `io.ltr8.unicode.data`.** The package is not exported and is not API, and
+  `io.ltr8.unicode.identifier.data` are data from the Unicode Character Database and UTS #39's data files, published
+  under the Unicode License V3, which asks that its copyright and permission notice accompany copies of the data or
+  appear in associated documentation. The files they are written from, in
+  `src/tables/resources/io/ltr8/unicode/identifier/ucd/`, have it beside them as `license.txt`; the published jar and
+  its documentation do not. Decide where the Unicode notice goes, and add it.
+- [ ] **The published Javadoc documents `io.ltr8.unicode.identifier.data`.** The package is not exported and is not API, and
   the javadoc task is given every source file, so its public lookups appear beside the API's. Leave the package out
   of the published Javadoc.
 - [ ] **The Javadoc speaks in one consumer's terms.** `IdentifierProfile.invisible` keeps U+0020 as "how a name

@@ -1,7 +1,7 @@
 package io.ltr8.tson.atom;
 
 import io.ltr8.tson.schema.meta.TypeRef;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.List;
 import java.util.Optional;

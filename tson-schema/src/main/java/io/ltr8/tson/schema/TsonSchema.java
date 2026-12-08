@@ -15,7 +15,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordExtensionType;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.ArrayList;
 import java.util.Collections;

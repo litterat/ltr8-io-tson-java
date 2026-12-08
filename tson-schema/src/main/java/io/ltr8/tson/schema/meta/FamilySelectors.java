@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;

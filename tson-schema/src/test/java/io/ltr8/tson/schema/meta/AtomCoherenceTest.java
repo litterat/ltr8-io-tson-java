@@ -26,7 +26,7 @@ import io.ltr8.tson.schema.temporal.TimeType;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.tson.schema.unicode.TextType;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

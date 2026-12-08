@@ -1,7 +1,7 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.Objects;
 

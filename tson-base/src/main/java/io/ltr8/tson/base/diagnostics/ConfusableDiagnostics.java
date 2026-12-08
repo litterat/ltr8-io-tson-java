@@ -1,6 +1,6 @@
 package io.ltr8.tson.base.diagnostics;
 
-import io.ltr8.unicode.ConfusableScope;
+import io.ltr8.unicode.identifier.ConfusableScope;
 
 /**
  * [TSON-DATA] §8.2's look-alike rule in words -- stated once, for every scope it judges.

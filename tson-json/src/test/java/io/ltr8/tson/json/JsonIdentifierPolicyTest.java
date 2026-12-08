@@ -6,7 +6,7 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
-import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.identifier.RestrictionLevel;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;

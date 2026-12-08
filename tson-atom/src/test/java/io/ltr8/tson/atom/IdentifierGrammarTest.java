@@ -1,9 +1,8 @@
 package io.ltr8.tson.atom;
 
-import io.ltr8.unicode.IdentifierProfile;
-import io.ltr8.unicode.IdentifierProfile.Base;
-import io.ltr8.unicode.Normalization;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.IdentifierProfile.Base;
+import io.ltr8.unicode.identifier.Normalization;
+import io.ltr8.unicode.identifier.Unicode;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

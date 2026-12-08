@@ -1,7 +1,7 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomValidationException;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.schema.unicode.TextType;
 import org.junit.jupiter.api.Test;
 import java.util.List;

@@ -20,7 +20,8 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Normalization;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -76,7 +77,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
 
     /** Each selector's name in the base's name form (§5.5), to the name as declared -- what the scan matches. */
     private final Map<String, String> selectorNames;
-    private final io.ltr8.unicode.Normalization nameForm;
+    private final Normalization nameForm;
     private final Map<List<Object>, String> members;
     private final Map<String, Set<String>> deeper;
     private final TsonTypeReaderResolver readerFor;
@@ -99,8 +100,8 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
                 .map(field -> selectorOf(field.getKey(), field.getValue(), entries, context.linked())).toList();
         // The family's members compose the base, so they share its name type.
         this.nameForm = selfNames.stream().map(context.linked()::nameForm)
-                .filter(form -> form != io.ltr8.unicode.Normalization.NFC).findFirst()
-                .orElse(io.ltr8.unicode.Normalization.NFC);
+                .filter(form -> form != Normalization.NFC).findFirst()
+                .orElse(Normalization.NFC);
         this.selectorNames = new LinkedHashMap<>();
         selectors.forEach(selector -> selectorNames.put(nameForm.apply(selector.name()), selector.name()));
         this.members = new LinkedHashMap<>();
@@ -134,7 +135,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
                 yield AtomParsers.forRead(entries.get(terminal), linked.enumForm(terminal));
             }
             case io.ltr8.tson.schema.meta.TypeInline inline ->
-                    AtomParsers.forRead(inline.of(), io.ltr8.unicode.Normalization.NONE);
+                    AtomParsers.forRead(inline.of(), Normalization.NONE);
         }).orElseThrow(() -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
                 + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
         return new Selector(Unicode.nfc(name), parser);

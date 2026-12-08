@@ -11,7 +11,7 @@ import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.schema.meta.FieldGroup;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -7,7 +7,7 @@ import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.tson.schema.resolved.HeldValue;
 import io.ltr8.tson.schema.meta.ValueRef;
-import io.ltr8.unicode.IdentifierProfile;
+import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.compiler.reader.ForeignScope;
 import io.ltr8.tson.compiler.reader.ScopeCrossing;

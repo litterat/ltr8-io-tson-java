@@ -5,7 +5,7 @@ plugins {
 // The generator that writes the carried tables, and the Unicode data files it writes them from as its resources:
 // a source set of its own, so neither is in the published jar. The tests read the files through its parser.
 val tables = sourceSets.create("tables")
-val ucd = "src/tables/resources/io/ltr8/unicode/ucd"
+val ucd = "src/tables/resources/io/ltr8/unicode/identifier/ucd"
 
 dependencies {
     // Unicode Character Database properties and the algorithms over them, to the Unicode standards and nothing
@@ -21,8 +21,9 @@ dependencies {
 // `./gradlew :ltr8-unicode:generateUnicodeTables`
 tasks.register<JavaExec>("generateUnicodeTables") {
     group = "build"
-    description = "Writes the carried Unicode tables, as io.ltr8.unicode.data, from every carried version's data files."
+    description = "Writes the carried Unicode tables, as io.ltr8.unicode.identifier.data, from every carried " +
+        "version's data files."
     classpath = tables.runtimeClasspath
-    mainClass.set("io.ltr8.unicode.tables.GenerateTables")
-    args(file(ucd), file("src/main/java/io/ltr8/unicode/data"))
+    mainClass.set("io.ltr8.unicode.identifier.tables.GenerateTables")
+    args(file(ucd), file("src/main/java/io/ltr8/unicode/identifier/data"))
 }

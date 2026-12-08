@@ -1,6 +1,6 @@
 package io.ltr8.net;
 
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.ArrayList;
 import java.util.List;

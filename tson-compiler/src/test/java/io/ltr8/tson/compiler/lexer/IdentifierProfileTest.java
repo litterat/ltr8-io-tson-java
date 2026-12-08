@@ -1,8 +1,8 @@
 package io.ltr8.tson.compiler.lexer;
 
 import io.ltr8.tson.base.io.ByteSource;
-import io.ltr8.unicode.Unicode;
-import io.ltr8.unicode.UnicodeVersion;
+import io.ltr8.unicode.identifier.Unicode;
+import io.ltr8.unicode.identifier.UnicodeVersion;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;

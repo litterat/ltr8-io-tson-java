@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.unicode;
 
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.Normalization;
 
 /**
  * A family whose constructor composes {@code text_type}: its value is a token's text put into the

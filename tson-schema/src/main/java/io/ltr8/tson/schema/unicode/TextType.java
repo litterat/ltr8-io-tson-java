@@ -11,8 +11,8 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.net.EmailType;
 import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.tson.schema.numeric.IntegerType;
-import io.ltr8.unicode.Normalization;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Normalization;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.ArrayList;
 import java.util.HashMap;

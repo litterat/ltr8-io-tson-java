@@ -1,9 +1,9 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.unicode.IdentifierProfile;
-import io.ltr8.unicode.RestrictionLevel;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.IdentifierProfile;
+import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.lang.Character.UnicodeScript;
 import java.util.List;
@@ -170,7 +170,7 @@ public final class IdentifierPolicy {
      * before it iterates, and so pays for an iterator only on a refusal.
      */
     public List<Violation> judge(String name, IdentifierProfile profile) {
-        Optional<io.ltr8.unicode.Violation> restricted = appliesIdentifierProfile()
+        Optional<io.ltr8.unicode.identifier.Violation> restricted = appliesIdentifierProfile()
                 ? unicode.restrictedCharacter(name, profile) : Optional.empty();
         Optional<String> script = restrictedScript(name, profile);
         if (restricted.isEmpty()) {

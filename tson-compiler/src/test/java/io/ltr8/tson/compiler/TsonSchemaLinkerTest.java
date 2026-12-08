@@ -33,7 +33,7 @@ import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
-import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.identifier.RestrictionLevel;
 
 import org.junit.jupiter.api.Test;
 

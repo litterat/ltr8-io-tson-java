@@ -26,8 +26,7 @@ import io.ltr8.tson.atom.parser.IriParser;
 import io.ltr8.tson.atom.parser.UriParser;
 import io.ltr8.tson.atom.parser.UuidParser;
 import io.ltr8.tson.schema.numeric.IntegerSize;
-import io.ltr8.unicode.Normalization;
-import io.ltr8.tson.schema.unicode.TextType;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;

@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 /**
- * Unicode Character Database properties and the algorithms over them -- see {@link io.ltr8.unicode}.
+ * Unicode Character Database properties and the algorithms over them -- see {@link io.ltr8.unicode.identifier}.
  */
-module io.ltr8.unicode {
-    exports io.ltr8.unicode;
+module io.ltr8.unicode.identifier {
+    exports io.ltr8.unicode.identifier;
 }

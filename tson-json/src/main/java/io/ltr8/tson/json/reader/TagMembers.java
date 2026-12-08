@@ -9,8 +9,8 @@ import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.Top;
 
-import io.ltr8.unicode.Normalization;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Normalization;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.LinkedHashMap;
 import java.util.List;

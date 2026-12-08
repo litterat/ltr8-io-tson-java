@@ -2,7 +2,7 @@ package io.ltr8.tson.cli;
 
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.*;
-import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.identifier.RestrictionLevel;
 
 import java.lang.Character.UnicodeScript;
 import java.util.ArrayList;

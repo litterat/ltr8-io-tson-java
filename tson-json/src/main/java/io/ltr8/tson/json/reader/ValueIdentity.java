@@ -5,7 +5,7 @@ import io.ltr8.tson.json.tree.JsonNumber;
 import io.ltr8.tson.json.tree.JsonObject;
 import io.ltr8.tson.json.tree.JsonString;
 import io.ltr8.tson.json.tree.JsonValue;
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Unicode;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;

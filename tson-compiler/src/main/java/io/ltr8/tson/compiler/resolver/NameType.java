@@ -1,8 +1,8 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.tson.schema.KernelNames;
-import io.ltr8.unicode.IdentifierProfile;
-import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.identifier.IdentifierProfile;
+import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.schema.EntryFacts;
 
 import io.ltr8.tson.schema.meta.EnumBody;

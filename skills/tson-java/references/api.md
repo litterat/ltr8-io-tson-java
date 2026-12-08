@@ -277,7 +277,7 @@ public final class TokenPolicy {                           // §8.2's token poli
   `defaultContext()`, the context both front doors start from.
 - `io.ltr8.tson.base.io` — `ByteSource`/`ByteSink`: bytes, never characters; closing releases only what was
   acquired, and closing is not flushing.
-- `io.ltr8.unicode` (module `ltr8-unicode`) — the Unicode mechanisms beneath it, TSON-free: `RestrictionLevel`
+- `io.ltr8.unicode.identifier` (module `ltr8-unicode`) — the Unicode mechanisms beneath it, TSON-free: `RestrictionLevel`
   (`ASCII_ONLY` … `UNRESTRICTED`, the levels both §8.2 policies state), `Normalization` (`NONE`, `NFC`, `NFD`, `NFKC`,
   `NFKD`, `NFKC_CASEFOLD`, `ASCII_CASEFOLD`; `apply(text)`, `isNormalized(text)`), `IdentifierProfile`
   (`violation(text)`), the

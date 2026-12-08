@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.lexer;
 
-import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.identifier.Unicode;
 import io.ltr8.tson.compiler.Position;
 import java.io.IOException;
 import io.ltr8.tson.base.io.ByteSource;

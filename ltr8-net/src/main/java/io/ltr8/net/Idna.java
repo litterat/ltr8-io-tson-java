@@ -27,7 +27,7 @@ import java.util.Optional;
  * reads a host name ({@link HostName}), and nothing here maps a name into its valid form.
  *
  * <p>Every answer reads the running JDK's Unicode properties, so a code point's {@link #property} is derived for
- * the JDK's Unicode version, whatever version a caller forces on {@code io.ltr8.unicode.Unicode}.
+ * the JDK's Unicode version, whatever version a caller forces on {@code io.ltr8.unicode.identifier.Unicode}.
  */
 public final class Idna {
 

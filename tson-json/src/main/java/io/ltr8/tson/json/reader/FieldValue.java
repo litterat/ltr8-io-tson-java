@@ -11,6 +11,7 @@ import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.unicode.identifier.Normalization;
 
 /**
  * A field's schema-stated value, resolved once at compile time: the host value it denotes, and the JSON node
@@ -57,14 +58,14 @@ record FieldValue(AtomType<?> parser, AtomForm form, Object pinned, JsonValue no
      * and it has no entry an enum's form is recorded under.
      */
     static FieldValue of(io.ltr8.tson.schema.meta.TypeInline fieldType, Token token) {
-        return of(fieldType.text(), null, fieldType.of(), io.ltr8.unicode.Normalization.NONE, token);
+        return of(fieldType.text(), null, fieldType.of(), Normalization.NONE, token);
     }
 
     /**
      * Read by the parser the field's own reader takes for {@code entry} ({@link AtomParsers#forEntry}), so the stated
      * value binds to whatever a document's value there binds to; {@code entry} is null for a type written in place.
      */
-    private static FieldValue of(String fieldTypeName, String entry, Top body, io.ltr8.unicode.Normalization enumForm,
+    private static FieldValue of(String fieldTypeName, String entry, Top body, Normalization enumForm,
                                  Token token) {
         if (!(body instanceof Atom atom)) {
             throw new IllegalStateException("'" + fieldTypeName + "' carries a schema-stated value but is not an "
