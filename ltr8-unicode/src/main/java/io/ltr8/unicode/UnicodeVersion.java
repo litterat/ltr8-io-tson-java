@@ -19,8 +19,8 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * A Unicode version this library carries UTS #39's tables for, oldest first. {@link Unicode#ofVersion} answers from
- * one of them.
+ * A Unicode version this library carries UTS #39's tables and Script_Extensions for, oldest first.
+ * {@link Unicode#ofVersion} answers from one of them.
  */
 public enum UnicodeVersion {
 

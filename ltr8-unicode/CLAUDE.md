@@ -10,13 +10,15 @@ TSON, so it carries no `Tson` prefix and is usable on its own. What a format cho
 work is in this directory's `BACKLOG.md`, not the root one.
 
 - Every answer is the running JDK's Unicode version's, which `Unicode.runtime()` detects (`VersionDetectionTest`),
-  unless the caller forces a `Unicode`, and that changes UTS #39's two tables and nothing else.
-- A table that changes for existing characters (UTS #39's two) is carried per version; one that changes only at new
-  code points is carried at the newest and read only where the JDK assigns. `UcdTablesTest` holds each to its
-  files, and `:ltr8-unicode:generateUnicodeTables` writes them all.
+  unless the caller forces a `Unicode`, and that changes three tables and nothing else: UTS #39's two and
+  Script_Extensions.
+- A table that changes for existing characters (UTS #39's two, Script_Extensions) is carried per version; one that
+  changes only at new code points is carried at the newest and read only where the JDK assigns. `UcdTablesTest`
+  holds each to its files, and `:ltr8-unicode:generateUnicodeTables` writes them all.
 - A generated table is a whole file in `io.ltr8.unicode.data`, which is not exported; the generator edits no
   hand-written file. The class path does not hide that package, so no public member there exposes an array or a
-  collection: what crosses to `io.ltr8.unicode` is a lookup.
+  mutable collection: what crosses to `io.ltr8.unicode` is a lookup, which may answer an immutable set per code
+  point.
 - A JDK property is used only where it agrees with the JDK's Unicode version; where it does not, or the JDK lacks
   the property, the table is carried here.
 - `Unicode` is the way in: a static method where the JDK answers or the value made holds no version, an instance

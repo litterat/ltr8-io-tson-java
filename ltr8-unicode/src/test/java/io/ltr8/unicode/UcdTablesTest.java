@@ -23,14 +23,17 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.lang.Character.UnicodeScript;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.IntPredicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,7 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  *
  * <p>Where a predicate also reads the JDK ({@link Xid}, {@link NfkcCasefold}), it is compared with the 16.0.0
  * files, which holds only on a JDK whose Unicode version is 16.0: Java 25, this build's toolchain. UTS #39's
- * tables are compared through {@link Unicode#ofVersion}'s two methods with each carried version's files.
+ * tables and Script_Extensions are compared through {@link Unicode#ofVersion}'s methods with each carried version's
+ * files.
  *
  * <p>{@link JoiningControls}' tables are the newest version's, and {@link JoiningControls#isTransparent} reads the
  * JDK's General_Category, so they are compared with the newest files over the code points the running JDK assigns
@@ -140,6 +144,38 @@ class UcdTablesTest {
         }
         assertEquals(0, count, "skeleton, confusables.txt " + version + ": " + count + " code points differ, first "
                 + differences);
+    }
+
+    /**
+     * Every code point, the surrogates included: a listed one has its scripts that this JDK names, and an unlisted
+     * one, or one whose scripts this JDK names none of, the property's default, its Script value.
+     */
+    @ParameterizedTest
+    @EnumSource(UnicodeVersion.class)
+    void eachVersionsScriptExtensionsIsItsFile(UnicodeVersion version) throws IOException {
+        Map<Integer, String> listed = file(directory(version), "ScriptExtensions.txt").values(1);
+        Unicode unicode = Unicode.ofVersion(version);
+        List<String> differences = new ArrayList<>();
+        int count = 0;
+        for (int cp = 0; cp <= Character.MAX_CODE_POINT; cp++) {
+            Set<UnicodeScript> expected = EnumSet.noneOf(UnicodeScript.class);
+            for (String code : listed.getOrDefault(cp, "").split("\\s+")) {
+                try {
+                    expected.add(UnicodeScript.forName(code));
+                } catch (IllegalArgumentException unknownToThisJdk) {
+                    continue;
+                }
+            }
+            if (expected.isEmpty()) {
+                expected.add(UnicodeScript.of(cp));
+            }
+            Set<UnicodeScript> actual = unicode.scriptExtensions(cp);
+            if (!actual.equals(expected) && count++ < 10) {
+                differences.add(hex(cp) + " is " + actual + ", file " + expected);
+            }
+        }
+        assertEquals(0, count, "Script_Extensions, ScriptExtensions.txt " + version + ": " + count
+                + " code points differ, first " + differences);
     }
 
     @Test

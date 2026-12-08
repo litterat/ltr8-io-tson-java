@@ -17,23 +17,28 @@ package io.ltr8.unicode;
 
 import io.ltr8.unicode.data.ConfusableTable;
 import io.ltr8.unicode.data.RangeTable;
+import io.ltr8.unicode.data.ScriptExtensionTable;
+import io.ltr8.unicode.data.ScriptExtensionTables;
 import io.ltr8.unicode.data.Uts39Tables;
 
+import java.lang.Character.UnicodeScript;
 import java.text.Normalizer;
 import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
- * The Unicode version UTS #39's two data files answer from: {@code IdentifierStatus.txt}
- * ({@link #isIdentifierAllowed}) and {@code confusables.txt} ({@link #skeleton}). Both change between versions for
- * characters that already existed, so this library carries them for every {@link UnicodeVersion}, and a caller
- * configures the version once, in this object, and asks it whatever reads the two tables
- * ({@link #confusableScope}, {@link #firstCollision}, {@link #restrictedCharacter}).
+ * The Unicode version three data files answer from: UTS #39's {@code IdentifierStatus.txt}
+ * ({@link #isIdentifierAllowed}) and {@code confusables.txt} ({@link #skeleton}), and {@code ScriptExtensions.txt}
+ * ({@link #scriptExtensions}). All three change between versions for characters that already existed, so this
+ * library carries them for every {@link UnicodeVersion}, and a caller configures the version once, in this object,
+ * and asks it whatever reads the three tables ({@link #confusableScope}, {@link #firstCollision},
+ * {@link #restrictedCharacter}).
  *
  * <p>{@link #runtime()} is the version of the running JDK's character data, and the one to use unless a caller has a
- * reason to pin one. {@link #ofVersion} forces a version, and <b>a forced version changes these two tables and
+ * reason to pin one. {@link #ofVersion} forces a version, and <b>a forced version changes these three tables and
  * nothing else</b>: every property this library reads from the JDK -- General_Category, Script, Bidi_Class, the
  * identifier properties and normalization -- stays the JDK's whatever the version here.
  *
@@ -56,11 +61,13 @@ public final class Unicode {
     private final UnicodeVersion version;
     private final RangeTable allowed;
     private final ConfusableTable confusables;
+    private final ScriptExtensionTable scriptExtensions;
 
     private Unicode(UnicodeVersion version) {
         this.version = version;
         this.allowed = Uts39Tables.allowed(version);
         this.confusables = Uts39Tables.confusables(version);
+        this.scriptExtensions = ScriptExtensionTables.of(version);
     }
 
     /**
@@ -275,6 +282,18 @@ public final class Unicode {
      */
     public Optional<Violation> restrictedCharacter(String text, IdentifierProfile profile) {
         return profile.restrictedCharacter(text, this);
+    }
+
+    /**
+     * {@code codePoint}'s Script_Extensions (UAX #24), immutable: the set this version's {@code ScriptExtensions.txt}
+     * lists for it, or else the one-element set of its Script value, {@link UnicodeScript#of(int)} -- {@code COMMON},
+     * {@code INHERITED} and {@code UNKNOWN} included. Script is the JDK's; only the listed exceptions are this
+     * version's. A script the running JDK's {@link UnicodeScript} has no constant for, as a version newer than the
+     * JDK's names, is left out of a listed set, and a set it leaves empty answers as an unlisted code point. Any
+     * {@code int} may be passed: one that is no code point has the empty set. Allocates nothing.
+     */
+    public Set<UnicodeScript> scriptExtensions(int codePoint) {
+        return scriptExtensions.scriptExtensions(codePoint);
     }
 
     /** {@code "Unicode 16.0"}. */

@@ -98,6 +98,18 @@ public final class UcdFile {
         return mapping;
     }
 
+    /** Each listed code point mapped to its field {@code field} as written. */
+    public Map<Integer, String> values(int field) {
+        Map<Integer, String> values = new TreeMap<>();
+        for (String[] record : records) {
+            int[] range = range(record[0]);
+            for (int cp = range[0]; cp <= range[1]; cp++) {
+                values.put(cp, record[field]);
+            }
+        }
+        return values;
+    }
+
     private static void setRange(BitSet set, String field) {
         int[] range = range(field);
         set.set(range[0], range[1] + 1);
