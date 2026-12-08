@@ -1,7 +1,6 @@
 package io.ltr8.net;
 
-import io.ltr8.unicode.BidiRule;
-import io.ltr8.unicode.IdnaProperty;
+import io.ltr8.unicode.Idna;
 import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayList;
@@ -20,7 +19,7 @@ import java.util.Locale;
  * form, the canonical text.
  *
  * <p><b>Validity is IDNA2008's, and nothing is mapped.</b> A U-label must already be in its one valid form -- NFC,
- * every code point {@code PVALID} or meeting its contextual rule ({@link IdnaProperty}), the name meeting RFC
+ * every code point {@code PVALID} or meeting its contextual rule ({@link Idna#property}), the name meeting RFC
  * 5893's Bidi rule -- and text that is not is refused with what to write instead, never rewritten into it. UTS
  * #46's mapping is what would rewrite it, and its tables move with each Unicode release. The one fold is ASCII's:
  * {@code A}-{@code Z} read as {@code a}-{@code z}, in an LDH label, an A-label or a U-label alike, which is how DNS
@@ -32,6 +31,8 @@ import java.util.Locale;
  * are at most 63 octets and the name at most 253, counted in the A-label form.
  */
 public final class HostName implements Host {
+
+    private static final Idna IDNA = Unicode.idna();
 
     private final String unicode;
     private final String ascii;
@@ -69,7 +70,7 @@ public final class HostName implements Host {
             String label = asciiLowercase(written);
             if (isAscii(label)) {
                 if (label.startsWith("xn--")) {
-                    String uLabel = Punycode.decode(label.substring(4));
+                    String uLabel = IDNA.decodePunycode(label.substring(4)).orElse(null);
                     if (uLabel == null || isAscii(uLabel)) {
                         throw new HostSyntaxException("has the label '" + written + "', which begins 'xn--' and "
                                 + "is not an A-label: its rest does not decode to an internationalized label", text);
@@ -79,7 +80,7 @@ public final class HostName implements Host {
                         throw new HostSyntaxException("has the A-label '" + written + "', whose U-label '" + uLabel
                                 + "' " + problem, text);
                     }
-                    String reencoded = Punycode.encode(uLabel);
+                    String reencoded = IDNA.encodePunycode(uLabel).orElse(null);
                     if (reencoded == null || !reencoded.equals(label.substring(4))) {
                         throw new HostSyntaxException("has the label '" + written + "', which is not the A-label "
                                 + "of its own U-label '" + uLabel + "'", text);
@@ -100,7 +101,7 @@ public final class HostName implements Host {
                     throw new HostSyntaxException("has the label '" + written + "', which " + problem
                             + suggestion(text), text);
                 }
-                String encoded = Punycode.encode(label);
+                String encoded = IDNA.encodePunycode(label).orElse(null);
                 if (encoded == null) {
                     throw new HostSyntaxException("has the label '" + written + "', too long to encode", text);
                 }
@@ -123,9 +124,9 @@ public final class HostName implements Host {
             throw new HostSyntaxException("ends in a label beginning with a digit, and a host name's last label "
                     + "begins with a letter -- a dotted-quad is an IPv4 address, not a host name", text);
         }
-        if (idn && unicodeLabels.stream().anyMatch(BidiRule::hasRightToLeft)) {
+        if (idn && unicodeLabels.stream().anyMatch(IDNA::hasRightToLeft)) {
             for (String label : unicodeLabels) {
-                var violation = BidiRule.violation(label);
+                var violation = IDNA.bidiViolation(label);
                 if (violation.isPresent()) {
                     throw new HostSyntaxException("holds right-to-left text, and its label '" + label + "' breaks "
                             + "the Bidi rule: " + violation.get(), text);
@@ -215,10 +216,10 @@ public final class HostName implements Host {
         }
         for (int i = 0; i < label.length(); ) {
             int cp = label.codePointAt(i);
-            switch (IdnaProperty.of(cp)) {
+            switch (IDNA.property(cp)) {
                 case PVALID -> { }
                 case CONTEXTJ, CONTEXTO -> {
-                    if (!IdnaProperty.contextual(label, i)) {
+                    if (!IDNA.permitted(label, i)) {
                         return "holds U+%04X where RFC 5892's contextual rule for it does not hold".formatted(cp);
                     }
                 }

@@ -3,12 +3,12 @@
 ltr8-unicode answers the questions a program asks before it accepts a name or compares two strings: is this text an
 identifier under the rules I chose, which form should it be compared in, does it read like another name, and may it
 stand in a domain name. Each answer follows a Unicode standard or an IDNA RFC: identifier syntax (UAX #31),
-normalization (UAX #15 and `NFKC_Casefold`), the security mechanisms of UTS #39, and IDNA2008's derived property
-and Bidi rule (RFC 5892, RFC 5893).
+normalization (UAX #15 and `NFKC_Casefold`), the security mechanisms of UTS #39, and IDNA2008's derived property,
+Bidi rule and Punycode (RFC 5892, RFC 5893, RFC 3492).
 
 It is not a general Unicode library. It has no collation, segmentation, case mapping or bidi reordering, and no IDNA
-processing: no Punycode, no UTS #46 mapping, no A-labels. It sets no policy either. The caller chooses the profile,
-the form and the restriction level, and this library says what that choice admits.
+processing: no UTS #46 mapping, no A-labels, no validity of a whole label. It sets no policy either. The caller
+chooses the profile, the form and the restriction level, and this library says what that choice admits.
 
 ## Requirements
 
@@ -48,8 +48,9 @@ General_Category, Script, Bidi_Class, the identifier properties and normalizatio
 | `JoiningControls`                | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
 | `ConfusableScope`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
 | `RestrictionLevel`               | UTS #39 §5.2 restriction levels                                    | JDK Script                      |
-| `IdnaProperty`                   | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
-| `BidiRule`                       | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
+| `Idna`                           | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
+| `Idna`                           | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
+| `Idna`                           | RFC 3492 Punycode, with §5's parameters                            | none                            |
 
 Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; UTS #39's `Identifier_Type`,
 `bidiSkeleton()`, mixed-number detection and whole-script confusable sets; and the IDNA protocol of RFC 5891.
@@ -139,26 +140,31 @@ RestrictionLevel.MODERATELY_RESTRICTIVE.admits(name, 0, name.length(),
 A level judges one string alone and refuses every mixed-script name it does not admit; where the names of a set are
 known, a `ConfusableScope` refuses only a real collision.
 
-**May this code point stand in a domain name?** `IdnaProperty.of(cp)` is RFC 5892's value: `PVALID`, `CONTEXTJ`,
-`CONTEXTO`, `DISALLOWED` or `UNASSIGNED`. `IdnaProperty.contextual(label, index)` applies Appendix A's rule to a
-contextual code point, and `BidiRule` applies RFC 5893 to a name holding right-to-left text:
+**May this code point stand in a domain name?** `Unicode.idna()` holds IDNA2008's mechanisms over one label.
+`property(cp)` is RFC 5892's value: `PVALID`, `CONTEXTJ`, `CONTEXTO`, `DISALLOWED` or `UNASSIGNED`.
+`permitted(label, index)` applies Appendix A's rule to a contextual code point, `hasRightToLeft` and `bidiViolation`
+apply RFC 5893 to a name holding right-to-left text, and `encodePunycode` and `decodePunycode` are RFC 3492, the
+text an A-label carries after its `xn--`:
 
 ```java
-IdnaProperty.of('\u00FC');                 // PVALID: u with diaeresis
-IdnaProperty.of('\u00DC');                 // DISALLOWED: its capital, unstable under case folding
-IdnaProperty.contextual("l\u00B7l", 1);    // true: a middle dot between two l
-BidiRule.hasRightToLeft("\u0645\u062B\u0627\u0644");   // true
-BidiRule.violation("1abc");
+Idna idna = Unicode.idna();
+idna.property('\u00FC');                 // PVALID: u with diaeresis
+idna.property('\u00DC');                 // DISALLOWED: its capital, unstable under case folding
+idna.permitted("l\u00B7l", 1);           // true: a middle dot between two l
+idna.hasRightToLeft("\u0645\u062B\u0627\u0644");   // true
+idna.bidiViolation("1abc");
 // Optional[its first character is neither left-to-right nor right-to-left, which a label of a name holding
 // right-to-left text must begin with (RFC 5893 §2 rule 1)]
+idna.encodePunycode("b\u00FCcher");      // Optional[bcher-kva]
+idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for text that is not Punycode
 ```
 
 ## Rules a newcomer meets
 
 - **A code point is an `int`, text is a `String`, and an index counts UTF-16 units.** The ranges `RestrictionLevel`
-  judges and the positions `JoiningControls` and `IdnaProperty.contextual` take are `String` indices.
+  judges and the positions `JoiningControls.permitted` and `Idna.permitted` take are `String` indices.
 - **A check returns its violation; it does not throw.** `IdentifierProfile.check`, `Unicode.restrictedCharacter` and
-  `BidiRule.violation` return `Optional<String>`, empty when the text passes. The message is English for a person,
+  `Idna.bidiViolation` return `Optional<String>`, empty when the text passes. The message is English for a person,
   names the offending code point as `U+XXXX` because much of what is refused is invisible, and is not a format to
   parse.
 - **A profile judges text already in its form.** `check` refuses text that is not in the profile's `Normalization`
@@ -167,9 +173,9 @@ BidiRule.violation("1abc");
 - **ZWNJ and ZWJ are `XID_Continue`, and a profile admits them only where they shape text.** `check` admits a joiner
   only in UTS #39 §3.1.1.1's contexts: under an NFC profile, a Persian word that needs ZWNJ passes and `ad`, U+200C,
   `min` does not. `NFKC_CASEFOLD` removes both joiners, so a profile in that form admits neither.
-- **Preconditions are the caller's.** `null` is never a valid argument: it throws `NullPointerException`, at once,
-  or at the first check for a profile's `Base` or form. `BidiRule.violation` takes a non-empty label;
-  `JoiningControls.permitted` takes NFC text and the index of a joiner. Neither checks.
+- **Preconditions are the caller's.** `null` is never a valid argument: it throws `NullPointerException`.
+  `Idna.bidiViolation` takes a non-empty label; `JoiningControls.permitted` takes NFC text and the index of a joiner.
+  Neither checks.
 - **Everything is immutable and thread-safe, save one.** The classes are static functions and immutable values; a
   `ConfusableScope` is a mutable set for one thread.
 - **Text already in a form comes back as itself.** `apply` returns the same instance when nothing changes, save

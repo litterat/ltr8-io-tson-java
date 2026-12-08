@@ -277,10 +277,10 @@ public final class TokenPolicy {                           // §8.2's token poli
 - `io.ltr8.unicode` (module `ltr8-unicode`) — the Unicode mechanisms beneath it, TSON-free: `RestrictionLevel`
   (`ASCII_ONLY` … `UNRESTRICTED`, the levels both §8.2 policies state), `Normalization` (`NONE`, `NFC`, `NFKC`,
   `NFKC_CASEFOLD`, `ASCII_CASEFOLD`; `apply(text)`, `holds(text)`), `IdentifierProfile`, `JoiningControls`, and
-  `Unicode`: static `nfc(text)`, `nfkcCasefold(text)`, `isXidStart(cp)`, `isXidContinue(cp)` and `identifierProfile()`,
-  a builder; and `runtime()` or `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`, `skeleton(text)`,
-  `firstCollision(names)`, `confusableScope()` and `restrictedCharacter(text, profile)`, the version UTS #39's two
-  tables answer from.
+  `Unicode`: static `nfc(text)`, `nfkcCasefold(text)`, `isXidStart(cp)`, `isXidContinue(cp)`, `identifierProfile()`, a
+  builder, and `idna()` (RFC 5892's `property(cp)`, RFC 5893's Bidi rule, Punycode); and `runtime()` or
+  `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`, `skeleton(text)`, `firstCollision(names)`,
+  `confusableScope()` and `restrictedCharacter(text, profile)`, the version UTS #39's two tables answer from.
 - `io.ltr8.tson.base.diagnostics` — the rule classes whose prose and `expected` both encodings report.
 
 ---
@@ -804,7 +804,6 @@ public final class HostName implements Host {        // what !hostname reads to;
     public String unicode();  public String ascii();  public boolean isIdn();   // equal by name
 }
 public final class HostSyntaxException extends IllegalArgumentException { public String text(); public String reason(); }
-public final class Punycode { public static String encode(String s); public static String decode(String s); }  // or null
 public final class MediaType {                       // what !media_type reads to; RFC 6838, RFC 9110 parameters
     public static MediaType parse(String text);      // or MediaTypeSyntaxException; a media range is refused
     public String type();  public String subtype();  public Optional<String> suffix();

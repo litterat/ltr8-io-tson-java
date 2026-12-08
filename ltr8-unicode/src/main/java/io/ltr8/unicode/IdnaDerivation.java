@@ -18,67 +18,48 @@ package io.ltr8.unicode;
 import java.text.Normalizer;
 
 /**
- * RFC 5892's derived property for IDNA2008: whether a code point may stand in a U-label, computed by the RFC's
- * own derivation (§3) from the running JDK's Unicode properties, rather than read from a table.
+ * RFC 5892's derived property ({@link Idna#property}) and Appendix A's contextual rules ({@link Idna#permitted}),
+ * computed by the RFC's own derivation (§3) from the running JDK's Unicode properties.
  *
  * <p><b>Computed, because there is no table to read.</b> IANA published the derived values per Unicode version up
  * to Unicode 12.0 and no further; RFC 5892 §5.1 defines the property as the rules applied to a version's data, so
- * the rules are the authority and a table is a cache of them. {@code IdnaPropertyTest} checks this against IANA's
- * 12.0 table for every code point that version assigns.
+ * the rules are the authority and a table is a cache of them. {@code IdnaDerivationTest} checks this against
+ * IANA's 12.0 table for every code point that version assigns.
  *
  * <p><b>Built so a valid code point stays valid.</b> The derivation reads properties Unicode keeps stable --
  * General_Category for letters and digits, normalization, case folding -- and RFC 5892 §2.7's
  * BackwardCompatible category exists to pin a value should one move. A newly assigned code point can become
  * PVALID in a later version; one that is PVALID does not stop being so. That is what lets a content-addressed
  * name rest on it.
- *
- * <p>{@link #of} costs one normalization of the code point beyond ASCII and nothing for ASCII, so a caller
- * judging a name pays only for the characters that need it.
  */
-public enum IdnaProperty {
+final class IdnaDerivation {
 
-    /** Protocol-valid: permitted in a U-label anywhere. */
-    PVALID,
-
-    /** A join control, permitted only where RFC 5892 Appendix A's rule for it holds ({@link #contextual}). */
-    CONTEXTJ,
-
-    /** Permitted only where RFC 5892 Appendix A's rule for it holds ({@link #contextual}). */
-    CONTEXTO,
-
-    /** Never permitted in a U-label. */
-    DISALLOWED,
-
-    /** Not assigned at this Unicode version, so not permitted until a version assigns it. */
-    UNASSIGNED;
+    private IdnaDerivation() {
+    }
 
     /** RFC 5892 §3's derivation, in its order: the first category {@code cp} falls in decides. */
-    public static IdnaProperty of(int cp) {
+    static Idna.Property of(int cp) {
         if (cp < 0x80) {
-            return isLdh(cp) ? PVALID : DISALLOWED;
+            return isLdh(cp) ? Idna.Property.PVALID : Idna.Property.DISALLOWED;
         }
-        IdnaProperty exception = exception(cp);
+        Idna.Property exception = exception(cp);
         if (exception != null) {
             return exception;
         }
         if (isUnassigned(cp)) {
-            return UNASSIGNED;
+            return Idna.Property.UNASSIGNED;
         }
         if (cp == JoiningControls.ZWNJ || cp == JoiningControls.ZWJ) {
-            return CONTEXTJ;
+            return Idna.Property.CONTEXTJ;
         }
         if (isUnstable(cp) || isIgnorableProperty(cp) || isIgnorableBlock(cp) || isOldHangulJamo(cp)) {
-            return DISALLOWED;
+            return Idna.Property.DISALLOWED;
         }
-        return isLetterDigit(cp) ? PVALID : DISALLOWED;
+        return isLetterDigit(cp) ? Idna.Property.PVALID : Idna.Property.DISALLOWED;
     }
 
-    /**
-     * RFC 5892 Appendix A: whether the CONTEXTJ or CONTEXTO code point at {@code index} in {@code label} stands
-     * where its rule permits it. {@code label} is one label, in NFC. A code point with no rule -- one whose property
-     * is neither contextual value -- is never permitted by this.
-     */
-    public static boolean contextual(String label, int index) {
+    /** RFC 5892 Appendix A's rule for the code point at {@code index}, false for a code point with none. */
+    static boolean permitted(String label, int index) {
         int cp = label.codePointAt(index);
         return switch (cp) {
             case 0x200C -> afterVirama(label, index) || joinsAcross(label, index);
@@ -103,12 +84,14 @@ public enum IdnaProperty {
     }
 
     /** §2.6's Exceptions, which override every derived category. */
-    private static IdnaProperty exception(int cp) {
+    private static Idna.Property exception(int cp) {
         return switch (cp) {
-            case 0x00DF, 0x03C2, 0x06FD, 0x06FE, 0x0F0B, 0x3007 -> PVALID;
-            case 0x00B7, 0x0375, 0x05F3, 0x05F4, 0x30FB -> CONTEXTO;
-            case 0x0640, 0x07FA, 0x302E, 0x302F, 0x3031, 0x3032, 0x3033, 0x3034, 0x3035, 0x303B -> DISALLOWED;
-            default -> (cp >= 0x0660 && cp <= 0x0669) || (cp >= 0x06F0 && cp <= 0x06F9) ? CONTEXTO : null;
+            case 0x00DF, 0x03C2, 0x06FD, 0x06FE, 0x0F0B, 0x3007 -> Idna.Property.PVALID;
+            case 0x00B7, 0x0375, 0x05F3, 0x05F4, 0x30FB -> Idna.Property.CONTEXTO;
+            case 0x0640, 0x07FA, 0x302E, 0x302F, 0x3031, 0x3032, 0x3033, 0x3034, 0x3035, 0x303B ->
+                    Idna.Property.DISALLOWED;
+            default -> (cp >= 0x0660 && cp <= 0x0669) || (cp >= 0x06F0 && cp <= 0x06F9)
+                    ? Idna.Property.CONTEXTO : null;
         };
     }
 

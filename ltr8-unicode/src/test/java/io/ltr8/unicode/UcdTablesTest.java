@@ -184,7 +184,7 @@ class UcdTablesTest {
 
     @Test
     void whiteSpaceIsTheFile() throws IOException {
-        assertSameSet("White_Space", file(VERSION, "PropList.txt").where(1, "White_Space"), IdnaProperty::isWhiteSpace);
+        assertSameSet("White_Space", file(VERSION, "PropList.txt").where(1, "White_Space"), IdnaDerivation::isWhiteSpace);
     }
 
     /** The directory of {@code version}'s files: {@code 16.0.0} for {@code 16.0}. */

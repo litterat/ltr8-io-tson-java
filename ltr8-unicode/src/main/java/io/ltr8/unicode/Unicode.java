@@ -137,6 +137,11 @@ public final class Unicode {
         return new IdentifierProfile.Builder();
     }
 
+    /** IDNA2008's mechanisms over a label of a domain name. Static, since they read the JDK's properties alone. */
+    public static Idna idna() {
+        return Idna.INSTANCE;
+    }
+
     /** The version this answers from. */
     public UnicodeVersion version() {
         return version;

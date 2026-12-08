@@ -37,13 +37,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>No literal character beyond ASCII appears in this source; each is an escape.
  */
-class IdnaPropertyTest {
+class IdnaDerivationTest {
+
+    private static final Idna IDNA = Unicode.idna();
 
     @Test
     void everyCodePointTwelveAssignsDerivesToTwelvesValue() throws IOException {
-        IdnaProperty[] expected = new IdnaProperty[Character.MAX_CODE_POINT + 1];
+        Idna.Property[] expected = new Idna.Property[Character.MAX_CODE_POINT + 1];
         try (BufferedReader in = new BufferedReader(new InputStreamReader(Objects.requireNonNull(
-                IdnaPropertyTest.class.getResourceAsStream("idna-tables-12.0.0-properties.csv")),
+                IdnaDerivationTest.class.getResourceAsStream("idna-tables-12.0.0-properties.csv")),
                 StandardCharsets.UTF_8))) {
             in.readLine();
             for (String line = in.readLine(); line != null; line = in.readLine()) {
@@ -52,19 +54,19 @@ class IdnaPropertyTest {
                 int from = Integer.parseInt(range[0], 16);
                 int to = range.length > 1 ? Integer.parseInt(range[1], 16) : from;
                 for (int cp = from; cp <= to; cp++) {
-                    expected[cp] = IdnaProperty.valueOf(fields[1]);
+                    expected[cp] = Idna.Property.valueOf(fields[1]);
                 }
             }
         }
         List<String> differences = new ArrayList<>();
         int compared = 0;
         for (int cp = 0; cp <= Character.MAX_CODE_POINT; cp++) {
-            if (expected[cp] == null || expected[cp] == IdnaProperty.UNASSIGNED
+            if (expected[cp] == null || expected[cp] == Idna.Property.UNASSIGNED
                     || (cp >= Character.MIN_SURROGATE && cp <= Character.MAX_SURROGATE)) {
                 continue;
             }
             compared++;
-            IdnaProperty derived = IdnaProperty.of(cp);
+            Idna.Property derived = IDNA.property(cp);
             if (derived != expected[cp] && differences.size() < 20) {
                 differences.add("U+%04X: 12.0 says %s, derived %s".formatted(cp, expected[cp], derived));
             }
@@ -75,26 +77,26 @@ class IdnaPropertyTest {
 
     @Test
     void theAsciiValuesAreLdhAlone() {
-        assertEquals(IdnaProperty.PVALID, IdnaProperty.of('a'));
-        assertEquals(IdnaProperty.PVALID, IdnaProperty.of('7'));
-        assertEquals(IdnaProperty.PVALID, IdnaProperty.of('-'));
-        assertEquals(IdnaProperty.DISALLOWED, IdnaProperty.of('A'));
-        assertEquals(IdnaProperty.DISALLOWED, IdnaProperty.of('_'));
-        assertEquals(IdnaProperty.DISALLOWED, IdnaProperty.of('.'));
+        assertEquals(Idna.Property.PVALID, IDNA.property('a'));
+        assertEquals(Idna.Property.PVALID, IDNA.property('7'));
+        assertEquals(Idna.Property.PVALID, IDNA.property('-'));
+        assertEquals(Idna.Property.DISALLOWED, IDNA.property('A'));
+        assertEquals(Idna.Property.DISALLOWED, IDNA.property('_'));
+        assertEquals(Idna.Property.DISALLOWED, IDNA.property('.'));
     }
 
     /** Uppercase beyond ASCII is unstable under the fold, so a U-label never holds one. */
     @Test
     void uppercaseIsDisallowedAndItsLowercasePvalid() {
-        assertEquals(IdnaProperty.DISALLOWED, IdnaProperty.of('Ü'));
-        assertEquals(IdnaProperty.PVALID, IdnaProperty.of('ü'));
-        assertEquals(IdnaProperty.DISALLOWED, IdnaProperty.of('ｅ'));
+        assertEquals(Idna.Property.DISALLOWED, IDNA.property('Ü'));
+        assertEquals(Idna.Property.PVALID, IDNA.property('ü'));
+        assertEquals(Idna.Property.DISALLOWED, IDNA.property('ｅ'));
     }
 
     @Test
     void theJoinersAreContextJ() {
-        assertEquals(IdnaProperty.CONTEXTJ, IdnaProperty.of(0x200C));
-        assertEquals(IdnaProperty.CONTEXTJ, IdnaProperty.of(0x200D));
+        assertEquals(Idna.Property.CONTEXTJ, IDNA.property(0x200C));
+        assertEquals(Idna.Property.CONTEXTJ, IDNA.property(0x200D));
     }
 
     /**
@@ -103,37 +105,37 @@ class IdnaPropertyTest {
      */
     @Test
     void aCodePointAssignedSinceTwelveDerivesToo() {
-        assertEquals(IdnaProperty.PVALID, IdnaProperty.of(0x1E290));
-        assertEquals(IdnaProperty.DISALLOWED, IdnaProperty.of(0x1E030));
-        assertEquals(IdnaProperty.UNASSIGNED, IdnaProperty.of(0x0378));
+        assertEquals(Idna.Property.PVALID, IDNA.property(0x1E290));
+        assertEquals(Idna.Property.DISALLOWED, IDNA.property(0x1E030));
+        assertEquals(Idna.Property.UNASSIGNED, IDNA.property(0x0378));
     }
 
     @Test
     void zwnjNeedsAViramaBeforeOrAJoiningContext() {
-        assertTrue(IdnaProperty.contextual("क्‌ष", 2));
-        assertTrue(IdnaProperty.contextual("ب‌ب", 1));
-        assertFalse(IdnaProperty.contextual("ab‌c", 2));
-        assertFalse(IdnaProperty.contextual("‌ab", 0));
+        assertTrue(IDNA.permitted("क्‌ष", 2));
+        assertTrue(IDNA.permitted("ب‌ب", 1));
+        assertFalse(IDNA.permitted("ab‌c", 2));
+        assertFalse(IDNA.permitted("‌ab", 0));
     }
 
     @Test
     void zwjNeedsAViramaBefore() {
-        assertTrue(IdnaProperty.contextual("क्‍", 2));
-        assertFalse(IdnaProperty.contextual("ب‍ب", 1));
+        assertTrue(IDNA.permitted("क्‍", 2));
+        assertFalse(IDNA.permitted("ب‍ب", 1));
     }
 
     @Test
     void theContextORules() {
-        assertTrue(IdnaProperty.contextual("l·l", 1));
-        assertFalse(IdnaProperty.contextual("a·l", 1));
-        assertTrue(IdnaProperty.contextual("͵α", 0));
-        assertFalse(IdnaProperty.contextual("͵a", 0));
-        assertTrue(IdnaProperty.contextual("א׳", 1));
-        assertFalse(IdnaProperty.contextual("a׳", 1));
-        assertTrue(IdnaProperty.contextual("ア・イ", 1));
-        assertFalse(IdnaProperty.contextual("a・b", 1));
-        assertTrue(IdnaProperty.contextual("ب١", 1));
-        assertFalse(IdnaProperty.contextual("١۱", 0));
-        assertFalse(IdnaProperty.contextual("۱١", 0));
+        assertTrue(IDNA.permitted("l·l", 1));
+        assertFalse(IDNA.permitted("a·l", 1));
+        assertTrue(IDNA.permitted("͵α", 0));
+        assertFalse(IDNA.permitted("͵a", 0));
+        assertTrue(IDNA.permitted("א׳", 1));
+        assertFalse(IDNA.permitted("a׳", 1));
+        assertTrue(IDNA.permitted("ア・イ", 1));
+        assertFalse(IDNA.permitted("a・b", 1));
+        assertTrue(IDNA.permitted("ب١", 1));
+        assertFalse(IDNA.permitted("١۱", 0));
+        assertFalse(IDNA.permitted("۱١", 0));
     }
 }

@@ -1,16 +1,33 @@
-package io.ltr8.net;
+/*
+ * Copyright (c) 2026, Litterat Pty Ltd. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.ltr8.unicode;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** RFC 3492's Punycode, against §7.1's sample strings. Characters beyond ASCII are escapes. */
 class PunycodeTest {
 
+    private static final Idna IDNA = Unicode.idna();
+
     private static void roundTrips(String unicode, String encoded) {
-        assertEquals(encoded, Punycode.encode(unicode));
-        assertEquals(unicode, Punycode.decode(encoded));
+        assertEquals(encoded, IDNA.encodePunycode(unicode).orElseThrow());
+        assertEquals(unicode, IDNA.decodePunycode(encoded).orElseThrow());
     }
 
     /** §7.1 (A), Arabic (Egyptian). */
@@ -47,13 +64,13 @@ class PunycodeTest {
     @Test
     void codePointsBeyondTheBmp() {
         String s = "a" + Character.toString(0x1F600) + "b";
-        assertEquals(s, Punycode.decode(Punycode.encode(s)));
+        assertEquals(s, IDNA.decodePunycode(IDNA.encodePunycode(s).orElseThrow()).orElseThrow());
     }
 
     @Test
     void notPunycodeDecodesToNull() {
-        assertNull(Punycode.decode("bcher-kv!"));
-        assertNull(Punycode.decode("bücher-kva"));
-        assertNull(Punycode.decode("99999999999"));
+        assertTrue(IDNA.decodePunycode("bcher-kv!").isEmpty());
+        assertTrue(IDNA.decodePunycode("bücher-kva").isEmpty());
+        assertTrue(IDNA.decodePunycode("99999999999").isEmpty());
     }
 }
