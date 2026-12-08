@@ -43,7 +43,7 @@ import java.util.Optional;
  *
  * <p><b>§8.2 and the profile's own characters.</b> A character a profile adds -- this one's {@code -}, another's
  * {@code $} -- carries no {@code Identifier_Status} and participates in no name-hygiene rule, as §8.2 says, which
- * is {@link IdentifierProfile#restrictedCharacter}'s exception. And a character a profile adds that is not
+ * is {@link Unicode#restrictedCharacter}'s exception. And a character a profile adds that is not
  * {@code XID_Continue} divides a name into §8.2's segments ({@link IdentifierProfile#separates}), so §8.2's
  * {@code _}/{@code -} is exactly this profile's answer.
  */
@@ -78,7 +78,7 @@ public final class IdentifierGrammar {
      * the Unicode Consortium declines to freeze.
      *
      * <p>This is {@link #PROFILE}'s rule, the one every naming position of the series meets; {@link
-     * IdentifierProfile#restrictedCharacter} states the exceptions.
+     * Unicode#restrictedCharacter} states the exceptions.
      */
     public static Optional<String> hygiene(String text, Unicode unicode) {
         return unicode.restrictedCharacter(text, PROFILE);

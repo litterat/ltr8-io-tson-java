@@ -10,11 +10,11 @@ a release there with a version change here once the module is a dependency. In o
 steps after it.
 
 A check is written for the text that passes. The valid path allocates nothing and does the least work; a refusal
-may allocate and be slow. Steps 2 and 7 are both about refusals and both keep to it: `Optional.empty()` stays the
+may allocate and be slow. Steps 2 and 6 are both about refusals and both keep to it: `Optional.empty()` stays the
 answer for valid text, a violation and its message are built only on a refusal, and a test added for invalid input
 costs valid input no allocation.
 
-Two rules make the library one a caller can find their way around, and steps 3 and 9 finish applying them.
+Two rules make the library one a caller can find their way around, and step 8 finishes applying them.
 `Unicode` is the way in: every capability is reached from it, a static method where the JDK answers or the value
 made holds no version, an instance method where the version's tables are read; no other type takes a `Unicode` or
 has a public constructor or `of`. And a type is one question a caller asks, named for the question and not for the
@@ -37,22 +37,15 @@ section of a standard that answers it.
    same type. The five callers in main code (`IdentifierGrammar`, `IdentifierParser`, `IdentifierPolicy`,
    `IdentifierType`, `HostName`) read `message()`, and the tests in `tson`, `tson-atom`, `tson-base` and
    `tson-compiler` that hold its words stand as they are.
-3. [ ] **A profile can be built and not read.** `IdentifierProfile` has no accessor for its bases, its four sets or
-   its form, and no `toString`, so `IdentifierType` (`tson-schema`) keeps all seven as fields of its own and builds a
-   profile on each `profile()` call. `of` takes seven positional arguments, four of them adjacent `String`s
-   (`startAdd`, `continueAdd`, `medial`, `exclude`) that transpose without a compile error; the README's example
-   labels them in a comment. `hashCode` reads four of the seven fields `equals` compares. Add the accessors and
-   `toString`, a `hashCode` over what `equals` reads, and `Unicode.identifierProfile()`, static since a profile holds
-   no version, returning a builder that names each set, in place of `of`.
-4. [ ] **Two public members hold one caller's rule.** `IdentifierProfile.separates(cp)` hard-codes `_` and defines
+3. [ ] **Two public members hold one caller's rule.** `IdentifierProfile.separates(cp)` hard-codes `_` and defines
    the segments "a per-segment restriction level judges"; no Unicode standard states a segment, and the rule is
    `IdentifierPolicy`'s (`tson-base`), its one caller. `ConfusableScope.Collision.describe()` is a diagnostic's
    clause, ending "one of them must be renamed", called from `ArrayDiagnostics`, `MapDiagnostics`, `TsonSchemaLinker`
    and `SchemalessTreeReader`. Both break this module's "no policy". Move each to its callers.
-5. [ ] **One kind of method has two names, and another four.** Whether a contextual character stands where its rule
+4. [ ] **One kind of method has two names, and another four.** Whether a contextual character stands where its rule
    permits is `JoiningControls.permitted(text, index)` and `IdnaProperty.contextual(label, index)`. A refusal comes
    from `check`, `violation`, `restrictedCharacter` and `incoherence`. Choose one word for each and rename.
-6. [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
+5. [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
    intersects each character's Script_Extensions, which the JDK does not expose; this reads `UnicodeScript.of` and
    skips Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
    and Syrc) is single-script here and is not under §5.1, and `"\u0780\u0660"` (Thaana and ARABIC-INDIC DIGIT ZERO,
@@ -65,14 +58,13 @@ section of a standard that answers it.
    because it decides signatures: `scriptsOf` returns the union of Script values as a `Set<UnicodeScript>`, which a
    resolved script set is not, and returns the mutable `EnumSet` it built; `admits` has only its range form, `(text,
    from, to, alsoAdmitted)`, and wants one over a whole string.
-7. [ ] **Invalid input is answered, thrown or ignored, case by case.** `JoiningControls.permitted` returns true for
+6. [ ] **Invalid input is answered, thrown or ignored, case by case.** `JoiningControls.permitted` returns true for
    an index not at a joiner, where `IdnaProperty.contextual` returns false for a code point with no rule;
    `BidiRule.violation("")` throws `StringIndexOutOfBoundsException`; `IdnaProperty.of(-1)` is `DISALLOWED` and
    `IdnaProperty.of(0x110000)` is `UNASSIGNED`. One rule for every public method, with a test for each case: input
    that is data never throws, and where a rule cannot hold the answer is the refusing one; a caller's error throws
    at once.
-   - `null` is a `NullPointerException` at entry. `IdentifierProfile.of` checks its `Base`s and its form when it
-     builds, where today the first check does.
+   - `null` is a `NullPointerException` at entry.
    - An `int` outside 0..10FFFF is no code point: a predicate answers false and `IdnaProperty.of` answers
      `DISALLOWED`, where `UNASSIGNED` says a later version may assign it.
    - An empty string has an answer, and a violation where the rule cannot hold on it: `BidiRule.violation("")`
@@ -82,19 +74,19 @@ section of a standard that answers it.
      is false off a joiner.
    - Text not in the form a method requires (NFC, for `permitted` and `contextual`) stays a stated precondition,
      which a check on each call would undo: the answer is unspecified and is never an exception.
-8. [ ] **Properties the library carries are closed to its callers, awaiting a ruling.**
+7. [ ] **Properties the library carries are closed to its callers, awaiting a ruling.**
    `NfkcCasefold.isDefaultIgnorable` (Default_Ignorable_Code_Point), `IdnaProperty.isWhiteSpace` (White_Space) and six
    predicates of `JoiningControls` (Joining_Type left, right and transparent, virama, a combining class other than 0,
    `Indic_Syllabic_Category=Vowel_Dependent`) are package-private, though `UcdTablesTest` holds each to its file.
    `java.lang.Character` has none of them, and the JDK's regular expressions only White_Space; a caller asking whether
-   a character is invisible wants the first. Script_Extensions joins them with step 6, and `Pattern_White_Space`,
+   a character is invisible wants the first. Script_Extensions joins them with step 5, and `Pattern_White_Space`,
    which the JDK lacks too, is eleven characters carried privately by `Lexer` (`tson-compiler`). Rule on which become
    public; each that does is a static method of `Unicode`. No named code point is added beyond the two
    joiners, which the library has rules about.
-9. [ ] **A domain label takes three classes in two modules.** `IdnaProperty` (RFC 5892) and `BidiRule` (RFC 5893) are
+8. [ ] **A domain label takes three classes in two modules.** `IdnaProperty` (RFC 5892) and `BidiRule` (RFC 5893) are
    here, and `Punycode` (RFC 3492), a transform of a string that knows nothing of a network, is in `ltr8-net`, where
    `HostName` is its one caller. Gather the three as one type, `Idna`, here; `HostName` stays in `ltr8-net`, the
-   format that composes them. `IdnaProperty.contextual` becomes a method of `Idna`, which leaves step 5 one name
+   format that composes them. `IdnaProperty.contextual` becomes a method of `Idna`, which leaves step 4 one name
    fewer.
 
 ## The move

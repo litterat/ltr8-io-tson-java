@@ -62,10 +62,10 @@ An identifier profile says which strings are names: the UAX #31 shape `Start Con
 drawn from a Unicode property and adjusted, and the form the text must be in.
 
 ```java
-IdentifierProfile names = IdentifierProfile.of(
-        Base.XID, Base.XID,     // Start from XID_Start, Continue from XID_Continue
-        "_", "", "", "",         // start_add, continue_add, medial, exclude
-        Normalization.NFKC_CASEFOLD);
+IdentifierProfile names = Unicode.identifierProfile()   // XID_Start, XID_Continue, NFC
+        .startAdd("_")
+        .normalization(Normalization.NFKC_CASEFOLD)
+        .build();
 
 names.check("total_count");     // Optional.empty
 names.check("Total");           // Optional['Total' is not in NFKC_CASEFOLD form]
@@ -85,16 +85,17 @@ unicode.firstCollision(List.of("order", "payment", "payrnent"));
 
 ## A tour by task
 
-**Is this text an identifier?** `IdentifierProfile.of(start, continue, startAdd, continueAdd, medial, exclude, form)`
-builds a profile: a `Base` for Start and for Continue (`XID`, `ID`, `ASCII` or `NONE`), four strings read as sets of
-code points, and a `Normalization`. `check(text)` returns the violation or empty. `incoherence()` lists what makes a
-profile admit nothing or admit ambiguously, `admits(cp)` says whether a code point may stand anywhere in a name, and
-`separates(cp)` whether it divides a name into words. `Unicode.isXidStart` and `Unicode.isXidContinue` are the bare
-properties.
+**Is this text an identifier?** `Unicode.identifierProfile()` returns a builder that starts as UAX #31's default
+identifier in NFC. A caller states what differs: `startBase`, `continueBase` or `base` for both (`XID`, `ID`, `ASCII`
+or `NONE`); `startAdd`, `continueAdd`, `medial` and `exclude`, each a string read as a set of code points; and
+`normalization`. The profile answers with the same names. `check(text)` returns the violation or empty.
+`incoherence()` lists what makes a profile admit nothing or admit ambiguously, `admits(cp)` says whether a code point
+may stand anywhere in a name, and `separates(cp)` whether it divides a name into words. `Unicode.isXidStart` and
+`Unicode.isXidContinue` are the bare properties.
 
 ```java
-IdentifierProfile header = IdentifierProfile.of(
-        Base.ASCII, Base.ASCII, "", "", "-", "", Normalization.ASCII_CASEFOLD);
+IdentifierProfile header = Unicode.identifierProfile()
+        .base(Base.ASCII).medial("-").normalization(Normalization.ASCII_CASEFOLD).build();
 header.check("content-type");   // Optional.empty
 header.check("content--type");
 // Optional['content--type': U+002D at index 8 follows another medial character]

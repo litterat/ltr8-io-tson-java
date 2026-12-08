@@ -18,6 +18,7 @@ package io.ltr8.unicode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -39,7 +40,7 @@ import java.util.Optional;
  * ({@link Base#ID}), their ASCII members ({@link Base#ASCII}) or the empty set ({@link Base#NONE}), and the whole
  * text in the {@link Normalization} form the profile requires. A medial character stands only between two others,
  * and never beside another medial; the set is disjoint from Start and Continue, or the rule could not tell which
- * one a character is using.
+ * one a character is using. {@link Unicode#identifierProfile} builds one, each set named.
  *
  * <p>Everything else follows from the base rather than from a clause of its own -- whitespace, C0/C1 controls,
  * {@code Cf} format characters, emoji and unassigned code points are none of them {@code XID_Continue}.
@@ -77,7 +78,7 @@ public final class IdentifierProfile {
         NONE
     }
 
-    private final Base start;
+    private final Base startBase;
     private final Base continueBase;
     private final int[] startAdd;
     private final int[] continueAdd;
@@ -85,25 +86,113 @@ public final class IdentifierProfile {
     private final int[] exclude;
     private final Normalization normalization;
 
-    private IdentifierProfile(Base start, Base continueBase, int[] startAdd, int[] continueAdd, int[] medial,
-                              int[] exclude, Normalization normalization) {
-        this.start = start;
-        this.continueBase = continueBase;
-        this.startAdd = startAdd;
-        this.continueAdd = continueAdd;
-        this.medial = medial;
-        this.exclude = exclude;
-        this.normalization = normalization;
+    private IdentifierProfile(Builder builder) {
+        this.startBase = builder.startBase;
+        this.continueBase = builder.continueBase;
+        this.startAdd = builder.startAdd;
+        this.continueAdd = builder.continueAdd;
+        this.medial = builder.medial;
+        this.exclude = builder.exclude;
+        this.normalization = builder.normalization;
     }
 
     /**
-     * The profile these sets make. Each of {@code startAdd}, {@code continueAdd}, {@code medial} and
-     * {@code exclude} is read as the set of code points its text holds -- order and repetition mean nothing.
+     * A profile's sets and form, each named. It starts as UAX #31's default identifier in NFC -- {@code XID_Start},
+     * {@code XID_Continue}, nothing added, excluded or medial -- and a caller states what differs. A set is given
+     * as text and read as the code points the text holds: order and repetition mean nothing.
      */
-    public static IdentifierProfile of(Base start, Base continueBase, String startAdd, String continueAdd,
-                                       String medial, String exclude, Normalization normalization) {
-        return new IdentifierProfile(start, continueBase, codePoints(startAdd), codePoints(continueAdd),
-                codePoints(medial), codePoints(exclude), normalization);
+    public static final class Builder {
+
+        private static final int[] EMPTY = {};
+
+        private Base startBase = Base.XID;
+        private Base continueBase = Base.XID;
+        private int[] startAdd = EMPTY;
+        private int[] continueAdd = EMPTY;
+        private int[] medial = EMPTY;
+        private int[] exclude = EMPTY;
+        private Normalization normalization = Normalization.NFC;
+
+        Builder() {
+        }
+
+        /** The property both Start and Continue are drawn from. */
+        public Builder base(Base base) {
+            return startBase(base).continueBase(base);
+        }
+
+        public Builder startBase(Base base) {
+            this.startBase = Objects.requireNonNull(base, "base");
+            return this;
+        }
+
+        public Builder continueBase(Base base) {
+            this.continueBase = Objects.requireNonNull(base, "base");
+            return this;
+        }
+
+        /** The characters Start holds beside its base. */
+        public Builder startAdd(String characters) {
+            this.startAdd = codePoints(characters);
+            return this;
+        }
+
+        /** The characters Continue holds beside its base. */
+        public Builder continueAdd(String characters) {
+            this.continueAdd = codePoints(characters);
+            return this;
+        }
+
+        /** The characters that stand only between two others. */
+        public Builder medial(String characters) {
+            this.medial = codePoints(characters);
+            return this;
+        }
+
+        /** The characters taken out of Start and Continue, whichever base or addition holds them. */
+        public Builder exclude(String characters) {
+            this.exclude = codePoints(characters);
+            return this;
+        }
+
+        /** The form the whole text must be in. */
+        public Builder normalization(Normalization normalization) {
+            this.normalization = Objects.requireNonNull(normalization, "normalization");
+            return this;
+        }
+
+        public IdentifierProfile build() {
+            return new IdentifierProfile(this);
+        }
+    }
+
+    public Base startBase() {
+        return startBase;
+    }
+
+    public Base continueBase() {
+        return continueBase;
+    }
+
+    /** The characters Start holds beside its base, in code point order; so with each set below. */
+    public String startAdd() {
+        return text(startAdd);
+    }
+
+    public String continueAdd() {
+        return text(continueAdd);
+    }
+
+    public String medial() {
+        return text(medial);
+    }
+
+    public String exclude() {
+        return text(exclude);
+    }
+
+    public Normalization normalization() {
+        return normalization;
     }
 
     /** This profile over {@code text}: the violation, or empty if {@code text} is an identifier under it. */
@@ -154,7 +243,7 @@ public final class IdentifierProfile {
      */
     public List<String> incoherence() {
         List<String> problems = new ArrayList<>();
-        if (start == Base.NONE && Arrays.stream(startAdd).allMatch(cp -> contains(exclude, cp))) {
+        if (startBase == Base.NONE && Arrays.stream(startAdd).allMatch(cp -> contains(exclude, cp))) {
             problems.add("the Start set is empty, so no text is an identifier");
         }
         for (int cp : medial) {
@@ -201,15 +290,12 @@ public final class IdentifierProfile {
         if (contains(exclude, cp)) {
             return " -- this profile excludes it";
         }
-        if ((start == Base.XID || start == Base.ID) && startAdd.length == 0) {
+        if ((startBase == Base.XID || startBase == Base.ID) && startAdd.length == 0) {
             return Character.isDigit(cp) || cp == '-' || cp == '+' || cp == '.'
                     ? " -- an identifier never begins with a digit or a sign" : "";
         }
-        StringBuilder added = new StringBuilder();
-        for (int c : startAdd) {
-            added.appendCodePoint(c);
-        }
-        String base = switch (start) {
+        String added = text(startAdd);
+        String base = switch (startBase) {
             case XID -> "XID_Start";
             case ID -> "ID_Start";
             case ASCII -> "the ASCII letters";
@@ -225,7 +311,7 @@ public final class IdentifierProfile {
     }
 
     private boolean isStart(int cp) {
-        return (inBase(start, cp, true) || contains(startAdd, cp)) && !contains(exclude, cp);
+        return (inBase(startBase, cp, true) || contains(startAdd, cp)) && !contains(exclude, cp);
     }
 
     private boolean isContinue(int cp) {
@@ -249,10 +335,15 @@ public final class IdentifierProfile {
         return text.codePoints().sorted().distinct().toArray();
     }
 
+    private static String text(int[] codePoints) {
+        return new String(codePoints, 0, codePoints.length);
+    }
+
     /** Two profiles are equal when they admit by the same sets and form, however the sets were spelled. */
     @Override
     public boolean equals(Object other) {
-        return other instanceof IdentifierProfile that && start == that.start && continueBase == that.continueBase
+        return other instanceof IdentifierProfile that && startBase == that.startBase
+                && continueBase == that.continueBase
                 && Arrays.equals(startAdd, that.startAdd) && Arrays.equals(continueAdd, that.continueAdd)
                 && Arrays.equals(medial, that.medial) && Arrays.equals(exclude, that.exclude)
                 && normalization == that.normalization;
@@ -260,8 +351,35 @@ public final class IdentifierProfile {
 
     @Override
     public int hashCode() {
-        return 31 * (31 * start.hashCode() + continueBase.hashCode()) + Arrays.hashCode(continueAdd)
-                + normalization.hashCode();
+        int hash = 31 * startBase.hashCode() + continueBase.hashCode();
+        hash = 31 * hash + Arrays.hashCode(startAdd);
+        hash = 31 * hash + Arrays.hashCode(continueAdd);
+        hash = 31 * hash + Arrays.hashCode(medial);
+        hash = 31 * hash + Arrays.hashCode(exclude);
+        return 31 * hash + normalization.hashCode();
+    }
+
+    /** Each set as its characters, one outside printable ASCII as {@code U+XXXX}: most a profile adds are not. */
+    @Override
+    public String toString() {
+        return "IdentifierProfile[startBase=" + startBase + ", startAdd=" + shown(startAdd) + ", continueBase="
+                + continueBase + ", continueAdd=" + shown(continueAdd) + ", medial=" + shown(medial) + ", exclude="
+                + shown(exclude) + ", normalization=" + normalization + "]";
+    }
+
+    private static String shown(int[] set) {
+        StringBuilder out = new StringBuilder("{");
+        for (int cp : set) {
+            if (out.length() > 1) {
+                out.append(' ');
+            }
+            if (cp > 0x20 && cp < 0x7F) {
+                out.appendCodePoint(cp);
+            } else {
+                out.append("U+%04X".formatted(cp));
+            }
+        }
+        return out.append('}').toString();
     }
 
     /**

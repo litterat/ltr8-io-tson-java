@@ -23,6 +23,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -36,7 +37,7 @@ class IdentifierProfileTest {
 
     /** {@code XID_Start}, {@code XID_Continue ∪ { - }}, NFC: a dash that continues, rather than joins. */
     private static final IdentifierProfile DASH_CONTINUES =
-            IdentifierProfile.of(Base.XID, Base.XID, "", "-", "", "", Normalization.NFC);
+            Unicode.identifierProfile().continueAdd("-").build();
 
     private static void admits(IdentifierProfile profile, String... texts) {
         for (String text : texts) {
@@ -50,13 +51,64 @@ class IdentifierProfileTest {
 
     private static IdentifierProfile profile(Base start, Base cont, String startAdd, String continueAdd,
                                              String medial, String exclude, Normalization normalization) {
-        return IdentifierProfile.of(start, cont, startAdd, continueAdd, medial, exclude, normalization);
+        return Unicode.identifierProfile().startBase(start).continueBase(cont).startAdd(startAdd)
+                .continueAdd(continueAdd).medial(medial).exclude(exclude).normalization(normalization).build();
     }
 
     @Test
     void aProfileIsItsSetsHoweverTheyAreSpelled() {
         assertEquals(DASH_CONTINUES, profile(Base.XID, Base.XID, "", "--", "", "", Normalization.NFC));
         assertNotEquals(DASH_CONTINUES, profile(Base.XID, Base.XID, "", "", "-", "", Normalization.NFC));
+    }
+
+    @Test
+    void aBuilderStartsAsTheDefaultIdentifierInNfc() {
+        IdentifierProfile plain = Unicode.identifierProfile().build();
+        assertEquals(profile(Base.XID, Base.XID, "", "", "", "", Normalization.NFC), plain);
+        assertEquals(profile(Base.ASCII, Base.ASCII, "", "", "", "", Normalization.NFC),
+                Unicode.identifierProfile().base(Base.ASCII).build());
+    }
+
+    @Test
+    void aProfileAnswersWhatItWasBuiltFrom() {
+        IdentifierProfile built = Unicode.identifierProfile().startBase(Base.ID).continueBase(Base.ASCII)
+                .startAdd("_$_").continueAdd("\u00B7-").medial(".").exclude("q")
+                .normalization(Normalization.NFKC).build();
+        assertEquals(Base.ID, built.startBase());
+        assertEquals(Base.ASCII, built.continueBase());
+        assertEquals("$_", built.startAdd());
+        assertEquals("-\u00B7", built.continueAdd());
+        assertEquals(".", built.medial());
+        assertEquals("q", built.exclude());
+        assertEquals(Normalization.NFKC, built.normalization());
+        assertEquals("IdentifierProfile[startBase=ID, startAdd={$ _}, continueBase=ASCII, continueAdd={- U+00B7}, "
+                + "medial={.}, exclude={q}, normalization=NFKC]", built.toString());
+        assertEquals(built, Unicode.identifierProfile().startBase(built.startBase())
+                .continueBase(built.continueBase()).startAdd(built.startAdd()).continueAdd(built.continueAdd())
+                .medial(built.medial()).exclude(built.exclude()).normalization(built.normalization()).build());
+    }
+
+    @Test
+    void aHashReadsEverySetEqualsCompares() {
+        int plain = Unicode.identifierProfile().build().hashCode();
+        assertNotEquals(plain, Unicode.identifierProfile().startAdd("$").build().hashCode());
+        assertNotEquals(plain, Unicode.identifierProfile().continueAdd("$").build().hashCode());
+        assertNotEquals(plain, Unicode.identifierProfile().medial("$").build().hashCode());
+        assertNotEquals(plain, Unicode.identifierProfile().exclude("$").build().hashCode());
+        assertEquals(DASH_CONTINUES.hashCode(), Unicode.identifierProfile().continueAdd("--").build().hashCode());
+    }
+
+    @Test
+    void aBuilderRefusesNullWhereItIsGiven() {
+        IdentifierProfile.Builder builder = Unicode.identifierProfile();
+        assertThrows(NullPointerException.class, () -> builder.base(null));
+        assertThrows(NullPointerException.class, () -> builder.startBase(null));
+        assertThrows(NullPointerException.class, () -> builder.continueBase(null));
+        assertThrows(NullPointerException.class, () -> builder.startAdd(null));
+        assertThrows(NullPointerException.class, () -> builder.continueAdd(null));
+        assertThrows(NullPointerException.class, () -> builder.medial(null));
+        assertThrows(NullPointerException.class, () -> builder.exclude(null));
+        assertThrows(NullPointerException.class, () -> builder.normalization(null));
     }
 
     /** JavaScript's IdentifierName: {@code ID_Start ∪ {$ _}}, {@code ID_Continue ∪ {$}}. */

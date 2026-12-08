@@ -38,7 +38,8 @@ class IdentifierGrammarTest {
     /** The kernel's {@code meta.identifier} declares §7.7's sets, and the grammar is built from it, not restated. */
     @Test
     void theProfileIsTheKernelIdentifiers() {
-        assertEquals(IdentifierProfile.of(Base.XID, Base.XID, "", "-", "", "", Normalization.NFC),
+        assertEquals(
+                Unicode.identifierProfile().base(Base.XID).continueAdd("-").normalization(Normalization.NFC).build(),
                 IdentifierGrammar.PROFILE);
     }
 
