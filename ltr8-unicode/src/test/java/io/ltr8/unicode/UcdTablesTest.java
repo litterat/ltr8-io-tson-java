@@ -211,12 +211,24 @@ class UcdTablesTest {
         transparent.andNot(shaping.listed());
         transparent.or(shaping.where(2, "T"));
         assertSameAssigned("Joining_Type T", transparent, JoiningControls::isTransparent);
+        Map<String, JoiningType> listed = Map.of("D", JoiningType.DUAL_JOINING, "L", JoiningType.LEFT_JOINING,
+                "R", JoiningType.RIGHT_JOINING, "C", JoiningType.JOIN_CAUSING);
+        BitSet joining = (BitSet) transparent.clone();
+        listed.forEach((value, type) -> {
+            assertSameAssigned("Joining_Type " + value, shaping.where(2, value), cp -> Unicode.joiningType(cp) == type);
+            joining.or(shaping.where(2, value));
+        });
+        assertSameAssigned("Joining_Type T, as joiningType", transparent,
+                cp -> Unicode.joiningType(cp) == JoiningType.TRANSPARENT);
+        // U is the value of every code point the file gives no other, so it is held as the complement.
+        assertSameAssigned("Joining_Type other than U", joining,
+                cp -> Unicode.joiningType(cp) != JoiningType.NON_JOINING);
     }
 
     @Test
     void conjunctPropertiesAreTheNewestFiles() throws IOException {
         UcdFile combining = file(NEWEST, "DerivedCombiningClass.txt");
-        assertSameAssigned("Canonical_Combining_Class=9", combining.where(1, "9"), JoiningControls::isVirama);
+        assertSameAssigned("Canonical_Combining_Class=9", combining.where(1, "9"), Unicode::isVirama);
         assertSameAssigned("Canonical_Combining_Class other than 0",
                 difference(combining.listed(), combining.where(1, "0")), JoiningControls::isNonzeroCombining);
         assertSameAssigned("Indic_Syllabic_Category=Vowel_Dependent",
@@ -230,7 +242,8 @@ class UcdTablesTest {
                 "Joining_Type D or L", JoiningControls::isLeftJoining,
                 "Joining_Type D or R", JoiningControls::isRightJoining,
                 "Joining_Type T", JoiningControls::isTransparent,
-                "Canonical_Combining_Class=9", JoiningControls::isVirama,
+                "Canonical_Combining_Class=9", Unicode::isVirama,
+                "Joining_Type other than U", cp -> Unicode.joiningType(cp) != JoiningType.NON_JOINING,
                 "Canonical_Combining_Class other than 0", JoiningControls::isNonzeroCombining,
                 "Indic_Syllabic_Category=Vowel_Dependent", JoiningControls::isVowelDependent);
         properties.forEach(UcdTablesTest::assertNoneUnassigned);

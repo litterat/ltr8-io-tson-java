@@ -79,17 +79,21 @@ header.violation("content--type");
 //     message='content--type': U+002D at index 8 follows another medial character]]
 ```
 
-**Is this character space, or invisible?** Three properties `java.lang.Character` lacks are static methods of
-`Unicode`. `isWhitespace(cp)` is Unicode's White_Space, which `Character.isWhitespace` is not;
-`isPatternWhitespace(cp)` is the eleven characters a syntax following UAX #31 reads as space between tokens, a set
-that never changes; and `isDefaultIgnorable(cp)` is a character rendered as nothing where it is not supported, so
-that text holding one can read as the text without it.
+**Is this character space, or invisible?** The properties `java.lang.Character` lacks are static methods of `Unicode`.
+`isWhitespace(cp)` is Unicode's White_Space, which `Character.isWhitespace` is not; `isPatternWhitespace(cp)` is the
+eleven characters a syntax following UAX #31 reads as space between tokens, a set that never changes; and
+`isDefaultIgnorable(cp)` is a character rendered as nothing where it is not supported, so that text holding one can
+read as the text without it. `joiningType(cp)` is Joining_Type, how a character joins its neighbours in a cursive
+script, and `isVirama(cp)` the sign that joins an Indic conjunct: the two properties a rule about a joiner's context
+reads.
 
 ```java
 Unicode.isWhitespace('\u00A0');          // true: no-break space, which Character.isWhitespace refuses
 Unicode.isPatternWhitespace('\u00A0');   // false
 Unicode.isPatternWhitespace('\u200E');   // true: LEFT-TO-RIGHT MARK
 Unicode.isDefaultIgnorable('\u00AD');    // true: soft hyphen
+Unicode.joiningType('\u0628');           // DUAL_JOINING: ARABIC LETTER BEH
+Unicode.isVirama('\u094D');              // true: DEVANAGARI SIGN VIRAMA
 ```
 
 **Which form do I compare in?** `Normalization` is `NONE`, `NFC`, `NFD`, `NFKC`, `NFKD`, `NFKC_CASEFOLD` or
@@ -231,6 +235,7 @@ the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scri
 | `Unicode` (static)               | UAX #15 NFC; `toNFKC_Casefold` (The Unicode Standard §3.13)        | JDK, carried default ignorables |
 | `Unicode` (static)               | UCD `Default_Ignorable_Code_Point`                                 | carried                         |
 | `Unicode` (static)               | UCD `White_Space` and `Pattern_White_Space`                        | carried                         |
+| `Unicode`, `JoiningType`         | UCD Joining_Type and `Canonical_Combining_Class=9`                 | carried, JDK General_Category   |
 | `Normalization`                  | UAX #15 NFC, NFD, NFKC, NFKD; `toNFKC_Casefold`; ASCII case folding | JDK                             |
 | `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
 | `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |

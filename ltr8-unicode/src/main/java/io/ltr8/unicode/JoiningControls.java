@@ -223,6 +223,18 @@ final class JoiningControls {
                 || type == Character.FORMAT;
     }
 
+    static JoiningType joiningType(int cp) {
+        boolean left = isLeftJoining(cp);
+        boolean right = isRightJoining(cp);
+        if (left || right) {
+            return !right ? JoiningType.LEFT_JOINING : left ? JoiningType.DUAL_JOINING : JoiningType.RIGHT_JOINING;
+        }
+        if (inTable(JoiningTables.JOIN_CAUSING, cp)) {
+            return JoiningType.JOIN_CAUSING;
+        }
+        return isTransparent(cp) ? JoiningType.TRANSPARENT : JoiningType.NON_JOINING;
+    }
+
     /** {@code Joining_Type} Dual_Joining or Left_Joining. */
     static boolean isLeftJoining(int cp) {
         return inTable(JoiningTables.LEFT_JOINING, cp);
