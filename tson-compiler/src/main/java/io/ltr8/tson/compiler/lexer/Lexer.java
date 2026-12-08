@@ -775,7 +775,7 @@ public final class Lexer {
                     controlColumn = col;
                     controlByteOffset = byteOffset;
                 }
-            } else if (Unicode.isPatternWhiteSpace(cp)) {
+            } else if (Unicode.isPatternWhitespace(cp)) {
                 sawHorizontalSpace = true;
             } else {
                 break;

@@ -283,7 +283,7 @@ public final class TokenPolicy {                           // §8.2's token poli
   (`violation(text)`), the
   `Violation` a check returns (`rule`, `index`, `codePoint`; `message` is for a person, not the contract), and
   `Unicode`: static `nfc(text)`, `nfkcCasefold(text)`, `isXidStart(cp)`, `isXidContinue(cp)`, `isIdStart(cp)`,
-  `isIdContinue(cp)`, `isDefaultIgnorable(cp)`, `isWhiteSpace(cp)`, `isPatternWhiteSpace(cp)`,
+  `isIdContinue(cp)`, `isDefaultIgnorable(cp)`, `isWhitespace(cp)`, `isPatternWhitespace(cp)`,
   `joinerPermitted(text, index)`, `identifierProfile()`, a builder whose `build()` refuses an incoherent profile
   (`incoherence()` says why), and `idna()` (RFC 5892's `property(cp)`, RFC 5893's Bidi rule, Punycode); and
   `runtime()` or `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`,
