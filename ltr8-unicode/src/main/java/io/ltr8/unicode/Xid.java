@@ -29,8 +29,8 @@ import io.ltr8.unicode.data.CoreProperties;
  * soft hyphen, a raw control and every bidi override inside identifiers, and every ASCII test still passed.
  *
  * <p>Subtracting the ignorable set and the two NFKC-exclusion tables ({@link CoreProperties}) leaves the
- * properties exactly, which {@code UcdTablesTest} holds against the Unicode 16.0 {@code DerivedCoreProperties.txt}
- * on Java 25, whose character data is that version, over all 1,112,064 non-surrogate code points.
+ * properties exactly, which {@code UcdTablesTest} holds against {@code DerivedCoreProperties.txt} over every code
+ * point.
  */
 final class Xid {
 

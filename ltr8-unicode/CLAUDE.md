@@ -13,8 +13,10 @@ work is in this directory's `BACKLOG.md`, not the root one.
   unless the caller forces a `Unicode`, and that changes three tables and nothing else: UTS #39's two and
   Script_Extensions.
 - A table that changes for existing characters (UTS #39's two, Script_Extensions) is carried per version; one that
-  changes only at new code points is carried at the newest and read only where the JDK assigns. `UcdTablesTest`
-  holds each to its files, and `:ltr8-unicode:generateUnicodeTables` writes them all.
+  changes only at new code points is carried at the newest and read only where the JDK assigns. A data file is
+  carried for a version only where what is read from it changes, for a character that already existed, against the
+  next copy carried, so a test reads the oldest copy at or after the JDK's version. `UcdTablesTest` holds each table
+  to its files, and `:ltr8-unicode:generateUnicodeTables` writes them all.
 - A generated table is a whole file in `io.ltr8.unicode.data`, which is not exported; the generator edits no
   hand-written file. The class path does not hide that package, so no public member there exposes an array or a
   mutable collection: what crosses to `io.ltr8.unicode` is a lookup, which may answer an immutable set per code

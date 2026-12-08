@@ -32,10 +32,9 @@ import java.util.Locale;
  * in exactly three places, each handled here: dotless {@code ı} folds to itself, the Cherokee letters fold to
  * their uppercase forms, and U+13F8..13FD fold onto U+13F0..13F5.
  *
- * <p>{@code UcdTablesTest} holds it to {@code DerivedNormalizationProps.txt}'s {@code NFKC_CF} property of Unicode 16.0 on
- * Java 25, whose character data is that version, over all 1,112,064 non-surrogate code points, and
- * {@link #isDefaultIgnorable} to {@code DerivedCoreProperties.txt}'s {@code Default_Ignorable_Code_Point} for the same
- * version.
+ * <p>{@code UcdTablesTest} holds it to {@code DerivedNormalizationProps.txt}'s {@code NFKC_CF} property over every
+ * code point, and {@link #isDefaultIgnorable} to {@code DerivedCoreProperties.txt}'s
+ * {@code Default_Ignorable_Code_Point}.
  */
 final class NfkcCasefold {
 
