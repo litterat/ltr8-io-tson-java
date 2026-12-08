@@ -71,8 +71,10 @@ of a *published* schema `!!id`.
 read in tree and bind mode; the `tson` CLI drives it. The JSON encoding has its own full stack, in tree and bind
 mode. What is left is in `BACKLOG.md`.
 
-**Hard constraints:** Java 25 only. One external runtime dependency in main code and no other: `io.ltr8:ltr8-iregex`,
-the RFC 9485 I-Regexp engine, a library of its own repository that depends on nothing. JUnit (Jupiter) for tests only.
+**Hard constraints:** Java 25 only. Two external runtime dependencies in main code and no other, each a library of
+its own repository that depends on nothing: `io.ltr8:ltr8-iregex`, the RFC 9485 I-Regexp engine, and
+`io.ltr8:ltr8-unicode-identifier`, the Unicode identifier mechanisms (`io.ltr8.unicode.identifier`: XID,
+normalization, UAX #31 profiles, UTS #39). JUnit (Jupiter) for tests only.
 
 ## Pipeline and modules
 
@@ -88,8 +90,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |
 | `tson-tree` | `TsonValue` data tree model; depends on nothing |
-| `ltr8-net` | Network text formats (`io.ltr8.net`: URIs/IRIs, IP addresses, CIDR, EUI-48, IDNA2008 host names, media types), each to its RFC; depends on `ltr8-unicode` |
-| `ltr8-unicode` | Unicode properties and algorithms (`io.ltr8.unicode.identifier`: XID, normalization, UAX #31 profiles, UTS #39); depends on nothing |
+| `ltr8-net` | Network text formats (`io.ltr8.net`: URIs/IRIs, IP addresses, CIDR, EUI-48, IDNA2008 host names, media types), each to its RFC; depends on `ltr8-unicode-identifier` |
 | `tson-compiler` | The engine: lexer, grammars, resolver, linker, compiler, readers, writers, facades |
 | `tson` | The front door: `Tson` |
 | `tson-json` | The JSON encoding, a separate stack with no dependency on `tson-compiler` |
@@ -145,7 +146,7 @@ fact that must survive its entry goes in the note, the Javadoc or the test that 
 **`Tson` is a prefix, never an infix** (`TsonCompiledSchema`, never `CompiledTsonSchema`), and only on types a consumer
 names in their own code; internal machinery is bare (`Lexer`, `SchemaResolver`). `tson-base` drops it; `tson-json`
 uses `Json` on the same terms. A module that knows nothing of TSON is named `ltr8-<name>`, carries no prefix and lives
-at `io.ltr8.<name>` (`ltr8-bind`, `ltr8-net`, `ltr8-unicode`), usable on its own.
+at `io.ltr8.<name>` (`ltr8-bind`, `ltr8-net`), usable on its own.
 
 **Exception classification is a policy.** `SchemaValidationException`: the author's schema is wrong and the spec
 says so. `UnsupportedOperationException`: this library has not implemented that yet. `IllegalStateException`: an

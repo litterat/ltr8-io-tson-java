@@ -567,6 +567,10 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 ## Miscellaneous
 
+- [ ] **Three `ltr8-net` tests say their sources hold no character beyond ASCII, and all three do.** The class
+  comments of `IdnaDerivationTest`, `BidiRuleTest` and `PunycodeTest` (`ltr8-net/src/test/java/io/ltr8/net/`) say every
+  such character is an escape; each holds literal non-ASCII text, and `IdnaDerivationTest` holds literal U+200C and
+  U+200D, which no reviewer can see. Write them as escapes.
 - [ ] **A bind read does not judge an annotation on an atom, a container or an element** ([TSON-SCHEMA] §6). With
   `feed => { url: text  n: int32  tags: [text] }` bound to a host record, `url: @nosuch:"x" "/"`, `n: @nosuch:"x" 1`,
   `tags: @nosuch:"x" [a]`, `tags: [@nosuch:"x" a]` and `url: @title:{ a: 1 } "/"` all bind, in a data document and in

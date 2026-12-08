@@ -125,7 +125,7 @@ distinction is load-bearing: bytes sit in a block until pushed, so a document ne
 never written, and a sink cannot tell a caller who finished from one who abandoned the write. Every writer
 flushes explicitly. What stays smaller is the *target* set, not the contract: `Appendable` is a genuinely
 different target rather than one spelled twice, so `toTson`'s char path is untouched.
-**The Unicode mechanisms the policies configure are `ltr8-unicode`'s** — the restriction levels, skeleton
+**The Unicode mechanisms the policies configure are `ltr8-unicode-identifier`'s** — the restriction levels, skeleton
 distinctness, the identifier profiles and normalization forms — and what `policy` holds is the choice a deployment
 makes with them; the line is mechanism versus choice (`design/modules.md`). A consumer names `policy` to configure a
 processor, with `RestrictionLevel` for its level. The series' own name grammar is `tson-atom`'s `IdentifierGrammar`

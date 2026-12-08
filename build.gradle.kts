@@ -20,7 +20,6 @@ val moduleDescriptions = mapOf(
     "tson-tree" to "TSON data-document tree model: TsonValue and its pure immutable node types",
     "ltr8-bind" to "A binding engine between data values and Java objects: descriptors, annotations and bridges",
     "ltr8-net" to "Native network text formats: URIs and IRIs, IPv4 and IPv6 addresses, CIDR networks, EUI-48",
-    "ltr8-unicode" to "Unicode properties and algorithms: XID, normalization, UAX #31 profiles, UTS #39 security mechanisms",
     "tson-cli" to "The tson command-line application",
     "tson-json" to "The JSON encoding of TSON: an RFC 8259 stack of its own, aligned with JEP 540's JSON API"
 )

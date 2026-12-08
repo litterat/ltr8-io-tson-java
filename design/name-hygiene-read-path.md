@@ -37,7 +37,7 @@ Related: `design/readers-and-diagnostics.md`, `design/reader-naming-and-schema-l
 
 ## Name hygiene on the read path ([TSON-DATA] §8.2)
 
-**The look-alike rule is decidable because the series names its scopes.** `ConfusableScope` (`ltr8-unicode`) is
+**The look-alike rule is decidable because the series names its scopes.** `ConfusableScope` (`ltr8-unicode-identifier`) is
 UTS #39's skeleton relation over a set the caller supplies; a relation answers nothing about one name, which is why
 a general-purpose language can only "consider it". TSON supplies the sets: the fields of one record, the members of
 one enum, the variants of one choice, the declared names of one schema, the merged namespace at an `!!import`, and
