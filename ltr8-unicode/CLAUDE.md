@@ -23,7 +23,9 @@ work is in this directory's `BACKLOG.md`, not the root one.
   mutable collection: what crosses to `io.ltr8.unicode` is a lookup, which may answer an immutable set per code
   point.
 - A JDK property is used only where it agrees with the JDK's Unicode version; where it does not, or the JDK lacks
-  the property, the table is carried here.
+  the property, the table is carried here. One answer is not the JDK's version's: U+200C and U+200D are
+  `ID_Continue` and `XID_Continue` on a JDK of Unicode 15.0 as from 15.1, so that a joiner is judged alike on every
+  Java (`UcdTablesTest.xidContinueIsTheProperty`).
 - `Unicode` is the way in: a static method where the JDK answers or the value made holds no version, an instance
   method where the version's tables are read. No other type takes a `Unicode`.
 - A type is one question a caller asks, named for the question and not for the section of a standard.

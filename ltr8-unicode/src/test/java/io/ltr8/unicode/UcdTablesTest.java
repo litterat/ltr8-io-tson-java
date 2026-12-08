@@ -78,8 +78,11 @@ class UcdTablesTest {
     @Test
     void xidContinueIsTheProperty() throws IOException {
         String version = runtimeCopy("DerivedCoreProperties.txt");
-        assertSameAssigned("XID_Continue " + version,
-                file(version, "DerivedCoreProperties.txt").where(1, "XID_Continue"), Unicode::isXidContinue);
+        BitSet expected = file(version, "DerivedCoreProperties.txt").where(1, "XID_Continue");
+        // 15.0's file lacks the joiners, members from 15.1, and they are answered as members on every JDK.
+        expected.set(Unicode.ZWNJ);
+        expected.set(Unicode.ZWJ);
+        assertSameAssigned("XID_Continue " + version, expected, Unicode::isXidContinue);
         assertNoneUnassigned("XID_Continue", Unicode::isXidContinue);
     }
 

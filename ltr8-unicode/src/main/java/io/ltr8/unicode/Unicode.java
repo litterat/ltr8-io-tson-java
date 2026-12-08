@@ -127,8 +127,10 @@ public final class Unicode {
     }
 
     /**
-     * Whether {@code codePoint} is {@code XID_Continue} (UAX #31), U+200C and U+200D included, which are members of
-     * the property; whether a profile admits them is that profile's decision ({@link #joinerPermitted}).
+     * Whether {@code codePoint} is {@code XID_Continue} (UAX #31), U+200C and U+200D included. They are members of
+     * the property from Unicode 15.1 and are answered as members on a JDK of Unicode 15.0 too, the one answer here
+     * that is not the JDK's version's, so that a joiner is judged alike on every Java. Whether a profile admits them
+     * is that profile's decision ({@link #joinerPermitted}).
      * {@link Character#isUnicodeIdentifierPart} is not this property: it adds every format character and control.
      */
     public static boolean isXidContinue(int codePoint) {
@@ -142,7 +144,8 @@ public final class Unicode {
 
     /**
      * Whether {@code codePoint} is {@code ID_Continue} (UAX #31): {@link Character#isUnicodeIdentifierPart} less
-     * the format characters and controls it adds, U+200C and U+200D kept.
+     * the format characters and controls it adds, U+200C and U+200D kept, on every JDK as {@link #isXidContinue}
+     * states.
      */
     public static boolean isIdContinue(int codePoint) {
         return Xid.isIdContinue(codePoint);
