@@ -63,6 +63,22 @@ class UnicodeTest {
         assertFalse(unicode.isIdentifierAllowed(Integer.MAX_VALUE));
     }
 
+    /** U+0114 is Allowed in 16.0 and Restricted in 17.0; {@code $} is Restricted in both. */
+    @Test
+    void aRestrictedCharacterIsOneItsVersionRestrictsAndTheProfileDidNotAdd() {
+        IdentifierProfile plain = IdentifierProfile.of(IdentifierProfile.Base.XID, IdentifierProfile.Base.XID,
+                "", "", "", "", Normalization.NFC);
+        IdentifierProfile dollar = IdentifierProfile.of(IdentifierProfile.Base.XID, IdentifierProfile.Base.XID,
+                "$", "$", "", "", Normalization.NFC);
+        Unicode sixteen = Unicode.ofVersion(UnicodeVersion.V16_0);
+        Unicode seventeen = Unicode.ofVersion(UnicodeVersion.V17_0);
+        assertTrue(sixteen.restrictedCharacter("a\u0114", plain).isEmpty());
+        assertTrue(seventeen.restrictedCharacter("a\u0114", plain).orElseThrow().contains("U+0114"));
+        assertTrue(sixteen.restrictedCharacter("a$", plain).orElseThrow().contains("U+0024"));
+        assertTrue(sixteen.restrictedCharacter("a$", dollar).isEmpty());
+        assertTrue(sixteen.restrictedCharacter("a\u200Db", plain).isEmpty());
+    }
+
     @Test
     void anInstanceNamesItsVersion() {
         assertEquals("Unicode 16.0", Unicode.ofVersion(UnicodeVersion.V16_0).toString());

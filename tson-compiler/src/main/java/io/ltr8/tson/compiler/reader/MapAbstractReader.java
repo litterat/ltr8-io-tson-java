@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.diagnostics.MapDiagnostics;
-import io.ltr8.unicode.ConfusableNames;
+import io.ltr8.unicode.ConfusableScope;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
@@ -164,8 +164,8 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
     final void readInto(TsonReadContext ctx, BiConsumer<Object, Object> sink) {
         int count = 0;
         Set<Object> seen = new HashSet<>();
-        ConfusableNames.Scope names = keysAreNames && ctx.identifierPolicy().appliesSkeletonDistinctness()
-                ? new ConfusableNames.Scope(ctx.identifierPolicy().unicode()) : null;
+        ConfusableScope names = keysAreNames && ctx.identifierPolicy().appliesSkeletonDistinctness()
+                ? ctx.identifierPolicy().unicode().confusableScope() : null;
         while (!(ctx.peek() instanceof MapEnd)) {
             TsonEvent keyPeek = ctx.peek();
             if (keyPeek instanceof VoidEvent) {
@@ -187,7 +187,7 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
                 if (!seen.add(ValueIdentity.of(key))) {
                     ctx.field(keySegment).report(rules.duplicateKey(keySegment));
                 } else if (names != null && ValueIdentity.nameOf(key) instanceof String name) {
-                    Optional<ConfusableNames.Collision> collision = names.add(name);
+                    Optional<ConfusableScope.Collision> collision = names.add(name);
                     if (collision.isPresent()) {
                         ctx.field(keySegment).report(rules.confusableKeys(collision.get()));
                     }

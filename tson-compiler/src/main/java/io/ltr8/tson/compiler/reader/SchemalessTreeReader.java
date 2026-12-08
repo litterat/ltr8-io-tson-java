@@ -8,7 +8,7 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.compiler.atom.ValueParser;
-import io.ltr8.unicode.ConfusableNames;
+import io.ltr8.unicode.ConfusableScope;
 import io.ltr8.tson.compiler.stream.*;
 import io.ltr8.tson.tree.*;
 import io.ltr8.tson.tree.TsonValue;
@@ -264,10 +264,9 @@ public final class SchemalessTreeReader {
             return;
         }
         // Tested rather than `ifPresent`-ed: a lambda capturing `ctx` allocates once per record, refused or not.
-        Optional<ConfusableNames.Collision> found = ConfusableNames.firstCollision(fieldNames,
-                ctx.identifierPolicy().unicode());
+        Optional<ConfusableScope.Collision> found = ctx.identifierPolicy().unicode().firstCollision(fieldNames);
         if (found.isPresent()) {
-            ConfusableNames.Collision collision = found.get();
+            ConfusableScope.Collision collision = found.get();
             ctx.field(collision.second()).report(Diagnostic.Code.CONFUSABLE_NAMES,
                     "this record " + collision.describe(),
                     "field names a reader can tell apart", "'" + collision.second() + "'");

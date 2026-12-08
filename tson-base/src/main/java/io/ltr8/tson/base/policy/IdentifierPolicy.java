@@ -167,7 +167,7 @@ public final class IdentifierPolicy {
      * before it iterates, and so pays for an iterator only on a refusal.
      */
     public List<Violation> judge(String name, IdentifierProfile profile) {
-        Optional<String> restricted = appliesIdentifierProfile() ? profile.restrictedCharacter(name, unicode)
+        Optional<String> restricted = appliesIdentifierProfile() ? unicode.restrictedCharacter(name, profile)
                 : Optional.empty();
         Optional<String> script = restrictedScript(name, profile);
         if (restricted.isEmpty()) {

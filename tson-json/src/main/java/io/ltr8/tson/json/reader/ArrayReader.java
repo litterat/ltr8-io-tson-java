@@ -1,6 +1,6 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.unicode.ConfusableNames;
+import io.ltr8.unicode.ConfusableScope;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.atom.JsonAtoms;
@@ -67,8 +67,8 @@ final class ArrayReader implements JsonTypeReader<Object> {
         int reportedBefore = ctx.reported();
         List<Object> elements = new ArrayList<>();
         Set<Object> seen = plan.unique() ? new HashSet<>() : null;
-        ConfusableNames.Scope names = plan.elementsAreNames() && ctx.identifierPolicy().appliesSkeletonDistinctness()
-                ? new ConfusableNames.Scope(ctx.identifierPolicy().unicode()) : null;
+        ConfusableScope names = plan.elementsAreNames() && ctx.identifierPolicy().appliesSkeletonDistinctness()
+                ? ctx.identifierPolicy().unicode().confusableScope() : null;
         while (!(ctx.peek() instanceof JsonEvent.ArrayEnd)) {
             int index = elements.size();
             JsonReadContext at = ctx.index(index);
@@ -95,7 +95,7 @@ final class ArrayReader implements JsonTypeReader<Object> {
                 if (!seen.add(identity)) {
                     at.report(plan.rules().repeatedElement(Nodes.rendered(value)));
                 } else if (names != null && identity instanceof String name) {
-                    Optional<ConfusableNames.Collision> collision = names.add(name);
+                    Optional<ConfusableScope.Collision> collision = names.add(name);
                     if (collision.isPresent()) {
                         at.report(plan.rules().confusableElements(collision.get()));
                     }

@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.diagnostics.ArrayDiagnostics;
-import io.ltr8.unicode.ConfusableNames;
+import io.ltr8.unicode.ConfusableScope;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
@@ -137,8 +137,8 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
      */
     final void readInto(TsonReadContext ctx, Consumer<Object> sink) {
         Set<Object> seen = body.uniqueItems() ? new LinkedHashSet<>() : null;
-        ConfusableNames.Scope names = elementsAreNames && ctx.identifierPolicy().appliesSkeletonDistinctness()
-                ? new ConfusableNames.Scope(ctx.identifierPolicy().unicode()) : null;
+        ConfusableScope names = elementsAreNames && ctx.identifierPolicy().appliesSkeletonDistinctness()
+                ? ctx.identifierPolicy().unicode().confusableScope() : null;
         int index = 0;
         while (!(ctx.peek() instanceof ArrayEnd)) {
             Object decoded = ctx.peek() instanceof VoidEvent ? defaultOrRequire(index, ctx)
@@ -147,7 +147,7 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
                 if (!seen.add(ValueIdentity.of(decoded))) {
                     ctx.index(index).report(rules.repeatedElement(Rendered.value(decoded)));
                 } else if (names != null && ValueIdentity.nameOf(decoded) instanceof String name) {
-                    Optional<ConfusableNames.Collision> collision = names.add(name);
+                    Optional<ConfusableScope.Collision> collision = names.add(name);
                     if (collision.isPresent()) {
                         ctx.index(index).report(rules.confusableElements(collision.get()));
                     }

@@ -37,11 +37,11 @@ Related: `design/readers-and-diagnostics.md`, `design/reader-naming-and-schema-l
 
 ## Name hygiene on the read path ([TSON-DATA] §8.2)
 
-**The look-alike rule is decidable because the series names its scopes.** `ConfusableNames` (`ltr8-unicode`) is
+**The look-alike rule is decidable because the series names its scopes.** `ConfusableScope` (`ltr8-unicode`) is
 UTS #39's skeleton relation over a set the caller supplies; a relation answers nothing about one name, which is why
 a general-purpose language can only "consider it". TSON supplies the sets: the fields of one record, the members of
 one enum, the variants of one choice, the declared names of one schema, the merged namespace at an `!!import`, and
-the keys of one identifier-keyed map ([TSON-SCHEMA] §11.4, met one at a time through a `ConfusableNames.Scope` and
+the keys of one identifier-keyed map ([TSON-SCHEMA] §11.4, met one at a time through a `ConfusableScope` and
 reported at the second name's own position, as §8.2's detection rule asks). Each is closed, and known when the check
 runs. A relation has no false positives on a lone name — `id_пользователя` collides with nothing — which is why it
 is the rule and a per-name restriction level is an option.
@@ -131,7 +131,7 @@ do is skip the table for ASCII**: eight ASCII code points carry a mapping, `m �
 so `payment` and `payrnent` read alike without a single non-ASCII character. `SkeletonTest`
 pins that pair for exactly this reason.
 
-**A small scope is compared pairwise** (`ConfusableNames.firstCollision`): with a skeleton free for most names, the
+**A small scope is compared pairwise** (`Unicode.firstCollision`): with a skeleton free for most names, the
 map a scope used to build per record was nearly the whole cost of the rule, so up to sixteen names are checked as
 one array of names and skeletons, and only a larger scope builds a map. A schemaless read's check is ~420 bytes over
 the harness document's four records (`AllocationHarnessTest`), where the map cost ~1,140. No skeleton is cached
@@ -169,13 +169,13 @@ text in the family's `normalization` form, never the spelling, so a folded name 
 same two rules
 `checkNameHygiene` applies to the stream's names, through one method, under that profile rather than §7.7's, so a
 character the profile adds (`$` in a JavaScript-name profile) is the profile's and meets no restricted-character
-rule (`IdentifierProfile.restrictedCharacter`), as §7.7's `-` is. A refused value reads as nothing, as a refused
+rule (`Unicode.restrictedCharacter`), as §7.7's `-` is. A refused value reads as nothing, as a refused
 field name is never looked up, so it is in no scope a later rule judges.
 
 **The keys of an identifier-keyed map are a data scope under a schema, and the elements of a unique array of
 names the other.** `MapAbstractReader` knows from the
 compiled key type whether its keys are names (`keysAreNames`, decided once per reader), and for such a map builds a
-`ConfusableNames.Scope` per read and adds each cleanly-read key's value as it arrives (`ValueIdentity.nameOf`, the
+`ConfusableScope` per read and adds each cleanly-read key's value as it arrives (`ValueIdentity.nameOf`, the
 name in its type's form rather than the token), so a pair is reported at the second
 key's own position, as §8.2's detection rule asks, and its entry read normally. A repeat is `DUPLICATE_MAP_KEY` and
 nothing else: the scope ignores an equal name. A map keyed by `text` builds nothing — its keys are data. The scope

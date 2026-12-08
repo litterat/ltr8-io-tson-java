@@ -28,7 +28,7 @@
  *   <li>{@link io.ltr8.unicode.Normalization} -- the text forms a string is judged and compared in.</li>
  *   <li>{@link io.ltr8.unicode.IdentifierProfile} -- a UAX #31 R1 identifier profile: its sets, its form, and
  *       which strings it admits.</li>
- *   <li>{@link io.ltr8.unicode.ConfusableNames} -- skeleton distinctness over a set of names.</li>
+ *   <li>{@link io.ltr8.unicode.ConfusableScope} -- skeleton distinctness over a set of names.</li>
  *   <li>{@link io.ltr8.unicode.JoiningControls} -- UTS #39's limited contexts for ZWNJ and ZWJ.</li>
  *   <li>{@link io.ltr8.unicode.RestrictionLevel} -- UTS #39's restriction levels over one run of text.</li>
  *   <li>{@link io.ltr8.unicode.IdnaProperty} -- RFC 5892's IDNA2008 derived property and contextual rules.</li>

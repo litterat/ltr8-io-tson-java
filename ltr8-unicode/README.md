@@ -46,7 +46,7 @@ General_Category, Script, Bidi_Class, the identifier properties and normalizatio
 | `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
 | `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |
 | `JoiningControls`                | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
-| `ConfusableNames`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
+| `ConfusableScope`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
 | `RestrictionLevel`               | UTS #39 §5.2 restriction levels                                    | JDK Script                      |
 | `IdnaProperty`                   | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
 | `BidiRule`                       | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
@@ -79,7 +79,7 @@ Two names that read alike share a skeleton, so a set of names can be checked for
 ```java
 Unicode unicode = Unicode.runtime();
 unicode.skeleton("admin").equals(unicode.skeleton("\u0430dmin"));   // true: Cyrillic a
-ConfusableNames.firstCollision(List.of("order", "payment", "payrnent"), unicode);
+unicode.firstCollision(List.of("order", "payment", "payrnent"));
 // Optional[Collision[first=payment, second=payrnent]]
 ```
 
@@ -112,17 +112,17 @@ Normalization.NFC.holds("cafe\u0301");               // false: e and a combining
 ```
 
 **Does this name read like another?** `unicode.skeleton(text)` is UTS #39's skeleton: two strings are
-confusable exactly when their skeletons are equal. `ConfusableNames.firstCollision(names, unicode)` checks a whole set,
-and a `ConfusableNames.Scope` takes names one at a time:
+confusable exactly when their skeletons are equal. `unicode.firstCollision(names)` checks a whole set, and a
+`ConfusableScope` takes names one at a time:
 
 ```java
-ConfusableNames.Scope keys = new ConfusableNames.Scope(Unicode.runtime());
+ConfusableScope keys = Unicode.runtime().confusableScope();
 keys.add("l0g");   // Optional.empty
 keys.add("I0g");   // Optional[Collision[first=l0g, second=I0g]]
 ```
 
 **Should this character be in a name at all?** `unicode.isIdentifierAllowed(cp)` is UTS #39's General Security
-Profile, which drops obsolete, technical and limited-use characters. `profile.restrictedCharacter(text, unicode)`
+Profile, which drops obsolete, technical and limited-use characters. `unicode.restrictedCharacter(text, profile)`
 applies it to a name, counting the profile's own additions as allowed.
 
 **Does this text mix scripts?** `RestrictionLevel` is UTS #39 §5.2's levels, from `ASCII_ONLY` to `UNRESTRICTED`.
@@ -136,7 +136,7 @@ RestrictionLevel.MODERATELY_RESTRICTIVE.admits(name, 0, name.length(),
 ```
 
 A level judges one string alone and refuses every mixed-script name it does not admit; where the names of a set are
-known, `ConfusableNames` refuses only a real collision.
+known, a `ConfusableScope` refuses only a real collision.
 
 **May this code point stand in a domain name?** `IdnaProperty.of(cp)` is RFC 5892's value: `PVALID`, `CONTEXTJ`,
 `CONTEXTO`, `DISALLOWED` or `UNASSIGNED`. `IdnaProperty.contextual(label, index)` applies Appendix A's rule to a
@@ -156,7 +156,7 @@ BidiRule.violation("1abc");
 
 - **A code point is an `int`, text is a `String`, and an index counts UTF-16 units.** The ranges `RestrictionLevel`
   judges and the positions `JoiningControls` and `IdnaProperty.contextual` take are `String` indices.
-- **A check returns its violation; it does not throw.** `IdentifierProfile.check`, `restrictedCharacter` and
+- **A check returns its violation; it does not throw.** `IdentifierProfile.check`, `Unicode.restrictedCharacter` and
   `BidiRule.violation` return `Optional<String>`, empty when the text passes. The message is English for a person,
   names the offending code point as `U+XXXX` because much of what is refused is invisible, and is not a format to
   parse.
@@ -170,7 +170,7 @@ BidiRule.violation("1abc");
   or at the first check for a profile's `Base` or form. `BidiRule.violation` takes a non-empty label;
   `JoiningControls.permitted` takes NFC text and the index of a joiner. Neither checks.
 - **Everything is immutable and thread-safe, save one.** The classes are static functions and immutable values; a
-  `ConfusableNames.Scope` is a mutable set for one thread.
+  `ConfusableScope` is a mutable set for one thread.
 - **Text already in a form comes back as itself.** `apply` returns the same instance when nothing changes, save
   `NFKC_CASEFOLD` over text beyond ASCII, so a caller that normalises before every comparison rarely copies.
 

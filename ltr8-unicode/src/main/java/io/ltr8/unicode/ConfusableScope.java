@@ -18,52 +18,62 @@ package io.ltr8.unicode;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
  * Skeleton distinctness over a set of names: whether two names in one set share a UTS #39
- * {@linkplain Unicode#skeleton skeleton}, and so read alike while differing. The skeletons are the given
- * {@link Unicode}'s.
+ * {@linkplain Unicode#skeleton skeleton}, and so read alike while differing. A scope is filled a name at a time
+ * ({@link #add}), for a reader that meets the names as it goes -- the keys of a map, say -- and can report a pair
+ * at the second name's own position; {@link Unicode#confusableScope()} makes one over that version's skeletons, and
+ * {@link Unicode#firstCollision} judges a set known whole.
  *
  * <p><b>The set is the caller's, and it is what makes the question decidable.</b> UTS #39's confusable detection
  * is a relation between strings and answers nothing about a single identifier; over a closed set of names -- the
- * fields of one record, the members of one enum -- it answers exactly. The set may be known whole
- * ({@link #firstCollision}) or met one name at a time ({@link Scope}).
+ * fields of one record, the members of one enum -- it answers exactly.
  *
  * <p>Because it is a relation it has no false positives on a lone name: {@code id_пользователя} collides
  * with nothing and passes. That is the property a per-name restriction level ({@link RestrictionLevel}) cannot
  * have.
  */
-public final class ConfusableNames {
-
-    private ConfusableNames() {
-    }
+public final class ConfusableScope {
 
     /**
-     * Up to this many names are compared pairwise rather than through a {@link Scope}: at most 120 string
-     * comparisons, against a map, its table and an entry per name.
+     * Up to this many names are compared pairwise rather than through a scope: at most 120 string comparisons,
+     * against a map, its table and an entry per name.
      */
     private static final int PAIRWISE = 16;
 
+    private final Map<String, String> bySkeleton = new HashMap<>();
+
+    private final Unicode unicode;
+
+    ConfusableScope(Unicode unicode) {
+        this.unicode = unicode;
+    }
+
     /**
-     * A pair of names in {@code names} that share a skeleton, or empty when every name is distinguishable --
-     * the earlier name first, and a name equal to an earlier one colliding with nothing, as {@link Scope#add}.
-     *
-     * <p><b>A small scope is compared pairwise.</b> The common scope is one record's field names, a handful,
-     * checked once per record read -- and a skeleton is free for a name that maps nothing,
-     * which is most of them, so a map built per record was nearly the whole cost of the rule. Pairwise, a
-     * record costs one array of its names and their skeletons; past {@link #PAIRWISE} names the map's linear
-     * time wins and a {@link Scope} is used.
+     * Adds {@code name}, answering the earlier name it reads alike with, or empty. A name equal to one already
+     * added collides with nothing: a repeat is a duplicate, which is another rule's to report.
      */
-    public static Optional<Collision> firstCollision(Collection<String> names, Unicode unicode) {
-        Objects.requireNonNull(unicode, "unicode");
+    public Optional<Collision> add(String name) {
+        String previous = bySkeleton.putIfAbsent(unicode.skeleton(name), name);
+        return previous == null || previous.equals(name) ? Optional.empty()
+                : Optional.of(new Collision(previous, name));
+    }
+
+    /**
+     * {@link Unicode#firstCollision}. <b>A small scope is compared pairwise.</b> The common scope is one record's
+     * field names, a handful, checked once per record read -- and a skeleton is free for a name that maps nothing,
+     * which is most of them, so a map built per record was nearly the whole cost of the rule. Pairwise, a record
+     * costs one array of its names and their skeletons; past {@link #PAIRWISE} names the map's linear time wins.
+     */
+    static Optional<Collision> firstCollision(Collection<String> names, Unicode unicode) {
         int size = names.size();
         if (size < 2) {
             return Optional.empty();
         }
         if (size > PAIRWISE) {
-            Scope scope = new Scope(unicode);
+            ConfusableScope scope = new ConfusableScope(unicode);
             for (String name : names) {
                 Optional<Collision> collision = scope.add(name);
                 if (collision.isPresent()) {
@@ -87,32 +97,6 @@ public final class ConfusableNames {
             count += 2;
         }
         return Optional.empty();
-    }
-
-    /**
-     * One scope filled a name at a time, for a reader that meets the names as it goes -- the keys of a map, say
-     * -- and can report a pair at the second name's own position.
-     */
-    public static final class Scope {
-
-        private final Map<String, String> bySkeleton = new HashMap<>();
-
-        private final Unicode unicode;
-
-        /** An empty scope over {@code unicode}'s skeletons. */
-        public Scope(Unicode unicode) {
-            this.unicode = Objects.requireNonNull(unicode, "unicode");
-        }
-
-        /**
-         * Adds {@code name}, answering the earlier name it reads alike with, or empty. A name equal to one already
-         * added collides with nothing: a repeat is a duplicate, which is another rule's to report.
-         */
-        public Optional<Collision> add(String name) {
-            String previous = bySkeleton.putIfAbsent(unicode.skeleton(name), name);
-            return previous == null || previous.equals(name) ? Optional.empty()
-                    : Optional.of(new Collision(previous, name));
-        }
     }
 
     /**

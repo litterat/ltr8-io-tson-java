@@ -23,7 +23,7 @@ import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.unicode.IdentifierProfile;
-import io.ltr8.unicode.ConfusableNames;
+import io.ltr8.unicode.ConfusableScope;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ParamRef;
@@ -293,7 +293,7 @@ public final class TsonSchemaLinker {
         merged.keySet().forEach(name -> scopes.computeIfAbsent(SchemaPaths.parent(name), map -> new LinkedHashMap<>())
                 .put(SchemaPaths.member(name), name));
         if (identifiers.appliesSkeletonDistinctness()) {
-            scopes.forEach((map, members) -> ConfusableNames.firstCollision(members.keySet(), identifiers.unicode())
+            scopes.forEach((map, members) -> identifiers.unicode().firstCollision(members.keySet())
                     .ifPresent(collision -> {
                         String second = members.get(collision.second());
                         refuse(receiver, schema, second, at(facts, second), Diagnostic.Code.CONFUSABLE_NAMES,
@@ -373,7 +373,7 @@ public final class TsonSchemaLinker {
                                    Optional<SourcePosition> definition, List<String> names, String noun,
                                    IdentifierPolicy identifiers, IdentifierProfile profile) {
         if (identifiers.appliesSkeletonDistinctness()) {
-            ConfusableNames.firstCollision(names, identifiers.unicode()).ifPresent(collision -> refuse(receiver,
+            identifiers.unicode().firstCollision(names).ifPresent(collision -> refuse(receiver,
                     schema, entry, definition, Diagnostic.Code.CONFUSABLE_NAMES,
                     who + " has " + noun + " that read alike: " + collision.describe()));
         }

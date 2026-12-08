@@ -26,7 +26,7 @@ import java.util.Set;
  *
  * <p><b>A level judges text alone</b>, with no set to compare against, which is what makes it the rule where
  * there is none -- one identifier judged on its own, a value, a domain name a browser shows. Where the names of a
- * closed set are known, {@link ConfusableNames} is the sharper rule: it refuses only a real collision, where a
+ * closed set are known, {@link ConfusableScope} is the sharper rule: it refuses only a real collision, where a
  * level refuses every mixed-script name it does not admit.
  *
  * <p>A caller may admit combinations beyond a level's own ({@link #admits}'s {@code alsoAdmitted}), the device
