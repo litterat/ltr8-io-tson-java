@@ -14,6 +14,12 @@ may allocate and be slow. Steps 2 and 7 are both about refusals and both keep to
 answer for valid text, a violation and its message are built only on a refusal, and a test added for invalid input
 costs valid input no allocation.
 
+Two rules make the library one a caller can find their way around, and steps 3 and 9 finish applying them.
+`Unicode` is the way in: every capability is reached from it, a static method where the JDK answers or the value
+made holds no version, an instance method where the version's tables are read; no other type takes a `Unicode` or
+has a public constructor or `of`. And a type is one question a caller asks, named for the question and not for the
+section of a standard that answers it.
+
 1. [ ] **The build compiles for and tests on Java 25 alone.** The main sources compile for Java 21 (`javac --release
    21`), and `Unicode.runtime()` finds 15.0, 15.1, 16.0, 17.0 and 18.0 on the Java 21, 23, 25, 26 and 28 early-access
    builds, but no build runs either. `UcdTablesTest` holds `Xid` and `NfkcCasefold`, which read the JDK, to the 16.0
@@ -21,8 +27,8 @@ costs valid input no allocation.
    `XID_Start` does not, and on JDK 23 it refuses 4,302 that 16.0 admits. Hold each to the files of the version
    `Unicode.runtime()` finds, which needs `DerivedNormalizationProps.txt` and `PropList.txt` for every carried
    version, compile for 21, and run the tests on Java 21 and on the latest Java, as `ltr8-iregex` does.
-2. [ ] **A violation is a sentence and nothing else.** `IdentifierProfile.check` and `restrictedCharacter` and
-   `BidiRule.violation` return `Optional<String>`, and `incoherence` a `List<String>`. `check` refuses for seven
+2. [ ] **A violation is a sentence and nothing else.** `IdentifierProfile.check`, `Unicode.restrictedCharacter`
+   and `BidiRule.violation` return `Optional<String>`, and `incoherence` a `List<String>`. `check` refuses for seven
    reasons, and a caller tells them apart, or finds the code point and its index, only by reading a message the
    README says is not a format to parse. Return a value, `Violation(rule, index, codePoint, message)`: `rule` is an
    enum of the reasons a check refuses (`check`'s seven, `restrictedCharacter`'s one, RFC 5893's six conditions);
@@ -32,14 +38,15 @@ costs valid input no allocation.
    `IdentifierType`, `HostName`) read `message()`, and the tests in `tson`, `tson-atom`, `tson-base` and
    `tson-compiler` that hold its words stand as they are.
 3. [ ] **A profile can be built and not read.** `IdentifierProfile` has no accessor for its bases, its four sets or
-   its form, and no `toString`, so `IdentifierType` (`tson-schema`) keeps all seven as fields of its own and builds
-   a profile on each `profile()` call. `of` takes seven positional arguments, four of them adjacent `String`s
+   its form, and no `toString`, so `IdentifierType` (`tson-schema`) keeps all seven as fields of its own and builds a
+   profile on each `profile()` call. `of` takes seven positional arguments, four of them adjacent `String`s
    (`startAdd`, `continueAdd`, `medial`, `exclude`) that transpose without a compile error; the README's example
    labels them in a comment. `hashCode` reads four of the seven fields `equals` compares. Add the accessors and
-   `toString`, a way to build that names each set, beside `of`, and a `hashCode` over what `equals` reads.
+   `toString`, a `hashCode` over what `equals` reads, and `Unicode.identifierProfile()`, static since a profile holds
+   no version, returning a builder that names each set, in place of `of`.
 4. [ ] **Two public members hold one caller's rule.** `IdentifierProfile.separates(cp)` hard-codes `_` and defines
    the segments "a per-segment restriction level judges"; no Unicode standard states a segment, and the rule is
-   `IdentifierPolicy`'s (`tson-base`), its one caller. `ConfusableNames.Collision.describe()` is a diagnostic's
+   `IdentifierPolicy`'s (`tson-base`), its one caller. `ConfusableScope.Collision.describe()` is a diagnostic's
    clause, ending "one of them must be renamed", called from `ArrayDiagnostics`, `MapDiagnostics`, `TsonSchemaLinker`
    and `SchemalessTreeReader`. Both break this module's "no policy". Move each to its callers.
 5. [ ] **One kind of method has two names, and another four.** Whether a contextual character stands where its rule
@@ -84,6 +91,11 @@ costs valid input no allocation.
    which the JDK lacks too, is eleven characters carried privately by `Lexer` (`tson-compiler`). Rule on which become
    public; each that does is a static method of `Unicode`. No named code point is added beyond the two
    joiners, which the library has rules about.
+9. [ ] **A domain label takes three classes in two modules.** `IdnaProperty` (RFC 5892) and `BidiRule` (RFC 5893) are
+   here, and `Punycode` (RFC 3492), a transform of a string that knows nothing of a network, is in `ltr8-net`, where
+   `HostName` is its one caller. Gather the three as one type, `Idna`, here; `HostName` stays in `ltr8-net`, the
+   format that composes them. `IdnaProperty.contextual` becomes a method of `Idna`, which leaves step 5 one name
+   fewer.
 
 ## The move
 

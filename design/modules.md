@@ -146,7 +146,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   from the tables of the JDK's Unicode version or a forced `UnicodeVersion`) and `IdnaProperty` (RFC 5892's
   derived property, computed by the RFC's rules and checked against IANA's last table). The algorithms over them:
   `Normalization` (the text forms), `IdentifierProfile` (a UAX #31 R1 profile), `JoiningControls` (UTS #39's limited contexts
-  for ZWNJ and ZWJ), `ConfusableNames` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39 §5.2's levels) and
+  for ZWNJ and ZWJ), `ConfusableScope` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39 §5.2's levels) and
   `BidiRule` (RFC 5893). A true leaf that knows nothing of TSON, named for the publisher rather than the format. The
   boundary is **mechanism versus choice**: what the Unicode standards define lives here, and what a format chooses —
   its own profile, the policy it applies and the words of a refusal — stays with the format (`tson-atom`'s

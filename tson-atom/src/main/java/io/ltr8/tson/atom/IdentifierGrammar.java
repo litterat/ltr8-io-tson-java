@@ -81,6 +81,6 @@ public final class IdentifierGrammar {
      * IdentifierProfile#restrictedCharacter} states the exceptions.
      */
     public static Optional<String> hygiene(String text, Unicode unicode) {
-        return PROFILE.restrictedCharacter(text, unicode);
+        return unicode.restrictedCharacter(text, PROFILE);
     }
 }

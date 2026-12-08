@@ -15,7 +15,7 @@ import java.util.Set;
  * {@link IdentifierPolicy} to a name or each of its segments; each states the rule as its own components.
  *
  * <p><b>Why the level is the rule here at all</b>, having been the second choice for confusable
- * <em>names</em>: {@code ConfusableNames} is a relation and needs a set to hold over, and this is the rule
+ * <em>names</em>: {@code ConfusableScope} is a relation and needs a set to hold over, and this is the rule
  * for the cases that have no set — one identifier judged alone, and every value in a document. It is the
  * same reasoning that makes restriction levels right for a browser judging a domain name, which likewise
  * cannot enumerate what it might be confused with.

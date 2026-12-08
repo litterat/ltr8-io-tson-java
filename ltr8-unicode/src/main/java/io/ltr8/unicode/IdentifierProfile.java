@@ -18,7 +18,6 @@ package io.ltr8.unicode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -266,8 +265,7 @@ public final class IdentifierProfile {
     }
 
     /**
-     * The restricted-character rule over a name this profile admits, by {@code unicode}'s
-     * {@code IdentifierStatus.txt} -- the violation, or empty.
+     * {@link Unicode#restrictedCharacter}, which reads this profile's additions.
      *
      * <p>Every character of the name must be {@code Identifier_Status=Allowed} (UTS #39 §3.1), but some are the
      * grammar's rather than this rule's, though the table may restrict them. A character this profile adds --
@@ -277,8 +275,7 @@ public final class IdentifierProfile {
      * <em>form</em> and so {@link #check}'s: a joiner outside those contexts is not an identifier at all, where a
      * restricted character makes an identifier a caller may decline.
      */
-    public Optional<String> restrictedCharacter(String text, Unicode unicode) {
-        Objects.requireNonNull(unicode, "unicode");
+    Optional<String> restrictedCharacter(String text, Unicode unicode) {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             if (cp != JoiningControls.ZWNJ && cp != JoiningControls.ZWJ && !unicode.isIdentifierAllowed(cp)

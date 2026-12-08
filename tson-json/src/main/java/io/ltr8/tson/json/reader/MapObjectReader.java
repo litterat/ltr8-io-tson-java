@@ -5,7 +5,7 @@ import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.unicode.ConfusableNames;
+import io.ltr8.unicode.ConfusableScope;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.stream.JsonEvent;
@@ -69,8 +69,8 @@ final class MapObjectReader implements JsonTypeReader<Object> {
         Map<Object, Integer> byIdentity = new HashMap<>();
         // The keys of an identifier-keyed map are one naming scope ([TSON-SCHEMA] §11.4), built only for one and only
         // where the identifier policy applies skeleton distinctness.
-        ConfusableNames.Scope scope = plan.keysAreNames() && ctx.identifierPolicy().appliesSkeletonDistinctness()
-                ? new ConfusableNames.Scope(ctx.identifierPolicy().unicode()) : null;
+        ConfusableScope scope = plan.keysAreNames() && ctx.identifierPolicy().appliesSkeletonDistinctness()
+                ? ctx.identifierPolicy().unicode().confusableScope() : null;
         // Counted apart from the entries, which leave out a member whose key the contract refused: the size facets
         // judge what the document stated, and a member nothing could file is still an entry it wrote.
         int count = 0;
@@ -100,7 +100,7 @@ final class MapObjectReader implements JsonTypeReader<Object> {
                 continue;
             }
             if (scope != null) {
-                Optional<ConfusableNames.Collision> collision =
+                Optional<ConfusableScope.Collision> collision =
                         scope.add(identity instanceof String name ? name : member.name());
                 if (collision.isPresent()) {
                     at.report(plan.rules().confusableKeys(collision.get()));

@@ -1,7 +1,7 @@
 package io.ltr8.tson.base.diagnostics;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.unicode.ConfusableNames;
+import io.ltr8.unicode.ConfusableScope;
 
 
 /**
@@ -57,7 +57,7 @@ public record ArrayDiagnostics(String typeName) {
      * identifier-keyed map's keys are ([TSON-SCHEMA] §11.4): a policy refusal, reported at
      * the second element.
      */
-    public Refusal confusableElements(ConfusableNames.Collision collision) {
+    public Refusal confusableElements(ConfusableScope.Collision collision) {
         return new Refusal(Diagnostic.Code.CONFUSABLE_NAMES,
                 (typeName == null ? "elements read alike: %s".formatted(collision.describe())
                         : "'%s' has elements that read alike: %s".formatted(typeName, collision.describe())),

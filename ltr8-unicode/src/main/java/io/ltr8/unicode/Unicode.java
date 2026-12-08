@@ -20,14 +20,16 @@ import io.ltr8.unicode.data.RangeTable;
 import io.ltr8.unicode.data.Uts39Tables;
 
 import java.text.Normalizer;
+import java.util.Collection;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
  * The Unicode version UTS #39's two data files answer from: {@code IdentifierStatus.txt}
  * ({@link #isIdentifierAllowed}) and {@code confusables.txt} ({@link #skeleton}). Both change between versions for
  * characters that already existed, so this library carries them for every {@link UnicodeVersion}, and a caller
- * configures the version once, in this object, and hands it to what reads the two tables
- * ({@link ConfusableNames}, {@link IdentifierProfile#restrictedCharacter}).
+ * configures the version once, in this object, and asks it whatever reads the two tables
+ * ({@link #confusableScope}, {@link #firstCollision}, {@link #restrictedCharacter}).
  *
  * <p>{@link #runtime()} is the version of the running JDK's character data, and the one to use unless a caller has a
  * reason to pin one. {@link #ofVersion} forces a version, and <b>a forced version changes these two tables and
@@ -146,7 +148,7 @@ public final class Unicode {
     /**
      * {@code skeleton(text)} (UTS #39 §4): {@code text} in NFD, each code point replaced by its mapping, and NFD
      * again. Two strings are confusable exactly when their skeletons are equal; the value itself means nothing and
-     * is not for display. It is a relation, so it says nothing about one string alone: {@link ConfusableNames}
+     * is not for display. It is a relation, so it says nothing about one string alone: {@link ConfusableScope}
      * applies it to a set.
      */
     public String skeleton(String text) {
@@ -181,6 +183,29 @@ public final class Unicode {
             i += Character.charCount(cp);
         }
         return Normalizer.normalize(mapped, Normalizer.Form.NFD);
+    }
+
+    /** An empty scope of names, judged by this version's skeletons as each is added. */
+    public ConfusableScope confusableScope() {
+        return new ConfusableScope(this);
+    }
+
+    /**
+     * A pair of names in {@code names} that share a skeleton, or empty when every name is distinguishable -- the
+     * earlier name first, and a name equal to an earlier one colliding with nothing, as
+     * {@link ConfusableScope#add}.
+     */
+    public Optional<ConfusableScope.Collision> firstCollision(Collection<String> names) {
+        return ConfusableScope.firstCollision(names, this);
+    }
+
+    /**
+     * The restricted-character rule over a name {@code profile} admits: the first character that is not
+     * {@code Identifier_Status=Allowed} in this version and that the profile did not add itself, as a violation,
+     * or empty. ZWNJ and ZWJ are passed over, their admission being {@link IdentifierProfile#check}'s.
+     */
+    public Optional<String> restrictedCharacter(String text, IdentifierProfile profile) {
+        return profile.restrictedCharacter(text, this);
     }
 
     /** {@code "Unicode 16.0"}. */

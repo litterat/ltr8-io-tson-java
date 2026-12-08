@@ -1,7 +1,7 @@
 package io.ltr8.tson.base.diagnostics;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.unicode.ConfusableNames;
+import io.ltr8.unicode.ConfusableScope;
 
 
 /**
@@ -48,7 +48,7 @@ public record MapDiagnostics(String typeName) {
      * [TSON-DATA] §8.2's look-alike rule over the keys of a map whose key type is an identifier, the scope
      * [TSON-SCHEMA] §11.4 gives it: a policy refusal, reported at the second key.
      */
-    public Refusal confusableKeys(ConfusableNames.Collision collision) {
+    public Refusal confusableKeys(ConfusableScope.Collision collision) {
         return new Refusal(Diagnostic.Code.CONFUSABLE_NAMES,
                 "'%s' has keys that read alike: %s".formatted(typeName, collision.describe()),
                 "keys a reader can tell apart", "'" + collision.second() + "'");
