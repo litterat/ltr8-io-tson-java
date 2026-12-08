@@ -188,13 +188,14 @@ public record SchemaLocation(…)   // io.ltr8.tson.compiler -- id + pointer + p
 ```java
 public record ProcessorPolicy(IdentifierPolicy identifierPolicy,    // io.ltr8.tson.base.policy
                               TokenPolicy tokenPolicy,
-                              LimitsPolicy limits) {
+                              LimitsPolicy limits) {   // two policies at different Unicode versions: refused
     public static ProcessorPolicy defaults();
-    public String unicodeDataVersion();                // the identifier policy's Unicode version, e.g. "16.0"
+    public String unicodeDataVersion();                // the Unicode version both policies judge by, e.g. "16.0"
     public static ProcessorPolicy of(IdentifierPolicy identifier, TokenPolicy token, LimitsPolicy limits);
     public ProcessorPolicy withIdentifierPolicy(IdentifierPolicy policy);
     public ProcessorPolicy withTokenPolicy(TokenPolicy policy);
     public ProcessorPolicy withLimits(LimitsPolicy limits);
+    public ProcessorPolicy withUnicode(Unicode unicode);   // force a version, for both policies at once
 }
 
 public record LimitsPolicy(int maxDepth, /* … §9.1's other ten, then §11.5's … */
@@ -233,7 +234,7 @@ public final class IdentifierPolicy {                       // io.ltr8.tson.base
     public IdentifierPolicy permitting(UnicodeScript... scripts);  // one more script combination admitted
     public IdentifierPolicy perSegment();                  // the level per segment, split at the profile's separators
     public IdentifierPolicy withSkeletonDistinctness(boolean on);  // mechanism 1, the look-alike rule over a scope
-    public IdentifierPolicy withUnicode(Unicode unicode);  // UTS #39's tables of a forced version; default runtime()
+    public IdentifierPolicy withUnicode(Unicode unicode);  // a forced version; ProcessorPolicy.withUnicode sets both
 
     public RestrictionLevel level();
     public List<Set<UnicodeScript>> permittedScripts();
@@ -255,9 +256,11 @@ public final class TokenPolicy {                           // §8.2's token poli
     public static TokenPolicy unrestricted();             // the token default
 
     public TokenPolicy permitting(UnicodeScript... scripts);
+    public TokenPolicy withUnicode(Unicode unicode);           // a forced version; default runtime()
 
-    public RestrictionLevel level();                           // with permittedScripts, the whole of a policy
+    public RestrictionLevel level();                   // with permittedScripts and unicode, the whole of a policy
     public List<Set<UnicodeScript>> permittedScripts();
+    public Unicode unicode();
     public boolean checksScripts();
     public Optional<String> violation(String text);
     // equals/hashCode are by value: two policies configured alike are equal
@@ -282,10 +285,13 @@ public final class TokenPolicy {                           // §8.2's token poli
   `isIdContinue(cp)`, `isDefaultIgnorable(cp)`, `isWhiteSpace(cp)`, `isPatternWhiteSpace(cp)`,
   `joinerPermitted(text, index)`, `identifierProfile()`, a builder, and `idna()` (RFC 5892's `property(cp)`, RFC
   5893's Bidi rule, Punycode); and `runtime()` or `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`,
-  `skeleton(text)`, `firstCollision(names)`, `confusableScope()`, `restrictedCharacter(text, profile)` and
-  `scriptExtensions(cp)` (an immutable `Set<UnicodeScript>`), the version UTS #39's two tables and Script_Extensions
-  answer from. Data never throws: an `int` outside 0..10FFFF has no property, and where a rule cannot hold on
-  empty text the answer is a `Violation`; `null` and an index out of bounds throw.
+  `skeleton(text)`, `firstCollision(names)`, `confusableScope()`, `restrictedCharacter(text, profile)`,
+  `scriptExtensions(cp)` (an immutable `Set<UnicodeScript>`), `admits(level, text)` and
+  `admits(level, text, from, to, alsoAdmitted)` (UTS #39 §5.2 over §5.1's resolved script set) and
+  `scripts(text, from, to)` (what a refusal mixed), the version UTS #39's two tables and Script_Extensions answer
+  from; the rule a level applies is that version's, as the tables are. Data never throws: an `int` outside
+  0..10FFFF has no property, and where a rule cannot hold on empty text the answer is a `Violation`; `null` and an
+  index out of bounds throw.
 - `io.ltr8.tson.base.diagnostics` — the rule classes whose prose and `expected` both encodings report.
 
 ---

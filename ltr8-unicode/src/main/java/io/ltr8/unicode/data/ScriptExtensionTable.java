@@ -26,7 +26,8 @@ import java.util.Set;
 /**
  * The Script_Extensions property (UAX #24) of one Unicode version: the sets its {@code ScriptExtensions.txt} lists,
  * and for every other code point the JDK's Script value. Every set is built once, when the table is, and is
- * immutable, so a lookup is a binary search that allocates nothing.
+ * immutable, so a lookup is a binary search that allocates nothing. A listed set is also answered by its index, so
+ * that a reader can derive its own value per set once and look it up per code point.
  */
 public final class ScriptExtensionTable {
 
@@ -37,8 +38,11 @@ public final class ScriptExtensionTable {
     private final int[] lows;
     private final int[] highs;
 
-    /** By range: ranges with equal sets share one instance. */
-    private final List<Set<UnicodeScript>> sets;
+    /** By range, an index into {@link #listed}. */
+    private final int[] setOf;
+
+    /** Each distinct set the file lists, by its index there. */
+    private final List<Set<UnicodeScript>> listed;
 
     /**
      * {@code sets} holds each distinct set as ISO 15924 codes separated by spaces, and {@code ranges} is flattened
@@ -52,19 +56,21 @@ public final class ScriptExtensionTable {
         }
         int[] lows = new int[ranges.length / 3];
         int[] highs = new int[ranges.length / 3];
-        List<Set<UnicodeScript>> byRange = new ArrayList<>(ranges.length / 3);
+        int[] setOf = new int[ranges.length / 3];
+        int kept = 0;
         for (int i = 0; i < ranges.length; i += 3) {
-            Set<UnicodeScript> set = resolved.get(ranges[i + 2]);
             // A set of scripts the JDK names none of leaves the default, the Script value, as the answer.
-            if (!set.isEmpty()) {
-                lows[byRange.size()] = ranges[i];
-                highs[byRange.size()] = ranges[i + 1];
-                byRange.add(set);
+            if (!resolved.get(ranges[i + 2]).isEmpty()) {
+                lows[kept] = ranges[i];
+                highs[kept] = ranges[i + 1];
+                setOf[kept] = ranges[i + 2];
+                kept++;
             }
         }
-        this.lows = Arrays.copyOf(lows, byRange.size());
-        this.highs = Arrays.copyOf(highs, byRange.size());
-        this.sets = List.copyOf(byRange);
+        this.lows = Arrays.copyOf(lows, kept);
+        this.highs = Arrays.copyOf(highs, kept);
+        this.setOf = Arrays.copyOf(setOf, kept);
+        this.listed = List.copyOf(resolved);
     }
 
     /**
@@ -91,14 +97,33 @@ public final class ScriptExtensionTable {
         if (codePoint < 0 || codePoint > Character.MAX_CODE_POINT) {
             return Set.of();
         }
+        int index = listedIndex(codePoint);
+        return index >= 0 ? listed.get(index) : SCRIPT.get(UnicodeScript.of(codePoint).ordinal());
+    }
+
+    /** How many distinct sets the file lists, each one {@link #listedSet} answers. */
+    public int listedCount() {
+        return listed.size();
+    }
+
+    /**
+     * The distinct set the file lists at {@code index}, immutable; empty when it names no script the JDK has, and
+     * then no code point's.
+     */
+    public Set<UnicodeScript> listedSet(int index) {
+        return listed.get(index);
+    }
+
+    /**
+     * The index of the set the file lists for {@code codePoint}, or -1 where it lists none and the Script value is
+     * the answer. Allocates nothing.
+     */
+    public int listedIndex(int codePoint) {
         // The insertion point less one is the last range starting at or below codePoint.
         int i = Arrays.binarySearch(lows, codePoint);
         if (i < 0) {
             i = -(i + 1) - 1;
         }
-        if (i >= 0 && codePoint <= highs[i]) {
-            return sets.get(i);
-        }
-        return SCRIPT.get(UnicodeScript.of(codePoint).ordinal());
+        return i >= 0 && codePoint <= highs[i] ? setOf[i] : -1;
     }
 }

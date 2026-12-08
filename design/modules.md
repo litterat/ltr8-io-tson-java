@@ -144,7 +144,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
 - **`ltr8-unicode`** — **only** `io.ltr8.unicode`: Unicode Character Database properties and the algorithms over them,
   each to its Unicode standard. The tables: `Unicode` (UAX #31's `XID_Start`/`XID_Continue`, exact; NFC, allocation-free
   on text already in it; `NFKC_Casefold`; and UTS #39's `Identifier_Status=Allowed` and `skeleton` and UAX #24's
-  Script_Extensions, from the tables of the JDK's Unicode version or a forced `UnicodeVersion`) and `Idna`'s derived
+  Script_Extensions, from the tables of the JDK's Unicode version or a forced `UnicodeVersion`; the rule a
+  restriction level applies is that version's, as the tables are) and `Idna`'s derived
   property (RFC 5892's, computed by the RFC's rules and checked against IANA's last table). The algorithms over them:
   `Normalization` (the text forms), `IdentifierProfile` (a UAX #31 R1 profile), `Unicode.joinerPermitted` (UTS #39's
   limited contexts for ZWNJ and ZWJ), `ConfusableScope` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39

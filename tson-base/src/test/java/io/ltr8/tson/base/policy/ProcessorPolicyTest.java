@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The one value a deployment states, and the one invariant it holds for every route that assembles it.
@@ -36,13 +39,30 @@ class ProcessorPolicyTest {
             assertEquals(ProcessorPolicy.defaults().tokenPolicy(), raised.tokenPolicy());
         }
 
-        /** One source: the version the identifier policy's UTS #39 tables answer from. */
+        /** One source: the version both policies judge by. */
         @Test
-        void the_data_version_is_the_identifier_policys() {
+        void forcing_a_version_sets_it_for_both_policies() {
             assertEquals(Unicode.runtime().version().toString(), ProcessorPolicy.defaults().unicodeDataVersion());
-            ProcessorPolicy forced = ProcessorPolicy.defaults().withIdentifierPolicy(
-                    IdentifierPolicy.defaults().withUnicode(Unicode.ofVersion(UnicodeVersion.V17_0)));
+            Unicode seventeen = Unicode.ofVersion(UnicodeVersion.V17_0);
+            ProcessorPolicy forced = ProcessorPolicy.defaults().withUnicode(seventeen);
             assertEquals("17.0", forced.unicodeDataVersion());
+            assertSame(seventeen, forced.identifierPolicy().unicode());
+            assertSame(seventeen, forced.tokenPolicy().unicode());
+            assertEquals(ProcessorPolicy.defaults().limits(), forced.limits());
+            assertEquals(ProcessorPolicy.defaults().identifierPolicy().level(), forced.identifierPolicy().level());
+        }
+
+        @Test
+        void two_policies_at_different_versions_are_refused() {
+            Unicode seventeen = Unicode.ofVersion(UnicodeVersion.V17_0);
+            IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                    () -> ProcessorPolicy.defaults().withIdentifierPolicy(
+                            IdentifierPolicy.defaults().withUnicode(seventeen)));
+            assertTrue(refused.getMessage().contains("ProcessorPolicy.withUnicode"), refused.getMessage());
+            assertThrows(IllegalArgumentException.class, () -> ProcessorPolicy.defaults().withUnicode(seventeen)
+                    .withTokenPolicy(TokenPolicy.asciiOnly()));
+            assertEquals("17.0", ProcessorPolicy.defaults().withUnicode(seventeen)
+                    .withTokenPolicy(TokenPolicy.asciiOnly().withUnicode(seventeen)).unicodeDataVersion());
         }
 
         @Test

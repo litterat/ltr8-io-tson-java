@@ -1,9 +1,11 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.unicode.RestrictionLevel;
+import io.ltr8.unicode.Unicode;
 
 import java.lang.Character.UnicodeScript;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -16,18 +18,25 @@ import java.util.Set;
  * {@code Toys-Я-Us}, the spoof a strict token policy exists to refuse. The unit is {@link
  * IdentifierPolicy#perSegment()}'s, and a token policy cannot state one.
  *
- * <p>Instances are immutable; {@link #permitting} returns a modified copy.
+ * <p><b>It judges by one {@link Unicode}</b> ({@link #unicode()}): that version's Script_Extensions and its rules
+ * for the level. It is {@link Unicode#runtime()}, the JDK's version, unless {@link #withUnicode} forces another;
+ * {@link ProcessorPolicy#withUnicode} forces one for both policies.
+ *
+ * <p>Instances are immutable; {@link #permitting} and {@link #withUnicode} return modified copies.
  */
 public final class TokenPolicy {
 
     private final ScriptRule rule;
+    private final Unicode unicode;
 
-    private TokenPolicy(ScriptRule rule) {
+    private TokenPolicy(ScriptRule rule, Unicode unicode) {
         this.rule = rule;
+        this.unicode = unicode;
     }
 
+    /** {@code level} over the whole of each token, under {@link Unicode#runtime()}. */
     public static TokenPolicy of(RestrictionLevel level) {
-        return new TokenPolicy(new ScriptRule(level));
+        return new TokenPolicy(new ScriptRule(level), Unicode.runtime());
     }
 
     public static TokenPolicy asciiOnly() {
@@ -65,17 +74,31 @@ public final class TokenPolicy {
      * {@code permitting(LATIN, CYRILLIC)} rather than dropping a level and losing the rule everywhere else.
      */
     public TokenPolicy permitting(UnicodeScript... scripts) {
-        return new TokenPolicy(rule.permitting(scripts));
+        return new TokenPolicy(rule.permitting(scripts), unicode);
+    }
+
+    /**
+     * This policy judging by {@code unicode}: its Script_Extensions and its rules for the level, as
+     * {@link Unicode#ofVersion} states. A {@link ProcessorPolicy} holds both policies at one version, which
+     * {@link ProcessorPolicy#withUnicode} sets.
+     */
+    public TokenPolicy withUnicode(Unicode unicode) {
+        return new TokenPolicy(rule, Objects.requireNonNull(unicode, "unicode"));
+    }
+
+    /** The Unicode version this policy judges by. */
+    public Unicode unicode() {
+        return unicode;
     }
 
     /**
      * The UTS #39 §5.2 restriction level this policy applies.
      *
-     * <p>With {@link #permittedScripts()}, the whole of what this policy is -- which is what lets a deployment
-     * <em>state</em> its configuration rather than only apply it. A document one processor accepts and another
-     * refuses differs by exactly these and an {@link IdentifierPolicy}'s own components, and a reader of the refusal
-     * has no other way to learn which one moved: the policy that judged is not in the document, not in the
-     * schema, and not in the diagnostic. See {@link ProcessorPolicy}, which is the policies plus
+     * <p>With {@link #permittedScripts()} and {@link #unicode()}, the whole of what this policy is -- which is what
+     * lets a deployment <em>state</em> its configuration rather than only apply it. A document one processor accepts
+     * and another refuses differs by exactly these and an {@link IdentifierPolicy}'s own components, and a reader of
+     * the refusal has no other way to learn which one moved: the policy that judged is not in the document, not in
+     * the schema, and not in the diagnostic. See {@link ProcessorPolicy}, which is the policies plus
      * {@link ProcessorPolicy#unicodeDataVersion()} as one value a run or a response states once.
      */
     public RestrictionLevel level() {
@@ -104,12 +127,12 @@ public final class TokenPolicy {
         if (!rule.checksScripts() || text.isEmpty()) {
             return Optional.empty();
         }
-        return rule.checkUnit(text, 0, text.length(), false);
+        return rule.checkUnit(unicode, text, 0, text.length(), false);
     }
 
     /**
-     * Two policies are equal when they would judge every text alike -- the level and the admitted
-     * combinations in the order {@link #permitting} added them.
+     * Two policies are equal when they would judge every text alike -- the level, the admitted combinations in
+     * the order {@link #permitting} added them, and the Unicode version.
      *
      * <p>A policy is a value, and the types that report one are records ({@code ProcessorPolicy})
      * whose own equality is component-wise: without this, two processors configured identically compare
@@ -117,16 +140,16 @@ public final class TokenPolicy {
      */
     @Override
     public boolean equals(Object o) {
-        return o instanceof TokenPolicy other && rule.equals(other.rule);
+        return o instanceof TokenPolicy other && rule.equals(other.rule) && unicode == other.unicode;
     }
 
     @Override
     public int hashCode() {
-        return rule.hashCode();
+        return Objects.hash(rule, unicode);
     }
 
     @Override
     public String toString() {
-        return level() + (permittedScripts().isEmpty() ? "" : " permitting " + permittedScripts());
+        return level() + (permittedScripts().isEmpty() ? "" : " permitting " + permittedScripts()) + ", " + unicode;
     }
 }

@@ -3,37 +3,6 @@
 Outstanding work on the Unicode module and nothing else: every entry is something someone could pick up. An item
 that ships comes out entirely, and a won't-do is not an entry.
 
-## Before the module moves to its own repository
-
-What a caller can see is settled while the callers build with it: a changed signature is one pull request here, and a
-release there with a version change here once the module is a dependency.
-
-A signature changed here keeps two of the module's rules: a check is written for the text that passes, so the valid
-path allocates nothing and a `Violation` is built only on a refusal; and input that is data never throws, where a
-caller's error throws at once, which `InvalidInputTest` holds for every public method.
-
-Two rules make the library one a caller can find their way around. `Unicode` is the way in: every capability is
-reached from it, a static method where the JDK answers or the value made holds no version, an instance method where
-the version's tables are read; no other type takes a `Unicode` or has a public constructor or `of`. And a type is one
-question a caller asks, named for the question and not for the section of a standard that answers it.
-
-- [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
-  intersects each character's Script_Extensions, which `unicode.scriptExtensions(cp)` answers; the levels read
-  `UnicodeScript.of` and skip Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script
-  Inherited, extensions Arab and Syrc) is single-script here and is not under §5.1; `"\u0780\u0660"` (Thaana and
-  ARABIC-INDIC DIGIT ZERO, extensions Arab, Thaa and Yezi) is refused here and is single-script under §5.1; and Han
-  with kana, which §5.1 resolves to Jpan, is mixed here and passes only from `HIGHLY_RESTRICTIVE`. Compute §5.1's
-  resolved set, with a test on each of the three. The levels then read a version's table, so they are asked of the
-  `Unicode`: `unicode.admits(level, text)`, `unicode.admits(level, text, from, to, alsoAdmitted)` and
-  `unicode.scripts(text, from, to)` for a diagnostic replace `RestrictionLevel.admits` and `scriptsOf`, and
-  `RestrictionLevel` stays the enum of six levels. In `tson-base`, `TokenPolicy` gains `unicode()` and `withUnicode`
-  as `IdentifierPolicy` has them, `ProcessorPolicy.withUnicode` sets both, and its constructor refuses two policies
-  whose versions differ. `Unicode.joinerPermitted` keeps reading Script, so that it and `IdentifierProfile.violation`
-  stay static, and the README says so. To settle while doing it: whether §5.2's Moderately Restrictive requires the
-  one script beside Latin to be Recommended, where this admits any; whether a conformance vector pins one of the three
-  changed cases, in which case the corpus moves first; and the passing path's allocation and time, measured before and
-  after.
-
 ## The move
 
 - [ ] **The module becomes the library `io.ltr8:ltr8-unicode`, as `ltr8-iregex` did.** Its history is carried into
