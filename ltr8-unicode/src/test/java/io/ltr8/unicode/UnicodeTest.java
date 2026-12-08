@@ -66,10 +66,8 @@ class UnicodeTest {
     /** U+0114 is Allowed in 16.0 and Restricted in 17.0; {@code $} is Restricted in both. */
     @Test
     void aRestrictedCharacterIsOneItsVersionRestrictsAndTheProfileDidNotAdd() {
-        IdentifierProfile plain = IdentifierProfile.of(IdentifierProfile.Base.XID, IdentifierProfile.Base.XID,
-                "", "", "", "", Normalization.NFC);
-        IdentifierProfile dollar = IdentifierProfile.of(IdentifierProfile.Base.XID, IdentifierProfile.Base.XID,
-                "$", "$", "", "", Normalization.NFC);
+        IdentifierProfile plain = Unicode.identifierProfile().build();
+        IdentifierProfile dollar = Unicode.identifierProfile().startAdd("$").continueAdd("$").build();
         Unicode sixteen = Unicode.ofVersion(UnicodeVersion.V16_0);
         Unicode seventeen = Unicode.ofVersion(UnicodeVersion.V17_0);
         assertTrue(sixteen.restrictedCharacter("a\u0114", plain).isEmpty());

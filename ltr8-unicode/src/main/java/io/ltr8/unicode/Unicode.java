@@ -129,6 +129,14 @@ public final class Unicode {
         return Xid.isIdContinue(codePoint);
     }
 
+    /**
+     * A builder of an {@link IdentifierProfile}, which starts as UAX #31's default identifier in NFC. Static, since
+     * a profile reads the JDK's identifier properties and holds no version.
+     */
+    public static IdentifierProfile.Builder identifierProfile() {
+        return new IdentifierProfile.Builder();
+    }
+
     /** The version this answers from. */
     public UnicodeVersion version() {
         return version;

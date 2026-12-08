@@ -9,6 +9,7 @@ import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.unicode.IdentifierProfile.Base;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.unicode.Normalization;
+import io.ltr8.unicode.Unicode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -104,8 +105,9 @@ public record IdentifierType(TypeChain chain,
 
     /** The profile the profile facets make. Built on each call: a reader holds the one it built. */
     public IdentifierProfile profile() {
-        return IdentifierProfile.of(start, continueBase, startAdd.orElse(""), continueAdd.orElse(""),
-                medial.orElse(""), exclude.orElse(""), normalization);
+        return Unicode.identifierProfile().startBase(start).continueBase(continueBase)
+                .startAdd(startAdd.orElse("")).continueAdd(continueAdd.orElse("")).medial(medial.orElse(""))
+                .exclude(exclude.orElse("")).normalization(normalization).build();
     }
 
     /**

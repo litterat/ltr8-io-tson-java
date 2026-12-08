@@ -2,8 +2,6 @@ package io.ltr8.tson.base.policy;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.IdentifierProfile;
-import io.ltr8.unicode.IdentifierProfile.Base;
-import io.ltr8.unicode.Normalization;
 import io.ltr8.unicode.RestrictionLevel;
 import io.ltr8.unicode.Unicode;
 import io.ltr8.unicode.UnicodeVersion;
@@ -31,7 +29,7 @@ class IdentifierPolicyTest {
 
     /** [TSON-DATA] §7.7's profile, as the kernel's {@code meta.identifier} declares it. */
     private static final IdentifierProfile NAME =
-            IdentifierProfile.of(Base.XID, Base.XID, "", "-", "", "", Normalization.NFC);
+            Unicode.identifierProfile().continueAdd("-").build();
 
     private static final String CYR_A = new String(Character.toChars(0x0430));   // а
     private static final String CYR_P = new String(Character.toChars(0x043F));   // п
@@ -45,11 +43,11 @@ class IdentifierPolicyTest {
 
     /** A JavaScript-like profile: {@code $} and {@code _} start a name, {@code $} continues one. */
     private static final IdentifierProfile JS =
-            IdentifierProfile.of(Base.XID, Base.XID, "$_", "$", "", "", Normalization.NFC);
+            Unicode.identifierProfile().startAdd("$_").continueAdd("$").build();
 
     /** A dotted profile: {@code .} stands between two words. */
     private static final IdentifierProfile DOTTED =
-            IdentifierProfile.of(Base.XID, Base.XID, "", "", ".", "", Normalization.NFC);
+            Unicode.identifierProfile().medial(".").build();
 
     private static List<Diagnostic.Code> codes(IdentifierPolicy policy, String name, IdentifierProfile profile) {
         return policy.judge(name, profile).stream().map(IdentifierPolicy.Violation::code).toList();
