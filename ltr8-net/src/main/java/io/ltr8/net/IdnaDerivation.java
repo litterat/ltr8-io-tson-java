@@ -13,9 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.unicode;
+package io.ltr8.net;
 
-import java.text.Normalizer;
+import io.ltr8.net.Idna.Violation;
+import io.ltr8.unicode.JoiningType;
+import io.ltr8.unicode.Unicode;
+
 import java.util.Optional;
 
 /**
@@ -144,18 +147,17 @@ final class IdnaDerivation {
     }
 
     /**
-     * §2.2's Unstable: a code point that NFKC, a case fold and NFKC again would change. The fold is
-     * {@code CaseFolding.txt}'s full fold, as {@link NfkcCasefold} computes it.
+     * \u00A72.2's Unstable: a code point that NFKC, a case fold and NFKC again would change. {@code toNFKC_Casefold}
+     * differs from that only at Default_Ignorable code points, which it removes and \u00A72.3 disallows anyway.
      */
     private static boolean isUnstable(int cp) {
         String s = Character.toString(cp);
-        String nfkc = Normalizer.normalize(s, Normalizer.Form.NFKC);
-        return !Normalizer.normalize(NfkcCasefold.fold(nfkc), Normalizer.Form.NFKC).equals(s);
+        return !Unicode.nfkcCasefold(s).equals(s);
     }
 
     /** §2.3's IgnorableProperties: Default_Ignorable_Code_Point, White_Space or Noncharacter_Code_Point. */
     private static boolean isIgnorableProperty(int cp) {
-        return NfkcCasefold.isDefaultIgnorable(cp) || Unicode.isWhitespace(cp) || isNoncharacter(cp);
+        return Unicode.isDefaultIgnorable(cp) || Unicode.isWhitespace(cp) || isNoncharacter(cp);
     }
 
     /** Noncharacter_Code_Point: U+FDD0..FDEF and the last two code points of every plane. */
@@ -189,7 +191,7 @@ final class IdnaDerivation {
 
     /** Appendix A.1 and A.2's first rule: the code point before is a virama. */
     private static boolean afterVirama(String label, int index) {
-        return index > 0 && JoiningControls.isVirama(label.codePointBefore(index));
+        return index > 0 && Unicode.isVirama(label.codePointBefore(index));
     }
 
     /**
@@ -198,24 +200,26 @@ final class IdnaDerivation {
      */
     private static boolean joinsAcross(String label, int index) {
         int i = index;
-        int before;
+        JoiningType before;
         do {
             if (i == 0) {
                 return false;
             }
-            before = label.codePointBefore(i);
-            i -= Character.charCount(before);
-        } while (JoiningControls.isTransparent(before));
-        if (!JoiningControls.isLeftJoining(before)) {
+            int cp = label.codePointBefore(i);
+            i -= Character.charCount(cp);
+            before = Unicode.joiningType(cp);
+        } while (before == JoiningType.TRANSPARENT);
+        if (before != JoiningType.LEFT_JOINING && before != JoiningType.DUAL_JOINING) {
             return false;
         }
         int j = index + 1;
         while (j < label.length()) {
-            int after = label.codePointAt(j);
-            if (!JoiningControls.isTransparent(after)) {
-                return JoiningControls.isRightJoining(after);
+            int cp = label.codePointAt(j);
+            JoiningType after = Unicode.joiningType(cp);
+            if (after != JoiningType.TRANSPARENT) {
+                return after == JoiningType.RIGHT_JOINING || after == JoiningType.DUAL_JOINING;
             }
-            j += Character.charCount(after);
+            j += Character.charCount(cp);
         }
         return false;
     }

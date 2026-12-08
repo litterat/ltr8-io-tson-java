@@ -132,12 +132,15 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `io.ltr8.bind` has none: it knows nothing of TSON and is usable on its own. Beside `Iri`: `InternetAddress` (RFC
   3986's IPv4 and RFC 4291's IPv6 text forms, to octets and back, which `Iri`'s IP literals read through), the
   `CidrNetwork` pair (RFC 4632 / RFC 4291 §2.3 prefixes, with containment and the host-bits rule), `MacAddress` (RFC
-  9542's EUI-48), `HostName` (a domain name in either label form, IDNA2008, over `Idna`), `Host` (a `HostName` or
-  a `Host.Address`) and `MediaType` (RFC 6838, RFC 9110 parameters). Each exists because the JDK's answer is another
-  grammar: `java.net.URI` implements RFC 2396 and cannot hold a host beyond US-ASCII, `InetAddress` admits leading
-  zeros, short forms and bare integers, and `java.net.IDN` is IDNA2003. Its one dependency is `ltr8-unicode`, for
-  IDNA2008's derived property, the Bidi rule and Punycode (`Idna`), which belong with the Unicode tables at their one
-  version.
+  9542's EUI-48), `HostName` (a domain name in either label form, IDNA2008, over `Idna`), `Idna` (RFC 5892's derived
+  property, computed by the RFC's rules and checked against IANA's last table; RFC 5893's Bidi rule; RFC 3492's
+  Punycode), `Host` (a `HostName` or a `Host.Address`) and `MediaType` (RFC 6838, RFC 9110 parameters). Each exists
+  because the JDK's answer is another grammar: `java.net.URI` implements RFC 2396 and cannot hold a host beyond
+  US-ASCII, `InetAddress` admits leading zeros, short forms and bare integers, and `java.net.IDN` is IDNA2003. Its one
+  dependency is `ltr8-unicode`, read through its public API alone: NFC, the runtime's Unicode version, and the
+  properties the IDNA derivation reads that the JDK lacks (Joining_Type, the viramas, Default_Ignorable_Code_Point,
+  White_Space, `NFKC_Casefold`). IDNA is a protocol over those properties, not a Unicode standard, so it sits with its
+  one consumer, and no public signature here names an `ltr8-unicode` type, so the dependency is `implementation`.
   `tson-base` requires it transitively (`CanonicalIdentity`, `SchemaReference`, and its values as host types),
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
   `AtomTypeParser` that adds the facets.
@@ -145,15 +148,14 @@ module has a real `module-info.java`; module names mirror each module's root exp
   each to its Unicode standard. The tables: `Unicode` (UAX #31's `XID_Start`/`XID_Continue`, exact; NFC, allocation-free
   on text already in it; `NFKC_Casefold`; and UTS #39's `Identifier_Status=Allowed` and `skeleton` and UAX #24's
   Script_Extensions, from the tables of the JDK's Unicode version or a forced `UnicodeVersion`; the rule a
-  restriction level applies is that version's, as the tables are) and `Idna`'s derived
-  property (RFC 5892's, computed by the RFC's rules and checked against IANA's last table). The algorithms over them:
-  `Normalization` (the text forms), `IdentifierProfile` (a UAX #31 R1 profile), `Unicode.joinerPermitted` (UTS #39's
-  limited contexts for ZWNJ and ZWJ), `ConfusableScope` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39
-  §5.2's levels) and `Idna` (RFC 5893's Bidi rule, RFC 3492's Punycode). A true leaf that knows nothing of TSON, named
-  for the publisher rather than the format. The boundary is **mechanism versus choice**: what the Unicode standards
-  define lives here, and what a format chooses — its own profile, the policy it applies and the words of a refusal —
-  stays with the format (`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`). One
-  version for every table is the reason it is one module: a JDK whose Unicode version moves re-derives them together.
+  restriction level applies is that version's, as the tables are). The algorithms over them: `Normalization` (the
+  text forms), `IdentifierProfile` (a UAX #31 R1 profile), `Unicode.joinerPermitted` (UTS #39's limited contexts for
+  ZWNJ and ZWJ), `ConfusableScope` (skeleton distinctness over a set) and `RestrictionLevel` (UTS #39's restriction
+  levels). A true leaf that knows nothing of TSON, named for the publisher rather than the format. The boundary is
+  **mechanism versus choice**: what the Unicode standards define lives here, and what a format chooses — its own
+  profile, the policy it applies and the words of a refusal — stays with the format (`tson-atom`'s
+  `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`). One version for every table is the reason
+  it is one module: a JDK whose Unicode version moves re-derives them together.
   `tson-base` requires it transitively, so the engines above read `Unicode`, `Normalization` and `IdentifierProfile`
   without naming a second module, and a consumer naming a level names `RestrictionLevel`, since the levels are
   Unicode's.

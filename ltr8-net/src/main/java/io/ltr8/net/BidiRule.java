@@ -13,7 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.unicode;
+package io.ltr8.net;
+
+import io.ltr8.net.Idna.Violation;
 
 import java.util.Optional;
 

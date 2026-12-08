@@ -286,7 +286,7 @@ public final class TokenPolicy {                           // §8.2's token poli
   `isIdContinue(cp)`, `isDefaultIgnorable(cp)`, `isWhitespace(cp)`, `isPatternWhitespace(cp)`,
   `joiningType(cp)`, `isVirama(cp)`, `joinerPermitted(text, index)`, `identifierProfile()`, a builder whose
   `build()` refuses an incoherent profile
-  (`incoherence()` says why), and `idna()` (RFC 5892's `property(cp)`, RFC 5893's Bidi rule, Punycode); and
+  (`incoherence()` says why); and
   `runtime()` or `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`,
   `skeleton(text)`, `firstCollision(names)`, `confusableScope()`, `restrictedCharacter(text, profile)`,
   `scriptExtensions(cp)` (an immutable `Set<UnicodeScript>`), `admits(level, text)` and
@@ -819,6 +819,19 @@ public final class HostName implements Host {        // what !hostname reads to;
     public String unicode();  public String ascii();  public boolean isIdn();   // equal by name
 }
 public final class HostSyntaxException extends IllegalArgumentException { public String text(); public String reason(); }
+public final class Idna {                            // IDNA2008's mechanisms over one label, the JDK's Unicode version
+    public enum Property { PVALID, CONTEXTJ, CONTEXTO, DISALLOWED, UNASSIGNED }
+    public record Violation(Rule rule, int index, int codePoint, String message) {   // index, codePoint -1 if none
+        public enum Rule { DISALLOWED_CHARACTER, UNASSIGNED_CHARACTER, CHARACTER_OUT_OF_CONTEXT,
+                           BIDI_RULE_1, BIDI_RULE_2, BIDI_RULE_3, BIDI_RULE_4, BIDI_RULE_5, BIDI_RULE_6 } }
+    public static Property property(int codePoint);                     // RFC 5892's derived property
+    public static boolean permitted(String label, int index);           // the property, and Appendix A's rule
+    public static Optional<Violation> characterViolation(String label); // the first character not permitted
+    public static boolean hasRightToLeft(String label);                 // makes the name a bidi one (RFC 5893)
+    public static Optional<Violation> bidiViolation(String label);      // RFC 5893's six conditions
+    public static Optional<String> encodePunycode(String text);         // RFC 3492, without the xn-- prefix
+    public static Optional<String> decodePunycode(String encoded);      // empty where it is not Punycode
+}
 public final class MediaType {                       // what !media_type reads to; RFC 6838, RFC 9110 parameters
     public static MediaType parse(String text);      // or MediaTypeSyntaxException; a media range is refused
     public String type();  public String subtype();  public Optional<String> suffix();
@@ -828,7 +841,8 @@ public final class MediaType {                       // what !media_type reads t
 
 `Iri` is the value the four URI atoms read to. `InternetAddress` is strict where `java.net.InetAddress` is not
 (no `0177.0.0.1`, no BSD short forms), and its octets are what `InetAddress.getByAddress` takes; `!ipv4`/`!ipv6`
-read to `Inet4Address`/`Inet6Address` built that way.
+read to `Inet4Address`/`Inet6Address` built that way. `Idna` is the mechanisms `HostName` applies, not the protocol:
+the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a label already in NFC.
 
 ---
 

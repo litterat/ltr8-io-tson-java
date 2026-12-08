@@ -1,8 +1,6 @@
 package io.ltr8.net;
 
-import io.ltr8.unicode.Idna;
 import io.ltr8.unicode.Unicode;
-import io.ltr8.unicode.Violation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +30,6 @@ import java.util.Locale;
  * are at most 63 octets and the name at most 253, counted in the A-label form.
  */
 public final class HostName implements Host {
-
-    private static final Idna IDNA = Unicode.idna();
 
     private final String unicode;
     private final String ascii;
@@ -71,7 +67,7 @@ public final class HostName implements Host {
             String label = asciiLowercase(written);
             if (isAscii(label)) {
                 if (label.startsWith("xn--")) {
-                    String uLabel = IDNA.decodePunycode(label.substring(4)).orElse(null);
+                    String uLabel = Idna.decodePunycode(label.substring(4)).orElse(null);
                     if (uLabel == null || isAscii(uLabel)) {
                         throw new HostSyntaxException("has the label '" + written + "', which begins 'xn--' and "
                                 + "is not an A-label: its rest does not decode to an internationalized label", text);
@@ -81,7 +77,7 @@ public final class HostName implements Host {
                         throw new HostSyntaxException("has the A-label '" + written + "', whose U-label '" + uLabel
                                 + "' " + problem, text);
                     }
-                    String reencoded = IDNA.encodePunycode(uLabel).orElse(null);
+                    String reencoded = Idna.encodePunycode(uLabel).orElse(null);
                     if (reencoded == null || !reencoded.equals(label.substring(4))) {
                         throw new HostSyntaxException("has the label '" + written + "', which is not the A-label "
                                 + "of its own U-label '" + uLabel + "'", text);
@@ -102,7 +98,7 @@ public final class HostName implements Host {
                     throw new HostSyntaxException("has the label '" + written + "', which " + problem
                             + suggestion(text), text);
                 }
-                String encoded = IDNA.encodePunycode(label).orElse(null);
+                String encoded = Idna.encodePunycode(label).orElse(null);
                 if (encoded == null) {
                     throw new HostSyntaxException("has the label '" + written + "', too long to encode", text);
                 }
@@ -125,9 +121,9 @@ public final class HostName implements Host {
             throw new HostSyntaxException("ends in a label beginning with a digit, and a host name's last label "
                     + "begins with a letter -- a dotted-quad is an IPv4 address, not a host name", text);
         }
-        if (idn && unicodeLabels.stream().anyMatch(IDNA::hasRightToLeft)) {
+        if (idn && unicodeLabels.stream().anyMatch(Idna::hasRightToLeft)) {
             for (String label : unicodeLabels) {
-                var violation = IDNA.bidiViolation(label);
+                var violation = Idna.bidiViolation(label);
                 if (violation.isPresent()) {
                     throw new HostSyntaxException("holds right-to-left text, and its label '" + label + "' breaks "
                             + "the Bidi rule: " + violation.get().message(), text);
@@ -215,7 +211,7 @@ public final class HostName implements Host {
                 || firstType == Character.ENCLOSING_MARK) {
             return "begins with a combining mark (RFC 5891 §4.2.3.2)";
         }
-        Violation violation = IDNA.characterViolation(label).orElse(null);
+        Idna.Violation violation = Idna.characterViolation(label).orElse(null);
         if (violation == null) {
             return null;
         }

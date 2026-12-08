@@ -43,8 +43,7 @@ that ships comes out entirely, and a won't-do is not an entry.
   Unicode License V3, which asks that its copyright and permission notice accompany copies of the data or appear in
   associated documentation. The files they are written from, in
   `src/tables/resources/io/ltr8/unicode/ucd/`, have it beside them as `license.txt`; the published jar and its
-  documentation do not. `src/test/resources/io/ltr8/unicode/idna-tables-12.0.0-properties.csv` is IANA registry
-  data, dedicated CC0, which asks nothing. Decide where the Unicode notice goes, and add it.
+  documentation do not. Decide where the Unicode notice goes, and add it.
 - [ ] **The published Javadoc documents `io.ltr8.unicode.data`.** The package is not exported and is not API, and
   the javadoc task is given every source file, so its public lookups appear beside the API's. Leave the package out
   of the published Javadoc.
@@ -64,9 +63,10 @@ that ships comes out entirely, and a won't-do is not an entry.
   #39's two tables and this lookup, and the library's own algorithms still read the JDK, which `CLAUDE.md` and
   `Unicode`'s Javadoc must say. It pays off when TSON's five `IRegex.parse` calls (`TextParser`, `EmailParser`,
   `UriParser`, `RegexParser`, `TextType`) pass it, and those hold no `Unicode` today.
-- [ ] **Four tests say their sources hold no character beyond ASCII, and all four do.** The class comments of
-  `IdnaDerivationTest`, `BidiRuleTest`, `PunycodeTest` and `InvalidInputTest` say every such character is an escape;
-  each holds literal non-ASCII text, and `IdnaDerivationTest` and `InvalidInputTest` hold literal U+200C and U+200D,
+- [ ] **Four tests say their sources hold no character beyond ASCII, and all four do.** The class comments of this
+  module's `InvalidInputTest` and of `ltr8-net`'s `IdnaDerivationTest`, `BidiRuleTest` and `PunycodeTest`
+  (`ltr8-net/src/test/java/io/ltr8/net/`, which has no backlog of its own) say every such character is an escape;
+  each holds literal non-ASCII text, and `InvalidInputTest` and `IdnaDerivationTest` hold literal U+200C and U+200D,
   which no reviewer can see. Write them as escapes.
 - [ ] **A tokenizer has no call for where an identifier ends.** `IdentifierProfile` exposes `isStart`, `isContinue`
   and `isMedial`, and a scanner writes the loop over them. Add `int identifierEnd(String text, int from)`: the end of

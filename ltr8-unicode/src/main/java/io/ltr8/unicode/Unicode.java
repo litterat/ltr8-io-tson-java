@@ -46,7 +46,7 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * rules a restriction level applies, and nothing else</b>: the rule a level applies is its version's, as the tables
  * are -- the writing systems UTS #39 §5.1 augments a script set with, and the Recommended scripts of UAX #31 Table 5
  * that Moderately Restrictive reads. Every property this library reads from the JDK -- General_Category, Script,
- * Bidi_Class, the identifier properties and normalization -- stays the JDK's whatever the version here.
+ * the identifier properties and normalization -- stays the JDK's whatever the version here.
  *
  * <p>The static methods are the properties and mappings of the running JDK's character data: the JDK's own, exact
  * where its own are not, and the properties it lacks, carried here; no version here changes them.
@@ -230,11 +230,6 @@ public final class Unicode {
      */
     public static IdentifierProfile.Builder identifierProfile() {
         return new IdentifierProfile.Builder();
-    }
-
-    /** IDNA2008's mechanisms over a label of a domain name. Static, since they read the JDK's properties alone. */
-    public static Idna idna() {
-        return Idna.INSTANCE;
     }
 
     /** The version this answers from. */

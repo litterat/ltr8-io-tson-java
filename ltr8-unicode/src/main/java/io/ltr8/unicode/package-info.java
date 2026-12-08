@@ -36,8 +36,6 @@
  *   <li>{@link io.ltr8.unicode.ConfusableScope} -- skeleton distinctness over a set of names.</li>
  *   <li>{@link io.ltr8.unicode.RestrictionLevel} -- UTS #39's restriction levels, which a {@code Unicode} applies
  *       to one run of text.</li>
- *   <li>{@link io.ltr8.unicode.Idna} -- IDNA2008 over a label of a domain name: RFC 5892's derived property and
- *       contextual rules, RFC 5893's Bidi rule and RFC 3492's Punycode.</li>
  *   <li>{@link io.ltr8.unicode.Violation} -- why a check refused a text: the rule broken, and the index and code
  *       point it broke at.</li>
  * </ul>

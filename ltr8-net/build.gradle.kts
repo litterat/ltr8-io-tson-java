@@ -8,9 +8,10 @@ dependencies {
     // and IDNA2008 host names. tson-base depends on it (canonical identity) and tson-atom (the uri, iri, address and
     // host families), never the reverse.
     //
-    // ltr8-unicode is its one dependency: IDNA2008's validity is Unicode's derived property and the Bidi rule,
-    // which belong with the rest of the Unicode tables at one version. `implementation`: no public signature here
-    // names one of its types.
+    // ltr8-unicode is its one dependency: IDNA2008, implemented here, derives a code point's validity from Unicode
+    // properties the JDK lacks (Joining_Type, the viramas, Default_Ignorable_Code_Point, White_Space,
+    // NFKC_Casefold), and a host name is judged in NFC and names the runtime's Unicode version. `implementation`: no
+    // public signature here names one of its types.
     implementation(project(":ltr8-unicode"))
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

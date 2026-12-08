@@ -49,8 +49,6 @@ class InvalidInputTest {
 
     private static final Unicode UNICODE = Unicode.ofVersion(UnicodeVersion.V16_0);
 
-    private static final Idna IDNA = Unicode.idna();
-
     private static final IdentifierProfile PROFILE = Unicode.identifierProfile().build();
 
     /** One profile on each base, so that every branch of membership meets an {@code int} that is no code point. */
@@ -122,12 +120,6 @@ class InvalidInputTest {
                 call("Unicode.confusable, first", () -> UNICODE.confusable(null, "a")),
                 call("Unicode.confusable, second", () -> UNICODE.confusable("a", null)),
                 call("Unicode.confusable, both", () -> UNICODE.confusable(null, null)),
-                call("Idna.permitted", () -> IDNA.permitted(null, 0)),
-                call("Idna.characterViolation", () -> IDNA.characterViolation(null)),
-                call("Idna.hasRightToLeft", () -> IDNA.hasRightToLeft(null)),
-                call("Idna.bidiViolation", () -> IDNA.bidiViolation(null)),
-                call("Idna.encodePunycode", () -> IDNA.encodePunycode(null)),
-                call("Idna.decodePunycode", () -> IDNA.decodePunycode(null)),
                 call("Violation, rule", () -> new Violation(null, -1, -1, "refused")),
                 call("Violation, message", () -> new Violation(Rule.EMPTY, -1, -1, null)));
         Stream<Arguments> normalizations = Arrays.stream(Normalization.values()).flatMap(form -> Stream.of(
@@ -204,14 +196,6 @@ class InvalidInputTest {
         }
     }
 
-    /** {@code UNASSIGNED} would say a later version may assign it, which no version can. */
-    @Test
-    void anIntThatIsNoCodePointIsDisallowedInALabel() {
-        for (int cp : NO_CODE_POINTS) {
-            assertEquals(Idna.Property.DISALLOWED, IDNA.property(cp), Integer.toString(cp));
-        }
-    }
-
     @ParameterizedTest
     @EnumSource(UnicodeVersion.class)
     void anIntThatIsNoCodePointHasNoScripts(UnicodeVersion version) {
@@ -250,10 +234,6 @@ class InvalidInputTest {
         assertFalse(UNICODE.confusable("", ""));
         assertEquals(Set.of(), UNICODE.scripts("", 0, 0));
         assertEquals(Set.of(), UNICODE.scripts(""));
-        assertEquals(Optional.empty(), IDNA.characterViolation(""));
-        assertFalse(IDNA.hasRightToLeft(""));
-        assertEquals(Optional.of(""), IDNA.encodePunycode(""));
-        assertEquals(Optional.of(""), IDNA.decodePunycode(""));
     }
 
     @Test
@@ -262,24 +242,12 @@ class InvalidInputTest {
         assertEquals(List.of(Rule.EMPTY, -1, -1), List.of(violation.rule(), violation.index(), violation.codePoint()));
     }
 
-    /** Rule 1 is about the first character, which an empty label lacks, so the refusal points at nothing. */
-    @Test
-    void anEmptyLabelBreaksBidiRuleOneWithNoPlace() {
-        Violation violation = IDNA.bidiViolation("").orElseThrow();
-        assertEquals(List.of(Rule.BIDI_RULE_1, -1, -1),
-                List.of(violation.rule(), violation.index(), violation.codePoint()));
-        assertTrue(violation.message().contains("RFC 5893 §2 rule 1"), violation.message());
-    }
-
     static Stream<Arguments> indicesOutOfBounds() {
         String text = "a‌b";
         Stream<Arguments> indices = Stream.of(-1, text.length(), Integer.MIN_VALUE, Integer.MAX_VALUE)
-                .flatMap(index -> Stream.of(
-                        call("Unicode.joinerPermitted at " + index, () -> Unicode.joinerPermitted(text, index)),
-                        call("Idna.permitted at " + index, () -> IDNA.permitted(text, index))));
+                .map(index -> call("Unicode.joinerPermitted at " + index, () -> Unicode.joinerPermitted(text, index)));
         Stream<Arguments> empty = Stream.of(
-                call("Unicode.joinerPermitted on empty text", () -> Unicode.joinerPermitted("", 0)),
-                call("Idna.permitted on an empty label", () -> IDNA.permitted("", 0)));
+                call("Unicode.joinerPermitted on empty text", () -> Unicode.joinerPermitted("", 0)));
         int[][] ranges = {{-1, 1}, {0, text.length() + 1}, {2, 1}, {text.length() + 1, text.length() + 1}};
         Stream<Arguments> levels = Arrays.stream(ranges).flatMap(range -> Stream.concat(
                 Stream.of(call("Unicode.scripts [" + range[0] + ", " + range[1] + ")",
@@ -312,14 +280,6 @@ class InvalidInputTest {
         assertFalse(Unicode.joinerPermitted("a😀", 2));
     }
 
-    /** The low half of a surrogate pair is at no code point; read alone, it is a surrogate, which is DISALLOWED. */
-    @Test
-    void aLabelIndexInsideASurrogatePairAnswersFalse() {
-        assertTrue(IDNA.permitted("a\uD83D\uDE00", 0));
-        assertFalse(IDNA.permitted("a😀", 2));
-        assertFalse(IDNA.permitted("\u00E9\uD800\uDF80", 2));
-    }
-
     /**
      * Each text is not in NFC -- a decomposed letter, marks out of canonical order, conjoining jamo, a lone
      * surrogate -- with a joiner or a contextual code point in it. The answer is unspecified; it is no exception.
@@ -333,7 +293,6 @@ class InvalidInputTest {
             for (int i = 0; i < text.length(); i++) {
                 int index = i;
                 assertDoesNotThrow(() -> Unicode.joinerPermitted(text, index));
-                assertDoesNotThrow(() -> IDNA.permitted(text, index));
             }
         }
     }
