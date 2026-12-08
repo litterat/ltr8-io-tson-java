@@ -16,7 +16,8 @@ description: Read, validate, write and bind TSON (`.tn`) documents with the `io.
 
 The **reference implementation** of TSON (Typed Schema Object Notation) — the first implementation of
 the spec, and the one the TypeScript port and the shared conformance suite are checked against. **Java
-25, one external runtime dependency** (`io.ltr8:ltr8-iregex`; JUnit for tests only). It implements both spec parts — Class 1
+25, two external runtime dependencies** (`io.ltr8:ltr8-iregex` and `io.ltr8:ltr8-unicode-identifier`; JUnit for tests
+only). It implements both spec parts — Class 1
 (the text data format) and Class 2 (the schema layer) — passes the shared conformance suite, and carries a
 JSON encoding of the same data model ([TSON-JSON], Part 3, drafted in the repository).
 
@@ -34,7 +35,7 @@ Fourteen JPMS modules, all published together as `io.ltr8:<module>`:
 | `ltr8-bind`      | `io.ltr8.bind`            | the generic `DataValue`↔Java-object binding engine; `io.ltr8.bind.annotation` holds `@Typename`/`@Field`/`@Record`/… and the `Annotations` carrier |
 | `ltr8-iregex`    | `io.ltr8.iregex`          | the RFC 9485 I-Regexp engine: a library of its own, `io.ltr8:ltr8-iregex` from Maven Central, not built here |
 | `ltr8-net`       | `io.ltr8.net`             | network text formats to their RFCs — `Iri` (RFC 3986/3987), IP addresses, CIDR, EUI-48, IDNA2008 host names and `Idna` (RFC 5892, RFC 5893, Punycode), media types (no TSON dependency) |
-| `ltr8-unicode`   | `io.ltr8.unicode.identifier`         | Unicode properties and algorithms — XID, normalization, UAX #31 profiles, UTS #39 (no TSON dependency) |
+| `ltr8-unicode-identifier` | `io.ltr8.unicode.identifier` | Unicode identifier mechanisms — XID, normalization, UAX #31 profiles, UTS #39: a library of its own, `io.ltr8:ltr8-unicode-identifier` from Maven Central, not built here |
 | `tson-json`      | `io.ltr8.tson.json`       | the JSON encoding: `Json`, its readers and writers, `JsonValue` — no dependency on `tson-compiler` |
 | `tson-cli`       | `io.ltr8.tson.cli`        | the `tson` command (`validate`, `compile`, `policy`, `hash`, …) |
 

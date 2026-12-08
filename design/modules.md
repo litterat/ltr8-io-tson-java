@@ -5,10 +5,11 @@ history lives in git.
 
 **Invariants**
 
-- Java 25; one external runtime dependency in main code, `io.ltr8:ltr8-iregex`, which depends on nothing.
+- Java 25; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
+  `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-bind` and `ltr8-unicode` are leaves, `ltr8-net` depends only on `ltr8-unicode`, and
-  `tson-base` depends only on `ltr8-bind`, `ltr8-net` and `ltr8-unicode`; `tson-json` has no dependency on
+- `tson-tree` and `ltr8-bind` are leaves, `ltr8-net` depends only on `ltr8-unicode-identifier`, and `tson-base`
+  depends only on `ltr8-bind`, `ltr8-net` and `ltr8-unicode-identifier`; `tson-json` has no dependency on
   `tson-compiler`, and `tson-encoding` names no type of either stack.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
   context for an entry itself, so a read's answer and a compiled schema's `binding(...)` cannot differ.
@@ -27,7 +28,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   processor's exceptions), what a processor admits and spends (`policy`), where a schema comes from (`source`), the
   host atom values (`atom`), what a deployment binds with (`bind`), what a rule says when broken (`diagnostics`), byte
   I/O (`io`), plus `ProcessorConfig`. A pure leaf but for
-  `ltr8-bind`, `ltr8-net` and `ltr8-unicode`.
+  `ltr8-bind`, `ltr8-net` and `ltr8-unicode-identifier`.
   `design/tson-base.md` has each package and its rationale.
 - **`ltr8-bind`** — the generic `DataValue`↔Java-object binding engine (`DataBindContext`, `DataClass`
   descriptors, `DataNameBinder`, bridges), and in `io.ltr8.bind.annotation` what it reads off a class under
@@ -122,7 +123,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   from ever coupling to compiler internals. `tson-compiler` depends on it; it names no `tson-compiler` type.
 - **`ltr8-iregex`** — not a module of this build: the library `io.ltr8:ltr8-iregex` (JPMS module and package
   `io.ltr8.iregex`), a native RFC 9485 I-Regexp engine developed in its own repository and taken from Maven Central
-  at a released version. It is the one dependency from outside, and it depends on nothing. TSON pins its `regex`
+  at a released version. It depends on nothing. TSON pins its `regex`
   atom to I-Regexp (`unicode.regex_type`'s fixed `spec = rfc9485`), so the library owns I-Regexp semantics rather
   than `java.util.regex` (a laxer superset). `tson-schema`, `tson-atom` and `tson-compiler` require it. A defect in
   matching or in a refusal is fixed there and arrives here as a version.
@@ -137,27 +138,26 @@ module has a real `module-info.java`; module names mirror each module's root exp
   Punycode), `Host` (a `HostName` or a `Host.Address`) and `MediaType` (RFC 6838, RFC 9110 parameters). Each exists
   because the JDK's answer is another grammar: `java.net.URI` implements RFC 2396 and cannot hold a host beyond
   US-ASCII, `InetAddress` admits leading zeros, short forms and bare integers, and `java.net.IDN` is IDNA2003. Its one
-  dependency is `ltr8-unicode`, read through its public API alone: NFC, the runtime's Unicode version, and the
+  dependency is `ltr8-unicode-identifier`, read through its public API alone: NFC, the runtime's Unicode version, and the
   properties the IDNA derivation reads that the JDK lacks (Joining_Type, the viramas, Default_Ignorable_Code_Point,
   White_Space, `NFKC_Casefold`). IDNA is a protocol over those properties, not a Unicode standard, so it sits with its
-  one consumer, and no public signature here names an `ltr8-unicode` type, so the dependency is `implementation`.
+  one consumer, and no public signature here names an `ltr8-unicode-identifier` type, so the dependency is `implementation`.
   `tson-base` requires it transitively (`CanonicalIdentity`, `SchemaReference`, and its values as host types),
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
   `AtomTypeParser` that adds the facets.
-- **`ltr8-unicode`** — **only** `io.ltr8.unicode.identifier`: Unicode Character Database properties and the algorithms
-  over them, each to its Unicode standard. The tables: `Unicode` (UAX #31's `XID_Start`/`XID_Continue`, exact; NFC,
-  allocation-free on text already in it; `NFKC_Casefold`; and UTS #39's `Identifier_Status=Allowed` and `skeleton` and
-  UAX #24's Script_Extensions, from the tables of the JDK's Unicode version or a forced `UnicodeVersion`; the rule a
-  restriction level applies is that version's, as the tables are). The algorithms over them: `Normalization` (the text
-  forms), `IdentifierProfile` (a UAX #31 R1 profile), `Unicode.joinerPermitted` (UTS #39's limited contexts for ZWNJ
-  and ZWJ), `ConfusableScope` (skeleton distinctness over a set) and `RestrictionLevel` (UTS #39's restriction
-  levels). A true leaf that knows nothing of TSON, named for the publisher rather than the format. The boundary is
-  **mechanism versus choice**: what the Unicode standards define lives here, and what a format chooses — its own
-  profile, the policy it applies and the words of a refusal — stays with the format (`tson-atom`'s
-  `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`). One version for every table is the reason
-  it is one module: a JDK whose Unicode version moves re-derives them together. `tson-base` requires it transitively,
-  so the engines above read `Unicode`, `Normalization` and `IdentifierProfile` without naming a second module, and a
-  consumer naming a level names `RestrictionLevel`, since the levels are Unicode's.
+- **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
+  module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
+  a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:
+  `Unicode` (UAX #31's properties, NFC, `NFKC_Casefold`, and UTS #39's identifier status, skeletons and
+  Script_Extensions, by the JDK's Unicode version or a forced `UnicodeVersion`), `Normalization`,
+  `IdentifierProfile`, `ConfusableScope` and `RestrictionLevel`. The boundary is **mechanism versus choice**: what
+  the Unicode standards define lives there, and what a format chooses — its own profile, the policy it applies and
+  the words of a refusal — stays with the format (`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and
+  `IdentifierPolicy`). `tson-base` takes it as `api` and requires it transitively, so the engines above read
+  `Unicode`, `Normalization` and `IdentifierProfile` without naming a second module, and a consumer naming a level
+  names `RestrictionLevel`, since the levels are Unicode's: its types are in TSON's public signatures, and a consumer
+  of TSON meets the library's version. A defect in a table or an algorithm is fixed there and arrives here as a
+  version.
 - **`tson-compiler`** — the engine: lexer, both grammars, base type resolution, the token-side atom glue
   (`atom`: `RawTokenParser`, `ValueParser` — the vocabulary itself is `tson-atom`'s),
   schema resolution, Class 2 compilation, the compiled reader stack, the schema-aware read facades

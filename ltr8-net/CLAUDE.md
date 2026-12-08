@@ -1,22 +1,22 @@
 # ltr8-net — network text formats (`io.ltr8.net`)
 
 Native recognizers for the text forms of network identifiers, each to its RFC: `Iri` (RFC 3986 URIs, RFC 3987 IRIs),
-`InternetAddress` (IPv4, IPv6), the `CidrNetwork` pair (CIDR prefixes), `MacAddress` (EUI-48), `HostName` (IDNA2008 host
-names), `Idna` (IDNA2008's mechanisms over a label: RFC 5892's derived property, RFC 5893's Bidi rule, RFC 3492's
+`InternetAddress` (IPv4, IPv6), the `CidrNetwork` pair (CIDR prefixes), `MacAddress` (EUI-48), `HostName` (IDNA2008
+host names), `Idna` (IDNA2008's mechanisms over a label: RFC 5892's derived property, RFC 5893's Bidi rule, RFC 3492's
 Punycode), `Host` (a host name or an address) and `MediaType` (RFC 6838, with RFC 9110 parameters). Depends only on
-`ltr8-unicode`, for NFC, the Unicode properties the IDNA derivation reads and the runtime Unicode version, and knows
-nothing of TSON, so it carries no `Tson` prefix and is usable on its own, as `io.ltr8.bind` is. A type here parses
-to a value or reports that the text is not one; facets, diagnostics and schema vocabulary are `tson-atom`'s, which
-wraps each format.
+`ltr8-unicode-identifier`, for NFC, the Unicode properties the IDNA derivation reads and the runtime Unicode version,
+and knows nothing of TSON, so it carries no `Tson` prefix and is usable on its own, as `io.ltr8.bind` is. A type here
+parses to a value or reports that the text is not one; facets, diagnostics and schema vocabulary are `tson-atom`'s,
+which wraps each format.
 
 - `Iri` rewrites nothing: no resolution, normalisation, case folding or percent-decoding; callers compare as written.
   A value type is equal by its value instead -- `HostName` by name in either label form, `Host.Address` by octets,
   `MediaType` by type, subtype and parameter map.
 - IDNA2008 maps nothing: `HostName` refuses what is not already a valid label and names the fix. UTS #46's mapping
   (and `java.net.IDN`, which is IDNA2003) are never used.
-- `Idna` reads `ltr8-unicode` through its public API alone, and no public signature here names one of its types,
+- `Idna` reads `ltr8-unicode-identifier` through its public API alone, and no public signature here names one of its types,
   which keeps the dependency `implementation`. `IdnaDerivationTest` holds the derivation to IANA's Unicode 12.0
-  table. Its checks keep `ltr8-unicode`'s rules: a label that passes allocates nothing for a refusal it does not
+  table. Its checks keep `ltr8-unicode-identifier`'s rules: a label that passes allocates nothing for a refusal it does not
   make, data never throws and answers with the refusing value, and `null` or an index out of bounds throws at entry
   (`IdnaInvalidInputTest`).
 - Never delegate to `java.net.URI` (RFC 2396, no non-ASCII host) or `InetAddress`'s literal parsing (leading

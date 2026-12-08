@@ -94,16 +94,15 @@ fixed rather than kept.
   to keep allocation off the high-throughput read path; `start()`/`end()` materialize a `Position` on
   demand.
 - **§7.1's identifier profile is exact, and the JDK predicate alone is not it.** `Character
-  .isUnicodeIdentifierStart/Part` is `ID_Start`/`ID_Continue`, and the `Part` half is additionally unioned
-  with everything `Character.isIdentifierIgnorable` covers — all of `Cf` plus the non-whitespace C0/C1
-  controls. Standing it in unmodified would put a BOM, a soft hyphen, a raw control and every bidi override
-  (U+202A–U+202E, U+2066–U+2069, U+061C) inside identifiers, with every ASCII test still passing. `Unicode.isXidStart` and
-  `isXidContinue` (`ltr8-unicode`'s, which `Lexer` asks) subtract the ignorable set and two literal `ID_ \ XID_` tables
-  (24 code points for start, 20 for continue — the characters XID drops for not being NFKC-closed), which is **exact**
-  against Unicode 16.0: zero over-, zero under-acceptance on both predicates across all 1,112,064 non-surrogate code
-  points.
-  `Unicode.runtime().version()` declares the version, as §7.1 asks: the JDK's, recognised by General_Category over
-  every code point.
+  .isUnicodeIdentifierStart/Part` is `ID_Start`/`ID_Continue`, and the `Part` half is additionally unioned with
+  everything `Character.isIdentifierIgnorable` covers — all of `Cf` plus the non-whitespace C0/C1 controls. Standing
+  it in unmodified would put a BOM, a soft hyphen, a raw control and every bidi override (U+202A–U+202E,
+  U+2066–U+2069, U+061C) inside identifiers, with every ASCII test still passing. `Unicode.isXidStart` and
+  `isXidContinue` (`ltr8-unicode-identifier`'s, which `Lexer` asks) subtract the ignorable set and two literal
+  `ID_ \ XID_` tables (24 code points for start, 20 for continue — the characters XID drops for not being
+  NFKC-closed), which is **exact** against Unicode 16.0: zero over-, zero under-acceptance on both predicates across
+  all 1,112,064 non-surrogate code points. `Unicode.runtime().version()` declares the version, as §7.1 asks: the
+  JDK's, recognised by General_Category over every code point.
 - **XID is the shared property, and neither profile is it.** `Unicode.isXidStart`/`isXidContinue` are exactly
   `XID_Start`/`XID_Continue`, joiners included; the lexer's token profile adds `Nd`/`-`/`+`/`.` and subtracts
   nothing, and the kernel's `meta.identifier` contract (`IdentifierProfile`) adds only `-`, requires NFC and applies

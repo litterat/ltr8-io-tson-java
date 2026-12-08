@@ -128,7 +128,7 @@ default and pin checks. `unicode.text_type.members` is an ordinary facet on the 
 last, as the numeric tiers do: a member set names the whole value space, so the other facets hold vacuously where it is
 present.
 
-**A text family's value is its text in the type's `normalization` form** (`Normalization`, `ltr8-unicode`'s, which
+**A text family's value is its text in the type's `normalization` form** (`Normalization`, `ltr8-unicode-identifier`'s, which
 the schema model binds the kernel's enum to directly, by name, so the forms it holds beyond the kernel's, `NFD` and
 `NFKD`, are unreachable from a schema; [TSON-SCHEMA] §5.5). `unicode.text_type` carries the facet and every
 family composing it inherits it — `NONE` by default, `NFC` on `unicode.identifier_type`, fixed to `NONE` on
@@ -142,11 +142,11 @@ names the token as written and then the value it was judged as —
 `'PUT' (read as 'put' under NFKC_CASEFOLD) is not a member of this type` — through `TextParser.subject`: the written spelling
 is what a reader or a repair loop has to find, and the value is what the facet compared.
 
-- **`ASCII_CASEFOLD` against `NFKC_CASEFOLD`** (`ltr8-unicode`'s `Unicode.nfkcCasefold`): the first lowercases A..Z and
-  touches nothing else — no NFC either — so a profile of ASCII letters under it refuses the full-width and Kelvin-sign
-  spellings `NFKC_CASEFOLD` would fold into the profile. It is the form of the case-insensitive ASCII naming systems
-  (field names, schemes, DNS names), and `net.scheme_name` uses it; `NFKC_CASEFOLD` is for names compared without case
-  across Unicode.
+- **`ASCII_CASEFOLD` against `NFKC_CASEFOLD`** (`ltr8-unicode-identifier`'s `Unicode.nfkcCasefold`): the first
+  lowercases A..Z and touches nothing else — no NFC either — so a profile of ASCII letters under it refuses the
+  full-width and Kelvin-sign spellings `NFKC_CASEFOLD` would fold into the profile. It is the form of the
+  case-insensitive ASCII naming systems (field names, schemes, DNS names), and `net.scheme_name` uses it;
+  `NFKC_CASEFOLD` is for names compared without case across Unicode.
 - **No comparison goes below NFC** ([TSON-SCHEMA] §5.5), whatever the form: two values are one when, each in its
   form, they are NFC-equal, so `NONE` and `NFC` share one equality and differ in the value. `ValueIdentity` compares
   map keys, set elements, FIXED values and pins in NFC of the value, and the `members` checks in `TextParser` and

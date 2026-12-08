@@ -35,7 +35,6 @@ No system Gradle — always use the wrapper:
 ./gradlew :tson:allocationReport  # the allocation harness alone, numbers on stdout
 ./gradlew :tson-base:test         # the shared vocabulary: diagnostics, policies, identity, schema sources
 ./gradlew :tson-json:test         # the JSON encoding's own stack
-./gradlew :ltr8-unicode:generateUnicodeTables  # rewrites the carried Unicode tables from every carried version
 ```
 
 **Allocation is measured, not assumed** (`AllocationHarnessTest`, `tson/src/test/.../perf/`, with
@@ -63,6 +62,7 @@ url/licence, so `publishToMavenLocal` gives another project on the same machine 
 `io.ltr8:tson:0.40.0-SNAPSHOT` dependency instead of an included build. **No remote repository is
 configured, deliberately** — Maven Central needs signed artifacts and a POM with scm/developers, and
 publishing under a name is not a decision the build should make quietly. The jars carry real
-`module-info.class`es, so a consumer works on the class path or the module path. `io.ltr8:ltr8-iregex`, the one
-dependency from outside this build, lands in a consumer's POM at runtime scope (an `implementation` dependency of
-the modules that use it) and resolves from Maven Central.
+`module-info.class`es, so a consumer works on the class path or the module path. The two dependencies from outside
+this build resolve from Maven Central: `io.ltr8:ltr8-iregex` lands in a consumer's POM at runtime scope (an
+`implementation` dependency of the modules that use it), and `io.ltr8:ltr8-unicode-identifier` at compile scope
+through `tson-base`, whose public signatures name its types.

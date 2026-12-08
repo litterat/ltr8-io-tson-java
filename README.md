@@ -24,8 +24,9 @@ network connections, issues such as insufficient memory would be possible with l
 is one of four things here that JEP 540 names as non-goals; schemas, binding and collected diagnostics are
 the others.
 
-**Requires Java 25.** One runtime dependency, the I-Regexp engine
-[`io.ltr8:ltr8-iregex`](https://github.com/ltr8-io/ltr8-iregex-java). **Not yet published to Maven Central** — to use it
+**Requires Java 25.** Two runtime dependencies, the I-Regexp engine
+[`io.ltr8:ltr8-iregex`](https://github.com/ltr8-io/ltr8-iregex-java) and the Unicode identifier mechanisms
+[`io.ltr8:ltr8-unicode-identifier`](https://github.com/ltr8-io/ltr8-unicode-identifier-java). **Not yet published to Maven Central** — to use it
 from another project on the same machine, see [Use it from another project](#use-it-from-another-project).
 Need Java 25? Quick install via [SDKMAN!](https://sdkman.io) (`sdk install java 25-tem`) or an
 [Adoptium](https://adoptium.net/temurin/releases/?version=25) build.
@@ -884,8 +885,8 @@ POM, and that is a separate decision. For the command-line tool, `./gradlew :tso
 ## Requirements
 
 - Java 25
-- One external runtime dependency, `io.ltr8:ltr8-iregex` from Maven Central, which has none of its own. JUnit
-  (Jupiter) is used for tests only.
+- Two external runtime dependencies from Maven Central, `io.ltr8:ltr8-iregex` and
+  `io.ltr8:ltr8-unicode-identifier`, which have none of their own. JUnit (Jupiter) is used for tests only.
 
 ## Build and test
 
