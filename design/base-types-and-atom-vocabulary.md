@@ -174,7 +174,9 @@ does narrow, such as a media type that must parse, is a type of its own.
 - **`unicode.identifier_type` is a UAX #31 profile**: `start`/`continue` bases (`XID`, `ID`, `ASCII`, `NONE`), `start_add`,
   `continue_add`, `medial` and `exclude` code-point sets, with `unicode.text_type`'s `normalization` defaulting to `NFC`.
   `IdentifierType.profile()` builds the `IdentifierProfile` on each call, and `IdentifierParser` holds the one it
-  built, so a read builds nothing. The kernel declares two instances, told apart by entry name:
+  built, so a read builds nothing. A profile that admits nothing or admits ambiguously is never built, so
+  `profile()` throws for that body: `coherenceCheck` asks the builder instead and reports it as the author's error,
+  and nothing else asks a body the resolver has not passed. The kernel declares two instances, told apart by entry name:
   `meta.identifier => !unicode.identifier_type { continue_add: "-" }` (`IdentifierType.IDENTIFIER`) and `net.scheme_name`
   (`IdentifierType.SCHEME_NAME`). `KernelBootstrapResolver` refuses either stating any other body, so the
   constants and the declarations cannot drift. Every schema whose closure holds the kernel reaches its `meta.identifier`,

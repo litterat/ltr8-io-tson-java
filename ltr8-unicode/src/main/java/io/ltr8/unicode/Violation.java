@@ -20,7 +20,7 @@ import java.util.Objects;
 /**
  * Why a check refused a text: the rule it broke, and where. {@link IdentifierProfile#violation},
  * {@link Unicode#restrictedCharacter} and {@link Idna#bidiViolation} return one for text they refuse, and
- * {@link IdentifierProfile#incoherence} one for each thing wrong with a profile.
+ * {@link IdentifierProfile.Builder#incoherence} one for each thing wrong with a profile.
  *
  * <p>{@code rule}, {@code index} and {@code codePoint} are the contract a caller routes on; {@code message} is not.
  *
@@ -47,7 +47,7 @@ public record Violation(Rule rule, int index, int codePoint, String message) {
         NOT_IN_FORM,
 
         /** The first character is not in the profile's Start set. */
-        NOT_START,
+        NOT_START_CHARACTER,
 
         /** A ZWNJ or ZWJ stands outside the contexts UTS #39 §3.1.1.1 permits it in. */
         JOINER_OUT_OF_CONTEXT,

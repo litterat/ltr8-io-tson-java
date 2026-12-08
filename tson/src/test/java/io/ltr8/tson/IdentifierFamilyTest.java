@@ -123,6 +123,27 @@ class IdentifierFamilyTest {
                 refused.getFirst().toString());
     }
 
+    /**
+     * An incoherent profile is refused where it is constructed, whatever names it: no later phase builds it. Its
+     * members are not judged, an incoherent profile being none to judge them by.
+     */
+    @Test
+    void anIncoherentProfileIsRefusedWhereverItIsUsed() {
+        for (String use : List.of("", "r => { name: both }", "m => { both => text }",
+                "e => !meta.enum_type { name_type: both  members: [x y] }",
+                "row => !meta.record { name_type: both  fields: { a => { type: text } } }")) {
+            for (String profile : List.of("continue_add: \"-\"  medial: \"-\"", "start: NONE  members: [a b]")) {
+                List<Diagnostic> refused = tson().validateSchema(
+                        schemaWith("both => !unicode.identifier_type { " + profile + " }\n  " + use));
+                assertEquals(1, refused.size(), use + ": " + refused);
+                assertEquals(Diagnostic.Code.SCHEMA_ERROR, refused.getFirst().code(), refused.getFirst().toString());
+                String message = refused.getFirst().message();
+                assertTrue(message.endsWith("medial and also Start or Continue")
+                        || message.endsWith("the Start set is empty, so no text is an identifier"), message);
+            }
+        }
+    }
+
     private static String schemaWith(String declaration) {
         return """
                 !!id:"https://example.test/profiles-1.tn"

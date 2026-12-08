@@ -25,6 +25,10 @@ that ships comes out entirely, and a won't-do is not an entry.
 
 ## Before a first release, on either side of the move
 
+- [ ] **A Start set emptied by `exclude` still builds.** `Builder.incoherence()` reports an empty Start set only for
+  base `NONE` with nothing added, so `startBase(NONE).startAdd("a").exclude("a")` builds a profile that admits no
+  identifier, and so does a base whose every member is excluded where that can be decided. Report the first as
+  `EMPTY_START_SET`: the additions less the exclusions are empty.
 - [ ] **`Unicode.isIdStart` and `isIdContinue` admit U+2E2F VERTICAL TILDE.** It is Pattern_Syntax, so it is in
   neither `ID_Start` nor `ID_Continue` (16.0, and 15.1 and 17.0 alike); the JDK documents its own Start as
   `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while `Xid`'s Javadoc says

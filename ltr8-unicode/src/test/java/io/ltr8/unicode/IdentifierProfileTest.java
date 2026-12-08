@@ -24,6 +24,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -65,8 +66,13 @@ class IdentifierProfileTest {
 
     private static IdentifierProfile profile(Base start, Base cont, String startAdd, String continueAdd,
                                              String medial, String exclude, Normalization normalization) {
+        return builder(start, cont, startAdd, continueAdd, medial, exclude, normalization).build();
+    }
+
+    private static IdentifierProfile.Builder builder(Base start, Base cont, String startAdd, String continueAdd,
+                                                     String medial, String exclude, Normalization normalization) {
         return Unicode.identifierProfile().startBase(start).continueBase(cont).startAdd(startAdd)
-                .continueAdd(continueAdd).medial(medial).exclude(exclude).normalization(normalization).build();
+                .continueAdd(continueAdd).medial(medial).exclude(exclude).normalization(normalization);
     }
 
     @Test
@@ -81,6 +87,65 @@ class IdentifierProfileTest {
         assertEquals(profile(Base.XID, Base.XID, "", "", "", "", Normalization.NFC), plain);
         assertEquals(profile(Base.ASCII, Base.ASCII, "", "", "", "", Normalization.NFC),
                 Unicode.identifierProfile().base(Base.ASCII).build());
+    }
+
+    /** A set method adds: calling it twice is calling it once with both. */
+    @Test
+    void eachCallAddsToItsSet() {
+        assertEquals(Unicode.identifierProfile().startAdd("_$").continueAdd("$-").medial(".:").exclude("qz").build(),
+                Unicode.identifierProfile().startAdd("_").startAdd("$").continueAdd("$").continueAdd("-")
+                        .medial(".").medial(":").exclude("q").exclude("z").build());
+        IdentifierProfile java = Unicode.identifierProfile().startAdd("_").startAdd("$").build();
+        admits(java, "_x", "$x");
+    }
+
+    /** A profile built before a later call keeps the sets it was built with. */
+    @Test
+    void aBuiltProfileIsUnmovedByALaterCall() {
+        IdentifierProfile.Builder builder = Unicode.identifierProfile().startAdd("_");
+        IdentifierProfile before = builder.build();
+        builder.startAdd("$");
+        assertEquals("_", before.startAdd());
+        assertEquals("$_", builder.build().startAdd());
+    }
+
+    /** An incoherent profile is never built; the builder reports what is wrong without throwing. */
+    @Test
+    void anIncoherentProfileIsNotBuilt() {
+        IdentifierProfile.Builder snake = Unicode.identifierProfile().base(Base.ASCII).medial("_");
+        assertEquals(List.of("U+005F is medial and also Start or Continue"), messages(snake.incoherence()));
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, snake::build);
+        assertEquals("an incoherent identifier profile: U+005F is medial and also Start or Continue",
+                thrown.getMessage());
+        IllegalArgumentException both = assertThrows(IllegalArgumentException.class,
+                builder(Base.NONE, Base.XID, "", "­", "", "", Normalization.NFC)::build);
+        assertTrue(both.getMessage().contains("the Start set is empty"), both.getMessage());
+        assertTrue(both.getMessage().contains("U+00AD is Default_Ignorable_Code_Point"), both.getMessage());
+        IdentifierProfile fixed = snake.exclude("_").build();
+        admits(fixed, "a_b");
+        assertTrue(refuses(fixed, "a__b").contains("follows another medial"));
+    }
+
+    /**
+     * Start, Continue and medial are the profile's character classes, a medial character being neither of the
+     * other two, and an identifier character is in one of them.
+     */
+    @Test
+    void aProfileAnswersItsCharacterClasses() {
+        IdentifierProfile kebab = profile(Base.ASCII, Base.ASCII, "$", "+", "-", "q", Normalization.NFC);
+        assertEquals(List.of(true, true, false), classes(kebab, 'a'));
+        assertEquals(List.of(false, true, false), classes(kebab, '7'));
+        assertEquals(List.of(true, false, false), classes(kebab, '$'));
+        assertEquals(List.of(false, true, false), classes(kebab, '+'));
+        assertEquals(List.of(false, false, true), classes(kebab, '-'));
+        assertEquals(List.of(false, false, false), classes(kebab, 'q'));
+        assertEquals(List.of(false, false, false), classes(kebab, 'é'));
+        assertTrue(kebab.isIdentifierCharacter('-'));
+        assertFalse(kebab.isIdentifierCharacter('q'));
+    }
+
+    private static List<Boolean> classes(IdentifierProfile profile, int codePoint) {
+        return List.of(profile.isStart(codePoint), profile.isContinue(codePoint), profile.isMedial(codePoint));
     }
 
     @Test
@@ -116,12 +181,12 @@ class IdentifierProfileTest {
     /** A character stands somewhere in a name when it is Start, Continue or medial, an exclusion removing it. */
     @Test
     void aCharacterIsAdmittedAnywhereItMayStand() {
-        assertTrue(profile(Base.XID, Base.XID, ".", "", "", "", Normalization.NFC).admits('.'));
-        assertTrue(profile(Base.XID, Base.XID, "", ".", "", "", Normalization.NFC).admits('.'));
-        assertTrue(profile(Base.XID, Base.XID, "", "", ".", "", Normalization.NFC).admits('.'));
-        assertFalse(profile(Base.XID, Base.XID, "", ".-", "", ".", Normalization.NFC).admits('.'));
-        assertFalse(DASH_CONTINUES.admits('.'));
-        assertTrue(DASH_CONTINUES.admits('-'));
+        assertTrue(profile(Base.XID, Base.XID, ".", "", "", "", Normalization.NFC).isIdentifierCharacter('.'));
+        assertTrue(profile(Base.XID, Base.XID, "", ".", "", "", Normalization.NFC).isIdentifierCharacter('.'));
+        assertTrue(profile(Base.XID, Base.XID, "", "", ".", "", Normalization.NFC).isIdentifierCharacter('.'));
+        assertFalse(profile(Base.XID, Base.XID, "", ".-", "", ".", Normalization.NFC).isIdentifierCharacter('.'));
+        assertFalse(DASH_CONTINUES.isIdentifierCharacter('.'));
+        assertTrue(DASH_CONTINUES.isIdentifierCharacter('-'));
     }
 
     @Test
@@ -219,18 +284,18 @@ class IdentifierProfileTest {
     @Test
     void anEmptyStartSetIsIncoherent() {
         assertEquals(List.of("the Start set is empty, so no text is an identifier"),
-                messages(profile(Base.NONE, Base.XID, "", "", "", "", Normalization.NFC).incoherence()));
-        assertEquals(1, profile(Base.NONE, Base.XID, "a", "", "", "a", Normalization.NFC).incoherence().size());
-        assertEquals(List.of(), profile(Base.NONE, Base.XID, "a", "", "", "", Normalization.NFC).incoherence());
+                messages(builder(Base.NONE, Base.XID, "", "", "", "", Normalization.NFC).incoherence()));
+        assertEquals(1, builder(Base.NONE, Base.XID, "a", "", "", "a", Normalization.NFC).incoherence().size());
+        assertEquals(List.of(), builder(Base.NONE, Base.XID, "a", "", "", "", Normalization.NFC).incoherence());
     }
 
     @Test
     void aMedialThatIsAlsoContinueIsIncoherent() {
         assertEquals(List.of("U+002D is medial and also Start or Continue"),
-                messages(profile(Base.XID, Base.XID, "", "-", "-", "", Normalization.NFC).incoherence()));
+                messages(builder(Base.XID, Base.XID, "", "-", "-", "", Normalization.NFC).incoherence()));
         assertEquals(List.of("U+005F is medial and also Start or Continue"),
-                messages(profile(Base.XID, Base.XID, "", "", "_", "", Normalization.NFC).incoherence()));
-        assertEquals(List.of(), profile(Base.XID, Base.XID, "", "", "_", "_", Normalization.NFC).incoherence());
+                messages(builder(Base.XID, Base.XID, "", "", "_", "", Normalization.NFC).incoherence()));
+        assertEquals(List.of(), builder(Base.XID, Base.XID, "", "", "_", "_", Normalization.NFC).incoherence());
     }
 
     /** Each of the seven reasons a text is refused, with the place it names; -1 where a refusal has none. */
@@ -240,7 +305,7 @@ class IdentifierProfileTest {
         IdentifierProfile js = profile(Base.ID, Base.ID, "$_", "$", "", "", Normalization.NFC);
         assertEquals(List.of(Rule.EMPTY, -1, -1), where(refusal(DASH_CONTINUES, "")));
         assertEquals(List.of(Rule.NOT_IN_FORM, -1, -1), where(refusal(DASH_CONTINUES, "cafe\u0301")));
-        assertEquals(List.of(Rule.NOT_START, 0, (int) '2'), where(refusal(DASH_CONTINUES, "2d")));
+        assertEquals(List.of(Rule.NOT_START_CHARACTER, 0, (int) '2'), where(refusal(DASH_CONTINUES, "2d")));
         assertEquals(List.of(Rule.JOINER_OUT_OF_CONTEXT, 2, Unicode.ZWNJ),
                 where(refusal(DASH_CONTINUES, "ab\u200Cc")));
         assertEquals(List.of(Rule.MEDIAL_AFTER_MEDIAL, 2, (int) '-'), where(refusal(kebab, "a--b")));
@@ -261,12 +326,12 @@ class IdentifierProfileTest {
     @Test
     void eachIncoherenceNamesItsRuleAndCodePoint() {
         assertEquals(List.of(List.of(Rule.EMPTY_START_SET, -1, -1)),
-                profile(Base.NONE, Base.XID, "", "", "", "", Normalization.NFC).incoherence().stream()
+                builder(Base.NONE, Base.XID, "", "", "", "", Normalization.NFC).incoherence().stream()
                         .map(IdentifierProfileTest::where).toList());
         assertEquals(List.of(List.of(Rule.MEDIAL_ALSO_START_OR_CONTINUE, -1, (int) '-')),
-                profile(Base.XID, Base.XID, "", "-", "-", "", Normalization.NFC).incoherence().stream()
+                builder(Base.XID, Base.XID, "", "-", "-", "", Normalization.NFC).incoherence().stream()
                         .map(IdentifierProfileTest::where).toList());
-        List<Violation> softHyphen = profile(Base.XID, Base.XID, "", "\u00AD", "", "", Normalization.NFC)
+        List<Violation> softHyphen = builder(Base.XID, Base.XID, "", "\u00AD", "", "", Normalization.NFC)
                 .incoherence();
         assertEquals(List.of(List.of(Rule.INVISIBLE_ADDITION, -1, 0x00AD)),
                 softHyphen.stream().map(IdentifierProfileTest::where).toList());

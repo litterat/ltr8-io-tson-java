@@ -85,7 +85,7 @@ identifier families (`enum`'s is the kernel's `meta.identifier`; `!meta.enum_typ
 `name_type: json_name` names the author's own), so the names are names and all three mechanisms reach them, with the
 profile's added characters — a `start_add`, a `continue_add`, a `medial` — counted as its own rather than as
 restricted characters (`NameType.profile`, passed to `checkScope`). That exemption has a floor
-(`IdentifierProfile.incoherence`): an addition may not be a Default_Ignorable_Code_Point, a control, or a space other
+(`IdentifierProfile.Builder.incoherence`): an addition may not be a Default_Ignorable_Code_Point, a control, or a space other
 than U+0020, or a profile could carry an invisible character past every rule. A closed set of text that is no name is
 no enum: it is `unicode.text_type`'s `members` facet, a value set no name rule reaches. A scope list can be reviewed; three
 call sites cannot. What stays at the reading positions is §7.7's grammar (`IdentifierGrammar.validate`), which is
