@@ -11,15 +11,17 @@ that ships comes out entirely, and a won't-do is not an entry.
   consumer of TSON meets the library's version. `ltr8-net` depends on it, so `ltr8-net` takes the published
   artifact here and moves after it. The root `CLAUDE.md`'s hard constraint, its module table and
   `design/modules.md` then name a second library.
-- [ ] **The library is tested on one Java, and three of its tests assume Java 25.** Once it is a repository of its
-  own, compile for Java 21 and run the tests on Java 21 and on the latest Java, as `ltr8-iregex` does; here the build
-  is Java 25's. Main sources compile with `--release 21`; test sources do not, `UnicodeTest` naming
+- [ ] **The library is tested on one Java, and four of its tests assume Java 25.** Once it is a repository of its own,
+  compile for Java 21 and run the tests on Java 21 and on the latest Java, as `ltr8-iregex` does; here the build is
+  Java 25's. Main sources compile with `--release 21`; test sources do not, `UnicodeTest` naming
   `UnicodeScript.TULU_TIGALARI`, a constant of Java 24. `UnicodeTest.theRuntimeIsTheJdksVersion` expects 16.0 on every
   Java, and `UnicodeTest.aScriptTheJdkCannotNameIsDropped` fails on the Java 28 early-access build, which names
   Proto-Cuneiform. With `UnicodeTest` left out, Java 23 and 26 pass every test and Java 21 fails one,
-  `UcdTablesTest.xidContinueIsTheProperty`, on the joiners of the entry below. Not yet checked: Javadoc under JDK 21.
-  The runs used a Gradle init script and edited no build file: `options.release = 21` on `ltr8-unicode`'s compile
-  tasks, and each test task's `javaLauncher` set to the JDK under test.
+  `UcdTablesTest.xidContinueIsTheProperty`, on the joiners of the entry below. `RestrictionLevelTest` is newer than
+  those runs and has run on Java 25 alone; its `aForcedVersionJudgesByItsOwnScriptExtensions` needs a JDK whose Script
+  knows Tulu-Tigalari, Java 24 or later. Not yet checked: Javadoc under JDK 21. The runs used a Gradle init script and
+  edited no build file: `options.release = 21` on `ltr8-unicode`'s compile tasks, and each test task's `javaLauncher`
+  set to the JDK under test.
 
 ## Before a first release, on either side of the move
 
