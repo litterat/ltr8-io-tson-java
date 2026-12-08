@@ -14,7 +14,7 @@ form only; history lives in git.
   both neighbours would have continued one token; trailing controls are not consumed into the token, and `..` is carved
   out.
 - NFC normalization applies to *unquoted* tokens only; `Pattern_White_Space` is the spec's fixed 11-character set,
-  hardcoded.
+  `Unicode.isPatternWhiteSpace`.
 - `TsonDataStream` is the only thing that walks source text; `TsonDataParser` holds no grammar logic of its own.
 - An argument list is no data form (§7.2.5): `<` and `>` lex as special tokens for the schema grammar, and in a data
   value either is a parse error. A name in a value is a `TokenEvent` like any token, and the lexer knows nothing of
@@ -118,9 +118,9 @@ fixed rather than kept.
   `"ad<ZWNJ>min"` would reach a name. §7.7 rule 2 requires all three conditions for that reason.
   A JDK whose Unicode version moves needs both tables re-derived; their Javadoc says how.
 - **NFC normalization** (`java.text.Normalizer`) applies to *unquoted* tokens only (§7.2.1) — quoted
-  tokens preserve exact content. **Pattern_White_Space is the spec's fixed 11-character set**, hardcoded
-  (not `Character.isWhitespace`). A single leading **BOM** is stripped; U+FEFF elsewhere falls through to
-  "unrecognised character" naturally.
+  tokens preserve exact content. **Pattern_White_Space is the spec's fixed 11-character set**,
+  `Unicode.isPatternWhiteSpace` (not `Character.isWhitespace`). A single leading **BOM** is stripped; U+FEFF
+  elsewhere falls through to "unrecognised character" naturally.
 - **The whitespace set is three sets, not one** — [UAX31-R3a-1] sorts `Pattern_White_Space` into end-of-line
   (item 1), *ignorable format controls* (item 2, whose note names them as exactly U+200E and U+200F), and
   horizontal space (item 3, "all other characters"). Item 2's two are allowed only in contexts I1/I2/I3 —

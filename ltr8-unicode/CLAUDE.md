@@ -25,3 +25,7 @@ work is in this directory's `BACKLOG.md`, not the root one.
 - No policy: the caller chooses the profile, the level and the form; this module answers what that choice admits.
 - A check is written for the text that passes: the valid path allocates nothing and does the least work, and a
   refusal may allocate and be slow.
+- Input that is data never throws, and where a rule cannot hold the answer is the refusing one; a caller's error
+  (`null`, an index out of bounds) throws at entry, before any other effect. Text not in a form a method requires is
+  a stated precondition, unchecked, whose answer is unspecified and never an exception. `InvalidInputTest` holds it
+  over every public method.

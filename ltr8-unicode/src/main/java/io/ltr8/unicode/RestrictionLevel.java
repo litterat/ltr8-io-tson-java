@@ -18,6 +18,7 @@ package io.ltr8.unicode;
 import java.lang.Character.UnicodeScript;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -94,8 +95,14 @@ public enum RestrictionLevel {
      *
      * <p><b>Allocation-free when the text is in one script</b>, which is nearly all text: a scan over the range that
      * materialises nothing, not even the substring. Only genuinely mixed-script text builds the set of its scripts.
+     *
+     * @throws IndexOutOfBoundsException if {@code [from, to)} is not a range of {@code text}
      */
     public boolean admits(String text, int from, int to, List<Set<UnicodeScript>> alsoAdmitted) {
+        Objects.checkFromToIndex(from, to, text.length());
+        for (int i = 0; i < alsoAdmitted.size(); i++) {
+            Objects.requireNonNull(alsoAdmitted.get(i), "alsoAdmitted holds null");
+        }
         if (!restrictsScripts()) {
             return true;
         }
@@ -125,8 +132,13 @@ public enum RestrictionLevel {
         return true;
     }
 
-    /** The scripts {@code text[from, to)} is written in, ignoring Common and Inherited per §5.1. */
+    /**
+     * The scripts {@code text[from, to)} is written in, ignoring Common and Inherited per §5.1.
+     *
+     * @throws IndexOutOfBoundsException if {@code [from, to)} is not a range of {@code text}
+     */
     public static Set<UnicodeScript> scriptsOf(String text, int from, int to) {
+        Objects.checkFromToIndex(from, to, text.length());
         EnumSet<UnicodeScript> seen = EnumSet.noneOf(UnicodeScript.class);
         for (int i = from; i < to; ) {
             int codePoint = text.codePointAt(i);

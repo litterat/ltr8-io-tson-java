@@ -69,7 +69,7 @@ final class JoiningControls {
         if (cp == Unicode.ZWNJ) {
             return breaksCursiveConnection(text, index) || inConjunct(text, index, true);
         }
-        return cp != Unicode.ZWJ || inConjunct(text, index, false);
+        return cp == Unicode.ZWJ && inConjunct(text, index, false);
     }
 
     /** A1: {@code /$LJ $T* ZWNJ $T* $RJ/}. */

@@ -42,6 +42,8 @@ General_Category, Script, Bidi_Class, the identifier properties and normalizatio
 |----------------------------------|--------------------------------------------------------------------|---------------------------------|
 | `Unicode` (static)               | UAX #31 `XID_Start`, `XID_Continue`, `ID_Start`, `ID_Continue`      | JDK, less two carried lists     |
 | `Unicode` (static)               | UAX #15 NFC; `toNFKC_Casefold` (The Unicode Standard §3.13)        | JDK, carried default ignorables |
+| `Unicode` (static)               | UCD `Default_Ignorable_Code_Point`                                 | carried                         |
+| `Unicode` (static)               | UCD `White_Space` and `Pattern_White_Space`                        | carried                         |
 | `Normalization`                  | UAX #15 NFC and NFKC; `toNFKC_Casefold`; ASCII case folding        | JDK                             |
 | `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
 | `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |
@@ -96,9 +98,10 @@ identifier in NFC. A caller states what differs: `startBase`, `continueBase` or 
 or `NONE`); `startAdd`, `continueAdd`, `medial` and `exclude`, each a string read as a set of code points; and
 `normalization`. The profile answers with the same names. `violation(text)` returns the `Violation` or empty.
 `incoherence()` lists what makes a profile admit nothing or admit ambiguously, `admits(cp)` says whether a code point
-may stand anywhere in a name, and `adds(cp)` whether it is one of the profile's own additions. `Unicode.isXidStart`
-and `Unicode.isXidContinue` are the bare properties, and `Unicode.joinerPermitted(text, index)` is UTS #39 §3.1.1.1's
-rule for the `Unicode.ZWNJ` or `Unicode.ZWJ` at an index, which every profile applies.
+may stand anywhere in a name, and `adds(cp)` whether it is one of the profile's own additions. `Unicode.isXidStart`,
+`Unicode.isXidContinue`, `Unicode.isIdStart` and `Unicode.isIdContinue` are the bare properties, and
+`Unicode.joinerPermitted(text, index)` is UTS #39 §3.1.1.1's rule for the `Unicode.ZWNJ` or `Unicode.ZWJ` at an
+index, which every profile applies.
 
 ```java
 IdentifierProfile header = Unicode.identifierProfile()
@@ -107,6 +110,19 @@ header.violation("content-type");   // Optional.empty
 header.violation("content--type");
 // Optional[Violation[rule=MEDIAL_AFTER_MEDIAL, index=8, codePoint=45,
 //     message='content--type': U+002D at index 8 follows another medial character]]
+```
+
+**Is this character space, or invisible?** Three properties `java.lang.Character` lacks are static methods of
+`Unicode`. `isWhiteSpace(cp)` is Unicode's White_Space, which `Character.isWhitespace` is not;
+`isPatternWhiteSpace(cp)` is the eleven characters a syntax following UAX #31 reads as space between tokens, a set
+that never changes; and `isDefaultIgnorable(cp)` is a character rendered as nothing where it is not supported, so
+that text holding one can read as the text without it.
+
+```java
+Unicode.isWhiteSpace('\u00A0');          // true: no-break space, which Character.isWhitespace refuses
+Unicode.isPatternWhiteSpace('\u00A0');   // false
+Unicode.isPatternWhiteSpace('\u200E');   // true: LEFT-TO-RIGHT MARK
+Unicode.isDefaultIgnorable('\u00AD');    // true: soft hyphen
 ```
 
 **Which form do I compare in?** `Normalization` is `NONE`, `NFC`, `NFKC`, `NFKC_CASEFOLD` or `ASCII_CASEFOLD`.
@@ -181,9 +197,16 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
 - **ZWNJ and ZWJ are `XID_Continue`, and a profile admits them only where they shape text.** `violation` admits a joiner
   only in UTS #39 §3.1.1.1's contexts: under an NFC profile, a Persian word that needs ZWNJ passes and `ad`, U+200C,
   `min` does not. `NFKC_CASEFOLD` removes both joiners, so a profile in that form admits neither.
-- **Preconditions are the caller's.** `null` is never a valid argument: it throws `NullPointerException`.
-  `Idna.bidiViolation` takes a non-empty label; `Unicode.joinerPermitted` takes NFC text and the index of a joiner.
-  Neither checks.
+- **Data never throws; a caller's error does, at once.** Input that is data has an answer, and where a rule cannot
+  hold on it the answer is the refusing one. An `int` outside 0..10FFFF is no code point: every predicate answers
+  false and `Idna.property` answers `DISALLOWED`. Empty text has an answer, and `Idna.bidiViolation("")` is a
+  `BIDI_RULE_1` violation with no place. An index in bounds that is not at the character a rule is about answers
+  false, so `Unicode.joinerPermitted` is false off a joiner. `null`, or a collection holding `null`, throws
+  `NullPointerException`, and an index or range outside the text `IndexOutOfBoundsException`, each before any other
+  effect. Text not in the form a method requires, NFC for `Unicode.joinerPermitted` and `Idna.permitted`, stays a
+  precondition, since a check on every call would undo the cheap valid path: the answer is unspecified, and never
+  an exception. `UnicodeVersion.of` parses configuration, so a version not carried is an
+  `IllegalArgumentException`.
 - **Everything is immutable and thread-safe, save one.** The classes are static functions and immutable values; a
   `ConfusableScope` is a mutable set for one thread.
 - **Text already in a form comes back as itself.** `apply` returns the same instance when nothing changes, save

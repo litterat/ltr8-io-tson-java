@@ -775,7 +775,7 @@ public final class Lexer {
                     controlColumn = col;
                     controlByteOffset = byteOffset;
                 }
-            } else if (isPatternWhiteSpace(cp)) {
+            } else if (Unicode.isPatternWhiteSpace(cp)) {
                 sawHorizontalSpace = true;
             } else {
                 break;
@@ -829,22 +829,12 @@ public final class Lexer {
     }
 
     /**
-     * §7.2 rule 1's fixed eleven-character {@code Pattern_White_Space} set. What each member <em>does</em> is
-     * {@link #skipWhitespace}'s question, not this one's.
-     */
-    private static boolean isPatternWhiteSpace(int cp) {
-        return switch (cp) {
-            case 0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x0020, 0x0085, 0x200E, 0x200F, 0x2028, 0x2029 -> true;
-            default -> false;
-        };
-    }
-
-    /**
      * The two members of {@code Pattern_White_Space} carrying {@code Default_Ignorable_Code_Point}, which
      * [UAX31-R3a-1] item 2 makes ignorable format controls rather than horizontal space -- its own note names
      * them: "The characters to be treated as ignorable format controls under item 2 of UAX31-R3a-1 are U+200E
-     * LEFT-TO-RIGHT MARK and U+200F RIGHT-TO-LEFT MARK." Listed rather than computed from the property, for
-     * the same reason the set above is: it is fixed, and two names read better than a table lookup.
+     * LEFT-TO-RIGHT MARK and U+200F RIGHT-TO-LEFT MARK." Listed rather than read from
+     * {@link Unicode#isDefaultIgnorable}: {@code Pattern_White_Space} is immutable, so the two are fixed, and two
+     * names read better than a table lookup.
      */
     private static boolean isIgnorableFormatControl(int cp) {
         return cp == 0x200E || cp == 0x200F;

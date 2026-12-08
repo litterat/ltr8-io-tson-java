@@ -23,7 +23,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UnicodeTest {
@@ -53,15 +52,6 @@ class UnicodeTest {
     void aForcedVersionAnswersFromItsOwnConfusables() {
         assertEquals("o", Unicode.ofVersion(UnicodeVersion.V16_0).skeleton("೦"));
         assertEquals("O", Unicode.ofVersion(UnicodeVersion.V17_0).skeleton("೦"));
-    }
-
-    @Test
-    void anIntThatIsNoCodePointIsNotAllowed() {
-        Unicode unicode = Unicode.ofVersion(UnicodeVersion.V16_0);
-        assertFalse(unicode.isIdentifierAllowed(-1));
-        assertFalse(unicode.isIdentifierAllowed(Character.MAX_CODE_POINT + 1));
-        assertFalse(unicode.isIdentifierAllowed(Integer.MIN_VALUE));
-        assertFalse(unicode.isIdentifierAllowed(Integer.MAX_VALUE));
     }
 
     /** U+0114 is Allowed in 16.0 and Restricted in 17.0; {@code $} is Restricted in both. */
@@ -97,10 +87,5 @@ class UnicodeTest {
     @Test
     void anInstanceNamesItsVersion() {
         assertEquals("Unicode 16.0", Unicode.ofVersion(UnicodeVersion.V16_0).toString());
-    }
-
-    @Test
-    void nullIsRefusedAtOnce() {
-        assertThrows(NullPointerException.class, () -> Unicode.ofVersion(null));
     }
 }

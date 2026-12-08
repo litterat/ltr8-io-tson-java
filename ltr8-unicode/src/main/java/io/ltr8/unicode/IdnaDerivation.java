@@ -42,6 +42,9 @@ final class IdnaDerivation {
         if (cp < 0x80) {
             return isLdh(cp) ? Idna.Property.PVALID : Idna.Property.DISALLOWED;
         }
+        if (cp > Character.MAX_CODE_POINT) {
+            return Idna.Property.DISALLOWED;
+        }
         Idna.Property exception = exception(cp);
         if (exception != null) {
             return exception;

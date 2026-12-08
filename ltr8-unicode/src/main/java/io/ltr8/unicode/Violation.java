@@ -15,6 +15,8 @@
  */
 package io.ltr8.unicode;
 
+import java.util.Objects;
+
 /**
  * Why a check refused a text: the rule it broke, and where. {@link IdentifierProfile#violation},
  * {@link Unicode#restrictedCharacter} and {@link Idna#bidiViolation} return one for text they refuse, and
@@ -29,6 +31,11 @@ package io.ltr8.unicode;
  * @param message   the refusal in English, for a person: its words may change, and it is not a format to parse
  */
 public record Violation(Rule rule, int index, int codePoint, String message) {
+
+    public Violation {
+        Objects.requireNonNull(rule, "rule");
+        Objects.requireNonNull(message, "message");
+    }
 
     /** The reasons a check refuses. */
     public enum Rule {
@@ -57,7 +64,7 @@ public record Violation(Rule rule, int index, int codePoint, String message) {
         /** A character is not {@code Identifier_Status=Allowed} (UTS #39 §3.1) and its profile did not add it. */
         RESTRICTED_CHARACTER,
 
-        /** RFC 5893 §2 rule 1: the first character is not of Bidi_Class L, R or AL. */
+        /** RFC 5893 §2 rule 1: the label is empty, or its first character is not of Bidi_Class L, R or AL. */
         BIDI_RULE_1,
 
         /** RFC 5893 §2 rule 2: a right-to-left label holds a character of a Bidi_Class it may not. */

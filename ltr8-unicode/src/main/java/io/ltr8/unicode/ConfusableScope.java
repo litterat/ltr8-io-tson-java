@@ -17,7 +17,9 @@ package io.ltr8.unicode;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -70,6 +72,10 @@ public final class ConfusableScope {
     static Optional<Collision> firstCollision(Collection<String> names, Unicode unicode) {
         int size = names.size();
         if (size < 2) {
+            if (size == 1) {
+                Objects.requireNonNull(names instanceof List<String> list ? list.getFirst() : names.iterator().next(),
+                        "names holds null");
+            }
             return Optional.empty();
         }
         if (size > PAIRWISE) {
@@ -77,7 +83,7 @@ public final class ConfusableScope {
             for (String name : names) {
                 Optional<Collision> collision = scope.add(name);
                 if (collision.isPresent()) {
-                    return collision;
+                    return refusal(names, collision.get());
                 }
             }
             return Optional.empty();
@@ -89,7 +95,7 @@ public final class ConfusableScope {
             String skeleton = unicode.skeleton(name);
             for (int i = 0; i < count; i += 2) {
                 if (seen[i + 1].equals(skeleton) && !seen[i].equals(name)) {
-                    return Optional.of(new Collision(seen[i], name));
+                    return refusal(names, new Collision(seen[i], name));
                 }
             }
             seen[count] = name;
@@ -99,10 +105,23 @@ public final class ConfusableScope {
         return Optional.empty();
     }
 
+    /** The names after a collision are not judged, but a null among them is still the caller's error. */
+    private static Optional<Collision> refusal(Collection<String> names, Collision collision) {
+        for (String name : names) {
+            Objects.requireNonNull(name, "names holds null");
+        }
+        return Optional.of(collision);
+    }
+
     /**
      * Two names a reader cannot tell apart. {@code first} is the one that appeared earlier, so a message can
      * report the second as the offender and the first as what it collides with.
      */
     public record Collision(String first, String second) {
+
+        public Collision {
+            Objects.requireNonNull(first, "first");
+            Objects.requireNonNull(second, "second");
+        }
     }
 }

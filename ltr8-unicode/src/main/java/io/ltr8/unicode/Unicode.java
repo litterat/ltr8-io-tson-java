@@ -21,6 +21,7 @@ import io.ltr8.unicode.data.Uts39Tables;
 
 import java.text.Normalizer;
 import java.util.Collection;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
@@ -36,8 +37,8 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * nothing else</b>: every property this library reads from the JDK -- General_Category, Script, Bidi_Class, the
  * identifier properties and normalization -- stays the JDK's whatever the version here.
  *
- * <p>The static methods are the properties and mappings the running JDK answers, exact where the JDK's own are
- * not; no version here changes them.
+ * <p>The static methods are the properties and mappings of the running JDK's character data: the JDK's own, exact
+ * where its own are not, and the properties it lacks, carried here; no version here changes them.
  *
  * <p>There is one instance per version, immutable and safe to share between threads.
  */
@@ -136,13 +137,51 @@ public final class Unicode {
     }
 
     /**
+     * Whether {@code codePoint} is {@code Default_Ignorable_Code_Point} ({@code DerivedCoreProperties.txt}): a
+     * character rendered as nothing where it is not supported -- a soft hyphen, a joiner, a bidi control, a
+     * variation selector -- so that text holding one can read as the text without it. {@link java.lang.Character}
+     * has no such property; {@link Character#isIdentifierIgnorable} is another set, which holds the controls and
+     * every {@code Cf} and lacks the variation selectors and the Hangul fillers.
+     */
+    public static boolean isDefaultIgnorable(int codePoint) {
+        return NfkcCasefold.isDefaultIgnorable(codePoint);
+    }
+
+    /**
+     * Whether {@code codePoint} is {@code White_Space} ({@code PropList.txt}), the twenty-five characters Unicode
+     * counts as space, the no-break spaces among them. {@link Character#isWhitespace} is not this property: it
+     * leaves out U+0085 and the no-break spaces U+00A0, U+2007 and U+202F, and adds the four separators
+     * U+001C..001F. The JDK answers the property only in a regular expression, {@code \p{IsWhite_Space}}.
+     */
+    public static boolean isWhiteSpace(int codePoint) {
+        return IdnaDerivation.isWhiteSpace(codePoint);
+    }
+
+    /**
+     * Whether {@code codePoint} is {@code Pattern_White_Space} ({@code PropList.txt}), the eleven characters a
+     * syntax following UAX #31 R3 reads as space between tokens: U+0009..000D, U+0020, U+0085, U+200E LEFT-TO-RIGHT
+     * MARK, U+200F RIGHT-TO-LEFT MARK, U+2028 and U+2029. Unicode's stability policy makes the set immutable, so
+     * every version answers alike. The JDK has no such property.
+     */
+    public static boolean isPatternWhiteSpace(int codePoint) {
+        return switch (codePoint) {
+            case 0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x0020, 0x0085, 0x200E, 0x200F, 0x2028, 0x2029 -> true;
+            default -> false;
+        };
+    }
+
+    /**
      * Whether the ZWNJ or ZWJ at {@code index} in {@code text} stands in one of the three contexts UTS #39
      * §3.1.1.1 permits it in: where it has a shaping effect -- ZWNJ breaking a cursive connection, either joiner in
      * an Indic conjunct -- rather than being invisible. Each context must lie in one script, Common and Inherited
-     * aside. {@code text} must be in NFC, which this does not check, and {@code index} a {@code String} index; a
-     * code point there other than a joiner is permitted.
+     * aside. {@code index} is a {@code String} index, and a code point there other than a joiner is not permitted.
+     * {@code text} must be in NFC, which this does not check: on other text the answer is unspecified, and it is
+     * never an exception.
+     *
+     * @throws IndexOutOfBoundsException if {@code index} is not an index of {@code text}
      */
     public static boolean joinerPermitted(String text, int index) {
+        Objects.checkIndex(index, text.length());
         return JoiningControls.permitted(text, index);
     }
 

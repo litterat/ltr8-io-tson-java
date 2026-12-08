@@ -24,7 +24,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -111,19 +110,6 @@ class IdentifierProfileTest {
         assertNotEquals(plain, Unicode.identifierProfile().medial("$").build().hashCode());
         assertNotEquals(plain, Unicode.identifierProfile().exclude("$").build().hashCode());
         assertEquals(DASH_CONTINUES.hashCode(), Unicode.identifierProfile().continueAdd("--").build().hashCode());
-    }
-
-    @Test
-    void aBuilderRefusesNullWhereItIsGiven() {
-        IdentifierProfile.Builder builder = Unicode.identifierProfile();
-        assertThrows(NullPointerException.class, () -> builder.base(null));
-        assertThrows(NullPointerException.class, () -> builder.startBase(null));
-        assertThrows(NullPointerException.class, () -> builder.continueBase(null));
-        assertThrows(NullPointerException.class, () -> builder.startAdd(null));
-        assertThrows(NullPointerException.class, () -> builder.continueAdd(null));
-        assertThrows(NullPointerException.class, () -> builder.medial(null));
-        assertThrows(NullPointerException.class, () -> builder.exclude(null));
-        assertThrows(NullPointerException.class, () -> builder.normalization(null));
     }
 
     /** JavaScript's IdentifierName: {@code ID_Start ∪ {$ _}}, {@code ID_Continue ∪ {$}}. */

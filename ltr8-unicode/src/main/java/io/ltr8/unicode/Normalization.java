@@ -16,6 +16,7 @@
 package io.ltr8.unicode;
 
 import java.text.Normalizer;
+import java.util.Objects;
 
 /**
  * A text form a string is put into before it is judged or compared: Unicode's normalization forms (UAX #15), the
@@ -46,6 +47,7 @@ public enum Normalization {
 
     /** {@code text} in this form, returning it unchanged when it already is. */
     public String apply(String text) {
+        Objects.requireNonNull(text, "text");
         return switch (this) {
             case NONE -> text;
             case NFC -> Unicode.nfc(text);
@@ -59,6 +61,7 @@ public enum Normalization {
 
     /** Whether {@code text} is already in this form. */
     public boolean holds(String text) {
+        Objects.requireNonNull(text, "text");
         return switch (this) {
             case NONE -> true;
             case NFC -> Normalizer.isNormalized(text, Normalizer.Form.NFC);
