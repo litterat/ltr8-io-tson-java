@@ -5,82 +5,86 @@ that ships comes out entirely, and a won't-do is not an entry.
 
 ## Before the module moves to its own repository
 
-What a caller can see is settled while the callers build with it: a changed signature is one pull request here, and
-a release there with a version change here once the module is a dependency. In order, since each answer shapes the
-steps after it.
+What a caller can see is settled while the callers build with it: a changed signature is one pull request here, and a
+release there with a version change here once the module is a dependency. In order, since each answer shapes the
+entries after it.
 
-A check is written for the text that passes. The valid path allocates nothing and does the least work; a refusal
-may allocate and be slow. Steps 2 and 6 are both about refusals and both keep to it: `Optional.empty()` stays the
-answer for valid text, a violation and its message are built only on a refusal, and a test added for invalid input
-costs valid input no allocation.
+A check is written for the text that passes. The valid path allocates nothing and does the least work; a refusal may
+allocate and be slow. The violation value and the rule for invalid input are both about refusals and both keep to it:
+`Optional.empty()` stays the answer for valid text, a violation and its message are built only on a refusal, and a
+test added for invalid input costs valid input no allocation.
 
 Two rules make the library one a caller can find their way around. `Unicode` is the way in: every capability is
 reached from it, a static method where the JDK answers or the value made holds no version, an instance method where
 the version's tables are read; no other type takes a `Unicode` or has a public constructor or `of`. And a type is one
 question a caller asks, named for the question and not for the section of a standard that answers it.
 
-1. [ ] **The build compiles for and tests on Java 25 alone.** The main sources compile for Java 21 (`javac --release
-   21`), and `Unicode.runtime()` finds 15.0, 15.1, 16.0, 17.0 and 18.0 on the Java 21, 23, 25, 26 and 28 early-access
-   builds, but no build runs either. `UcdTablesTest` holds `Xid` and `NfkcCasefold`, which read the JDK, to the 16.0
-   files, so it passes only on a JDK of Unicode 16.0: on JDK 26 `Xid.isStart` admits 4,647 code points 16.0's
-   `XID_Start` does not, and on JDK 23 it refuses 4,302 that 16.0 admits. Hold each to the files of the version
-   `Unicode.runtime()` finds, which needs `DerivedNormalizationProps.txt` and `PropList.txt` for every carried
-   version, compile for 21, and run the tests on Java 21 and on the latest Java, as `ltr8-iregex` does.
-2. [ ] **A violation is a sentence and nothing else.** `IdentifierProfile.check`, `Unicode.restrictedCharacter` and
-   `Idna.bidiViolation` return `Optional<String>`, and `incoherence` a `List<String>`. `check` refuses for seven
-   reasons, and a caller tells them apart, or finds the code point and its index, only by reading a message the README
-   says is not a format to parse. Return a value, `Violation(rule, index, codePoint, message)`: `rule` is an enum of
-   the reasons a check refuses (`check`'s seven, `restrictedCharacter`'s one, RFC 5893's six conditions); `index` and
-   `codePoint` are -1 where a refusal has no place, as an empty identifier or text not in its form has none; `message`
-   is today's sentence, unchanged, and stated to be outside the contract. `incoherence` returns the same type. The
-   five callers in main code (`IdentifierGrammar`, `IdentifierParser`, `IdentifierPolicy`, `IdentifierType`,
-   `HostName`) read `message()`, and the tests in `tson`, `tson-atom`, `tson-base` and `tson-compiler` that hold its
-   words stand as they are.
-3. [ ] **Two public members hold one caller's rule.** `IdentifierProfile.separates(cp)` hard-codes `_` and defines
-   the segments "a per-segment restriction level judges"; no Unicode standard states a segment, and the rule is
-   `IdentifierPolicy`'s (`tson-base`), its one caller. `ConfusableScope.Collision.describe()` is a diagnostic's
-   clause, ending "one of them must be renamed", called from `ArrayDiagnostics`, `MapDiagnostics`, `TsonSchemaLinker`
-   and `SchemalessTreeReader`. Both break this module's "no policy". Move each to its callers.
-4. [ ] **A refusal comes from four names.** `IdentifierProfile.check`, `Idna.bidiViolation`,
-   `Unicode.restrictedCharacter` and `IdentifierProfile.incoherence` each return what refuses a text. Choose one word
-   and rename.
-5. [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
-   intersects each character's Script_Extensions, which the JDK does not expose; this reads `UnicodeScript.of` and
-   skips Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
-   and Syrc) is single-script here and is not under §5.1, and `"\u0780\u0660"` (Thaana and ARABIC-INDIC DIGIT ZERO,
-   extensions Arab, Thaa and Yezi) is refused here and is single-script under §5.1. `JoiningControls`' script check
-   over a matched span has the same shape. Carry Script_Extensions as a table and compute §5.1's resolved set, with
-   tests on both cases. Script_Extensions changes for characters that already existed in each of 15.1, 16.0, 17.0 and
-   18.0, so it is a table per version, as UTS #39's two are, and a `Unicode` answers from it. `TokenPolicy`
-   (`tson-base`) judges by a `RestrictionLevel` and holds no `Unicode`, where `IdentifierPolicy` holds the one its
-   names are judged by; decide then whether `ProcessorPolicy` holds the one both read. It comes before the move
-   because it decides signatures: `scriptsOf` returns the union of Script values as a `Set<UnicodeScript>`, which a
-   resolved script set is not, and returns the mutable `EnumSet` it built; `admits` has only its range form, `(text,
-   from, to, alsoAdmitted)`, and wants one over a whole string.
-6. [ ] **Invalid input is answered, thrown or ignored, case by case.** `JoiningControls.permitted` returns true for an
-   index not at a joiner, where `Idna.permitted` returns false for a code point with no rule; `Idna.bidiViolation("")`
-   throws `StringIndexOutOfBoundsException`; `Idna.property(-1)` is `DISALLOWED` and `Idna.property(0x110000)` is
-   `UNASSIGNED`. One rule for every public method, with a test for each case: input that is data never throws, and
-   where a rule cannot hold the answer is the refusing one; a caller's error throws at once.
-   - `null` is a `NullPointerException` at entry.
-   - An `int` outside 0..10FFFF is no code point: a predicate answers false and `Idna.property` answers `DISALLOWED`,
-     where `UNASSIGNED` says a later version may assign it.
-   - An empty string has an answer, and a violation where the rule cannot hold on it: `Idna.bidiViolation("")` returns
-     one.
-   - An index out of bounds is an `IndexOutOfBoundsException`.
-   - An index in bounds that is not at a character the rule is about answers false, so `JoiningControls.permitted` is
-     false off a joiner.
-   - Text not in the form a method requires (NFC, for `JoiningControls.permitted` and `Idna.permitted`) stays a stated
-     precondition, which a check on each call would undo: the answer is unspecified and is never an exception.
-7. [ ] **Properties the library carries are closed to its callers, awaiting a ruling.**
-   `NfkcCasefold.isDefaultIgnorable` (Default_Ignorable_Code_Point), `IdnaDerivation.isWhiteSpace` (White_Space) and
-   six predicates of `JoiningControls` (Joining_Type left, right and transparent, virama, a combining class other than
-   0, `Indic_Syllabic_Category=Vowel_Dependent`) are package-private, though `UcdTablesTest` holds each to its file.
-   `java.lang.Character` has none of them, and the JDK's regular expressions only White_Space; a caller asking whether
-   a character is invisible wants the first. Script_Extensions joins them with step 5, and `Pattern_White_Space`,
-   which the JDK lacks too, is eleven characters carried privately by `Lexer` (`tson-compiler`). Rule on which become
-   public; each that does is a static method of `Unicode`. No named code point is added beyond the two joiners, which
-   the library has rules about.
+- [ ] **The build compiles for and tests on Java 25 alone.** The main sources compile for Java 21 (`javac --release
+  21`), and `Unicode.runtime()` finds 15.0, 15.1, 16.0, 17.0 and 18.0 on the Java 21, 23, 25, 26 and 28 early-access
+  builds, but no build runs either. `UcdTablesTest` holds `Xid` and `NfkcCasefold`, which read the JDK, to the 16.0
+  files, so it passes only on a JDK of Unicode 16.0: on JDK 26 `Xid.isStart` admits 4,647 code points 16.0's
+  `XID_Start` does not, and on JDK 23 it refuses 4,302 that 16.0 admits. Hold each to the files of the version
+  `Unicode.runtime()` finds, which needs `DerivedNormalizationProps.txt` and `PropList.txt` for every carried
+  version, compile for 21, and run the tests on Java 21 and on the latest Java, as `ltr8-iregex` does.
+- [ ] **A violation is a sentence and nothing else.** `IdentifierProfile.check`, `Unicode.restrictedCharacter` and
+  `Idna.bidiViolation` return `Optional<String>`, and `incoherence` a `List<String>`. `check` refuses for seven
+  reasons, and a caller tells them apart, or finds the code point and its index, only by reading a message the README
+  says is not a format to parse. Return a value, `Violation(rule, index, codePoint, message)`: `rule` is an enum of
+  the reasons a check refuses (`check`'s seven, `restrictedCharacter`'s one, RFC 5893's six conditions); `index` and
+  `codePoint` are -1 where a refusal has no place, as an empty identifier or text not in its form has none; `message`
+  is today's sentence, unchanged, and stated to be outside the contract. `incoherence` returns the same type. The
+  five callers in main code (`IdentifierGrammar`, `IdentifierParser`, `IdentifierPolicy`, `IdentifierType`,
+  `HostName`) read `message()`, and the tests in `tson`, `tson-atom`, `tson-base` and `tson-compiler` that hold its
+  words stand as they are.
+- [ ] **Two public members hold one caller's rule.** `IdentifierProfile.separates(cp)` hard-codes `_` and defines
+  the segments "a per-segment restriction level judges"; no Unicode standard states a segment, and the rule is
+  `IdentifierPolicy`'s (`tson-base`), its one caller. `ConfusableScope.Collision.describe()` is a diagnostic's
+  clause, ending "one of them must be renamed", called from `ArrayDiagnostics`, `MapDiagnostics`, `TsonSchemaLinker`
+  and `SchemalessTreeReader`. Both break this module's "no policy". Move each to its callers.
+- [ ] **`JoiningControls.permitted` is the one capability not reached from `Unicode`.** It is a public static method
+  of a type named for UTS #39 §3.1.1.1's subject, and `IdentifierProfile.check` is its one caller. It reads the JDK
+  and the joining tables carried once, so no version: make it a static method of `Unicode`, `joinerPermitted(text,
+  index)`, with `ZWNJ` and `ZWJ` constants of `Unicode` beside it, and `JoiningControls` package-private.
+- [ ] **A refusal comes from four names.** `IdentifierProfile.check`, `Idna.bidiViolation`,
+  `Unicode.restrictedCharacter` and `IdentifierProfile.incoherence` each return what refuses a text. Choose one word
+  and rename.
+- [ ] **`RestrictionLevel` resolves scripts by Script, not Script_Extensions.** UTS #39 §5.1's resolved script set
+  intersects each character's Script_Extensions, which the JDK does not expose; this reads `UnicodeScript.of` and
+  skips Common, Inherited and Unknown. So `"a\u064B"` (Latin and ARABIC FATHATAN, Script Inherited, extensions Arab
+  and Syrc) is single-script here and is not under §5.1, and `"\u0780\u0660"` (Thaana and ARABIC-INDIC DIGIT ZERO,
+  extensions Arab, Thaa and Yezi) is refused here and is single-script under §5.1. `JoiningControls`' script check
+  over a matched span has the same shape. Carry Script_Extensions as a table and compute §5.1's resolved set, with
+  tests on both cases. Script_Extensions changes for characters that already existed in each of 15.1, 16.0, 17.0 and
+  18.0, so it is a table per version, as UTS #39's two are, and a `Unicode` answers from it. `TokenPolicy`
+  (`tson-base`) judges by a `RestrictionLevel` and holds no `Unicode`, where `IdentifierPolicy` holds the one its
+  names are judged by; decide then whether `ProcessorPolicy` holds the one both read. It comes before the move
+  because it decides signatures: `scriptsOf` returns the union of Script values as a `Set<UnicodeScript>`, which a
+  resolved script set is not, and returns the mutable `EnumSet` it built; `admits` has only its range form, `(text,
+  from, to, alsoAdmitted)`, and wants one over a whole string.
+- [ ] **Invalid input is answered, thrown or ignored, case by case.** `JoiningControls.permitted` returns true for an
+  index not at a joiner, where `Idna.permitted` returns false for a code point with no rule; `Idna.bidiViolation("")`
+  throws `StringIndexOutOfBoundsException`; `Idna.property(-1)` is `DISALLOWED` and `Idna.property(0x110000)` is
+  `UNASSIGNED`. One rule for every public method, with a test for each case: input that is data never throws, and
+  where a rule cannot hold the answer is the refusing one; a caller's error throws at once.
+  - `null` is a `NullPointerException` at entry.
+  - An `int` outside 0..10FFFF is no code point: a predicate answers false and `Idna.property` answers `DISALLOWED`,
+    where `UNASSIGNED` says a later version may assign it.
+  - An empty string has an answer, and a violation where the rule cannot hold on it: `Idna.bidiViolation("")` returns
+    one.
+  - An index out of bounds is an `IndexOutOfBoundsException`.
+  - An index in bounds that is not at a character the rule is about answers false, so `JoiningControls.permitted` is
+    false off a joiner.
+  - Text not in the form a method requires (NFC, for `JoiningControls.permitted` and `Idna.permitted`) stays a stated
+    precondition, which a check on each call would undo: the answer is unspecified and is never an exception.
+- [ ] **Properties the library carries are closed to its callers, awaiting a ruling.**
+  `NfkcCasefold.isDefaultIgnorable` (Default_Ignorable_Code_Point), `IdnaDerivation.isWhiteSpace` (White_Space) and
+  six predicates of `JoiningControls` (Joining_Type left, right and transparent, virama, a combining class other than
+  0, `Indic_Syllabic_Category=Vowel_Dependent`) are package-private, though `UcdTablesTest` holds each to its file.
+  `java.lang.Character` has none of them, and the JDK's regular expressions only White_Space; a caller asking whether
+  a character is invisible wants the first. Script_Extensions joins them with the `RestrictionLevel` entry, and
+  `Pattern_White_Space`, which the JDK lacks too, is eleven characters carried privately by `Lexer` (`tson-compiler`).
+  Rule on which become public; each that does is a static method of `Unicode`. No named code point is added beyond the
+  two joiners, which the library has rules about.
 
 ## The move
 
@@ -119,6 +123,15 @@ question a caller asks, named for the question and not for the section of a stan
 
 ## At any time
 
+- [ ] **A forced version does not reach General_Category.** `ltr8-iregex` takes a function from a code point to its
+  `Character.getType` constant (`IRegex.parse(String, IntUnaryOperator)`), so that a caller can judge `\p{..}` by one
+  Unicode version on every Java, and carries no table. This library carries `DerivedGeneralCategory.txt` for every
+  version, to detect the JDK's, and offers no lookup. Generate a table per version, about 4,100 runs each, which
+  `UcdTablesTest` holds to its file, and add `Unicode.generalCategories()`, an instance method returning the one
+  `IntUnaryOperator` of its `Unicode`, since `IRegex` compares sources by `equals`. A forced version then changes UTS
+  #39's two tables and this lookup, and the library's own algorithms still read the JDK, which `CLAUDE.md` and
+  `Unicode`'s Javadoc must say. It pays off when TSON's five `IRegex.parse` calls (`TextParser`, `EmailParser`,
+  `UriParser`, `RegexParser`, `TextType`) pass it, and those hold no `Unicode` today.
 - [ ] **Three tests say their sources hold no character beyond ASCII, and all three do.** The class comments of
   `IdnaDerivationTest`, `BidiRuleTest` and `PunycodeTest` say every such character is an escape; each holds literal
   non-ASCII text, and `IdnaDerivationTest` holds literal U+200C and U+200D, which no reviewer can see. Write them as
