@@ -146,7 +146,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   on text already in it; `NFKC_Casefold`; and UTS #39's `Identifier_Status=Allowed` and `skeleton`, from the tables of
   the JDK's Unicode version or a forced `UnicodeVersion`) and `Idna`'s derived property (RFC 5892's, computed by the
   RFC's rules and checked against IANA's last table). The algorithms over them: `Normalization` (the text forms),
-  `IdentifierProfile` (a UAX #31 R1 profile), `JoiningControls` (UTS #39's limited contexts for ZWNJ and ZWJ),
+  `IdentifierProfile` (a UAX #31 R1 profile), `Unicode.joinerPermitted` (UTS #39's limited contexts for ZWNJ and ZWJ),
   `ConfusableScope` (skeleton distinctness over a set), `RestrictionLevel` (UTS #39 §5.2's levels) and `Idna` (RFC
   5893's Bidi rule, RFC 3492's Punycode). A true leaf that knows nothing of TSON, named for the publisher rather than
   the format. The boundary is **mechanism versus choice**: what the Unicode standards define lives here, and what a

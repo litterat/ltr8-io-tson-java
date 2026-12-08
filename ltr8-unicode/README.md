@@ -45,7 +45,7 @@ General_Category, Script, Bidi_Class, the identifier properties and normalizatio
 | `Normalization`                  | UAX #15 NFC and NFKC; `toNFKC_Casefold`; ASCII case folding        | JDK                             |
 | `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
 | `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |
-| `JoiningControls`                | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
+| `Unicode` (static)               | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
 | `ConfusableScope`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
 | `RestrictionLevel`               | UTS #39 §5.2 restriction levels                                    | JDK Script                      |
 | `Idna`                           | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
@@ -68,11 +68,16 @@ IdentifierProfile names = Unicode.identifierProfile()   // XID_Start, XID_Contin
         .normalization(Normalization.NFKC_CASEFOLD)
         .build();
 
-names.check("total_count");     // Optional.empty
-names.check("Total");           // Optional['Total' is not in NFKC_CASEFOLD form]
-names.check(Normalization.NFKC_CASEFOLD.apply("Total"));   // Optional.empty: "total"
-names.check("2nd_place");
-// Optional['2nd_place': U+0032 at index 0 cannot start an identifier -- its Start characters are XID_Start and '_']
+names.violation("total_count");                                // Optional.empty
+names.violation("Total").orElseThrow().rule();                 // NOT_IN_FORM
+names.violation(Normalization.NFKC_CASEFOLD.apply("Total"));   // Optional.empty: "total"
+
+Violation refused = names.violation("2nd_place").orElseThrow();
+refused.rule();        // NOT_START
+refused.index();       // 0
+refused.codePoint();   // 0x32, the digit 2
+refused.message();
+// '2nd_place': U+0032 at index 0 cannot start an identifier -- its Start characters are XID_Start and '_'
 ```
 
 Two names that read alike share a skeleton, so a set of names can be checked for look-alikes:
@@ -89,17 +94,19 @@ unicode.firstCollision(List.of("order", "payment", "payrnent"));
 **Is this text an identifier?** `Unicode.identifierProfile()` returns a builder that starts as UAX #31's default
 identifier in NFC. A caller states what differs: `startBase`, `continueBase` or `base` for both (`XID`, `ID`, `ASCII`
 or `NONE`); `startAdd`, `continueAdd`, `medial` and `exclude`, each a string read as a set of code points; and
-`normalization`. The profile answers with the same names. `check(text)` returns the violation or empty.
+`normalization`. The profile answers with the same names. `violation(text)` returns the `Violation` or empty.
 `incoherence()` lists what makes a profile admit nothing or admit ambiguously, `admits(cp)` says whether a code point
-may stand anywhere in a name, and `separates(cp)` whether it divides a name into words. `Unicode.isXidStart` and
-`Unicode.isXidContinue` are the bare properties.
+may stand anywhere in a name, and `adds(cp)` whether it is one of the profile's own additions. `Unicode.isXidStart`
+and `Unicode.isXidContinue` are the bare properties, and `Unicode.joinerPermitted(text, index)` is UTS #39 §3.1.1.1's
+rule for the `Unicode.ZWNJ` or `Unicode.ZWJ` at an index, which every profile applies.
 
 ```java
 IdentifierProfile header = Unicode.identifierProfile()
         .base(Base.ASCII).medial("-").normalization(Normalization.ASCII_CASEFOLD).build();
-header.check("content-type");   // Optional.empty
-header.check("content--type");
-// Optional['content--type': U+002D at index 8 follows another medial character]
+header.violation("content-type");   // Optional.empty
+header.violation("content--type");
+// Optional[Violation[rule=MEDIAL_AFTER_MEDIAL, index=8, codePoint=45,
+//     message='content--type': U+002D at index 8 follows another medial character]]
 ```
 
 **Which form do I compare in?** `Normalization` is `NONE`, `NFC`, `NFKC`, `NFKC_CASEFOLD` or `ASCII_CASEFOLD`.
@@ -152,9 +159,7 @@ idna.property('\u00FC');                 // PVALID: u with diaeresis
 idna.property('\u00DC');                 // DISALLOWED: its capital, unstable under case folding
 idna.permitted("l\u00B7l", 1);           // true: a middle dot between two l
 idna.hasRightToLeft("\u0645\u062B\u0627\u0644");   // true
-idna.bidiViolation("1abc");
-// Optional[its first character is neither left-to-right nor right-to-left, which a label of a name holding
-// right-to-left text must begin with (RFC 5893 §2 rule 1)]
+idna.bidiViolation("1abc").orElseThrow().rule();   // BIDI_RULE_1, at index 0
 idna.encodePunycode("b\u00FCcher");      // Optional[bcher-kva]
 idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for text that is not Punycode
 ```
@@ -162,19 +167,22 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
 ## Rules a newcomer meets
 
 - **A code point is an `int`, text is a `String`, and an index counts UTF-16 units.** The ranges `RestrictionLevel`
-  judges and the positions `JoiningControls.permitted` and `Idna.permitted` take are `String` indices.
-- **A check returns its violation; it does not throw.** `IdentifierProfile.check`, `Unicode.restrictedCharacter` and
-  `Idna.bidiViolation` return `Optional<String>`, empty when the text passes. The message is English for a person,
-  names the offending code point as `U+XXXX` because much of what is refused is invisible, and is not a format to
-  parse.
-- **A profile judges text already in its form.** `check` refuses text that is not in the profile's `Normalization`
+  judges, the positions `Unicode.joinerPermitted` and `Idna.permitted` take, and a `Violation`'s `index` are `String`
+  indices.
+- **A check returns a `Violation`; it does not throw.** `IdentifierProfile.violation`, `Unicode.restrictedCharacter`
+  and `Idna.bidiViolation` return `Optional<Violation>`, empty when the text passes, and `IdentifierProfile.incoherence`
+  a `List<Violation>`. Its `rule`, `index` and `codePoint` are the contract: a caller routes on the rule and points at
+  the index and code point, each -1 where a refusal has no place, as an empty text has none. Its `message` is not: it
+  is English for a person, names the offending code point as `U+XXXX` because much of what is refused is invisible,
+  and may change.
+- **A profile judges text already in its form.** `violation` refuses text that is not in the profile's `Normalization`
   rather than normalising it. Put the text into the form first and store it that way; equal names are then equal
   strings.
-- **ZWNJ and ZWJ are `XID_Continue`, and a profile admits them only where they shape text.** `check` admits a joiner
+- **ZWNJ and ZWJ are `XID_Continue`, and a profile admits them only where they shape text.** `violation` admits a joiner
   only in UTS #39 §3.1.1.1's contexts: under an NFC profile, a Persian word that needs ZWNJ passes and `ad`, U+200C,
   `min` does not. `NFKC_CASEFOLD` removes both joiners, so a profile in that form admits neither.
 - **Preconditions are the caller's.** `null` is never a valid argument: it throws `NullPointerException`.
-  `Idna.bidiViolation` takes a non-empty label; `JoiningControls.permitted` takes NFC text and the index of a joiner.
+  `Idna.bidiViolation` takes a non-empty label; `Unicode.joinerPermitted` takes NFC text and the index of a joiner.
   Neither checks.
 - **Everything is immutable and thread-safe, save one.** The classes are static functions and immutable values; a
   `ConfusableScope` is a mutable set for one thread.

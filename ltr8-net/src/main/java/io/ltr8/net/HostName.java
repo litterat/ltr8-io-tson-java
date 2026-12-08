@@ -129,7 +129,7 @@ public final class HostName implements Host {
                 var violation = IDNA.bidiViolation(label);
                 if (violation.isPresent()) {
                     throw new HostSyntaxException("holds right-to-left text, and its label '" + label + "' breaks "
-                            + "the Bidi rule: " + violation.get(), text);
+                            + "the Bidi rule: " + violation.get().message(), text);
                 }
             }
         }

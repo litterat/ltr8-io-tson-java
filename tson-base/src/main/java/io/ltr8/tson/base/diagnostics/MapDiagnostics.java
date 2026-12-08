@@ -50,7 +50,7 @@ public record MapDiagnostics(String typeName) {
      */
     public Refusal confusableKeys(ConfusableScope.Collision collision) {
         return new Refusal(Diagnostic.Code.CONFUSABLE_NAMES,
-                "'%s' has keys that read alike: %s".formatted(typeName, collision.describe()),
+                "'%s' has keys that read alike: %s".formatted(typeName, ConfusableDiagnostics.readAlike(collision)),
                 "keys a reader can tell apart", "'" + collision.second() + "'");
     }
 

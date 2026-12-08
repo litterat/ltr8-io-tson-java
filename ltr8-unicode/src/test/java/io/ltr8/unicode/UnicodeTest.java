@@ -15,6 +15,7 @@
  */
 package io.ltr8.unicode;
 
+import io.ltr8.unicode.Violation.Rule;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -71,10 +72,26 @@ class UnicodeTest {
         Unicode sixteen = Unicode.ofVersion(UnicodeVersion.V16_0);
         Unicode seventeen = Unicode.ofVersion(UnicodeVersion.V17_0);
         assertTrue(sixteen.restrictedCharacter("a\u0114", plain).isEmpty());
-        assertTrue(seventeen.restrictedCharacter("a\u0114", plain).orElseThrow().contains("U+0114"));
-        assertTrue(sixteen.restrictedCharacter("a$", plain).orElseThrow().contains("U+0024"));
+        Violation ligature = seventeen.restrictedCharacter("a\u0114", plain).orElseThrow();
+        assertTrue(ligature.message().contains("U+0114"));
+        assertEquals(Rule.RESTRICTED_CHARACTER, ligature.rule());
+        assertEquals(1, ligature.index());
+        assertEquals(0x0114, ligature.codePoint());
+        assertTrue(sixteen.restrictedCharacter("a$", plain).orElseThrow().message().contains("U+0024"));
         assertTrue(sixteen.restrictedCharacter("a$", dollar).isEmpty());
         assertTrue(sixteen.restrictedCharacter("a\u200Db", plain).isEmpty());
+    }
+
+    /**
+     * A joiner is permitted where it shapes text: ZWNJ between two dual-joining Arabic letters breaks their cursive
+     * connection, and between two Latin letters it renders as nothing.
+     */
+    @Test
+    void aJoinerIsPermittedWhereItShapesText() {
+        assertTrue(Unicode.joinerPermitted("\u0628\u200C\u0628", 1));
+        assertFalse(Unicode.joinerPermitted("ad\u200Cmin", 2));
+        assertEquals(0x200C, Unicode.ZWNJ);
+        assertEquals(0x200D, Unicode.ZWJ);
     }
 
     @Test

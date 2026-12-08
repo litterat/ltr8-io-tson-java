@@ -21,7 +21,7 @@ import java.util.Set;
  * <p><b>A name is judged under its family's profile as well as this policy</b> ({@link #judge}). The profile
  * says what the name's own characters are: one it adds -- §7.7's {@code -}, a profile's {@code $} -- meets no
  * restricted-character rule, and one it adds that is not {@code XID_Continue} divides the name into segments
- * ({@link IdentifierProfile#separates}). The policy is the deployment's and the profile the schema's, and
+ * ({@link #perSegment()}). The policy is the deployment's and the profile the schema's, and
  * neither stands in for the other: §8.2 forbids a schema to carry a policy, and a profile only ever decides
  * what is a name.
  *
@@ -94,8 +94,9 @@ public final class IdentifierPolicy {
      * This policy's level applied to each segment of a name rather than to the whole of it -- the relaxation
      * §8.2 says to reach for first. It admits {@code id_пользователя} and {@code alpha_α} while still refusing
      * {@code аdmin}, {@code pаssword} and {@code id_аdmin}, because a homograph has to sit <em>inside</em> a
-     * word to read as that word. A name's segments are divided by its profile's own separators ({@link
-     * IdentifierProfile#separates}).
+     * word to read as that word. A name's segments are divided by {@code _} and by every character its profile
+     * adds ({@link IdentifierProfile#adds}) that is not {@code XID_Continue} -- a {@code -} added to Continue, a
+     * {@code $}, a medial {@code .}.
      */
     public IdentifierPolicy perSegment() {
         return new IdentifierPolicy(rule, true, skeletonDistinctness, unicode);
@@ -167,14 +168,14 @@ public final class IdentifierPolicy {
      * before it iterates, and so pays for an iterator only on a refusal.
      */
     public List<Violation> judge(String name, IdentifierProfile profile) {
-        Optional<String> restricted = appliesIdentifierProfile() ? unicode.restrictedCharacter(name, profile)
-                : Optional.empty();
+        Optional<io.ltr8.unicode.Violation> restricted = appliesIdentifierProfile()
+                ? unicode.restrictedCharacter(name, profile) : Optional.empty();
         Optional<String> script = restrictedScript(name, profile);
         if (restricted.isEmpty()) {
             return script.isEmpty() ? List.of()
                     : List.of(new Violation(Diagnostic.Code.RESTRICTED_SCRIPT, script.get()));
         }
-        Violation character = new Violation(Diagnostic.Code.RESTRICTED_CHARACTER, restricted.get());
+        Violation character = new Violation(Diagnostic.Code.RESTRICTED_CHARACTER, restricted.get().message());
         return script.isEmpty() ? List.of(character)
                 : List.of(character, new Violation(Diagnostic.Code.RESTRICTED_SCRIPT, script.get()));
     }
@@ -190,7 +191,7 @@ public final class IdentifierPolicy {
         int start = 0;
         for (int i = 0; i <= name.length(); ) {
             int cp = i < name.length() ? name.codePointAt(i) : -1;
-            if (cp != -1 && !profile.separates(cp)) {
+            if (cp != -1 && !separates(cp, profile)) {
                 i += Character.charCount(cp);
                 continue;
             }
@@ -204,6 +205,16 @@ public final class IdentifierPolicy {
             start = i;
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whether {@code cp} divides a name under {@code profile} into the segments a per-segment level judges one at a
+     * time. Such a character is the profile's own punctuation, so a script change across it sits between words,
+     * where a homograph cannot. A segment is §8.2's and no Unicode standard's, so the profile answers only which
+     * characters it adds.
+     */
+    static boolean separates(int cp, IdentifierProfile profile) {
+        return cp == '_' || (profile.adds(cp) && !Unicode.isXidContinue(cp));
     }
 
     /** Two policies are equal when they would judge every name and every scope alike. */

@@ -58,27 +58,18 @@ import java.lang.Character.UnicodeScript;
  * <p><b>A1 and the two conjunct rules are implemented together or not at all.</b> A1 alone admits Persian and
  * refuses Malayalam: a rule that is correct for the script its author happens to read.
  */
-public final class JoiningControls {
+final class JoiningControls {
 
     private JoiningControls() {
     }
 
-    /** U+200C ZERO WIDTH NON-JOINER. */
-    public static final int ZWNJ = 0x200C;
-
-    /** U+200D ZERO WIDTH JOINER. */
-    public static final int ZWJ = 0x200D;
-
-    /**
-     * Whether the join control at {@code index} sits in one of §3.1.1.1's three contexts. {@code text} must
-     * be NFC; {@code index} must address U+200C or U+200D.
-     */
-    public static boolean permitted(String text, int index) {
+    /** {@link Unicode#joinerPermitted}. */
+    static boolean permitted(String text, int index) {
         int cp = text.codePointAt(index);
-        if (cp == ZWNJ) {
+        if (cp == Unicode.ZWNJ) {
             return breaksCursiveConnection(text, index) || inConjunct(text, index, true);
         }
-        return cp != ZWJ || inConjunct(text, index, false);
+        return cp != Unicode.ZWJ || inConjunct(text, index, false);
     }
 
     /** A1: {@code /$LJ $T* ZWNJ $T* $RJ/}. */

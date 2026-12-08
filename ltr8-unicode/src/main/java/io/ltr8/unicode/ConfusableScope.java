@@ -104,11 +104,5 @@ public final class ConfusableScope {
      * report the second as the offender and the first as what it collides with.
      */
     public record Collision(String first, String second) {
-
-        /** The clause a diagnostic appends, naming both and saying what the reader sees. */
-        public String describe() {
-            return "'" + second + "' is confusable with '" + first + "' -- the two are different names that "
-                    + "read alike (UTS #39), so one of them must be renamed";
-        }
     }
 }

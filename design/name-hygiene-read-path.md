@@ -143,7 +143,7 @@ over the whole name. Relaxing either is code rather than a setting on purpose �
 to relax any of the three rules and requires the relaxation not be silent, and a policy read from the environment is
 invisible at the call site and absent from review. The relaxation to reach for first is the *unit* (`perSegment()`),
 which still refuses `id_pаy` while admitting `url_адрес`; a name's segments are divided at its profile's own
-separators (`IdentifierProfile.separates`), `_` and `-` for §7.7's profile, and `$` or a medial `.` for a family that
+separators (`IdentifierPolicy.separates`), `_` and `-` for §7.7's profile, and `$` or a medial `.` for a family that
 adds one. Skeleton distinctness has a switch of its own (`withSkeletonDistinctness`), reaching every scope — a
 schemaless record, the schema-layer scopes, an identifier-keyed map's keys and a unique array of names in either encoding. A
 token policy stricter than the identifier policy subsumes it: a name is a token — which §8.2 asks an implementation's

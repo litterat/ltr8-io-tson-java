@@ -276,11 +276,13 @@ public final class TokenPolicy {                           // §8.2's token poli
   acquired, and closing is not flushing.
 - `io.ltr8.unicode` (module `ltr8-unicode`) — the Unicode mechanisms beneath it, TSON-free: `RestrictionLevel`
   (`ASCII_ONLY` … `UNRESTRICTED`, the levels both §8.2 policies state), `Normalization` (`NONE`, `NFC`, `NFKC`,
-  `NFKC_CASEFOLD`, `ASCII_CASEFOLD`; `apply(text)`, `holds(text)`), `IdentifierProfile`, `JoiningControls`, and
-  `Unicode`: static `nfc(text)`, `nfkcCasefold(text)`, `isXidStart(cp)`, `isXidContinue(cp)`, `identifierProfile()`, a
-  builder, and `idna()` (RFC 5892's `property(cp)`, RFC 5893's Bidi rule, Punycode); and `runtime()` or
-  `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`, `skeleton(text)`, `firstCollision(names)`,
-  `confusableScope()` and `restrictedCharacter(text, profile)`, the version UTS #39's two tables answer from.
+  `NFKC_CASEFOLD`, `ASCII_CASEFOLD`; `apply(text)`, `holds(text)`), `IdentifierProfile` (`violation(text)`), the
+  `Violation` a check returns (`rule`, `index`, `codePoint`; `message` is for a person, not the contract), and
+  `Unicode`: static `nfc(text)`, `nfkcCasefold(text)`, `isXidStart(cp)`, `isXidContinue(cp)`,
+  `joinerPermitted(text, index)`, `identifierProfile()`, a builder, and `idna()` (RFC 5892's `property(cp)`, RFC
+  5893's Bidi rule, Punycode); and `runtime()` or `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`,
+  `skeleton(text)`, `firstCollision(names)`, `confusableScope()` and `restrictedCharacter(text, profile)`, the
+  version UTS #39's two tables answer from.
 - `io.ltr8.tson.base.diagnostics` — the rule classes whose prose and `expected` both encodings report.
 
 ---

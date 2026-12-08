@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.diagnostics.ConfusableDiagnostics;
 import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.ast.TokenValue;
@@ -268,7 +269,7 @@ public final class SchemalessTreeReader {
         if (found.isPresent()) {
             ConfusableScope.Collision collision = found.get();
             ctx.field(collision.second()).report(Diagnostic.Code.CONFUSABLE_NAMES,
-                    "this record " + collision.describe(),
+                    "this record " + ConfusableDiagnostics.readAlike(collision),
                     "field names a reader can tell apart", "'" + collision.second() + "'");
         }
     }

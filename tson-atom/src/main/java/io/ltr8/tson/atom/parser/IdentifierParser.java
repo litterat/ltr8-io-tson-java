@@ -58,12 +58,12 @@ public final class IdentifierParser implements AtomTypeParser<String> {
     public String read(String text) {
         String value = constraints.normalization().apply(text);
         String subject = TextParser.subject(text, value, constraints.normalization());
-        Optional<String> violation = profile.check(value);
+        var violation = profile.violation(value);
         if (violation.isPresent()) {
             // The profile locates a character by its index in the value, so the value stays in its sentence; the
             // written spelling leads it wherever the form changed the text.
-            throw new AtomParseException(value.equals(text) ? violation.get() : subject + ": " + violation.get(),
-                    EXPECTED);
+            String why = violation.get().message();
+            throw new AtomParseException(value.equals(text) ? why : subject + ": " + why, EXPECTED);
         }
         this.text.validate(value, subject);
         return value;

@@ -87,7 +87,7 @@ public final class Idna {
      * Arabic label, its first character being a European number. A caller judges the whole name first
      * ({@link #hasRightToLeft}) and applies this to each label only when the name is a bidi one.
      */
-    public Optional<String> bidiViolation(String label) {
+    public Optional<Violation> bidiViolation(String label) {
         return BidiRule.violation(label);
     }
 
