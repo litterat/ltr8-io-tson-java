@@ -1,13 +1,26 @@
-package io.ltr8.net;
+/*
+ * Copyright (c) 2026, Litterat Pty Ltd. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.ltr8.unicode;
 
 /**
- * RFC 3492's Punycode with IDNA's parameters (§5): the bootstring encoding an A-label carries its U-label in.
- * Pure arithmetic over code points, with no table. Null-returning, never throwing, as {@link InternetAddress} is.
- *
- * <p>Neither direction applies IDNA's rules -- {@code xn--}, validity, case -- which are {@link HostName}'s.
- * Basic code points are copied as given, so a caller folds case before decoding.
+ * RFC 3492's Punycode with IDNA's parameters (§5) ({@link Idna#encodePunycode}, {@link Idna#decodePunycode}): pure
+ * arithmetic over code points, with no table. {@code null} is the refusal here, which {@link Idna} turns into an
+ * empty {@link java.util.Optional}.
  */
-public final class Punycode {
+final class Punycode {
 
     private static final int BASE = 36;
     private static final int TMIN = 1;
@@ -20,8 +33,8 @@ public final class Punycode {
     private Punycode() {
     }
 
-    /** {@code text}'s Punycode, or {@code null} where the arithmetic overflows (RFC 3492 §6.4). */
-    public static String encode(String text) {
+    /** {@code null} where the arithmetic overflows (RFC 3492 §6.4). */
+    static String encode(String text) {
         int[] input = text.codePoints().toArray();
         StringBuilder output = new StringBuilder(input.length + 8);
         for (int cp : input) {
@@ -75,11 +88,8 @@ public final class Punycode {
         return output.toString();
     }
 
-    /**
-     * The text {@code encoded} decodes to, or {@code null} where it is not Punycode: a non-basic code point
-     * before the last delimiter, a character that is not a digit after it, a truncated integer, or overflow.
-     */
-    public static String decode(String encoded) {
+    /** {@code null} where {@code encoded} is not Punycode. */
+    static String decode(String encoded) {
         int delimiter = encoded.lastIndexOf('-');
         StringBuilder output = new StringBuilder(encoded.length());
         for (int i = 0; i < Math.max(delimiter, 0); i++) {

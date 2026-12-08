@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** RFC 5893's six conditions, one label at a time. Characters beyond ASCII are escapes. */
 class BidiRuleTest {
 
+    private static final Idna IDNA = Unicode.idna();
+
     /** {@code مثال}, Arabic for "example". */
     private static final String ARABIC = "مثال";
 
@@ -32,46 +34,46 @@ class BidiRuleTest {
 
     @Test
     void rightToLeftTextMakesABidiName() {
-        assertTrue(BidiRule.hasRightToLeft(ARABIC));
-        assertTrue(BidiRule.hasRightToLeft("a١"));
-        assertFalse(BidiRule.hasRightToLeft("example"));
+        assertTrue(IDNA.hasRightToLeft(ARABIC));
+        assertTrue(IDNA.hasRightToLeft("a١"));
+        assertFalse(IDNA.hasRightToLeft("example"));
     }
 
     @Test
     void wellFormedLabelsPass() {
-        assertTrue(BidiRule.violation(ARABIC).isEmpty());
-        assertTrue(BidiRule.violation(HEBREW + "1").isEmpty());
-        assertTrue(BidiRule.violation("example").isEmpty());
-        assertTrue(BidiRule.violation("abc1").isEmpty());
+        assertTrue(IDNA.bidiViolation(ARABIC).isEmpty());
+        assertTrue(IDNA.bidiViolation(HEBREW + "1").isEmpty());
+        assertTrue(IDNA.bidiViolation("example").isEmpty());
+        assertTrue(IDNA.bidiViolation("abc1").isEmpty());
     }
 
     @Test
     void aLabelMustBeginInOneDirection() {
-        assertTrue(BidiRule.violation("1abc").orElseThrow().contains("rule 1"));
+        assertTrue(IDNA.bidiViolation("1abc").orElseThrow().contains("rule 1"));
     }
 
     @Test
     void aRightToLeftLabelHoldsNoLeftToRightCharacter() {
-        assertTrue(BidiRule.violation(HEBREW + "a").orElseThrow().contains("rule 2"));
+        assertTrue(IDNA.bidiViolation(HEBREW + "a").orElseThrow().contains("rule 2"));
     }
 
     @Test
     void aRightToLeftLabelEndsRightToLeftOrInADigit() {
-        assertTrue(BidiRule.violation(HEBREW + "-").orElseThrow().contains("rule 3"));
+        assertTrue(IDNA.bidiViolation(HEBREW + "-").orElseThrow().contains("rule 3"));
     }
 
     @Test
     void aRightToLeftLabelMixesNoDigitSystems() {
-        assertEquals(true, BidiRule.violation(ARABIC + "1١").orElseThrow().contains("rule 4"));
+        assertEquals(true, IDNA.bidiViolation(ARABIC + "1١").orElseThrow().contains("rule 4"));
     }
 
     @Test
     void aLeftToRightLabelHoldsNoRightToLeftCharacter() {
-        assertTrue(BidiRule.violation("a" + HEBREW).orElseThrow().contains("rule 5"));
+        assertTrue(IDNA.bidiViolation("a" + HEBREW).orElseThrow().contains("rule 5"));
     }
 
     @Test
     void aLeftToRightLabelEndsLeftToRightOrInADigit() {
-        assertTrue(BidiRule.violation("abc-").orElseThrow().contains("rule 6"));
+        assertTrue(IDNA.bidiViolation("abc-").orElseThrow().contains("rule 6"));
     }
 }

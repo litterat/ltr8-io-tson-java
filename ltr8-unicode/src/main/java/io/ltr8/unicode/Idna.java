@@ -1,0 +1,110 @@
+/*
+ * Copyright (c) 2026, Litterat Pty Ltd. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.ltr8.unicode;
+
+import java.util.Optional;
+
+/**
+ * IDNA2008 over one label of a domain name: which code points a U-label may hold (RFC 5892), the Bidi rule a name
+ * with right-to-left text must meet (RFC 5893), and the Punycode an A-label carries its U-label in (RFC 3492).
+ * {@link Unicode#idna} is the one instance.
+ *
+ * <p><b>These are the mechanisms and not the protocol.</b> RFC 5891's rules over a label -- the {@code xn--}
+ * prefix, where a hyphen may stand, a label's length, the order the checks run in -- belong to the format that
+ * reads a host name, and nothing here maps a name into its valid form.
+ *
+ * <p>Every answer reads the running JDK's Unicode properties, so a code point's {@link #property} is derived for
+ * the JDK's Unicode version and a forced {@link UnicodeVersion} changes nothing here.
+ */
+public final class Idna {
+
+    static final Idna INSTANCE = new Idna();
+
+    private Idna() {
+    }
+
+    /** RFC 5892's derived property value of a code point. */
+    public enum Property {
+
+        /** Protocol-valid: permitted in a U-label anywhere. */
+        PVALID,
+
+        /** A join control, permitted only where RFC 5892 Appendix A's rule for it holds ({@link Idna#permitted}). */
+        CONTEXTJ,
+
+        /** Permitted only where RFC 5892 Appendix A's rule for it holds ({@link Idna#permitted}). */
+        CONTEXTO,
+
+        /** Never permitted in a U-label. */
+        DISALLOWED,
+
+        /** Not assigned at the JDK's Unicode version, so not permitted until a version assigns it. */
+        UNASSIGNED
+    }
+
+    /**
+     * RFC 5892's derived property of {@code codePoint}: whether it may stand in a U-label. A code point that is
+     * {@code PVALID} stays so in every later Unicode version. It costs one normalization of a code point beyond
+     * ASCII and nothing for ASCII.
+     */
+    public Property property(int codePoint) {
+        return IdnaDerivation.of(codePoint);
+    }
+
+    /**
+     * RFC 5892 Appendix A: whether the {@code CONTEXTJ} or {@code CONTEXTO} code point at {@code index} in
+     * {@code label} stands where its rule permits it. {@code label} is one label, in NFC. A code point with no
+     * rule -- one whose property is neither contextual value -- is never permitted by this.
+     */
+    public boolean permitted(String label, int index) {
+        return IdnaDerivation.permitted(label, index);
+    }
+
+    /**
+     * Whether {@code label} holds a character of Bidi_Class R, AL or AN, which makes the name it is in a bidi
+     * domain name (RFC 5893 §1.4), every label of which {@link #bidiViolation} then judges.
+     */
+    public boolean hasRightToLeft(String label) {
+        return BidiRule.hasRightToLeft(label);
+    }
+
+    /**
+     * RFC 5893 §2's six conditions over one non-empty label of a bidi domain name: the violation, or empty. The
+     * rule applies to every label of such a name, its ASCII labels included, so {@code 1abc} is refused beside an
+     * Arabic label, its first character being a European number. A caller judges the whole name first
+     * ({@link #hasRightToLeft}) and applies this to each label only when the name is a bidi one.
+     */
+    public Optional<String> bidiViolation(String label) {
+        return BidiRule.violation(label);
+    }
+
+    /**
+     * {@code text}'s Punycode (RFC 3492, with §5's parameters), or empty where the arithmetic overflows (§6.4).
+     * The result carries no {@code xn--}, and basic code points are copied as given, in whatever case.
+     */
+    public Optional<String> encodePunycode(String text) {
+        return Optional.ofNullable(Punycode.encode(text));
+    }
+
+    /**
+     * The text {@code encoded} decodes to, or empty where it is not Punycode: a non-basic code point before the
+     * last delimiter, a character that is not a digit after it, a truncated integer, or overflow. {@code encoded}
+     * is given without {@code xn--}.
+     */
+    public Optional<String> decodePunycode(String encoded) {
+        return Optional.ofNullable(Punycode.decode(encoded));
+    }
+}

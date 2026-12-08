@@ -31,8 +31,8 @@
  *   <li>{@link io.ltr8.unicode.ConfusableScope} -- skeleton distinctness over a set of names.</li>
  *   <li>{@link io.ltr8.unicode.JoiningControls} -- UTS #39's limited contexts for ZWNJ and ZWJ.</li>
  *   <li>{@link io.ltr8.unicode.RestrictionLevel} -- UTS #39's restriction levels over one run of text.</li>
- *   <li>{@link io.ltr8.unicode.IdnaProperty} -- RFC 5892's IDNA2008 derived property and contextual rules.</li>
- *   <li>{@link io.ltr8.unicode.BidiRule} -- RFC 5893's Bidi rule for the labels of a domain name.</li>
+ *   <li>{@link io.ltr8.unicode.Idna} -- IDNA2008 over a label of a domain name: RFC 5892's derived property and
+ *       contextual rules, RFC 5893's Bidi rule and RFC 3492's Punycode.</li>
  * </ul>
  *
  * <p><b>One Unicode version for every answer.</b> The JDK's own {@link java.lang.Character} data is read where it

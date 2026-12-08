@@ -18,22 +18,15 @@ package io.ltr8.unicode;
 import java.util.Optional;
 
 /**
- * RFC 5893's Bidi rule for IDNA2008: the six conditions a label of a domain name containing right-to-left text
- * must meet, so that the name displays in one order however the labels around it run. Bidi classes are the
- * Unicode Bidi_Class property at the JDK's Unicode version ({@link Character#getDirectionality}).
- *
- * <p>The rule applies to <em>every</em> label of a bidi domain name -- one where any label holds an R, AL or AN
- * character ({@link #hasRightToLeft}) -- including its ASCII labels, so {@code 1abc} is refused beside an Arabic
- * label, its first character being EN rather than L. A caller judges the whole name first and applies
- * {@link #violation} to each label only when the name is a bidi one.
+ * RFC 5893's Bidi rule ({@link Idna#hasRightToLeft}, {@link Idna#bidiViolation}). Bidi classes are the Unicode
+ * Bidi_Class property at the JDK's Unicode version ({@link Character#getDirectionality}).
  */
-public final class BidiRule {
+final class BidiRule {
 
     private BidiRule() {
     }
 
-    /** Whether {@code label} holds a character of class R, AL or AN, which makes its name a bidi domain name. */
-    public static boolean hasRightToLeft(String label) {
+    static boolean hasRightToLeft(String label) {
         for (int i = 0; i < label.length(); ) {
             int cp = label.codePointAt(i);
             byte d = Character.getDirectionality(cp);
@@ -46,8 +39,7 @@ public final class BidiRule {
         return false;
     }
 
-    /** RFC 5893 §2's six conditions over one non-empty label of a bidi domain name: the violation, or empty. */
-    public static Optional<String> violation(String label) {
+    static Optional<String> violation(String label) {
         byte first = Character.getDirectionality(label.codePointAt(0));
         boolean rtl;
         if (first == Character.DIRECTIONALITY_RIGHT_TO_LEFT

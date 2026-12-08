@@ -276,7 +276,7 @@ public final class IdentifierProfile {
         if (Character.getType(cp) == Character.CONTROL) {
             return Optional.of("a control character");
         }
-        if (cp != ' ' && IdnaProperty.isWhiteSpace(cp)) {
+        if (cp != ' ' && IdnaDerivation.isWhiteSpace(cp)) {
             return Optional.of("a space other than U+0020");
         }
         return Optional.empty();
