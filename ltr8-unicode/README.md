@@ -207,7 +207,8 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
   strings.
 - **ZWNJ and ZWJ are `XID_Continue`, and a profile admits them only where they shape text.** `violation` admits a joiner
   only in UTS #39 §3.1.1.1's contexts: under an NFC profile, a Persian word that needs ZWNJ passes and `ad`, U+200C,
-  `min` does not. `NFKC_CASEFOLD` removes both joiners, so a profile in that form admits neither.
+  `min` does not. `NFKC_CASEFOLD` removes both joiners, so a profile in that form admits neither. The property holds
+  the joiners from Unicode 15.1; `isXidContinue` and `isIdContinue` answer the same on Java 21, whose Unicode is 15.0.
 - **Data never throws; a caller's error does, at once.** Input that is data has an answer, and where a rule cannot
   hold on it the answer is the refusing one. An `int` outside 0..10FFFF is no code point: every predicate answers
   false and `Idna.property` answers `DISALLOWED`. Empty text has an answer, and `Idna.bidiViolation("")` is a

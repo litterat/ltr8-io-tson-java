@@ -47,11 +47,11 @@ final class Xid {
     }
 
     /**
-     * {@code XID_Continue}, exactly -- <b>including U+200C and U+200D</b>, which are members of the property
-     * (Unicode 16.0 {@code DerivedCoreProperties.txt}) because UAX #31 folded them into the default when it
-     * removed requirement R1a. Whether a given profile then admits them is that profile's decision, not this
-     * one's -- UTS #39's contextual rule ({@link JoiningControls}) is the usual way to admit them safely -- so
-     * this predicate is the property and nothing more.
+     * {@code XID_Continue}, exactly, save that <b>U+200C and U+200D are members on every JDK</b>. The property
+     * holds them from Unicode 15.1, when UAX #31 folded them into the default and removed requirement R1a, under
+     * which a profile admitted them in context; a JDK of Unicode 15.0 answers as 15.1 does, so that a joiner is
+     * judged alike on every Java. Whether a given profile then admits them is that profile's decision, not this
+     * one's -- UTS #39's contextual rule ({@link JoiningControls}) is the usual way to admit them safely.
      */
     static boolean isContinue(int cp) {
         // The ignorable subtraction takes the joiners with it, so they are added back.

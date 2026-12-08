@@ -16,22 +16,15 @@ that ships comes out entirely, and a won't-do is not an entry.
   Java 25's. Main sources compile with `--release 21`; test sources do not, `UnicodeTest` naming
   `UnicodeScript.TULU_TIGALARI`, a constant of Java 24. `UnicodeTest.theRuntimeIsTheJdksVersion` expects 16.0 on every
   Java, and `UnicodeTest.aScriptTheJdkCannotNameIsDropped` fails on the Java 28 early-access build, which names
-  Proto-Cuneiform. With `UnicodeTest` left out, Java 23 and 26 pass every test and Java 21 fails one,
-  `UcdTablesTest.xidContinueIsTheProperty`, on the joiners of the entry below. `RestrictionLevelTest` is newer than
-  those runs and has run on Java 25 alone; its `aForcedVersionJudgesByItsOwnScriptExtensions` needs a JDK whose Script
-  knows Tulu-Tigalari, Java 24 or later. Not yet checked: Javadoc under JDK 21. The runs used a Gradle init script and
-  edited no build file: `options.release = 21` on `ltr8-unicode`'s compile tasks, and each test task's `javaLauncher`
-  set to the JDK under test.
+  Proto-Cuneiform. With `UnicodeTest` left out, Java 21 fails one test,
+  `RestrictionLevelTest.aForcedVersionJudgesByItsOwnScriptExtensions`, which needs a JDK whose Script knows
+  Tulu-Tigalari, Java 24 or later. Java 23 and 26 passed every test before `RestrictionLevelTest` existed and have not
+  run since. Not yet checked: Javadoc under JDK 21. The runs used a Gradle init script and edited no build file:
+  `options.release = 21` on `ltr8-unicode`'s compile tasks, and each test task's `javaLauncher` set to the JDK under
+  test.
 
 ## Before a first release, on either side of the move
 
-- [ ] **`Unicode.isXidContinue` and `isIdContinue` admit U+200C and U+200D on Java 21.** The two joiners are
-  `ID_Continue` and `XID_Continue` from Unicode 15.1 (`DerivedCoreProperties.txt` lists `200C..200D` in 15.1 and not
-  in 15.0), and `Xid` adds them whatever the JDK. So on a JDK of Unicode 15.0 the library answers 15.1's property
-  while `Unicode.runtime()` reports 15.0, and `UcdTablesTest.xidContinueIsTheProperty` fails there on exactly these
-  two. Add them to the two properties only where the JDK's version is 15.1 or later. `IdentifierProfile` keeps
-  admitting a joiner in §3.1.1.1's contexts on every version, as UAX #31's R1a allowed before 15.1, so that a name
-  valid on Java 22 is valid on Java 21; a test holds that on both.
 - [ ] **`Unicode.isIdStart` and `isIdContinue` admit U+2E2F VERTICAL TILDE.** It is Pattern_Syntax, so it is in
   neither `ID_Start` nor `ID_Continue` (16.0, and 15.1 and 17.0 alike); the JDK documents its own Start as
   `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while `Xid`'s Javadoc says
