@@ -20,21 +20,25 @@ import io.ltr8.unicode.tables.UcdFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
 import java.lang.Character.UnicodeScript;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntPredicate;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -43,18 +47,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * Every carried table against the Unicode data files it is written from, the generator's resources in
  * {@code ucd/<version>/}, over every code point but the surrogates.
  *
- * <p>Where a predicate also reads the JDK ({@link Xid}, {@link NfkcCasefold}), it is compared with the 16.0.0
- * files, which holds only on a JDK whose Unicode version is 16.0: Java 25, this build's toolchain. UTS #39's
- * tables and Script_Extensions are compared through {@link Unicode#ofVersion}'s methods with each carried version's
- * files.
- *
- * <p>{@link JoiningControls}' tables are the newest version's, and {@link JoiningControls#isTransparent} reads the
- * JDK's General_Category, so they are compared with the newest files over the code points the running JDK assigns
- * and no others: on an older JDK the rest are unassigned, and there every property is its default.
+ * <p>A data file is carried for a version only where what this library reads from it changes, for a character
+ * that already existed, against the next copy carried. So the oldest copy at or after the running JDK's Unicode
+ * version, usually the newest, agrees with that version's own file at every code point the JDK assigns, and that
+ * is where a predicate reading the JDK ({@link Xid}, {@link NfkcCasefold}, {@link JoiningControls}) is held to it;
+ * at a code point the JDK leaves unassigned, the predicate answers the default every version's file gives one. A
+ * table read whatever the JDK (UTS #39's, Script_Extensions) is held to each version's file through
+ * {@link Unicode#ofVersion}.
  */
 class UcdTablesTest {
-
-    private static final String VERSION = "16.0.0";
 
     private static final String NEWEST = "18.0.0";
 
@@ -68,17 +69,22 @@ class UcdTablesTest {
 
     @Test
     void xidStartIsTheProperty() throws IOException {
-        assertSameSet("XID_Start", file(VERSION, "DerivedCoreProperties.txt").where(1, "XID_Start"), Unicode::isXidStart);
+        String version = runtimeCopy("DerivedCoreProperties.txt");
+        assertSameAssigned("XID_Start " + version, file(version, "DerivedCoreProperties.txt").where(1, "XID_Start"),
+                Unicode::isXidStart);
+        assertNoneUnassigned("XID_Start", Unicode::isXidStart);
     }
 
     @Test
     void xidContinueIsTheProperty() throws IOException {
-        BitSet expected = file(VERSION, "DerivedCoreProperties.txt").where(1, "XID_Continue");
-        assertSameSet("XID_Continue", expected, Unicode::isXidContinue);
+        String version = runtimeCopy("DerivedCoreProperties.txt");
+        assertSameAssigned("XID_Continue " + version,
+                file(version, "DerivedCoreProperties.txt").where(1, "XID_Continue"), Unicode::isXidContinue);
+        assertNoneUnassigned("XID_Continue", Unicode::isXidContinue);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"15.0.0", "15.1.0", "16.0.0", "17.0.0", "18.0.0"})
+    @MethodSource("coreCopies")
     void constantListsHoldInEveryVersion(String version) throws IOException {
         UcdFile core = file(version, "DerivedCoreProperties.txt");
         BitSet notXidStart = difference(core.where(1, "ID_Start"), core.where(1, "XID_Start"));
@@ -93,24 +99,34 @@ class UcdTablesTest {
                 Unicode::isDefaultIgnorable);
     }
 
-    /** A code point the file does not list maps to itself. */
+    /**
+     * A code point the file does not list maps to itself, and one this JDK leaves unassigned maps to itself, or to
+     * nothing where it is Default_Ignorable_Code_Point.
+     */
     @Test
     void nfkcCasefoldIsNfkcCf() throws IOException {
-        Map<Integer, String> nfkcCf = file(VERSION, "DerivedNormalizationProps.txt").mapping(1, "NFKC_CF", 2);
+        String version = runtimeCopy("DerivedNormalizationProps.txt");
+        Map<Integer, String> nfkcCf = file(version, "DerivedNormalizationProps.txt").mapping(1, "NFKC_CF", 2);
+        BitSet ignorable = file(runtimeCopy("DerivedCoreProperties.txt"), "DerivedCoreProperties.txt")
+                .where(1, "Default_Ignorable_Code_Point");
         List<String> differences = new ArrayList<>();
         int count = 0;
         for (int cp = 0; cp <= Character.MAX_CODE_POINT; cp++) {
             if (isSurrogate(cp)) {
                 continue;
             }
-            String expected = Normalizer.normalize(nfkcCf.getOrDefault(cp, Character.toString(cp)),
-                    Normalizer.Form.NFC);
+            String expected;
+            if (Character.getType(cp) == Character.UNASSIGNED) {
+                expected = ignorable.get(cp) ? "" : Character.toString(cp);
+            } else {
+                expected = Normalizer.normalize(nfkcCf.getOrDefault(cp, Character.toString(cp)), Normalizer.Form.NFC);
+            }
             String actual = Unicode.nfkcCasefold(Character.toString(cp));
             if (!actual.equals(expected) && count++ < 10) {
                 differences.add(hex(cp) + " is " + hex(actual) + ", file " + hex(expected));
             }
         }
-        assertEquals(0, count, "NFKC_CF: " + count + " code points differ, first " + differences);
+        assertEquals(0, count, "NFKC_CF " + version + ": " + count + " code points differ, first " + differences);
     }
 
     @ParameterizedTest
@@ -185,8 +201,9 @@ class UcdTablesTest {
         assertSameAssigned("Joining_Type D or L", union(dual, shaping.where(2, "L")), JoiningControls::isLeftJoining);
         assertSameAssigned("Joining_Type D or R", union(dual, shaping.where(2, "R")),
                 JoiningControls::isRightJoining);
-        // ArabicShaping.txt's default, stated in its header: an unlisted Mn, Me or Cf is Transparent.
-        UcdFile category = file(NEWEST, "DerivedGeneralCategory.txt");
+        // ArabicShaping.txt's default, stated in its header: an unlisted Mn, Me or Cf is Transparent. General_Category
+        // changes for existing characters (U+1171E is Mn in 15.0, Mc from 16.0), so it is the running JDK's.
+        UcdFile category = file(runtimeCopy("DerivedGeneralCategory.txt"), "DerivedGeneralCategory.txt");
         BitSet transparent = union(category.where(1, "Mn"), category.where(1, "Me"), category.where(1, "Cf"));
         transparent.andNot(shaping.listed());
         transparent.or(shaping.where(2, "T"));
@@ -213,25 +230,54 @@ class UcdTablesTest {
                 "Canonical_Combining_Class=9", JoiningControls::isVirama,
                 "Canonical_Combining_Class other than 0", JoiningControls::isNonzeroCombining,
                 "Indic_Syllabic_Category=Vowel_Dependent", JoiningControls::isVowelDependent);
-        properties.forEach((property, carried) -> assertSameSet(
-                property + ", over the code points this JDK leaves unassigned", new BitSet(), carried,
-                cp -> Character.getType(cp) == Character.UNASSIGNED));
+        properties.forEach(UcdTablesTest::assertNoneUnassigned);
     }
 
     @Test
     void whiteSpaceIsTheFile() throws IOException {
-        assertSameSet("White_Space", file(VERSION, "PropList.txt").where(1, "White_Space"), Unicode::isWhiteSpace);
+        assertSameSet("White_Space", file(NEWEST, "PropList.txt").where(1, "White_Space"), Unicode::isWhiteSpace);
     }
 
     @Test
     void patternWhiteSpaceIsTheFile() throws IOException {
-        assertSameSet("Pattern_White_Space", file(VERSION, "PropList.txt").where(1, "Pattern_White_Space"),
+        assertSameSet("Pattern_White_Space", file(NEWEST, "PropList.txt").where(1, "Pattern_White_Space"),
                 Unicode::isPatternWhiteSpace);
     }
 
     /** The directory of {@code version}'s files: {@code 16.0.0} for {@code 16.0}. */
     static String directory(UnicodeVersion version) {
         return version + ".0";
+    }
+
+    private static List<String> coreCopies() throws IOException {
+        return copies("DerivedCoreProperties.txt");
+    }
+
+    /** The directories holding a copy of {@code name}, oldest first. */
+    private static List<String> copies(String name) throws IOException {
+        URL url = UcdTablesTest.class.getResource("ucd");
+        assertNotNull(url, "no ucd directory in the generator's resources");
+        try (Stream<Path> dirs = Files.list(Path.of(url.toURI()))) {
+            return dirs.filter(dir -> Files.isRegularFile(dir.resolve(name))).map(dir -> dir.getFileName().toString())
+                    .sorted(Comparator.comparing(UcdTablesTest::numeric, Arrays::compare)).toList();
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * The copy of {@code name} that holds for the running JDK: the oldest at or after its Unicode version, or the
+     * newest if every copy is older.
+     */
+    private static String runtimeCopy(String name) throws IOException {
+        int[] jdk = numeric(directory(Unicode.runtime().version()));
+        List<String> copies = copies(name);
+        return copies.stream().filter(version -> Arrays.compare(numeric(version), jdk) >= 0).findFirst()
+                .orElse(copies.getLast());
+    }
+
+    private static int[] numeric(String version) {
+        return Arrays.stream(version.split("\\.")).mapToInt(Integer::parseInt).toArray();
     }
 
     static UcdFile file(String version, String name) throws IOException {
@@ -251,6 +297,11 @@ class UcdTablesTest {
     private static void assertSameAssigned(String property, BitSet expected, IntPredicate carried) {
         assertSameSet(property + ", over the code points this JDK assigns", expected, carried,
                 cp -> Character.getType(cp) != Character.UNASSIGNED);
+    }
+
+    private static void assertNoneUnassigned(String property, IntPredicate carried) {
+        assertSameSet(property + ", over the code points this JDK leaves unassigned", new BitSet(), carried,
+                cp -> Character.getType(cp) == Character.UNASSIGNED);
     }
 
     private static void assertSameSet(String property, BitSet expected, IntPredicate carried, IntPredicate over) {
