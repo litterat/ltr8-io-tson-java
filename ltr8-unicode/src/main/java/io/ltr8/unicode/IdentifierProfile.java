@@ -448,14 +448,23 @@ public final class IdentifierProfile {
      * where a restricted character makes an identifier a caller may decline.
      */
     Optional<Violation> restrictedCharacter(String text, Unicode unicode) {
+        int i = restrictedIndex(text, unicode);
+        return i < 0
+                ? Optional.empty()
+                : at(Violation.Rule.RESTRICTED_CHARACTER, text, text.codePointAt(i), i,
+                        " is Identifier_Status=Restricted (UTS #39)");
+    }
+
+    /** The index of the first restricted character of {@code text}, or -1. */
+    int restrictedIndex(String text, Unicode unicode) {
         for (int i = 0; i < text.length(); ) {
             int cp = text.codePointAt(i);
             if (cp != Unicode.ZWNJ && cp != Unicode.ZWJ && !unicode.isIdentifierAllowed(cp) && !adds(cp)) {
-                return at(Violation.Rule.RESTRICTED_CHARACTER, text, cp, i, " is Identifier_Status=Restricted (UTS #39)");
+                return i;
             }
             i += Character.charCount(cp);
         }
-        return Optional.empty();
+        return -1;
     }
 
     /** Whether {@code codePoint} is one this profile adds: in {@link #startAdd}, {@link #continueAdd} or {@link #medial}. */

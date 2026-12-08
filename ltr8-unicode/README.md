@@ -106,7 +106,8 @@ Normalization.NFC.isNormalized("cafe\u0301");        // false: e and a combining
 **Does this name read like another?** `unicode.skeleton(text)` is UTS #39's skeleton: two strings are
 confusable exactly when their skeletons are equal. `unicode.confusable(first, second)` asks it of two strings, a
 string never being confusable with itself, `unicode.firstCollision(names)` checks a whole set, and a
-`ConfusableScope` takes names one at a time:
+`ConfusableScope` takes names one at a time. A skeleton folds no case, so `PayPal` and `paypal` are not confusable:
+fold names compared without regard to case first, with `NFKC_CASEFOLD`.
 
 ```java
 ConfusableScope keys = Unicode.runtime().confusableScope();
@@ -126,7 +127,8 @@ Japanese, and Latin with U+064B ARABIC FATHATAN two. `admits(level, text, alsoAd
 the caller allows, `restrictionLevel(text)` names the tightest level the text meets in one scan, and `scripts(text)`
 names the scripts a refusal mixed; each has a form over a range, `(text, from, to)`. They judge scripts alone: §5.2
 also asks that every character be `Identifier_Status=Allowed` at each level but `UNRESTRICTED`
-(`level.restrictsCharacters()`), which is `restrictedCharacter(text, profile)`:
+(`level.restrictsCharacters()`), which is `restrictedCharacter(text, profile)`. `admits(level, text, profile)` and
+`restrictionLevel(text, profile)` judge the level entire, and only the second answers `UNRESTRICTED`:
 
 ```java
 Unicode unicode = Unicode.runtime();
@@ -242,8 +244,8 @@ the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scri
 
 Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; UTS #39's `Identifier_Type`,
 `bidiSkeleton()`, mixed-number detection and whole-script confusable sets; and the IDNA protocol of RFC 5891.
-`Unicode.joinerPermitted` asks that a joiner's context lie in one script by the Script property, not §5.1's
-Script_Extensions, so that it and `IdentifierProfile.violation`, which applies it, stay static and hold no version.
+General_Category and Script are `java.lang.Character`'s and are not wrapped here, and `java.net.IDN` is IDNA2003,
+which this library does not implement.
 
 ## Licence
 

@@ -179,7 +179,11 @@ final class JoiningControls {
         return text.length();
     }
 
-    /** §3.1.1.1's script restriction, over one matched sequence: one script, ignoring Common and Inherited. */
+    /**
+     * §3.1.1.1's script restriction, over one matched sequence: one script, ignoring Common and Inherited. By the
+     * Script property and not §5.1's Script_Extensions, which are a version's, so that the rule reads no version's
+     * table and stays static.
+     */
     private static boolean singleScript(String text, int from, int to) {
         UnicodeScript only = null;
         for (int i = from; i < to; ) {

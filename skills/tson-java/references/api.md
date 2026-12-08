@@ -289,7 +289,8 @@ public final class TokenPolicy {                           // §8.2's token poli
   `runtime()` or `ofVersion(UnicodeVersion)` for `isIdentifierAllowed(cp)`,
   `skeleton(text)`, `firstCollision(names)`, `confusableScope()`, `restrictedCharacter(text, profile)`,
   `scriptExtensions(cp)` (an immutable `Set<UnicodeScript>`), `admits(level, text)` and
-  `admits(level, text, from, to, alsoAdmitted)` (UTS #39 §5.2 over §5.1's resolved script set) and
+  `admits(level, text, from, to, alsoAdmitted)` (UTS #39 §5.2 over §5.1's resolved script set),
+  `admits(level, text, profile)` and `restrictionLevel(text, profile)` (the level entire, characters included) and
   `scripts(text, from, to)` (what a refusal mixed), the version UTS #39's two tables and Script_Extensions answer
   from; the rule a level applies is that version's, as the tables are. Data never throws: an `int` outside
   0..10FFFF has no property, and where a rule cannot hold on empty text the answer is a `Violation`; `null` and an

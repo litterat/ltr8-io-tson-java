@@ -19,7 +19,8 @@ package io.ltr8.unicode;
  * UTS #39 §5.2's restriction levels, loosest last: which script combinations one run of text may contain.
  * {@link Unicode#admits} judges text by one, by the rules of that {@code Unicode}'s version, and
  * {@link Unicode#restrictionLevel} names the tightest a text meets. Both judge scripts alone: the character condition
- * levels 1 to 5 add is {@link Unicode#restrictedCharacter}'s ({@link #restrictsCharacters}).
+ * levels 1 to 5 add is {@link Unicode#restrictedCharacter}'s ({@link #restrictsCharacters}), and the form of each
+ * that takes an {@link IdentifierProfile} judges the level entire.
  *
  * <p><b>A level judges text alone</b>, with no set to compare against, which is what makes it the rule where
  * there is none -- one identifier judged on its own, a value, a domain name a browser shows. Where the names of a

@@ -33,11 +33,11 @@ that ships comes out entirely, and a won't-do is not an entry.
   neither `ID_Start` nor `ID_Continue` (16.0, and 15.1 and 17.0 alike); the JDK documents its own Start as
   `ID_Start + U+2E2F`, kept for compatibility, and both methods return the JDK's answer while `Xid`'s Javadoc says
   "exactly". `IdentifierProfile.Base.ID` inherits it. Subtract U+2E2F from both, with a test.
-- [ ] **`Normalization`'s Javadoc promises an identity it does not keep.** It says `apply` and `holds` "return the
+- [ ] **`Normalization`'s Javadoc promises an identity it does not keep.** It says `apply` and `isNormalized` "return the
   input itself" when the text is in the form; `NFKC_CASEFOLD.apply` returns a new `String` for text beyond ASCII
-  already folded (`NfkcCasefold.apply` always ends in `Normalizer.normalize`). `NFC.holds` calls
+  already folded (`NfkcCasefold.apply` always ends in `Normalizer.normalize`). `NFC.isNormalized` calls
   `Normalizer.isNormalized` on every text, skipping `Nfc`'s allocation-free path. Return the input when the result
-  equals it, route `NFC.holds` through the fast path, and pin both with `assertSame`.
+  equals it, route `NFC.isNormalized` through the fast path, and pin both with `assertSame`.
 - [ ] **The derived data carries no notice of its source's terms, awaiting a ruling.** The generated tables of
   `io.ltr8.unicode.data` are data from the Unicode Character Database and UTS #39's data files, published under the
   Unicode License V3, which asks that its copyright and permission notice accompany copies of the data or appear in
@@ -64,7 +64,17 @@ that ships comes out entirely, and a won't-do is not an entry.
   #39's two tables and this lookup, and the library's own algorithms still read the JDK, which `CLAUDE.md` and
   `Unicode`'s Javadoc must say. It pays off when TSON's five `IRegex.parse` calls (`TextParser`, `EmailParser`,
   `UriParser`, `RegexParser`, `TextType`) pass it, and those hold no `Unicode` today.
-- [ ] **Three tests say their sources hold no character beyond ASCII, and all three do.** The class comments of
-  `IdnaDerivationTest`, `BidiRuleTest` and `PunycodeTest` say every such character is an escape; each holds literal
-  non-ASCII text, and `IdnaDerivationTest` holds literal U+200C and U+200D, which no reviewer can see. Write them as
-  escapes.
+- [ ] **Four tests say their sources hold no character beyond ASCII, and all four do.** The class comments of
+  `IdnaDerivationTest`, `BidiRuleTest`, `PunycodeTest` and `InvalidInputTest` say every such character is an escape;
+  each holds literal non-ASCII text, and `IdnaDerivationTest` and `InvalidInputTest` hold literal U+200C and U+200D,
+  which no reviewer can see. Write them as escapes.
+- [ ] **A tokenizer has no call for where an identifier ends.** `IdentifierProfile` exposes `isStart`, `isContinue`
+  and `isMedial`, and a scanner writes the loop over them. Add `int identifierEnd(String text, int from)`: the end of
+  the longest identifier at `from`, or `from` where there is none.
+- [ ] **`Normalization` is not a `UnaryOperator<String>`.** `apply(String)` has the signature already; implementing
+  the interface lets a form stand wherever a function over text is wanted, as in `stream.map(NFKC_CASEFOLD)`.
+- [ ] **A `ConfusableScope` cannot be asked without being added to.** Add a lookup that answers the earlier look-alike
+  of a candidate name and leaves the scope as it was, and `size()`.
+- [ ] **`Unicode` has no `latest()` and no `nfkc`.** A caller wanting the same answer on every Java names a
+  `UnicodeVersion` constant and edits it at each release; `Unicode.latest()` is the newest version carried.
+  `Unicode.nfc` and `nfkcCasefold` have no `nfkc` beside them.
