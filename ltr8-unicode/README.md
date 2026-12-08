@@ -10,61 +10,11 @@ It is not a general Unicode library. It has no collation, segmentation, case map
 processing: no UTS #46 mapping, no A-labels, no validity of a whole label. It sets no policy either. The caller
 chooses the profile, the form and the restriction level, and this library says what that choice admits.
 
-## Requirements
-
-- Java 25.
-- JPMS module `io.ltr8.unicode`, exporting `io.ltr8.unicode`.
-- No dependencies.
-- Maven coordinates `io.ltr8:ltr8-unicode`.
-
-## Unicode version
-
-Most properties are read from the running JDK: `java.lang.Character` (General_Category, Script, Bidi_Class, the
-identifier properties) and `java.text.Normalizer`. A table that differs between versions only at newly assigned code
-points is carried at the newest version and read only where the JDK assigns. UTS #39's two data files,
-`IdentifierStatus.txt` and `confusables.txt`, and `ScriptExtensions.txt`, whose property the JDK does not expose, change for
-characters that already existed, so they are carried for each `UnicodeVersion` (15.0, 15.1, 16.0, 17.0 and 18.0, what
-Java 21 to 28 ship), and a `Unicode` answers from one version's three: `isIdentifierAllowed(cp)`, `skeleton(text)`
-and `scriptExtensions(cp)`, and `admits(level, text)`, which judges a restriction level's script conditions by them.
-
-`Unicode.runtime()` is the JDK's version. The JDK states none, and one code point does not prove it: an update release
-may carry a single character of a later version, as the updates of Java 8 and 11 took U+32FF from Unicode 12.1. So the
-first call compares the JDK's General_Category at every code point with a fingerprint of each carried version, a pass
-of about 15 ms, once; an exact match is the version.
-
-A JDK that matches none, one newer than every table or one with a character backported, gets the newest version all
-of whose newly assigned characters it assigns (the oldest, if none), and one warning through `System.Logger` naming
-that version.
-
-`Unicode.ofVersion(UnicodeVersion.V16_0)` forces a version. It changes those three tables and the rules a restriction
-level applies, and nothing else: the rule a level applies is its version's, as the tables are -- the writing systems
-UTS #39 §5.1 adds to a script set (Hntl from 18.0) and UAX #31 Table 5's Recommended scripts (Bopomofo until 16.0).
-General_Category, Script, Bidi_Class, the identifier properties and normalization stay the JDK's. A version newer than
-the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scriptExtensions` leaves those out.
-
-| Type                             | Implements                                                         | Data                            |
-|----------------------------------|--------------------------------------------------------------------|---------------------------------|
-| `Unicode` (static)               | UAX #31 `XID_Start`, `XID_Continue`, `ID_Start`, `ID_Continue`      | JDK, less two carried lists     |
-| `Unicode` (static)               | UAX #15 NFC; `toNFKC_Casefold` (The Unicode Standard §3.13)        | JDK, carried default ignorables |
-| `Unicode` (static)               | UCD `Default_Ignorable_Code_Point`                                 | carried                         |
-| `Unicode` (static)               | UCD `White_Space` and `Pattern_White_Space`                        | carried                         |
-| `Normalization`                  | UAX #15 NFC, NFD, NFKC, NFKD; `toNFKC_Casefold`; ASCII case folding | JDK                             |
-| `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
-| `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |
-| `Unicode`, `UnicodeVersion`      | UAX #24 Script_Extensions                                          | carried per version, JDK Script |
-| `Unicode` (static)               | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
-| `ConfusableScope`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
-| `Unicode`, `RestrictionLevel`    | UTS #39 §5.1 resolved script set and §5.2 restriction levels       | Script_Extensions, per version  |
-| `Idna`                           | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
-| `Idna`                           | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
-| `Idna`                           | RFC 3492 Punycode, with §5's parameters                            | none                            |
-
-Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; UTS #39's `Identifier_Type`,
-`bidiSkeleton()`, mixed-number detection and whole-script confusable sets; and the IDNA protocol of RFC 5891.
-`Unicode.joinerPermitted` asks that a joiner's context lie in one script by the Script property, not §5.1's
-Script_Extensions, so that it and `IdentifierProfile.violation`, which applies it, stay static and hold no version.
-
 ## A first look
+
+`Unicode` is the way in: the library is its methods, the values they return and the enums those take (`Normalization`,
+`RestrictionLevel`, `UnicodeVersion`). Its static methods need no Unicode version; `Unicode.runtime()` is the version
+of the running JDK, for those that read a version's tables.
 
 An identifier profile says which strings are names: the UAX #31 shape `Start Continue* (Medial Continue+)*`, each set
 drawn from a Unicode property and adjusted, and the form the text must be in.
@@ -96,6 +46,13 @@ unicode.firstCollision(List.of("order", "payment", "payrnent"));
 // Optional[Collision[first=payment, second=payrnent]]
 ```
 
+## Requirements
+
+- Java 25.
+- JPMS module `io.ltr8.unicode`, exporting `io.ltr8.unicode`.
+- No dependencies.
+- Maven coordinates `io.ltr8:ltr8-unicode`.
+
 ## A tour by task
 
 **Is this text an identifier?** `Unicode.identifierProfile()` returns a builder that starts as UAX #31's default
@@ -123,15 +80,15 @@ header.violation("content--type");
 ```
 
 **Is this character space, or invisible?** Three properties `java.lang.Character` lacks are static methods of
-`Unicode`. `isWhiteSpace(cp)` is Unicode's White_Space, which `Character.isWhitespace` is not;
-`isPatternWhiteSpace(cp)` is the eleven characters a syntax following UAX #31 reads as space between tokens, a set
+`Unicode`. `isWhitespace(cp)` is Unicode's White_Space, which `Character.isWhitespace` is not;
+`isPatternWhitespace(cp)` is the eleven characters a syntax following UAX #31 reads as space between tokens, a set
 that never changes; and `isDefaultIgnorable(cp)` is a character rendered as nothing where it is not supported, so
 that text holding one can read as the text without it.
 
 ```java
-Unicode.isWhiteSpace('\u00A0');          // true: no-break space, which Character.isWhitespace refuses
-Unicode.isPatternWhiteSpace('\u00A0');   // false
-Unicode.isPatternWhiteSpace('\u200E');   // true: LEFT-TO-RIGHT MARK
+Unicode.isWhitespace('\u00A0');          // true: no-break space, which Character.isWhitespace refuses
+Unicode.isPatternWhitespace('\u00A0');   // false
+Unicode.isPatternWhitespace('\u200E');   // true: LEFT-TO-RIGHT MARK
 Unicode.isDefaultIgnorable('\u00AD');    // true: soft hyphen
 ```
 
@@ -237,6 +194,56 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
   `ConfusableScope` is a mutable set for one thread.
 - **Text already in a form comes back as itself.** `apply` returns the same instance when nothing changes, save
   `NFKC_CASEFOLD` over text beyond ASCII, so a caller that normalises before every comparison rarely copies.
+
+## Unicode version
+
+Most properties are read from the running JDK: `java.lang.Character` (General_Category, Script, Bidi_Class, the
+identifier properties) and `java.text.Normalizer`. A table that differs between versions only at newly assigned code
+points is carried at the newest version and read only where the JDK assigns. UTS #39's two data files,
+`IdentifierStatus.txt` and `confusables.txt`, and `ScriptExtensions.txt`, whose property the JDK does not expose,
+change for characters that already existed, so they are carried for each `UnicodeVersion` (15.0, 15.1, 16.0, 17.0 and
+18.0, what Java 21 to 28 ship), and a `Unicode` answers from one version's three: `isIdentifierAllowed(cp)`,
+`skeleton(text)` and `scriptExtensions(cp)`, and `admits(level, text)`, which judges a restriction level's script
+conditions by them.
+
+`Unicode.runtime()` is the JDK's version. The JDK states none, and one code point does not prove it: an update release
+may carry a single character of a later version, as the updates of Java 8 and 11 took U+32FF from Unicode 12.1. So the
+first call compares the JDK's General_Category at every code point with a fingerprint of each carried version, a pass
+of about 15 ms, once; an exact match is the version.
+
+A JDK that matches none, one newer than every table or one with a character backported, gets the newest version all
+of whose newly assigned characters it assigns (the oldest, if none), and one warning through `System.Logger` naming
+that version.
+
+`Unicode.ofVersion(UnicodeVersion.V16_0)` forces a version. It changes those three tables and the rules a restriction
+level applies, and nothing else: the rule a level applies is its version's, as the tables are -- the writing systems
+UTS #39 §5.1 adds to a script set (Hntl from 18.0) and UAX #31 Table 5's Recommended scripts (Bopomofo until 16.0).
+General_Category, Script, Bidi_Class, the identifier properties and normalization stay the JDK's. A version newer than
+the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scriptExtensions` leaves those out.
+
+## What it implements
+
+| Type                             | Implements                                                         | Data                            |
+|----------------------------------|--------------------------------------------------------------------|---------------------------------|
+| `Unicode` (static)               | UAX #31 `XID_Start`, `XID_Continue`, `ID_Start`, `ID_Continue`      | JDK, less two carried lists     |
+| `Unicode` (static)               | UAX #15 NFC; `toNFKC_Casefold` (The Unicode Standard §3.13)        | JDK, carried default ignorables |
+| `Unicode` (static)               | UCD `Default_Ignorable_Code_Point`                                 | carried                         |
+| `Unicode` (static)               | UCD `White_Space` and `Pattern_White_Space`                        | carried                         |
+| `Normalization`                  | UAX #15 NFC, NFD, NFKC, NFKD; `toNFKC_Casefold`; ASCII case folding | JDK                             |
+| `IdentifierProfile`              | UAX #31 R1 default identifier syntax, with a profile               | the rows above and below        |
+| `Unicode`, `UnicodeVersion`      | UTS #39 §3.1 `Identifier_Status=Allowed` and §4 `skeleton()`       | carried, per version            |
+| `Unicode`, `UnicodeVersion`      | UAX #24 Script_Extensions                                          | carried per version, JDK Script |
+| `Unicode` (static)               | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
+| `ConfusableScope`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
+| `Unicode`, `RestrictionLevel`    | UTS #39 §5.1 resolved script set and §5.2 restriction levels       | Script_Extensions, per version  |
+| `Idna`                           | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
+| `Idna`                           | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
+| `Idna`                           | RFC 3492 Punycode, with §5's parameters                            | none                            |
+
+Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; UTS #39's `Identifier_Type`,
+`bidiSkeleton()`, mixed-number detection and whole-script confusable sets; and the IDNA protocol of RFC 5891.
+`Unicode.joinerPermitted` asks that a joiner's context lie in one script by the Script property, not §5.1's
+Script_Extensions, so that it and `IdentifierProfile.violation`, which applies it, stay static and hold no version.
 
 ## Licence
 

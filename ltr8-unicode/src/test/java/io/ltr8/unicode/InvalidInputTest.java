@@ -180,8 +180,8 @@ class InvalidInputTest {
             assertFalse(Unicode.isIdStart(cp), what);
             assertFalse(Unicode.isIdContinue(cp), what);
             assertFalse(Unicode.isDefaultIgnorable(cp), what);
-            assertFalse(Unicode.isWhiteSpace(cp), what);
-            assertFalse(Unicode.isPatternWhiteSpace(cp), what);
+            assertFalse(Unicode.isWhitespace(cp), what);
+            assertFalse(Unicode.isPatternWhitespace(cp), what);
             for (UnicodeVersion version : UnicodeVersion.values()) {
                 assertFalse(Unicode.ofVersion(version).isIdentifierAllowed(cp), what + " in " + version);
             }

@@ -31,7 +31,10 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
- * The Unicode version three data files answer from: UTS #39's {@code IdentifierStatus.txt}
+ * The way into this library, which is this class's methods, the values they return and the enums those take. A
+ * static method needs no Unicode version; an instance is one, for what reads a version's tables.
+ *
+ * <p>An instance is the Unicode version three data files answer from: UTS #39's {@code IdentifierStatus.txt}
  * ({@link #isIdentifierAllowed}) and {@code confusables.txt} ({@link #skeleton}), and {@code ScriptExtensions.txt}
  * ({@link #scriptExtensions}). All three change between versions for characters that already existed, so this
  * library carries them for every {@link UnicodeVersion}, and a caller configures the version once, in this object,
@@ -168,8 +171,8 @@ public final class Unicode {
      * leaves out U+0085 and the no-break spaces U+00A0, U+2007 and U+202F, and adds the four separators
      * U+001C..001F. The JDK answers the property only in a regular expression, {@code \p{IsWhite_Space}}.
      */
-    public static boolean isWhiteSpace(int codePoint) {
-        return IdnaDerivation.isWhiteSpace(codePoint);
+    public static boolean isWhitespace(int codePoint) {
+        return IdnaDerivation.isWhitespace(codePoint);
     }
 
     /**
@@ -178,7 +181,7 @@ public final class Unicode {
      * MARK, U+200F RIGHT-TO-LEFT MARK, U+2028 and U+2029. Unicode's stability policy makes the set immutable, so
      * every version answers alike. The JDK has no such property.
      */
-    public static boolean isPatternWhiteSpace(int codePoint) {
+    public static boolean isPatternWhitespace(int codePoint) {
         return switch (codePoint) {
             case 0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x0020, 0x0085, 0x200E, 0x200F, 0x2028, 0x2029 -> true;
             default -> false;

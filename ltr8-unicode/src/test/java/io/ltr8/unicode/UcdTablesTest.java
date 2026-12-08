@@ -237,14 +237,14 @@ class UcdTablesTest {
     }
 
     @Test
-    void whiteSpaceIsTheFile() throws IOException {
-        assertSameSet("White_Space", file(NEWEST, "PropList.txt").where(1, "White_Space"), Unicode::isWhiteSpace);
+    void whitespaceIsTheFile() throws IOException {
+        assertSameSet("White_Space", file(NEWEST, "PropList.txt").where(1, "White_Space"), Unicode::isWhitespace);
     }
 
     @Test
-    void patternWhiteSpaceIsTheFile() throws IOException {
+    void patternWhitespaceIsTheFile() throws IOException {
         assertSameSet("Pattern_White_Space", file(NEWEST, "PropList.txt").where(1, "Pattern_White_Space"),
-                Unicode::isPatternWhiteSpace);
+                Unicode::isPatternWhitespace);
     }
 
     /** The directory of {@code version}'s files: {@code 16.0.0} for {@code 16.0}. */
