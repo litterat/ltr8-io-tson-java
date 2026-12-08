@@ -172,7 +172,10 @@ public final class Unicode {
      * U+001C..001F. The JDK answers the property only in a regular expression, {@code \p{IsWhite_Space}}.
      */
     public static boolean isWhitespace(int codePoint) {
-        return IdnaDerivation.isWhitespace(codePoint);
+        return (codePoint >= 0x0009 && codePoint <= 0x000D) || codePoint == 0x0020 || codePoint == 0x0085
+                || codePoint == 0x00A0 || codePoint == 0x1680 || (codePoint >= 0x2000 && codePoint <= 0x200A)
+                || codePoint == 0x2028 || codePoint == 0x2029 || codePoint == 0x202F || codePoint == 0x205F
+                || codePoint == 0x3000;
     }
 
     /**
@@ -186,6 +189,24 @@ public final class Unicode {
             case 0x0009, 0x000A, 0x000B, 0x000C, 0x000D, 0x0020, 0x0085, 0x200E, 0x200F, 0x2028, 0x2029 -> true;
             default -> false;
         };
+    }
+
+    /**
+     * {@code codePoint}'s Joining_Type ({@code ArabicShaping.txt}): how it joins its neighbours in a cursive script,
+     * which a rule about a joiner's context reads. A code point the file does not list is {@code TRANSPARENT} where
+     * it is a nonspacing mark, an enclosing mark or a format character, and {@code NON_JOINING} otherwise, as is an
+     * {@code int} that is no code point. The JDK has no such property.
+     */
+    public static JoiningType joiningType(int codePoint) {
+        return JoiningControls.joiningType(codePoint);
+    }
+
+    /**
+     * Whether {@code codePoint} is a virama, {@code Canonical_Combining_Class=9}: the sign that joins the consonants
+     * of an Indic conjunct, after which a joiner shapes text. The JDK does not answer a combining class.
+     */
+    public static boolean isVirama(int codePoint) {
+        return JoiningControls.isVirama(codePoint);
     }
 
     /**

@@ -21,14 +21,15 @@
  * <ul>
  *   <li>{@link io.ltr8.unicode.Unicode} -- the properties and mappings of a code point or a string: UAX #31's
  *       {@code XID_Start} and {@code XID_Continue}, exactly, and {@code ID_Start} and {@code ID_Continue};
- *       {@code Default_Ignorable_Code_Point}, {@code White_Space} and {@code Pattern_White_Space}, which
- *       {@link java.lang.Character} lacks; UTS #39's limited contexts for ZWNJ and ZWJ;
+ *       {@code Default_Ignorable_Code_Point}, {@code White_Space}, {@code Pattern_White_Space}, Joining_Type and
+ *       the viramas, which {@link java.lang.Character} lacks; UTS #39's limited contexts for ZWNJ and ZWJ;
  *       Normalization Form C, allocation-free on text already in it; the {@code NFKC_Casefold} mapping; and, from
  *       the Unicode version it is configured with, the JDK's or one forced, UTS #39's
  *       {@code Identifier_Status=Allowed} and {@code skeleton()}, which decides whether two strings are
  *       confusable, Script_Extensions (UAX #24), and which restriction levels' script conditions text meets.</li>
  *   <li>{@link io.ltr8.unicode.UnicodeVersion} -- the versions UTS #39's tables and Script_Extensions are carried
  *       for.</li>
+ *   <li>{@link io.ltr8.unicode.JoiningType} -- the values of Joining_Type.</li>
  *   <li>{@link io.ltr8.unicode.Normalization} -- the text forms a string is judged and compared in.</li>
  *   <li>{@link io.ltr8.unicode.IdentifierProfile} -- a UAX #31 R1 identifier profile: its sets, its form, and
  *       which strings it admits.</li>

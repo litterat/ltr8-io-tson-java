@@ -155,14 +155,7 @@ final class IdnaDerivation {
 
     /** §2.3's IgnorableProperties: Default_Ignorable_Code_Point, White_Space or Noncharacter_Code_Point. */
     private static boolean isIgnorableProperty(int cp) {
-        return NfkcCasefold.isDefaultIgnorable(cp) || isWhitespace(cp) || isNoncharacter(cp);
-    }
-
-    /** {@code PropList.txt}'s White_Space, a fixed set. */
-    static boolean isWhitespace(int cp) {
-        return (cp >= 0x0009 && cp <= 0x000D) || cp == 0x0020 || cp == 0x0085 || cp == 0x00A0 || cp == 0x1680
-                || (cp >= 0x2000 && cp <= 0x200A) || cp == 0x2028 || cp == 0x2029 || cp == 0x202F || cp == 0x205F
-                || cp == 0x3000;
+        return NfkcCasefold.isDefaultIgnorable(cp) || Unicode.isWhitespace(cp) || isNoncharacter(cp);
     }
 
     /** Noncharacter_Code_Point: U+FDD0..FDEF and the last two code points of every plane. */

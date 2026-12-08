@@ -124,6 +124,9 @@ public final class GenerateTables {
         joining.addAll(rangeTable("{@code Joining_Type} Dual_Joining or Right_Joining ($RJ).", "public",
                 "RIGHT_JOINING", ranges(union(dual, shaping.where(2, "R")))));
         joining.add("");
+        joining.addAll(rangeTable("{@code Joining_Type} Join_Causing.", "public", "JOIN_CAUSING",
+                ranges(shaping.where(2, "C"))));
+        joining.add("");
         joining.addAll(rangeTable("Explicitly {@code Joining_Type=T} where the General_Category default would not "
                 + "say so.", "public", "TRANSPARENT_ADDED", ranges(difference(transparent, byDefault))));
         joining.add("");
@@ -141,7 +144,7 @@ public final class GenerateTables {
         writeClass(sources, written, "public", "JoiningTables", "{@code ArabicShaping.txt}, "
                 + "{@code DerivedGeneralCategory.txt}, {@code DerivedCombiningClass.txt} and "
                 + "{@code IndicSyllabicCategory.txt} of Unicode " + newest + ", the newest carried version: the "
-                + "properties of UTS #39's limited contexts for joining controls.",
+                + "properties of UTS #39's limited contexts for joining controls, and Joining_Type entire.",
                 "{@code Joining_Type=Transparent} is {@code ArabicShaping.txt}'s default for an unlisted {@code Mn}, "
                 + "{@code Me} or {@code Cf}, so it is carried as the ranges where an explicit value disagrees with "
                 + "that default.", List.of(), joining);

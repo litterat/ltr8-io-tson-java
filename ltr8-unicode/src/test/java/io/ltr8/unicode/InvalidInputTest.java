@@ -189,6 +189,8 @@ class InvalidInputTest {
             assertFalse(Unicode.isDefaultIgnorable(cp), what);
             assertFalse(Unicode.isWhitespace(cp), what);
             assertFalse(Unicode.isPatternWhitespace(cp), what);
+            assertFalse(Unicode.isVirama(cp), what);
+            assertEquals(JoiningType.NON_JOINING, Unicode.joiningType(cp), what);
             for (UnicodeVersion version : UnicodeVersion.values()) {
                 assertFalse(Unicode.ofVersion(version).isIdentifierAllowed(cp), what + " in " + version);
             }
