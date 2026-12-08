@@ -1,14 +1,13 @@
 # ltr8-unicode
 
 ltr8-unicode answers the questions a program asks before it accepts a name or compares two strings: is this text an
-identifier under the rules I chose, which form should it be compared in, does it read like another name, and may it
-stand in a domain name. Each answer follows a Unicode standard or an IDNA RFC: identifier syntax (UAX #31),
-normalization (UAX #15 and `NFKC_Casefold`), the security mechanisms of UTS #39, and IDNA2008's derived property,
-Bidi rule and Punycode (RFC 5892, RFC 5893, RFC 3492).
+identifier under the rules I chose, which form should it be compared in, and does it read like another name. Each
+answer follows a Unicode standard: identifier syntax (UAX #31), normalization (UAX #15 and `NFKC_Casefold`) and the
+security mechanisms of UTS #39.
 
-It is not a general Unicode library. It has no collation, segmentation, case mapping or bidi reordering, and no IDNA
-processing: no UTS #46 mapping, no A-labels, no validity of a whole label. It sets no policy either. The caller
-chooses the profile, the form and the restriction level, and this library says what that choice admits.
+It is not a general Unicode library. It has no collation, segmentation, case mapping or bidi reordering, and no IDNA:
+IDNA2008, for host names, is `ltr8-net`'s. It sets no policy either. The caller chooses the profile, the form and the
+restriction level, and this library says what that choice admits.
 
 ## A first look
 
@@ -147,34 +146,12 @@ unicode.scripts(name);                                                          
 A level judges one string alone and refuses every mixed-script name it does not admit; where the names of a set are
 known, a `ConfusableScope` refuses only a real collision.
 
-**May this code point stand in a domain name?** `Unicode.idna()` holds IDNA2008's mechanisms over one label.
-`property(cp)` is RFC 5892's value: `PVALID`, `CONTEXTJ`, `CONTEXTO`, `DISALLOWED` or `UNASSIGNED`.
-`permitted(label, index)` says whether the code point at an index may stand there, by its property and, for a
-contextual one, Appendix A's rule; `characterViolation(label)` names the first that may not, and checks nothing of a
-label but its characters. `hasRightToLeft` and `bidiViolation` apply RFC 5893 to a name holding right-to-left text,
-and `encodePunycode` and `decodePunycode` are RFC 3492, the text an A-label carries after its `xn--`: the caller
-removes and adds the prefix, and encodes only a label holding a character beyond ASCII, since `abc` encodes to
-`abc-`:
-
-```java
-Idna idna = Unicode.idna();
-idna.property('\u00FC');                 // PVALID: u with diaeresis
-idna.property('\u00DC');                 // DISALLOWED: its capital, unstable under case folding
-idna.permitted("l\u00B7l", 1);           // true: a middle dot between two l
-idna.characterViolation("b\u00DCcher").orElseThrow().rule();   // DISALLOWED_CHARACTER, at index 1
-idna.hasRightToLeft("\u0645\u062B\u0627\u0644");   // true
-idna.bidiViolation("1abc").orElseThrow().rule();   // BIDI_RULE_1, at index 0
-idna.encodePunycode("b\u00FCcher");      // Optional[bcher-kva]
-idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for text that is not Punycode
-```
-
 ## Rules a newcomer meets
 
 - **A code point is an `int`, text is a `String`, and an index counts UTF-16 units.** The ranges `Unicode.admits`
-  judges, the positions `Unicode.joinerPermitted` and `Idna.permitted` take, and a `Violation`'s `index` are `String`
-  indices.
-- **A check returns a `Violation`; it does not throw.** `IdentifierProfile.violation`, `Unicode.restrictedCharacter`,
-  `Idna.characterViolation` and `Idna.bidiViolation` return `Optional<Violation>`, empty when the text passes, and
+  judges, the position `Unicode.joinerPermitted` takes, and a `Violation`'s `index` are `String` indices.
+- **A check returns a `Violation`; it does not throw.** `IdentifierProfile.violation` and
+  `Unicode.restrictedCharacter` return `Optional<Violation>`, empty when the text passes, and
   `IdentifierProfile.Builder.incoherence` a `List<Violation>`. Its `rule`, `index` and `codePoint` are the contract: a
   caller routes on the rule and points at the index and code point, each -1 where a refusal has no place, as an
   empty text has none. Its `message` is not: it is English for a person, names the offending code point as
@@ -188,14 +165,14 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
   the joiners from Unicode 15.1; `isXidContinue` and `isIdContinue` answer the same on Java 21, whose Unicode is 15.0.
 - **Data never throws; a caller's error does, at once.** Input that is data has an answer, and where a rule cannot
   hold on it the answer is the refusing one. An `int` outside 0..10FFFF is no code point: every predicate answers
-  false and `Idna.property` answers `DISALLOWED`. Empty text has an answer, and `Idna.bidiViolation("")` is a
-  `BIDI_RULE_1` violation with no place. An index in bounds that is not at the character a rule is about answers
-  false, so `Unicode.joinerPermitted` is false off a joiner. `null`, or a collection holding `null`, throws
-  `NullPointerException`, and an index or range outside the text `IndexOutOfBoundsException`, each before any other
-  effect. Text not in the form a method requires, NFC for `Unicode.joinerPermitted` and `Idna`'s checks, stays a
-  precondition, since a check on every call would undo the cheap valid path: the answer is unspecified, and never
-  an exception. `UnicodeVersion.of` parses configuration, so a version not carried is an
-  `IllegalArgumentException`, and so is an incoherent profile to `IdentifierProfile.Builder.build`.
+  false and `Unicode.joiningType` answers `NON_JOINING`. Empty text has an answer, and an identifier profile's
+  `violation("")` is an `EMPTY` violation with no place. An index in bounds that is not at the character a rule is
+  about answers false, so `Unicode.joinerPermitted` is false off a joiner. `null`, or a collection holding `null`,
+  throws `NullPointerException`, and an index or range outside the text `IndexOutOfBoundsException`, each before any
+  other effect. Text not in the form a method requires, NFC for `Unicode.joinerPermitted`, stays a precondition,
+  since a check on every call would undo the cheap valid path: the answer is unspecified, and never an exception.
+  `UnicodeVersion.of` parses configuration, so a version not carried is an `IllegalArgumentException`, and so is an
+  incoherent profile to `IdentifierProfile.Builder.build`.
 - **Everything is immutable and thread-safe, save one.** The classes are static functions and immutable values; a
   `ConfusableScope` is a mutable set for one thread.
 - **Text already in a form comes back as itself.** `apply` returns the same instance when nothing changes, save
@@ -203,8 +180,8 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
 
 ## Unicode version
 
-Most properties are read from the running JDK: `java.lang.Character` (General_Category, Script, Bidi_Class, the
-identifier properties) and `java.text.Normalizer`. A table that differs between versions only at newly assigned code
+Most properties are read from the running JDK: `java.lang.Character` (General_Category, Script, the identifier
+properties) and `java.text.Normalizer`. A table that differs between versions only at newly assigned code
 points is carried at the newest version and read only where the JDK assigns. UTS #39's two data files,
 `IdentifierStatus.txt` and `confusables.txt`, and `ScriptExtensions.txt`, whose property the JDK does not expose,
 change for characters that already existed, so they are carried for each `UnicodeVersion` (15.0, 15.1, 16.0, 17.0 and
@@ -224,7 +201,7 @@ that version.
 `Unicode.ofVersion(UnicodeVersion.V16_0)` forces a version. It changes those three tables and the rules a restriction
 level applies, and nothing else: the rule a level applies is its version's, as the tables are -- the writing systems
 UTS #39 §5.1 adds to a script set (Hntl from 18.0) and UAX #31 Table 5's Recommended scripts (Bopomofo until 16.0).
-General_Category, Script, Bidi_Class, the identifier properties and normalization stay the JDK's. A version newer than
+General_Category, Script, the identifier properties and normalization stay the JDK's. A version newer than
 the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scriptExtensions` leaves those out.
 
 ## What it implements
@@ -243,14 +220,10 @@ the JDK's names scripts the JDK's `UnicodeScript` has no constant for, and `scri
 | `Unicode` (static)               | UTS #39 §3.1.1.1 limited contexts for ZWNJ and ZWJ                 | carried, JDK General_Category   |
 | `ConfusableScope`                | UTS #39 §4 distinctness over a set of names                        | `Unicode`                       |
 | `Unicode`, `RestrictionLevel`    | UTS #39 §5.1 resolved script set and §5.2 restriction levels       | Script_Extensions, per version  |
-| `Idna`                           | RFC 5892 derived property (§2, §3) and contextual rules (App. A)   | computed from JDK properties    |
-| `Idna`                           | RFC 5893 §2 Bidi rule                                              | JDK Bidi_Class                  |
-| `Idna`                           | RFC 3492 Punycode, with §5's parameters                            | none                            |
 
-Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; UTS #39's `Identifier_Type`,
-`bidiSkeleton()`, mixed-number detection and whole-script confusable sets; and the IDNA protocol of RFC 5891.
-General_Category and Script are `java.lang.Character`'s and are not wrapped here, and `java.net.IDN` is IDNA2003,
-which this library does not implement.
+Not covered: UAX #31's immutable identifiers (R2), pattern syntax (R3) and hashtags; and UTS #39's
+`Identifier_Type`, `bidiSkeleton()`, mixed-number detection and whole-script confusable sets. General_Category and
+Script are `java.lang.Character`'s and are not wrapped here.
 
 ## Licence
 

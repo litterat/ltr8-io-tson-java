@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.unicode;
+package io.ltr8.net;
 
 import org.junit.jupiter.api.Test;
 
@@ -23,11 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** RFC 3492's Punycode, against §7.1's sample strings. Characters beyond ASCII are escapes. */
 class PunycodeTest {
 
-    private static final Idna IDNA = Unicode.idna();
-
     private static void roundTrips(String unicode, String encoded) {
-        assertEquals(encoded, IDNA.encodePunycode(unicode).orElseThrow());
-        assertEquals(unicode, IDNA.decodePunycode(encoded).orElseThrow());
+        assertEquals(encoded, Idna.encodePunycode(unicode).orElseThrow());
+        assertEquals(unicode, Idna.decodePunycode(encoded).orElseThrow());
     }
 
     /** §7.1 (A), Arabic (Egyptian). */
@@ -64,7 +62,7 @@ class PunycodeTest {
     @Test
     void codePointsBeyondTheBmp() {
         String s = "a" + Character.toString(0x1F600) + "b";
-        assertEquals(s, IDNA.decodePunycode(IDNA.encodePunycode(s).orElseThrow()).orElseThrow());
+        assertEquals(s, Idna.decodePunycode(Idna.encodePunycode(s).orElseThrow()).orElseThrow());
     }
 
     /** RFC 3492 \u00A76.3 writes the delimiter after any basic code points, so all-ASCII text gains one. */
@@ -76,14 +74,14 @@ class PunycodeTest {
     /** The {@code xn--} prefix is no part of Punycode: passed in, it is four basic code points like any other. */
     @Test
     void thePrefixIsTextLikeAnyOther() {
-        assertEquals("xn--b\u00CAcher", IDNA.decodePunycode("xn--bcher-kva").orElseThrow());
-        assertEquals("xn--bcher-u9a", IDNA.encodePunycode("xn--b\u00FCcher").orElseThrow());
+        assertEquals("xn--b\u00CAcher", Idna.decodePunycode("xn--bcher-kva").orElseThrow());
+        assertEquals("xn--bcher-u9a", Idna.encodePunycode("xn--b\u00FCcher").orElseThrow());
     }
 
     @Test
     void notPunycodeDecodesToNull() {
-        assertTrue(IDNA.decodePunycode("bcher-kv!").isEmpty());
-        assertTrue(IDNA.decodePunycode("bücher-kva").isEmpty());
-        assertTrue(IDNA.decodePunycode("99999999999").isEmpty());
+        assertTrue(Idna.decodePunycode("bcher-kv!").isEmpty());
+        assertTrue(Idna.decodePunycode("bücher-kva").isEmpty());
+        assertTrue(Idna.decodePunycode("99999999999").isEmpty());
     }
 }

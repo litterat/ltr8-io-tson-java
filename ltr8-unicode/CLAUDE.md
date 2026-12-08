@@ -2,9 +2,9 @@
 
 Unicode Character Database properties and the algorithms over them, each to its Unicode standard: identifier
 properties and profiles (UAX #31), normalization forms (UAX #15, NFKC_Casefold) and UTS #39's security mechanisms —
-identifier status, confusable skeletons over a set, joining-control contexts and restriction levels — and IDNA2008's
-derived property (RFC 5892), Bidi rule (RFC 5893) and Punycode (RFC 3492). Depends on nothing and knows nothing of
-TSON, so it carries no `Tson` prefix and is usable on its own. What a format chooses
+identifier status, confusable skeletons over a set, joining-control contexts and restriction levels. IDNA2008 is not
+here: `ltr8-net` implements it over this module's public properties. Depends on nothing and knows nothing of TSON,
+so it carries no `Tson` prefix and is usable on its own. What a format chooses
 — its own profile, the policy it applies, the words of a refusal — belongs to the module that defines the format
 (`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`, for TSON's). Outstanding
 work is in this directory's `BACKLOG.md`, not the root one.
@@ -27,10 +27,9 @@ work is in this directory's `BACKLOG.md`, not the root one.
   `ID_Continue` and `XID_Continue` on a JDK of Unicode 15.0 as from 15.1, so that a joiner is judged alike on every
   Java (`UcdTablesTest.xidContinueIsTheProperty`).
 - `Unicode` is the way in: a static method where the JDK answers or the value made holds no version, an instance
-  method where the version's tables are read. `Idna` is an instance whose methods read the JDK alone, from the static
-  `Unicode.idna()`, so IDNA2008's mechanisms stand under one name behind the one door rather than as statics on it.
-  No other type takes a `Unicode`, or has a public constructor or factory, save a value a caller states (the records
-  `Violation` and `ConfusableScope.Collision`) and `UnicodeVersion.of`, the version's own parser.
+  method where the version's tables are read. No other type takes a `Unicode`, or has a public constructor or
+  factory, save a value a caller states (the records `Violation` and `ConfusableScope.Collision`) and
+  `UnicodeVersion.of`, the version's own parser.
 - A type is one question a caller asks, named for the question and not for the section of a standard.
 - No policy: the caller chooses the profile, the level and the form; this module answers what that choice admits.
 - A check is written for the text that passes: the valid path allocates nothing and does the least work, and a
