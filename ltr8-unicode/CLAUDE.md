@@ -6,8 +6,13 @@ identifier status, confusable skeletons over a set, joining-control contexts and
 here: `ltr8-net` implements it over this module's public properties. Depends on nothing and knows nothing of TSON,
 so it carries no `Tson` prefix and is usable on its own. What a format chooses
 — its own profile, the policy it applies, the words of a refusal — belongs to the module that defines the format
-(`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`, for TSON's). Outstanding
-work is in this directory's `BACKLOG.md`, not the root one.
+(`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and `IdentifierPolicy`, for TSON's).
+
+**This copy is frozen: change nothing in this directory.** The library is developed in its own repository (the
+sibling checkout `../ltr8-unicode-identifier-java`), which carries this module's history. A fix or a feature goes
+there, and its `BACKLOG.md` holds the outstanding work; the one here is as it stood at the move. This module stays
+as it is until a version of the library is published to Maven, when the TSON modules take that dependency and this
+directory is removed.
 
 - Every answer is the running JDK's Unicode version's, which `Unicode.runtime()` detects (`VersionDetectionTest`),
   unless the caller forces a `Unicode`, and that changes three tables, UTS #39's two and Script_Extensions, and the
