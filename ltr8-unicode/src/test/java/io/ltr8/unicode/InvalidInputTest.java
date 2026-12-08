@@ -172,7 +172,10 @@ class InvalidInputTest {
                 assertFalse(Unicode.ofVersion(version).isIdentifierAllowed(cp), what + " in " + version);
             }
             for (IdentifierProfile profile : PROFILES) {
-                assertFalse(profile.admits(cp), what + " under " + profile);
+                assertFalse(profile.isIdentifierCharacter(cp), what + " under " + profile);
+                assertFalse(profile.isStart(cp), what + " under " + profile);
+                assertFalse(profile.isContinue(cp), what + " under " + profile);
+                assertFalse(profile.isMedial(cp), what + " under " + profile);
                 assertFalse(profile.adds(cp), what + " under " + profile);
             }
         }

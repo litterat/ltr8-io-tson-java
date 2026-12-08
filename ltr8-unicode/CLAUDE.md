@@ -27,7 +27,9 @@ work is in this directory's `BACKLOG.md`, not the root one.
   `ID_Continue` and `XID_Continue` on a JDK of Unicode 15.0 as from 15.1, so that a joiner is judged alike on every
   Java (`UcdTablesTest.xidContinueIsTheProperty`).
 - `Unicode` is the way in: a static method where the JDK answers or the value made holds no version, an instance
-  method where the version's tables are read. No other type takes a `Unicode`.
+  method where the version's tables are read. No other type takes a `Unicode`, or has a public constructor or
+  factory, save a value a caller states (the records `Violation` and `ConfusableScope.Collision`) and
+  `UnicodeVersion.of`, the version's own parser.
 - A type is one question a caller asks, named for the question and not for the section of a standard.
 - No policy: the caller chooses the profile, the level and the form; this module answers what that choice admits.
 - A check is written for the text that passes: the valid path allocates nothing and does the least work, and a

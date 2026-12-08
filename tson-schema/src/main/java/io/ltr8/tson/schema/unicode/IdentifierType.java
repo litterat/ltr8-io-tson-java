@@ -10,6 +10,7 @@ import io.ltr8.unicode.IdentifierProfile.Base;
 import io.ltr8.unicode.IdentifierProfile;
 import io.ltr8.unicode.Normalization;
 import io.ltr8.unicode.Unicode;
+import io.ltr8.unicode.Violation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,11 +104,20 @@ public record IdentifierType(TypeChain chain,
                 text.normalization());
     }
 
-    /** The profile the profile facets make. Built on each call: a reader holds the one it built. */
+    /**
+     * The profile the profile facets make. Built on each call: a reader holds the one it built.
+     *
+     * @throws IllegalArgumentException if the facets make an incoherent profile, which {@link #coherenceCheck}
+     *                                  reports as the author's error before anything reads this body
+     */
     public IdentifierProfile profile() {
+        return profileBuilder().build();
+    }
+
+    private IdentifierProfile.Builder profileBuilder() {
         return Unicode.identifierProfile().startBase(start).continueBase(continueBase)
                 .startAdd(startAdd.orElse("")).continueAdd(continueAdd.orElse("")).medial(medial.orElse(""))
-                .exclude(exclude.orElse("")).normalization(normalization).build();
+                .exclude(exclude.orElse("")).normalization(normalization);
     }
 
     /**
@@ -138,18 +148,23 @@ public record IdentifierType(TypeChain chain,
      * {@inheritDoc}
      *
      * <p>The facets this composes, judged by {@link TextType#coherenceCheck} that owns them; the profile's own
-     * ({@link IdentifierProfile#incoherence}); and one rule joining them: every member, as the value it is in
-     * {@code normalization}'s form, is an identifier under this profile. A member the profile refuses is one no
+     * ({@link IdentifierProfile.Builder#incoherence}); and one rule joining them: every member, as the value it is
+     * in {@code normalization}'s form, is an identifier under this profile. A member the profile refuses is one no
      * value can ever be, since a value is refused by the profile before a facet is asked, so it is refused here
-     * with the rest.
+     * with the rest. An incoherent profile is no profile to judge a member by, so its members are not judged.
      */
     @Override
     public List<String> coherenceCheck() {
         List<String> violations = new ArrayList<>(textConstraints().coherenceCheck());
-        IdentifierProfile profile = profile();
-        profile.incoherence().forEach(problem -> violations.add(problem.message()));
-        members.ifPresent(set -> set.forEach(member -> profile.violation(normalization.apply(member)).ifPresent(why ->
-                violations.add("member '" + member + "' is not an identifier: " + why.message()))));
+        IdentifierProfile.Builder builder = profileBuilder();
+        List<Violation> incoherence = builder.incoherence();
+        incoherence.forEach(problem -> violations.add(problem.message()));
+        if (incoherence.isEmpty()) {
+            IdentifierProfile profile = builder.build();
+            members.ifPresent(set -> set.forEach(member -> profile.violation(normalization.apply(member))
+                    .ifPresent(why -> violations.add("member '" + member + "' is not an identifier: "
+                            + why.message()))));
+        }
         return List.copyOf(violations);
     }
 

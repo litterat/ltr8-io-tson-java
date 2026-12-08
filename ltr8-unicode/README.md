@@ -80,7 +80,7 @@ names.violation("Total").orElseThrow().rule();                 // NOT_IN_FORM
 names.violation(Normalization.NFKC_CASEFOLD.apply("Total"));   // Optional.empty: "total"
 
 Violation refused = names.violation("2nd_place").orElseThrow();
-refused.rule();        // NOT_START
+refused.rule();        // NOT_START_CHARACTER
 refused.index();       // 0
 refused.codePoint();   // 0x32, the digit 2
 refused.message();
@@ -100,15 +100,20 @@ unicode.firstCollision(List.of("order", "payment", "payrnent"));
 
 **Is this text an identifier?** `Unicode.identifierProfile()` returns a builder that starts as UAX #31's default
 identifier in NFC. A caller states what differs: `startBase`, `continueBase` or `base` for both (`XID`, `ID`, `ASCII`
-or `NONE`); `startAdd`, `continueAdd`, `medial` and `exclude`, each a string read as a set of code points; and
-`normalization`. The profile answers with the same names. `violation(text)` returns the `Violation` or empty.
-`incoherence()` lists what makes a profile admit nothing or admit ambiguously, `admits(cp)` says whether a code point
-may stand anywhere in a name, and `adds(cp)` whether it is one of the profile's own additions. `Unicode.isXidStart`,
+or `NONE`); `startAdd`, `continueAdd`, `medial` and `exclude`, each adding the code points of a string to its set; and
+`normalization`. `build()` refuses a profile that would admit nothing or admit ambiguously, with an
+`IllegalArgumentException`, and the builder's `incoherence()` lists why without throwing. The profile answers with the
+same names. `violation(text)` returns the `Violation` or empty. `isStart(cp)`, `isContinue(cp)` and `isMedial(cp)` are
+its character classes, for a tokenizer that scans for where a name ends, and `isIdentifierCharacter(cp)` their union;
+they leave the form, the joiner contexts and where a medial may stand to `violation`. `adds(cp)` says whether a code
+point is one of the profile's own additions. `Unicode.isXidStart`,
 `Unicode.isXidContinue`, `Unicode.isIdStart` and `Unicode.isIdContinue` are the bare properties, and
 `Unicode.joinerPermitted(text, index)` is UTS #39 §3.1.1.1's rule for the `Unicode.ZWNJ` or `Unicode.ZWJ` at an
 index, which every profile applies.
 
 ```java
+import io.ltr8.unicode.IdentifierProfile.Base;
+
 IdentifierProfile header = Unicode.identifierProfile()
         .base(Base.ASCII).medial("-").normalization(Normalization.ASCII_CASEFOLD).build();
 header.violation("content-type");   // Optional.empty
@@ -197,9 +202,10 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
   judges, the positions `Unicode.joinerPermitted` and `Idna.permitted` take, and a `Violation`'s `index` are `String`
   indices.
 - **A check returns a `Violation`; it does not throw.** `IdentifierProfile.violation`, `Unicode.restrictedCharacter`
-  and `Idna.bidiViolation` return `Optional<Violation>`, empty when the text passes, and `IdentifierProfile.incoherence`
-  a `List<Violation>`. Its `rule`, `index` and `codePoint` are the contract: a caller routes on the rule and points at
-  the index and code point, each -1 where a refusal has no place, as an empty text has none. Its `message` is not: it
+  and `Idna.bidiViolation` return `Optional<Violation>`, empty when the text passes, and
+  `IdentifierProfile.Builder.incoherence` a `List<Violation>`. Its `rule`, `index` and `codePoint` are the contract: a
+  caller routes on the rule and points at the index and code point, each -1 where a refusal has no place, as an empty
+  text has none. Its `message` is not: it
   is English for a person, names the offending code point as `U+XXXX` because much of what is refused is invisible,
   and may change.
 - **A profile judges text already in its form.** `violation` refuses text that is not in the profile's `Normalization`
@@ -218,7 +224,7 @@ idna.decodePunycode("bcher-kva");         // Optional[b\u00FCcher], empty for te
   effect. Text not in the form a method requires, NFC for `Unicode.joinerPermitted` and `Idna.permitted`, stays a
   precondition, since a check on every call would undo the cheap valid path: the answer is unspecified, and never
   an exception. `UnicodeVersion.of` parses configuration, so a version not carried is an
-  `IllegalArgumentException`.
+  `IllegalArgumentException`, and so is an incoherent profile to `IdentifierProfile.Builder.build`.
 - **Everything is immutable and thread-safe, save one.** The classes are static functions and immutable values; a
   `ConfusableScope` is a mutable set for one thread.
 - **Text already in a form comes back as itself.** `apply` returns the same instance when nothing changes, save
