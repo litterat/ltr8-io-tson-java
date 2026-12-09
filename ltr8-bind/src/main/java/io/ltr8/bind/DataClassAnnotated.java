@@ -1,7 +1,10 @@
 package io.ltr8.bind;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.UndeclaredThrowableException;
 import java.util.function.Supplier;
+import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.internal.Memoized;
 
 /**
@@ -17,7 +20,8 @@ import io.ltr8.bind.internal.Memoized;
  * type adds no encoding of its own, since the annotations it carries are not part of the value's own
  * representation but of the framing around it.
  *
- * <p><b>The MethodHandles are the interface.</b> A reader builds and reads a box through them and never names
+ * <p><b>{@link #construct}, {@link #value(Object)} and {@link #annotations(Object)} are the interface</b>, with the
+ * handles beside them for a caller composing handles. A reader builds and reads a box through them and never names
  * the carrier class, which is what keeps the serialization layer free of any particular Java representation
  * -- the same air gap every other {@code DataClass} provides.
  */
@@ -38,23 +42,34 @@ public final class DataClassAnnotated extends DataClass {
 
 	private final MethodHandle annotations;
 
+	// The handles above adapted once, for the plain methods: (Object, Annotations)Object, (Object)Object and
+	// (Object)Annotations.
+	private final MethodHandle constructCall;
+	private final MethodHandle valueCall;
+	private final MethodHandle annotationsCall;
+
 	/** The same, for a component on a cycle in the type graph -- see {@code DataBindContext.componentSource}. */
 	public DataClassAnnotated(Class<?> targetType, Supplier<DataClass> valueClass, MethodHandle constructor,
 			MethodHandle value, MethodHandle annotations) {
-		super(targetType, null);
-		this.valueClass = Memoized.deferred(valueClass);
-		this.constructor = constructor;
-		this.value = value;
-		this.annotations = annotations;
+		this(targetType, Memoized.deferred(valueClass), constructor, value, annotations);
 	}
 
 	public DataClassAnnotated(Class<?> targetType, DataClass valueClass, MethodHandle constructor,
 			MethodHandle value, MethodHandle annotations) {
+		this(targetType, Memoized.of(valueClass), constructor, value, annotations);
+	}
+
+	private DataClassAnnotated(Class<?> targetType, Memoized<DataClass> valueClass, MethodHandle constructor,
+			MethodHandle value, MethodHandle annotations) {
 		super(targetType, null);
-		this.valueClass = Memoized.of(valueClass);
+		this.valueClass = valueClass;
 		this.constructor = constructor;
 		this.value = value;
 		this.annotations = annotations;
+		this.constructCall = Calls.adapt(constructor,
+				MethodType.methodType(Object.class, Object.class, Annotations.class));
+		this.valueCall = Calls.adapt(value, MethodType.methodType(Object.class, Object.class));
+		this.annotationsCall = Calls.adapt(annotations, MethodType.methodType(Annotations.class, Object.class));
 	}
 
 	/** The descriptor for {@code T}, the value inside the box. */
@@ -75,6 +90,53 @@ public final class DataClassAnnotated extends DataClass {
 	/** {@code annotations(box)} -- the metadata written at the position it came from. */
 	public MethodHandle annotations() {
 		return annotations;
+	}
+
+	/**
+	 * A box of {@code value} and {@code annotations}, through {@link #constructor()}.
+	 *
+	 * @param value       an instance of {@link #valueClass()}'s class, or {@code null}
+	 * @param annotations the annotations written at the position; {@code null} is taken as none
+	 * @return a new box
+	 * @throws UndeclaredThrowableException carrying a checked throwable the box threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	public Object construct(Object value, Annotations annotations) {
+		try {
+			return (Object) constructCall.invokeExact(value, annotations);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
+	}
+
+	/**
+	 * The value inside {@code box}, through {@link #value()}.
+	 *
+	 * @throws ClassCastException           where {@code box} is not a box of this descriptor's class
+	 * @throws UndeclaredThrowableException carrying a checked throwable the box threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	public Object value(Object box) {
+		try {
+			return (Object) valueCall.invokeExact(box);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
+	}
+
+	/**
+	 * The annotations {@code box} carries, through {@link #annotations()}.
+	 *
+	 * @throws ClassCastException           where {@code box} is not a box of this descriptor's class
+	 * @throws UndeclaredThrowableException carrying a checked throwable the box threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	public Annotations annotations(Object box) {
+		try {
+			return (Annotations) annotationsCall.invokeExact(box);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
 	}
 
 	@Override

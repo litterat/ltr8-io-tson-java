@@ -16,6 +16,10 @@
 package io.ltr8.bind;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.UndeclaredThrowableException;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.function.Supplier;
 import io.ltr8.bind.internal.Memoized;
 
@@ -26,37 +30,31 @@ import io.ltr8.bind.internal.Memoized;
  * implementation, following the same shape as {@link DataClassArray} but with a key/value pair per
  * entry instead of a single element.
  * <p>
- * Unlike an array's single {@code get(array, iter):value}, a map entry carries two values that must
- * come from the *same* iteration step without advancing twice -- so iteration here is a two-stage
- * {@code next(iter):entry} (advance once, or {@code null} once exhausted) followed by
- * {@code key(entry):key}/{@code value(entry):value} (plain extraction, safe to call any number of
- * times on the same entry).
- * <p>
- * Extracting the entries from a map object:
- * <pre>
+ * Reading the entries, through the map's own entry iterator:
+ * <pre>{@code
  * DataClassMap mapClass = (DataClassMap) dataClass;
  *
- * Object iterator = mapClass.iterator().invoke(mapData);
- * Object entry;
- * while ((entry = mapClass.next().invoke(iterator)) != null) {
- * 	Object k = mapClass.key().invoke(entry);
- * 	Object v = mapClass.value().invoke(entry);
- * 	...
+ * Iterator<Map.Entry<Object, Object>> entries = mapClass.iterator(mapData);
+ * while (entries.hasNext()) {
+ *     Map.Entry<Object, Object> entry = entries.next();
+ *     Object k = entry.getKey();
+ *     Object v = entry.getValue();
+ *     ...
  * }
- * </pre>
+ * }</pre>
  * <p>
- * Instantiating and loading entries into the map:
- * <pre>
- * DataClassMap mapClass = (DataClassMap) dataClass;
- *
- * Object mapData = mapClass.constructor().invoke(size);
+ * Filling one:
+ * <pre>{@code
+ * Object mapData = mapClass.create(size);
  * for (each source entry) {
- * 	mapClass.put().invoke(mapData, key, value);
+ *     mapClass.put(mapData, key, value);
  * }
- * v = mapData;
- * </pre>
- *
- * The MethodHandle signatures are:
+ * }</pre>
+ * <p>
+ * The handles stay for a caller composing handles. Iterating through them is a two-stage
+ * {@code next(iter):entry} (advance once, or {@code null} once exhausted) followed by
+ * {@code key(entry):key}/{@code value(entry):value}, since an entry's two values come from one step. Their
+ * signatures are:
  * <ul>
  * <li>constructor( int size ):Map;
  * <li>size( Map ):int;
@@ -116,32 +114,36 @@ public class DataClassMap extends DataClass {
 	// void put( <map>, <key>, <value> );
 	private final MethodHandle put;
 
+	// The handles above adapted once, for the plain methods: (int)Object, (Object)int, (Object)Iterator and
+	// (Object, Object, Object)void.
+	private final MethodHandle createCall;
+	private final MethodHandle sizeCall;
+	private final MethodHandle iteratorCall;
+	private final MethodHandle putCall;
+
 
 	/** The same, for a component on a cycle in the type graph -- see {@code DataBindContext.componentSource}. */
 	public DataClassMap(Class<?> targetType, Supplier<DataClass> keyDataClass,
 			Supplier<DataClass> valueDataClass, boolean ordered, MethodHandle constructor, MethodHandle size,
 			MethodHandle iterator, MethodHandle next, MethodHandle key, MethodHandle value, MethodHandle put) {
-		super(targetType);
-
-		this.keyDataClass = Memoized.deferred(keyDataClass);
-		this.valueDataClass = Memoized.deferred(valueDataClass);
-		this.ordered = ordered;
-		this.constructor = constructor;
-		this.size = size;
-		this.iterator = iterator;
-		this.next = next;
-		this.key = key;
-		this.value = value;
-		this.put = put;
+		this(targetType, Memoized.deferred(keyDataClass), Memoized.deferred(valueDataClass), ordered, constructor,
+				size, iterator, next, key, value, put);
 	}
 
 	public DataClassMap(Class<?> targetType, DataClass keyDataClass, DataClass valueDataClass, boolean ordered,
 			MethodHandle constructor, MethodHandle size, MethodHandle iterator, MethodHandle next,
 			MethodHandle key, MethodHandle value, MethodHandle put) {
+		this(targetType, Memoized.of(keyDataClass), Memoized.of(valueDataClass), ordered, constructor, size,
+				iterator, next, key, value, put);
+	}
+
+	private DataClassMap(Class<?> targetType, Memoized<DataClass> keyDataClass, Memoized<DataClass> valueDataClass,
+			boolean ordered, MethodHandle constructor, MethodHandle size, MethodHandle iterator, MethodHandle next,
+			MethodHandle key, MethodHandle value, MethodHandle put) {
 		super(targetType);
 
-		this.keyDataClass = Memoized.of(keyDataClass);
-		this.valueDataClass = Memoized.of(valueDataClass);
+		this.keyDataClass = keyDataClass;
+		this.valueDataClass = valueDataClass;
 		this.ordered = ordered;
 		this.constructor = constructor;
 		this.size = size;
@@ -150,6 +152,11 @@ public class DataClassMap extends DataClass {
 		this.key = key;
 		this.value = value;
 		this.put = put;
+
+		this.createCall = Calls.adapt(constructor, MethodType.methodType(Object.class, int.class));
+		this.sizeCall = Calls.adapt(size, MethodType.methodType(int.class, Object.class));
+		this.iteratorCall = Calls.adapt(iterator, MethodType.methodType(Iterator.class, Object.class));
+		this.putCall = Calls.adapt(put, MethodType.methodType(void.class, Object.class, Object.class, Object.class));
 	}
 
 
@@ -222,9 +229,76 @@ public class DataClassMap extends DataClass {
 	/**
 	 * @return a MethodHandle for adding an entry to the map. put( map, key, value ):void;
 	 */
-
 	public MethodHandle put() {
 		return put;
+	}
+
+	/**
+	 * A new, empty map, through {@link #constructor()}, for {@link #put(Object, Object, Object)} to fill.
+	 *
+	 * @param size a capacity hint: the number of entries to come
+	 * @return a new instance of the map class, or of the class built for it where it is an interface
+	 * @throws UndeclaredThrowableException carrying a checked throwable the class threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	public Object create(int size) {
+		try {
+			return (Object) createCall.invokeExact(size);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
+	}
+
+	/**
+	 * The number of entries in {@code map}, through {@link #size()}.
+	 *
+	 * @throws ClassCastException           where {@code map} is not an instance of the map class
+	 * @throws UndeclaredThrowableException carrying a checked throwable the class threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	public int size(Object map) {
+		try {
+			return (int) sizeCall.invokeExact(map);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
+	}
+
+	/**
+	 * The entries of {@code map}, through {@link #iterator()}: the map's own entry iterator, whose entries' keys
+	 * are instances of {@link #keyDataClass()}'s class -- the box, for a map keeping its keys' annotations -- and
+	 * whose values are instances of {@link #valueDataClass()}'s.
+	 *
+	 * @throws ClassCastException           where {@code map} is not an instance of the map class
+	 * @throws UndeclaredThrowableException carrying a checked throwable the class threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	@SuppressWarnings("unchecked")
+	public Iterator<Map.Entry<Object, Object>> iterator(Object map) {
+		try {
+			return (Iterator<Map.Entry<Object, Object>>) iteratorCall.invokeExact(map);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
+	}
+
+	/**
+	 * Adds the entry {@code key} to {@code value} to {@code map}, through {@link #put()}.
+	 *
+	 * @param map   a map {@link #create(int)} returned
+	 * @param key   an instance of {@link #keyDataClass()}'s class -- the box, for a map keeping its keys'
+	 *              annotations
+	 * @param value an instance of {@link #valueDataClass()}'s class
+	 * @throws ClassCastException           where an argument is of the wrong class
+	 * @throws UndeclaredThrowableException carrying a checked throwable the class threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	public void put(Object map, Object key, Object value) {
+		try {
+			putCall.invokeExact(map, key, value);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
 	}
 
 	@Override

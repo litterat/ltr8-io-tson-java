@@ -16,6 +16,7 @@
 package io.ltr8.bind;
 /**
  * Describes how a Java class maps to a data form. {@link io.ltr8.bind.DataBindContext} answers a class with a
- * {@link io.ltr8.bind.DataClass}, which says the form the class takes and holds the handles that take a value of it
- * apart and build one again. A serialization library walks the descriptors; nothing here knows a wire format.
+ * {@link io.ltr8.bind.DataClass}, which says the form the class takes and has the methods, and the handles beside
+ * them, that take a value of it apart and build one again. A serialization library walks the descriptors; nothing
+ * here knows a wire format.
  */

@@ -1,7 +1,7 @@
 # ltr8-bind
 
 ltr8-bind describes how a Java class maps to a data form. Asked about a class, it returns a descriptor, a `DataClass`,
-that says which form the class takes and holds the `MethodHandle`s that take a value of it apart and build one again.
+that says which form the class takes and has the methods that take a value of it apart and build one again.
 A serialization library walks those descriptors to read and write its own format.
 
 It is not a serialization library: it knows no wire format and no schema, and does no I/O.
@@ -22,7 +22,7 @@ A Java record needs nothing added:
 public record Point(int x, int y) { }
 ```
 
-A `DataBindContext` describes it as a `DataClassRecord`. Its fields read a value apart, and its constructor builds a
+A `DataBindContext` describes it as a `DataClassRecord`. Its fields read a value apart, and `construct` builds a
 value from the fields' values, in field order:
 
 ```java
@@ -37,8 +37,13 @@ for (DataClassField field : point.fields()) {
 // y int = 2
 
 Object[] values = { 3, 4 };
-Point q = (Point) point.constructor().invoke(values);   // Point[x=3, y=4]
+Point q = (Point) point.construct(values);   // Point[x=3, y=4]
+int x = point.fields()[0].getInt(q);         // 3, unboxed
 ```
+
+Every descriptor calls the class this way: a plain method per operation, `get`, `set`, `construct`, `create`,
+`size`, `put` and the rest, that throws no checked exception. Beside each sits the `MethodHandle` it runs over
+(`accessor()`, `constructor()`, ...), for a caller composing handles of its own.
 
 Each field's `dataClass()` is the descriptor of the field's own type, here a `DataClassAtom` for `int`, so a walk
 recurses until it reaches atoms. The source tree's `src/examples` holds two complete walks: `MapMapper` writes a value
@@ -169,6 +174,15 @@ other position.
   ```
 
   A class of your own can instead implement `ToData<S>` and declare a public constructor taking exactly `S`.
+- **A descriptor is called through its plain methods.** `field.get(record)`, `record.construct(values)`,
+  `array.put(array, index, element)`: each runs over its handle, adapted once when the descriptor is built, and
+  allocates nothing beyond what the class itself does, save an iterator over a Java array; a primitive read as `Object`
+  is boxed, which `getInt`, `getLong`, `getDouble` and `getBoolean` avoid. What the class throws arrives as itself where
+  it is unchecked, and wrapped in an `UndeclaredThrowableException` where it is checked; an argument of the wrong class
+  is a `ClassCastException`. An array is read by index where `indexed(array)` says that is constant time, a Java array
+  or a `RandomAccess` list, and otherwise through `iterator(array)`, the collection's own; it is filled by
+  `create(size)` and `put` at each index from 0 up. A map is read through `iterator(map)`, its own entry iterator. The
+  handles stay, unchanged, for a caller composing them, called with `invoke` inside `catch (Throwable)`.
 - **A cyclic type graph resolves.** A record that reaches itself is described; the edge back is resolved on first use.
 - **Names and interfaces.** `getDescriptor(String)` resolves a name a format carries to a class through the context's
   `DataNameBinder` (`DataNameBinder.ofMap(...)`, or one of your own), and `getProtocol(Class)` describes a public

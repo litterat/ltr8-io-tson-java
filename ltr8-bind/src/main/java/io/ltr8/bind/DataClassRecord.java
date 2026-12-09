@@ -16,6 +16,8 @@
 package io.ltr8.bind;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.UndeclaredThrowableException;
 import java.util.Optional;
 import java.util.Arrays;
 import java.util.Collections;
@@ -46,6 +48,10 @@ public class DataClassRecord extends DataClass {
 	// Wire name -> index into fields(), the carrier excluded -- see fieldIndex().
 	private final Map<String, Integer> fieldIndex;
 
+	// The handles above adapted once, for the plain methods: (Object[])Object, and ()Object or null.
+	private final MethodHandle constructCall;
+	private final MethodHandle createCall;
+
 	public DataClassRecord( Class<?> targetType, DataClassBridge bridge, boolean isMutable, MethodHandle creator, MethodHandle constructor,  DataClassField[] fields) {
 		this(targetType, bridge, isMutable, creator, constructor, fields, null);
 	}
@@ -59,6 +65,8 @@ public class DataClassRecord extends DataClass {
 		this.constructor = constructor;
 		this.annotationsCarrier = annotationsCarrier;
 		this.fieldIndex = indexByName(fields, annotationsCarrier);
+		this.constructCall = Calls.adapt(constructor, MethodType.methodType(Object.class, Object[].class));
+		this.createCall = Calls.adapt(creator, MethodType.methodType(Object.class));
 	}
 
 	private static Map<String, Integer> indexByName(DataClassField[] fields, DataClassField carrier) {
@@ -75,8 +83,32 @@ public class DataClassRecord extends DataClass {
 		return isMutable;
 	}
 
+	/**
+	 * @return a MethodHandle that builds an empty instance through the class's public no-argument constructor,
+	 *         creator():T, or {@code null} where it has none
+	 */
 	public MethodHandle creator() {
 		return creator;
+	}
+
+	/**
+	 * An empty instance, through {@link #creator()}: the class's public no-argument constructor, its fields left
+	 * as that constructor leaves them.
+	 *
+	 * @return a new instance of {@link #dataClass()}
+	 * @throws IllegalStateException where the class has no public no-argument constructor
+	 * @throws UndeclaredThrowableException  carrying a checked throwable the constructor threw; an unchecked one
+	 *                                       passes through as itself
+	 */
+	public Object create() {
+		if (createCall == null) {
+			throw new IllegalStateException(dataClass().getName() + " has no public no-argument constructor");
+		}
+		try {
+			return (Object) createCall.invokeExact();
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
 	}
 
 	/**
@@ -84,6 +116,26 @@ public class DataClassRecord extends DataClass {
 	 */
 	public MethodHandle constructor() {
 		return constructor;
+	}
+
+	/**
+	 * An instance built from {@code values} through {@link #constructor()}: its constructor given the values it
+	 * takes, then the setter of each other field.
+	 *
+	 * @param values one value per entry of {@link #fields()}, at the same index, a primitive's boxed; {@code null}
+	 *               where a field is absent
+	 * @return a new instance of {@link #dataClass()}
+	 * @throws ClassCastException           where a value is not of its field's class
+	 * @throws UndeclaredThrowableException carrying a checked throwable the class threw, or the
+	 *                                      {@link DataBindException} a union field refuses a value of no member's
+	 *                                      class with; an unchecked one passes through as itself
+	 */
+	public Object construct(Object[] values) {
+		try {
+			return (Object) constructCall.invokeExact(values);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
 	}
 
 	/**

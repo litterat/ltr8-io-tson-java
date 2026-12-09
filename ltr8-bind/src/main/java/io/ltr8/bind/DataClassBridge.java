@@ -1,6 +1,7 @@
 package io.ltr8.bind;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.UndeclaredThrowableException;
 
 public class DataClassBridge {
@@ -18,6 +19,10 @@ public class DataClassBridge {
 
     private final boolean transparent;
 
+    // toData and toObject adapted once, for the plain methods: both (Object)Object.
+    private final MethodHandle toDataCall;
+    private final MethodHandle toObjectCall;
+
     public DataClassBridge(Class<?> serialType, MethodHandle toData,
                          MethodHandle toObject) {
         this(serialType, toData, toObject, false);
@@ -28,6 +33,8 @@ public class DataClassBridge {
         this.toData = toData;
         this.toObject = toObject;
         this.transparent = transparent;
+        this.toDataCall = Calls.adapt(toData, MethodType.methodType(Object.class, Object.class));
+        this.toObjectCall = Calls.adapt(toObject, MethodType.methodType(Object.class, Object.class));
     }
 
     /**
@@ -74,11 +81,9 @@ public class DataClassBridge {
      */
     public Object toData(Object object) {
         try {
-            return toData.invoke(object);
-        } catch (RuntimeException | Error e) {
-            throw e;
+            return (Object) toDataCall.invokeExact(object);
         } catch (Throwable e) {
-            throw new UndeclaredThrowableException(e);
+            throw Calls.unchecked(e);
         }
     }
 
@@ -93,11 +98,9 @@ public class DataClassBridge {
      */
     public Object toObject(Object data) {
         try {
-            return toObject.invoke(data);
-        } catch (RuntimeException | Error e) {
-            throw e;
+            return (Object) toObjectCall.invokeExact(data);
         } catch (Throwable e) {
-            throw new UndeclaredThrowableException(e);
+            throw Calls.unchecked(e);
         }
     }
 

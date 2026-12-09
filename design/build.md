@@ -33,6 +33,7 @@ No system Gradle — always use the wrapper:
 ./gradlew :tson-compiler:test --tests "io.ltr8.tson.compiler.resolver.DefinitionResolverTest"
 ./gradlew :tson-cli:installDist   # then tson-cli/build/install/tson/bin/tson validate ...
 ./gradlew :tson:allocationReport  # the allocation harness alone, numbers on stdout
+./gradlew :ltr8-bind:bench        # JMH over the bind descriptors' calls, -prof gc; -PjmhArgs="..." adds options
 ./gradlew :tson-base:test         # the shared vocabulary: diagnostics, policies, identity, schema sources
 ./gradlew :tson-json:test         # the JSON encoding's own stack
 ```

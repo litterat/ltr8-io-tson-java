@@ -74,7 +74,8 @@ mode. What is left is in `BACKLOG.md`.
 **Hard constraints:** Java 25 only. Two external runtime dependencies in main code and no other, each a library of
 its own repository that depends on nothing: `io.ltr8:ltr8-iregex`, the RFC 9485 I-Regexp engine, and
 `io.ltr8:ltr8-unicode-identifier`, the Unicode identifier mechanisms (`io.ltr8.unicode.identifier`: XID,
-normalization, UAX #31 profiles, UTS #39). JUnit (Jupiter) for tests only.
+normalization, UAX #31 profiles, UTS #39). JUnit (Jupiter) for tests only, and JMH for `ltr8-bind`'s `bench` source
+set only.
 
 ## Pipeline and modules
 

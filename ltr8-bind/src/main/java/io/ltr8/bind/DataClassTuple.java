@@ -16,6 +16,8 @@
 package io.ltr8.bind;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.UndeclaredThrowableException;
 import java.util.Arrays;
 
 /**
@@ -27,10 +29,10 @@ import java.util.Arrays;
  * arity is fixed at the Java type level ({@code elements().length}), not runtime state to query --
  * and no {@code put()}/iterator: today's only source is a genuine Java {@code record} (see {@code
  * io.ltr8.bind.annotation.Tuple}), which is built all at once via its canonical constructor, the same
- * way {@link DataClassRecord} is, not filled in one slot at a time. Reading is a plain per-slot
- * {@link DataClassElement#accessor()} call, not a combined {@code get(tuple, pos)} MethodHandle --
+ * way {@link DataClassRecord} is, not filled in one slot at a time. Reading is a per-slot
+ * {@link DataClassElement#get(Object)}, not a combined {@code get(tuple, pos)} --
  * each slot has its own type, so there's nothing to gain by forcing them through one dispatch point
- * the way {@code DataClassArray}'s single element type lets {@code get(array, iter)} work.
+ * the way {@code DataClassArray}'s single element type lets {@code get(array, index)} work.
  * <p>
  * Constructing from a positional value array:
  * <pre>
@@ -41,7 +43,7 @@ import java.util.Arrays;
  * for (int i = 0; i &lt; elements.length; i++) {
  * 	values[i] = toObject(sourceElements.get(i), elements[i].dataClass());
  * }
- * Object tuple = tupleClass.constructor().invoke(values);
+ * Object tuple = tupleClass.construct(values);
  * </pre>
  */
 public class DataClassTuple extends DataClass {
@@ -52,10 +54,14 @@ public class DataClassTuple extends DataClass {
 	// one slot per positional element, in constructor-argument order.
 	private final DataClassElement[] elements;
 
+	// constructor adapted once, for construct: (Object[])Object.
+	private final MethodHandle constructCall;
+
 	public DataClassTuple(Class<?> targetType, MethodHandle constructor, DataClassElement[] elements) {
 		super(targetType);
 		this.constructor = constructor;
 		this.elements = elements;
+		this.constructCall = Calls.adapt(constructor, MethodType.methodType(Object.class, Object[].class));
 	}
 
 	/**
@@ -64,6 +70,24 @@ public class DataClassTuple extends DataClass {
 	 */
 	public MethodHandle constructor() {
 		return constructor;
+	}
+
+	/**
+	 * The tuple built from {@code values} through {@link #constructor()}.
+	 *
+	 * @param values one value per entry of {@link #elements()}, in order, a primitive's boxed
+	 * @return a new instance of the tuple class
+	 * @throws ClassCastException           where a value is not of its element's class
+	 * @throws IllegalArgumentException     where {@code values} is not as long as {@link #elements()}
+	 * @throws UndeclaredThrowableException carrying a checked throwable the class threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	public Object construct(Object[] values) {
+		try {
+			return (Object) constructCall.invokeExact(values);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
 	}
 
 	/**

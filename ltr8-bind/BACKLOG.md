@@ -23,17 +23,7 @@ steps after it build on.
    one. `DataClassRecord.fields()`, `DataClassTuple.elements()` and `DataClassUnion.memberTypes()` return the array
    the descriptor holds. Rule on sealing `DataClass` over its seven kinds, on construction leaving the exported
    surface (the binders sit in another package of the module), and on copies or unmodifiable lists.
-4. [ ] **A handle is called through `invoke` inside a `try`, awaiting a ruling.** Some two dozen accessors across the
-   descriptors return a `MethodHandle` whose signature is stated in Javadoc alone and whose call `throws
-   Throwable`. Only `DataClassField` (`get`, `set`, `isPresent`) and `DataClassBridge` (`toData`, `toObject`) offer
-   a plain method beside the handle, and the two disagree: a field wraps every throwable in a bare
-   `RuntimeException`, a bridge passes an unchecked one through and wraps a checked one in
-   `UndeclaredThrowableException`. Give every handle a plain method under one rule for a throwable. Whether a typed
-   interface then replaces the handles or stands beside them waits on a measurement nothing here takes: all 67
-   calls in `tson-compiler` and `tson-json` are `invoke` with `Object` arguments on a handle read from a field, so
-   each boxes already, and the allocation harness counts allocation, not time. Measure a walk over records with
-   primitive components both ways, across enough classes that the call site is megamorphic, before ruling.
-5. [ ] **What a class says is read where it is judged.** Eleven classes of `analysis` read an annotation, and
+4. [ ] **What a class says is read where it is judged.** Eleven classes of `analysis` read an annotation, and
    `DataClass`'s constructor reads `@Typename`. `ClassSignals` collects a class's own marks into a value `Kind.of`
    decides from; nothing does that for a component, where `ComponentAnnotations` reads `@Field`, `@Union` and
    `@Unbound` and refuses in one pass. Collect what a class and its members say (marks, names, required, bridges,
@@ -42,7 +32,7 @@ steps after it build on.
    Jackson's annotations, in a module of its own so this one keeps no dependency. A source keeps two rules of this
    module: a mark it does not read refuses the class (`IgnoredAnnotationRefusalTest`), and a refusal names the mark
    as the class wrote it.
-6. [ ] **A namespace has no Java form, awaiting a ruling.** A format's name reaches a class through a
+5. [ ] **A namespace has no Java form, awaiting a ruling.** A format's name reaches a class through a
    `DataNameBinder` the caller writes, a map or a package scan, and `getProtocol` describes an interface's methods
    and nothing it nests. A class or interface nesting its records is a namespace in Java: the nest is the
    namespace, a nested class's name its type's, and an interface's methods exchanges over those types. Rule on
@@ -51,14 +41,14 @@ steps after it build on.
    are exercised in this build by their own tests alone, and `ProtocolBinder` refuses promise-typed returns so that
    async can arrive as a handler type of its own. `getDescriptor(String schemaTypeName)` names a schema in a module
    that knows none; the ruling names what it takes.
-7. [ ] **An enum is written as its constants' names and nothing else, awaiting a ruling.** `EnumStringBridge` crosses
+6. [ ] **An enum is written as its constants' names and nothing else, awaiting a ruling.** `EnumStringBridge` crosses
    by `name()` and `valueOf`, so a constant cannot stand for text that is no Java identifier. The root backlog's
    "Whether a closed set of text binds to a host enum" may rule that such a set binds to an enum; a constant then
    needs a way to state its spelling in the data, and two constants of one spelling refuse the enum.
 
 ## A second source
 
-- [ ] **Jackson's annotations describe a class, in a module of its own.** Once step 5's model is a source a caller
+- [ ] **Jackson's annotations describe a class, in a module of its own.** Once step 4's model is a source a caller
   supplies. `@JsonProperty` is `@Field`'s name and required, `@JsonCreator` is `@Record` on a constructor or an
   atom's way in by its mode, `@JsonValue` an atom's way out, `@JsonIgnore` `@Unbound`, `@JsonSubTypes` `@Union`,
   `@JsonPropertyOrder` `@FieldOrder` and `@JsonTypeName` `@Typename`. A Jackson annotation with no counterpart

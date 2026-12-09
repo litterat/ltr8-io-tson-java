@@ -16,6 +16,8 @@
 package io.ltr8.bind;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.UndeclaredThrowableException;
 import java.util.function.Supplier;
 import io.ltr8.bind.internal.Memoized;
 
@@ -44,17 +46,23 @@ public class DataClassElement {
 	// <value> accessor( <tuple> ); -- the component's own declared type, not forced to Object.
 	private final MethodHandle accessor;
 
+	// accessor adapted once, for get: (Object)Object.
+	private final MethodHandle getCall;
+
 	/** The same, for a component on a cycle in the type graph -- see {@code DataBindContext.componentSource}. */
 	public DataClassElement(int index, Supplier<DataClass> dataClass, MethodHandle accessor) {
-		this.index = index;
-		this.dataClass = Memoized.deferred(dataClass);
-		this.accessor = accessor;
+		this(index, Memoized.deferred(dataClass), accessor);
 	}
 
 	public DataClassElement(int index, DataClass dataClass, MethodHandle accessor) {
+		this(index, Memoized.of(dataClass), accessor);
+	}
+
+	private DataClassElement(int index, Memoized<DataClass> dataClass, MethodHandle accessor) {
 		this.index = index;
-		this.dataClass = Memoized.of(dataClass);
+		this.dataClass = dataClass;
 		this.accessor = accessor;
+		this.getCall = Calls.adapt(accessor, MethodType.methodType(Object.class, Object.class));
 	}
 
 	public int index() {
@@ -71,6 +79,23 @@ public class DataClassElement {
 	 */
 	public MethodHandle accessor() {
 		return accessor;
+	}
+
+	/**
+	 * This slot's value in {@code tuple}, through {@link #accessor()}.
+	 *
+	 * @param tuple an instance of the tuple class
+	 * @return the value, a primitive's boxed
+	 * @throws ClassCastException           where {@code tuple} is not an instance of the tuple class
+	 * @throws UndeclaredThrowableException carrying a checked throwable the class threw; an unchecked one passes
+	 *                                      through as itself
+	 */
+	public Object get(Object tuple) {
+		try {
+			return (Object) getCall.invokeExact(tuple);
+		} catch (Throwable e) {
+			throw Calls.unchecked(e);
+		}
 	}
 
 	@Override

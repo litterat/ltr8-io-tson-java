@@ -30,7 +30,9 @@ import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
 import io.ltr8.bind.DataClassUnion;
 
+import java.lang.reflect.UndeclaredThrowableException;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -95,7 +97,7 @@ public class MapMapper {
             // If there's a bridge convert it.
             if (dataClass.bridge().isPresent()) {
                 DataClassBridge bridge = dataClass.bridge().get();
-                object = bridge.toData().invoke(object);
+                object = bridge.toData(object);
             }
 
             switch (dataClass) {
@@ -103,10 +105,9 @@ public class MapMapper {
                     v = object;
                 }
                 case DataClassAnnotated annotated -> {
-                    v = partToMap(annotated.valueClass(), annotated.value().invoke(object));
+                    v = partToMap(annotated.valueClass(), annotated.value(object));
                 }
                 case DataClassRecord dataRecord -> {
-                    //Object data = dataRecord.toData().invoke(object);
                     Map<String, Object> map = new HashMap<>();
                     DataClassField[] fields = dataRecord.fields();
                     DataClassField carrier = dataRecord.annotationsCarrier().orElse(null);
@@ -131,31 +132,35 @@ public class MapMapper {
                     DataClassElement[] elements = tuple.elements();
                     Object[] values = new Object[elements.length];
                     for (int x = 0; x < elements.length; x++) {
-                        values[x] = partToMap(elements[x].dataClass(), elements[x].accessor().invoke(object));
+                        values[x] = partToMap(elements[x].dataClass(), elements[x].get(object));
                     }
                     v = values;
                 }
                 case DataClassArray arrayClass -> {
 
-                    int length = (int) arrayClass.size().invoke(object);
+                    int length = arrayClass.size(object);
                     Object[] outputArray = new Object[length];
-                    Object iterator = arrayClass.iterator().invoke(object);
-
                     DataClass arrayDataClass = arrayClass.arrayDataClass();
-                    for (int x = 0; x < length; x++) {
-                        Object av = arrayClass.get().invoke(object, iterator);
-                        outputArray[x] = partToMap(arrayDataClass, av);
+                    if (arrayClass.indexed(object)) {
+                        for (int x = 0; x < length; x++) {
+                            outputArray[x] = partToMap(arrayDataClass, arrayClass.get(object, x));
+                        }
+                    } else {
+                        Iterator<Object> elements = arrayClass.iterator(object);
+                        for (int x = 0; x < length; x++) {
+                            outputArray[x] = partToMap(arrayDataClass, elements.next());
+                        }
                     }
 
                     v = outputArray;
                 }
                 case DataClassMap mapClass -> {
                     Map<Object, Object> map = new LinkedHashMap<>();
-                    Object iterator = mapClass.iterator().invoke(object);
-                    Object entry;
-                    while ((entry = mapClass.next().invoke(iterator)) != null) {
-                        map.put(partToMap(mapClass.keyDataClass(), mapClass.key().invoke(entry)),
-                                partToMap(mapClass.valueDataClass(), mapClass.value().invoke(entry)));
+                    Iterator<Map.Entry<Object, Object>> entries = mapClass.iterator(object);
+                    while (entries.hasNext()) {
+                        Map.Entry<Object, Object> entry = entries.next();
+                        map.put(partToMap(mapClass.keyDataClass(), entry.getKey()),
+                                partToMap(mapClass.valueDataClass(), entry.getValue()));
                     }
                     v = map;
                 }
@@ -185,9 +190,9 @@ public class MapMapper {
                 case null, default -> throw new IllegalArgumentException("Unknown data class");
             }
 			return v;
-		} catch (DataBindException e) {
-			throw e;
-		} catch (Throwable t) {
+		} catch (UndeclaredThrowableException t) {
+			throw refusal(t, String.format("Failed to convert %s to Map", dataClass.typeClass()));
+		} catch (RuntimeException t) {
             throw new DataBindException(String.format("Failed to convert %s to Map", dataClass.typeClass()), t);
 		}
 	}
@@ -214,8 +219,7 @@ public class MapMapper {
                     v = data;
                 }
                 case DataClassAnnotated annotated -> {
-                    v = annotated.constructor().invoke(partToObject(annotated.valueClass(), data),
-                            Annotations.empty());
+                    v = annotated.construct(partToObject(annotated.valueClass(), data), Annotations.empty());
                 }
                 case DataClassRecord dataRecord -> {
                     Map<String, Object> map = (Map<String, Object>) data;
@@ -239,8 +243,7 @@ public class MapMapper {
                         construct[fieldIndex] = fv;
                     }
 
-                    v = dataRecord.constructor().invoke(construct);
-                    // v = dataRecord.toObject().invoke(v);
+                    v = dataRecord.construct(construct);
                 }
                 case DataClassTuple tuple -> {
                     Object[] values = Checks.tuple(tuple, (Object[]) data);
@@ -249,29 +252,25 @@ public class MapMapper {
                     for (int x = 0; x < elements.length; x++) {
                         construct[x] = partToObject(elements[x].dataClass(), values[x]);
                     }
-                    v = tuple.constructor().invoke(construct);
+                    v = tuple.construct(construct);
                 }
                 case DataClassArray arrayClass -> {
 
                     Object[] inputArray = (Object[]) data;
 
-                    int length = inputArray.length;
-                    Object arrayData = arrayClass.constructor().invoke(length);
-                    Object iterator = arrayClass.iterator().invoke(arrayData);
-
+                    Object arrayData = arrayClass.create(inputArray.length);
                     DataClass arrayDataClass = arrayClass.arrayDataClass();
-
-                    for (Object o : inputArray) {
-                        arrayClass.put().invoke(arrayData, iterator, partToObject(arrayDataClass, o));
+                    for (int x = 0; x < inputArray.length; x++) {
+                        arrayClass.put(arrayData, x, partToObject(arrayDataClass, inputArray[x]));
                     }
 
                     v = arrayData;
                 }
                 case DataClassMap mapClass -> {
                     Map<Object, Object> input = (Map<Object, Object>) data;
-                    Object map = mapClass.constructor().invoke(input.size());
+                    Object map = mapClass.create(input.size());
                     for (Map.Entry<Object, Object> entry : input.entrySet()) {
-                        mapClass.put().invoke(map, partToObject(mapClass.keyDataClass(), entry.getKey()),
+                        mapClass.put(map, partToObject(mapClass.keyDataClass(), entry.getKey()),
                                 partToObject(mapClass.valueDataClass(), entry.getValue()));
                     }
                     v = map;
@@ -304,16 +303,25 @@ public class MapMapper {
             }
 
             if (dataClass.bridge().isPresent()) {
-                v = dataClass.bridge().get().toObject().invoke(v);
+                v = dataClass.bridge().get().toObject(v);
             }
 
             return v;
-		} catch (DataBindException e) {
-			throw e;
-		} catch (Throwable t) {
+		} catch (UndeclaredThrowableException t) {
+			throw refusal(t, String.format("Failed to convert Map to %s.", dataClass.typeClass()));
+		} catch (ClassNotFoundException | RuntimeException t) {
 			throw new DataBindException(String.format("Failed to convert Map to %s.", dataClass.typeClass()), t);
 		}
 
+	}
+
+	/**
+	 * A checked throwable a class threw through a descriptor: the {@link DataBindException} a union field refuses a
+	 * value of no member's class with, as itself, and anything else as a failure to convert.
+	 */
+	private static DataBindException refusal(UndeclaredThrowableException thrown, String failed) {
+		return thrown.getCause() instanceof DataBindException refused ? refused
+				: new DataBindException(failed, thrown.getCause());
 	}
 
 	/** A null element and a map's null key or value are each a null that no data class converts. */

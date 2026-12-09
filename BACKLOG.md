@@ -499,6 +499,18 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
+- [ ] **`tson-compiler` and `tson-json` call the bind descriptors through their handles.** Some 70 calls across
+  20 classes are `invoke` on a descriptor's `MethodHandle` with `Object` arguments, inside a `catch (Throwable)`:
+  each re-adapts the handle on every call, and an iterator object is threaded through an array's `get` and `put`.
+  Each descriptor now has plain methods over its handles adapted once (`ltr8-bind/README.md`), which the readers,
+  writers and builders should call instead: an array read by index where `indexed` says so, filled by `create` and
+  `put` at ascending indexes, and a map read through its own entry iterator. What constrains it: a plain method
+  passes an unchecked throwable through as itself and wraps a checked one, a union field's `DataBindException`
+  among them, in `UndeclaredThrowableException`, so each `catch (Throwable)` that turns a failure into a
+  `DataBindException` or a diagnostic is rewritten to unwrap that one case, and the refusal messages the
+  encodings' tests pin must come out the same. Both stacks move in one change, with `CrossEncodingParityTest` as
+  the guard; the measured gain is in `ltr8-bind`'s `bench` task.
+
 - [ ] **No BOM: a consumer states the version of each module it names.** Thirteen modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
   `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying
