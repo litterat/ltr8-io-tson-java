@@ -3,6 +3,70 @@
 Outstanding work on the binding engine and nothing else: every entry is something someone could pick up. An item that
 ships comes out entirely, and a won't-do is not an entry.
 
+## Before the module moves to its own repository
+
+What a caller can see is settled while the callers build with it: a changed signature is one pull request here, and
+a release there with a version change here once the module is a dependency. Rulings first, since each fixes what the
+steps after it build on.
+
+1. [ ] **The Java floor, awaiting a ruling.** The module needs Java 25: `DataBindContext` and `HostLookups` hold a
+   `ScopedValue`, final in 25, and `ImmutableFinder` reads a constructor's bytecode through `java.lang.classfile`,
+   final in 24, to find the field each parameter is stored in. `ltr8-unicode-identifier` publishes for Java 21. Rule
+   on 25 as the published floor, or on what stands in for the two below it; reading a class file with no dependency
+   has no counterpart before 24.
+2. [ ] **Three rulings under "Describing a class" change a descriptor or a refusal a caller sees**: a concrete sealed
+   class's second description, `@Atom` on an interface's instance method, and `DataClassRecord.isMutable()`. Make
+   them before the move; the other entries there are defects a release can carry.
+3. [ ] **A descriptor can be built and extended by anyone, awaiting a ruling.** `DataClass` is an open abstract class
+   and each kind has public constructors over raw handles, so a caller's `switch` over the kinds is not exhaustive
+   and a walker can be handed a descriptor the binder never judged; no module of this build constructs or extends
+   one. `DataClassRecord.fields()`, `DataClassTuple.elements()` and `DataClassUnion.memberTypes()` return the array
+   the descriptor holds. Rule on sealing `DataClass` over its seven kinds, on construction leaving the exported
+   surface (the binders sit in another package of the module), and on copies or unmodifiable lists.
+4. [ ] **A handle is called through `invoke` inside a `try`, awaiting a ruling.** Some two dozen accessors across the
+   descriptors return a `MethodHandle` whose signature is stated in Javadoc alone and whose call `throws
+   Throwable`. Only `DataClassField` (`get`, `set`, `isPresent`) and `DataClassBridge` (`toData`, `toObject`) offer
+   a plain method beside the handle, and the two disagree: a field wraps every throwable in a bare
+   `RuntimeException`, a bridge passes an unchecked one through and wraps a checked one in
+   `UndeclaredThrowableException`. Give every handle a plain method under one rule for a throwable. Whether a typed
+   interface then replaces the handles or stands beside them waits on a measurement nothing here takes: all 67
+   calls in `tson-compiler` and `tson-json` are `invoke` with `Object` arguments on a handle read from a field, so
+   each boxes already, and the allocation harness counts allocation, not time. Measure a walk over records with
+   primitive components both ways, across enough classes that the call site is megamorphic, before ruling.
+5. [ ] **What a class says is read where it is judged.** Eleven classes of `analysis` read an annotation, and
+   `DataClass`'s constructor reads `@Typename`. `ClassSignals` collects a class's own marks into a value `Kind.of`
+   decides from; nothing does that for a component, where `ComponentAnnotations` reads `@Field`, `@Union` and
+   `@Unbound` and refuses in one pass. Collect what a class and its members say (marks, names, required, bridges,
+   order, profiles, union members, type name) into one model, so that no binder reads an annotation; the tests hold
+   the behaviour. Whether the model is then a source a caller supplies is a ruling for a second source to inform:
+   Jackson's annotations, in a module of its own so this one keeps no dependency. A source keeps two rules of this
+   module: a mark it does not read refuses the class (`IgnoredAnnotationRefusalTest`), and a refusal names the mark
+   as the class wrote it.
+6. [ ] **A namespace has no Java form, awaiting a ruling.** A format's name reaches a class through a
+   `DataNameBinder` the caller writes, a map or a package scan, and `getProtocol` describes an interface's methods
+   and nothing it nests. A class or interface nesting its records is a namespace in Java: the nest is the
+   namespace, a nested class's name its type's, and an interface's methods exchanges over those types. Rule on
+   whether a nest is described as one thing, its member types by name and its exchanges where it has methods, and
+   on whether `DataProtocol`, `DataExchange` and `DataExchangeHandler` are in a first release as they stand: they
+   are exercised in this build by their own tests alone, and `ProtocolBinder` refuses promise-typed returns so that
+   async can arrive as a handler type of its own. `getDescriptor(String schemaTypeName)` names a schema in a module
+   that knows none; the ruling names what it takes.
+7. [ ] **One entry of the root backlog waits on an answer here.** "The type of a schema's entries is named for what
+   it is" needs how `UnionBinder` and `ComponentAnnotations` flatten a sealed type nested in a sealed type. Answer
+   it, with a test, while a change here is one pull request.
+
+## A second source
+
+- [ ] **Jackson's annotations describe a class, in a module of its own.** Once step 5's model is a source a caller
+  supplies. `@JsonProperty` is `@Field`'s name and required, `@JsonCreator` is `@Record` on a constructor or an
+  atom's way in by its mode, `@JsonValue` an atom's way out, `@JsonIgnore` `@Unbound`, `@JsonSubTypes` `@Union`,
+  `@JsonPropertyOrder` `@FieldOrder` and `@JsonTypeName` `@Typename`. A Jackson annotation with no counterpart
+  (`@JsonUnwrapped`, `@JsonAnySetter`, `@JsonFormat`) refuses the class, as a mark this module does not read does,
+  and so does a class marked in both vocabularies that disagree. The module depends on `jackson-annotations` alone,
+  and this one still on nothing.
+
+## Describing a class
+
 - [ ] **A concrete sealed class whose own descriptor is the union cannot be written as itself.** A sealed class that
   can be instantiated and is described as a union, the root of a hierarchy or one between that is no `@Record`,
   `@Tuple` or `@Transparent`, is no member of that union, and an instance of it is refused by both mappers ("Class not
