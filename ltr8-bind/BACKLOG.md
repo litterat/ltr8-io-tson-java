@@ -51,9 +51,10 @@ steps after it build on.
    are exercised in this build by their own tests alone, and `ProtocolBinder` refuses promise-typed returns so that
    async can arrive as a handler type of its own. `getDescriptor(String schemaTypeName)` names a schema in a module
    that knows none; the ruling names what it takes.
-7. [ ] **One entry of the root backlog waits on an answer here.** "The type of a schema's entries is named for what
-   it is" needs how `UnionBinder` and `ComponentAnnotations` flatten a sealed type nested in a sealed type. Answer
-   it, with a test, while a change here is one pull request.
+7. [ ] **An enum is written as its constants' names and nothing else, awaiting a ruling.** `EnumStringBridge` crosses
+   by `name()` and `valueOf`, so a constant cannot stand for text that is no Java identifier. The root backlog's
+   "Whether a closed set of text binds to a host enum" may rule that such a set binds to an enum; a constant then
+   needs a way to state its spelling in the data, and two constants of one spelling refuse the enum.
 
 ## A second source
 

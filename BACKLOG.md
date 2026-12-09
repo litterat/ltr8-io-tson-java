@@ -292,8 +292,6 @@ stand-in for `declared` that shares a name with the kernel's `top`. Neither entr
   ValueEntry, IncompleteEntry` holds every declared entry, and a value entry or an incomplete one is no constructor,
   so it is not the kernel's `top`. Give the entry type its own name (`Declared`) permitting `Top`, `ValueEntry` and
   `IncompleteEntry`, with `Top` narrowed to `Type`, `Alias` and `Extern`, and type the entries `Namespace<Declared>`.
-  `ltr8-bind`'s `UnionBinder` and `ComponentAnnotations` enumerate the permitted subclasses, so settle how they
-  flatten a nested sealed type before the split.
 - [ ] **A namespace-valued entry is held as the `Namespace` it is.** `myapi => !api { … }` and a nested `geo =>
   !schema { … }` are each a `ValueEntry(type, Namespace(type, …))`, the type stated twice, and `SchemaPaths` reads a
   nested map in both the wrapped form and the bare one a resolved form read as data holds. Make `Namespace` an arm of
