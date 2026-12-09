@@ -512,7 +512,7 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **What every library shares, awaiting rulings.** Four questions decide the shape of each library below, so
+- [ ] **What every library shares, awaiting rulings.** Three questions decide the shape of each library below, so
   they come before any of them moves:
   - Whether one library may depend on another. `ltr8-net` requires `ltr8-unicode-identifier` for IDNA2008, an HTTP
     link's target is a URI and an extended parameter carries a language tag. Either a library embeds what it needs
@@ -520,9 +520,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   - One way to refuse. `ltr8-net` throws a typed exception for a host, an IRI and a media type and a bare
     `IllegalArgumentException` for a CIDR network, and a message cannot be compared across six implementations:
     a refusal needs a code that is the same in each.
-  - What a parse returns. Rust has no date type, JavaScript no address or UUID type, C#'s `Guid` orders its bytes
-    its own way and a timestamp's precision differs by host, so the value is the library's own and a host type is
-    a conversion beside it.
   - Where the vectors live. The behaviour six implementations agree on is a language-neutral corpus per library,
     as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
@@ -540,10 +537,13 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   `FractionalSeconds`, which read into `java.time` types; the library's own value comes first (the ruling above),
   and the atom facets (bounds, precision) stay in `tson-atom`.
 
-- [ ] **`ltr8-uuid` holds RFC 9562.** Parse, format, and a UUID's version and variant, from `UuidParser`
-  (`tson-atom`), which reads into `java.util.UUID`. Generation needs a clock and randomness and is not part of it.
-  It is the smallest of these libraries, which makes it the one to prove the six-language build and the shared
-  corpus on.
+- [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
+  parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
+  `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
+  When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
+  `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
+  `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the
+  smallest of these libraries, which makes it the one to prove the six-language build and the shared corpus on.
 
 - [ ] **`ltr8-http` holds the values an HTTP field carries.** Candidates: RFC 9651 (structured fields), RFC 9110's
   field grammars (tokens, quoted strings, lists, quality values, entity tags, ranges, HTTP-date, challenges and

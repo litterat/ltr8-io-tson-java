@@ -1,0 +1,251 @@
+/*
+ * Copyright (c) 2026, Litterat Pty Ltd. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.ltr8.uuid;
+
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.UUID;
+
+/**
+ * Functions over {@link java.util.UUID}, which is the value: it is immutable, equal by its 128 bits, and holds any
+ * 128 bits, so this library defines no type of its own. What {@code UUID} answers correctly is left to it:
+ * {@link UUID#toString()} writes the text in lower case, and {@link UUID#getMostSignificantBits()},
+ * {@link UUID#getLeastSignificantBits()} and {@link UUID#UUID(long, long)} are the two 64-bit halves. What it lacks
+ * or answers otherwise is here: text read strictly ({@link #parse}), the variant as a family ({@link #variant}), the
+ * version where the variant gives it one ({@link #version}), the time of every time-based version
+ * ({@link #timestamp}), the 16 octets ({@link #toBytes}, {@link #ofBytes}) and their order ({@link #OCTET_ORDER}).
+ * {@link UUID#version()} is the raw four bits of the version field whatever the variant.
+ *
+ * <p>Nothing here makes a UUID of any version: there is no clock, no randomness and no hashing. Every function
+ * refuses a null argument with a {@link NullPointerException} naming it.
+ */
+public final class Uuids {
+
+    /** The UUID whose 128 bits are all 0, {@code 00000000-0000-0000-0000-000000000000}, which says "no UUID here". */
+    public static final UUID NIL = new UUID(0L, 0L);
+
+    /**
+     * The UUID whose 128 bits are all 1, {@code ffffffff-ffff-ffff-ffff-ffffffffffff}, the greatest in
+     * {@link #OCTET_ORDER}: a marker such as the end of a list. In {@link UUID#compareTo} it is not the greatest.
+     */
+    public static final UUID MAX = new UUID(-1L, -1L);
+
+    /**
+     * Orders by the 16 octets as unsigned numbers, the first most significant: the order of the text in lower case,
+     * and the order RFC 9562 designs versions 6 and 7 to sort in by time. {@link UUID#compareTo}, the natural order,
+     * compares each 64-bit half as a signed number instead, and cannot be changed: it puts
+     * {@code 80000000-0000-0000-0000-000000000000} before {@code 7fffffff-ffff-ffff-ffff-ffffffffffff}, and this puts
+     * it after. So a sort, a {@link java.util.TreeMap} or a {@code sorted()} that should follow the octets is given
+     * this comparator. It is consistent with {@link UUID#equals}, and refuses a null UUID.
+     */
+    public static final Comparator<UUID> OCTET_ORDER = Uuids::compareOctets;
+
+    private static final int LENGTH = 36;
+
+    /** The seconds from 1582-10-15T00:00:00Z, where the time of versions 1 and 6 counts from, to 1970-01-01. */
+    private static final long GREGORIAN_TO_UNIX_SECONDS = 12_219_292_800L;
+    private static final long INTERVALS_PER_SECOND = 10_000_000L;
+    private static final long NANOS_PER_INTERVAL = 100L;
+
+    private Uuids() {
+    }
+
+    /**
+     * Reads a UUID from its text: exactly 36 characters, groups of 8, 4, 4, 4 and 12 hexadecimal digits separated by
+     * single hyphens. A digit is {@code 0} to {@code 9}, {@code a} to {@code f} or {@code A} to {@code F}, and the
+     * cases may be mixed. Nothing else is accepted: no braces, no {@code urn:uuid:} prefix, no form without hyphens,
+     * no space before or after, no group shorter or longer than its place, and no digit of another script.
+     * {@link UUID#fromString} accepts some of those, {@code 1-2-3-4-5} among them.
+     *
+     * @param text the text to read; not null
+     * @return the UUID the text names
+     * @throws UuidSyntaxException if the text is not in that form, naming the first character that is out of place,
+     *         or the length where every character up to the 36th is as the form requires
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static UUID parse(String text) {
+        Objects.requireNonNull(text, "text");
+        int end = Math.min(text.length(), LENGTH);
+        long most = 0;
+        long least = 0;
+        // Each character is judged before the length, so that the refusal names the same index in every port, whose
+        // strings count a character outside ASCII in units of their own.
+        for (int i = 0; i < end; i++) {
+            char c = text.charAt(i);
+            if (i == 8 || i == 13 || i == 18 || i == 23) {
+                if (c != '-') {
+                    throw new UuidSyntaxException(UuidSyntaxException.Reason.SEPARATOR, i, text);
+                }
+                continue;
+            }
+            int digit = hexDigit(c);
+            if (digit < 0) {
+                throw new UuidSyntaxException(UuidSyntaxException.Reason.DIGIT, i, text);
+            }
+            if (i < 18) {
+                most = most << 4 | digit;
+            } else {
+                least = least << 4 | digit;
+            }
+        }
+        if (text.length() != LENGTH) {
+            throw new UuidSyntaxException(UuidSyntaxException.Reason.LENGTH, -1, text);
+        }
+        return new UUID(most, least);
+    }
+
+    /** {@link Character#digit} is not used: it takes the digits of every script, a fullwidth one among them. */
+    private static int hexDigit(char c) {
+        if (c >= '0' && c <= '9') {
+            return c - '0';
+        }
+        if (c >= 'a' && c <= 'f') {
+            return c - 'a' + 10;
+        }
+        if (c >= 'A' && c <= 'F') {
+            return c - 'A' + 10;
+        }
+        return -1;
+    }
+
+    /**
+     * Makes a UUID from its 16 octets, the first the most significant: the first octet is the first two digits of
+     * the text. The array is read and not kept, so changing it later changes nothing.
+     *
+     * @param octets exactly 16 octets; not null
+     * @return the UUID of those octets
+     * @throws IllegalArgumentException if {@code octets} does not hold exactly 16
+     * @throws NullPointerException if {@code octets} is null
+     */
+    public static UUID ofBytes(byte[] octets) {
+        Objects.requireNonNull(octets, "octets");
+        if (octets.length != 16) {
+            throw new IllegalArgumentException("expected 16 octets, found " + octets.length);
+        }
+        long most = 0;
+        long least = 0;
+        for (int i = 0; i < 8; i++) {
+            most = most << 8 | (octets[i] & 0xFF);
+            least = least << 8 | (octets[i + 8] & 0xFF);
+        }
+        return new UUID(most, least);
+    }
+
+    /**
+     * The 16 octets of {@code uuid}, the first the most significant, in a new array on each call that the caller may
+     * change.
+     *
+     * @throws NullPointerException if {@code uuid} is null
+     */
+    public static byte[] toBytes(UUID uuid) {
+        Objects.requireNonNull(uuid, "uuid");
+        long most = uuid.getMostSignificantBits();
+        long least = uuid.getLeastSignificantBits();
+        byte[] octets = new byte[16];
+        for (int i = 0; i < 8; i++) {
+            octets[i] = (byte) (most >>> (56 - 8 * i));
+            octets[i + 8] = (byte) (least >>> (56 - 8 * i));
+        }
+        return octets;
+    }
+
+    /**
+     * The family whose layout {@code uuid} follows, read from the leading bits of its ninth octet: the first
+     * hexadecimal digit of the fourth group of its text. {@link UUID#variant()} answers the same bits as a number.
+     *
+     * @throws NullPointerException if {@code uuid} is null
+     */
+    public static UuidVariant variant(UUID uuid) {
+        Objects.requireNonNull(uuid, "uuid");
+        int top = (int) (uuid.getLeastSignificantBits() >>> 60);
+        if (top < 0x8) {
+            return UuidVariant.NCS_COMPATIBLE;
+        }
+        if (top < 0xC) {
+            return UuidVariant.RFC_9562;
+        }
+        if (top < 0xE) {
+            return UuidVariant.MICROSOFT_COMPATIBLE;
+        }
+        return UuidVariant.RESERVED_FUTURE;
+    }
+
+    /**
+     * The version of {@code uuid}, saying how it was made: the version field, 0 to 15 as it is, present only where
+     * the variant is {@link UuidVariant#RFC_9562}, and empty for every other variant, {@link #NIL} and {@link #MAX}
+     * among them. A version says how a UUID was made only within the RFC's own variant; in another family the same
+     * four bits are part of a layout RFC 9562 does not define, so {@link UUID#version()}, which answers them whatever
+     * the variant, can report a version the UUID does not have. Within the RFC's variant the field is answered even
+     * where RFC 9562 gives the value no meaning: 0, and 9 to 15. Of the rest, 1 and 6 count time from 1582, 7 counts
+     * time from 1970, 3 and 5 are made from a name by hashing, 4 is random, 8 is for a layout of the maker's own, and
+     * 2 is kept for DCE security.
+     *
+     * @throws NullPointerException if {@code uuid} is null
+     */
+    public static OptionalInt version(UUID uuid) {
+        if (variant(uuid) != UuidVariant.RFC_9562) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(uuid.version());
+    }
+
+    /**
+     * The time {@code uuid} carries, present only where its {@link #version} is 1, 6 or 7, so only in the variant
+     * {@link UuidVariant#RFC_9562}:
+     *
+     * <ul>
+     *   <li>Versions 1 and 6 hold a count of 100-nanosecond intervals since 1582-10-15T00:00:00Z, the start of the
+     *       Gregorian calendar, in 60 bits. Version 1 holds its lowest 32 bits first, then the next 16, then the
+     *       highest 12 after the version; version 6 holds the highest 48 first, then the lowest 12 after the
+     *       version. The latest time either can hold is in the year 5236.</li>
+     *   <li>Version 7 holds a count of milliseconds since 1970-01-01T00:00:00Z, leap seconds not counted, in its
+     *       first 48 bits. The latest time it can hold is in the year 10889. Whatever finer fraction of a
+     *       millisecond its maker may have put in the bits that follow the version is not read.</li>
+     * </ul>
+     *
+     * <p>The time is read as UTC. RFC 9562 lets a maker of version 1 that has no UTC use its local time instead, so
+     * such a UUID's time is off by its maker's offset, which nothing in the UUID records. Empty for every other
+     * version, version 2 among them, whose time RFC 9562 does not lay out, and for every other variant.
+     * {@link UUID#timestamp()} differs: it answers version 1 alone, as the raw count, and throws for every other.
+     *
+     * @throws NullPointerException if {@code uuid} is null
+     */
+    public static Optional<Instant> timestamp(UUID uuid) {
+        int version = version(uuid).orElse(-1);
+        long most = uuid.getMostSignificantBits();
+        return switch (version) {
+            case 1 -> Optional.of(gregorian((most & 0x0FFFL) << 48 | ((most >>> 16) & 0xFFFFL) << 32 | most >>> 32));
+            case 6 -> Optional.of(gregorian((most >>> 16) << 12 | (most & 0x0FFFL)));
+            case 7 -> Optional.of(Instant.ofEpochMilli(most >>> 16));
+            default -> Optional.empty();
+        };
+    }
+
+    private static Instant gregorian(long intervals) {
+        return Instant.ofEpochSecond(intervals / INTERVALS_PER_SECOND - GREGORIAN_TO_UNIX_SECONDS,
+                intervals % INTERVALS_PER_SECOND * NANOS_PER_INTERVAL);
+    }
+
+    private static int compareOctets(UUID o1, UUID o2) {
+        Objects.requireNonNull(o1, "o1");
+        Objects.requireNonNull(o2, "o2");
+        int first = Long.compareUnsigned(o1.getMostSignificantBits(), o2.getMostSignificantBits());
+        return first != 0 ? first : Long.compareUnsigned(o1.getLeastSignificantBits(), o2.getLeastSignificantBits());
+    }
+}

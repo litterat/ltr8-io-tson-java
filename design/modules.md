@@ -8,9 +8,11 @@ history lives in git.
 - Java 25; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree` and `ltr8-bind` are leaves, `ltr8-net` depends only on `ltr8-unicode-identifier`, and `tson-base`
-  depends only on `ltr8-bind`, `ltr8-net` and `ltr8-unicode-identifier`; `tson-json` has no dependency on
+- `tson-tree`, `ltr8-bind` and `ltr8-uuid` are leaves, `ltr8-net` depends only on `ltr8-unicode-identifier`, and
+  `tson-base` depends only on `ltr8-bind`, `ltr8-net` and `ltr8-unicode-identifier`; `tson-json` has no dependency on
   `tson-compiler`, and `tson-encoding` names no type of either stack.
+- `ltr8-uuid` is a copy of a library of its own repository, held here until it is published; it is never edited here,
+  and `tson-atom` alone depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
   context for an entry itself, so a read's answer and a compiled schema's `binding(...)` cannot differ.
 - `Tson`/`Json` prefix only what a consumer names; unexported packages hold bare names.
@@ -94,7 +96,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   exceptions a refusal arrives as; `io.ltr8.tson.atom.number` is §4's number production and
   the narrowing over it, exported because base type resolution stays with the text encoding and reads it;
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
-  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base` and `ltr8-iregex`.
+  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`, `ltr8-iregex` and
+  `ltr8-uuid`.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue` and
@@ -145,6 +148,13 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-base` requires it transitively (`CanonicalIdentity`, `SchemaReference`, and its values as host types),
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
   `AtomTypeParser` that adds the facets.
+- **`ltr8-uuid`** — **only** `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict
+  parsing (`Uuids.parse`, the RFC's one text form) and functions over that value (variant, version, timestamp, octets, octet
+  order), never generation. A copy of the library `io.ltr8:ltr8-uuid`, developed in its own repository and held here
+  as a module only until it is published, when it leaves this build and arrives as `ltr8-unicode-identifier` does. It
+  depends on nothing. It exists because `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so `tson-atom`'s
+  `uuid` family judges the text through `Uuids.parse`. `tson-atom` requires it, not transitively: the family's value
+  is the JDK's, so no public signature names the library.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

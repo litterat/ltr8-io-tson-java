@@ -1,0 +1,105 @@
+/*
+ * Copyright (c) 2026, Litterat Pty Ltd. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.ltr8.uuid;
+
+/**
+ * Thrown by {@link Uuids#parse} when the text is not a UUID's 36-character form, and by nothing else.
+ * {@link #reason()} and {@link #index()} say what was wrong and where, and are the same in every port of this
+ * library; the message is for reading, and may change.
+ */
+public final class UuidSyntaxException extends IllegalArgumentException {
+
+    private static final long serialVersionUID = 1L;
+
+    /** The characters of the text a message quotes at most; past that, the length alone shows what is wrong. */
+    private static final int QUOTED = 40;
+
+    /** What was wrong with the text. */
+    public enum Reason {
+
+        /**
+         * Every character the text has, up to the 36th, is as the form requires, but there are fewer than 36 or
+         * more.
+         */
+        LENGTH,
+
+        /**
+         * A character other than a hyphen where a hyphen belongs: at index 8, 13, 18 or 23. Every character before
+         * it is as the form requires.
+         */
+        SEPARATOR,
+
+        /**
+         * A character where a hexadecimal digit belongs that is not one of {@code 0}-{@code 9}, {@code a}-{@code f}
+         * or {@code A}-{@code F}: a hyphen out of place, and a digit of any other script, are refused as this. Every
+         * character before it is as the form requires.
+         */
+        DIGIT
+    }
+
+    private final Reason reason;
+    private final int index;
+
+    UuidSyntaxException(Reason reason, int index, String text) {
+        super(message(reason, index, text));
+        this.reason = reason;
+        this.index = index;
+    }
+
+    /** Why the text was refused. */
+    public Reason reason() {
+        return reason;
+    }
+
+    /**
+     * The index, from 0, of the character refused, or -1 where the {@link #reason()} is {@link Reason#LENGTH}. Every
+     * character before it is in the range U+0021 to U+007E, so the index is the same counted in UTF-16 units, in
+     * code points or in UTF-8 octets.
+     */
+    public int index() {
+        return index;
+    }
+
+    private static String message(Reason reason, int index, String text) {
+        String quoted = " in \"" + quote(text) + "\"";
+        return switch (reason) {
+            case SEPARATOR -> "expected '-' at index " + index + quoted;
+            case DIGIT -> "expected a hexadecimal digit at index " + index + quoted;
+            case LENGTH -> "expected 36 characters, found " + text.length() + quoted;
+        };
+    }
+
+    /**
+     * The first {@link #QUOTED} characters, each outside printable ASCII escaped, so that no text can break, forge
+     * or reorder a line of a log the message is written to.
+     */
+    private static String quote(String text) {
+        int end = Math.min(text.length(), QUOTED);
+        StringBuilder out = new StringBuilder(end + 3);
+        for (int i = 0; i < end; i++) {
+            char c = text.charAt(i);
+            if (c >= 0x20 && c <= 0x7E && c != '"' && c != '\\') {
+                out.append(c);
+            } else {
+                out.append(String.format("\\u%04X", (int) c));
+            }
+        }
+        if (end < text.length()) {
+            out.append("...");
+        }
+        return out.toString();
+    }
+}
