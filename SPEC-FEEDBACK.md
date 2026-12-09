@@ -114,19 +114,23 @@ kind the document is; §7.1's paragraph goes; [TSON-JSON] §3.4's `$import` and 
 and their agreement is of one identity rather than of sets. What is lost is a document naming two libraries
 together where nobody has published their union.
 
-## 4. §5.5: does `uuid`'s `version` facet admit a UUID of another variant?
+## 4. §5.5: `uuid`'s `version` facet does not say that it judges the variant
 
 "`net.uuid_type.version` admits a UUID whose RFC 9562 version field equals it." RFC 9562 defines the version field
 for one variant of four (§4.1's `10x`); under the other three the same four bits belong to a layout the RFC does
 not define, and the Nil and Max UUIDs carry 0 and 15 there. §5.5 does not say whether the variant is part of the
 test, so `!uuid ^ { version: 4 }` either admits `9f1c8e2a-4b7d-4e6f-1a3b-2c5d8e7f1a09`, whose variant is not the
-RFC's and whose four bits are 4, or refuses it.
+RFC's and whose four bits are 4, or refuses it. Nothing but the facet enforces a version: the text form admits any
+128 bits, and the variant and the version are both what the maker wrote.
 
-**What is running.** The four bits are compared whatever the variant, so that value is admitted.
+**What is running.** The facet judges both. `version: N` admits a UUID whose variant is RFC 9562's and whose
+version field is N, and every other UUID is a validation error: one of another variant "is not of RFC 9562's
+variant and has no version", the Nil and Max UUIDs among them, under any `version`. A `uuid` with no `version`
+admits every variant. `net.tn`'s `@doc` still reads as §5.5 does.
 
-**The interpretation chosen.** The literal one: "version field equals it" names the bits and nothing else, and it is
-the reading that refuses nothing the sentence does not.
+**The interpretation chosen.** A UUID has a version only within RFC 9562's variant, so "whose RFC 9562 version
+field equals it" is read as naming a field that exists there alone. The literal reading compares four bits that
+are not a version, and so admits under `version: 7` a value the facet exists to refuse.
 
-**Suggested resolution (a proposal, not running).** The facet admits a UUID of RFC 9562's variant whose version
-field equals it, and a UUID of any other variant is a validation error under any `version`: a version says how a
-UUID was made only within that variant.
+**Suggested resolution.** §5.5 and `net.uuid_type`'s `@doc` say it: `version` admits a UUID of RFC 9562's variant
+whose version field equals it, and a UUID of any other variant is a validation error under any `version`.

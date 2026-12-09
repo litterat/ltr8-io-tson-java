@@ -7,6 +7,7 @@ import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.uuid.UuidSyntaxException;
 import io.ltr8.uuid.Uuids;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -14,7 +15,9 @@ import java.util.UUID;
  * pure format check (§5.2) unless {@code version} is set, which no built-in instance does.
  *
  * <p>The text is judged by {@link Uuids#parse}, never by {@link UUID#fromString}, which accepts text RFC 9562 does
- * not ({@code 1-2-3-4-5}).
+ * not ({@code 1-2-3-4-5}). The {@code version} facet is judged by {@link Uuids#version}, never by
+ * {@link UUID#version()}: a version exists only in RFC 9562's own variant, and the JDK answers the same four bits
+ * of a UUID of any other, so the facet would admit a value that has no version ({@code SPEC-FEEDBACK.md} #4).
  */
 public record UuidParser(UuidType constraints) implements AtomTypeParser<UUID> {
 
@@ -39,9 +42,15 @@ public record UuidParser(UuidType constraints) implements AtomTypeParser<UUID> {
                     "a UUID");
         }
         constraints.version().ifPresent(v -> {
-            if (value.version() != v) {
+            OptionalInt version = Uuids.version(value);
+            if (version.isEmpty()) {
                 throw new AtomValidationException(
-                        "'" + text + "' is version " + value.version() + ", expected version " + v,
+                        "'" + text + "' is not of RFC 9562's variant and has no version, expected version " + v,
+                        "version " + v);
+            }
+            if (version.getAsInt() != v) {
+                throw new AtomValidationException(
+                        "'" + text + "' is version " + version.getAsInt() + ", expected version " + v,
                         "version " + v);
             }
         });

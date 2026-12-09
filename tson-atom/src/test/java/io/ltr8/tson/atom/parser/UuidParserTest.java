@@ -124,4 +124,40 @@ class UuidParserTest {
         assertEquals("'9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09' is version 4, expected version 1", refusal.getMessage());
         assertEquals("version 1", refusal.expected());
     }
+
+    // ── the version facet and the variant ──────────────────────────────────────────────────
+
+    @Test
+    void aUuidOfAnotherVariantHasNoVersionAndIsRefusedInTheFamilysOwnWords() {
+        // The fourth group's first digit is 1: the variant is not RFC 9562's, though the version digit reads 4.
+        String ncs = "9f1c8e2a-4b7d-4e6f-1a3b-2c5d8e7f1a09";
+        UuidParser type = new UuidParser(Optional.of(4L));
+        AtomValidationException refusal = assertThrows(AtomValidationException.class, () -> type.read(token(ncs)));
+        assertEquals("'" + ncs + "' is not of RFC 9562's variant and has no version, expected version 4",
+                refusal.getMessage());
+        assertEquals("version 4", refusal.expected());
+    }
+
+    @Test
+    void theVersionFacetAdmitsEveryVariantDigitOfRfc9562AndNoOther() {
+        UuidParser type = new UuidParser(Optional.of(4L));
+        for (char variant : "0123456789abcdef".toCharArray()) {
+            String text = "9f1c8e2a-4b7d-4e6f-" + variant + "a3b-2c5d8e7f1a09";
+            if ("89ab".indexOf(variant) >= 0) {
+                assertEquals(UUID.fromString(text), type.read(token(text)), text);
+            } else {
+                assertThrows(AtomValidationException.class, () -> type.read(token(text)), text);
+            }
+        }
+    }
+
+    @Test
+    void theNilAndMaxUuidsHaveNoVersionUnderAnyFacet() {
+        String nil = "00000000-0000-0000-0000-000000000000";
+        String max = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+        assertThrows(AtomValidationException.class, () -> new UuidParser(Optional.of(0L)).read(token(nil)));
+        assertThrows(AtomValidationException.class, () -> new UuidParser(Optional.of(15L)).read(token(max)));
+        assertEquals(UUID.fromString(nil), UuidParser.UNCONSTRAINED.read(token(nil)));
+        assertEquals(UUID.fromString(max), UuidParser.UNCONSTRAINED.read(token(max)));
+    }
 }
