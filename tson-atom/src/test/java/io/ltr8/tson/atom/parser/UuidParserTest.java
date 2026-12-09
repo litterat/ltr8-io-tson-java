@@ -104,4 +104,24 @@ class UuidParserTest {
         String text = "9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09";
         assertEquals(text, UuidParser.UNCONSTRAINED.write(UuidParser.UNCONSTRAINED.read(token(text))));
     }
+
+    // ── the refusals, stated exactly ───────────────────────────────────────────────────────
+
+    @Test
+    void aMalformedUuidIsRefusedInTheFamilysOwnWords() {
+        AtomParseException refusal = assertThrows(AtomParseException.class,
+                () -> UuidParser.UNCONSTRAINED.read(token("1-2-3-4-5")));
+        assertEquals("'1-2-3-4-5' is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)",
+                refusal.getMessage());
+        assertEquals("a UUID", refusal.expected());
+    }
+
+    @Test
+    void aVersionMismatchIsRefusedInTheFamilysOwnWords() {
+        UuidParser type = new UuidParser(Optional.of(1L));
+        AtomValidationException refusal = assertThrows(AtomValidationException.class,
+                () -> type.read(token("9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09")));
+        assertEquals("'9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09' is version 4, expected version 1", refusal.getMessage());
+        assertEquals("version 1", refusal.expected());
+    }
 }
