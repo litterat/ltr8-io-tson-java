@@ -40,6 +40,10 @@ Object[] values = { 3, 4 };
 Point q = (Point) point.constructor().invoke(values);   // Point[x=3, y=4]
 ```
 
+`field.get`, `set` and `isPresent` pass an unchecked throwable from the class through as itself and wrap a checked
+one in `UndeclaredThrowableException`. A handle's own call `throws Throwable`; `throw DataCalls.unchecked(e)` in its
+`catch` applies the same rule.
+
 Each field's `dataClass()` is the descriptor of the field's own type, here a `DataClassAtom` for `int`, so a walk
 recurses until it reaches atoms. The source tree's `src/examples` holds two complete walks: `MapMapper` writes a value
 as nested `Map<String, Object>`s and reads it back, and `ArrayMapper` does the same with `Object[]`. They are examples

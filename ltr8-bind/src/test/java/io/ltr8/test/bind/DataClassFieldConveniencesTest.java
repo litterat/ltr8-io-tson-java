@@ -20,24 +20,31 @@ import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.annotation.Record;
+import io.ltr8.test.data.Protocols;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.lang.reflect.UndeclaredThrowableException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * {@code get(Object)}, {@code isPresent(Object)} and {@code set(Object, Object)} call the field's handles, and
- * whatever a handle throws arrives as the cause of a {@link RuntimeException}.
+ * {@code get(Object)}, {@code isPresent(Object)} and {@code set(Object, Object)} call the field's handles: an
+ * unchecked throwable a member throws passes through as itself, and a checked one arrives as the cause of an
+ * {@link UndeclaredThrowableException}.
  */
 class DataClassFieldConveniencesTest {
 
 	static final IllegalStateException FAILED = new IllegalStateException("member failed");
+	static final IOException CHECKED = new IOException("member failed, checked");
 
 	public record ThrowingAccessor(String value) {
 
 		@Override
 		public String value() {
-			throw FAILED;
+			throw value.equals("checked") ? Protocols.<RuntimeException>sneaky(CHECKED) : FAILED;
 		}
 	}
 
@@ -51,33 +58,70 @@ class DataClassFieldConveniencesTest {
 		}
 
 		public void setValue(String value) {
-			throw FAILED;
+			throw value.equals("checked") ? Protocols.<RuntimeException>sneaky(CHECKED) : FAILED;
 		}
 	}
 
 	private final DataBindContext context = DataBindContext.builder().build();
 
 	@Test
-	void whatAnAccessorThrowsIsTheCauseOfGetsRefusal() throws DataBindException {
+	void anUncheckedExceptionFromAnAccessorPassesThroughGetAsItself() throws DataBindException {
 		DataClassField field = field(ThrowingAccessor.class);
 
-		assertSame(FAILED, assertThrows(RuntimeException.class, () -> field.get(new ThrowingAccessor("v"))).getCause());
+		assertSame(FAILED, assertThrows(IllegalStateException.class, () -> field.get(new ThrowingAccessor("v"))));
 	}
 
 	@Test
-	void whatAnAccessorThrowsIsTheCauseOfIsPresentsRefusal() throws DataBindException {
+	void anUncheckedExceptionFromAnAccessorPassesThroughIsPresentAsItself() throws DataBindException {
 		DataClassField field = field(ThrowingAccessor.class);
 
 		assertSame(FAILED,
-				assertThrows(RuntimeException.class, () -> field.isPresent(new ThrowingAccessor("v"))).getCause());
+				assertThrows(IllegalStateException.class, () -> field.isPresent(new ThrowingAccessor("v"))));
 	}
 
 	@Test
-	void whatASetterThrowsIsTheCauseOfSetsRefusal() throws DataBindException {
+	void anUncheckedExceptionFromASetterPassesThroughSetAsItself() throws DataBindException {
 		DataClassField field = field(ThrowingSetter.class);
 
-		assertSame(FAILED,
-				assertThrows(RuntimeException.class, () -> field.set(new ThrowingSetter(), "v")).getCause());
+		assertSame(FAILED, assertThrows(IllegalStateException.class, () -> field.set(new ThrowingSetter(), "v")));
+	}
+
+	@Test
+	void aCheckedExceptionFromAnAccessorArrivesAsTheCauseOfAnUndeclaredThrowableException()
+			throws DataBindException {
+		DataClassField field = field(ThrowingAccessor.class);
+
+		assertSame(CHECKED, assertThrows(UndeclaredThrowableException.class,
+				() -> field.get(new ThrowingAccessor("checked"))).getCause());
+		assertSame(CHECKED, assertThrows(UndeclaredThrowableException.class,
+				() -> field.isPresent(new ThrowingAccessor("checked"))).getCause());
+	}
+
+	@Test
+	void aCheckedExceptionFromASetterArrivesAsTheCauseOfAnUndeclaredThrowableException() throws DataBindException {
+		DataClassField field = field(ThrowingSetter.class);
+
+		assertSame(CHECKED, assertThrows(UndeclaredThrowableException.class,
+				() -> field.set(new ThrowingSetter(), "checked")).getCause());
+	}
+
+	@Test
+	void anArgumentOfTheWrongClassIsAClassCastException() throws DataBindException {
+		DataClassField accessor = field(ThrowingAccessor.class);
+		DataClassField setter = field(ThrowingSetter.class);
+
+		assertThrows(ClassCastException.class, () -> accessor.get("not a record"));
+		assertThrows(ClassCastException.class, () -> accessor.isPresent("not a record"));
+		assertThrows(ClassCastException.class, () -> setter.set("not a record", "v"));
+		assertThrows(ClassCastException.class, () -> setter.set(new ThrowingSetter(), 1));
+	}
+
+	@Test
+	void settingAFieldWithNoSetterIsRefusedNamingTheField() throws DataBindException {
+		DataClassField field = field(ThrowingAccessor.class);
+
+		assertEquals("field 'value' has no setter", assertThrows(IllegalStateException.class,
+				() -> field.set(new ThrowingAccessor("v"), "w")).getMessage());
 	}
 
 	private DataClassField field(Class<?> type) throws DataBindException {

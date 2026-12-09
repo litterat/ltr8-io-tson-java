@@ -34,6 +34,11 @@ Outstanding work is in this directory's `BACKLOG.md`, not the root one.
 - A `@Field` bridge or a registered atom's, unlike a `ToData` class, may inherit `DataBridge<D, O>`; both arguments
   must resolve to classes, and a registered atom's `O` is the atom's class (`BridgedFieldTest`, `RecordRefusalTest`,
   `AtomBridgeRegistrationTest`).
+- A descriptor's plain methods (`DataClassField`'s `get`, `set` and `isPresent`, `DataClassBridge`'s `toData` and
+  `toObject`) run over its handles adapted once, in its constructor, and called with `invokeExact`. An unchecked
+  throwable passes through as itself and a checked one arrives in an `UndeclaredThrowableException`, which is
+  `DataCalls.unchecked`, public for a caller of the handles (`DataClassFieldConveniencesTest`,
+  `DataClassBridgeConveniencesTest`, `DataCallsTest`).
 - Also describes an interface (`getProtocol`); an exchange's invoker catches and wraps no throwable (`ExchangeHandlerTest`).
 - The binder's tests (`src/test`) never see the examples: each asserts on the descriptor it gets back and invokes its
   handles itself, so a round trip through a mapper cannot stand in for what the descriptor guarantees. A test whose
