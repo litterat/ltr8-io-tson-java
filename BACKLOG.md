@@ -506,6 +506,63 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   `publishToMavenLocal`, and show it in the README's and the `tson-java` skill's dependency snippets. Publishing to a
   remote repository is a separate decision (`design/build.md`).
 
+## The `ltr8` libraries
+
+Each library implements a published standard, says what it covers and refuses the rest, and behaves the same in
+Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
+below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
+
+- [ ] **What every library shares, awaiting rulings.** Four questions decide the shape of each library below, so
+  they come before any of them moves:
+  - Whether one library may depend on another. `ltr8-net` requires `ltr8-unicode-identifier` for IDNA2008, an HTTP
+    link's target is a URI and an extended parameter carries a language tag. Either a library embeds what it needs
+    and carries the rest as text, or "depends on nothing" means nothing outside the family.
+  - One way to refuse. `ltr8-net` throws a typed exception for a host, an IRI and a media type and a bare
+    `IllegalArgumentException` for a CIDR network, and a message cannot be compared across six implementations:
+    a refusal needs a code that is the same in each.
+  - What a parse returns. Rust has no date type, JavaScript no address or UUID type, C#'s `Guid` orders its bytes
+    its own way and a timestamp's precision differs by host, so the value is the library's own and a host type is
+    a conversion beside it.
+  - Where the vectors live. The behaviour six implementations agree on is a language-neutral corpus per library,
+    as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
+
+- [ ] **`ltr8-net` becomes `ltr8-internet`.** The module and its package (`io.ltr8.net`) take the name, and what it
+  holds is the names and addresses of an internet endpoint: IP addresses and CIDR networks, host names under
+  IDNA2008, URIs and IRIs. `MediaType` and its exception leave for `ltr8-http`. A mailbox joins: RFC 5321's
+  `Mailbox` with RFC 6531's internationalised form, and a ruling on how much of RFC 5322 beside it (display names,
+  comments, the obsolete forms), replacing the `addr-spec` pattern `EmailParser` (`tson-atom`) matches. The
+  prefix-length parse exists twice, `CidrBits.prefixLength` and `CidrParsing.tryParsePrefixLength` (`tson-atom`),
+  and becomes the library's. Whether EUI-48, an IEEE format, stays is part of the scope statement.
+
+- [ ] **`ltr8-datetime` holds the date and time formats.** RFC 3339's date, time and timestamp, and the two spans
+  cut from its Appendix A `duration` production, a clock duration and a calendar period. The grammars are
+  `tson-atom`'s `DateParser`, `TimeParser`, `DateTimeParser`, `DurationParser`, `PeriodParser` and
+  `FractionalSeconds`, which read into `java.time` types; the library's own value comes first (the ruling above),
+  and the atom facets (bounds, precision) stay in `tson-atom`.
+
+- [ ] **`ltr8-uuid` holds RFC 9562.** Parse, format, and a UUID's version and variant, from `UuidParser`
+  (`tson-atom`), which reads into `java.util.UUID`. Generation needs a clock and randomness and is not part of it.
+  It is the smallest of these libraries, which makes it the one to prove the six-language build and the shared
+  corpus on.
+
+- [ ] **`ltr8-http` holds the values an HTTP field carries.** Candidates: RFC 9651 (structured fields), RFC 9110's
+  field grammars (tokens, quoted strings, lists, quality values, entity tags, ranges, HTTP-date, challenges and
+  credentials), RFC 6838 with the media type `ltr8-net` holds today, RFC 8187 (extended parameters), RFC 6266
+  (`Content-Disposition`), RFC 8288 (`Link`) and RFC 9111's directives. Awaiting rulings: that the scope is field
+  values and never the protocol (framing, connections, caching behaviour); whether the IANA registries (methods,
+  status codes, link relations, content codings) are data the library carries; and whether cookies (RFC 6265) are
+  in or out. RFC 9651 comes first, since the HTTP working group publishes a corpus for it, then the RFC 9110
+  primitives with the media type, which is the part `tson-atom`'s `MediaTypeParser` needs.
+
+- [ ] **A language tag library (BCP 47), awaiting its name.** RFC 5646's tags and RFC 4647's matching, as
+  `ltr8-language` or `ltr8-language-tag`. A valid tag, beyond a well-formed one, is judged against the IANA subtag
+  registry, so the library states the registry date it carries as `ltr8-unicode-identifier` states its Unicode
+  version. No bundled schema has a language atom, so nothing here consumes it.
+
+- [ ] **Whether RFC 4648 becomes a library, awaiting a ruling.** `Base32Decoding` and `Base64Decoding`
+  (`tson-atom`) decide what every host library decides differently: padding, whitespace and non-canonical
+  trailing bits.
+
 ## Write side
 
 The read/write matrix in the README makes the asymmetry plain: the read side has a schemaless→object
