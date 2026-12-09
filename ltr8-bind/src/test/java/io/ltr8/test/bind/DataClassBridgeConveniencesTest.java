@@ -53,6 +53,16 @@ class DataClassBridgeConveniencesTest {
 	}
 
 	@Test
+	void bothConversionsReturnWhatTheHandlesReturn() throws Throwable {
+		DataClassBridge bridge = bridge(SkuNotFoundException.class);
+		SkuNotFoundException exception = new SkuNotFoundException(new SkuNotFound("A-1"));
+
+		assertEquals(bridge.toData().invoke(exception), bridge.toData(exception));
+		assertEquals(((SkuNotFoundException) bridge.toObject().invoke(new SkuNotFound("A-1"))).sku(),
+				((SkuNotFoundException) bridge.toObject(new SkuNotFound("A-1"))).sku());
+	}
+
+	@Test
 	void aRegisteredAtomBridgeConvertsBothWays() throws DataBindException {
 		DataBindContext withUuid = DataBindContext.builder().registerAtom(UUID.class, new UUIDBridge()).build();
 		DataClassBridge bridge = withUuid.getDescriptor(UUID.class).bridge().orElseThrow();

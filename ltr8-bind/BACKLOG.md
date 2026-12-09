@@ -23,25 +23,24 @@ steps after it build on.
    one. `DataClassRecord.fields()`, `DataClassTuple.elements()` and `DataClassUnion.memberTypes()` return the array
    the descriptor holds. Rule on sealing `DataClass` over its seven kinds, on construction leaving the exported
    surface (the binders sit in another package of the module), and on copies or unmodifiable lists.
-4. [ ] **A handle is called through `invoke` inside a `try`, awaiting a ruling.** Some two dozen accessors across the
-   descriptors return a `MethodHandle` whose signature is stated in Javadoc alone and whose call `throws
-   Throwable`. Only `DataClassField` (`get`, `set`, `isPresent`) and `DataClassBridge` (`toData`, `toObject`) offer
-   a plain method beside the handle, and the two disagree: a field wraps every throwable in a bare
-   `RuntimeException`, a bridge passes an unchecked one through and wraps a checked one in
-   `UndeclaredThrowableException`. Give every handle a plain method under one rule for a throwable. Whether a typed
-   interface then replaces the handles or stands beside them waits on a measurement nothing here takes: all 67
-   calls in `tson-compiler` and `tson-json` are `invoke` with `Object` arguments on a handle read from a field, so
-   each boxes already, and the allocation harness counts allocation, not time. Measure a walk over records with
-   primitive components both ways, across enough classes that the call site is megamorphic, before ruling.
+4. [ ] **A handle is called through `invoke` inside a `try`.** Some two dozen accessors across the descriptors
+   return a `MethodHandle` whose signature is stated in Javadoc alone and whose call `throws Throwable`; only
+   `DataClassField` (`get`, `set`, `isPresent`) and `DataClassBridge` (`toData`, `toObject`) offer a plain method
+   beside the handle. Give every other handle one, under `DataCalls`' rule: a record's and a tuple's construction,
+   an array and a map read and filled with no iterator object threaded through, an annotated box, and a primitive
+   field read without its box. An implementation is held on the branch `feat/bind-plain-methods`, with its tests, an
+   allocation test and a JMH benchmark as a `bench` source set; it waits on a ruling on the surface's shape. Measured
+   there on JDK 25: a handle adapted once reads a record of four fields in 14.8 ns against 16.7 ns for `invoke` with
+   `Object` arguments, a map of eight in 34 ns against 89 ns, and allocates what the same work written directly does.
 5. [ ] **What a class says is read where it is judged.** Eleven classes of `analysis` read an annotation, and
    `DataClass`'s constructor reads `@Typename`. `ClassSignals` collects a class's own marks into a value `Kind.of`
-   decides from; nothing does that for a component, where `ComponentAnnotations` reads `@Field`, `@Union` and
-   `@Unbound` and refuses in one pass. Collect what a class and its members say (marks, names, required, bridges,
-   order, profiles, union members, type name) into one model, so that no binder reads an annotation; the tests hold
-   the behaviour. Whether the model is then a source a caller supplies is a ruling for a second source to inform:
-   Jackson's annotations, in a module of its own so this one keeps no dependency. A source keeps two rules of this
-   module: a mark it does not read refuses the class (`IgnoredAnnotationRefusalTest`), and a refusal names the mark
-   as the class wrote it.
+   decides from, and `ComponentAnnotations` merges a component's `@Field`, `@Union` and `@Unbound` across its
+   members; the rest read an annotation where they judge it. Collect what a class and its members say (marks,
+   names, required, bridges, order, profiles, union members, type name) into one model, so that no binder reads an
+   annotation; the tests hold the behaviour. Whether the model is then a source a caller supplies is a ruling for a
+   second source to inform: Jackson's annotations, in a module of its own so this one keeps no dependency. A source
+   keeps two rules of this module: a mark it does not read refuses the class (`IgnoredAnnotationRefusalTest`), and
+   a refusal names the mark as the class wrote it.
 6. [ ] **A namespace has no Java form, awaiting a ruling.** A format's name reaches a class through a
    `DataNameBinder` the caller writes, a map or a package scan, and `getProtocol` describes an interface's methods
    and nothing it nests. A class or interface nesting its records is a namespace in Java: the nest is the
