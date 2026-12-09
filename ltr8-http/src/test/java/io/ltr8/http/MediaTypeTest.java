@@ -1,4 +1,4 @@
-package io.ltr8.net;
+package io.ltr8.http;
 
 import org.junit.jupiter.api.Test;
 

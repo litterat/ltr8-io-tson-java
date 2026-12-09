@@ -829,11 +829,6 @@ public final class Idna {                            // IDNA2008's mechanisms ov
     public static Optional<String> encodePunycode(String text);         // RFC 3492, without the xn-- prefix
     public static Optional<String> decodePunycode(String encoded);      // empty where it is not Punycode
 }
-public final class MediaType {                       // what !media_type reads to; RFC 6838, RFC 9110 parameters
-    public static MediaType parse(String text);      // or MediaTypeSyntaxException; a media range is refused
-    public String type();  public String subtype();  public Optional<String> suffix();
-    public Map<String, String> parameters();         // names lowercase and sorted; charset's value folded
-}                                                    // equal by value; toString() is the canonical text
 ```
 
 `Iri` is the value the four URI atoms read to. `InternetAddress` is strict where `java.net.InetAddress` is not
@@ -842,6 +837,16 @@ read to `Inet4Address`/`Inet6Address` built that way. `Idna` is the mechanisms `
 the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a label already in NFC.
 
 ---
+
+## `io.ltr8.http` (module `ltr8-http`)
+
+```java
+public final class MediaType {                       // what !media_type reads to; RFC 6838, RFC 9110 parameters
+    public static MediaType parse(String text);      // or MediaTypeSyntaxException; a media range is refused
+    public String type();  public String subtype();  public Optional<String> suffix();
+    public Map<String, String> parameters();         // names lowercase and sorted; charset's value folded
+}                                                    // equal by value; toString() is the canonical text
+```
 
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 

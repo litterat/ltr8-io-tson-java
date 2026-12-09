@@ -21,7 +21,7 @@ import io.ltr8.tson.atom.parser.TimeParser;
 import io.ltr8.tson.atom.parser.IriParser;
 import io.ltr8.tson.atom.parser.UuidParser;
 import io.ltr8.net.Host;
-import io.ltr8.net.MediaType;
+import io.ltr8.http.MediaType;
 import io.ltr8.net.HostName;
 import io.ltr8.net.CidrInet4Network;
 import io.ltr8.net.CidrInet6Network;
