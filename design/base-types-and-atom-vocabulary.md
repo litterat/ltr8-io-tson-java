@@ -101,7 +101,7 @@ family reading into a caller's target, bound once where the reader is built.
 net.tn's (`uuid`, `uri`, `email` and the network types `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `hostname`, `host`,
 `media_type`) — so a document keeps its meaning when it moves under a schema importing that library ([TSON-DATA] §5.6).
 `HostnameParser` reads a domain name in either label form to an `io.ltr8.net.HostName`, `HostParser` a host name or an
-address to an `io.ltr8.net.Host`, and `MediaTypeParser` a media type with its parameters to an `io.ltr8.net.MediaType`
+address to an `io.ltr8.net.Host`, and `MediaTypeParser` a media type with its parameters to an `io.ltr8.http.MediaType`
 ([TSON-DATA] §5.5). All three are string-class, and a `String` target receives the canonical text — lowercase U-labels, a
 dotted-quad, unbracketed RFC 5952 — so a list of names declared `List<String>` compares by name. A token outside the grammar
 is a parse failure; one outside a facet (`allow_idn`, `allow_parameters`, `types`, `suffixes`) is a constraint violation, the

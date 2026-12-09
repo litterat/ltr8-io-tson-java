@@ -517,15 +517,16 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   - Whether one library may depend on another. `ltr8-net` requires `ltr8-unicode-identifier` for IDNA2008, an HTTP
     link's target is a URI and an extended parameter carries a language tag. Either a library embeds what it needs
     and carries the rest as text, or "depends on nothing" means nothing outside the family.
-  - One way to refuse. `ltr8-net` throws a typed exception for a host, an IRI and a media type and a bare
-    `IllegalArgumentException` for a CIDR network, and a message cannot be compared across six implementations:
+  - One way to refuse. `ltr8-net` throws a typed exception for a host and an IRI and a bare
+    `IllegalArgumentException` for a CIDR network, `ltr8-http` a typed one for a media type, and a message cannot
+    be compared across six implementations:
     a refusal needs a code that is the same in each.
   - Where the vectors live. The behaviour six implementations agree on is a language-neutral corpus per library,
     as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
 - [ ] **`ltr8-net` becomes `ltr8-internet`.** The module and its package (`io.ltr8.net`) take the name, and what it
   holds is the names and addresses of an internet endpoint: IP addresses and CIDR networks, host names under
-  IDNA2008, URIs and IRIs. `MediaType` and its exception leave for `ltr8-http`. A mailbox joins: RFC 5321's
+  IDNA2008, URIs and IRIs. A mailbox joins: RFC 5321's
   `Mailbox` with RFC 6531's internationalised form, and a ruling on how much of RFC 5322 beside it (display names,
   comments, the obsolete forms), replacing the `addr-spec` pattern `EmailParser` (`tson-atom`) matches. The
   prefix-length parse exists twice, `CidrBits.prefixLength` and `CidrParsing.tryParsePrefixLength` (`tson-atom`),
@@ -545,9 +546,10 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the
   smallest of these libraries, which makes it the one to prove the six-language build and the shared corpus on.
 
-- [ ] **`ltr8-http` holds the values an HTTP field carries.** Candidates: RFC 9651 (structured fields), RFC 9110's
+- [ ] **`ltr8-http` holds the values an HTTP field carries.** The module here holds the media type alone and is
+  what moves out when the project is created. Candidates: RFC 9651 (structured fields), RFC 9110's
   field grammars (tokens, quoted strings, lists, quality values, entity tags, ranges, HTTP-date, challenges and
-  credentials), RFC 6838 with the media type `ltr8-net` holds today, RFC 8187 (extended parameters), RFC 6266
+  credentials), RFC 6838 with the media type the module holds, RFC 8187 (extended parameters), RFC 6266
   (`Content-Disposition`), RFC 8288 (`Link`) and RFC 9111's directives. Awaiting rulings: that the scope is field
   values and never the protocol (framing, connections, caching behaviour); whether the IANA registries (methods,
   status codes, link relations, content codings) are data the library carries; and whether cookies (RFC 6265) are

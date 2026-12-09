@@ -8,7 +8,7 @@ import java.net.Inet4Address;
 import java.net.Inet6Address;
 import io.ltr8.net.Host;
 import io.ltr8.net.HostName;
-import io.ltr8.net.MediaType;
+import io.ltr8.http.MediaType;
 import io.ltr8.net.Iri;
 import java.net.URI;
 import java.time.Duration;

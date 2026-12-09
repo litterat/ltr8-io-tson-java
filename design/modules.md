@@ -8,9 +8,10 @@ history lives in git.
 - Java 25; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-bind` and `ltr8-uuid` are leaves, `ltr8-net` depends only on `ltr8-unicode-identifier`, and
-  `tson-base` depends only on `ltr8-bind`, `ltr8-net` and `ltr8-unicode-identifier`; `tson-json` has no dependency on
-  `tson-compiler`, and `tson-encoding` names no type of either stack.
+- `tson-tree`, `ltr8-bind`, `ltr8-http` and `ltr8-uuid` are leaves, `ltr8-net` depends only on
+  `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-net`, `ltr8-http` and
+  `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding` names no type of
+  either stack.
 - `ltr8-uuid` is a copy of a library of its own repository, held here until it is published; it is never edited here,
   and `tson-atom` alone depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
@@ -30,7 +31,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   processor's exceptions), what a processor admits and spends (`policy`), where a schema comes from (`source`), the
   host atom values (`atom`), what a deployment binds with (`bind`), what a rule says when broken (`diagnostics`), byte
   I/O (`io`), plus `ProcessorConfig`. A pure leaf but for
-  `ltr8-bind`, `ltr8-net` and `ltr8-unicode-identifier`.
+  `ltr8-bind`, `ltr8-net`, `ltr8-http` and `ltr8-unicode-identifier`.
   `design/tson-base.md` has each package and its rationale.
 - **`ltr8-bind`** — the generic `DataValue`↔Java-object binding engine (`DataBindContext`, `DataClass`
   descriptors, `DataNameBinder`, bridges), and in `io.ltr8.bind.annotation` what it reads off a class under
@@ -138,7 +139,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `CidrNetwork` pair (RFC 4632 / RFC 4291 §2.3 prefixes, with containment and the host-bits rule), `MacAddress` (RFC
   9542's EUI-48), `HostName` (a domain name in either label form, IDNA2008, over `Idna`), `Idna` (RFC 5892's derived
   property, computed by the RFC's rules and checked against IANA's last table; RFC 5893's Bidi rule; RFC 3492's
-  Punycode), `Host` (a `HostName` or a `Host.Address`) and `MediaType` (RFC 6838, RFC 9110 parameters). Each exists
+  Punycode) and `Host` (a `HostName` or a `Host.Address`). Each exists
   because the JDK's answer is another grammar: `java.net.URI` implements RFC 2396 and cannot hold a host beyond
   US-ASCII, `InetAddress` admits leading zeros, short forms and bare integers, and `java.net.IDN` is IDNA2003. Its one
   dependency is `ltr8-unicode-identifier`, read through its public API alone: NFC, the runtime's Unicode version, and the
@@ -148,6 +149,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-base` requires it transitively (`CanonicalIdentity`, `SchemaReference`, and its values as host types),
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
   `AtomTypeParser` that adds the facets.
+- **`ltr8-http`** — **only** `io.ltr8.http`: the values an HTTP field carries, of which it holds one, `MediaType` (RFC
+  6838, RFC 9110 parameters), equal by type, subtype and parameter map. It depends on nothing. It is a module of its
+  own so that `ltr8-net` holds only the names and addresses of an internet endpoint when it leaves this build;
+  `tson-base` holds it for the host type, as it holds `ltr8-net`.
 - **`ltr8-uuid`** — **only** `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict
   parsing (`Uuids.parse`, the RFC's one text form) and functions over that value (variant, version, timestamp, octets, octet
   order), never generation. A copy of the library `io.ltr8:ltr8-uuid`, developed in its own repository and held here

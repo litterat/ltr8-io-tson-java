@@ -63,6 +63,9 @@ module io.ltr8.tson.base {
     // SchemaReference split a reference with Iri, and the formats' values are host types AtomContext binds.
     requires transitive io.ltr8.net;
 
+    // The media type -- system-library standing again. MediaType is a host type AtomContext binds.
+    requires transitive io.ltr8.http;
+
     // Unicode properties and algorithms -- system-library standing again. The policies are built on its profiles
     // and restriction levels, and the engines above read its normalization forms and identifier profiles directly.
     requires transitive io.ltr8.unicode.identifier;

@@ -1,7 +1,7 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.net.MediaType;
-import io.ltr8.net.MediaTypeSyntaxException;
+import io.ltr8.http.MediaType;
+import io.ltr8.http.MediaTypeSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
@@ -13,7 +13,7 @@ import java.util.Optional;
 
 /**
  * Parses and validates against net.tn's {@code net.media_type_type} (net.tn's {@code media_type}): a media type and its
- * parameters, read to an {@link MediaType}, whose grammar and equality are {@code io.ltr8.net}'s. A token that is not
+ * parameters, read to an {@link MediaType}, whose grammar and equality are {@code io.ltr8.http}'s. A token that is not
  * a media type is a parse failure; one outside a facet -- parameters where {@code allow_parameters} is false, a type
  * or suffix the lists do not hold -- is a constraint violation, the value being a media type.
  *

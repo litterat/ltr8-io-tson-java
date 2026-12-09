@@ -1,4 +1,4 @@
-package io.ltr8.net;
+package io.ltr8.http;
 
 import java.util.Collections;
 import java.util.Locale;

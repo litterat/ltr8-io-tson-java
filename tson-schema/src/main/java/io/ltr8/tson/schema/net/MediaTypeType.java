@@ -3,8 +3,8 @@ package io.ltr8.tson.schema.net;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
-import io.ltr8.net.MediaType;
-import io.ltr8.net.MediaTypeSyntaxException;
+import io.ltr8.http.MediaType;
+import io.ltr8.http.MediaTypeSyntaxException;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -16,7 +16,7 @@ import java.util.Optional;
 /**
  * net.tn's {@code net.media_type_type} constructor: a media type (RFC 6838) and its parameters (RFC 9110 §8.3.1). Pure
  * constraint value -- {@code tson-atom}'s {@code MediaTypeParser} holds one and does the reading, through
- * {@code io.ltr8.net.MediaType}.
+ * {@code io.ltr8.http.MediaType}.
  *
  * <p>The facets: {@code allow_parameters} admits parameters (false by default); {@code types} lists the top-level
  * types admitted; {@code suffixes} lists RFC 6839 structured suffixes, a suffix admitting a subtype ending

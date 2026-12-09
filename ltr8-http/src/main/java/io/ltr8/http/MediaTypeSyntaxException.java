@@ -1,4 +1,4 @@
-package io.ltr8.net;
+package io.ltr8.http;
 
 /** Text that is not a {@link MediaType}; the {@link #reason()} says what is wrong. */
 public final class MediaTypeSyntaxException extends IllegalArgumentException {
