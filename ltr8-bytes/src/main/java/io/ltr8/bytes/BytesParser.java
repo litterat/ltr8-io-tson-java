@@ -14,8 +14,8 @@ import java.util.OptionalLong;
  * text's length and padding, so a text holding the wrong number is refused before an octet is decoded. Text not of
  * the encoding is refused as such first, whatever its count.
  *
- * <p>Text is read as {@link BytesEncoding} reads it: copied only to build a refusal, and taken whole or as a range
- * {@code [from, to)}. It must not change during a call, and nothing retains it after the call returns.
+ * <p>Text is read as {@link BytesEncoding} reads it, whole or as a range {@code [from, to)}. It must not change
+ * during a call, and nothing retains it after the call returns.
  */
 public final class BytesParser {
 

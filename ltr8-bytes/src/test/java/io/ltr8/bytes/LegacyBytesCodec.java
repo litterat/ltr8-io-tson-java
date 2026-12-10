@@ -128,7 +128,7 @@ final class LegacyBytesCodec {
     /**
      * The words the old read gave for the refusal the library reports as {@code refused}: what a caller replacing the
      * old read with this library rebuilds from the reason, the index and the text, and so the proof that nothing the
-     * old words said is lost.
+     * old words said is lost. Where the JDK's decoder judged the text, its words are the cause's, as they were.
      */
     static String words(BytesEncoding encoding, BytesSyntaxException refused, String text) {
         int index = refused.index();
@@ -149,6 +149,7 @@ final class LegacyBytesCodec {
                 case BASE16 -> throw new AssertionError("base16 has no padding");
             };
             case TRAILING -> "Input byte array has incorrect ending byte at " + index;
+            case DECODER -> refused.getCause().getMessage();
         };
     }
 }

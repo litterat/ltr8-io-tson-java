@@ -15,14 +15,24 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Every read over a {@link CharSequence} that is not a {@code String}, and over a range of a larger buffer: the outcome
- * the {@code String} has, a refusal's index into the caller's buffer, and no copy and no read outside the range,
- * nor by a form that does not throw or by a {@link BytesParser}, whether the text is admitted or not.
+ * the {@code String} has, a refusal's index into the caller's buffer, and no read outside the range. A sequence that is
+ * neither a {@code String} nor a {@code StringBuilder} is never copied, by any form, whether the text is admitted or
+ * not; those two are copied only where {@link JdkBase64} decodes them, which {@link JdkPathTest} covers.
  */
 class CharSequenceInputTest {
 
     /** Characters that would continue the text, or end its padding, if the range were not honoured. */
     private static final List<String[]> AROUND = List.of(new String[] {"", ""}, new String[] {"A", "A"},
             new String[] {"==", "=="}, new String[] {"é ", "\n😀"}, new String[] {"TWFu", "TWFu"});
+
+    /** Octets whose text in every encoding is long enough for {@link JdkBase64} to decode a {@code String} of it. */
+    private static final byte[] LONG = new byte[JdkBase64.SHORTEST * 3];
+
+    static {
+        for (int i = 0; i < LONG.length; i++) {
+            LONG[i] = (byte) (i * 37 + 11);
+        }
+    }
 
     private record Outcome(String octets, BytesSyntaxException.Reason reason, int index) {
 
@@ -35,7 +45,7 @@ class CharSequenceInputTest {
         Stream<Arguments> refused = ReasonTest.refusals().map(a -> Arguments.of(a.get()[0], a.get()[1]));
         Stream<Arguments> admitted = Stream.of(BytesEncoding.values()).flatMap(encoding -> Stream.of("",
                 encoding.text(new byte[] {1}), encoding.text(new byte[] {1, 2}), encoding.text(new byte[] {1, 2, 3}),
-                encoding.text(new byte[] {(byte) 0xFF, 0, (byte) 0x80, 0x7F, 9, 10, 11}))
+                encoding.text(new byte[] {(byte) 0xFF, 0, (byte) 0x80, 0x7F, 9, 10, 11}), encoding.text(LONG))
                 .map(text -> Arguments.of(encoding, text)));
         return Stream.concat(admitted, refused).flatMap(a -> AROUND.stream().map(around -> Arguments.of(a.get()[0],
                 a.get()[1], around[0], around[1])));
@@ -63,10 +73,13 @@ class CharSequenceInputTest {
                 outcome(() -> encoding.parse(new Guarded(buffer, from, to, true), from, to)));
     }
 
-    /** Nothing copies the text but a thrown refusal's message, which reads it by index within the range. */
+    /**
+     * Nothing copies a sequence that is neither a {@code String} nor a {@code StringBuilder} but a thrown refusal's
+     * message, which reads it by index within the range.
+     */
     @ParameterizedTest
     @MethodSource("texts")
-    void everyFormReadsWithoutACopy(BytesEncoding encoding, String text, String before, String after) {
+    void everyFormReadsAnyOtherSequenceWithoutACopy(BytesEncoding encoding, String text, String before, String after) {
         Outcome whole = outcome(() -> encoding.parse(text));
         boolean admitted = whole.reason == null;
         String buffer = before + text + after;

@@ -182,7 +182,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `CharSequence` to a `byte[]` and written back (`BytesEncoding`), and `BytesParser`, which takes `length`,
   `minLength` and `maxLength` over octets, its `build()` refusing what `tson-schema`'s coherence refuses. Every host
   library decides padding, case, whitespace and trailing bits differently, and `java.util.Base64` takes text without
-  its padding, so the decision is a scanner of its own whose refusal is a reason code and an index any port can give.
+  its padding, so the decision is its own: the length is judged before `java.util.Base64`, which decodes a long base64
+  text many times faster than a scan, sees it, and a refusal is a scanner's reason code and index any port can give.
   The octet count is known from the text's length and padding, so a length facet is judged before an octet is
   decoded. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms, and words the
   refusals of the alphabets it once read through the JDK in the JDK's words, rebuilt from the reason and the index.

@@ -37,6 +37,34 @@ class BytesEquivalenceTest {
         }
     }
 
+    /** Texts long enough that {@code java.util.Base64} judges them, and short ones, read as the old parser read them. */
+    @Test
+    void everyLongTextReadsAsTheOldBytesParser() {
+        Random random = new Random(5);
+        for (int n = 0; n < 1_000; n++) {
+            BytesType type = randomCoherent(random);
+            BytesParser parser = new BytesParser(type);
+            for (int t = 0; t < 40; t++) {
+                String drawn;
+                if (random.nextBoolean()) {
+                    StringBuilder text = new StringBuilder();
+                    int length = random.nextInt(3) == 0 ? random.nextInt(120) : 4 * random.nextInt(30);
+                    while (text.length() < length) {
+                        text.append(POOL.charAt(random.nextInt(POOL.length())));
+                    }
+                    drawn = text.toString();
+                } else {
+                    byte[] octets = new byte[random.nextInt(90)];
+                    random.nextBytes(octets);
+                    drawn = LegacyBytesRead.write(type.encoding(), octets);
+                }
+                String text = random.nextInt(4) != 0 || drawn.isEmpty() ? drawn : changed(random, drawn);
+                String expected = outcome(() -> LegacyBytesRead.read(type, text));
+                assertEquals(expected, outcome(() -> parser.read(text)), type + " " + text);
+            }
+        }
+    }
+
     private interface Read {
         byte[] read();
     }

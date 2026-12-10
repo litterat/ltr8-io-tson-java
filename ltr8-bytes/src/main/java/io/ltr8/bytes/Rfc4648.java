@@ -3,13 +3,14 @@ package io.ltr8.bytes;
 import io.ltr8.bytes.BytesSyntaxException.Reason;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.Objects;
 
 /**
- * The one scanner behind every read and the one writer behind every {@link BytesEncoding#text}. A read is two steps:
+ * The scanner, and the writer behind every {@link BytesEncoding#text}. A read is two steps:
  * {@link #count} answers from the text's length and its padding alone how many octets a valid text holds, so that a
  * parser can judge the count, and size the array, before a character is scanned; {@link #read} then scans every
- * character, writing the octets where it is given an array.
+ * character, writing the octets where it is given an array, unless {@link JdkBase64} decodes the text instead.
  */
 final class Rfc4648 {
 
@@ -86,6 +87,9 @@ final class Rfc4648 {
                 throw new IllegalStateException("a text whose length refuses it was read as " + encoding.label);
             }
             return null;
+        }
+        if (JdkBase64.decodes(encoding, text, from, to)) {
+            return JdkBase64.decode(encoding, text, from, to, refuse);
         }
         byte[] octets = new byte[count];
         return read(encoding, text, from, to, octets, refuse) ? octets : null;
@@ -187,18 +191,18 @@ final class Rfc4648 {
         return true;
     }
 
+    /** An octet at a time, its two characters judged together: twice as fast as one character at a time. */
     private static boolean base16(CharSequence text, int from, int to, byte[] octets, boolean refuse) {
-        int high = 0;
-        for (int i = from; i < to; i++) {
+        for (int i = from, at = 0; i < to; i += 2, at++) {
             char c = text.charAt(i);
-            int value = c < BASE16_VALUES.length ? BASE16_VALUES[c] : -1;
-            if (value < 0) {
-                return refused(refuse, BytesEncoding.BASE16, Reason.CHARACTER, i, text, from, to);
+            char d = text.charAt(i + 1);
+            int high = c < BASE16_VALUES.length ? BASE16_VALUES[c] : -1;
+            int low = d < BASE16_VALUES.length ? BASE16_VALUES[d] : -1;
+            if ((high | low) < 0) {
+                return refused(refuse, BytesEncoding.BASE16, Reason.CHARACTER, high < 0 ? i : i + 1, text, from, to);
             }
-            if (((i - from) & 1) == 0) {
-                high = value;
-            } else if (octets != null) {
-                octets[(i - from) >> 1] = (byte) (high << 4 | value);
+            if (octets != null) {
+                octets[at] = (byte) (high << 4 | low);
             }
         }
         return true;
@@ -221,53 +225,26 @@ final class Rfc4648 {
         return false;
     }
 
-    /** The text of {@code [from, to)} of {@code octets}, built into an array of its exact length. */
+    /**
+     * The text of {@code [from, to)} of {@code octets}. Base64's and base64url's are {@link JdkBase64}'s, and base16's
+     * {@link HexFormat}'s, each faster than a writer built here at every length: the JDK's base64 encoder is compiled
+     * to vector code, and {@code HexFormat} builds its {@code String} without copying the array it writes. Base32,
+     * which the JDK does not write, is built here.
+     */
     static String write(BytesEncoding encoding, byte[] octets, int from, int to) {
-        int count = to - from;
-        long length = switch (encoding) {
-            case BASE64, BASE64URL -> (count + 2L) / 3 * 4;
-            case BASE32 -> (count + 4L) / 5 * 8;
-            case BASE16 -> count * 2L;
+        return switch (encoding) {
+            case BASE64, BASE64URL -> JdkBase64.encode(encoding, octets, from, to);
+            case BASE16 -> HexFormat.of().formatHex(octets, from, to);
+            case BASE32 -> writeBase32(octets, from, to);
         };
+    }
+
+    private static String writeBase32(byte[] octets, int from, int to) {
+        long length = (to - from + 4L) / 5 * 8;
         if (length > Integer.MAX_VALUE) {
-            throw new OutOfMemoryError(count + " octets in " + encoding.label + " are longer than a String can be");
+            throw new OutOfMemoryError(to - from + " octets in base32 are longer than a String can be");
         }
         byte[] text = new byte[(int) length];
-        switch (encoding) {
-            case BASE64 -> writeBase64(BASE64, octets, from, to, text);
-            case BASE64URL -> writeBase64(BASE64URL, octets, from, to, text);
-            case BASE32 -> writeBase32(octets, from, to, text);
-            case BASE16 -> writeBase16(octets, from, to, text);
-        }
-        return new String(text, StandardCharsets.ISO_8859_1);
-    }
-
-    private static void writeBase64(byte[] alphabet, byte[] octets, int from, int to, byte[] text) {
-        int at = 0;
-        int i = from;
-        for (; to - i >= 3; i += 3) {
-            int bits = (octets[i] & 0xFF) << 16 | (octets[i + 1] & 0xFF) << 8 | octets[i + 2] & 0xFF;
-            text[at++] = alphabet[bits >>> 18];
-            text[at++] = alphabet[bits >>> 12 & 0x3F];
-            text[at++] = alphabet[bits >>> 6 & 0x3F];
-            text[at++] = alphabet[bits & 0x3F];
-        }
-        if (to - i == 1) {
-            int bits = octets[i] & 0xFF;
-            text[at++] = alphabet[bits >>> 2];
-            text[at++] = alphabet[bits << 4 & 0x3F];
-            text[at++] = PAD;
-            text[at] = PAD;
-        } else if (to - i == 2) {
-            int bits = (octets[i] & 0xFF) << 8 | octets[i + 1] & 0xFF;
-            text[at++] = alphabet[bits >>> 10];
-            text[at++] = alphabet[bits >>> 4 & 0x3F];
-            text[at++] = alphabet[bits << 2 & 0x3F];
-            text[at] = PAD;
-        }
-    }
-
-    private static void writeBase32(byte[] octets, int from, int to, byte[] text) {
         int at = 0;
         int bits = 0;
         int held = 0;
@@ -286,13 +263,6 @@ final class Rfc4648 {
         while (at < text.length) {
             text[at++] = PAD;
         }
-    }
-
-    private static void writeBase16(byte[] octets, int from, int to, byte[] text) {
-        int at = 0;
-        for (int i = from; i < to; i++) {
-            text[at++] = BASE16[(octets[i] & 0xFF) >>> 4];
-            text[at++] = BASE16[octets[i] & 0x0F];
-        }
+        return new String(text, StandardCharsets.ISO_8859_1);
     }
 }

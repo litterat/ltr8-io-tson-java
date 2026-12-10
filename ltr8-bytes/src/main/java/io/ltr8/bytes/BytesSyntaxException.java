@@ -2,7 +2,13 @@ package io.ltr8.bytes;
 
 /**
  * Thrown when text is not of the {@link BytesEncoding} it is read in. {@link #reason()} and {@link #index()} say what
- * was wrong and where, and are the same in every port of this library; the message is for reading, and may change.
+ * was wrong and where, and are the same in every port of this library, but where the reason is {@link Reason#DECODER};
+ * the message is for reading, and may change.
+ *
+ * <p><b>A long base64 or base64url text is refused for {@link Reason#DECODER}</b>, with no index, where its length
+ * is right: a {@code parse} of one held in a {@code String} or a {@code StringBuilder} is decoded by
+ * {@link java.util.Base64}, which names no reason any port can give. No caller should rely on the index there; the
+ * other reasons are given where this library scans the text itself.
  *
  * <p><b>The order a text is judged in</b>, which decides the reason where text breaks two rules, is its encoding's,
  * stated on each {@link BytesEncoding} constant: its length first in every encoding, so that a text of the wrong length
@@ -48,7 +54,15 @@ public final class BytesSyntaxException extends IllegalArgumentException {
          * A character after the padding that ends a quantum, in base64 and base64url: the padding must end the text.
          * The index is the first character after it.
          */
-        TRAILING
+        TRAILING,
+
+        /**
+         * The text was judged by the JDK's built-in decoder, {@link java.util.Base64}, which refused it and names no
+         * character: given only for base64 and base64url, the decoder's {@link IllegalArgumentException} the cause.
+         * Which of the other reasons the text breaks is not judged, and a port without such a decoder gives that one
+         * instead. The index is -1.
+         */
+        DECODER
     }
 
     private final Reason reason;
@@ -60,12 +74,19 @@ public final class BytesSyntaxException extends IllegalArgumentException {
         this.index = index;
     }
 
+    BytesSyntaxException(BytesEncoding encoding, IllegalArgumentException cause, CharSequence text, int from,
+            int to) {
+        super(message(encoding, Reason.DECODER, -1, text, from, to) + ": " + cause.getMessage(), cause);
+        this.reason = Reason.DECODER;
+        this.index = -1;
+    }
+
     /** Why the text was refused. */
     public Reason reason() {
         return reason;
     }
 
-    /** The index, from 0, the {@link Reason} names, or -1 where it is {@link Reason#LENGTH}. */
+    /** The index, from 0, the {@link Reason} names, or -1 where it is {@link Reason#LENGTH} or {@link Reason#DECODER}. */
     public int index() {
         return index;
     }
@@ -80,6 +101,7 @@ public final class BytesSyntaxException extends IllegalArgumentException {
             case PADDING -> "padding that cannot end " + encoding.label + " at index " + index + quoted;
             case TRAILING -> "expected the end of the " + encoding.label + " after its padding, found more at index "
                     + index + quoted;
+            case DECODER -> "expected " + encoding.label + ", which java.util.Base64 refuses" + quoted;
         };
     }
 

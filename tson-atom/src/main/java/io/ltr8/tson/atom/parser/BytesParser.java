@@ -89,7 +89,7 @@ public final class BytesParser implements AtomTypeParser<byte[]> {
 
     /**
      * Base64's and hex's refusals end in the words {@code java.util.Base64} and {@code java.util.HexFormat} give for
-     * the same fault, built from the reason and index.
+     * the same fault, built from the reason and index where the library's scanner judged the text.
      */
     private AtomParseException syntax(String text, BytesSyntaxException refused) {
         return switch (encoding()) {
@@ -101,19 +101,21 @@ public final class BytesParser implements AtomTypeParser<byte[]> {
                 case PADDING -> (text.length() - refused.index())
                         + " padding characters is not a legal count (RFC 4648 §6)";
                 case CHARACTER -> "'" + text.charAt(refused.index()) + "' is not in the base32 alphabet (RFC 4648 §6)";
-                case TRAILING -> throw new IllegalStateException("base32 refused for a character after its padding");
+                case TRAILING, DECODER -> throw new IllegalStateException("base32 refused for " + refused.reason());
             }, "a base32 encoding");
             case HEX -> new AtomParseException("'" + text + "' is not valid hex (RFC 4648 §8, §5.3): " + switch (
                     refused.reason()) {
                 case LENGTH -> "string length not even: " + text.length();
                 case CHARACTER -> "not a hexadecimal digit: \"" + text.charAt(refused.index()) + "\" = "
                         + (int) text.charAt(refused.index());
-                case PADDING, TRAILING -> throw new IllegalStateException("base16 refused for padding it has none of");
+                case PADDING, TRAILING, DECODER -> throw new IllegalStateException("base16 refused for "
+                        + refused.reason());
             }, "a hex encoding");
         };
     }
 
     /**
+     * Where {@code java.util.Base64} judged the text, its words are the cause's. Elsewhere they are rebuilt:
      * {@code java.util.Base64} reads text as ISO-8859-1 octets, so its words name a character by its octet, signed,
      * and every character beyond U+00FF as {@code ?}; and it tells a quantum padded after its first character, whose
      * six bits hold no octet, from every other misplaced padding.
@@ -131,6 +133,7 @@ public final class BytesParser implements AtomTypeParser<byte[]> {
             case PADDING -> index % 4 == 1 ? "Last unit does not have enough valid bits"
                     : "Input byte array has wrong 4-byte ending unit";
             case TRAILING -> "Input byte array has incorrect ending byte at " + index;
+            case DECODER -> refused.getCause().getMessage();
             case LENGTH -> throw new IllegalStateException("a length refusal reached the characters' words");
         };
         return new AtomParseException("'" + text + "' is not valid " + scheme + " (RFC 4648, §5.3): " + words,

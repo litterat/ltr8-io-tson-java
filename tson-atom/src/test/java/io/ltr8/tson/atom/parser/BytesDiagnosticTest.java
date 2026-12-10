@@ -52,6 +52,36 @@ class BytesDiagnosticTest {
                 "a base64 encoding");
     }
 
+    /**
+     * The faults above, after data long enough that {@code java.util.Base64} judges the text, and after data short
+     * enough that the scanner does: the same words either way.
+     */
+    @Test
+    void aLongBase64TextIsWordedAsAShortOneIs() {
+        String rfc = "' is not valid base64 (RFC 4648, §5.3): ";
+        for (String data : new String[] {"TWFu".repeat(4), "TWFu".repeat(5), "TWFu".repeat(6), "TWFu".repeat(40)}) {
+            int at = data.length();
+            syntax(BASE64, data + "TWE", "'" + data + "TWE' is not a valid base64 encoding -- length must be a "
+                    + "multiple of 4 once padded (RFC 4648, §5.3)", "a base64 encoding");
+            syntax(BASE64, data + "TW$=", "'" + data + "TW$=" + rfc + "Illegal base64 character 24",
+                    "a base64 encoding");
+            syntax(BASE64, data + "TWé=", "'" + data + "TWé=" + rfc + "Illegal base64 character -17",
+                    "a base64 encoding");
+            syntax(BASE64, data + "TW中=", "'" + data + "TW中=" + rfc + "Illegal base64 character 3f",
+                    "a base64 encoding");
+            syntax(BASE64, data + "TW😀", "'" + data + "TW😀" + rfc + "Illegal base64 character 3f",
+                    "a base64 encoding");
+            syntax(BASE64, data + "TW=A", "'" + data + "TW=A" + rfc + "Input byte array has wrong 4-byte ending unit",
+                    "a base64 encoding");
+            syntax(BASE64, data + "T===", "'" + data + "T===" + rfc + "Last unit does not have enough valid bits",
+                    "a base64 encoding");
+            syntax(BASE64, data + "TQ==TWFu", "'" + data + "TQ==TWFu" + rfc
+                    + "Input byte array has incorrect ending byte at " + (at + 4), "a base64 encoding");
+            syntax(BASE64URL, data + "+/==", "'" + data + "+/==' is not valid base64url (RFC 4648, §5.3): "
+                    + "Illegal base64 character 2b", "a base64url encoding");
+        }
+    }
+
     @Test
     void base64urlRefusalsNameTheirOwnAlphabet() {
         syntax(BASE64URL, "TWE", "'TWE' is not a valid base64url encoding -- length must be a multiple of 4 once "

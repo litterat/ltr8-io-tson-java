@@ -14,7 +14,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * Every text reads as {@link LegacyBytesCodec} read it, in every encoding: the same octets where it accepted the text,
- * and where it refused it a refusal from which its words are rebuilt exactly. Every array of octets is written as it
+ * and where it refused it a refusal from which its words are rebuilt exactly: from the reason and index where the
+ * scanner judged the text, and from the cause where the JDK's decoder did. Every array of octets is written as it
  * wrote it. Over a hand table, every length from 0 to 40 in every character the four alphabets use and more, every
  * count of padding, padding moved into the middle, each character replaced by one of another alphabet, by another
  * case, by whitespace or by a character beyond ASCII, and every final character's trailing bits.
@@ -123,6 +124,40 @@ class EquivalenceTest {
         }
     }
 
+    /**
+     * Texts either side of the length from which the JDK decodes, read whole and as a range of a buffer whose own
+     * length is on the other side: the verdict and octets the old read gave, whichever path takes them.
+     */
+    @ParameterizedTest
+    @EnumSource(value = BytesEncoding.class, names = {"BASE64", "BASE64URL"})
+    void textsAtTheThresholdReadAsTheOldRead(BytesEncoding encoding) {
+        Random random = new Random(encoding.ordinal() + 67);
+        String alphabet = alphabetOf(encoding);
+        for (int length = JdkBase64.SHORTEST - 5; length <= JdkBase64.SHORTEST + 5; length++) {
+            for (int n = 0; n < 200; n++) {
+                String text = randomText(random, length, n % 2 == 0 ? alphabet : alphabet + "==" + POOL);
+                if (n % 3 == 0 && length >= 2) {
+                    text = text.substring(0, length - 2) + "==";
+                }
+                assertSameRead(encoding, text);
+                String legacy = legacy(encoding, text);
+                for (String[] around : new String[][] {{"", "AAAAAAAA"}, {"TWFu", "TWFu"}}) {
+                    String buffer = around[0] + text + around[1];
+                    int from = around[0].length();
+                    String ranged;
+                    try {
+                        ranged = HexFormat.of().formatHex(encoding.parse(buffer, from, from + text.length()));
+                    } catch (BytesSyntaxException e) {
+                        ranged = "refused: " + LegacyBytesCodec.words(encoding, e.index() < 0 ? e
+                                : new BytesSyntaxException(encoding, e.reason(), e.index() - from, text, 0,
+                                        text.length()), text);
+                    }
+                    assertEquals(legacy, ranged, () -> encoding + " ranged " + escaped(buffer));
+                }
+            }
+        }
+    }
+
     /** Every array of every length to 64, and an array of each single octet, written as the old writers wrote it. */
     @ParameterizedTest
     @EnumSource(BytesEncoding.class)
@@ -159,6 +194,10 @@ class EquivalenceTest {
         try {
             outcome = HexFormat.of().formatHex(encoding.parse(text));
         } catch (BytesSyntaxException e) {
+            // The JDK's decoder judges a text of whole quanta exactly where JdkBase64 takes it; the scanner, which
+            // gives the reason and index the words are rebuilt from, judges every other.
+            boolean decoded = JdkBase64.decodes(encoding, text, 0, text.length()) && text.length() % 4 == 0;
+            assertEquals(decoded, e.reason() == BytesSyntaxException.Reason.DECODER, "reason " + e.reason());
             outcome = "refused: " + LegacyBytesCodec.words(encoding, e, text);
         }
         boolean refused = outcome.startsWith("refused: ");

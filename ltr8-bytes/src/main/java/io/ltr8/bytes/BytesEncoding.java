@@ -8,10 +8,12 @@ import java.util.Optional;
  * {@link #isValid}) and writing octets as text ({@link #text}). What each reads, and what it refuses, is stated on its
  * constant; what they share is stated in {@link io.ltr8.bytes}.
  *
- * <p>Text is any {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included,
- * unless it throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. The sequence
- * must not change during a call, and nothing retains it after the call returns. Every function refuses a null
- * argument with a {@link NullPointerException} naming it.
+ * <p>Text is any {@link CharSequence}, and every form also takes a range {@code [from, to)} of a larger buffer. It is
+ * read in place by index, but by a {@code parse} or {@code tryParse} of base64 or base64url text held in a
+ * {@code String} or a {@code StringBuilder}, which copies a text long enough to gain by it to octets for
+ * {@link java.util.Base64}'s faster decoder, and by a thrown refusal, which quotes it. The sequence must not change
+ * during a call, and nothing retains it after the call returns. Every function refuses a null argument with a
+ * {@link NullPointerException} naming it.
  */
 public enum BytesEncoding {
 

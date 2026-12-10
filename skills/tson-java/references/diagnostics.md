@@ -206,7 +206,8 @@ RuntimeException
 ├── DateTimeTextException          io.ltr8.datetime — a value text cannot spell; .reason() (YEAR, OFFSET_SECONDS), .value()
 ├── BytesSyntaxException, BytesConstraintException
 │                                  io.ltr8.bytes (IllegalArgumentException) — .reason() (LENGTH, CHARACTER, PADDING,
-│                                  TRAILING), .index(); .constraint(), .count()
+│                                  TRAILING, DECODER: java.util.Base64 judged a long text, index -1), .index();
+│                                  .constraint(), .count()
 ├── MediaTypeSyntaxException, MediaTypeConstraintException
 │                                  io.ltr8.http (IllegalArgumentException) — .reason(), .index(), .text(), .detail();
 │                                  .constraint(), .mediaType()
