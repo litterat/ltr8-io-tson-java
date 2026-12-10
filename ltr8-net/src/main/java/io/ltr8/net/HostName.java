@@ -32,8 +32,10 @@ import java.util.Optional;
  * are at most 63 octets and the name at most 253, counted in the A-label form.
  *
  * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
- * any other sequence once. It must not change during a call, and nothing retains it after the call returns: the value
- * holds names of its own.
+ * any other sequence once. It must not change during a call. A name already in its one form, lowercase LDH labels,
+ * is held by the value as that {@code String}, the caller's own where the text is one, which is safe to share since a
+ * {@code String} cannot change; any other name is held as names the parse builds. Nothing else retains the text
+ * after the call returns.
  */
 public final class HostName implements Host {
 
@@ -77,6 +79,9 @@ public final class HostName implements Host {
 
     /** The name {@code text} spells, or the {@link HostRefusal} of it: the one judgement every form shares. */
     static Object judge(String text) {
+        if (isLowercaseLdhName(text)) {
+            return new HostName(text, text, false);
+        }
         if (text.isEmpty()) {
             return new HostRefusal(Reason.EMPTY, 0, "is empty, and a host name has at least one label");
         }
@@ -105,7 +110,7 @@ public final class HostName implements Host {
             String label = asciiLowercase(written);
             if (isAscii(label)) {
                 if (label.startsWith("xn--")) {
-                    String uLabel = Idna.decodePunycode(label.substring(4)).orElse(null);
+                    String uLabel = Punycode.decode(label.substring(4));
                     if (uLabel == null || isAscii(uLabel)) {
                         return new HostRefusal(Reason.NOT_AN_A_LABEL, start, "has the label '" + written + "', which "
                                 + "begins 'xn--' and is not an A-label: its rest does not decode to an "
@@ -116,7 +121,7 @@ public final class HostName implements Host {
                         return new HostRefusal(problem.reason, start, "has the A-label '" + written + "', whose "
                                 + "U-label '" + uLabel + "' " + problem.predicate, problem.idnaViolation);
                     }
-                    String reencoded = Idna.encodePunycode(uLabel).orElse(null);
+                    String reencoded = Punycode.encode(uLabel);
                     if (reencoded == null || !reencoded.equals(label.substring(4))) {
                         return new HostRefusal(Reason.NOT_AN_A_LABEL, start, "has the label '" + written + "', which "
                                 + "is not the A-label of its own U-label '" + uLabel + "'");
@@ -136,9 +141,9 @@ public final class HostName implements Host {
                 Problem problem = uLabelProblem(label);
                 if (problem != null) {
                     return new HostRefusal(problem.reason, start + problem.offset, "has the label '" + written
-                            + "', which " + problem.predicate + suggestion(text), problem.idnaViolation);
+                            + "', which " + problem.predicate, problem.idnaViolation, true);
                 }
-                String encoded = Idna.encodePunycode(label).orElse(null);
+                String encoded = Punycode.encode(label);
                 if (encoded == null) {
                     return new HostRefusal(Reason.LABEL_TOO_LONG, start, "has the label '" + written + "', too long "
                             + "to encode");
@@ -163,7 +168,7 @@ public final class HostName implements Host {
                     + "a host name's last label begins with a letter -- a dotted-quad is an IPv4 address, not a host "
                     + "name");
         }
-        if (idn && unicodeLabels.stream().anyMatch(Idna::hasRightToLeft)) {
+        if (idn && anyHasRightToLeft(unicodeLabels)) {
             int labelStart = 0;
             for (String label : unicodeLabels) {
                 Idna.Violation violation = Idna.bidiViolation(label).orElse(null);
@@ -286,12 +291,51 @@ public final class HostName implements Host {
         return new Problem(Reason.CHARACTER_NOT_PERMITTED, violation.index(), predicate, violation);
     }
 
+    private static boolean anyHasRightToLeft(List<String> labels) {
+        for (int i = 0; i < labels.size(); i++) {
+            if (Idna.hasRightToLeft(labels.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code text} is a name of LDH labels already lowercase, judged in place without the per-label copies of
+     * {@link #judge}: true only for a name that judgement admits as written, so false decides nothing and sends the
+     * text to it, which keeps every refusal's order and index.
+     */
+    private static boolean isLowercaseLdhName(String text) {
+        if (text.isEmpty() || text.length() > 253) {
+            return false;
+        }
+        int start = 0;
+        while (true) {
+            int dot = text.indexOf('.', start);
+            int end = dot < 0 ? text.length() : dot;
+            if (end == start || end - start > 63 || text.charAt(start) == '-' || text.charAt(end - 1) == '-'
+                    || end - start >= 4 && text.charAt(start + 2) == '-' && text.charAt(start + 3) == '-') {
+                return false;
+            }
+            for (int i = start; i < end; i++) {
+                char c = text.charAt(i);
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) {
+                    return false;
+                }
+            }
+            if (dot < 0) {
+                return !(text.charAt(start) >= '0' && text.charAt(start) <= '9');
+            }
+            start = dot + 1;
+        }
+    }
+
     private static int hyphenOffset(String label) {
         return label.charAt(0) == '-' ? 0 : label.length() - 1;
     }
 
     /** The lowercase, NFC spelling of {@code text} as a fix to name, where that would be a host name. */
-    private static String suggestion(String text) {
+    static String suggestion(String text) {
         String fixed = Unicode.nfc(text.toLowerCase(Locale.ROOT));
         return !fixed.equals(text) && judge(fixed) instanceof HostName ? " -- write '" + fixed + "'" : "";
     }

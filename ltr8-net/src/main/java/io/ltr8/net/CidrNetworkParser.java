@@ -125,10 +125,28 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
         if (maxPrefix.isPresent() && prefixLength > maxPrefix.getAsInt()) {
             return Constraint.MAX_PREFIX;
         }
-        if (!within.isEmpty() && within.stream().noneMatch(permitted -> permitted.contains(network))) {
+        if (!within.isEmpty() && !anyContains(within, network)) {
             return Constraint.WITHIN;
         }
-        return excluding.stream().anyMatch(excluded -> excluded.overlaps(network)) ? Constraint.EXCLUDING : null;
+        return anyOverlaps(excluding, network) ? Constraint.EXCLUDING : null;
+    }
+
+    private static boolean anyContains(List<? extends CidrNetwork> networks, CidrNetwork network) {
+        for (int i = 0; i < networks.size(); i++) {
+            if (networks.get(i).contains(network)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean anyOverlaps(List<? extends CidrNetwork> networks, CidrNetwork network) {
+        for (int i = 0; i < networks.size(); i++) {
+            if (networks.get(i).overlaps(network)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @SuppressWarnings("unchecked") // the family's network class is N

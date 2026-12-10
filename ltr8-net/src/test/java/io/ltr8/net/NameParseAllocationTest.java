@@ -24,7 +24,8 @@ import org.junit.jupiter.api.Test;
  * this test holds each.
  *
  * <p>These formats read the {@code String} the text converts to, so another {@link CharSequence} adds one copy of
- * the text, which a reference keeps as its value's text and a host name drops; each is measured.
+ * the text, which a reference keeps as its value's text and a host name already in its one form as its name; each is
+ * measured.
  */
 class NameParseAllocationTest {
 
@@ -41,7 +42,7 @@ class NameParseAllocationTest {
     }
 
     private static final String NAME = "www.example.com";
-    /** A fresh copy of the name per call, as the parse joins its labels into one: a substring of this. */
+    /** A fresh copy of the name per call, as a parse holds of a sequence that is not a {@code String}: a substring. */
     private static final String NAME_COPIED = "_" + NAME;
     private static final StringBuilder NAME_BUILDER = new StringBuilder(NAME);
     private static final String IDN = "bücher.example";
@@ -79,7 +80,7 @@ class NameParseAllocationTest {
 
     @BeforeAll
     static void eachValueIsBuiltAsTheParseBuildsIt() {
-        HostName name = hostName(NAME_COPIED.substring(1), NAME_COPIED.substring(1), false);
+        HostName name = hostName(NAME, NAME, false);
         assertEquals(List.of(name.unicode(), name.ascii(), name.isIdn()), parts(HostName.parse(NAME)));
         HostName idn = hostName(IDN_COPIED.substring(1), IDN_ASCII_COPIED.substring(1), true);
         assertEquals(List.of(idn.unicode(), idn.ascii(), idn.isIdn()), parts(HostName.parse(IDN)));
@@ -154,65 +155,63 @@ class NameParseAllocationTest {
     @Test
     void hostName() {
         AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("Host name");
-        Runnable value = () -> {
+        Runnable value = () -> sink = hostName(NAME, NAME, false);
+        Runnable copied = () -> {
             String name = NAME_COPIED.substring(1);
             sink = hostName(name, name, false);
         };
-        ledger.beyondAtMost("HostName.parse \"" + NAME + "\"", () -> sink = HostName.parse(NAME), value, 424);
-        ledger.beyondAtMost("HostName.parse StringBuilder", () -> sink = HostName.parse(NAME_BUILDER), value, 496);
-        ledger.beyondAtMost("HostName.tryParse", () -> sink = HostName.tryParse(NAME), value, 440);
-        ledger.atMost("HostName.isValid", () -> sink = HostName.isValid(NAME), 520);
+        ledger.noneBeyond("HostName.parse \"" + NAME + "\"", () -> sink = HostName.parse(NAME), value);
+        ledger.noneBeyond("HostName.parse StringBuilder", () -> sink = HostName.parse(NAME_BUILDER), copied);
+        ledger.beyondAtMost("HostName.tryParse", () -> sink = HostName.tryParse(NAME), value, 24);
+        ledger.atMost("HostName.isValid", () -> sink = HostName.isValid(NAME), 32);
         Runnable idn = () -> sink = hostName(IDN_COPIED.substring(1), IDN_ASCII_COPIED.substring(1), true);
-        ledger.beyondAtMost("HostName.parse \"" + IDN + "\"", () -> sink = HostName.parse(IDN), idn, 2832);
+        ledger.beyondAtMost("HostName.parse \"" + IDN + "\"", () -> sink = HostName.parse(IDN), idn, 2472);
         ledger.throwsAtMost("HostName.parse refused \"" + NAME_REFUSED + "\"", HostSyntaxException.class,
                 () -> sink = HostName.parse(NAME_REFUSED), 3904);
         ledger.atMost("HostName.tryParse refused", () -> sink = HostName.tryParse(NAME_REFUSED), 240);
         ledger.atMost("HostName.isValid refused", () -> sink = HostName.isValid(NAME_REFUSED), 240);
 
-        ledger.beyondAtMost("HostNameParser.ANY.parse", () -> sink = HostNameParser.ANY.parse(NAME), value, 424);
-        ledger.beyondAtMost("HostNameParser.ANY.tryParse", () -> sink = HostNameParser.ANY.tryParse(NAME), value, 440);
-        ledger.atMost("HostNameParser.ANY.isValid", () -> sink = HostNameParser.ANY.isValid(NAME), 520);
+        ledger.noneBeyond("HostNameParser.ANY.parse", () -> sink = HostNameParser.ANY.parse(NAME), value);
+        ledger.beyondAtMost("HostNameParser.ANY.tryParse", () -> sink = HostNameParser.ANY.tryParse(NAME), value, 24);
+        ledger.atMost("HostNameParser.ANY.isValid", () -> sink = HostNameParser.ANY.isValid(NAME), 32);
         ledger.throwsAtMost("HostNameParser.ANY.parse refused", HostSyntaxException.class,
                 () -> sink = HostNameParser.ANY.parse(NAME_REFUSED), 3904);
         ledger.atMost("HostNameParser.ANY.tryParse refused", () -> sink = HostNameParser.ANY.tryParse(NAME_REFUSED),
                 240);
         ledger.atMost("HostNameParser.ANY.isValid refused", () -> sink = HostNameParser.ANY.isValid(NAME_REFUSED),
                 240);
-        ledger.beyondAtMost("allowIdn(false) parser .parse", () -> sink = NO_IDN.parse(NAME), value, 424);
-        ledger.beyondAtMost("allowIdn(false) parser .tryParse", () -> sink = NO_IDN.tryParse(NAME), value, 440);
-        ledger.atMost("allowIdn(false) parser .isValid", () -> sink = NO_IDN.isValid(NAME), 520);
+        ledger.noneBeyond("allowIdn(false) parser .parse", () -> sink = NO_IDN.parse(NAME), value);
+        ledger.beyondAtMost("allowIdn(false) parser .tryParse", () -> sink = NO_IDN.tryParse(NAME), value, 24);
+        ledger.atMost("allowIdn(false) parser .isValid", () -> sink = NO_IDN.isValid(NAME), 32);
         ledger.throwsAtMost("allowIdn(false) parser .parse refused \"" + IDN + "\"",
-                HostNameConstraintException.class, () -> sink = NO_IDN.parse(IDN), 7584);
-        ledger.atMost("allowIdn(false) parser .tryParse refused", () -> sink = NO_IDN.tryParse(IDN), 3016);
-        ledger.atMost("allowIdn(false) parser .isValid refused", () -> sink = NO_IDN.isValid(IDN), 3016);
+                HostNameConstraintException.class, () -> sink = NO_IDN.parse(IDN), 7224);
+        ledger.atMost("allowIdn(false) parser .tryParse refused", () -> sink = NO_IDN.tryParse(IDN), 2656);
+        ledger.atMost("allowIdn(false) parser .isValid refused", () -> sink = NO_IDN.isValid(IDN), 2656);
     }
 
     @Test
     void host() {
         AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("Host");
-        Runnable name = () -> {
-            String copied = NAME_COPIED.substring(1);
-            sink = hostName(copied, copied, false);
-        };
-        ledger.beyondAtMost("Host.parse \"" + NAME + "\"", () -> sink = Host.parse(NAME), name, 456);
-        ledger.beyondAtMost("Host.tryParse", () -> sink = Host.tryParse(NAME), name, 472);
-        ledger.atMost("Host.isValid", () -> sink = Host.isValid(NAME), 552);
+        Runnable name = () -> sink = hostName(NAME, NAME, false);
+        ledger.noneBeyond("Host.parse \"" + NAME + "\"", () -> sink = Host.parse(NAME), name);
+        ledger.beyondAtMost("Host.tryParse", () -> sink = Host.tryParse(NAME), name, 24);
+        ledger.atMost("Host.isValid", () -> sink = Host.isValid(NAME), 32);
         Runnable v4 = () -> sink = new Host.Address(inet4(V4_OCTETS));
-        ledger.beyondAtMost("Host.parse \"" + V4 + "\"", () -> sink = Host.parse(V4), v4, 56);
-        ledger.beyondAtMost("Host.tryParse", () -> sink = Host.tryParse(V4), v4, 72);
-        ledger.atMost("Host.isValid", () -> sink = Host.isValid(V4), 144);
+        ledger.beyondAtMost("Host.parse \"" + V4 + "\"", () -> sink = Host.parse(V4), v4, 32);
+        ledger.beyondAtMost("Host.tryParse", () -> sink = Host.tryParse(V4), v4, 56);
+        ledger.atMost("Host.isValid", () -> sink = Host.isValid(V4), 120);
         Runnable v6 = () -> sink = new Host.Address(inet6(V6_OCTETS));
-        ledger.beyondAtMost("Host.parse \"" + V6 + "\"", () -> sink = Host.parse(V6), v6, 64);
-        ledger.beyondAtMost("Host.tryParse", () -> sink = Host.tryParse(V6), v6, 80);
-        ledger.atMost("Host.isValid", () -> sink = Host.isValid(V6), 232);
+        ledger.beyondAtMost("Host.parse \"" + V6 + "\"", () -> sink = Host.parse(V6), v6, 40);
+        ledger.beyondAtMost("Host.tryParse", () -> sink = Host.tryParse(V6), v6, 64);
+        ledger.atMost("Host.isValid", () -> sink = Host.isValid(V6), 216);
         ledger.throwsAtMost("Host.parse refused \"" + NAME_REFUSED + "\"", HostSyntaxException.class,
-                () -> sink = Host.parse(NAME_REFUSED), 3936);
-        ledger.atMost("Host.tryParse refused", () -> sink = Host.tryParse(NAME_REFUSED), 272);
-        ledger.atMost("Host.isValid refused", () -> sink = Host.isValid(NAME_REFUSED), 272);
+                () -> sink = Host.parse(NAME_REFUSED), 3904);
+        ledger.atMost("Host.tryParse refused", () -> sink = Host.tryParse(NAME_REFUSED), 240);
+        ledger.atMost("Host.isValid refused", () -> sink = Host.isValid(NAME_REFUSED), 240);
         ledger.throwsAtMost("Host.parse refused \"" + V4_REFUSED + "\"", HostSyntaxException.class,
-                () -> sink = Host.parse(V4_REFUSED), 3744);
-        ledger.atMost("Host.tryParse refused", () -> sink = Host.tryParse(V4_REFUSED), 72);
-        ledger.atMost("Host.isValid refused", () -> sink = Host.isValid(V4_REFUSED), 72);
+                () -> sink = Host.parse(V4_REFUSED), 3712);
+        ledger.atMost("Host.tryParse refused", () -> sink = Host.tryParse(V4_REFUSED), 40);
+        ledger.atMost("Host.isValid refused", () -> sink = Host.isValid(V4_REFUSED), 40);
     }
 
     @Test
@@ -226,51 +225,51 @@ class NameParseAllocationTest {
         ledger.atMost("Iri.isValid URI", () -> sink = Iri.isValid(URI, Iri.Grammar.URI), 704);
         ledger.throwsAtMost("Iri.parse URI refused \"" + URI_REFUSED + "\"", IriSyntaxException.class,
                 () -> sink = Iri.parse(URI_REFUSED, Iri.Grammar.URI), 4216);
-        ledger.atMost("Iri.tryParse URI refused", () -> sink = Iri.tryParse(URI_REFUSED, Iri.Grammar.URI), 544);
-        ledger.atMost("Iri.isValid URI refused", () -> sink = Iri.isValid(URI_REFUSED, Iri.Grammar.URI), 544);
+        ledger.atMost("Iri.tryParse URI refused", () -> sink = Iri.tryParse(URI_REFUSED, Iri.Grammar.URI), 272);
+        ledger.atMost("Iri.isValid URI refused", () -> sink = Iri.isValid(URI_REFUSED, Iri.Grammar.URI), 272);
         Runnable iri = () -> sink = reference(IRI);
         ledger.beyondAtMost("Iri.parse IRI \"" + IRI + "\"", () -> sink = Iri.parse(IRI, Iri.Grammar.IRI), iri, 40);
         ledger.beyondAtMost("Iri.tryParse IRI", () -> sink = Iri.tryParse(IRI, Iri.Grammar.IRI), iri, 64);
         ledger.atMost("Iri.isValid IRI", () -> sink = Iri.isValid(IRI, Iri.Grammar.IRI), 664);
         ledger.throwsAtMost("Iri.parse IRI refused \"" + IRI_REFUSED + "\"", IriSyntaxException.class,
                 () -> sink = Iri.parse(IRI_REFUSED, Iri.Grammar.IRI), 4336);
-        ledger.atMost("Iri.tryParse IRI refused", () -> sink = Iri.tryParse(IRI_REFUSED, Iri.Grammar.IRI), 576);
-        ledger.atMost("Iri.isValid IRI refused", () -> sink = Iri.isValid(IRI_REFUSED, Iri.Grammar.IRI), 576);
+        ledger.atMost("Iri.tryParse IRI refused", () -> sink = Iri.tryParse(IRI_REFUSED, Iri.Grammar.IRI), 304);
+        ledger.atMost("Iri.isValid IRI refused", () -> sink = Iri.isValid(IRI_REFUSED, Iri.Grammar.IRI), 304);
 
         ledger.beyondAtMost("IriReferenceParser.URI_REFERENCE.parse", () -> sink = IriReferenceParser.URI_REFERENCE
                 .parse(URI), uri, 40);
         ledger.beyondAtMost("IriReferenceParser.URI_REFERENCE.parse StringBuilder", () -> sink = IriReferenceParser
                 .URI_REFERENCE.parse(URI_BUILDER), () -> sink = reference(URI_BUILDER.toString()), 40);
         ledger.beyondAtMost("IriReferenceParser.URI_REFERENCE.tryParse", () -> sink = IriReferenceParser.URI_REFERENCE
-                .tryParse(URI), uri, 80);
+                .tryParse(URI), uri, 64);
         ledger.atMost("IriReferenceParser.URI_REFERENCE.isValid", () -> sink = IriReferenceParser.URI_REFERENCE
-                .isValid(URI), 744);
+                .isValid(URI), 720);
         ledger.throwsAtMost("IriReferenceParser.URI_REFERENCE.parse refused", IriSyntaxException.class,
                 () -> sink = IriReferenceParser.URI_REFERENCE.parse(URI_REFUSED), 4216);
         ledger.atMost("IriReferenceParser.URI_REFERENCE.tryParse refused", () -> sink = IriReferenceParser
-                .URI_REFERENCE.tryParse(URI_REFUSED), 560);
+                .URI_REFERENCE.tryParse(URI_REFUSED), 272);
         ledger.atMost("IriReferenceParser.URI_REFERENCE.isValid refused", () -> sink = IriReferenceParser
-                .URI_REFERENCE.isValid(URI_REFUSED), 560);
+                .URI_REFERENCE.isValid(URI_REFUSED), 272);
         ledger.beyondAtMost("IriReferenceParser.IRI_REFERENCE.parse", () -> sink = IriReferenceParser.IRI_REFERENCE
                 .parse(IRI), iri, 40);
         ledger.beyondAtMost("IriReferenceParser.IRI_REFERENCE.tryParse", () -> sink = IriReferenceParser.IRI_REFERENCE
-                .tryParse(IRI), iri, 80);
+                .tryParse(IRI), iri, 64);
         ledger.atMost("IriReferenceParser.IRI_REFERENCE.isValid", () -> sink = IriReferenceParser.IRI_REFERENCE
-                .isValid(IRI), 704);
+                .isValid(IRI), 680);
 
         Runnable https = () -> sink = reference(HTTPS);
         ledger.beyondAtMost("schemes(https), no relative, no fragment .parse \"" + HTTPS + "\"",
-                () -> sink = HTTPS_ONLY.parse(HTTPS), https, 160);
+                () -> sink = HTTPS_ONLY.parse(HTTPS), https, 40);
         ledger.beyondAtMost("schemes(https), no relative, no fragment .tryParse", () -> sink = HTTPS_ONLY.tryParse(
-                HTTPS), https, 200);
+                HTTPS), https, 64);
         ledger.atMost("schemes(https), no relative, no fragment .isValid", () -> sink = HTTPS_ONLY.isValid(HTTPS),
-                624);
+                480);
         ledger.throwsAtMost("schemes(https), no relative, no fragment .parse refused \"" + HTTP + "\"",
-                IriConstraintException.class, () -> sink = HTTPS_ONLY.parse(HTTP), 4400);
+                IriConstraintException.class, () -> sink = HTTPS_ONLY.parse(HTTP), 4280);
         ledger.atMost("schemes(https), no relative, no fragment .tryParse refused", () -> sink = HTTPS_ONLY.tryParse(
-                HTTP), 624);
+                HTTP), 480);
         ledger.atMost("schemes(https), no relative, no fragment .isValid refused", () -> sink = HTTPS_ONLY.isValid(
-                HTTP), 624);
+                HTTP), 480);
     }
 
     /**
@@ -305,6 +304,6 @@ class NameParseAllocationTest {
         ledger.throwsAtMost("Iri.fromJavaUri URI refused, the IRI", IriConversionException.class,
                 () -> sink = Iri.fromJavaUri(JAVA_IRI, Iri.Grammar.URI), 12550);
         ledger.atMost("Iri.tryFromJavaUri URI refused, the IRI", () -> sink = Iri.tryFromJavaUri(JAVA_IRI,
-                Iri.Grammar.URI), 820);
+                Iri.Grammar.URI), 40);
     }
 }

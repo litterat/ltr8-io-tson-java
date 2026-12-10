@@ -21,7 +21,8 @@ import java.util.Optional;
  * percent-encoding.
  *
  * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
- * any other sequence once. It must not change during a call, and nothing retains it after the call returns.
+ * any other sequence once. It must not change during a call; a {@link HostName} returned may hold that
+ * {@code String}, and nothing else retains it after the call returns.
  */
 public sealed interface Host permits HostName, Host.Address {
 
@@ -81,23 +82,22 @@ public sealed interface Host permits HostName, Host.Address {
                 return new HostRefusal(HostSyntaxException.Reason.ZONE_IDENTIFIER, text.indexOf('%'), "carries a zone "
                         + "identifier, which is local to one machine and not part of a host");
             }
-            Optional<Inet6Address> address = bracketed && !text.endsWith("]") ? Optional.empty()
-                    : bracketed ? InternetAddress.tryParseIpv6(text, 1, text.length() - 1)
-                    : InternetAddress.tryParseIpv6(text);
-            if (address.isEmpty()) {
+            byte[] octets = bracketed && !text.endsWith("]") ? null
+                    : bracketed ? AddressFamily.IPV6.tryOctets(text, 1, text.length() - 1)
+                    : AddressFamily.IPV6.tryOctets(text, 0, text.length());
+            if (octets == null) {
                 return new HostRefusal(HostSyntaxException.Reason.NOT_IPV6, ipv6Refused(text, bracketed), "is not an "
                         + "IPv6 address, and a host holding ':' or '[' must be one");
             }
-            return new Address(address.get());
+            return new Address(AddressFamily.IPV6.address(octets));
         }
-        Optional<Inet4Address> address = InternetAddress.tryParseIpv4(text);
-        if (address.isPresent()) {
-            return new Address(address.get());
+        long ipv4 = AddressGrammar.ipv4(text, 0, text.length(), null, 0);
+        if (ipv4 == AddressGrammar.ACCEPTED) {
+            return new Address(InternetAddress.parseIpv4(text));
         }
         if (isDottedDigits(text)) {
-            return new HostRefusal(HostSyntaxException.Reason.NOT_IPV4,
-                    AddressGrammar.index(AddressGrammar.ipv4(text, 0, text.length(), null, 0)), "is not an IPv4 "
-                            + "address, and a host name's last label begins with a letter");
+            return new HostRefusal(HostSyntaxException.Reason.NOT_IPV4, AddressGrammar.index(ipv4), "is not an IPv4 "
+                    + "address, and a host name's last label begins with a letter");
         }
         return HostName.judge(text);
     }

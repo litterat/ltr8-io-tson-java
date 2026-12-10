@@ -35,7 +35,11 @@ final class Punycode {
 
     /** {@code null} where the arithmetic overflows (RFC 3492 §6.4). */
     static String encode(String text) {
-        int[] input = text.codePoints().toArray();
+        int[] input = new int[text.codePointCount(0, text.length())];
+        for (int i = 0, j = 0; j < input.length; j++) {
+            input[j] = text.codePointAt(i);
+            i += Character.charCount(input[j]);
+        }
         StringBuilder output = new StringBuilder(input.length + 8);
         for (int cp : input) {
             if (cp < 0x80) {
@@ -91,17 +95,15 @@ final class Punycode {
     /** {@code null} where {@code encoded} is not Punycode. */
     static String decode(String encoded) {
         int delimiter = encoded.lastIndexOf('-');
-        StringBuilder output = new StringBuilder(encoded.length());
-        for (int i = 0; i < Math.max(delimiter, 0); i++) {
+        int length = Math.max(delimiter, 0);
+        int[] result = new int[Math.max(16, encoded.length())];
+        for (int i = 0; i < length; i++) {
             char c = encoded.charAt(i);
             if (c >= 0x80) {
                 return null;
             }
-            output.append(c);
+            result[i] = c;
         }
-        int[] codePoints = output.codePoints().toArray();
-        int length = codePoints.length;
-        int[] result = java.util.Arrays.copyOf(codePoints, Math.max(16, encoded.length()));
         int n = INITIAL_N;
         int i = 0;
         int bias = INITIAL_BIAS;
