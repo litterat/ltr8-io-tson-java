@@ -16,7 +16,8 @@
 package io.ltr8.uuid;
 
 /**
- * Thrown by {@link Uuids#parse} when the text is not a UUID's 36-character form, and by nothing else.
+ * Thrown by {@link Uuids#parse}, and by {@link UuidRefusal#throwing()} in any parse given it, when the text is not a
+ * UUID's 36-character form, and by nothing else.
  * {@link #reason()} and {@link #index()} say what was wrong and where, and are the same in every port of this
  * library; the message is for reading, and may change.
  */

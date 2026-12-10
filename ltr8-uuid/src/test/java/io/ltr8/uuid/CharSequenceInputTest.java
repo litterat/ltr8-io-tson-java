@@ -32,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * {@link Uuids#parse} over a {@link CharSequence} that is not a {@code String}, and over a range of a larger buffer:
  * the outcome the {@code String} has, a refusal's index into the caller's buffer, and no copy and no read outside
- * the range where the text is a UUID, nor by a form that does not throw or by a {@link UuidParser}.
+ * the range where the text is a UUID, nor by a form that does not throw, by a {@link UuidParser}, or by a form given
+ * the caller's functions.
  */
 class CharSequenceInputTest {
 
@@ -126,6 +127,77 @@ class CharSequenceInputTest {
                 assertEquals(whole.value, ietf.parse(ranged, from, to));
             } else {
                 assertThrows(UuidConstraintException.class, () -> ietf.parse(ranged, from, to));
+            }
+        }
+    }
+
+    /**
+     * The forms that take a caller's functions read by index within the range and copy nothing, whatever the
+     * outcome, and hand each function the caller's own sequence and range.
+     */
+    @ParameterizedTest
+    @MethodSource("textsAndPadding")
+    void theFunctionFormsReadInPlaceAndPassTheCallersSequenceAndRange(String text, String before, String after) {
+        Outcome whole = outcome(() -> Uuids.parse(text));
+        String buffer = before + text + after;
+        int from = before.length();
+        int to = from + text.length();
+        UuidParser ietf = Uuids.parser().variants(UuidVariant.IETF).build();
+        for (UuidParser parser : List.of(UuidParser.ANY, ietf)) {
+            Guarded alone = new Guarded(text, 0, text.length(), false);
+            Guarded ranged = new Guarded(buffer, from, to, false);
+            String expected = verdict(parser, text);
+            assertEquals(expected, parser.parse(alone, new Checking(alone, 0, text.length()),
+                    new Checking(alone, 0, text.length())));
+            assertEquals(expected, parser.parse(ranged, from, to, new Checking(ranged, from, to),
+                    new Checking(ranged, from, to)));
+            Checking bound = new Checking(ranged, from, to);
+            assertEquals(expected, parser.reader(bound, bound).read(ranged, from, to));
+            if (parser == UuidParser.ANY) {
+                assertEquals(expected, Uuids.parse(ranged, from, to, new Checking(ranged, from, to),
+                        new Checking(ranged, from, to)));
+                assertEquals(whole.reason == null ? "value" : "syntax " + whole.reason, expected);
+            }
+        }
+    }
+
+    /** What {@link Checking} answers for {@code text}, from the throwing form. */
+    private static String verdict(UuidParser parser, String text) {
+        try {
+            parser.parse(text);
+            return "value";
+        } catch (UuidSyntaxException e) {
+            return "syntax " + e.reason();
+        } catch (UuidConstraintException e) {
+            return "constraint " + e.constraint();
+        }
+    }
+
+    /** Both functions, failing the test unless given the sequence and range the parse was given. */
+    private record Checking(CharSequence expected, int from, int to) implements UuidValue<String>,
+            UuidRefusal<String> {
+
+        @Override
+        public String of(long most, long least) {
+            return "value";
+        }
+
+        @Override
+        public String syntax(CharSequence text, int from, int to, UuidSyntaxException.Reason reason, int index) {
+            check(text, from, to);
+            return "syntax " + reason;
+        }
+
+        @Override
+        public String constraint(CharSequence text, int from, int to, UuidConstraintException.Constraint constraint,
+                long most, long least) {
+            check(text, from, to);
+            return "constraint " + constraint;
+        }
+
+        private void check(CharSequence text, int from, int to) {
+            if (text != expected || from != this.from || to != this.to) {
+                throw new AssertionError("given another sequence or range: [" + from + ", " + to + ")");
             }
         }
     }

@@ -44,6 +44,45 @@ timeOrdered.tryParse("919108f7-52d1-4320-9bac-f847db4148a8");             // Opt
 
 `UuidParser.ANY` is the parser with no option set. A parser is immutable and safe to share between threads.
 
+## The caller's functions
+
+The library scans and judges; the caller can decide what is built. `parse(text, value, refusal)` takes a
+`UuidValue<T>`, which makes the result from the UUID's two 64-bit halves, and a `UuidRefusal<T>`, which answers text
+not of the form (with the reason and the index `UuidSyntaxException` would carry) or a UUID the options refuse (with
+the constraint and the two halves). Each receives the text and the range given, so a function that captures nothing
+serves every call. A refusal returns the result or throws; what it returns is not judged again. The options are
+judged before the value function is called, so a refused UUID is never built. `parse(text)` is this form with
+`UUID::new` and `UuidRefusal.throwing()`; `tryParse`, `isValid` and `violation` take no function and state what the
+options admit.
+
+Use it to throw an exception of your own without the library's being built first, to return values you already hold,
+or to read many texts through one parser with the functions bound once:
+
+```java
+// The caller's own exception: one exception per refusal, not two.
+UuidRefusal<UUID> mine = new UuidRefusal<>() {
+    public UUID syntax(CharSequence text, int from, int to, UuidSyntaxException.Reason reason, int index) {
+        throw new BadRequest("not a UUID at " + index);
+    }
+    public UUID constraint(CharSequence text, int from, int to, UuidConstraintException.Constraint constraint,
+            long most, long least) {
+        throw new BadRequest("not a version 7 UUID");
+    }
+};
+UUID id = timeOrdered.parse(text, UUID::new, mine);
+
+// An interned value: the nil UUID is the instance held, and nothing is allocated for it.
+UUID same = Uuids.parse(text, (most, least) -> most == 0 && least == 0 ? Uuids.NIL : new UUID(most, least),
+        UuidRefusal.throwing());
+
+// Bound once: an immutable reader, safe to share where its functions are.
+UuidReader<UUID> reader = timeOrdered.reader(UUID::new, mine);
+UUID read = reader.read(buffer, from, to);
+```
+
+`UuidRefusal.throwing()` throws `UuidSyntaxException` and `UuidConstraintException` exactly as `parse` does, so a
+caller with a value function of its own keeps the library's exceptions.
+
 ## What a parse allocates
 
 Bytes allocated per call, for `919108f7-52d1-4320-9bac-f847db4148a8`, refused with its last digit a `g`. **Beyond the
@@ -59,18 +98,28 @@ The text is read by index and never copied short of a refusal, so a whole text, 
 |---|---|---|---|---|
 | `Uuids.parse` | `UUID` (32) | 0 | 3,176 | |
 | `Uuids.tryParse` | `Optional<UUID>` | 16: the `Optional` | | 0 |
-| `Uuids.isValid` | `boolean` | 32: a `UUID`, built and dropped | | 0 |
+| `Uuids.isValid` | `boolean` | 0 | | 0 |
 | `UuidParser.ANY.parse` | `UUID` (32) | 0 | 3,176 | |
 | `UuidParser.ANY.tryParse` | `Optional<UUID>` | 16 | | 0 |
-| `UuidParser.ANY.isValid` | `boolean` | 32 | | 0 |
+| `UuidParser.ANY.isValid` | `boolean` | 0 | | 0 |
 | `versions(4, 7)` parser, `.parse` | `UUID` (32) | 0 | 3,104, version 1's `c232ab00-9414-11ec-b3c8-9f6bdeced846` | |
-| the same parser, `.tryParse` | `Optional<UUID>` | 16 | | 32: the `UUID` judged and refused |
-| the same parser, `.isValid` | `boolean` | 32 | | 32 |
+| the same parser, `.tryParse` | `Optional<UUID>` | 16 | | 0 |
+| the same parser, `.isValid` | `boolean` | 0 | | 0 |
+
+The caller's functions, per call (`Uuids.parse(text, value, refusal)` and the `versions(4, 7)` parser's) and bound
+once (that parser's `reader(value, refusal).read`), each measured whole, ranged and over a `StringBuilder`; the
+version-1 text is the constraint refusal. A held value or sentinel is a `UUID` the function holds in a static field,
+and the functions capture nothing.
+
+| Functions | On success | Refusal of the text | Refusal by a constraint |
+|---|---|---|---|
+| `UUID::new`, `UuidRefusal.throwing()` | the `UUID` (32), nothing beyond | 3,176 | 3,104 |
+| a value function returning a held `UUID`, a refusal returning a held sentinel | 0 | 0 | 0 |
 
 Measured on JDK 25.0.2 (Oracle HotSpot, 64-bit, arm64), with compressed oops and class pointers and without compact
 object headers, **in the interpreter** (`-Xint`). The interpreter allocates exactly what the bytecode does, the same
-on every run; compiled code only allocates less, because C2's escape analysis removes an object, such as the `UUID`
-`isValid` drops, at some call sites and not at others. So each figure is the most a call allocates.
+on every run; compiled code only allocates less, because C2's escape analysis removes an object, such as the
+`Optional` a `tryParse` returns, at some call sites and not at others. So each figure is the most a call allocates.
 
 `UuidParseAllocationTest` holds every figure, asserting zero where it is zero and otherwise a ceiling a quarter above
 it. `./gradlew :ltr8-uuid:parseAllocation` runs it, and `test` runs it.
