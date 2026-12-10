@@ -1107,13 +1107,27 @@ and every `binary.bytes_type` read and write through these, the facets the optio
 public final class NumberGrammar {                   // immutable; the whole text or nothing; README states the grammar
     public static final NumberGrammar JSON;            // RFC 8259 §6's number: every switch off
     public static Builder builder();                   // every switch off until given
-    public Optional<NumberForm> tryParse(String text);         // special value, based integer, float, integer
-    public boolean isHexFloat(String text);                    // C99's hexadecimal floating constant, p required
-    public Optional<RationalForm> tryRational(String text);    // [sign] numerator "/" denominator
-    public Optional<ComplexForm> tryComplex(String text);
+    // each over a CharSequence, whole or [begin, end), read in place
+    public NumberForm parse(CharSequence text[, int begin, int end]);   // NumberSyntaxException if not
+    public Optional<NumberForm> tryParse(...);  public boolean isValid(...);   // special value, based, float, integer
+    public RationalForm parseRational(...);  tryParseRational(...);  isRational(...);   // [sign] numerator "/" den.
+    public ComplexForm parseComplex(...);  tryParseComplex(...);  isComplex(...);
+    public boolean isHexFloat(CharSequence text[, int begin, int end]);   // C99's hex floating constant, p required
     public static final class Builder {                // allowPlusSign, allowLeadingPoint, allowSeparators,
         public Builder allowPlusSign(boolean allow); … // allowRadixPrefixes, allowSpecialValues; build()
     }
+}
+public final class NumberParser {                    // reads a number straight to a value, building no form
+    public static Builder builder(NumberGrammar grammar);   // .allowIntegralDecimals(boolean): 1.0, 1e3 as integers
+    public long parseLong(CharSequence text);               // and parseDouble, parseBigInteger, parseBigDecimal:
+    public long parseLong(CharSequence text, int begin, int end, NumberRefusal<Long> refusal);   // each, both forms
+}
+@FunctionalInterface public interface NumberRefusal<T> {   // answers a refusal in place of throwing
+    T refuse(CharSequence text, int begin, int end, NumberSyntaxException.Reason reason, int index);
+    static <T> NumberRefusal<T> throwing();
+}
+public final class NumberSyntaxException extends IllegalArgumentException {   // reason(), index() into the sequence
+    public enum Reason { CHARACTER, END, DECIMAL, SPECIAL_VALUE, RANGE }
 }
 public final class NumberForms {                     // a form's exact value; floatToken writes .nan, +.inf, -.inf
     public static BigInteger toBigInteger(NumberForm form);  public static BigDecimal toBigDecimal(NumberForm.FloatForm f);
@@ -1128,8 +1142,12 @@ A switch reaches every entry point holding its construct: a leading `+` (never a
 number's middle one), `.5` (in `number` and a complex magnitude), `_` between digits (every digit run), `0x`/`0o`/`0b`
 integers and `.nan`/`.inf`/`.infinity` (both `number` only). A switch only adds texts; a text two grammars read is
 one form. A form holds the text's components as written, underscores included; `NumberForms` combines them, so
-`255` and `0xFF` are one value. `Rational` keeps 2/4 as written and compares by value (2/4 equals 1/2); its denominator is
-positive. `Complex` compares by its fields. `!rational` and `!complex` read to these two.
+`255` and `0xFF` are one value. A typed read refuses what its target does not hold rather than lose it: a value past
+a `long` (`RANGE`), a `double` that rounds to an infinity (`RANGE`), a special value where the target has none
+(`SPECIAL_VALUE`), a decimal as an integer (`DECIMAL`) unless `allowIntegralDecimals` and its value is integral.
+`CHARACTER` and `END` refuse the text's form, at the first character no number continues with or at its end.
+`Rational` keeps 2/4 as written and compares by value (2/4 equals 1/2); its denominator is positive. `Complex`
+compares by its fields. `!rational` and `!complex` read to these two.
 
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 

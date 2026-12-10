@@ -308,7 +308,7 @@ class NumberGrammarTest {
 
     @Test
     void rationalRecognized() {
-        RationalForm f = ALL_ON.tryRational("2/3").orElseThrow();
+        RationalForm f = ALL_ON.tryParseRational("2/3").orElseThrow();
         assertEquals(Optional.empty(), f.sign());
         assertEquals("2", f.numerator());
         assertEquals("3", f.denominator());
@@ -316,7 +316,7 @@ class NumberGrammarTest {
 
     @Test
     void rationalSignAppliesToNumeratorOnly() {
-        RationalForm f = ALL_ON.tryRational("-2/3").orElseThrow();
+        RationalForm f = ALL_ON.tryParseRational("-2/3").orElseThrow();
         assertEquals(Optional.of(NumberForm.Sign.MINUS), f.sign());
         assertEquals("2", f.numerator());
         assertEquals("3", f.denominator());
@@ -324,31 +324,31 @@ class NumberGrammarTest {
 
     @Test
     void rationalNumeratorMayBeZero() {
-        RationalForm f = ALL_ON.tryRational("0/5").orElseThrow();
+        RationalForm f = ALL_ON.tryParseRational("0/5").orElseThrow();
         assertEquals("0", f.numerator());
     }
 
     @Test
     void rationalDenominatorCannotBeZeroOrLeadingZero() {
         // denominator = nonzero-digit *( ["_"] DIGIT ) -- no "0" alternative, unlike the numerator.
-        assertTrue(ALL_ON.tryRational("1/0").isEmpty());
-        assertTrue(ALL_ON.tryRational("1/05").isEmpty());
+        assertTrue(ALL_ON.tryParseRational("1/0").isEmpty());
+        assertTrue(ALL_ON.tryParseRational("1/05").isEmpty());
     }
 
     @Test
     void rationalDenominatorCannotBeSigned() {
-        assertTrue(ALL_ON.tryRational("1/-3").isEmpty());
+        assertTrue(ALL_ON.tryParseRational("1/-3").isEmpty());
     }
 
     @Test
     void rationalUnderscoreSeparatorsInDenominator() {
-        RationalForm f = ALL_ON.tryRational("1/1_000").orElseThrow();
+        RationalForm f = ALL_ON.tryParseRational("1/1_000").orElseThrow();
         assertEquals("1_000", f.denominator());
     }
 
     @Test
     void complexTwoPartForm() {
-        ComplexForm f = ALL_ON.tryComplex("3+4i").orElseThrow();
+        ComplexForm f = ALL_ON.tryParseComplex("3+4i").orElseThrow();
         assertEquals(Optional.empty(), f.realSign());
         assertEquals(Optional.of("3"), f.realMagnitude());
         assertEquals(Optional.of(NumberForm.Sign.PLUS), f.imaginarySign());
@@ -357,7 +357,7 @@ class NumberGrammarTest {
 
     @Test
     void complexTwoPartFormWithNegativeRealAndImaginary() {
-        ComplexForm f = ALL_ON.tryComplex("-3.5-2e1j").orElseThrow();
+        ComplexForm f = ALL_ON.tryParseComplex("-3.5-2e1j").orElseThrow();
         assertEquals(Optional.of(NumberForm.Sign.MINUS), f.realSign());
         assertEquals(Optional.of("3.5"), f.realMagnitude());
         assertEquals(Optional.of(NumberForm.Sign.MINUS), f.imaginarySign());
@@ -367,7 +367,7 @@ class NumberGrammarTest {
     @Test
     void complexTwoPartFormRequiresAnExplicitMiddleSign() {
         // "3 4i" or "3,4i" -- no separator sign between the parts -- doesn't match at all.
-        assertTrue(ALL_ON.tryComplex("3 4i").isEmpty());
+        assertTrue(ALL_ON.tryParseComplex("3 4i").isEmpty());
     }
 
     /**
@@ -379,10 +379,10 @@ class NumberGrammarTest {
      */
     @Test
     void complexAdmitsAZeroLedMagnitude() {
-        assertEquals("0.5", ALL_ON.tryComplex("0.5i").orElseThrow().imaginaryMagnitude());
-        assertEquals("0e3", ALL_ON.tryComplex("0e3j").orElseThrow().imaginaryMagnitude());
+        assertEquals("0.5", ALL_ON.tryParseComplex("0.5i").orElseThrow().imaginaryMagnitude());
+        assertEquals("0e3", ALL_ON.tryParseComplex("0e3j").orElseThrow().imaginaryMagnitude());
 
-        ComplexForm twoPart = ALL_ON.tryComplex("0.5-0.25i").orElseThrow();
+        ComplexForm twoPart = ALL_ON.tryParseComplex("0.5-0.25i").orElseThrow();
         assertEquals(Optional.of("0.5"), twoPart.realMagnitude());
         assertEquals("0.25", twoPart.imaginaryMagnitude());
     }
@@ -398,7 +398,7 @@ class NumberGrammarTest {
 
     @Test
     void complexImaginaryOnlyForm() {
-        ComplexForm f = ALL_ON.tryComplex("4i").orElseThrow();
+        ComplexForm f = ALL_ON.tryParseComplex("4i").orElseThrow();
         assertEquals(Optional.empty(), f.realSign());
         assertEquals(Optional.empty(), f.realMagnitude());
         assertEquals(Optional.empty(), f.imaginarySign());
@@ -407,7 +407,7 @@ class NumberGrammarTest {
 
     @Test
     void complexImaginaryOnlyFormNegative() {
-        ComplexForm f = ALL_ON.tryComplex("-2.5j").orElseThrow();
+        ComplexForm f = ALL_ON.tryParseComplex("-2.5j").orElseThrow();
         assertEquals(Optional.empty(), f.realSign());
         assertEquals(Optional.empty(), f.realMagnitude());
         assertEquals(Optional.of(NumberForm.Sign.MINUS), f.imaginarySign());
@@ -417,13 +417,13 @@ class NumberGrammarTest {
     @Test
     void complexBareMagnitudeWithoutImagUnitDoesNotMatch() {
         // "3+4" (no trailing i/j) is not a complex form at all.
-        assertTrue(ALL_ON.tryComplex("3+4").isEmpty());
+        assertTrue(ALL_ON.tryParseComplex("3+4").isEmpty());
     }
 
     @Test
     void complexMagnitudeAcceptsBareNaturalNumberWithNoDotOrExponent() {
         // magnitude, unlike base float, allows a bare natural number (no dot, no exponent).
-        ComplexForm f = ALL_ON.tryComplex("3+4i").orElseThrow();
+        ComplexForm f = ALL_ON.tryParseComplex("3+4i").orElseThrow();
         assertEquals(Optional.of("3"), f.realMagnitude());
         assertEquals("4", f.imaginaryMagnitude());
     }
