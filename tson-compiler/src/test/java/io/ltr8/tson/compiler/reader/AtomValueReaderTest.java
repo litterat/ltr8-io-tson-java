@@ -6,7 +6,7 @@ import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
-import io.ltr8.tson.base.atom.Rational;
+import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.temporal.DateTimeType;
 import io.ltr8.tson.schema.temporal.DateType;

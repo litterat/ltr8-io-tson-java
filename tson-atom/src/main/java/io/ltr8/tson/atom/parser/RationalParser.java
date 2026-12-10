@@ -3,10 +3,10 @@ package io.ltr8.tson.atom.parser;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
-import io.ltr8.tson.atom.number.NumberForm;
-import io.ltr8.tson.atom.number.NumberGrammar;
-import io.ltr8.tson.atom.number.RationalForm;
-import io.ltr8.tson.base.atom.Rational;
+import io.ltr8.number.NumberForm;
+import io.ltr8.number.NumberGrammar;
+import io.ltr8.number.RationalForm;
+import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.numeric.RationalType;
 import java.math.BigInteger;
 import java.util.Optional;
@@ -24,9 +24,15 @@ import java.util.Optional;
  * <p>Has exactly one legitimate host representation ({@link Rational} itself), so unlike {@link
  * IntegerParser}/{@link DecimalParser}/{@link FloatParser} its {@link #boundTo} narrows to nothing --
  * it offers that one type and the text it was written as, which is what a {@code TsonObjectReader}
- * bridge registration binds through (see {@link Rational}'s
- * Javadoc for the recommended way to bind {@code !rational} to a richer third-party type instead
- * of this minimal one).
+ * bridge registration binds through.
+ *
+ * <p><b>{@code TsonObjectReader} cannot bind directly to {@link Rational}</b> -- it's itself a Java record, so
+ * {@code ltr8-bind}'s record auto-detection claims it ahead of anything atom/vocabulary-related, and a
+ * {@code !rational} value's token content (not a record) fails to satisfy a record target. The supported way to bind
+ * {@code !rational} to a Java field, including to {@code Rational}'s own shape if that's genuinely what's wanted, is
+ * a {@code DataBridge<Rational, TheirType>} registered via {@code DataBindContext.registerAtom(TheirType.class,
+ * bridge)} ({@code ltr8-bind}) -- the natural fit for an application that already has a richer rational type (e.g.
+ * Apache Commons Math's {@code BigFraction}), and currently the *only* fit, full stop.
  */
 public record RationalParser(RationalType constraints) implements AtomTypeParser<Rational> {
 

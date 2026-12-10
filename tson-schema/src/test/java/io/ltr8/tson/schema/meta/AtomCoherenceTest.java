@@ -2,7 +2,7 @@ package io.ltr8.tson.schema.meta;
 
 import io.ltr8.net.CidrInet4Network;
 import io.ltr8.net.CidrInet6Network;
-import io.ltr8.tson.base.atom.Rational;
+import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.net.Cidr4Type;
 import io.ltr8.tson.schema.net.Cidr6Type;

@@ -1,24 +1,20 @@
-package io.ltr8.tson.atom.number;
+package io.ltr8.number;
 
-import io.ltr8.tson.atom.parser.IntegerParser;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
 /**
  * Narrows an exact intermediate value ({@link BigInteger}/{@link BigDecimal}, from {@link
  * NumberForms}) to a caller-supplied target representation. The one place this decision is made --
- * both {@code TsonObjectReader}'s {@code AtomBinder} (untyped §4 numbers, where the target field is the
- * only source of width information) and {@code atom}'s numeric atom types (§5 built-in
- * vocabulary, e.g. {@link IntegerParser}, where the atom's own
- * declared width narrows first and this only adapts the already-validated value to whatever
- * representation the caller asked for) need the identical target-matching logic, so it lives here
+ * a caller whose target class is the only source of width information, and one whose own declared
+ * width narrows first and asks this only to adapt the already-validated value to whatever
+ * representation it was asked for, need the identical target-matching logic, so it lives here
  * once rather than once per caller.
  *
  * <p>Throws {@link ArithmeticException} when {@code target} can't hold the value exactly (e.g.
  * narrowing 200 to {@code byte}), and {@link IllegalArgumentException} when {@code target} isn't a
- * supported numeric representation at all -- deliberately not this module's own exception types,
- * since "my target is too narrow/wrong" is the caller's problem to classify and report, not a §5.2
- * parse/validation concern about the atom itself.
+ * supported numeric representation at all -- since "my target is too narrow/wrong" is the caller's
+ * problem to classify and report, not a concern about the text the value was read from.
  */
 public final class NumberNarrowing {
 
@@ -69,7 +65,7 @@ public final class NumberNarrowing {
 
     /**
      * Narrows an already-rounded approximate value (a {@code double}, at whatever precision its
-     * source atom actually rounded to -- {@code float32}/{@code float64} both round through here
+     * source actually rounded to -- a {@code float} and a {@code double} both round through here
      * uniformly, since a float-precision value widens to {@code double} losslessly) to a target,
      * including {@code NaN}/{@code Infinity}, which {@link #narrowIntegral}/{@link #narrowDecimal}
      * never see. Unlike those two, there is no "exact fit" concept to enforce for {@code float}
@@ -105,7 +101,7 @@ public final class NumberNarrowing {
                 || target == double.class || target == Double.class || target == BigDecimal.class;
     }
 
-    /** The targets {@link #narrowDecimal} reaches. A decimal has no integral reading: §5.3 keeps the tiers apart. */
+    /** The targets {@link #narrowDecimal} reaches. A decimal has no integral reading. */
     public static boolean narrowsDecimal(Class<?> target) {
         return target == float.class || target == Float.class || target == double.class || target == Double.class
                 || target == BigDecimal.class;

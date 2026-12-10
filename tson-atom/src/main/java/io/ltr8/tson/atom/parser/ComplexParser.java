@@ -2,19 +2,22 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
-import io.ltr8.tson.atom.number.ComplexForm;
-import io.ltr8.tson.atom.number.NumberForm;
-import io.ltr8.tson.atom.number.NumberForms;
-import io.ltr8.tson.atom.number.NumberGrammar;
-import io.ltr8.tson.base.atom.Complex;
+import io.ltr8.number.ComplexForm;
+import io.ltr8.number.NumberForm;
+import io.ltr8.number.NumberForms;
+import io.ltr8.number.NumberGrammar;
+import io.ltr8.number.Complex;
 import java.math.BigDecimal;
 import java.util.Optional;
 
 /**
  * Parses and validates against the kernel's {@code complex_type} constructor (§5.6's {@code
  * complex} atom), {@code component} fixed at its default ({@code NUMBER}, exact {@link
- * BigDecimal}) -- see {@link Complex}'s Javadoc for why the other {@code numeric.complex_component}
- * members aren't modeled yet. No fields to configure as a result (unlike every other atom type
+ * BigDecimal}). {@code complex_type.component} (numeric.tn) selects the type of both parts from a closed
+ * vocabulary ({@code INTEGER}/{@code RATIONAL}/{@code FLOAT32}/{@code FLOAT64} are the other members); only the
+ * default is modeled, since {@code complex}'s built-in instance (§5.6's {@code !complex}) is always the
+ * unconstrained {@code complex_type} instance and never refines {@code component}, and a schema narrowing it to a
+ * different component type is separate work. No fields to configure as a result (unlike every other atom type
  * here): {@code complex_type} itself has none besides {@code component}, and {@code complex} has no
  * useful total order to bound (numeric.tn: "{@code @atom.ordering:NONE}"), so this is a stateless singleton
  * with no separate {@code schema.numeric.ComplexType} values class to hold -- there's nothing to split
@@ -26,7 +29,11 @@ import java.util.Optional;
  *
  * <p>Has exactly one legitimate host representation ({@link Complex} itself), so like {@link
  * RationalParser} its {@link #boundTo} offers that and the text it was written as -- which is what a
- * {@code TsonObjectReader} {@code DataBridge} registration binds through (see {@link Complex}'s Javadoc).
+ * {@code TsonObjectReader} {@code DataBridge} registration binds through. As with {@code Rational}, the reader
+ * cannot bind directly to {@link Complex}, a record {@code ltr8-bind} claims structurally; a {@code
+ * DataBridge<Complex, TheirType>} registered via {@code DataBindContext.registerAtom(TheirType.class, bridge)} is
+ * the supported (and currently only) way to bind {@code !complex} to a Java field -- the natural fit for an
+ * application that already has a richer complex type (e.g. Apache Commons Math's {@code Complex}).
  */
 public record ComplexParser() implements AtomTypeParser<Complex> {
 

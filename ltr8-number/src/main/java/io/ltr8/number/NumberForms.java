@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom.number;
+package io.ltr8.number;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -6,15 +6,13 @@ import java.math.BigInteger;
 /**
  * Extracts the exact magnitude a {@link NumberForm} denotes, as {@link BigInteger}/
  * {@link BigDecimal} -- the one canonicalization step every consumer of a recognized number form
- * needs regardless of what host type it eventually binds to (§4.3's required equivalence between
- * representations, {@code 255}/{@code 0xFF}, holds at this exact-intermediate step and nowhere
- * else). Still not a Java numeric type in the narrowed sense ({@code int}/{@code long}/{@code
- * float}/{@code double}) -- that choice stays with each consumer (e.g. {@code
- * TsonObjectReader}'s {@code AtomBinder} narrowing to a target class, or this package's
- * {@code vocab} atom types
- * range-checking against a built-in vocabulary constraint) -- but unlike {@link NumberForm} itself,
- * this class does combine digit groups into one exact value, since every consumer needs that same
- * value and duplicating the combination logic per consumer was the alternative.
+ * needs regardless of what host type it eventually binds to (equivalence between representations,
+ * {@code 255}/{@code 0xFF}, holds at this exact-intermediate step and nowhere else). Still not a Java
+ * numeric type in the narrowed sense ({@code int}/{@code long}/{@code float}/{@code double}) -- that
+ * choice stays with each consumer ({@link NumberNarrowing} to a target class, or a range check against a
+ * constraint) -- but unlike {@link NumberForm} itself, this class does combine digit groups into one exact
+ * value, since every consumer needs that same value and duplicating the combination logic per consumer was
+ * the alternative.
  */
 public final class NumberForms {
 
@@ -63,18 +61,17 @@ public final class NumberForms {
     }
 
     /**
-     * {@code value} as the token text that reads back to it -- [TSON-DATA] §5.3's own spellings for the
+     * {@code value} as the text that reads back to it -- the grammar's own spellings for the
      * three IEEE special values ({@code .nan}, {@code +.inf}, {@code -.inf}), which have no Java
      * counterpart: {@code Double#toString} prints {@code NaN}/{@code Infinity}/{@code -Infinity}, none of
-     * which is a TSON token.
+     * which the grammar reads.
      *
      * <p>A {@code Float} is formatted via {@link Float#toString()} directly rather than widened to
      * {@code double} first -- widening introduces noise digits {@code Double#toString} would then print
      * correctly for the widened value and wrongly for the original.
      *
-     * <p>It is the number grammar's, not any one atom's: the {@code float} family's writer and the
-     * schemaless writer that frames a bare {@code Double} both need the same spelling, and two copies of a
-     * three-case table is how they come to disagree.
+     * <p>It is the number grammar's, not any one writer's: every writer of a {@code float} or {@code double}
+     * needs the same spelling, and two copies of a three-case table is how they come to disagree.
      */
     public static String floatToken(Number value) {
         if (value instanceof Float f) {

@@ -1,5 +1,7 @@
 package io.ltr8.tson.atom.number;
 
+import io.ltr8.number.NumberForm;
+
 /**
  * The result of base type resolution (§4): a token's identified base type. Identification only --
  * {@link NumberValue} wraps a {@link NumberForm} (the recognized grammar shape), not a bound Java

@@ -1,7 +1,7 @@
 # `tson-base`: the shared vocabulary
 
-What every encoding shares and no encoding owns — diagnostics, policies, schema sources, host atom values, byte I/O and
-the Unicode tables — package by package, with why each thing is here. Current form only; history lives in git.
+What every encoding shares and no encoding owns — diagnostics, policies, schema sources, byte I/O and the Unicode
+tables — package by package, with why each thing is here. Current form only; history lives in git.
 
 **Invariants**
 
@@ -19,8 +19,8 @@ Related: `design/modules.md`, `design/readers-and-diagnostics.md`, `design/json-
 
 ## The packages
 
-**`tson-base`** — seven packages (the root, `io`, `diagnostics`, `policy`, `source`, `atom`, `bind`), and
-**the root names none of the other six** apart from `ProcessorConfig`, which composes them: every other
+**`tson-base`** — six packages (the root, `io`, `diagnostics`, `policy`, `source`, `bind`), and
+**the root names none of the other five** apart from `ProcessorConfig`, which composes them: every other
 dependency runs inward, so a subpackage reads on its own and the vocabulary at the centre stays free of the machinery
 around it. `io.ltr8.tson.base` is how a problem is stated — `Diagnostic` (the record and its closed `Code`
 enum), the three diagnostics receivers, `SourcePosition`, `CanonicalIdentity` (§2.2.1's algorithm, how a
@@ -83,11 +83,10 @@ one identity is one string. An identity with no host — path-only or
 identity: a relative `tson.io/…` would be `https://tson.io/…`'s. `SchemaReference`, the fetching sources' check, still
 requires a host: a library entry is never fetched.
 
-**`io.ltr8.tson.base.atom`** is the host values the built-in atoms read to that are TSON's own — `Rational` and
-`Complex` — the question a consumer arrives with rather than part of §8's model, and pure values depending on
-nothing. The network values (`Iri`, the `CidrNetwork` pair) are `ltr8-net`'s, a library usable without TSON,
-which this module requires transitively. **`io.ltr8.tson.base.bind`** is what a deployment binds with:
-`AtomContext` registers those host values, and the JDK ones beside them, with a `DataBindContext`, so a
+The host values the built-in atoms read to are libraries' and the JDK's: `Rational` and `Complex` are
+`ltr8-number`'s, the network values (`Iri`, the `CidrNetwork` pair) `ltr8-net`'s, which this module requires
+transitively. **`io.ltr8.tson.base.bind`** is what a deployment binds with:
+`AtomContext` registers the host values it can name with a `DataBindContext`, so a
 class binds the same under every encoding ([TSON-JSON] §5.1). **That is why this module requires
 `ltr8-bind`, and why doing so costs it nothing**: `ltr8-bind` is a general engine that binds a `DataValue`
 to a Java object and has never heard of a schema — system-library standing, like the `java.net.http` this
