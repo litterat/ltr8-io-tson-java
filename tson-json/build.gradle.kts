@@ -39,6 +39,9 @@ dependencies {
     // depending on that engine. `JsonCompiledSchema.binding(...)` returns its `TsonTypeBinding`, hence `api`.
     api(project(":tson-encoding"))
 
+    // RFC 8259 §6's number, `NumberGrammar.JSON`, which the lexer reads by; no signature here names it.
+    implementation(project(":ltr8-number"))
+
     // Tests only, and one direction only. Producing a `TsonSchema` means parsing, resolving and
     // linking a schema document, which is `tson-compiler`'s and reached here through the `:tson` front door
     // -- so the schema-directed readers are exercised against schemas resolved by the real pipeline, core.tn

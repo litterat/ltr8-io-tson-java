@@ -530,8 +530,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   constrained `tryParse` building it to refuse it, and a non-throwing `Iri` refusal building the components read
   before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
   the README's figure in the same change.
-- [ ] **`tson-json`'s lexer reads its numbers through `ltr8-number` (#1290).** The lexer scans a number inline;
-  it reads through `NumberGrammar.JSON` instead.
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 

@@ -159,6 +159,8 @@ class NumberParseAllocationTest {
         ledger.none("isValid \"" + DECIMAL + "\"", () -> sink = NumberGrammar.JSON.isValid(DECIMAL));
         ledger.none("isValid ranged", () -> sink = NumberGrammar.JSON.isValid(BUFFER, DECIMAL_BEGIN, DECIMAL_END));
         ledger.none("isValid refused", () -> sink = NumberGrammar.JSON.isValid(REFUSED));
+        ledger.none("scan of a buffer", () -> sink = NumberGrammar.JSON.scan(BUFFER, DECIMAL_BEGIN, BUFFER.length()));
+        ledger.none("scan refused", () -> sink = NumberGrammar.JSON.scan("1.x", 0, 3));
         ledger.none("tryParse refused", () -> sink = NumberGrammar.JSON.tryParse(REFUSED));
         ledger.atMost("tryParse \"" + DECIMAL + "\"", () -> sink = NumberGrammar.JSON.tryParse(DECIMAL), 220);
         ledger.atMost("parse \"" + DECIMAL + "\"", () -> sink = NumberGrammar.JSON.parse(DECIMAL), 200);

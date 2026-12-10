@@ -1106,7 +1106,7 @@ and every `binary.bytes_type` read and write through these, the facets the optio
 ## `io.ltr8.number` (module `ltr8-number`)
 
 ```java
-public final class NumberGrammar {                   // immutable; the whole text or nothing; README states the grammar
+public final class NumberGrammar {                   // immutable; the whole text or nothing but scan; README: grammar
     public static final NumberGrammar JSON;            // RFC 8259 §6's number: every switch off
     public static Builder builder();                   // every switch off until given
     // each over a CharSequence, whole or [begin, end), read in place
@@ -1115,6 +1115,8 @@ public final class NumberGrammar {                   // immutable; the whole tex
     public RationalForm parseRational(...);  tryParseRational(...);  isRational(...);   // [sign] numerator "/" den.
     public ComplexForm parseComplex(...);  tryParseComplex(...);  isComplex(...);
     public boolean isHexFloat(CharSequence text[, int begin, int end]);   // C99's hex floating constant, p required
+    public int scan(CharSequence text, int begin, int end);   // a tokenizer's: where the number opening the range
+                                                       // ends, or ~index of the character refusing it
     public static final class Builder {                // allowPlusSign, allowLeadingPoint, allowSeparators,
         public Builder allowPlusSign(boolean allow); … // allowRadixPrefixes, allowSpecialValues; build()
     }
