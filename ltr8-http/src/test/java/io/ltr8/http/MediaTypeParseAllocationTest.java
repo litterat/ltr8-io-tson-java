@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * What a parse of a media type allocates: on success, beyond the value it returns; on a refusal, by the throwing
- * form. The README's table states these figures, and this test holds each.
+ * form and by the forms that do not throw. The README's table states these figures, and this test holds each.
  *
  * <p>The parse reads the {@code String} the text converts to, so another {@link CharSequence} adds one copy of the
  * text, which the value does not keep; it is measured.
@@ -38,6 +38,10 @@ class MediaTypeParseAllocationTest {
     private static final String HTML_SPELLED = "Text/HTML; Charset=\"UTF-8\"";
     private static final String JSON = "application/json";
     private static final String REFUSED = "text/html;charset";
+    private static final MediaTypeParser JSON_ONLY = MediaType.parser().allowParameters(false).types("application")
+            .suffixes("json").build();
+    private static final String LD_JSON = "application/ld+json";
+    private static final String XML = "application/xml";
 
     @BeforeAll
     static void measurable() {
@@ -49,6 +53,7 @@ class MediaTypeParseAllocationTest {
         assertEquals(MediaType.parse(HTML), html());
         assertEquals(MediaType.parse(HTML_SPELLED), html());
         assertEquals(MediaType.parse(JSON), json());
+        assertEquals(MediaType.parse(LD_JSON), ldJson());
     }
 
     private static MediaType mediaType(String type, String subtype, Map<String, String> parameters) {
@@ -70,6 +75,10 @@ class MediaTypeParseAllocationTest {
         return mediaType(JSON.substring(0, 11), JSON.substring(12), new TreeMap<>());
     }
 
+    private static MediaType ldJson() {
+        return mediaType(LD_JSON.substring(0, 11), LD_JSON.substring(12), new TreeMap<>());
+    }
+
     @Test
     void mediaType() {
         AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("Media type");
@@ -82,5 +91,32 @@ class MediaTypeParseAllocationTest {
                 () -> sink = json());
         ledger.throwsAtMost("MediaType.parse refused \"" + REFUSED + "\"", MediaTypeSyntaxException.class,
                 () -> sink = MediaType.parse(REFUSED), 3896);
+        ledger.beyondAtMost("MediaType.tryParse", () -> sink = MediaType.tryParse(HTML), html, 24);
+        ledger.atMost("MediaType.isValid", () -> sink = MediaType.isValid(HTML), 424);
+        ledger.atMost("MediaType.tryParse refused", () -> sink = MediaType.tryParse(REFUSED), 272);
+        ledger.atMost("MediaType.isValid refused", () -> sink = MediaType.isValid(REFUSED), 272);
+
+        ledger.noneBeyond("MediaTypeParser.ANY.parse", () -> sink = MediaTypeParser.ANY.parse(HTML), html);
+        ledger.beyondAtMost("MediaTypeParser.ANY.tryParse", () -> sink = MediaTypeParser.ANY.tryParse(HTML), html, 40);
+        ledger.atMost("MediaTypeParser.ANY.isValid", () -> sink = MediaTypeParser.ANY.isValid(HTML), 424);
+        ledger.throwsAtMost("MediaTypeParser.ANY.parse refused", MediaTypeSyntaxException.class,
+                () -> sink = MediaTypeParser.ANY.parse(REFUSED), 3896);
+        ledger.atMost("MediaTypeParser.ANY.tryParse refused", () -> sink = MediaTypeParser.ANY.tryParse(REFUSED), 296);
+        ledger.atMost("MediaTypeParser.ANY.isValid refused", () -> sink = MediaTypeParser.ANY.isValid(REFUSED), 272);
+
+        Runnable ldJson = () -> sink = ldJson();
+        String configured = "no parameters, types(application), suffixes(json)";
+        ledger.beyondAtMost(configured + " .parse \"" + LD_JSON + "\"", () -> sink = JSON_ONLY.parse(LD_JSON), ldJson,
+                40);
+        ledger.beyondAtMost(configured + " .tryParse", () -> sink = JSON_ONLY.tryParse(LD_JSON), ldJson, 80);
+        ledger.atMost(configured + " .isValid", () -> sink = JSON_ONLY.isValid(LD_JSON), 304);
+        ledger.throwsAtMost(configured + " .parse refused \"" + REFUSED + "\"", MediaTypeSyntaxException.class,
+                () -> sink = JSON_ONLY.parse(REFUSED), 3896);
+        ledger.atMost(configured + " .tryParse refused", () -> sink = JSON_ONLY.tryParse(REFUSED), 296);
+        ledger.atMost(configured + " .isValid refused", () -> sink = JSON_ONLY.isValid(REFUSED), 272);
+        ledger.throwsAtMost(configured + " .parse refused \"" + XML + "\"", MediaTypeConstraintException.class,
+                () -> sink = JSON_ONLY.parse(XML), 4296);
+        ledger.atMost(configured + " .tryParse refused \"" + XML + "\"", () -> sink = JSON_ONLY.tryParse(XML), 344);
+        ledger.atMost(configured + " .isValid refused \"" + XML + "\"", () -> sink = JSON_ONLY.isValid(XML), 304);
     }
 }

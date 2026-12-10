@@ -10,6 +10,8 @@ import java.lang.invoke.MethodType;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.UnknownHostException;
 import java.util.List;
 import java.util.Optional;
@@ -63,6 +65,10 @@ class NameParseAllocationTest {
             .allowRelative(false).allowFragment(false).build();
     private static final String HTTPS = "https://example.com/a?q=1";
     private static final String HTTP = "http://example.com/a?q=1";
+    private static final Iri IRI_VALUE = Iri.parse(IRI, Iri.Grammar.IRI);
+    /** {@code java.net.URI} refuses U+3000, which an IRI may hold: the conversion percent-encodes it. */
+    private static final Iri SPACED = Iri.parse("https://例え.jp/a\u3000b", Iri.Grammar.IRI);
+    private static final String SPACED_ENCODED_COPIED = "_https://例え.jp/a%E3%80%80b";
 
     @BeforeAll
     static void measurable() {
@@ -78,6 +84,8 @@ class NameParseAllocationTest {
         for (String text : List.of(URI, IRI, HTTPS)) {
             assertEquals(parts(Iri.parse(text, Iri.Grammar.IRI)), parts(reference(text)), text);
         }
+        assertEquals(IRI, IRI_VALUE.toJavaUri().toString());
+        assertEquals(SPACED_ENCODED_COPIED.substring(1), SPACED.toJavaUri().toString());
     }
 
     private static List<Object> parts(HostName name) {
@@ -115,6 +123,14 @@ class NameParseAllocationTest {
         return new Iri(text, Optional.of(text.substring(0, colon)), Optional.of(new Iri.Authority(userinfo, host, port)),
                 text.substring(pathFrom, queryAt), Optional.of(text.substring(queryAt + 1, queryTo)),
                 fragmentAt < 0 ? Optional.empty() : Optional.of(text.substring(fragmentAt + 1)));
+    }
+
+    private static URI javaUri(String text) {
+        try {
+            return new URI(text);
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Inet4Address inet4(byte[] octets) {
@@ -253,5 +269,20 @@ class NameParseAllocationTest {
                 HTTP), 624);
         ledger.atMost("schemes(https), no relative, no fragment .isValid refused", () -> sink = HTTPS_ONLY.isValid(
                 HTTP), 624);
+    }
+
+    /**
+     * A conversion and not a parse: beyond the value is what it adds to {@code java.net.URI}'s own reading, which is
+     * of the reference's own text where nothing is encoded and of a new one where something is.
+     */
+    @Test
+    void javaUri() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("Iri to java.net.URI");
+        Runnable plain = () -> sink = javaUri(IRI);
+        ledger.noneBeyond("Iri.toJavaUri \"" + IRI + "\"", () -> sink = IRI_VALUE.toJavaUri(), plain);
+        ledger.beyondAtMost("Iri.tryToJavaUri", () -> sink = IRI_VALUE.tryToJavaUri(), plain, 24);
+        Runnable encoded = () -> sink = javaUri(SPACED_ENCODED_COPIED.substring(1));
+        ledger.beyondAtMost("Iri.toJavaUri of a U+3000", () -> sink = SPACED.toJavaUri(), encoded, 240);
+        ledger.beyondAtMost("Iri.tryToJavaUri of a U+3000", () -> sink = SPACED.tryToJavaUri(), encoded, 264);
     }
 }

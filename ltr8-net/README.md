@@ -53,7 +53,12 @@ boolean isOne = InternetAddress.isIpv4(buffer, from, to);                 // a r
 HostName name = HostName.parse("bücher.example");
 name.ascii();                                                             // "xn--bcher-kva.example"
 Iri reference = Iri.parse("https://example.com/a?q=1", Iri.Grammar.URI);
+URI legacy = reference.toJavaUri();                                       // for an API that takes a java.net.URI
 ```
+
+`toJavaUri()` gives a `java.net.URI` for an API that takes one, percent-encoding the few space-like characters an
+IRI may hold and `URI` refuses, and throws a `JavaUriConversionException` for a reference `URI` cannot hold
+(`https://`, `a:`); `tryToJavaUri()` answers an `Optional` instead.
 
 A configured parser narrows a format by its options, and refuses what they exclude with a constraint exception:
 
@@ -173,3 +178,8 @@ refused `https://例え.jp/パ ス`. Figures are URI / IRI.
 | `schemes(https)`, `allowRelative(false)`, `allowFragment(false)`, `.parse` of `https://example.com/a?q=1` | `Iri` (336) | 128: and the scheme lowercased through a `StringBuilder` | 3,520, `http://example.com/a?q=1` | |
 | the same parser, `.tryParse` | `Optional<Iri>` | 160 | | 496 |
 | the same parser, `.isValid` | `boolean` | 496 | | 496 |
+| `Iri.toJavaUri` of the IRI / of `https://例え.jp/a` U+3000 `b` | `java.net.URI` | 0 / 192: the percent-encoded text's builder, and the character's UTF-8 bytes | | |
+| `Iri.tryToJavaUri` of the same | `Optional<URI>` | 16 / 208 | | |
+
+A conversion's value is `new URI` over the text it gives `URI`, so its figure is what the conversion adds to `URI`'s
+own reading: nothing where no character is encoded. A reference `URI` refuses is not measured.
