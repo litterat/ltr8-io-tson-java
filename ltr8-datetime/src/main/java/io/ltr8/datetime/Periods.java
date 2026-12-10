@@ -1,7 +1,6 @@
 package io.ltr8.datetime;
 
 import java.time.Period;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -24,10 +23,13 @@ import java.util.Optional;
  *
  * <p>Every function refuses a null argument with a {@link NullPointerException} naming it. Text is any
  * {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included, unless it
- * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. The sequence must not
- * change during a call, and nothing retains it after the call returns.
+ * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. Text held as ASCII or
+ * UTF-8 octets is read in place from a range of a {@code byte[]}. The sequence or array must not change during a
+ * call, and nothing retains it after the call returns.
  */
 public final class Periods {
+
+    private static final int MONTHS_PER_YEAR = 12;
 
     private Periods() {
     }
@@ -41,7 +43,7 @@ public final class Periods {
      * @throws NullPointerException if {@code text} is null
      */
     public static Period parse(CharSequence text) {
-        return parse(text, 0, Objects.requireNonNull(text, "text").length());
+        return PeriodParser.ANY.parse(text);
     }
 
     /**
@@ -53,12 +55,34 @@ public final class Periods {
      * @throws NullPointerException if {@code text} is null
      */
     public static Period parse(CharSequence text, int from, int to) {
-        return SpanGrammar.period(text, from, to, true);
+        return PeriodParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * What {@code value} makes of the period {@code text} names, and otherwise what {@code refusal} answers:
+     * {@link PeriodParser#parse(CharSequence, PeriodValue, PeriodRefusal)} of {@link PeriodParser#ANY}, which
+     * refuses only text that is not a period.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        return PeriodParser.ANY.parse(text, value, refusal);
+    }
+
+    /**
+     * {@link #parse(CharSequence, PeriodValue, PeriodRefusal)} of the text {@code text} holds over
+     * {@code [from, to)}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, int from, int to, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        return PeriodParser.ANY.parse(text, from, to, value, refusal);
     }
 
     /** The period {@code text} names, or empty where {@link #parse(CharSequence)} would refuse it. */
     public static Optional<Period> tryParse(CharSequence text) {
-        return tryParse(text, 0, Objects.requireNonNull(text, "text").length());
+        return PeriodParser.ANY.tryParse(text);
     }
 
     /**
@@ -68,12 +92,12 @@ public final class Periods {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static Optional<Period> tryParse(CharSequence text, int from, int to) {
-        return Optional.ofNullable(SpanGrammar.period(text, from, to, false));
+        return PeriodParser.ANY.tryParse(text, from, to);
     }
 
     /** Whether {@link #parse(CharSequence)} would return a period. */
     public static boolean isValid(CharSequence text) {
-        return isValid(text, 0, Objects.requireNonNull(text, "text").length());
+        return PeriodParser.ANY.isValid(text);
     }
 
     /**
@@ -82,7 +106,43 @@ public final class Periods {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static boolean isValid(CharSequence text, int from, int to) {
-        return SpanGrammar.period(text, from, to, false) != null;
+        return PeriodParser.ANY.isValid(text, from, to);
+    }
+
+    /**
+     * Reads a period from the octets of {@code text} over {@code [from, to)}, as ASCII or UTF-8:
+     * {@link PeriodParser#parse(byte[], int, int)} of {@link PeriodParser#ANY}.
+     *
+     * @throws SpanSyntaxException if the text is not of the form, or names more months than an {@code int} holds
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static Period parse(byte[] text, int from, int to) {
+        return PeriodParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * {@link PeriodParser#parse(byte[], int, int, PeriodValue, PeriodRefusal)} of {@link PeriodParser#ANY}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(byte[] text, int from, int to, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        return PeriodParser.ANY.parse(text, from, to, value, refusal);
+    }
+
+    /** Whether {@link #parse(byte[], int, int)} would return a period. */
+    public static boolean isValid(byte[] text, int from, int to) {
+        return PeriodParser.ANY.isValid(text, from, to);
+    }
+
+    /**
+     * The period of {@code months} in years and months, each of the sign of the whole: the {@link PeriodValue}
+     * {@code parse} uses. {@link Period#ofMonths} is another, which keeps the months as months, so
+     * {@code Period.ofMonths(18)} is {@code P18M} where this is {@code P1Y6M}, and the two are not equal.
+     */
+    public static Period of(int months) {
+        return Period.of(months / MONTHS_PER_YEAR, months % MONTHS_PER_YEAR, 0);
     }
 
     /**
@@ -95,6 +155,19 @@ public final class Periods {
      */
     public static String text(Period period) {
         return SpanText.period(period);
+    }
+
+    /**
+     * Writes the text of the period of {@code months} into {@code destination} from {@code offset}: ASCII octets,
+     * as {@link #text} writes a period.
+     *
+     * @return the index after the last octet written
+     * @throws IndexOutOfBoundsException if {@code destination} holds too few octets from {@code offset}, before
+     *         anything is written
+     * @throws NullPointerException if {@code destination} is null
+     */
+    public static int writeText(int months, byte[] destination, int offset) {
+        return SpanText.writePeriod(months, destination, offset);
     }
 
     /**

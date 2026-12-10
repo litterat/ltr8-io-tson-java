@@ -1,8 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.datetime.DurationConstraintException;
+import io.ltr8.datetime.DurationConstraintException.Constraint;
+import io.ltr8.datetime.DurationReader;
+import io.ltr8.datetime.DurationRefusal;
 import io.ltr8.datetime.Durations;
-import io.ltr8.datetime.SpanSyntaxException;
+import io.ltr8.datetime.SpanSyntaxException.Reason;
 import io.ltr8.datetime.SpanTextException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.base.WriteException;
@@ -30,7 +32,7 @@ public final class DurationParser implements AtomTypeParser<Duration> {
     public static final DurationParser UNCONSTRAINED = new DurationParser(DurationType.UNCONSTRAINED);
 
     private final DurationType constraints;
-    private final io.ltr8.datetime.DurationParser parser;
+    private final DurationReader<Duration> reader;
 
     /**
      * @throws IllegalStateException if the facets admit no duration, or name one past the magnitude, which coherence
@@ -38,7 +40,7 @@ public final class DurationParser implements AtomTypeParser<Duration> {
      */
     public DurationParser(DurationType constraints) {
         this.constraints = constraints;
-        this.parser = TemporalRefusal.build(() -> {
+        this.reader = TemporalRefusal.build(() -> {
             io.ltr8.datetime.DurationParser.Builder builder = Durations.parser();
             constraints.min().ifPresent(builder::min);
             constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
@@ -47,7 +49,7 @@ public final class DurationParser implements AtomTypeParser<Duration> {
             constraints.fractionDigits().ifPresent(digits -> builder.fractionDigits(Math.toIntExact(digits)));
             constraints.multipleOf().ifPresent(builder::multipleOf);
             return builder.build();
-        });
+        }).reader(Duration::ofSeconds, new Refusal(constraints));
     }
 
     public DurationParser(Optional<Duration> min, Optional<Duration> max) {
@@ -60,15 +62,25 @@ public final class DurationParser implements AtomTypeParser<Duration> {
 
     @Override
     public Duration read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (SpanSyntaxException e) {
-            throw TemporalRefusal.duration(text, e);
-        } catch (DurationConstraintException e) {
-            throw switch (e.constraint()) {
-                case FRACTION_DIGITS -> TemporalRefusal.fraction(text, constraints.fractionDigits(), TYPENAME);
-                case MULTIPLE_OF -> TemporalRefusal.multiple(text, constraints.multipleOf().orElseThrow());
-                default -> TemporalRefusal.spanBound(text, e.constraint().name(), constraints.min(),
+        return reader.read(text);
+    }
+
+    /** Throws this vocabulary's exception in its own words, so a refused read builds one exception. */
+    private record Refusal(DurationType constraints) implements DurationRefusal<Duration> {
+
+        @Override
+        public Duration syntax(CharSequence text, int from, int to, Reason reason, int index) {
+            throw TemporalRefusal.duration(text.toString(), reason, index);
+        }
+
+        @Override
+        public Duration constraint(CharSequence text, int from, int to, io.ltr8.datetime.DurationParser parser,
+                Constraint constraint, long seconds, int nano) {
+            String quoted = text.toString();
+            throw switch (constraint) {
+                case FRACTION_DIGITS -> TemporalRefusal.fraction(quoted, constraints.fractionDigits(), TYPENAME);
+                case MULTIPLE_OF -> TemporalRefusal.multiple(quoted, constraints.multipleOf().orElseThrow());
+                default -> TemporalRefusal.spanBound(quoted, constraint.name(), constraints.min(),
                         constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
             };
         }

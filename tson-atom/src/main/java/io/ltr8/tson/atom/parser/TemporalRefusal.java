@@ -31,21 +31,21 @@ final class TemporalRefusal {
 
     /**
      * Text out of form is worded by the form it should have; a fraction finer than a nanosecond by its digits; a
-     * field out of range by the library's {@link DateTimeSyntaxException#detail()}.
+     * field out of range by the library's {@link DateTimeSyntaxException#detail()}, which {@code detail} is.
      *
      * @param atom the atom's name, {@code date}
      * @param production RFC 3339's name for the form, {@code full-date}
      * @param form the form as a pattern, {@code YYYY-MM-DD}
      */
-    static AtomParseException syntax(String text, DateTimeSyntaxException refused, String atom, String production,
-            String form) {
+    static AtomParseException syntax(String text, DateTimeSyntaxException.Reason reason, int index,
+            Supplier<String> detail, String atom, String production, String form) {
         String expected = "an RFC 3339 " + production;
-        return switch (refused.reason()) {
+        return switch (reason) {
             case DIGIT, SEPARATOR, OFFSET, END, TRAILING -> new AtomParseException("'" + text + "' is not a valid "
                     + atom + " -- expected RFC 3339 " + production + ", " + form + " (§5.4)", expected);
-            case FRACTION_LENGTH -> fractionLength(text, refused.index(), atom);
-            default -> new AtomParseException("'" + text + "' is not a valid " + atom + " (§5.4): it "
-                    + refused.detail(), expected);
+            case FRACTION_LENGTH -> fractionLength(text, index, atom);
+            default -> new AtomParseException("'" + text + "' is not a valid " + atom + " (§5.4): it " + detail.get(),
+                    expected);
         };
     }
 
@@ -53,11 +53,11 @@ final class TemporalRefusal {
      * A duration not of the form is worded by its shape, or as having no component; a fraction finer than a
      * nanosecond by its digits; a magnitude past the ceiling by the ceiling.
      */
-    static AtomTypeException duration(String text, SpanSyntaxException refused) {
-        return switch (refused.reason()) {
+    static AtomTypeException duration(String text, SpanSyntaxException.Reason reason, int index) {
+        return switch (reason) {
             case EMPTY -> new AtomParseException("'" + text + "' is not a valid duration -- at least one component is "
                     + "required (§5.5)", "a duration");
-            case FRACTION_LENGTH -> fractionLength(text, refused.index(), "duration");
+            case FRACTION_LENGTH -> fractionLength(text, index, "duration");
             case MAGNITUDE -> new AtomValidationException("'" + text + "' is longer than " + LONGEST_SECONDS
                     + " seconds, the widest magnitude a duration carries -- a span this long is a calendar span (a "
                     + "period) or a quantity in a unit a schema names (§5.5)", "a magnitude of at most "
@@ -73,8 +73,8 @@ final class TemporalRefusal {
      * {@code int} is a limit refusal: [TSON-DATA] §5.4 states no range for a period (SPEC-FEEDBACK.md #11), so the
      * range is the host's {@link java.time.Period#ofMonths}'s, and a processor holding more reads the token.
      */
-    static AtomTypeException period(String text, SpanSyntaxException refused) {
-        return switch (refused.reason()) {
+    static AtomTypeException period(String text, SpanSyntaxException.Reason reason) {
+        return switch (reason) {
             case EMPTY -> new AtomParseException("'" + text + "' is not a valid period -- at least one of the Y and M "
                     + "components is required (§5.5)", "a period");
             case MONTHS_RANGE -> new AtomLimitException("'" + text + "' is a period of a number of months outside "
