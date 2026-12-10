@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** {@link NumberGrammar#JSON} against RFC 8259 §6's {@code number}, held here as a regex. */
@@ -18,9 +19,29 @@ class JsonNumberGrammarTest {
      */
     private static final Pattern RFC_8259 = Pattern.compile("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?");
 
+    /**
+     * The grammar agrees with the RFC on {@code text}, and refuses it at the end of its longest prefix some RFC 8259
+     * number begins with, which {@link java.util.regex.Matcher#hitEnd} tells of each prefix.
+     */
     private static void assertAgrees(String text) {
-        assertEquals(RFC_8259.matcher(text).matches(), NumberGrammar.JSON.tryParse(text).isPresent(),
-                () -> "\"" + text + "\"");
+        boolean matches = RFC_8259.matcher(text).matches();
+        assertEquals(matches, NumberGrammar.JSON.tryParse(text).isPresent(), () -> "\"" + text + "\"");
+        if (matches) {
+            return;
+        }
+        int index = 0;
+        while (index < text.length()) {
+            var prefix = RFC_8259.matcher(text.substring(0, index + 1));
+            if (!prefix.matches() && !prefix.hitEnd()) {
+                break;
+            }
+            index++;
+        }
+        int expected = index;
+        NumberSyntaxException e = assertThrows(NumberSyntaxException.class, () -> NumberGrammar.JSON.parse(text));
+        assertEquals(expected, e.index(), () -> "the index refusing \"" + text + "\"");
+        assertEquals(expected == text.length() ? NumberSyntaxException.Reason.END
+                : NumberSyntaxException.Reason.CHARACTER, e.reason(), () -> "the reason refusing \"" + text + "\"");
     }
 
     @Test

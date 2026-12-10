@@ -1,5 +1,6 @@
 package io.ltr8.number;
 
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -46,18 +47,19 @@ import java.util.Optional;
  * the special values are lowercase only, and {@code e}/{@code E} and {@code p}/{@code P} are each written out. With
  * every switch off, {@code number} is RFC 8259 §6's.
  *
- * <p>{@link #tryParse} reads {@code number}; {@link #isHexFloat}, {@link #tryRational} and {@link #tryComplex} each
- * read their own production, which {@code number} never matches. Every entry point requires the whole text: a scan
- * that stops short of the end is no match, which is what makes {@code 3e} no number rather than a broken float.
+ * <p>{@code parse}, {@code tryParse} and {@code isValid} read {@code number}; the {@code Rational}, {@code Complex}
+ * and {@code HexFloat} entry points each read their own production, which {@code number} never matches. Every entry
+ * point reads the whole text or range: a text that stops short of the end is no match, which is what makes {@code 3e}
+ * no number rather than a broken float. A {@code parse} refuses with the first character no text of the production
+ * continues with, or the end where the text stops short ({@link NumberSyntaxException}).
+ *
+ * <p>Text is read in place, by index, from any {@link CharSequence}, whole or as a range {@code [begin, end)}. It must
+ * not change during a call, and nothing retains it after the call returns.
  */
 public final class NumberGrammar {
 
     /** RFC 8259 §6's {@code number}: every switch off. */
     public static final NumberGrammar JSON = builder().build();
-
-    /** The two signed answers, held rather than rebuilt: a sign is asked for on every number scanned. */
-    private static final Optional<NumberForm.Sign> PLUS = Optional.of(NumberForm.Sign.PLUS);
-    private static final Optional<NumberForm.Sign> MINUS = Optional.of(NumberForm.Sign.MINUS);
 
     final boolean plusSign;
     final boolean leadingPoint;
@@ -78,37 +80,167 @@ public final class NumberGrammar {
         return new Builder();
     }
 
-    /** The scanner reports an absent sign as {@code null}; {@link NumberForm} carries an {@link Optional}. */
-    static Optional<NumberForm.Sign> optional(NumberForm.Sign sign) {
-        if (sign == null) {
-            return Optional.empty();
+    /**
+     * The {@code number} {@code text} is.
+     *
+     * @throws NumberSyntaxException if it is none, with {@link NumberSyntaxException.Reason#CHARACTER} or
+     *         {@link NumberSyntaxException.Reason#END}
+     */
+    public NumberForm parse(CharSequence text) {
+        return parse(text, 0, length(text));
+    }
+
+    /**
+     * The {@code number} {@code [begin, end)} of {@code text} is.
+     *
+     * @throws NumberSyntaxException if it is none
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public NumberForm parse(CharSequence text, int begin, int end) {
+        refuseUnless(Rule.NUMBER, text, begin, end);
+        return NumberScanner.numberForm(text, begin, end, this);
+    }
+
+    /** The {@code number} {@code text} is, or empty where it is none. */
+    public Optional<NumberForm> tryParse(CharSequence text) {
+        return tryParse(text, 0, length(text));
+    }
+
+    /** The {@code number} {@code [begin, end)} of {@code text} is, or empty where it is none. */
+    public Optional<NumberForm> tryParse(CharSequence text, int begin, int end) {
+        return refusal(Rule.NUMBER, text, begin, end) == NumberScanner.MATCH
+                ? Optional.of(NumberScanner.numberForm(text, begin, end, this)) : Optional.empty();
+    }
+
+    /** Whether {@code text} is a {@code number}. */
+    public boolean isValid(CharSequence text) {
+        return isValid(text, 0, length(text));
+    }
+
+    /** Whether {@code [begin, end)} of {@code text} is a {@code number}. */
+    public boolean isValid(CharSequence text, int begin, int end) {
+        return refusal(Rule.NUMBER, text, begin, end) == NumberScanner.MATCH;
+    }
+
+    /**
+     * The {@code rational} {@code text} is.
+     *
+     * @throws NumberSyntaxException if it is none
+     */
+    public RationalForm parseRational(CharSequence text) {
+        return parseRational(text, 0, length(text));
+    }
+
+    /**
+     * The {@code rational} {@code [begin, end)} of {@code text} is.
+     *
+     * @throws NumberSyntaxException if it is none
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public RationalForm parseRational(CharSequence text, int begin, int end) {
+        refuseUnless(Rule.RATIONAL, text, begin, end);
+        return NumberScanner.rationalForm(text, begin, end, this);
+    }
+
+    /** The {@code rational} {@code text} is, or empty where it is none. */
+    public Optional<RationalForm> tryParseRational(CharSequence text) {
+        return tryParseRational(text, 0, length(text));
+    }
+
+    /** The {@code rational} {@code [begin, end)} of {@code text} is, or empty where it is none. */
+    public Optional<RationalForm> tryParseRational(CharSequence text, int begin, int end) {
+        return refusal(Rule.RATIONAL, text, begin, end) == NumberScanner.MATCH
+                ? Optional.of(NumberScanner.rationalForm(text, begin, end, this)) : Optional.empty();
+    }
+
+    /** Whether {@code text} is a {@code rational}. */
+    public boolean isRational(CharSequence text) {
+        return isRational(text, 0, length(text));
+    }
+
+    /** Whether {@code [begin, end)} of {@code text} is a {@code rational}. */
+    public boolean isRational(CharSequence text, int begin, int end) {
+        return refusal(Rule.RATIONAL, text, begin, end) == NumberScanner.MATCH;
+    }
+
+    /**
+     * The {@code complex} {@code text} is.
+     *
+     * @throws NumberSyntaxException if it is none
+     */
+    public ComplexForm parseComplex(CharSequence text) {
+        return parseComplex(text, 0, length(text));
+    }
+
+    /**
+     * The {@code complex} {@code [begin, end)} of {@code text} is.
+     *
+     * @throws NumberSyntaxException if it is none
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public ComplexForm parseComplex(CharSequence text, int begin, int end) {
+        refuseUnless(Rule.COMPLEX, text, begin, end);
+        return NumberScanner.complexForm(text, begin, end, this);
+    }
+
+    /** The {@code complex} {@code text} is, or empty where it is none. */
+    public Optional<ComplexForm> tryParseComplex(CharSequence text) {
+        return tryParseComplex(text, 0, length(text));
+    }
+
+    /** The {@code complex} {@code [begin, end)} of {@code text} is, or empty where it is none. */
+    public Optional<ComplexForm> tryParseComplex(CharSequence text, int begin, int end) {
+        return refusal(Rule.COMPLEX, text, begin, end) == NumberScanner.MATCH
+                ? Optional.of(NumberScanner.complexForm(text, begin, end, this)) : Optional.empty();
+    }
+
+    /** Whether {@code text} is a {@code complex}. */
+    public boolean isComplex(CharSequence text) {
+        return isComplex(text, 0, length(text));
+    }
+
+    /** Whether {@code [begin, end)} of {@code text} is a {@code complex}. */
+    public boolean isComplex(CharSequence text, int begin, int end) {
+        return refusal(Rule.COMPLEX, text, begin, end) == NumberScanner.MATCH;
+    }
+
+    /**
+     * Whether {@code text} is a {@code hex-float}. It has no form of its own: {@link Double#parseDouble} and
+     * {@link Float#parseFloat} read one exactly.
+     */
+    public boolean isHexFloat(CharSequence text) {
+        return isHexFloat(text, 0, length(text));
+    }
+
+    /** Whether {@code [begin, end)} of {@code text} is a {@code hex-float}. */
+    public boolean isHexFloat(CharSequence text, int begin, int end) {
+        return refusal(Rule.HEX_FLOAT, text, begin, end) == NumberScanner.MATCH;
+    }
+
+    private enum Rule { NUMBER, RATIONAL, COMPLEX, HEX_FLOAT }
+
+    private static int length(CharSequence text) {
+        return Objects.requireNonNull(text, "text").length();
+    }
+
+    /** The index {@code rule} refuses {@code [begin, end)} at, or {@link NumberScanner#MATCH}. */
+    private int refusal(Rule rule, CharSequence text, int begin, int end) {
+        Objects.checkFromToIndex(begin, end, length(text));
+        int result = switch (rule) {
+            case NUMBER -> NumberScanner.number(text, begin, end, this);
+            case RATIONAL -> NumberScanner.rational(text, begin, end, this);
+            case COMPLEX -> NumberScanner.complex(text, begin, end, this);
+            case HEX_FLOAT -> NumberScanner.hexFloat(text, begin, end, this);
+        };
+        return NumberScanner.refusal(result, end);
+    }
+
+    private void refuseUnless(Rule rule, CharSequence text, int begin, int end) {
+        int index = refusal(rule, text, begin, end);
+        if (index != NumberScanner.MATCH) {
+            NumberRefusal.throwing().refuse(text, begin, end, index == end
+                    ? NumberSyntaxException.Reason.END : NumberSyntaxException.Reason.CHARACTER, index);
         }
-        return sign == NumberForm.Sign.PLUS ? PLUS : MINUS;
-    }
-
-    /** The {@code number} {@code text} is in full, or empty where it is none. */
-    public Optional<NumberForm> tryParse(String text) {
-        NumberScanner scanner = new NumberScanner(text, this);
-        NumberForm form = scanner.number();
-        return form != null && scanner.atEnd() ? Optional.of(form) : Optional.empty();
-    }
-
-    /** Whether {@code text} is a {@code hex-float} in full. */
-    public boolean isHexFloat(String text) {
-        NumberScanner scanner = new NumberScanner(text, this);
-        return scanner.hexFloat() && scanner.atEnd();
-    }
-
-    /** The {@code rational} {@code text} is in full, or empty where it is none. */
-    public Optional<RationalForm> tryRational(String text) {
-        NumberScanner scanner = new NumberScanner(text, this);
-        RationalForm form = scanner.rational();
-        return form != null && scanner.atEnd() ? Optional.of(form) : Optional.empty();
-    }
-
-    /** The {@code complex} {@code text} is in full, or empty where it is none. */
-    public Optional<ComplexForm> tryComplex(String text) {
-        return Optional.ofNullable(new NumberScanner(text, this).complex());
     }
 
     /** The switches of a {@link NumberGrammar}, each off until given; a switch given twice is the second. */

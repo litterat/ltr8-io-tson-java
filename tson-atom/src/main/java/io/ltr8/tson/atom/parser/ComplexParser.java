@@ -45,7 +45,7 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
     @Override
     public Complex read(String text) {
 
-        Optional<ComplexForm> complexForm = DataNumbers.GRAMMAR.tryComplex(text);
+        Optional<ComplexForm> complexForm = DataNumbers.GRAMMAR.tryParseComplex(text);
         if (complexForm.isPresent()) {
             ComplexForm f = complexForm.get();
             BigDecimal real = f.realMagnitude()

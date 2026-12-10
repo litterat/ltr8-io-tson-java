@@ -194,7 +194,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
 - **`ltr8-number`** — **only** `io.ltr8.number`: a number's text read in full against a grammar of five switches
   (`NumberGrammar`, hand-written in `NumberScanner`, one method per ABNF rule), decomposed into its components as
   written (`NumberForm`, `RationalForm`, `ComplexForm`), read to an exact `BigInteger` or `BigDecimal`
-  (`NumberForms`) and narrowed to a Java type (`NumberNarrowing`); and the values `Rational` and `Complex`. **Only a
+  (`NumberForms`) and narrowed to a Java type (`NumberNarrowing`), or read straight to a `long`, `double`,
+  `BigInteger` or `BigDecimal` (`NumberParser`); and the values `Rational` and `Complex`. **Only a
   published standard gets a named grammar**: all switches off is RFC 8259 §6's `number`, the library's `JSON`. All
   on is TSON's §7.6, which the library does not name; `tson-atom` builds it once (`DataNumbers.GRAMMAR`) and every
   TSON reader reads through that instance, so the library names no section and no TSON concept: what a match means —

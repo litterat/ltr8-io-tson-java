@@ -3,407 +3,326 @@ package io.ltr8.number;
 import java.util.Optional;
 
 /**
- * A cursor over a text with one method per production of the ABNF {@link NumberGrammar} states -- the scanner
- * {@link NumberGrammar} recognizes numbers with.
+ * The scanner every entry point of {@link NumberGrammar} and {@link NumberParser} reads through: one method per rule
+ * of the ABNF {@link NumberGrammar} states, each reading the caller's sequence in place from a position and returning
+ * the position after its rule, or {@code ~i} where no text of the rule continues with what stands at {@code i}, the
+ * end included. Nothing is allocated, so a refusal is a value.
  *
- * <p><b>Why hand-written rather than a regex.</b> A grammar stated as a {@code java.util.regex} pattern with named
- * groups is stated in a dialect no other language shares -- a host dependency leaking into what a port copies. Each
- * method below reads as its ABNF rule, and ports as one. It also costs less: a text tried against anchored patterns in
- * turn allocates a {@code Matcher} and its internals per attempt.
+ * <p><b>Why hand-written rather than a regex.</b> A grammar stated as a {@code java.util.regex} pattern is stated in a
+ * dialect no other language shares, and a text tried against patterns in turn allocates a {@code Matcher} per attempt.
+ * {@code NumberScannerEquivalenceTest} holds the grammar as regular expressions, as an oracle, and fuzzes both.
  *
- * <p><b>The cursor is single-pass with explicit backtracking</b> ({@link #mark()}/{@link #reset(int)}) wherever
- * the grammar has a part that can begin and then fail -- an exponent, a radix prefix, a fraction, a complex
- * number's two-part form -- because a regex backtracks there and the results must agree. Everywhere else the
- * grammar is decided by the character at the cursor, so no lookahead is needed: a digit run is maximal-munch
- * and nothing that may follow one is a digit. {@code NumberScannerEquivalenceTest} holds the grammar with every
- * switch on as regular expressions, as an oracle, and fuzzes both.
+ * <p><b>Each rule commits on the character that opens an optional part</b> ({@code .}, an exponent's {@code e}, a
+ * radix prefix, a separator, the middle sign of a complex number) rather than backtracking past it. Every entry point
+ * reads the whole text, and none of those characters can follow a complete rule, so a text that would need the
+ * backtrack is refused either way; committing is what makes the refusal's index the first character no text of the
+ * rule continues with, so every character before it is as the grammar requires.
  *
- * <p>A switch that is off removes its alternative and nothing else: the scanner reads it as a character no rule
- * starts with, so the same backtracking leaves the same cursor and a text read under two grammars reads to one form.
+ * <p>A switch that is off removes its alternative and nothing else: its character is then one no rule continues
+ * with, so a text read under two grammars reads to one form.
  *
- * <p>Not thread-safe, single-use, and package-private: {@link NumberGrammar} is the door.
+ * <p>The {@code *Form} methods decompose a text a rule has accepted, by the same rules.
  */
 final class NumberScanner {
 
-    private final String text;
-    private final NumberGrammar grammar;
-    private int at;
+    /** {@link #refusal}'s answer where the rule reads the whole text. */
+    static final int MATCH = -1;
 
-    NumberScanner(String text, NumberGrammar grammar) {
-        this.text = text;
-        this.grammar = grammar;
+    /** The two signed answers, held rather than rebuilt: a sign is asked for on every form built. */
+    private static final Optional<NumberForm.Sign> PLUS = Optional.of(NumberForm.Sign.PLUS);
+    private static final Optional<NumberForm.Sign> MINUS = Optional.of(NumberForm.Sign.MINUS);
+
+    private NumberScanner() {
     }
 
-    // ── Cursor primitives ───────────────────────────────────────────────
-
-    boolean atEnd() {
-        return at >= text.length();
-    }
-
-    int mark() {
-        return at;
-    }
-
-    void reset(int mark) {
-        this.at = mark;
-    }
-
-    /** Consumes {@code c} if it is the character at the cursor. */
-    private boolean take(char c) {
-        if (at < text.length() && text.charAt(at) == c) {
-            at++;
-            return true;
+    /** The index a rule's result refuses {@code [.., end)} at, or {@link #MATCH} where the rule read all of it. */
+    static int refusal(int result, int end) {
+        if (result < 0) {
+            return ~result;
         }
-        return false;
+        return result == end ? MATCH : result;
     }
 
-    /** Consumes {@code word} if the cursor is on it. */
-    private boolean take(String word) {
-        if (text.startsWith(word, at)) {
-            at += word.length();
-            return true;
-        }
-        return false;
-    }
-
-    private boolean peekIs(char c) {
-        return at < text.length() && text.charAt(at) == c;
-    }
-
-    // ── Digits ──────────────────────────────────────────────────────────
+    // ── Characters ──────────────────────────────────────────────────────
 
     /** The four digit classes the grammar names, by radix. */
-    private static boolean isDigit(char c, int radix) {
+    static boolean isDigit(char c, int radix) {
         return switch (radix) {
             case 10 -> c >= '0' && c <= '9';
             case 16 -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
             case 8 -> c >= '0' && c <= '7';
-            case 2 -> c == '0' || c == '1';
-            default -> false;
+            default -> c == '0' || c == '1';
         };
     }
 
-    /**
-     * {@code digits = digit *( [sep] digit )} in the given radix -- a separator stands <em>between</em> digits,
-     * so it is consumed only with the digit that must follow it. Null when the cursor is not on a digit; the
-     * cursor does not move in that case.
-     */
-    String digits(int radix) {
-        int start = at;
-        if (atEnd() || !isDigit(text.charAt(at), radix)) {
-            return null;
+    private static boolean is(CharSequence t, int at, int end, char c) {
+        return at < end && t.charAt(at) == c;
+    }
+
+    /** {@code word} at {@code at}, or {@code ~i} at its first character not there. */
+    private static int word(CharSequence t, int at, int end, String word) {
+        for (int k = 0; k < word.length(); k++) {
+            if (!is(t, at + k, end, word.charAt(k))) {
+                return ~(at + k);
+            }
+        }
+        return at + word.length();
+    }
+
+    // ── Digits and signs ────────────────────────────────────────────────
+
+    /** {@code digits = digit *( [sep] digit )} in {@code radix}: a separator is a promise of the digit after it. */
+    static int digits(CharSequence t, int at, int end, int radix, NumberGrammar g) {
+        if (at >= end || !isDigit(t.charAt(at), radix)) {
+            return ~at;
         }
         at++;
-        while (at < text.length()) {
-            char c = text.charAt(at);
+        if (radix == 10) {
+            // A decimal run without separators is nearly every number read: it skips the radix's switch per digit.
+            for (char c; at < end && (c = t.charAt(at)) >= '0' && c <= '9'; ) {
+                at++;
+            }
+        }
+        while (at < end) {
+            char c = t.charAt(at);
             if (isDigit(c, radix)) {
                 at++;
-            } else if (c == '_' && grammar.separators && at + 1 < text.length()
-                    && isDigit(text.charAt(at + 1), radix)) {
+            } else if (c == '_' && g.separators) {
+                if (at + 1 >= end || !isDigit(t.charAt(at + 1), radix)) {
+                    return ~(at + 1);
+                }
                 at += 2;
             } else {
                 break;
             }
         }
-        return text.substring(start, at);
+        return at;
     }
 
-    /** {@code decimal-natural = "0" / nonzero-digit *( [sep] digit )} -- no leading zeros, and bare {@code 0} is one. */
-    String decimalNatural() {
-        if (atEnd()) {
-            return null;
+    /** {@code decimal-natural = "0" / nonzero-digit *( [sep] digit )}: nothing continues a leading {@code 0}. */
+    static int decimalNatural(CharSequence t, int at, int end, NumberGrammar g) {
+        if (is(t, at, end, '0')) {
+            return at + 1;
         }
-        char c = text.charAt(at);
-        if (c == '0') {
-            at++;
-            return "0";
-        }
-        if (c < '1' || c > '9') {
-            return null;
-        }
-        return digits(10);
+        return nonZeroNatural(t, at, end, g);
     }
 
-    /** {@code denominator = nonzero-digit *( [sep] digit )} -- a natural, but never {@code 0} and never zero-led. */
-    String nonZeroNatural() {
-        if (atEnd()) {
-            return null;
+    /** {@code denominator = nonzero-digit *( [sep] digit )}. */
+    private static int nonZeroNatural(CharSequence t, int at, int end, NumberGrammar g) {
+        if (at >= end || t.charAt(at) < '1' || t.charAt(at) > '9') {
+            return ~at;
         }
-        char c = text.charAt(at);
-        if (c < '1' || c > '9') {
-            return null;
-        }
-        return digits(10);
+        return digits(t, at, end, 10, g);
     }
 
-    // ── Sign and exponent ───────────────────────────────────────────────
-
-    /** {@code lead-sign}: the sign a number opens with, which is {@code +} only where the grammar allows it. */
-    NumberForm.Sign leadSign() {
-        if (grammar.plusSign && take('+')) {
-            return NumberForm.Sign.PLUS;
-        }
-        if (take('-')) {
-            return NumberForm.Sign.MINUS;
-        }
-        return null;
+    /** {@code lead-sign}: past a {@code -}, or a {@code +} where the grammar allows it. */
+    static int leadSign(CharSequence t, int at, int end, NumberGrammar g) {
+        return is(t, at, end, '-') || (g.plusSign && is(t, at, end, '+')) ? at + 1 : at;
     }
 
     /** {@code sign = "+" / "-"}: an exponent's, and the one between a complex number's parts. */
-    NumberForm.Sign sign() {
-        if (take('+')) {
-            return NumberForm.Sign.PLUS;
-        }
-        if (take('-')) {
-            return NumberForm.Sign.MINUS;
-        }
-        return null;
+    private static int sign(CharSequence t, int at, int end) {
+        return is(t, at, end, '+') || is(t, at, end, '-') ? at + 1 : at;
     }
 
-    /**
-     * {@code exponent = ("e" / "E") [sign] digits} -- null, <b>with the cursor put back</b>, when what
-     * follows the {@code e} is not one. The grammar's optional-group backtracking, made explicit: {@code
-     * 3e} is an integer followed by junk, not a float with a broken exponent, and {@code 4ei} in a complex
-     * is magnitude {@code 4} followed by the letter that is not there.
-     */
-    NumberForm.ExponentPart exponent() {
-        int mark = mark();
-        if (!take('e') && !take('E')) {
-            return null;
+    /** {@code [exponent]}, {@code exponent = ("e" / "E") [sign] digits}. */
+    private static int optionalExponent(CharSequence t, int at, int end, NumberGrammar g) {
+        if (!is(t, at, end, 'e') && !is(t, at, end, 'E')) {
+            return at;
         }
-        NumberForm.Sign sign = sign();
-        String digits = digits(10);
-        if (digits == null) {
-            reset(mark);
-            return null;
-        }
-        return new NumberForm.ExponentPart(NumberGrammar.optional(sign), digits);
+        return digits(t, sign(t, at + 1, end), end, 10, g);
     }
 
-    // ── The four alternatives of `number` ───────────────────────────────
-
-    /**
-     * One whole {@code number}, or null. The alternatives are disjoint on the character after the optional
-     * sign, so this is a dispatch rather than a sequence of attempts: {@code .} opens a special value or a
-     * fraction-only float, {@code 0x}/{@code 0o}/{@code 0b} a based integer, and a decimal digit an integer
-     * or a float depending on what follows it.
-     */
-    NumberForm number() {
-        NumberForm.Sign sign = leadSign();
-
-        if (peekIs('.')) {
-            return dotLeading(sign);
+    /** The radix a {@code 0x}, {@code 0o} or {@code 0b} at {@code at} names, or 0. The letters are lowercase only. */
+    static int radixPrefix(CharSequence t, int at, int end) {
+        if (!is(t, at, end, '0') || at + 1 >= end) {
+            return 0;
         }
-        NumberForm based = basedInteger(sign);
-        if (based != null) {
-            return based;
-        }
-
-        String integerPart = decimalNatural();
-        if (integerPart == null) {
-            return null;
-        }
-        if (take('.')) {
-            String fraction = digits(10);
-            if (fraction == null) {
-                return null;
-            }
-            return new NumberForm.FloatForm(NumberGrammar.optional(sign), Optional.of(integerPart),
-                    Optional.of(fraction), Optional.ofNullable(exponent()));
-        }
-        NumberForm.ExponentPart exponent = exponent();
-        if (exponent != null) {
-            return new NumberForm.FloatForm(NumberGrammar.optional(sign), Optional.of(integerPart),
-                    Optional.empty(), Optional.of(exponent));
-        }
-        return new NumberForm.IntegerForm(NumberGrammar.optional(sign), integerPart);
-    }
-
-    /**
-     * What a leading {@code .} can open: {@code .nan}, {@code .inf}, {@code .infinity}, or {@code "." digits
-     * [exponent]}. <b>{@code .infinity} is tried before {@code .inf}</b> -- the ABNF's alternation is
-     * unordered and a regex backtracks into the longer one, so a scanner has to prefer it explicitly.
-     * <b>{@code .nan} is never signed</b>: {@code special-value = [lead-sign] infinity / ".nan"}, concatenation
-     * binding tighter than alternation, so {@code +.nan} is not a number at all.
-     */
-    private NumberForm dotLeading(NumberForm.Sign sign) {
-        if (grammar.specialValues) {
-            if (sign == null && take(".nan")) {
-                return new NumberForm.SpecialValueForm(Optional.empty(),
-                        NumberForm.SpecialValueForm.Kind.NAN);
-            }
-            if (take(".infinity") || take(".inf")) {
-                return new NumberForm.SpecialValueForm(NumberGrammar.optional(sign),
-                        NumberForm.SpecialValueForm.Kind.INFINITY);
-            }
-        }
-        if (!grammar.leadingPoint || !take('.')) {
-            return null;
-        }
-        String fraction = digits(10);
-        if (fraction == null) {
-            return null;
-        }
-        return new NumberForm.FloatForm(NumberGrammar.optional(sign), Optional.empty(),
-                Optional.of(fraction), Optional.ofNullable(exponent()));
-    }
-
-    /**
-     * {@code based-integer = [lead-sign] ( "0x" hex-digits / "0o" octal-digits / "0b" binary-digits )}.
-     *
-     * <p><b>A consumed prefix is put back when its digits do not follow</b>, so the decimal alternative sees
-     * the {@code 0} it starts with: without that, {@code 0o9} scans as the integer {@code 9} with the prefix
-     * silently eaten, and a text that is not a number at all becomes one.
-     */
-    private NumberForm basedInteger(NumberForm.Sign sign) {
-        if (!grammar.radixPrefixes) {
-            return null;
-        }
-        int mark = mark();
-        int radix = radixPrefix();
-        if (radix == 0) {
-            return null;
-        }
-        String digits = digits(radix);
-        if (digits == null) {
-            reset(mark);
-            return null;
-        }
-        NumberForm.BasedIntegerForm.Radix named = switch (radix) {
-            case 16 -> NumberForm.BasedIntegerForm.Radix.HEX;
-            case 8 -> NumberForm.BasedIntegerForm.Radix.OCTAL;
-            default -> NumberForm.BasedIntegerForm.Radix.BINARY;
+        return switch (t.charAt(at + 1)) {
+            case 'x' -> 16;
+            case 'o' -> 8;
+            case 'b' -> 2;
+            default -> 0;
         };
-        return new NumberForm.BasedIntegerForm(NumberGrammar.optional(sign), named, digits);
+    }
+
+    // ── number ──────────────────────────────────────────────────────────
+
+    /**
+     * {@code number}. Its four alternatives are told apart by the character after the sign: {@code .} opens a special
+     * value or a fraction-only float, a radix prefix a based integer, and a decimal digit an integer or a float.
+     */
+    static int number(CharSequence t, int at, int end, NumberGrammar g) {
+        int s = leadSign(t, at, end, g);
+        if (is(t, s, end, '.')) {
+            return dotLeading(t, s, end, g, s > at);
+        }
+        if (g.radixPrefixes) {
+            int radix = radixPrefix(t, s, end);
+            if (radix != 0) {
+                return digits(t, s + 2, end, radix, g);
+            }
+        }
+        int i = decimalNatural(t, s, end, g);
+        if (i >= 0 && is(t, i, end, '.')) {
+            i = digits(t, i + 1, end, 10, g);
+        }
+        return i < 0 ? i : optionalExponent(t, i, end, g);
     }
 
     /**
-     * The radix a consumed {@code 0x}/{@code 0o}/{@code 0b} prefix names, or {@code 0} for no prefix. The prefix
-     * letters are lowercase by grammar.
+     * What a leading {@code .} opens: {@code .nan}, {@code .inf}, {@code .infinity}, or {@code "." digits [exponent]}.
+     * {@code .nan} is never signed: {@code special-value = [lead-sign] infinity / ".nan"}.
      */
-    private int radixPrefix() {
-        if (take("0x")) {
-            return 16;
+    private static int dotLeading(CharSequence t, int at, int end, NumberGrammar g, boolean signed) {
+        if (!g.leadingPoint && !g.specialValues) {
+            return ~at;
         }
-        if (take("0o")) {
-            return 8;
+        int i = at + 1;
+        if (g.specialValues && is(t, i, end, 'i')) {
+            i = word(t, i, end, "inf");
+            return i >= 0 && is(t, i, end, 'i') ? word(t, i, end, "inity") : i;
         }
-        if (take("0b")) {
-            return 2;
+        if (g.specialValues && !signed && is(t, i, end, 'n')) {
+            return word(t, i, end, "nan");
         }
-        return 0;
+        if (!g.leadingPoint) {
+            return ~i;
+        }
+        i = digits(t, i, end, 10, g);
+        return i < 0 ? i : optionalExponent(t, i, end, g);
     }
 
     // ── The extended forms, each read only through its own entry point ──
 
-    /** {@code hex-float}, a shape check with nothing to extract -- {@code Double.parseDouble} reads the text itself. */
-    boolean hexFloat() {
-        leadSign();
-        if (radixPrefix() != 16) {
-            return false;
+    /** {@code hex-float}. */
+    static int hexFloat(CharSequence t, int at, int end, NumberGrammar g) {
+        int i = word(t, leadSign(t, at, end, g), end, "0x");
+        if (i < 0) {
+            return i;
         }
-        if (take('.')) {
-            if (digits(16) == null) {
-                return false;
-            }
+        if (is(t, i, end, '.')) {
+            i = digits(t, i + 1, end, 16, g);
         } else {
-            if (digits(16) == null) {
-                return false;
-            }
-            if (take('.') && digits(16) == null) {
-                return false;
+            i = digits(t, i, end, 16, g);
+            if (i >= 0 && is(t, i, end, '.')) {
+                i = digits(t, i + 1, end, 16, g);
             }
         }
-        if (!take('p') && !take('P')) {
-            return false;
+        if (i < 0) {
+            return i;
         }
-        sign();
-        return digits(10) != null;
+        if (!is(t, i, end, 'p') && !is(t, i, end, 'P')) {
+            return ~i;
+        }
+        return digits(t, sign(t, i + 1, end), end, 10, g);
     }
 
     /** {@code rational = [lead-sign] decimal-natural "/" denominator}. */
-    RationalForm rational() {
-        NumberForm.Sign sign = leadSign();
-        String numerator = decimalNatural();
-        if (numerator == null || !take('/')) {
-            return null;
+    static int rational(CharSequence t, int at, int end, NumberGrammar g) {
+        int i = decimalNatural(t, leadSign(t, at, end, g), end, g);
+        if (i < 0) {
+            return i;
         }
-        String denominator = nonZeroNatural();
-        if (denominator == null) {
-            return null;
-        }
-        return new RationalForm(NumberGrammar.optional(sign), numerator, denominator);
+        return is(t, i, end, '/') ? nonZeroNatural(t, i + 1, end, g) : ~i;
     }
 
-    /**
-     * {@code magnitude = decimal-natural [ "." digits ] [ exponent ] / "." digits [ exponent ]} -- unsigned,
-     * returned as the raw substring, which the same grammar's {@link NumberGrammar#tryParse} reads, rather than
-     * duplicating digit extraction here.
-     */
-    String magnitude() {
-        int start = at;
-        if (grammar.leadingPoint && take('.')) {
-            if (digits(10) == null) {
-                reset(start);
-                return null;
+    /** {@code magnitude = decimal-natural [ "." digits ] [ exponent ] / "." digits [ exponent ]}. */
+    private static int magnitude(CharSequence t, int at, int end, NumberGrammar g) {
+        int i;
+        if (is(t, at, end, '.')) {
+            if (!g.leadingPoint) {
+                return ~at;
             }
-            exponent();
-            return text.substring(start, at);
+            i = digits(t, at + 1, end, 10, g);
+        } else {
+            i = decimalNatural(t, at, end, g);
+            if (i >= 0 && is(t, i, end, '.')) {
+                i = digits(t, i + 1, end, 10, g);
+            }
         }
-        if (decimalNatural() == null) {
-            reset(start);
-            return null;
-        }
-        int beforeFraction = mark();
-        if (take('.') && digits(10) == null) {
-            reset(beforeFraction);
-        }
-        exponent();
-        return text.substring(start, at);
+        return i < 0 ? i : optionalExponent(t, i, end, g);
     }
 
-    /**
-     * {@code complex = [lead-sign] magnitude sign magnitude imag-unit / [lead-sign] magnitude imag-unit} -- the
-     * two-part form first, since a purely imaginary {@code 1e+5i} is only the second form once the first
-     * has failed on the sign its magnitude swallowed.
-     */
-    ComplexForm complex() {
-        int start = mark();
-        ComplexForm twoPart = complexTwoPart();
-        if (twoPart != null) {
-            return twoPart;
+    /** {@code complex = [lead-sign] magnitude sign magnitude imag-unit / [lead-sign] magnitude imag-unit}. */
+    static int complex(CharSequence t, int at, int end, NumberGrammar g) {
+        int i = magnitude(t, leadSign(t, at, end, g), end, g);
+        if (i >= 0 && (is(t, i, end, '+') || is(t, i, end, '-'))) {
+            i = magnitude(t, i + 1, end, g);
         }
-        reset(start);
-
-        NumberForm.Sign sign = leadSign();
-        String magnitude = magnitude();
-        if (magnitude == null || !imaginaryUnit() || !atEnd()) {
-            return null;
+        if (i < 0) {
+            return i;
         }
-        return new ComplexForm(Optional.empty(), Optional.empty(),
-                NumberGrammar.optional(sign), magnitude);
+        return is(t, i, end, 'i') || is(t, i, end, 'j') ? i + 1 : ~i;
     }
 
-    private ComplexForm complexTwoPart() {
-        NumberForm.Sign realSign = leadSign();
-        String real = magnitude();
-        if (real == null) {
-            return null;
-        }
-        NumberForm.Sign imaginarySign = sign();
-        if (imaginarySign == null) {
-            return null;   // the middle sign is mandatory, unlike every other sign in this grammar
-        }
-        String imaginary = magnitude();
-        if (imaginary == null || !imaginaryUnit() || !atEnd()) {
-            return null;
-        }
-        return new ComplexForm(NumberGrammar.optional(realSign), Optional.of(real),
-                Optional.of(imaginarySign), imaginary);
+    // ── Forms of an accepted text ───────────────────────────────────────
+
+    private static Optional<NumberForm.Sign> signAt(CharSequence t, int at) {
+        return switch (t.charAt(at)) {
+            case '+' -> PLUS;
+            case '-' -> MINUS;
+            default -> Optional.empty();
+        };
     }
 
-    /** {@code imag-unit = "i" / "j"}. */
-    private boolean imaginaryUnit() {
-        return take('i') || take('j');
+    private static String text(CharSequence t, int from, int to) {
+        return t.subSequence(from, to).toString();
+    }
+
+    /** The form of {@code [begin, end)}, which {@link #number} has read in full. */
+    static NumberForm numberForm(CharSequence t, int begin, int end, NumberGrammar g) {
+        Optional<NumberForm.Sign> sign = signAt(t, begin);
+        int s = sign.isPresent() ? begin + 1 : begin;
+        if (t.charAt(s) == '.' && !isDigit(t.charAt(s + 1), 10)) {
+            return new NumberForm.SpecialValueForm(sign, t.charAt(s + 1) == 'n'
+                    ? NumberForm.SpecialValueForm.Kind.NAN : NumberForm.SpecialValueForm.Kind.INFINITY);
+        }
+        int radix = g.radixPrefixes ? radixPrefix(t, s, end) : 0;
+        if (radix != 0) {
+            NumberForm.BasedIntegerForm.Radix named = switch (radix) {
+                case 16 -> NumberForm.BasedIntegerForm.Radix.HEX;
+                case 8 -> NumberForm.BasedIntegerForm.Radix.OCTAL;
+                default -> NumberForm.BasedIntegerForm.Radix.BINARY;
+            };
+            return new NumberForm.BasedIntegerForm(sign, named, text(t, s + 2, end));
+        }
+        int i = t.charAt(s) == '.' ? s : decimalNatural(t, s, end, g);
+        Optional<String> integerPart = i > s ? Optional.of(text(t, s, i)) : Optional.empty();
+        if (i == end) {
+            return new NumberForm.IntegerForm(sign, integerPart.orElseThrow());
+        }
+        Optional<String> fraction = Optional.empty();
+        if (t.charAt(i) == '.') {
+            int f = digits(t, i + 1, end, 10, g);
+            fraction = Optional.of(text(t, i + 1, f));
+            i = f;
+        }
+        Optional<NumberForm.ExponentPart> exponent = Optional.empty();
+        if (i < end) {
+            int digits = sign(t, i + 1, end);
+            exponent = Optional.of(new NumberForm.ExponentPart(digits > i + 1 ? signAt(t, i + 1) : Optional.empty(),
+                    text(t, digits, end)));
+        }
+        return new NumberForm.FloatForm(sign, integerPart, fraction, exponent);
+    }
+
+    /** The form of {@code [begin, end)}, which {@link #rational} has read in full. */
+    static RationalForm rationalForm(CharSequence t, int begin, int end, NumberGrammar g) {
+        Optional<NumberForm.Sign> sign = signAt(t, begin);
+        int s = sign.isPresent() ? begin + 1 : begin;
+        int slash = decimalNatural(t, s, end, g);
+        return new RationalForm(sign, text(t, s, slash), text(t, slash + 1, end));
+    }
+
+    /** The form of {@code [begin, end)}, which {@link #complex} has read in full. */
+    static ComplexForm complexForm(CharSequence t, int begin, int end, NumberGrammar g) {
+        Optional<NumberForm.Sign> sign = signAt(t, begin);
+        int s = sign.isPresent() ? begin + 1 : begin;
+        int i = magnitude(t, s, end, g);
+        if (i == end - 1) {
+            return new ComplexForm(Optional.empty(), Optional.empty(), sign, text(t, s, i));
+        }
+        return new ComplexForm(sign, Optional.of(text(t, s, i)), signAt(t, i), text(t, i + 1, end - 1));
     }
 }

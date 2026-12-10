@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
-import java.util.function.BiFunction;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -19,20 +18,35 @@ class NumberGrammarSwitchesTest {
     enum Switch { PLUS_SIGN, LEADING_POINT, SEPARATORS, RADIX_PREFIXES, SPECIAL_VALUES }
 
     enum EntryPoint {
-        PARSE((g, t) -> g.tryParse(t)),
-        HEX_FLOAT((g, t) -> g.isHexFloat(t) ? Optional.of(t) : Optional.empty()),
-        RATIONAL((g, t) -> g.tryRational(t)),
-        COMPLEX((g, t) -> g.tryComplex(t));
+        PARSE((g, t, b, e) -> g.tryParse(t, b, e)),
+        HEX_FLOAT((g, t, b, e) -> g.isHexFloat(t, b, e) ? Optional.of(true) : Optional.empty()),
+        RATIONAL((g, t, b, e) -> g.tryParseRational(t, b, e)),
+        COMPLEX((g, t, b, e) -> g.tryParseComplex(t, b, e));
 
-        private final BiFunction<NumberGrammar, String, Optional<?>> read;
+        private final Read read;
 
-        EntryPoint(BiFunction<NumberGrammar, String, Optional<?>> read) {
+        EntryPoint(Read read) {
             this.read = read;
         }
 
         Optional<?> read(NumberGrammar grammar, String text) {
-            return read.apply(grammar, text);
+            return read.read(grammar, text, 0, text.length());
         }
+
+        /** The read of every placement of {@code text}, which agree. */
+        Optional<?> readPlaced(NumberGrammar grammar, String text) {
+            Optional<?> whole = read(grammar, text);
+            for (Placements at : Placements.of(text)) {
+                assertEquals(whole, read.read(grammar, at.sequence(), at.begin(), at.end()),
+                        () -> this + " \"" + text + "\" over a " + at.name());
+            }
+            return whole;
+        }
+    }
+
+    @FunctionalInterface
+    interface Read {
+        Optional<?> read(NumberGrammar grammar, CharSequence text, int begin, int end);
     }
 
     record Case(EntryPoint entryPoint, String text, Set<Switch> needs) {
@@ -103,7 +117,7 @@ class NumberGrammarSwitchesTest {
             NumberGrammar grammar = grammar(on);
             for (Case c : CASES) {
                 boolean expected = on.containsAll(c.needs());
-                assertEquals(expected, c.entryPoint().read(grammar, c.text()).isPresent(),
+                assertEquals(expected, c.entryPoint().readPlaced(grammar, c.text()).isPresent(),
                         () -> c.entryPoint() + " \"" + c.text() + "\" under " + on);
             }
         }
