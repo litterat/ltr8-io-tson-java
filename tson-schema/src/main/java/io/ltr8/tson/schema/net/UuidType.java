@@ -2,6 +2,7 @@ package io.ltr8.tson.schema.net;
 
 import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
+import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -12,10 +13,6 @@ import java.util.Optional;
  * The kernel's {@code uuid_type} constructor (§5.5's {@code uuid} atom, RFC 9562). Pure
  * constraint values, no parsing/validation behavior -- {@code tson-atom}'s {@code UuidParser}
  * holds one of these and does the actual reading/writing.
- *
- * <p>It keeps {@link Atom#coherenceCheck}'s default: whether {@code version} lies in RFC 9562's four-bit field is
- * the library parser's rule, which {@code tson-atom}'s {@code AtomParsers.coherenceCheck} asks, so the model states
- * it nowhere.
  *
  * <p>Also an {@link Atom} variant: {@code uuid => !net.uuid_type {}} is a constructor-application
  * instance (§5.5) whose resolved body is exactly {@link #UNCONSTRAINED}.
@@ -59,6 +56,19 @@ public record UuidType(TypeChain chain,
         }
         java.util.List<String> violations = new java.util.ArrayList<>();
         AtomNarrowing.checkSettableOnce(violations, "version", version, other.version);
+        return java.util.List.copyOf(violations);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code version} lies in 0-15, RFC 9562's four-bit version field, or the body admits no UUID
+     * ([TSON-SCHEMA] §7.4).
+     */
+    @Override
+    public java.util.List<String> coherenceCheck() {
+        java.util.List<String> violations = new java.util.ArrayList<>();
+        AtomCoherence.checkWithin(violations, "version", version, 0, 15);
         return java.util.List.copyOf(violations);
     }
 }

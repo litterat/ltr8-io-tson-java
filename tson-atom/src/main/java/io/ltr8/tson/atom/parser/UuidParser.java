@@ -9,8 +9,6 @@ import io.ltr8.uuid.UuidReader;
 import io.ltr8.uuid.UuidRefusal;
 import io.ltr8.uuid.UuidSyntaxException.Reason;
 import io.ltr8.uuid.Uuids;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,11 +16,10 @@ import java.util.UUID;
  * Parses and validates against the kernel's {@code uuid_type} constructor (§5.5's {@code uuid} atom, RFC 9562): a
  * pure format check (§5.2) unless {@code version} is set, which no built-in instance does.
  *
- * <p>The text and the {@code version} facet are judged by a {@link io.ltr8.uuid.UuidParser} built once from the
- * facets by this class's one translation, which {@link #coherenceCheck} asks too, so the facet admits only a UUID of
- * the variant in which a UUID has a version ({@code SPEC-FEEDBACK.md} #4). Its refusals are bound to it as a
- * function that throws this vocabulary's own exceptions in this class's words, so a refused read builds one exception
- * and not the library's as well.
+ * <p>The text and the {@code version} facet are judged by a {@link io.ltr8.uuid.UuidParser} built once from
+ * {@link #constraints()}, so the facet admits only a UUID of the variant in which a UUID has a version
+ * ({@code SPEC-FEEDBACK.md} #4). Its refusals are bound to it as a function that throws this vocabulary's own
+ * exceptions in this class's words, so a refused read builds one exception and not the library's as well.
  */
 public final class UuidParser implements AtomTypeParser<UUID> {
 
@@ -38,7 +35,8 @@ public final class UuidParser implements AtomTypeParser<UUID> {
     /** @throws IllegalStateException if {@code version} lies outside 0-15, which coherence refuses */
     public UuidParser(UuidType constraints) {
         this.constraints = constraints;
-        this.reader = parser(constraints).reader(UUID::new, new Refusal(constraints.version()));
+        this.reader = constraints.version().map(UuidParser::forVersion).orElse(io.ltr8.uuid.UuidParser.ANY)
+                .reader(UUID::new, new Refusal(constraints.version()));
     }
 
     public UuidParser(Optional<Long> version) {
@@ -49,39 +47,13 @@ public final class UuidParser implements AtomTypeParser<UUID> {
         return constraints;
     }
 
-    /**
-     * The one translation of the facets into the library's options, so that {@link #coherenceCheck} at schema load
-     * and the reader built here judge by one rule. It lives here and not on {@link UuidType}, so that the facets and
-     * the library's options each move without the other.
-     */
-    private static io.ltr8.uuid.UuidParser.Builder options(UuidType constraints) {
-        io.ltr8.uuid.UuidParser.Builder options = Uuids.parser();
-        constraints.version().ifPresent(options::versions);
-        return options;
-    }
-
-    /** {@link #coherenceCheck} judges the same options at schema load, so a refusal here is a bug. */
-    private static io.ltr8.uuid.UuidParser parser(UuidType constraints) {
+    /** {@code tson-schema} refuses the version first ({@code UuidType}'s coherence), so a refusal here is a bug. */
+    private static io.ltr8.uuid.UuidParser forVersion(long version) {
         try {
-            return options(constraints).build();
-        } catch (IllegalArgumentException e) {
+            return Uuids.parser().versions(Math.toIntExact(version)).build();
+        } catch (IllegalArgumentException | ArithmeticException e) {
             throw new IllegalStateException("a version reached a reader without its coherence check", e);
         }
-    }
-
-    /**
-     * What the library's options refuse of {@code constraints}, in coherence's words: {@code version} lies in 0-15,
-     * RFC 9562's four-bit version field, or the body admits no UUID ([TSON-SCHEMA] §7.4).
-     */
-    public static List<String> coherenceCheck(UuidType constraints) {
-        List<String> violations = new ArrayList<>();
-        options(constraints).validate((option, violation, other, value) -> violations.add(switch (violation) {
-            case OUT_OF_RANGE -> "version " + value + " is outside the family range 0-15";
-            // No facet sets the library's variants.
-            case CONFLICT -> throw new IllegalStateException("uuid_type's options conflict: " + option + " with "
-                    + other);
-        }));
-        return List.copyOf(violations);
     }
 
     @Override
