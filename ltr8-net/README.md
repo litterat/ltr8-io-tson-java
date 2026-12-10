@@ -157,9 +157,9 @@ it the stack trace, which grows with the caller's stack: these were measured wit
 
 Measured on JDK 25.0.2 (Oracle HotSpot, 64-bit, arm64), with compressed oops and class pointers and without compact
 object headers, **in the interpreter** (`-Xint`). The interpreter allocates exactly what the bytecode does, the same
-on every run; compiled code only allocates less, because C2 removes some objects at some call sites (the iterators
-and streams below, the scratch octets of `Host`'s IPv4 attempt) and not at others. So each figure is the most a call
-allocates. Another JDK's object layout moves the figures; compact object headers make every object smaller.
+on every run; compiled code only allocates less, because C2 removes some objects at some call sites and not at
+others. So each figure is the most a call allocates. Another JDK's object layout moves the figures; compact object
+headers make every object smaller.
 
 `AddressParseAllocationTest` holds the addresses, networks and EUIs, and `NameParseAllocationTest` the host
 names, hosts and references, each asserting zero where the figure is zero and otherwise a ceiling a quarter above
@@ -168,8 +168,8 @@ mailbox on the same terms.
 
 **A whole text, a range and a non-`String` `CharSequence` cost the same** for the addresses, networks and EUIs:
 the text is read by index and never copied short of a refusal. A host name, a host and a reference read the `String`
-the text converts to, so a sequence that is not a `String` adds one copy of the text: dropped by a host name (56
-bytes for `www.example.com`), kept as the text of a reference's value.
+the text converts to, so a sequence that is not a `String` adds one copy of the text (56 bytes for
+`www.example.com`): kept as the text of a reference's value, and as the name of a host name already in its one form.
 
 ### Addresses
 
@@ -180,12 +180,12 @@ IPv4 `192.0.2.1`, refused `192.0.2.256`; IPv6 `2001:db8::1`, refused `2001:db8::
 | `InternetAddress.parseIpv4` / `parseIpv6` | `Inet4Address` (56) / `Inet6Address` (120) | 24 / 32: the octet array the JDK's factory takes | 3,208 / 3,232 | |
 | `InternetAddress.tryParseIpv4` / `tryParseIpv6` | `Optional` of the address | 40 / 48 | | 24 / 32: the octet array |
 | `InternetAddress.isIpv4` / `isIpv6` | `boolean` | 0 | | 0 |
-| `InternetAddressParser.IPV4` / `IPV6` `.parse` | the address | 56 / 64: the octet array, and an iterator over the empty `excluding` | 3,208 / 3,232 | |
-| `InternetAddressParser.IPV4` / `IPV6` `.tryParse` | `Optional` of the address | 72 / 80 | | 24 / 32 |
-| `InternetAddressParser.IPV4` / `IPV6` `.isValid` | `boolean` | 56 / 64 | | 24 / 32 |
-| a parser with `within` and `excluding` set, `.parse` | the address | 88 / 96: the octet array, and an iterator over each list | 3,144 / 3,208, `198.51.100.1` / `2001:db9::1` outside `within` | |
-| the same parser, `.tryParse` | `Optional` of the address | 104 / 112 | | 56 / 64 |
-| the same parser, `.isValid` | `boolean` | 88 / 96 | | 56 / 64 |
+| `InternetAddressParser.IPV4` / `IPV6` `.parse` | the address | 24 / 32: the octet array | 3,208 / 3,232 | |
+| `InternetAddressParser.IPV4` / `IPV6` `.tryParse` | `Optional` of the address | 40 / 48 | | 24 / 32 |
+| `InternetAddressParser.IPV4` / `IPV6` `.isValid` | `boolean` | 0 | | 0 |
+| a parser with `within` and `excluding` set, `.parse` | the address | 24 / 32: the octet array | 3,112 / 3,176, `198.51.100.1` / `2001:db9::1` outside `within` | |
+| the same parser, `.tryParse` | `Optional` of the address | 40 / 48 | | 24 / 32 |
+| the same parser, `.isValid` | `boolean` | 24 / 32: the octet array, judged against the lists | | 24 / 32 |
 
 ### CIDR networks
 
@@ -196,12 +196,12 @@ IPv4 `192.0.2.0/24`, refused `192.0.2.0/33`; IPv6 `2001:db8::/32`, refused `2001
 | `CidrInet4Network.parse` / `CidrInet6Network.parse` | `CidrInet4Network` (48) / `CidrInet6Network` (56) | 24 / 32: the prefix octets, which the record's constructor copies | 3,144 / 3,160 | |
 | `CidrInet4Network.tryParse` / `CidrInet6Network.tryParse` | `Optional` of the network | 40 / 48 | | 24 / 32: the prefix octets |
 | `CidrInet4Network.isWellFormed` / `CidrInet6Network.isWellFormed` | `boolean` | 0 | | 0 |
-| `CidrNetworkParser.IPV4` / `IPV6` `.parse` | the network | 200 / 208: the prefix octets, and a stream over the empty `excluding` | 3,144 / 3,160 | |
-| `CidrNetworkParser.IPV4` / `IPV6` `.tryParse` | `Optional` of the network | 216 / 224 | | 24 / 32 |
-| `CidrNetworkParser.IPV4` / `IPV6` `.isValid` | `boolean` | 248 / 264: the network is built to be judged | | 24 / 32 |
-| a parser with `minPrefix`, `maxPrefix`, `within` and `excluding` set, `.parse` of `10.2.0.0/16` / `2001:db8:1::/48` | the network | 360 / 368: the prefix octets, and a stream over each list | 3,408 / 3,448, `10.1.2.0/24` / `2001:db8:ffff::/56` excluded | |
-| the same parser, `.tryParse` | `Optional` of the network | 376 / 384 | | 408 / 424 |
-| the same parser, `.isValid` | `boolean` | 408 / 424 | | 408 / 424 |
+| `CidrNetworkParser.IPV4` / `IPV6` `.parse` | the network | 24 / 32: the prefix octets | 3,144 / 3,160 | |
+| `CidrNetworkParser.IPV4` / `IPV6` `.tryParse` | `Optional` of the network | 40 / 48 | | 24 / 32 |
+| `CidrNetworkParser.IPV4` / `IPV6` `.isValid` | `boolean` | 72 / 88: the network is built to be judged | | 24 / 32 |
+| a parser with `minPrefix`, `maxPrefix`, `within` and `excluding` set, `.parse` of `10.2.0.0/16` / `2001:db8:1::/48` | the network | 24 / 32: the prefix octets | 3,072 / 3,112, `10.1.2.0/24` / `2001:db8:ffff::/56` excluded | |
+| the same parser, `.tryParse` | `Optional` of the network | 40 / 48 | | 72 / 88: the network, built to be judged |
+| the same parser, `.isValid` | `boolean` | 72 / 88 | | 72 / 88 |
 
 ### EUI-48 and EUI-64
 
@@ -228,21 +228,24 @@ counted in the value. The text is read by index, and nothing else is copied.
 
 ### Host names and hosts
 
-`www.example.com`, refused `www..example.com` (an empty label).
+`www.example.com`, refused `www..example.com` (an empty label). A name already in its one form, lowercase letters,
+digits and hyphens, is judged in place, and its value holds the text's `String`: the caller's own where the text is
+one, which is safe to share since a `String` cannot change. Any other name is judged label by label, and its value
+holds names the parse builds.
 
 | Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
 |---|---|---|---|---|
-| `HostName.parse` | `HostName` (80) | 336: a substring per label, two lists of the labels, and `String.join`'s array and iterator | 3,120 | |
-| `HostName.parse` of `bücher.example` | `HostName` (144) | 2,264: the IDNA2008 checks of the label and its Punycode encoding, besides the above | | |
-| `HostName.tryParse` | `Optional<HostName>` | 352 | | 192: the refusal and its message |
-| `HostName.isValid` | `boolean` | 416 | | 192 |
-| `HostNameParser.ANY` `.parse`, `.tryParse`, `.isValid` | as `HostName`'s | 336, 352, 416 | 3,120 | 192 |
-| `allowIdn(false)` parser, `.parse` | `HostName` (80) | 336 | 6,064, `bücher.example`: judged whole, then refused | |
-| the same parser, `.tryParse`, `.isValid` | as `HostName`'s | 352, 416 | | 2,408 |
-| `Host.parse` | `HostName` (80) | 360: as `HostName.parse`, and the octet array of the IPv4 attempt | 3,144 | |
-| `Host.parse` of `192.0.2.1` / `[2001:db8::1]` | `Host.Address` (72 / 136) | 40 / 48: the octet array, and the `Optional` of the attempt | 2,992, `192.0.2.256` | |
-| `Host.tryParse` of the three | `Optional<Host>` | 376, 56, 64 | | 216; 56 for `192.0.2.256` |
-| `Host.isValid` of the three | `boolean` | 440, 112, 184 | | 216; 56 for `192.0.2.256` |
+| `HostName.parse` | `HostName` (24; 80 with the copy) | 0 | 3,120 | |
+| `HostName.parse` of `bücher.example` | `HostName` (144) | 1,976: the IDNA2008 checks of the label and its Punycode encoding, a substring per label, two lists of the labels, and `String.join`'s array and iterator | | |
+| `HostName.tryParse` | `Optional<HostName>` | 16: the `Optional` | | 192: the label and the lists read before the refusal, and the refusal |
+| `HostName.isValid` | `boolean` | 24: the value is built to be answered | | 192 |
+| `HostNameParser.ANY` `.parse`, `.tryParse`, `.isValid` | as `HostName`'s | 0, 16, 24 | 3,120 | 192 |
+| `allowIdn(false)` parser, `.parse` | `HostName` (24) | 0 | 5,776, `bücher.example`: judged whole, then refused | |
+| the same parser, `.tryParse`, `.isValid` | as `HostName`'s | 16, 24 | | 2,120 |
+| `Host.parse` | `HostName` (24) | 0 | 3,120 | |
+| `Host.parse` of `192.0.2.1` / `[2001:db8::1]` | `Host.Address` (72 / 136) | 24 / 32: the octet array | 2,968, `192.0.2.256` | |
+| `Host.tryParse` of the three | `Optional<Host>` | 16, 40, 48 | | 192; 32 for `192.0.2.256`, the refusal |
+| `Host.isValid` of the three | `boolean` | 24, 96, 168 | | 192; 32 for `192.0.2.256` |
 
 ### URI and IRI references
 
@@ -252,18 +255,18 @@ refused `https://例え.jp/パ ス`. Figures are URI / IRI.
 | Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
 |---|---|---|---|---|
 | `Iri.parse` | `Iri` (528 / 496), its components substrings of the text | 32: the grammar's own state | 3,368 / 3,464 | |
-| `Iri.tryParse` | `Optional<Iri>` | 48 | | 432 / 456: the components read before the refusal, and its message |
-| `Iri.isValid` | `boolean` | 560 / 528: the reference is built to be answered | | 432 / 456 |
+| `Iri.tryParse` | `Optional<Iri>` | 48 | | 216 / 240: the components read before the refusal |
+| `Iri.isValid` | `boolean` | 560 / 528: the reference is built to be answered | | 216 / 240 |
 | `IriReferenceParser.URI_REFERENCE` / `IRI_REFERENCE` `.parse` | `Iri` | 32 | 3,368 (URI) | |
-| `IriReferenceParser.URI_REFERENCE` / `IRI_REFERENCE` `.tryParse` | `Optional<Iri>` | 64: and `filter`'s lambda | | 448 (URI) |
-| `IriReferenceParser.URI_REFERENCE` / `IRI_REFERENCE` `.isValid` | `boolean` | 592 / 560 | | 448 (URI) |
-| `schemes(https)`, `allowRelative(false)`, `allowFragment(false)`, `.parse` of `https://example.com/a?q=1` | `Iri` (336) | 128: and the scheme lowercased through a `StringBuilder` | 3,520, `http://example.com/a?q=1` | |
-| the same parser, `.tryParse` | `Optional<Iri>` | 160 | | 496 |
-| the same parser, `.isValid` | `boolean` | 496 | | 496 |
+| `IriReferenceParser.URI_REFERENCE` / `IRI_REFERENCE` `.tryParse` | `Optional<Iri>` | 48 | | 216 (URI) |
+| `IriReferenceParser.URI_REFERENCE` / `IRI_REFERENCE` `.isValid` | `boolean` | 576 / 544 | | 216 (URI) |
+| `schemes(https)`, `allowRelative(false)`, `allowFragment(false)`, `.parse` of `https://example.com/a?q=1` | `Iri` (336) | 32 | 3,424, `http://example.com/a?q=1` | |
+| the same parser, `.tryParse` | `Optional<Iri>` | 48 | | 384: the reference, built to be judged |
+| the same parser, `.isValid` | `boolean` | 384 | | 384 |
 | `Iri.toJavaUri` of the IRI / of `https://例え.jp/a` U+3000 `b` | `java.net.URI` | 0 / 192: the percent-encoded text's builder, and the character's UTF-8 bytes | | |
 | `Iri.tryToJavaUri` of the same | `Optional<URI>` | 16 / 208 | | |
 | `Iri.fromJavaUri` of the `URI` read from each, under its grammar | `Iri` (528 / 496) | 32: the grammar's own state | 10,040, the IRI's `URI` under the URI grammar: the conversion's refusal and its cause | |
-| `Iri.tryFromJavaUri` of the same | `Optional<Iri>` | 48 | | 656 |
+| `Iri.tryFromJavaUri` of the same | `Optional<Iri>` | 48 | | 32: the grammar's own state |
 
 A conversion's value is `new URI` over the text it gives `URI`, so its figure is what the conversion adds to `URI`'s
 own reading: nothing where no character is encoded. A reference `URI` refuses is not measured. The reverse reads the

@@ -90,6 +90,9 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
 
     /** Whether {@link #parse(CharSequence, int, int)} would return an address. */
     public boolean isValid(CharSequence text, int from, int to) {
+        if (within.isEmpty() && excluding.isEmpty()) {
+            return family.matches(text, from, to);
+        }
         byte[] octets = family.tryOctets(text, from, to);
         return octets != null && violation(octets) == null;
     }
@@ -115,8 +118,8 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
     }
 
     private static boolean anyContains(List<? extends CidrNetwork> networks, byte[] octets) {
-        for (CidrNetwork network : networks) {
-            if (network.contains(octets)) {
+        for (int i = 0; i < networks.size(); i++) {
+            if (networks.get(i).contains(octets)) {
                 return true;
             }
         }

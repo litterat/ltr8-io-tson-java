@@ -59,7 +59,8 @@ public final class IriReferenceParser {
 
     /** The reference {@code text} is, or empty where it is not one or an option refuses it. */
     public Optional<Iri> tryParse(CharSequence text) {
-        return Iri.tryParse(text, grammar).filter(value -> judge(value) == null);
+        Optional<Iri> value = Iri.tryParse(text, grammar);
+        return value.isEmpty() || judge(value.get()) == null ? value : Optional.empty();
     }
 
     /** Whether {@link #parse} would return a reference. */
@@ -93,11 +94,36 @@ public final class IriReferenceParser {
         if (!allowRelative && value.isRelative()) {
             return Constraint.RELATIVE;
         }
-        if (!foldedSchemes.isEmpty()
-                && (value.isRelative() || !foldedSchemes.contains(asciiLowercase(value.scheme().orElseThrow())))) {
+        if (!foldedSchemes.isEmpty() && (value.isRelative() || !admitsScheme(value.scheme().orElseThrow()))) {
             return Constraint.SCHEME;
         }
         return !allowFragment && value.fragment().isPresent() ? Constraint.FRAGMENT : null;
+    }
+
+    private boolean admitsScheme(String scheme) {
+        for (int i = 0; i < foldedSchemes.size(); i++) {
+            if (foldsTo(scheme, foldedSchemes.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code text} folds as {@link #asciiLowercase} folds to {@code folded}: {@code equalsIgnoreCase} would
+     * also fold beyond ASCII, and admit the scheme {@code s} where {@code ſ} is given.
+     */
+    private static boolean foldsTo(String text, String folded) {
+        if (text.length() != folded.length()) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if ((c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c) != folded.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String asciiLowercase(String text) {

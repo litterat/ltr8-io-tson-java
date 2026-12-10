@@ -528,14 +528,15 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   bytes decoded into the caller's array), its `tson-atom` parser moved to a bound reader, and its allocation rows
   asserting zero.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
-  point allocates, and the figures show allocations a parse could avoid. Cheap: the streams in
-  `CidrNetworkParser.judge` (176 bytes on the ready-made parsers) and the for-each in
-  `InternetAddressParser.anyContains` (32); `InternetAddressParser.isValid` building what it drops; `Host` trying
-  IPv4 through `tryParseIpv4`; `IriReferenceParser`'s scheme check through a `StringBuilder`; `Punycode.encode`'s
-  code point stream. Moderate: `HostName.judge`'s label lists for an LDH name
-  (336); the detail message a non-throwing refusal builds (`HostName` 192, `Iri` 432); `Iri.isValid` and
-  `CidrNetworkParser.isValid` building the value; `MediaType` folding and unquoting (248). The issue has each with
-  its figure and cause. A fix lowers the test's ceiling and the README's figure in the same change.
+  point allocates, and the figures show allocations a parse could avoid. A non-throwing `HostName` refusal builds
+  its detail where the refusal is found (4,784 bytes for `BÜCHER.example`, a `String.format` per IDNA2008 refusal
+  among them), left because deferring it threads the parts of a dozen sentences through the judgement; and a name
+  not already in its one form is still judged label by label, through substrings and two lists. Waiting on #1268,
+  after which they build nothing by construction: `HostName.isValid` and `Host.isValid` building the value (24),
+  `Iri.isValid`, `IriReferenceParser.isValid` and `CidrNetworkParser.isValid` building the value to answer, a
+  constrained `tryParse` building it to refuse it, and a non-throwing `Iri` refusal building the components read
+  before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
+  the README's figure in the same change.
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
