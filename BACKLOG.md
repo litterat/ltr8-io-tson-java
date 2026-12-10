@@ -512,13 +512,6 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **Each library's builder reports its violations without building, after the UUID (#1287).**
-  `UuidParser.Builder.validate` is the pattern: every violation goes to the caller's `UuidOptionRefusal` as the
-  option, a code and the other option, and `build()` is its caller. Next, each given its own `validate` and refusal
-  interface: the addresses and CIDR networks, the host name and IRI reference, the media type, the date, time and
-  date-time, the duration and period, and bytes. A schema's coherence stays `AtomCoherence`'s, asked by the resolver
-  and the linker, with a test holding it and `build()` to one verdict (`ConstraintEquivalenceTest`); whether and
-  how it asks `validate` is undecided.
 - [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
   `UuidRefusal` and `UuidReader` are the pattern: per call and bound once, `parse` their caller, zero allocated for
   functions that capture nothing. Next the media type, with a ready-made value function that holds the common media
