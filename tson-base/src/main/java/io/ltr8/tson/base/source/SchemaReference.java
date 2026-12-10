@@ -49,7 +49,7 @@ record SchemaReference(String canonical, String host, String path, String uriPat
         try {
             iri = Iri.parse(reference, Iri.Grammar.IRI);
         } catch (IriSyntaxException e) {
-            throw notPermitted(reference, "not an IRI-reference (RFC 3987): it " + e.reason(), e);
+            throw notPermitted(reference, "not an IRI-reference (RFC 3987): it " + e.detail(), e);
         }
         Iri.Authority authority = iri.authority().orElse(null);
         if (iri.isRelative() || authority == null || authority.host().text().isEmpty()) {
@@ -106,7 +106,7 @@ record SchemaReference(String canonical, String host, String path, String uriPat
         try {
             return Host.parse(host);
         } catch (HostSyntaxException e) {
-            throw new IllegalArgumentException("'" + host + "' is not a host: it " + e.reason(), e);
+            throw new IllegalArgumentException("'" + host + "' is not a host: it " + e.detail(), e);
         }
     }
 

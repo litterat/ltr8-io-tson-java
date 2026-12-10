@@ -6,7 +6,6 @@ import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.tson.schema.unicode.TextFamily;
 import io.ltr8.tson.schema.unicode.TextType;
@@ -84,22 +83,6 @@ public record UriType(TypeChain chain,
     /** {@code uri => !uri_reference ^ { allow_relative: false }} -- §5.5's {@code !uri}, which has a scheme. */
     public static final UriType URI = new UriType(SPEC, Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false, true, Normalization.NONE);
-
-    /**
-     * Whether {@code scheme} is one {@link #schemes} admits: compared in {@code net.scheme_name}'s form, the scheme
-     * folded as §3.1 compares one, so {@code HTTP} is the element {@code http}.
-     */
-    public boolean admitsScheme(String scheme) {
-        if (schemes.isEmpty()) {
-            return true;
-        }
-        if (scheme == null) {
-            return false;
-        }
-        Normalization form = IdentifierType.SCHEME_NAME.normalization();
-        String folded = form.apply(scheme);
-        return schemes.get().stream().anyMatch(admitted -> form.apply(admitted).equals(folded));
-    }
 
     /** The {@code text_type} facets this composes, as the {@link TextType} that owns their comparison rules. */
     public TextType textConstraints() {

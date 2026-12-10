@@ -38,7 +38,7 @@ public record MacParser(MacType constraints) implements AtomTypeParser<String> {
 
     @Override
     public String read(String text) {
-        if (MacAddress.eui48(text) == null) {
+        if (!MacAddress.isEui48(text)) {
             throw new AtomParseException("'" + text + "' is not a valid MAC address -- expected RFC 9542's EUI-48 "
                     + "form, six hex octets separated consistently by ':' or by '-' (§5.5)",
                     "an EUI-48 MAC address");

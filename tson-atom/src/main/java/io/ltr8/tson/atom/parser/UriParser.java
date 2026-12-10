@@ -1,6 +1,8 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.net.Iri;
+import io.ltr8.net.IriConstraintException;
+import io.ltr8.net.IriReferenceParser;
 import io.ltr8.net.IriSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
@@ -18,16 +20,20 @@ import java.util.Optional;
  * {@code uri_reference} atoms). Holds a {@link UriType} -- the pure constraint values -- rather than
  * declaring those fields itself.
  *
- * <p>A URI is US-ASCII (RFC 3986 §2); text with a character beyond it is refused here and read by {@link
- * IriParser}, RFC 3987's family.
+ * <p>A URI is US-ASCII (RFC 3986 §2); text with a character beyond it is refused, its refusal naming {@link
+ * IriParser}, RFC 3987's family, which reads it.
  *
  * <p><b>The grammar is RFC 3986's own, through {@link Iri}</b>, and the value is the {@link Iri} it reads to: the
  * text as written, split into its components. {@code java.net.URI} implements RFC 2396 instead, which refuses
  * {@code https://} and {@code a:} and admits {@code http://a:b/}, so it is a binding target here and never the
  * judge: a component declared {@code URI} binds every value it can hold, and a value it cannot ({@code https://}) is
  * refused at that component as a binding failure, its validity unchanged.
+ *
+ * <p>{@code schemes}, {@code allow_relative} and {@code allow_fragment} are the options of an {@link
+ * IriReferenceParser} built once from {@link #constraints()}, judged before the {@code text_type} facets, which stay
+ * here because they are any text's.
  */
-public record UriParser(UriType constraints) implements AtomTypeParser<Iri> {
+public final class UriParser implements AtomTypeParser<Iri> {
 
     /** §5.5's built-in annotation name -- {@code !uri}. */
     public static final String TYPENAME = "uri";
@@ -41,6 +47,14 @@ public record UriParser(UriType constraints) implements AtomTypeParser<Iri> {
     /** {@code uri_reference => !net.uri_type {}} -- §5.5's {@code !uri_reference}, a URI or a relative reference. */
     public static final UriParser REFERENCE = new UriParser(UriType.REFERENCE);
 
+    private final UriType constraints;
+    private final IriReferenceParser parser;
+
+    public UriParser(UriType constraints) {
+        this.constraints = constraints;
+        this.parser = parser(Iri.uriParser(), constraints);
+    }
+
     /**
      * Every facet {@code uri_type} carries except {@code spec}, which §5.5 fixes per constructor --
      * every {@link UriParser} cites RFC 3986.
@@ -52,26 +66,28 @@ public record UriParser(UriType constraints) implements AtomTypeParser<Iri> {
                 Optional.empty(), schemes, allowRelative, allowFragment, Normalization.NONE));
     }
 
+    public UriType constraints() {
+        return constraints;
+    }
+
     @Override
     public Iri read(String written) {
         String text = constraints.normalization().apply(written);
         String subject = TextParser.subject(written, text, constraints.normalization());
-        // A character beyond US-ASCII makes the text an IRI (RFC 3987), which is iri_type's family; said first,
-        // so the refusal points at the other family rather than at the URI grammar.
-        for (int i = 0; i < text.length(); i++) {
-            if (text.charAt(i) > 0x7F) {
-                throw new AtomParseException(subject + " has U+" + String.format("%04X", text.codePointAt(i))
-                        + " at index " + i + ", beyond the US-ASCII of a URI (RFC 3986 §2); an IRI is written !iri",
-                        "a URI");
-            }
-        }
         Iri value;
         try {
-            value = Iri.parse(text, Iri.Grammar.URI);
+            value = parser.parse(text);
         } catch (IriSyntaxException e) {
-            throw new AtomParseException(subject + " is not a valid URI (RFC 3986): it " + e.reason(), "a URI");
+            // A character beyond US-ASCII makes the text an IRI (RFC 3987), which is iri_type's family, so the
+            // refusal points at the other family rather than at the URI grammar; the library says it first.
+            throw new AtomParseException(e.reason() == IriSyntaxException.Reason.NON_ASCII
+                    ? subject + " has U+" + String.format("%04X", text.codePointAt(e.index())) + " at index "
+                            + e.index() + ", beyond the US-ASCII of a URI (RFC 3986 §2); an IRI is written !iri"
+                    : subject + " is not a valid URI (RFC 3986): it " + e.detail(), "a URI");
+        } catch (IriConstraintException e) {
+            throw refusal(e, constraints, subject, "an RFC 3986 URI");
         }
-        checkFacets(constraints, value, text, subject, "an RFC 3986 URI");
+        checkTextFacets(constraints, text, subject);
         return value;
     }
 
@@ -119,17 +135,40 @@ public record UriParser(UriType constraints) implements AtomTypeParser<Iri> {
         }
     }
 
+    /** The parser {@code builder} makes, {@code constraints}' scheme and reference facets its options. */
+    static IriReferenceParser parser(IriReferenceParser.Builder builder, UriType constraints) {
+        constraints.schemes().ifPresent(builder::schemes);
+        return builder.allowRelative(constraints.allowRelative()).allowFragment(constraints.allowFragment()).build();
+    }
+
     /**
-     * {@code uri_type}'s facets judged against one parsed value -- shared with {@link IriParser}, whose facets
-     * are the same and mean the same. {@code absolute} names the form a withdrawn {@code allow_relative}
-     * requires, for {@code expected}. Length and pattern are measured on {@code text}, the value's text in the
-     * type's form, and a refusal names it as {@code subject} ({@link TextParser#subject}).
+     * {@code refused} worded as {@code uri_type}'s facets -- shared with {@link IriParser}, whose facets are the
+     * same and mean the same. {@code absolute} names the form a withdrawn {@code allow_relative} requires, for
+     * {@code expected}, and {@code subject} the text as read ({@link TextParser#subject}).
      */
-    static void checkFacets(UriType constraints, Iri value, String text, String subject, String absolute) {
-        if (!constraints.allowRelative() && value.isRelative()) {
-            throw new AtomValidationException(
+    static AtomValidationException refusal(IriConstraintException refused, UriType constraints, String subject,
+            String absolute) {
+        return switch (refused.constraint()) {
+            case RELATIVE -> new AtomValidationException(
                     subject + " is a relative reference, and the type requires a scheme", absolute);
-        }
+            case SCHEME -> {
+                String admitted = "scheme one of (" + String.join(", ", constraints.schemes().orElseThrow()) + ")";
+                String scheme = refused.iri().scheme().orElse(null);
+                yield new AtomValidationException(scheme == null
+                        ? subject + " has no scheme, and the type admits " + admitted
+                        : subject + " has scheme '" + scheme + "', and the type admits " + admitted,
+                        admitted);
+            }
+            case FRAGMENT -> new AtomValidationException(subject + " has a fragment, which the type refuses",
+                    "no fragment");
+        };
+    }
+
+    /**
+     * The {@code text_type} facets {@code uri_type} composes, measured on {@code text}, the value's text in the
+     * type's form, and judged after the reference's own facets -- shared with {@link IriParser}.
+     */
+    static void checkTextFacets(UriType constraints, String text, String subject) {
         TextParser.checkLengths(text, subject, constraints.length(), constraints.minLength(),
                 constraints.maxLength());
         // Pattern is I-Regexp (RFC 9485), matched via ltr8-iregex (linear-time, ReDoS-safe), not
@@ -140,16 +179,20 @@ public record UriParser(UriType constraints) implements AtomTypeParser<Iri> {
                         "matching " + p);
             }
         });
-        String scheme = value.scheme().orElse(null);
-        if (!constraints.admitsScheme(scheme)) {
-            String admitted = "scheme one of (" + String.join(", ", constraints.schemes().orElseThrow()) + ")";
-            throw new AtomValidationException(scheme == null
-                    ? subject + " has no scheme, and the type admits " + admitted
-                    : subject + " has scheme '" + scheme + "', and the type admits " + admitted,
-                    admitted);
-        }
-        if (!constraints.allowFragment() && value.fragment().isPresent()) {
-            throw new AtomValidationException(subject + " has a fragment, which the type refuses", "no fragment");
-        }
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof UriParser that && constraints.equals(that.constraints);
+    }
+
+    @Override
+    public int hashCode() {
+        return constraints.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "UriParser[constraints=" + constraints + "]";
     }
 }

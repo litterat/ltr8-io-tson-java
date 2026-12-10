@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * A URI-reference (RFC 3986 §4.1) or IRI-reference (RFC 3987 §2.2), held as the text it was written as and split into
- * its components, each the substring the text holds. Built only by {@link #parse}, so every instance is a reference
+ * its components, each the substring the text holds. Built only by reading text, so every instance is a reference
  * the grammar it was read under admits.
  *
  * <p>Two values are equal exactly when their texts are: the components are a function of the text, and the
@@ -47,9 +47,38 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
      * {@code text} as a reference under {@code grammar}.
      *
      * @throws IriSyntaxException if the grammar does not admit it
+     * @throws NullPointerException if {@code text} or {@code grammar} is null
      */
     public static Iri parse(String text, Grammar grammar) {
-        return new IriGrammar(Objects.requireNonNull(text, "text"), grammar == Grammar.IRI).reference();
+        IriGrammar reading = reading(text, grammar);
+        Iri value = reading.reference();
+        if (value == null) {
+            throw reading.refusal();
+        }
+        return value;
+    }
+
+    public static Optional<Iri> tryParse(String text, Grammar grammar) {
+        return Optional.ofNullable(reading(text, grammar).reference());
+    }
+
+    public static boolean isValid(String text, Grammar grammar) {
+        return reading(text, grammar).reference() != null;
+    }
+
+    /** A builder of a parser of URI-references (RFC 3986) that may refuse a relative one, a scheme or a fragment. */
+    public static IriReferenceParser.Builder uriParser() {
+        return new IriReferenceParser.Builder(Grammar.URI);
+    }
+
+    /** A builder of a parser of IRI-references (RFC 3987) that may refuse a relative one, a scheme or a fragment. */
+    public static IriReferenceParser.Builder iriParser() {
+        return new IriReferenceParser.Builder(Grammar.IRI);
+    }
+
+    private static IriGrammar reading(String text, Grammar grammar) {
+        Objects.requireNonNull(text, "text");
+        return new IriGrammar(text, Objects.requireNonNull(grammar, "grammar") == Grammar.IRI);
     }
 
     /** Whether this is a relative reference (RFC 3986 §4.2): one with no scheme. */

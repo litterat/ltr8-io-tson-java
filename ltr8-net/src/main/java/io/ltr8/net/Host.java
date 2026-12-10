@@ -25,31 +25,26 @@ public sealed interface Host permits HostName, Host.Address {
     /** The member's canonical text. */
     String text();
 
-    /** The host {@code text} names: a bracketed or bare IPv6 address, a dotted-quad, or a host name. */
+    /**
+     * The host {@code text} names: a bracketed or bare IPv6 address, a dotted-quad, or a host name.
+     *
+     * @throws HostSyntaxException if it is none of them
+     * @throws NullPointerException if {@code text} is null
+     */
     static Host parse(String text) {
-        if (text.startsWith("[") || text.indexOf(':') >= 0) {
-            String inner = text.startsWith("[") && text.endsWith("]") ? text.substring(1, text.length() - 1) : text;
-            if (inner.indexOf('%') >= 0) {
-                throw new HostSyntaxException("carries a zone identifier, which is local to one machine and not "
-                        + "part of a host", text);
-            }
-            Optional<Inet6Address> address = text.startsWith("[") && !text.endsWith("]") ? Optional.empty()
-                    : InternetAddress.tryParseIpv6(inner);
-            if (address.isEmpty()) {
-                throw new HostSyntaxException("is not an IPv6 address, and a host holding ':' or '[' must be one",
-                        text);
-            }
-            return new Address(address.get());
+        Object judged = judge(text);
+        if (judged instanceof HostRefusal refusal) {
+            throw refusal.exception(text);
         }
-        Optional<Inet4Address> address = InternetAddress.tryParseIpv4(text);
-        if (address.isPresent()) {
-            return new Address(address.get());
-        }
-        if (isDottedDigits(text)) {
-            throw new HostSyntaxException("is not an IPv4 address, and a host name's last label begins with a "
-                    + "letter", text);
-        }
-        return HostName.parse(text);
+        return (Host) judged;
+    }
+
+    static Optional<Host> tryParse(String text) {
+        return judge(text) instanceof Host host ? Optional.of(host) : Optional.empty();
+    }
+
+    static boolean isValid(String text) {
+        return judge(text) instanceof Host;
     }
 
     /** An IPv4 or IPv6 address as a host, compared by its family and octets. */
@@ -72,6 +67,48 @@ public sealed interface Host permits HostName, Host.Address {
         public String toString() {
             return text();
         }
+    }
+
+    /** The host {@code text} names, or the {@link HostRefusal} of it. */
+    private static Object judge(String text) {
+        if (text.startsWith("[") || text.indexOf(':') >= 0) {
+            boolean bracketed = text.startsWith("[");
+            String inner = bracketed && text.endsWith("]") ? text.substring(1, text.length() - 1) : text;
+            if (inner.indexOf('%') >= 0) {
+                return new HostRefusal(HostSyntaxException.Reason.ZONE_IDENTIFIER, text.indexOf('%'), "carries a zone "
+                        + "identifier, which is local to one machine and not part of a host");
+            }
+            Optional<Inet6Address> address = bracketed && !text.endsWith("]") ? Optional.empty()
+                    : InternetAddress.tryParseIpv6(inner);
+            if (address.isEmpty()) {
+                return new HostRefusal(HostSyntaxException.Reason.NOT_IPV6, ipv6Refused(text, bracketed), "is not an "
+                        + "IPv6 address, and a host holding ':' or '[' must be one");
+            }
+            return new Address(address.get());
+        }
+        Optional<Inet4Address> address = InternetAddress.tryParseIpv4(text);
+        if (address.isPresent()) {
+            return new Address(address.get());
+        }
+        if (isDottedDigits(text)) {
+            return new HostRefusal(HostSyntaxException.Reason.NOT_IPV4,
+                    AddressGrammar.index(AddressGrammar.ipv4(text, 0, text.length(), null, 0)), "is not an IPv4 "
+                            + "address, and a host name's last label begins with a letter");
+        }
+        return HostName.judge(text);
+    }
+
+    /** {@link HostSyntaxException.Reason#NOT_IPV6}'s index in text refused as an IPv6 host. */
+    private static int ipv6Refused(String text, boolean bracketed) {
+        if (!bracketed) {
+            return AddressGrammar.index(AddressGrammar.ipv6(text, 0, text.length(), null));
+        }
+        int close = text.indexOf(']');
+        long scanned = AddressGrammar.ipv6(text, 1, close < 0 ? text.length() : close, null);
+        if (scanned != AddressGrammar.ACCEPTED) {
+            return AddressGrammar.index(scanned);
+        }
+        return close < 0 ? text.length() : close + 1;
     }
 
     private static boolean isDottedDigits(String text) {

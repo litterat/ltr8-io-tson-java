@@ -1,6 +1,8 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.net.HostName;
+import io.ltr8.net.HostNameConstraintException;
+import io.ltr8.net.HostNameParser;
 import io.ltr8.net.HostSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
@@ -12,13 +14,14 @@ import java.util.Optional;
 /**
  * Parses and validates against net.tn's {@code net.hostname_type} (net.tn's {@code hostname}): a domain name in either
  * label form, read to an {@link HostName}, whose rules -- IDNA2008, the ASCII fold, the boundaries -- are
- * {@code io.ltr8.net}'s. A token that is not a host name is outside the family's grammar and so a parse failure;
+ * {@code io.ltr8.net}'s, and {@code allow_idn} the option of a {@link HostNameParser} built once from
+ * {@link #constraints()}. A token that is not a host name is outside the family's grammar and so a parse failure;
  * {@code allow_idn} false refusing an internationalized name is a constraint violation, the name being one.
  *
  * <p>A {@code String} target receives the canonical text -- the name's U-labels -- so a list of names declared
  * {@code List<String>} compares by name in either spelling.
  */
-public record HostnameParser(HostnameType constraints) implements AtomTypeParser<HostName> {
+public final class HostnameParser implements AtomTypeParser<HostName> {
 
     /** net.tn's annotation name -- {@code !hostname}. */
     public static final String TYPENAME = "hostname";
@@ -26,20 +29,31 @@ public record HostnameParser(HostnameType constraints) implements AtomTypeParser
     /** {@code hostname => !net.hostname_type {}}. */
     public static final HostnameParser UNCONSTRAINED = new HostnameParser(HostnameType.UNCONSTRAINED);
 
+    private final HostnameType constraints;
+    private final HostNameParser parser;
+
+    public HostnameParser(HostnameType constraints) {
+        this.constraints = constraints;
+        this.parser = HostName.parser().allowIdn(constraints.allowIdn()).build();
+    }
+
+    public HostnameType constraints() {
+        return constraints;
+    }
+
     @Override
     public HostName read(String text) {
-        HostName name;
         try {
-            name = HostName.parse(text);
+            return parser.parse(text);
         } catch (HostSyntaxException e) {
-            throw new AtomParseException("'" + text + "' is not a host name: it " + e.reason(), "a host name");
+            throw new AtomParseException("'" + text + "' is not a host name: it " + e.detail(), "a host name");
+        } catch (HostNameConstraintException e) {
+            throw switch (e.constraint()) {
+                case IDN -> new AtomValidationException("'" + text + "' is an internationalized host name, and this "
+                        + "type admits only names of ASCII labels (allow_idn: false)",
+                        "a host name with no internationalized label");
+            };
         }
-        if (!constraints.allowIdn() && name.isIdn()) {
-            throw new AtomValidationException("'" + text + "' is an internationalized host name, and this type "
-                    + "admits only names of ASCII labels (allow_idn: false)",
-                    "a host name with no internationalized label");
-        }
-        return name;
     }
 
     @Override
@@ -50,5 +64,20 @@ public record HostnameParser(HostnameType constraints) implements AtomTypeParser
     @Override
     public Optional<AtomType<?>> boundTo(Class<?> target) {
         return AtomTypeParser.isTextTarget(target) ? asWrittenText() : natural(HostName.class, target);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof HostnameParser that && constraints.equals(that.constraints);
+    }
+
+    @Override
+    public int hashCode() {
+        return constraints.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "HostnameParser[constraints=" + constraints + "]";
     }
 }

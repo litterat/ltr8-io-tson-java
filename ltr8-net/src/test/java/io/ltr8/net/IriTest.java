@@ -57,7 +57,7 @@ class IriTest {
     @Test
     void aPortIsDigitsOnly() {
         IriSyntaxException e = assertThrows(IriSyntaxException.class, () -> uri("http://a:b/"));
-        assertTrue(e.reason().contains("port"), e.getMessage());
+        assertEquals(IriSyntaxException.Reason.PORT, e.reason(), e.getMessage());
     }
 
     @Test
@@ -132,7 +132,7 @@ class IriTest {
     void anIriAdmitsUcscharAndAUriDoesNot() {
         String wide = "https://\u4F8B\u3048.test/\u6CE8\u6587.tn?q=\u00E9#\u00E9";
         IriSyntaxException e = assertThrows(IriSyntaxException.class, () -> uri(wide));
-        assertTrue(e.reason().contains("US-ASCII"), e.getMessage());
+        assertEquals(IriSyntaxException.Reason.NON_ASCII, e.reason(), e.getMessage());
         assertEquals(8, e.index());
 
         Iri iri = iri(wide);

@@ -1,0 +1,84 @@
+package io.ltr8.net;
+
+import io.ltr8.net.HostNameConstraintException.Constraint;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Reads a host name and judges it against the options: from {@link HostName#parser()}. Immutable, and safe to share
+ * between threads.
+ */
+public final class HostNameParser {
+
+    /** The parser of every host name: no option set. */
+    public static final HostNameParser ANY = HostName.parser().build();
+
+    private final boolean allowIdn;
+
+    private HostNameParser(Builder builder) {
+        this.allowIdn = builder.allowIdn;
+    }
+
+    /**
+     * The host name {@code text} spells, if the options admit it.
+     *
+     * @throws HostSyntaxException if the text is not a host name
+     * @throws HostNameConstraintException if it is one and an option refuses it
+     * @throws NullPointerException if {@code text} is null
+     */
+    public HostName parse(String text) {
+        HostName name = HostName.parse(text);
+        Constraint broken = judge(name);
+        if (broken != null) {
+            throw new HostNameConstraintException(broken, name, text);
+        }
+        return name;
+    }
+
+    /** The host name {@code text} spells, or empty where it is not one or an option refuses it. */
+    public Optional<HostName> tryParse(String text) {
+        return HostName.judge(text) instanceof HostName name && judge(name) == null ? Optional.of(name)
+                : Optional.empty();
+    }
+
+    /** Whether {@link #parse} would return a host name. */
+    public boolean isValid(String text) {
+        return HostName.judge(text) instanceof HostName name && judge(name) == null;
+    }
+
+    /** The first option {@code name} breaks, or empty where every one admits it. */
+    public Optional<Constraint> violation(HostName name) {
+        return Optional.ofNullable(judge(Objects.requireNonNull(name, "name")));
+    }
+
+    public boolean allowIdn() {
+        return allowIdn;
+    }
+
+    private Constraint judge(HostName name) {
+        return !allowIdn && name.isIdn() ? Constraint.IDN : null;
+    }
+
+    /** The options of a {@link HostNameParser}, each at its default until given; an option given twice is the second. */
+    public static final class Builder {
+
+        private boolean allowIdn = true;
+
+        Builder() {
+        }
+
+        /**
+         * Whether a name may hold an internationalized label, written as a U-label or an A-label alike; true, the
+         * default, admits one.
+         */
+        public Builder allowIdn(boolean allow) {
+            allowIdn = allow;
+            return this;
+        }
+
+        /** The parser of these options, which no combination of makes incoherent. */
+        public HostNameParser build() {
+            return new HostNameParser(this);
+        }
+    }
+}

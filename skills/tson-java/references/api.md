@@ -786,11 +786,11 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
                   Optional<String> query, Optional<String> fragment) {
     public enum Grammar { URI, IRI }                 // RFC 3986 URI-reference, or RFC 3987 IRI-reference
     public static Iri parse(String text, Grammar grammar);   // or IriSyntaxException
+    public static Optional<Iri> tryParse(String text, Grammar grammar);
+    public static boolean isValid(String text, Grammar grammar);
+    public static IriReferenceParser.Builder uriParser();     // iriParser() alike: the grammar is the entry point
     public boolean isRelative();                     // no scheme
 }                                                    // equal exactly when the texts are
-
-public final class IriSyntaxException extends IllegalArgumentException {
-    public String text();  public int index();  public String reason(); }
 
 public sealed interface CidrNetwork permits CidrInet4Network, CidrInet6Network {
     byte[] prefix();  int prefixLength();  int familyBits();  boolean hostBitsAreZero();  String text();
@@ -816,6 +816,21 @@ public final class InternetAddress {                 // functions, not a value
 
 // The configurable parsers: immutable, thread-safe; parse throws the syntax exception, or the constraint one
 // when the text is of the format and an option refuses it. tryParse/isValid answer either refusal without one.
+public final class IriReferenceParser {
+    public static final IriReferenceParser URI_REFERENCE;      // no option set; IRI_REFERENCE alike
+    Iri parse(String text);  Optional<Iri> tryParse(String text);  boolean isValid(String text);
+    Optional<IriConstraintException.Constraint> violation(Iri value);   // RELATIVE, SCHEME, FRAGMENT, in that order
+    Iri.Grammar grammar();  List<String> schemes();  boolean allowRelative();  boolean allowFragment();
+    // Builder: schemes(Collection<String>) -- empty admits every scheme, compared without ASCII case, and a
+    // reference with no scheme is outside a list -- allowRelative(boolean), allowFragment(boolean), build()
+}
+public final class HostNameParser {
+    public static final HostNameParser ANY;                     // no option set
+    HostName parse(String text);  Optional<HostName> tryParse(String text);  boolean isValid(String text);
+    Optional<HostNameConstraintException.Constraint> violation(HostName name);   // IDN
+    boolean allowIdn();
+    // Builder: allowIdn(boolean), true by default, build()
+}
 public final class InternetAddressParser<A extends InetAddress, N extends CidrNetwork> {
     public static final InternetAddressParser<Inet4Address, CidrInet4Network> IPV4;   // no option set; IPV6 alike
     A parse(String text);  Optional<A> tryParse(String text);  boolean isValid(String text);
@@ -839,20 +854,38 @@ public final class InternetAddressSyntaxException { Reason reason(); int index()
 // SECOND_COMPRESSION
 public final class CidrSyntaxException { Reason reason(); int index(); }
 // SLASH, PREFIX_LENGTH, PREFIX_ABOVE_WIDTH, ADDRESS (getCause() is the InternetAddressSyntaxException)
+public final class MacAddressSyntaxException { Reason reason(); int index(); }   // DIGIT, SEPARATOR, LENGTH
+public final class HostSyntaxException { Reason reason(); int index(); String text(); String detail();
+    Optional<Idna.Violation> idnaViolation(); }      // for CHARACTER_NOT_PERMITTED and BIDI_RULE
+// EMPTY, PERCENT_ENCODED, TRAILING_DOT, EMPTY_LABEL, NOT_AN_A_LABEL, LABEL_CHARACTER, LABEL_HYPHEN, RESERVED_HYPHENS,
+// NOT_NFC, LEADING_COMBINING_MARK, CHARACTER_NOT_PERMITTED, LABEL_TOO_LONG, LAST_LABEL_DIGIT, BIDI_RULE,
+// NAME_TOO_LONG, ZONE_IDENTIFIER, NOT_IPV6, NOT_IPV4
+public final class IriSyntaxException { Reason reason(); int index(); String text(); String detail(); }
+// NON_ASCII (said first under the URI grammar), CHARACTER, PERCENT_ENCODING, PRIVATE_USE, NOT_UCSCHAR,
+// UNCLOSED_IP_LITERAL, AFTER_IP_LITERAL, IPV6_ADDRESS, IP_FUTURE, PORT, COLON_IN_FIRST_SEGMENT
+// detail() is the sentence naming what is wrong and the fix, for people: it is not the contract
 public final class InternetAddressConstraintException { Constraint constraint(); InetAddress address(); }
 public final class CidrConstraintException { Constraint constraint(); CidrNetwork network(); }
-public final class MacAddress { public static byte[] eui48(String text); }   // six octets, or null
+public final class HostNameConstraintException { Constraint constraint(); HostName hostName(); }
+public final class IriConstraintException { Constraint constraint(); Iri iri(); }
+
+public final class MacAddress {                      // functions, not a value; mac reads to the text as written
+    public static byte[] parseEui48(String text);    // six octets, or MacAddressSyntaxException
+    public static Optional<byte[]> tryParseEui48(String text);  public static boolean isEui48(String text);
+}
 
 public sealed interface Host permits HostName, Host.Address {   // what !host reads to
     String text();                                   // canonical: U-labels, dotted-quad, RFC 5952 unbracketed
     static Host parse(String text);                  // a name, IPv4, or IPv6 bare or in brackets; or HostSyntaxException
+    static Optional<Host> tryParse(String text);  static boolean isValid(String text);
     record Address(InetAddress address) implements Host { }   // equal by family and octets
 }
 public final class HostName implements Host {        // what !hostname reads to; IDNA2008, nothing mapped
     public static HostName parse(String text);       // either label form, ASCII case folded; or HostSyntaxException
+    public static Optional<HostName> tryParse(String text);  public static boolean isValid(String text);
+    public static HostNameParser.Builder parser();
     public String unicode();  public String ascii();  public boolean isIdn();   // equal by name
 }
-public final class HostSyntaxException extends IllegalArgumentException { public String text(); public String reason(); }
 public final class Idna {                            // IDNA2008's mechanisms over one label, the JDK's Unicode version
     public enum Property { PVALID, CONTEXTJ, CONTEXTO, DISALLOWED, UNASSIGNED }
     public record Violation(Rule rule, int index, int codePoint, String message) {   // index, codePoint -1 if none
@@ -871,8 +904,10 @@ public final class Idna {                            // IDNA2008's mechanisms ov
 `Iri` is the value the four URI atoms read to. `InternetAddress` is strict where `java.net.InetAddress` is not
 (no `0177.0.0.1`, no BSD short forms) and builds the JDK's value from the octets it read; `!ipv4`/`!ipv6` read
 through it, their `within`/`excluding` facets the options of an `InternetAddressParser`, and `!cidr4`/`!cidr6`'s
-facets those of a `CidrNetworkParser`. `Idna` is the mechanisms `HostName` applies, not the protocol:
-the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a label already in NFC.
+facets those of a `CidrNetworkParser`, `!hostname`'s `allow_idn` that of a `HostNameParser`, and the URI and IRI
+atoms' `schemes`, `allow_relative` and `allow_fragment` those of an `IriReferenceParser`. `Idna` is the mechanisms
+`HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a
+label already in NFC.
 
 ---
 

@@ -1,8 +1,8 @@
 package io.ltr8.net;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -13,11 +13,11 @@ class AddressFormsTest {
     @Test
     void eui48IsSixOctetsWithOneSeparator() {
         assertArrayEquals(new byte[] {(byte) 0xAA, (byte) 0xBB, (byte) 0xCC, (byte) 0xDD, (byte) 0xEE, (byte) 0xFF},
-                MacAddress.eui48("aa-bb-cc-dd-ee-ff"));
-        assertNotNull(MacAddress.eui48("AA:BB:CC:DD:EE:FF"));
+                MacAddress.parseEui48("aa-bb-cc-dd-ee-ff"));
+        assertTrue(MacAddress.isEui48("AA:BB:CC:DD:EE:FF"));
         for (String bad : List.of("AA-BB:CC-DD:EE-FF", "AA:BB:CC:DD:EE", "AA:BB:CC:DD:EE:FG", "AABBCCDDEEFF",
                 "００:00:00:00:00:00")) {
-            assertNull(MacAddress.eui48(bad), bad);
+            assertFalse(MacAddress.isEui48(bad), bad);
         }
     }
 }

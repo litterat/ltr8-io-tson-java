@@ -27,7 +27,7 @@ public record HostParser(HostType constraints) implements AtomTypeParser<Host> {
         try {
             return Host.parse(text);
         } catch (HostSyntaxException e) {
-            throw new AtomParseException("'" + text + "' is not a host: it " + e.reason(),
+            throw new AtomParseException("'" + text + "' is not a host: it " + e.detail(),
                     "a host name, an IPv4 address or an IPv6 address");
         }
     }

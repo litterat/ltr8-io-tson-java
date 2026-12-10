@@ -1,10 +1,12 @@
 package io.ltr8.net;
 
+import io.ltr8.net.HostSyntaxException.Reason;
 import io.ltr8.unicode.identifier.Unicode;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * A domain name as a host names it: labels of letters, digits and hyphens (RFC 1123 §2.1), or internationalized
@@ -41,66 +43,100 @@ public final class HostName implements Host {
         this.idn = idn;
     }
 
-    /** The host name {@code text} spells, in any spelling of it. */
+    /**
+     * The host name {@code text} spells, in any spelling of it.
+     *
+     * @throws HostSyntaxException if it is not a host name
+     * @throws NullPointerException if {@code text} is null
+     */
     public static HostName parse(String text) {
-        if (text.isEmpty()) {
-            throw new HostSyntaxException("is empty, and a host name has at least one label", text);
+        Object judged = judge(text);
+        if (judged instanceof HostRefusal refusal) {
+            throw refusal.exception(text);
         }
-        if (text.indexOf('%') >= 0) {
-            throw new HostSyntaxException("is percent-encoded, which is URI syntax rather than a host name -- "
-                    + "write the characters themselves", text);
+        return (HostName) judged;
+    }
+
+    public static Optional<HostName> tryParse(String text) {
+        return judge(text) instanceof HostName name ? Optional.of(name) : Optional.empty();
+    }
+
+    public static boolean isValid(String text) {
+        return judge(text) instanceof HostName;
+    }
+
+    /** A builder of a parser of host names that may refuse an internationalized one. */
+    public static HostNameParser.Builder parser() {
+        return new HostNameParser.Builder();
+    }
+
+    /** The name {@code text} spells, or the {@link HostRefusal} of it: the one judgement every form shares. */
+    static Object judge(String text) {
+        if (text.isEmpty()) {
+            return new HostRefusal(Reason.EMPTY, 0, "is empty, and a host name has at least one label");
+        }
+        int percent = text.indexOf('%');
+        if (percent >= 0) {
+            return new HostRefusal(Reason.PERCENT_ENCODED, percent, "is percent-encoded, which is URI syntax rather "
+                    + "than a host name -- write the characters themselves");
         }
         if (text.endsWith(".")) {
-            throw new HostSyntaxException("ends with a dot, and a host name carries no trailing dot -- write '"
-                    + text.substring(0, text.length() - 1) + "'", text);
+            return new HostRefusal(Reason.TRAILING_DOT, text.length() - 1, "ends with a dot, and a host name carries "
+                    + "no trailing dot -- write '" + text.substring(0, text.length() - 1) + "'");
         }
         List<String> unicodeLabels = new ArrayList<>(4);
         List<String> asciiLabels = new ArrayList<>(4);
         boolean idn = false;
         int start = 0;
+        int lastStart;
         while (true) {
+            lastStart = start;
             int dot = text.indexOf('.', start);
             String written = text.substring(start, dot < 0 ? text.length() : dot);
             if (written.isEmpty()) {
-                throw new HostSyntaxException("has an empty label -- two dots together, or a leading dot", text);
+                return new HostRefusal(Reason.EMPTY_LABEL, start, "has an empty label -- two dots together, or a "
+                        + "leading dot");
             }
             String label = asciiLowercase(written);
             if (isAscii(label)) {
                 if (label.startsWith("xn--")) {
                     String uLabel = Idna.decodePunycode(label.substring(4)).orElse(null);
                     if (uLabel == null || isAscii(uLabel)) {
-                        throw new HostSyntaxException("has the label '" + written + "', which begins 'xn--' and "
-                                + "is not an A-label: its rest does not decode to an internationalized label", text);
+                        return new HostRefusal(Reason.NOT_AN_A_LABEL, start, "has the label '" + written + "', which "
+                                + "begins 'xn--' and is not an A-label: its rest does not decode to an "
+                                + "internationalized label");
                     }
-                    String problem = uLabelProblem(uLabel);
+                    Problem problem = uLabelProblem(uLabel);
                     if (problem != null) {
-                        throw new HostSyntaxException("has the A-label '" + written + "', whose U-label '" + uLabel
-                                + "' " + problem, text);
+                        return new HostRefusal(problem.reason, start, "has the A-label '" + written + "', whose "
+                                + "U-label '" + uLabel + "' " + problem.predicate, problem.idnaViolation);
                     }
                     String reencoded = Idna.encodePunycode(uLabel).orElse(null);
                     if (reencoded == null || !reencoded.equals(label.substring(4))) {
-                        throw new HostSyntaxException("has the label '" + written + "', which is not the A-label "
-                                + "of its own U-label '" + uLabel + "'", text);
+                        return new HostRefusal(Reason.NOT_AN_A_LABEL, start, "has the label '" + written + "', which "
+                                + "is not the A-label of its own U-label '" + uLabel + "'");
                     }
                     unicodeLabels.add(uLabel);
                     idn = true;
                 } else {
-                    String problem = ldhProblem(label);
+                    Problem problem = ldhProblem(label);
                     if (problem != null) {
-                        throw new HostSyntaxException("has the label '" + written + "', which " + problem, text);
+                        return new HostRefusal(problem.reason, start + problem.offset, "has the label '" + written
+                                + "', which " + problem.predicate);
                     }
                     unicodeLabels.add(label);
                 }
                 asciiLabels.add(label);
             } else {
-                String problem = uLabelProblem(label);
+                Problem problem = uLabelProblem(label);
                 if (problem != null) {
-                    throw new HostSyntaxException("has the label '" + written + "', which " + problem
-                            + suggestion(text), text);
+                    return new HostRefusal(problem.reason, start + problem.offset, "has the label '" + written
+                            + "', which " + problem.predicate + suggestion(text), problem.idnaViolation);
                 }
                 String encoded = Idna.encodePunycode(label).orElse(null);
                 if (encoded == null) {
-                    throw new HostSyntaxException("has the label '" + written + "', too long to encode", text);
+                    return new HostRefusal(Reason.LABEL_TOO_LONG, start, "has the label '" + written + "', too long "
+                            + "to encode");
                 }
                 unicodeLabels.add(label);
                 asciiLabels.add("xn--" + encoded);
@@ -108,8 +144,8 @@ public final class HostName implements Host {
             }
             String asciiLabel = asciiLabels.getLast();
             if (asciiLabel.length() > 63) {
-                throw new HostSyntaxException("has the label '" + written + "', which is " + asciiLabel.length()
-                        + " octets as an A-label, and a label is at most 63", text);
+                return new HostRefusal(Reason.LABEL_TOO_LONG, start, "has the label '" + written + "', which is "
+                        + asciiLabel.length() + " octets as an A-label, and a label is at most 63");
             }
             if (dot < 0) {
                 break;
@@ -118,22 +154,25 @@ public final class HostName implements Host {
         }
         String last = unicodeLabels.getLast();
         if (Character.getType(last.codePointAt(0)) == Character.DECIMAL_DIGIT_NUMBER) {
-            throw new HostSyntaxException("ends in a label beginning with a digit, and a host name's last label "
-                    + "begins with a letter -- a dotted-quad is an IPv4 address, not a host name", text);
+            return new HostRefusal(Reason.LAST_LABEL_DIGIT, lastStart, "ends in a label beginning with a digit, and "
+                    + "a host name's last label begins with a letter -- a dotted-quad is an IPv4 address, not a host "
+                    + "name");
         }
         if (idn && unicodeLabels.stream().anyMatch(Idna::hasRightToLeft)) {
+            int labelStart = 0;
             for (String label : unicodeLabels) {
-                var violation = Idna.bidiViolation(label);
-                if (violation.isPresent()) {
-                    throw new HostSyntaxException("holds right-to-left text, and its label '" + label + "' breaks "
-                            + "the Bidi rule: " + violation.get().message(), text);
+                Idna.Violation violation = Idna.bidiViolation(label).orElse(null);
+                if (violation != null) {
+                    return new HostRefusal(Reason.BIDI_RULE, labelStart, "holds right-to-left text, and its label '"
+                            + label + "' breaks the Bidi rule: " + violation.message(), violation);
                 }
+                labelStart = text.indexOf('.', labelStart) + 1;
             }
         }
         String ascii = String.join(".", asciiLabels);
         if (ascii.length() > 253) {
-            throw new HostSyntaxException("is " + ascii.length() + " octets as A-labels, and a host name is at "
-                    + "most 253", text);
+            return new HostRefusal(Reason.NAME_TOO_LONG, -1, "is " + ascii.length() + " octets as A-labels, and a "
+                    + "host name is at most 253");
         }
         return new HostName(idn ? String.join(".", unicodeLabels) : ascii, ascii, idn);
     }
@@ -175,48 +214,61 @@ public final class HostName implements Host {
         return unicode;
     }
 
+    /**
+     * Why a label is not one, as a value: the reason, the offset in the label of the index it reports, the
+     * predicate a detail ends with, and the IDNA2008 rule where one was broken.
+     */
+    private record Problem(Reason reason, int offset, String predicate, Idna.Violation idnaViolation) {
+
+        Problem(Reason reason, int offset, String predicate) {
+            this(reason, offset, predicate, null);
+        }
+    }
+
     /** RFC 1123 §2.1 over a lowercase ASCII label that is not an A-label: why it is not one, or null. */
-    private static String ldhProblem(String label) {
+    private static Problem ldhProblem(String label) {
         for (int i = 0; i < label.length(); i++) {
             char c = label.charAt(i);
             if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) {
-                return c == '_'
+                return new Problem(Reason.LABEL_CHARACTER, i, c == '_'
                         ? "holds '_', a DNS name character and not a host name one: a label is letters, digits and "
                                 + "hyphens"
-                        : "holds '" + c + "', and a label is letters, digits and hyphens";
+                        : "holds '" + c + "', and a label is letters, digits and hyphens");
             }
         }
         if (label.charAt(0) == '-' || label.charAt(label.length() - 1) == '-') {
-            return "begins or ends with a hyphen";
+            return new Problem(Reason.LABEL_HYPHEN, hyphenOffset(label), "begins or ends with a hyphen");
         }
         if (label.length() >= 4 && label.charAt(2) == '-' && label.charAt(3) == '-') {
-            return "has hyphens in its third and fourth places, which are reserved for A-labels (RFC 5890 §2.3.1)";
+            return new Problem(Reason.RESERVED_HYPHENS, 2, "has hyphens in its third and fourth places, which are "
+                    + "reserved for A-labels (RFC 5890 §2.3.1)");
         }
         return null;
     }
 
     /** RFC 5891 §5.4's U-label checks over an ASCII-folded label: why it is not one, or null. */
-    private static String uLabelProblem(String label) {
+    private static Problem uLabelProblem(String label) {
         if (!Unicode.nfc(label).equals(label)) {
-            return "is not in Normalization Form C";
+            return new Problem(Reason.NOT_NFC, 0, "is not in Normalization Form C");
         }
         if (label.length() >= 4 && label.charAt(2) == '-' && label.charAt(3) == '-') {
-            return "has hyphens in its third and fourth places (RFC 5891 §4.2.3.1)";
+            return new Problem(Reason.RESERVED_HYPHENS, 2, "has hyphens in its third and fourth places (RFC 5891 "
+                    + "§4.2.3.1)");
         }
         if (label.charAt(0) == '-' || label.charAt(label.length() - 1) == '-') {
-            return "begins or ends with a hyphen";
+            return new Problem(Reason.LABEL_HYPHEN, hyphenOffset(label), "begins or ends with a hyphen");
         }
         int firstType = Character.getType(label.codePointAt(0));
         if (firstType == Character.NON_SPACING_MARK || firstType == Character.COMBINING_SPACING_MARK
                 || firstType == Character.ENCLOSING_MARK) {
-            return "begins with a combining mark (RFC 5891 §4.2.3.2)";
+            return new Problem(Reason.LEADING_COMBINING_MARK, 0, "begins with a combining mark (RFC 5891 §4.2.3.2)");
         }
         Idna.Violation violation = Idna.characterViolation(label).orElse(null);
         if (violation == null) {
             return null;
         }
         int cp = violation.codePoint();
-        return switch (violation.rule()) {
+        String predicate = switch (violation.rule()) {
             case CHARACTER_OUT_OF_CONTEXT ->
                     "holds U+%04X where RFC 5892's contextual rule for it does not hold".formatted(cp);
             case UNASSIGNED_CHARACTER -> "holds U+%04X, which is not assigned in Unicode %s, this processor's version"
@@ -226,20 +278,17 @@ public final class HostName implements Host {
                     : "holds U+%04X, which IDNA2008 does not permit in a host name (RFC 5892)".formatted(cp);
             default -> throw new IllegalStateException("a character violation with the rule " + violation.rule());
         };
+        return new Problem(Reason.CHARACTER_NOT_PERMITTED, violation.index(), predicate, violation);
+    }
+
+    private static int hyphenOffset(String label) {
+        return label.charAt(0) == '-' ? 0 : label.length() - 1;
     }
 
     /** The lowercase, NFC spelling of {@code text} as a fix to name, where that would be a host name. */
     private static String suggestion(String text) {
         String fixed = Unicode.nfc(text.toLowerCase(Locale.ROOT));
-        if (fixed.equals(text)) {
-            return "";
-        }
-        try {
-            parse(fixed);
-            return " -- write '" + fixed + "'";
-        } catch (HostSyntaxException e) {
-            return "";
-        }
+        return !fixed.equals(text) && judge(fixed) instanceof HostName ? " -- write '" + fixed + "'" : "";
     }
 
     private static String asciiLowercase(String text) {
