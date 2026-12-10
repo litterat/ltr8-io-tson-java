@@ -52,7 +52,7 @@ class ReasonTest {
         return Stream.of(
                 Arguments.of(Format.DATE, "2026-0x-01", Reason.DIGIT, 6),
                 Arguments.of(Format.DATE, "+2026-01-01", Reason.DIGIT, 0),
-                Arguments.of(Format.DATE, "２026-01-01", Reason.DIGIT, 0),
+                Arguments.of(Format.DATE, "\uFF12026-01-01", Reason.DIGIT, 0),
                 Arguments.of(Format.DATE, "2026/01-01", Reason.SEPARATOR, 4),
                 Arguments.of(Format.DATE, "20260-01-01", Reason.SEPARATOR, 4),
                 Arguments.of(Format.DATE, "2026-01-1", Reason.END, 9),
@@ -73,7 +73,7 @@ class ReasonTest {
                 Arguments.of(Format.TIME, "12:00:00+0000", Reason.SEPARATOR, 11),
                 Arguments.of(Format.TIME, "12:00:00 Z", Reason.OFFSET, 8),
                 Arguments.of(Format.TIME, "12:00:00.5x", Reason.OFFSET, 10),
-                Arguments.of(Format.TIME, "12:00:00−" + "01:00", Reason.OFFSET, 8),
+                Arguments.of(Format.TIME, "12:00:00\u2212" + "01:00", Reason.OFFSET, 8),
                 Arguments.of(Format.TIME, "12:00:00", Reason.END, 8),
                 Arguments.of(Format.TIME, "12:00:00.", Reason.END, 9),
                 Arguments.of(Format.TIME, "12:00:00.5", Reason.END, 10),
@@ -91,8 +91,6 @@ class ReasonTest {
                 Arguments.of(Format.TIME, "00:00:60+19:00", Reason.LEAP_SECOND, 6),
                 Arguments.of(Format.TIME, "12:00:00+24:00", Reason.OFFSET_HOUR, 9),
                 Arguments.of(Format.TIME, "12:00:00-00:60", Reason.OFFSET_MINUTE, 12),
-                Arguments.of(Format.TIME, "12:00:00+18:01", Reason.OFFSET_RANGE, 8),
-                Arguments.of(Format.TIME, "12:00:00-23:59", Reason.OFFSET_RANGE, 8),
                 Arguments.of(Format.DATE_TIME, "2026-01-01 00:00:00Z", Reason.SEPARATOR, 10),
                 Arguments.of(Format.DATE_TIME, "2026-01-01", Reason.END, 10),
                 Arguments.of(Format.DATE_TIME, "2026-01-01T0:00:00Z", Reason.DIGIT, 12),
@@ -106,7 +104,7 @@ class ReasonTest {
                 Arguments.of(Format.DATE_TIME, "2016-12-31T23:59:60Z", Reason.LEAP_SECOND, 17),
                 Arguments.of(Format.DATE_TIME, "2026-01-01T00:00:00+30:00", Reason.OFFSET_HOUR, 20),
                 Arguments.of(Format.DATE_TIME, "2026-01-01T00:00:00+00:61", Reason.OFFSET_MINUTE, 23),
-                Arguments.of(Format.DATE_TIME, "2026-01-01T00:00:00+19:00", Reason.OFFSET_RANGE, 19));
+                Arguments.of(Format.DATE_TIME, "2026-02-29T00:00:00+20:00", Reason.DAY, 8));
     }
 
     @Test
@@ -154,8 +152,6 @@ class ReasonTest {
         assertEquals("has month 13, outside 01 to 12", detail(Format.DATE, "2026-13-01"));
         assertEquals("has second 60, a leap second, which no java.time value holds",
                 detail(Format.TIME, "23:59:60Z"));
-        assertEquals("has offset +19:00, beyond the -18:00 to +18:00 a java.time ZoneOffset holds",
-                detail(Format.TIME, "12:00:00+19:00"));
         assertEquals("has 10 fractional-second digits, more than the nine of a nanosecond, the finest resolution "
                 + "java.time holds", detail(Format.TIME, "12:00:00.0000000000Z"));
         assertEquals("has U+0020 at index 10, where 'T' or 't' belongs",
@@ -179,6 +175,26 @@ class ReasonTest {
         assertEquals(ZoneOffset.UTC, Times.parse("12:00:00-00:00").getOffset());
         assertEquals(OffsetDateTime.of(2026, 1, 1, 0, 0, 0, 1, ZoneOffset.ofHoursMinutes(5, 30)),
                 DateTimes.parse("2026-01-01t00:00:00.000000001+05:30"));
+    }
+
+    /** Beyond what {@link ZoneOffset} holds, the value is returned at UTC: the same time of day, the same instant. */
+    @Test
+    void anOffsetBeyondEighteenHoursIsReadAtUtc() {
+        assertEquals(OffsetTime.of(1, 30, 0, 0, ZoneOffset.UTC), Times.parse("21:30:00+20:00"));
+        assertEquals(OffsetTime.of(1, 29, 0, 0, ZoneOffset.UTC), Times.parse("01:30:00-23:59"));
+        assertEquals(OffsetTime.of(23, 59, 0, 500_000_000, ZoneOffset.UTC), Times.parse("18:00:00.5+18:01"));
+        assertEquals(OffsetTime.of(18, 1, 0, 0, ZoneOffset.UTC), Times.parse("00:00:00-18:01"));
+        assertEquals(OffsetDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC),
+                DateTimes.parse("2026-01-01T20:00:00+20:00"));
+        assertEquals(OffsetDateTime.of(2026, 1, 1, 0, 1, 0, 0, ZoneOffset.UTC),
+                DateTimes.parse("2025-12-31T00:02:00-23:59"));
+        assertEquals(OffsetDateTime.of(-1, 12, 31, 4, 0, 0, 0, ZoneOffset.UTC),
+                DateTimes.parse("0000-01-01T00:00:00+20:00"));
+        assertEquals(OffsetDateTime.of(10000, 1, 1, 19, 0, 0, 0, ZoneOffset.UTC),
+                DateTimes.parse("9999-12-31T23:00:00-20:00"));
+        assertEquals(ZoneOffset.ofHours(18), Times.parse("12:00:00+18:00").getOffset());
+        assertEquals(ZoneOffset.ofHours(-18), DateTimes.parse("2026-01-01T12:00:00-18:00").getOffset());
+        assertEquals(ZoneOffset.UTC, Times.parse("12:00:00-00:00").getOffset());
     }
 
     @Test

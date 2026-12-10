@@ -17,7 +17,7 @@ class CharSequenceInputTest {
             "23:59:59.999999999-18:00", "00:00:00.5+05:30", "2026-01-01T00:00:00Z", "2026-01-01t12:30:00.25-00:00");
 
     private static final List<String[]> PADDING = List.of(new String[] {"", ""}, new String[] {"0", "0"},
-            new String[] {"2026-", "Z"}, new String[] {"é{", "}١"});
+            new String[] {"2026-", "Z"}, new String[] {"\u00E9{", "}\u0661"});
 
     private record Outcome(Object value, DateTimeSyntaxException.Reason reason, int index, String detail) {
 

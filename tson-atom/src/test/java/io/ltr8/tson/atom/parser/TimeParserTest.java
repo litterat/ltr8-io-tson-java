@@ -118,6 +118,13 @@ class TimeParserTest {
                 TimeParser.UNCONSTRAINED.write(TimeParser.UNCONSTRAINED.read(token("10:15:30+01:00"))));
     }
 
+    /** An offset beyond the host's ±18:00 is read to the time of day in UTC, and written back at {@code Z}. */
+    @Test
+    void anOffsetBeyondEighteenHoursIsReadAndWrittenAtUtc() {
+        assertEquals("01:30:15Z", TimeParser.UNCONSTRAINED.write(TimeParser.UNCONSTRAINED.read("21:30:15+20:00")));
+        assertEquals("01:29:30Z", TimeParser.UNCONSTRAINED.write(TimeParser.UNCONSTRAINED.read("01:30:30-23:59")));
+    }
+
     /**
      * <b>{@code fraction_digits} constrains the value, not the spelling</b> (§5.5): {@code fraction_digits: N}
      * admits an instant that is a whole number of 10⁻ᴺ seconds. temporal.tn's own {@code @doc} gives the example

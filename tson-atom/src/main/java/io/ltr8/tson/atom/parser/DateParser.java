@@ -2,8 +2,10 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.datetime.DateConstraintException;
 import io.ltr8.datetime.DateTimeSyntaxException;
+import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.datetime.Dates;
 import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.schema.temporal.DateType;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -57,10 +59,14 @@ public final class DateParser implements AtomTypeParser<LocalDate> {
         }
     }
 
-    /** {@link LocalDate#toString()} already gives RFC 3339's exact {@code full-date} form. */
+    /** {@link Dates#text}, its refusal a {@link WriteException}. */
     @Override
     public String write(LocalDate value) {
-        return value.toString();
+        try {
+            return Dates.text(value);
+        } catch (DateTimeTextException e) {
+            throw TemporalRefusal.unwritable(e, "date");
+        }
     }
 
     /**

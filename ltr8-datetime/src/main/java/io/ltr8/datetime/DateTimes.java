@@ -6,10 +6,14 @@ import java.util.Optional;
 
 /**
  * RFC 3339's {@code date-time} read strictly to an {@link OffsetDateTime}: a date as {@link Dates} reads it,
- * {@code T} or {@code t}, and a time as {@link Times} reads it, offset included and kept as written. A space in
- * place of the {@code T}, which RFC 3339 §5.6 lets an application choose, is refused, and so is every other
- * separator; so are a leap second, an offset beyond {@code -18:00} to {@code +18:00} and a fraction of more than
- * nine digits, for the reasons {@link Times} gives.
+ * {@code T} or {@code t}, and a time as {@link Times} reads it, offset included. A space in place of the {@code T},
+ * which RFC 3339 §5.6 lets an application choose, is refused, and so is every other separator; so are a leap second
+ * and a fraction of more than nine digits, for the reasons {@link Times} gives.
+ *
+ * <p><b>The offset is kept as written where {@link java.time.ZoneOffset} holds it, to {@code -18:00} and
+ * {@code +18:00}; beyond that the value is returned at {@link java.time.ZoneOffset#UTC}</b>, the same instant:
+ * {@code 2026-01-01T20:00:00+20:00} is {@code 2026-01-01T00:00:00Z}. Its date is then the UTC date, which can lie
+ * outside {@code 0000} to {@code 9999}: {@code 0000-01-01T00:00:00+20:00} is {@code -0001-12-31T04:00:00Z}.
  *
  * <p>Every function refuses a null argument with a {@link NullPointerException} naming it. Text is any
  * {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included, unless it
@@ -73,6 +77,17 @@ public final class DateTimes {
      */
     public static boolean isValid(CharSequence text, int from, int to) {
         return DateTimeGrammar.dateTime(text, from, to, false) != null;
+    }
+
+    /**
+     * {@code dateTime} as RFC 3339's {@code date-time}, which {@link #parse(CharSequence)} reads to an equal
+     * date-time: its date as {@link Dates#text} writes one, {@code T}, and its time as {@link Times#text} does.
+     *
+     * @throws DateTimeTextException if its year is outside {@code 0000} to {@code 9999}, or its offset has a seconds
+     *     component
+     */
+    public static String text(OffsetDateTime dateTime) {
+        return DateTimeText.dateTime(dateTime);
     }
 
     /**

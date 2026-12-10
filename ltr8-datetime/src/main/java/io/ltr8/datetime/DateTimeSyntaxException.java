@@ -77,13 +77,7 @@ public final class DateTimeSyntaxException extends IllegalArgumentException {
         OFFSET_HOUR,
 
         /** An offset's minute above {@code 59}; the index is its first digit. */
-        OFFSET_MINUTE,
-
-        /**
-         * An offset beyond {@code -18:00} to {@code +18:00}, which RFC 3339 admits as far as {@code -23:59} and
-         * {@code +23:59} and {@link java.time.ZoneOffset} does not hold; the index is its sign.
-         */
-        OFFSET_RANGE
+        OFFSET_MINUTE
     }
 
     private final Reason reason;

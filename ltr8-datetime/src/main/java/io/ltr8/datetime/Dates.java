@@ -75,6 +75,16 @@ public final class Dates {
     }
 
     /**
+     * {@code date} as RFC 3339's {@code full-date}, {@code YYYY-MM-DD}, which {@link #parse(CharSequence)} reads to
+     * an equal date.
+     *
+     * @throws DateTimeTextException if its year is outside {@code 0000} to {@code 9999}
+     */
+    public static String text(LocalDate date) {
+        return DateTimeText.date(date);
+    }
+
+    /**
      * Makes a {@link DateParser} that admits only the dates within the bounds given. Each option is unset until
      * given, and a parser with none set admits every date, as {@link DateParser#ANY} does.
      */

@@ -536,12 +536,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   pattern `EmailParser` (`tson-atom`) matches. Whether EUI-48, an IEEE format, stays is part of the scope statement,
   and with it whether it has a value type where `MacAddress` returns six octets.
 
-- [ ] **An offset beyond ±18:00 is refused, and `-00:00` is read as `Z`.** [TSON-DATA] §5.4 admits RFC 3339's
-  form, whose `time-numoffset` runs to ±23:59, and says the notation preserves the offset as written.
-  `java.time.ZoneOffset` holds ±18:00 at most and one zero, so `10:00:00+19:00` is a parse error
-  (`DateTimeSyntaxException.Reason.OFFSET_RANGE`, the verdict `OffsetTime.parse` gave) and `-00:00` is written back
-  `Z`: the host's type deciding a verdict. Awaiting a ruling on what `ltr8-datetime` returns for such a value, the
-  host's types not holding it; then a conformance vector for each.
 - [ ] **`ltr8-datetime` takes the duration and the period.** It reads RFC 3339's `full-date`, `full-time` and
   `date-time`; the two spans cut from its Appendix A `duration` production are still `tson-atom`'s `DurationParser`
   and `PeriodParser`, which read into `java.time` and judge their bounds, `fraction_digits` and `multiple_of` there.
@@ -631,6 +625,19 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the seam already exists and is write-direction-agnostic (`Diagnostic` carries a data path and both
   positions; nothing about `void report(Diagnostic)` assumes reading), so this is a matter of threading a
   receiver through the emitter, not designing a second error model.
+- [ ] **Three atoms write a host value as text their own `read` refuses, or reads as another value.** A `write`
+  spells what `read` reads back to an equal value, and refuses with a `WriteException` what the form cannot spell,
+  as the date, time and datetime atoms do through `ltr8-datetime`'s `text`.
+    - `JavaUriAtom`, a `!uri` bound to `java.net.URI`, writes `URI.toString()`, which keeps what RFC 3986 refuses:
+      `new URI("http", "example.com", "/\u00e9", null)` is written with the `é` unencoded, refused as beyond US-ASCII,
+      and `URI.create("http://[fe80::1%eth0]/")` keeps a zone ID with no RFC 3986 syntax.
+    - `DurationParser.write`: `Duration.ofSeconds(Long.MAX_VALUE, 999_999_999)` is written as text `read` refuses
+      as longer than the widest magnitude, and `Duration.ofSeconds(Long.MIN_VALUE)` throws `ArithmeticException`
+      from `abs()`.
+    - `PeriodParser.write` drops days: `Period.ofDays(3)` is written `P0M`, read back as `P0D`. And
+      `Period.of(Integer.MAX_VALUE, Integer.MAX_VALUE, 0)` is written `P2326440617Y7M`, which `read` refuses with
+      the JDK's `BigInteger out of int range`.
+  The duration and the period take theirs when they move to `ltr8-datetime`.
 
 ## Documentation
 

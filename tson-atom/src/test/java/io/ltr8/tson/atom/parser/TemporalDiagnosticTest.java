@@ -134,8 +134,8 @@ class TemporalDiagnosticTest {
                 "an RFC 3339 full-date");
         prefixed(TimeParser.UNCONSTRAINED, "23:59:60Z", "'23:59:60Z' is not a valid time (§5.4): ",
                 "an RFC 3339 full-time");
-        prefixed(TimeParser.UNCONSTRAINED, "10:00:00+19:00",
-                "'10:00:00+19:00' is not a valid time (§5.4): ", "an RFC 3339 full-time");
+        prefixed(TimeParser.UNCONSTRAINED, "10:00:00+24:00",
+                "'10:00:00+24:00' is not a valid time (§5.4): ", "an RFC 3339 full-time");
         prefixed(DateTimeParser.UNCONSTRAINED, "2025-01-01T24:00:00Z",
                 "'2025-01-01T24:00:00Z' is not a valid datetime (§5.4): ", "an RFC 3339 date-time");
     }

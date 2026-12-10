@@ -173,9 +173,11 @@ module has a real `module-info.java`; module names mirror each module's root exp
   port can give. The constraints are its parsers' options (`DateParser`, `TimeParser`, `DateTimeParser`: the bounds,
   and `fractionDigits`), because each format's order is its own — a time's is its time of day in UTC, wrapping at
   midnight — and an engine that rebuilt it would rebuild it differently; `build()` refuses what `tson-schema`'s
-  coherence refuses. What the JDK's types cannot hold (a leap second, an offset beyond ±18:00, a fraction finer than
-  a nanosecond) is refused under a reason of its own, never approximated. It depends on nothing. `tson-atom` requires
-  it, not transitively, on `ltr8-uuid`'s terms; the duration and the period are still `tson-atom`'s.
+  coherence refuses. What the JDK's types cannot hold (a leap second, a fraction finer than a nanosecond) is refused
+  under a reason of its own, never approximated; an offset beyond `ZoneOffset`'s ±18:00, which RFC 3339 admits to
+  ±23:59, is read to the same instant at UTC, so the host's type never decides a verdict. It depends on nothing.
+  `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms; the duration and the period are still
+  `tson-atom`'s.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

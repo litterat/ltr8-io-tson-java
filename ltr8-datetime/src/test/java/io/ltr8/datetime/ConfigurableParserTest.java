@@ -155,6 +155,28 @@ class ConfigurableParserTest {
         assertTrue(parser.tryParse(text).isEmpty());
     }
 
+    /** A value read at UTC, its offset beyond what the host holds, is judged as its UTC time of day or instant. */
+    @Test
+    void aValueReadAtUtcIsJudgedLikeAnyOther() {
+        TimeParser beforeTwo = Times.parser().max(time("02:00:00Z")).build();
+        assertEquals(time("01:30:00Z"), beforeTwo.parse("21:30:00+20:00"));
+        assertTime(beforeTwo, "22:30:00+20:00", TimeConstraintException.Constraint.MAX);
+        TimeParser afterOne = Times.parser().exclusiveMin(time("01:29:00Z")).build();
+        assertTime(afterOne, "01:30:00-23:59", TimeConstraintException.Constraint.EXCLUSIVE_MIN);
+        assertEquals(time("01:29:01Z"), afterOne.parse("01:30:01-23:59"));
+        TimeParser tenths = Times.parser().fractionDigits(1).build();
+        assertEquals(time("23:59:00.5Z"), tenths.parse("18:00:00.500+18:01"));
+        assertTime(tenths, "18:00:00.55+18:01", TimeConstraintException.Constraint.FRACTION_DIGITS);
+        DateTimeParser newYear = DateTimes.parser().min(dateTime("2026-01-01T00:00:00Z")).fractionDigits(0).build();
+        assertEquals(dateTime("2026-01-01T00:00:00Z"), newYear.parse("2026-01-01T20:00:00+20:00"));
+        assertDateTime(newYear, "2026-01-01T19:59:59+20:00", DateTimeConstraintException.Constraint.MIN);
+        assertDateTime(newYear, "2026-01-01T20:00:00.5+20:00", DateTimeConstraintException.Constraint.FRACTION_DIGITS);
+        DateTimeParser beforeYearZero = DateTimes.parser().exclusiveMax(dateTime("0000-01-01T00:00:00Z")).build();
+        assertEquals(dateTime("0000-01-01T00:00:00+20:00"), beforeYearZero.parse("0000-01-01T00:00:00+20:00"));
+        assertDateTime(beforeYearZero, "9999-12-31T23:00:00-20:00",
+                DateTimeConstraintException.Constraint.EXCLUSIVE_MAX);
+    }
+
     /** {@code fractionDigits} judges the value and not the digits written. */
     @Test
     void fractionDigitsJudgesTheValueNotTheSpelling() {

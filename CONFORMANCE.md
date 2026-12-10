@@ -62,6 +62,17 @@ outside the family range, is refused at schema load as incoherent.
 `[00:00:00, 24:00:00)` and `!datetime` an instant on the UTC timeline, and second 60 is neither: `23:59:60Z` is a
 parse error, as hour 25 is ([TSON-DATA] §5.4).
 
+**An offset beyond ±18:00 is read at UTC.** RFC 3339's `time-numoffset` runs to ±23:59, and every such offset is
+accepted, but `java.time.ZoneOffset` holds ±18:00 at most: where it cannot hold the offset as written, the value is
+the same instant at `Z`, so `21:30:00+20:00` is read, and written back, as `01:30:00Z`. Within ±18:00 the offset is
+kept as written, except that `-00:00` is `Z`, `ZoneOffset` having one zero.
+
+**A date, a time or a datetime is written as RFC 3339 text that reads back to the same value**: the seconds always,
+a fraction in the fewest digits that state it (`12:00:00.500` is written `12:00:00.5`) and none for a whole second,
+`T` upper case and an offset of zero as `Z`. A host value the form cannot spell is a `WriteException`, never text
+that reads as another value: a year outside 0000 to 9999, which an offset beyond ±18:00 can reach
+(`0000-01-01T00:00:00+20:00` is read as `-0001-12-31T04:00:00Z`), and a `ZoneOffset` with seconds.
+
 **URIs and IRIs are recognised natively.** `!uri`/`!uri_reference` (§5.5) are RFC 3986's grammar and
 `!iri`/`!iri_reference` RFC 3987's, both through `ltr8-net`'s `io.ltr8.net.Iri`, not `java.net.URI`, which
 implements RFC 2396: `https://`, `https://?q=1` (an empty host), `a:` (an empty path) and `http://[v7.abc]/`

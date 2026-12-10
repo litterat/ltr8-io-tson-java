@@ -102,6 +102,13 @@ class DateTimeParserTest {
         assertEquals(OffsetDateTime.parse("2025-01-01T00:59:59+01:00"), type.read("2025-01-01T00:59:59+01:00"));
     }
 
+    /** An offset beyond the host's ±18:00 is read to the same instant at UTC, and written back at {@code Z}. */
+    @Test
+    void anOffsetBeyondEighteenHoursIsReadAndWrittenAtUtc() {
+        assertEquals("2026-01-01T00:00:15Z",
+                DateTimeParser.UNCONSTRAINED.write(DateTimeParser.UNCONSTRAINED.read("2026-01-01T20:00:15+20:00")));
+    }
+
     @Test
     void writeRoundTripsThroughRead() {
         assertEquals("2025-03-13T10:15:30Z",

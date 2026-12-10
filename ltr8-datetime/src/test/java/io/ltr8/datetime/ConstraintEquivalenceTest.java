@@ -132,8 +132,8 @@ class ConstraintEquivalenceTest {
     }
 
     private static String offset(Random random) {
-        return List.of("Z", "+00:00", "-00:00", "+01:00", "-02:00", "+05:30", "+18:00", "-18:00", "+12:30")
-                .get(random.nextInt(9));
+        return List.of("Z", "+00:00", "-00:00", "+01:00", "-02:00", "+05:30", "+18:00", "-18:00", "+12:30", "+20:00",
+                "-23:59", "+18:30").get(random.nextInt(12));
     }
 
     /** One draw of the four bounds, at most one per side, each set or not. */

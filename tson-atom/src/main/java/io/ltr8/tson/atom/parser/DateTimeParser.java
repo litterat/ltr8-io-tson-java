@@ -2,8 +2,10 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.datetime.DateTimeConstraintException;
 import io.ltr8.datetime.DateTimeSyntaxException;
+import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.datetime.DateTimes;
 import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.schema.temporal.DateTimeType;
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -66,10 +68,14 @@ public final class DateTimeParser implements AtomTypeParser<OffsetDateTime> {
         }
     }
 
-    /** {@link OffsetDateTime#toString()} already gives RFC 3339's exact {@code date-time} form. */
+    /** {@link DateTimes#text}, its refusal a {@link WriteException}. */
     @Override
     public String write(OffsetDateTime value) {
-        return value.toString();
+        try {
+            return DateTimes.text(value);
+        } catch (DateTimeTextException e) {
+            throw TemporalRefusal.unwritable(e, "datetime");
+        }
     }
 
     /**

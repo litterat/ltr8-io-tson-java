@@ -7,19 +7,21 @@ import java.util.Optional;
 /**
  * RFC 3339's {@code full-time} read strictly to an {@link OffsetTime}: {@code HH:MM:SS}, an optional fraction of a
  * second of one to nine digits after a {@code .}, and an offset, {@code Z} or {@code z} for UTC, or {@code +HH:MM}
- * or {@code -HH:MM}. The offset is required, and is kept as written: the value's offset is the text's, and its
- * local time the time the text states.
+ * or {@code -HH:MM}, its hour {@code 00} to {@code 23} and its minute {@code 00} to {@code 59}. The offset is
+ * required.
  *
- * <p>Three of the times RFC 3339 admits are refused, because no {@code java.time} value holds them, each with a
+ * <p><b>The offset is kept as written where {@link java.time.ZoneOffset} holds it, to {@code -18:00} and
+ * {@code +18:00}; beyond that the value is returned at {@link java.time.ZoneOffset#UTC}</b>, its local time the time
+ * of day the text names in UTC: {@code 21:30:00+20:00} is {@code 01:30:00Z}. The time of day in UTC is the same
+ * either way, and it is what {@link TimeParser}'s bounds compare.
+ *
+ * <p>Two of the times RFC 3339 admits are refused, because no {@code java.time} value holds them, each with a
  * reason of its own so that the refusal is never mistaken for one of the form:
  *
  * <ul>
  *   <li><b>A leap second</b>, second {@code 60} ({@link DateTimeSyntaxException.Reason#LEAP_SECOND}).
  *       {@link java.time.LocalTime} has no 61st second, and {@code java.time}'s time-scale smooths a leap second
  *       away rather than naming it, so the value could only be another time.</li>
- *   <li><b>An offset beyond {@code -18:00} to {@code +18:00}</b>
- *       ({@link DateTimeSyntaxException.Reason#OFFSET_RANGE}), the range of {@link java.time.ZoneOffset}; RFC 3339
- *       admits one as far as {@code -23:59} and {@code +23:59}.</li>
  *   <li><b>A fraction of more than nine digits</b> ({@link DateTimeSyntaxException.Reason#FRACTION_LENGTH}), finer
  *       than a nanosecond, whatever the digits are: refused rather than rounded.</li>
  * </ul>
@@ -88,6 +90,17 @@ public final class Times {
      */
     public static boolean isValid(CharSequence text, int from, int to) {
         return DateTimeGrammar.time(text, from, to, false) != null;
+    }
+
+    /**
+     * {@code time} as RFC 3339's {@code full-time}, which {@link #parse(CharSequence)} reads to an equal time: the
+     * seconds always written, a fraction in the fewest digits that state it ({@code 12:00:00.5}, never
+     * {@code 12:00:00.500}) and none for a whole second, and an offset of zero written {@code Z}.
+     *
+     * @throws DateTimeTextException if its offset has a seconds component, which the form cannot spell
+     */
+    public static String text(OffsetTime time) {
+        return DateTimeText.time(time);
     }
 
     /**

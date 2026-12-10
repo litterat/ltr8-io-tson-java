@@ -12,7 +12,7 @@ import java.util.Objects;
  * false a fault answers null, or {@code REFUSED} within, instead of throwing, so that the non-throwing forms build
  * no exception and catch none. The form is walked first and the fields judged after it, in the order
  * {@link DateTimeSyntaxException} states; a value is built from fields already judged, so {@code java.time} is never
- * asked to refuse one.
+ * asked to refuse one, an offset it cannot hold included.
  */
 final class DateTimeGrammar {
 
@@ -30,7 +30,8 @@ final class DateTimeGrammar {
 
     private static final int NANO_DIGITS = 9;
     private static final int FRACTION = TIME.length() + 1;
-    private static final int MOST_OFFSET_MINUTES = 18 * 60;
+    /** The most {@link ZoneOffset} holds; beyond it, to RFC 3339's 23:59, a value is returned at UTC. */
+    private static final int MOST_OFFSET_SECONDS = 18 * 3600;
 
     private DateTimeGrammar() {
     }
@@ -64,8 +65,11 @@ final class DateTimeGrammar {
         if (fault != null) {
             return refused(refuse, fault, timeFaultIndex(fault, from, offset), null, text, from, to);
         }
-        return OffsetTime.of(number(text, from, 2), number(text, from + 3, 2), number(text, from + 6, 2),
-                nano(text, from, offset), zone(text, offset));
+        int offsetSeconds = offsetSeconds(text, offset);
+        boolean held = Math.abs(offsetSeconds) <= MOST_OFFSET_SECONDS;
+        OffsetTime time = OffsetTime.of(number(text, from, 2), number(text, from + 3, 2), number(text, from + 6, 2),
+                nano(text, from, offset), held ? ZoneOffset.ofTotalSeconds(offsetSeconds) : ZoneOffset.UTC);
+        return held ? time : time.minusSeconds(offsetSeconds);
     }
 
     static OffsetDateTime dateTime(CharSequence text, int from, int to, boolean refuse) {
@@ -97,9 +101,12 @@ final class DateTimeGrammar {
         if (fault != null) {
             return refused(refuse, fault, timeFaultIndex(fault, at, offset), null, text, from, to);
         }
-        return OffsetDateTime.of(number(text, from, 4), number(text, from + 5, 2), number(text, from + 8, 2),
-                number(text, at, 2), number(text, at + 3, 2), number(text, at + 6, 2), nano(text, at, offset),
-                zone(text, offset));
+        int offsetSeconds = offsetSeconds(text, offset);
+        boolean held = Math.abs(offsetSeconds) <= MOST_OFFSET_SECONDS;
+        OffsetDateTime dateTime = OffsetDateTime.of(number(text, from, 4), number(text, from + 5, 2),
+                number(text, from + 8, 2), number(text, at, 2), number(text, at + 3, 2), number(text, at + 6, 2),
+                nano(text, at, offset), held ? ZoneOffset.ofTotalSeconds(offsetSeconds) : ZoneOffset.UTC);
+        return held ? dateTime : dateTime.minusSeconds(offsetSeconds);
     }
 
     /** The index after {@code form} matched at {@code at}. */
@@ -202,11 +209,7 @@ final class DateTimeGrammar {
         if (hours > 23) {
             return Reason.OFFSET_HOUR;
         }
-        int minutes = number(text, offset + 4, 2);
-        if (minutes > 59) {
-            return Reason.OFFSET_MINUTE;
-        }
-        return hours * 60 + minutes > MOST_OFFSET_MINUTES ? Reason.OFFSET_RANGE : null;
+        return number(text, offset + 4, 2) > 59 ? Reason.OFFSET_MINUTE : null;
     }
 
     private static int timeFaultIndex(Reason fault, int at, int offset) {
@@ -215,8 +218,7 @@ final class DateTimeGrammar {
             case MINUTE -> at + 3;
             case SECOND, LEAP_SECOND -> at + 6;
             case OFFSET_HOUR -> offset + 1;
-            case OFFSET_MINUTE -> offset + 4;
-            default -> offset;
+            default -> offset + 4;
         };
     }
 
@@ -232,14 +234,14 @@ final class DateTimeGrammar {
         return nano;
     }
 
-    /** {@code -00:00} is {@link ZoneOffset#UTC}, there being no other offset of zero to answer. */
-    private static ZoneOffset zone(CharSequence text, int offset) {
+    /** East of UTC is positive; {@code -00:00}, RFC 3339 §4.3's unknown offset, is 0 as {@code Z} is. */
+    private static int offsetSeconds(CharSequence text, int offset) {
         char sign = text.charAt(offset);
         if (sign == 'Z' || sign == 'z') {
-            return ZoneOffset.UTC;
+            return 0;
         }
         int seconds = number(text, offset + 1, 2) * 3600 + number(text, offset + 4, 2) * 60;
-        return ZoneOffset.ofTotalSeconds(sign == '-' ? -seconds : seconds);
+        return sign == '-' ? -seconds : seconds;
     }
 
     /** The proleptic Gregorian calendar's, as {@link java.time.chrono.IsoChronology}'s. */
@@ -296,8 +298,6 @@ final class DateTimeGrammar {
             case LEAP_SECOND -> "has second 60, a leap second, which no java.time value holds";
             case OFFSET_HOUR -> "has offset hour " + field(text, index, 2) + ", outside 00 to 23";
             case OFFSET_MINUTE -> "has offset minute " + field(text, index, 2) + ", outside 00 to 59";
-            case OFFSET_RANGE -> "has offset " + field(text, index, 6) + ", beyond the -18:00 to +18:00 a "
-                    + "java.time ZoneOffset holds";
         };
     }
 

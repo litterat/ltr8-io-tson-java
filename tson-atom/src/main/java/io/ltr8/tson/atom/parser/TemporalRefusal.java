@@ -1,8 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.datetime.DateTimeSyntaxException;
+import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.base.WriteException;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -10,7 +12,8 @@ import java.util.function.Supplier;
  * {@code ltr8-datetime}'s refusals of a date, a time and a datetime worded as this vocabulary's diagnostics, the
  * library's messages never being shown. Every syntax refusal is a parse error ([TSON-DATA] §5.4: a token not of the
  * named format, and a leap second, are resolver errors); a bound or {@code fraction_digits} refusing a value is a
- * validation error.
+ * validation error; a host value the form cannot spell is a {@link WriteException}, the encoding having nowhere to
+ * put it.
  */
 final class TemporalRefusal {
 
@@ -70,6 +73,14 @@ final class TemporalRefusal {
      * {@code tson-schema} refuses an incoherent body before a parser is built ({@code AtomCoherence},
      * {@code FractionDigits}), so a builder's refusal here is an invariant broken.
      */
+    static WriteException unwritable(DateTimeTextException refused, String atom) {
+        return new WriteException("'" + refused.value() + "' cannot be written as a " + atom + " (§5.4): RFC 3339 "
+                + switch (refused.reason()) {
+                    case YEAR -> "writes a year as four digits, 0000 to 9999";
+                    case OFFSET_SECONDS -> "writes an offset in hours and minutes, and this one has seconds";
+                }, refused);
+    }
+
     static <P> P build(Supplier<P> build) {
         try {
             return build.get();

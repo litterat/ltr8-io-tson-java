@@ -1,9 +1,11 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.datetime.DateTimeSyntaxException;
+import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.datetime.TimeConstraintException;
 import io.ltr8.datetime.Times;
 import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.schema.temporal.TimeType;
 import java.time.OffsetTime;
 import java.util.Optional;
@@ -65,10 +67,14 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
         }
     }
 
-    /** {@link OffsetTime#toString()} already gives RFC 3339's exact {@code full-time} form. */
+    /** {@link Times#text}, its refusal a {@link WriteException}. */
     @Override
     public String write(OffsetTime value) {
-        return value.toString();
+        try {
+            return Times.text(value);
+        } catch (DateTimeTextException e) {
+            throw TemporalRefusal.unwritable(e, "time");
+        }
     }
 
     /**

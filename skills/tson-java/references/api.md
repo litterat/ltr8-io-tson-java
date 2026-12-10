@@ -988,6 +988,8 @@ public final class Dates {                           // also Times (OffsetTime),
     public static DateParser.Builder parser();       // min/exclusiveMin, max/exclusiveMax (+ fractionDigits on
                                                      // Times and DateTimes), build()
     // each text form has a ranged (text, from, to) twin
+    public static String text(LocalDate date);       // RFC 3339 text parse reads back to an equal value, or
+                                                     // DateTimeTextException (YEAR, OFFSET_SECONDS)
 }
 public final class TimeParser {                      // also DateParser, DateTimeParser; immutable
     public static final TimeParser ANY;              // no option set
@@ -997,8 +999,12 @@ public final class TimeParser {                      // also DateParser, DateTim
 ```
 
 A time's bounds compare its time of day in UTC (`23:30:00-02:00` is `01:30:00Z`), a date-time's the instant. Refused
-with a reason of their own: a leap second, an offset beyond ±18:00 (`ZoneOffset`'s range), a fraction of more than
-nine digits. `!date`, `!time` and `!datetime` read through these parsers, their facets the options.
+with a reason of their own: a leap second, a fraction of more than nine digits. An offset is RFC 3339's, to ±23:59, and
+is kept as written where `ZoneOffset` holds it (±18:00); beyond that the value is returned at UTC, the same instant
+(`21:30:00+20:00` is `01:30:00Z`). `text` writes the seconds always, a fraction in its fewest digits (`12:00:00.5`)
+and none for a whole second, and an offset of zero as `Z`; it refuses a year outside 0000 to 9999 and an offset with
+seconds. `!date`, `!time` and `!datetime` read through these parsers, their facets the options, and write through
+`text`, its refusal a `WriteException`.
 
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 
