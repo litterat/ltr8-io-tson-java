@@ -29,8 +29,9 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.HostAtoms;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
+import io.ltr8.tson.compiler.base.AtomBinder;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
-import io.ltr8.tson.atom.number.BaseValue;
+import io.ltr8.tson.compiler.base.BaseValue;
 import io.ltr8.tson.base.bind.AtomContext;
 
 import java.util.ArrayList;

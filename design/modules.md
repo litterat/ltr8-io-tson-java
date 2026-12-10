@@ -91,19 +91,18 @@ module has a real `module-info.java`; module names mirror each module's root exp
   parsing contracts). **A module rather than a package inside an engine, because the vocabulary is not an engine's** —
   [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser exactly as a TSON quoted token's text would be, so
   which families a reader binds, and what they read to, is a property of the type system and not of the encoding that carried
-  them. Three packages, split by who touches them: `io.ltr8.tson.atom` is what a caller names — `AtomType`, the two indices
+  them. Two packages, split by who touches them: `io.ltr8.tson.atom` is what a caller names — `AtomType`, the two indices
   over it (`BuiltinTypeVocabulary` by name, `HostAtoms` by host class), `AtomParsers` from a resolved body, `VocabularyAtoms`
-  for the write direction, `IdentifierGrammar` (§7.7's name grammar, built from the kernel's `meta.identifier`), and the
-  exceptions a refusal arrives as; `io.ltr8.tson.atom.number` is `BaseValue`, §4's result, exported because base
-  type resolution stays with the text encoding and reads it;
+  for the write direction, `IdentifierGrammar` (§7.7's name grammar, built from the kernel's `meta.identifier`),
+  `DataNumbers` (§7.6's number grammar, `ltr8-number`'s with every switch on) and the exceptions a refusal arrives as;
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
   own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`,
-  `ltr8-number` (transitively: `BaseValue` holds a `NumberForm`), `ltr8-iregex`, `ltr8-uuid`, `ltr8-datetime` and
+  `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-iregex`, `ltr8-uuid`, `ltr8-datetime` and
   `ltr8-bytes`.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
-  `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue` and
-  `BaseTypeResolver`, JSON having no token forms.
+  `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue`,
+  `BaseTypeResolver` and its result `BaseValue`, JSON having no token forms.
 - **`tson-encoding`** — `io.ltr8.tson.encoding`: `TsonTypeBinding`, the answer to which host class an entry of a
   linked schema binds to, which a compiled schema of either encoding gives (`binding(name)`, `binding(key)`); and
   `io.ltr8.tson.encoding.plan`, exported only to `tson-compiler` and `tson-json`, holding the one implementation
@@ -191,12 +190,14 @@ module has a real `module-info.java`; module names mirror each module's root exp
   The octet count is known from the text's length and padding, so a length facet is judged before an octet is
   decoded. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms, and words
   base64's and hex's refusals in the JDK's words, built from the reason and the index or taken from the cause.
-- **`ltr8-number`** — **only** `io.ltr8.number`: a number's text read in full against one grammar (`NumberGrammar`,
-  hand-written in `NumberScanner`, one method per ABNF rule), decomposed into its components as written
-  (`NumberForm`, `RationalForm`, `ComplexForm`), read to an exact `BigInteger` or `BigDecimal` (`NumberForms`) and
-  narrowed to a Java type (`NumberNarrowing`); and the values `Rational` and `Complex`. The grammar is TSON's §7.6,
-  stated in the library as its own, so the library names no section and no TSON concept: what a match means — that
-  an unmatched unquoted token is a string, which forms a numeric atom admits — stays with `tson-atom` and
+- **`ltr8-number`** — **only** `io.ltr8.number`: a number's text read in full against a grammar of five switches
+  (`NumberGrammar`, hand-written in `NumberScanner`, one method per ABNF rule), decomposed into its components as
+  written (`NumberForm`, `RationalForm`, `ComplexForm`), read to an exact `BigInteger` or `BigDecimal`
+  (`NumberForms`) and narrowed to a Java type (`NumberNarrowing`); and the values `Rational` and `Complex`. **Only a
+  published standard gets a named grammar**: all switches off is RFC 8259 §6's `number`, the library's `JSON`. All
+  on is TSON's §7.6, which the library does not name; `tson-atom` builds it once (`DataNumbers.GRAMMAR`) and every
+  TSON reader reads through that instance, so the library names no section and no TSON concept: what a match means —
+  that an unmatched unquoted token is a string, which forms a numeric atom admits — stays with `tson-atom` and
   `tson-compiler`. It depends on nothing. `tson-atom` and `tson-schema` require it transitively, a public signature
   of each naming its types; `tson-base`, which held the two values, names neither and does not.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS

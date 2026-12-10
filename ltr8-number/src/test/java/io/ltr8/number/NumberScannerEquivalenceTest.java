@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import static io.ltr8.number.TestGrammars.ALL_ON;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -161,10 +162,10 @@ class NumberScannerEquivalenceTest {
             {'0', '1', '7', '9', '_', '.', 'x', 'o', 'b', 'e', 'E', '+', '-', 'i', 'n', 'f', 'a', '/', 'p', 'q'};
 
     private static void assertAgrees(String text) {
-        assertEquals(oracleParse(text), NumberGrammar.tryParse(text), () -> "tryParse(\"" + text + "\")");
-        assertEquals(oracleHexFloat(text), NumberGrammar.isHexFloat(text), () -> "isHexFloat(\"" + text + "\")");
-        assertEquals(oracleRational(text), NumberGrammar.tryRational(text), () -> "tryRational(\"" + text + "\")");
-        assertEquals(oracleComplex(text), NumberGrammar.tryComplex(text), () -> "tryComplex(\"" + text + "\")");
+        assertEquals(oracleParse(text), ALL_ON.tryParse(text), () -> "tryParse(\"" + text + "\")");
+        assertEquals(oracleHexFloat(text), ALL_ON.isHexFloat(text), () -> "isHexFloat(\"" + text + "\")");
+        assertEquals(oracleRational(text), ALL_ON.tryRational(text), () -> "tryRational(\"" + text + "\")");
+        assertEquals(oracleComplex(text), ALL_ON.tryComplex(text), () -> "tryComplex(\"" + text + "\")");
     }
 
     /** Exhaustive to length three: 8,420 strings, every one of them a case someone would have to think of. */

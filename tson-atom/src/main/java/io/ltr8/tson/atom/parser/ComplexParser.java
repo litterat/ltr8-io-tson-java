@@ -5,7 +5,7 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.number.ComplexForm;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
-import io.ltr8.number.NumberGrammar;
+import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.number.Complex;
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -45,7 +45,7 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
     @Override
     public Complex read(String text) {
 
-        Optional<ComplexForm> complexForm = NumberGrammar.tryComplex(text);
+        Optional<ComplexForm> complexForm = DataNumbers.GRAMMAR.tryComplex(text);
         if (complexForm.isPresent()) {
             ComplexForm f = complexForm.get();
             BigDecimal real = f.realMagnitude()
@@ -55,7 +55,7 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
             return new Complex(real, imaginary);
         }
 
-        NumberForm form = NumberGrammar.tryParse(text)
+        NumberForm form = DataNumbers.GRAMMAR.tryParse(text)
                 .filter(f -> f instanceof NumberForm.IntegerForm || f instanceof NumberForm.FloatForm)
                 .orElseThrow(() -> new AtomParseException("'" + text + "' is not a valid complex number -- "
                         + "only complex, integer, and float forms are accepted (§5.6)",
@@ -76,9 +76,12 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
         return value.real().toPlainString() + sign + value.imaginary().abs().toPlainString() + "i";
     }
 
-    /** {@link ComplexForm}'s magnitude substrings are unsigned integer/float text -- re-parsed via {@link NumberGrammar#tryParse} rather than duplicating digit extraction (see {@code ComplexForm}'s Javadoc). */
+    /**
+     * {@link ComplexForm}'s magnitude substrings are unsigned integer/float text, re-parsed by the grammar that read
+     * them rather than duplicating digit extraction (see {@code ComplexForm}'s Javadoc).
+     */
     private static NumberForm reparseMagnitude(String magnitude) {
-        return NumberGrammar.tryParse(magnitude)
+        return DataNumbers.GRAMMAR.tryParse(magnitude)
                 .orElseThrow(() -> new IllegalStateException("magnitude substring failed to re-parse: " + magnitude));
     }
 

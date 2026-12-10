@@ -296,9 +296,9 @@ public final class TokenPolicy {                           // §8.2's token poli
 ## `io.ltr8.tson.atom` (module `tson-atom`) — the built-in atom vocabulary
 
 Which tokens each atom family accepts and what host value results, over a `String`, shared by both
-encodings. Exports `io.ltr8.tson.atom` and `io.ltr8.tson.atom.number` (`BaseValue`, §4's result); the per-family
-parsers are in the unexported `parser` package. `!rational` and `!complex` read to `ltr8-number`'s `Rational` and
-`Complex` (below), the network atoms to `ltr8-internet`'s values and the JDK's `Inet4Address`/`Inet6Address`.
+encodings. Exports `io.ltr8.tson.atom`; the per-family parsers are in the unexported `parser` package.
+`!rational` and `!complex` read to `ltr8-number`'s `Rational` and `Complex` (below), the network atoms to
+`ltr8-internet`'s values and the JDK's `Inet4Address`/`Inet6Address`.
 
 ```java
 public interface AtomType<T> { … }                 // an atom's parsing contract over text (§5.2)
@@ -309,7 +309,8 @@ public sealed abstract class AtomTypeException extends RuntimeException
 ```
 
 `IdentifierGrammar` is §7.7's name grammar: `PROFILE` (the kernel `meta.identifier`'s `IdentifierProfile`),
-`validate(text)` and §8.2's `hygiene(text)`, each the violation or empty.
+`validate(text)` and §8.2's `hygiene(text)`, each the violation or empty. `DataNumbers.GRAMMAR` is §7.6's number
+grammar, `ltr8-number`'s `NumberGrammar` with every switch on, the one instance every TSON reader reads through.
 
 `AtomParseException` is a token outside the atom's grammar (`ATOM_FORM_INVALID`); `AtomValidationException`
 a token that parsed and broke a declared constraint (`ATOM_CONSTRAINT_VIOLATION`). `expected()` is the
@@ -1076,11 +1077,16 @@ and every `binary.bytes_type` read and write through these, the facets the optio
 ## `io.ltr8.number` (module `ltr8-number`)
 
 ```java
-public final class NumberGrammar {                   // the whole text or nothing; README states the grammar
-    public static Optional<NumberForm> tryParse(String text);       // special value, based integer, float, integer
-    public static boolean isHexFloat(String text);
-    public static Optional<RationalForm> tryRational(String text);  // [sign] numerator "/" denominator
-    public static Optional<ComplexForm> tryComplex(String text);
+public final class NumberGrammar {                   // immutable; the whole text or nothing; README states the grammar
+    public static final NumberGrammar JSON;            // RFC 8259 §6's number: every switch off
+    public static Builder builder();                   // every switch off until given
+    public Optional<NumberForm> tryParse(String text);         // special value, based integer, float, integer
+    public boolean isHexFloat(String text);                    // C99's hexadecimal floating constant, p required
+    public Optional<RationalForm> tryRational(String text);    // [sign] numerator "/" denominator
+    public Optional<ComplexForm> tryComplex(String text);
+    public static final class Builder {                // allowPlusSign, allowLeadingPoint, allowSeparators,
+        public Builder allowPlusSign(boolean allow); … // allowRadixPrefixes, allowSpecialValues; build()
+    }
 }
 public final class NumberForms {                     // a form's exact value; floatToken writes .nan, +.inf, -.inf
     public static BigInteger toBigInteger(NumberForm form);  public static BigDecimal toBigDecimal(NumberForm.FloatForm f);
@@ -1091,8 +1097,11 @@ public record Rational(BigInteger numerator, BigInteger denominator) implements 
 public record Complex(BigDecimal real, BigDecimal imaginary) {}
 ```
 
-A form holds the text's components as written, underscores included; `NumberForms` combines them, so `255` and
-`0xFF` are one value. `Rational` keeps 2/4 as written and compares by value (2/4 equals 1/2); its denominator is
+A switch reaches every entry point holding its construct: a leading `+` (never an exponent's sign or a complex
+number's middle one), `.5` (in `number` and a complex magnitude), `_` between digits (every digit run), `0x`/`0o`/`0b`
+integers and `.nan`/`.inf`/`.infinity` (both `number` only). A switch only adds texts; a text two grammars read is
+one form. A form holds the text's components as written, underscores included; `NumberForms` combines them, so
+`255` and `0xFF` are one value. `Rational` keeps 2/4 as written and compares by value (2/4 equals 1/2); its denominator is
 positive. `Complex` compares by its fields. `!rational` and `!complex` read to these two.
 
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding

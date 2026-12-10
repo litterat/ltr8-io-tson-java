@@ -22,7 +22,7 @@ public sealed interface NumberForm
 
     /**
      * {@code .nan}, {@code .inf}, {@code .infinity}. {@code sign} applies only to
-     * infinity -- {@code special-value = [sign] infinity / ".nan"}, ABNF concatenation binding
+     * infinity -- {@code special-value = [lead-sign] infinity / ".nan"}, ABNF concatenation binding
      * tighter than alternation, so {@code .nan} is never signed; {@code +.nan}/{@code -.nan}
      * don't match this production at all.
      */

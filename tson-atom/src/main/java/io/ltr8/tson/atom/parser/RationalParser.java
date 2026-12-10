@@ -4,7 +4,7 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.number.NumberForm;
-import io.ltr8.number.NumberGrammar;
+import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.number.RationalForm;
 import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.numeric.RationalType;
@@ -49,7 +49,7 @@ public record RationalParser(RationalType constraints) implements AtomTypeParser
 
     @Override
     public Rational read(String text) {
-        RationalForm form = NumberGrammar.tryRational(text).orElseThrow(() -> new AtomParseException(
+        RationalForm form = DataNumbers.GRAMMAR.tryRational(text).orElseThrow(() -> new AtomParseException(
                 "'" + text + "' is not a valid rational -- expected numerator/denominator, e.g. \"2/3\" (§7.6)",
                 "a rational form"));
 

@@ -7,7 +7,7 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
-import io.ltr8.number.NumberGrammar;
+import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.number.NumberNarrowing;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -90,7 +90,7 @@ public record IntegerParser(IntegerType constraints) implements AtomTypeParser<N
     }
 
     private BigInteger readBigInteger(String text) {
-        NumberForm form = NumberGrammar.tryParse(text)
+        NumberForm form = DataNumbers.GRAMMAR.tryParse(text)
                 .filter(f -> f instanceof NumberForm.IntegerForm || f instanceof NumberForm.BasedIntegerForm)
                 .orElseThrow(() -> new AtomParseException(
                         "'" + text + "' is not a valid integer -- only integer and based-integer forms are accepted (§5.6)",
