@@ -964,7 +964,10 @@ public final class Uuids {                           // functions over java.util
     public static UuidParser.Builder parser();       // variants(...), versions(...), build()
     public static UuidVariant variant(UUID uuid);    // NCS_COMPATIBLE, IETF, MICROSOFT_COMPATIBLE, RESERVED_FUTURE
     public static OptionalInt version(UUID uuid);    // only in the IETF variant
-    // also timestamp, toBytes/ofBytes, OCTET_ORDER, NIL, MAX; each text form has a ranged (text, from, to) twin
+    public static OptionalLong unixMillis(UUID uuid);       // versions 1, 6 and 7: exact for 7, floored for 1 and 6
+    public static OptionalLong timestampField(UUID uuid);   // the RFC's field: 100 ns since 1582 (1, 6), ms (7)
+    public static Optional<Instant> timestampInstant(UUID uuid);  // exact
+    // also toBytes/ofBytes, OCTET_ORDER, NIL, MAX; each text form has a ranged (text, from, to) twin
 }
 public final class UuidParser {                      // immutable; versions set admits the IETF variant alone
     public static final UuidParser ANY;              // no option set

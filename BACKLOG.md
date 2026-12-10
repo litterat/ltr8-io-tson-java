@@ -545,9 +545,10 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 - [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
   parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
   `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
-  The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261), and by
-  `tryParse`, `isValid`, the configurable `UuidParser` and the variant `RFC_9562` renamed `IETF` (#1265); the port
-  takes those changes before the two are compared again.
+  The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261), by
+  `tryParse`, `isValid`, the configurable `UuidParser` and the variant `RFC_9562` renamed `IETF` (#1265), and by
+  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272); the port takes those
+  changes before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the

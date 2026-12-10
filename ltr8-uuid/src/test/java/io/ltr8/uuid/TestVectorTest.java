@@ -25,6 +25,7 @@ import java.math.BigInteger;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -40,6 +41,12 @@ class TestVectorTest {
 
     /** Tuesday, February 22, 2022 2:22:22 PM GMT-05:00, the time every time-based vector of Appendix A carries. */
     private static final Instant VECTOR_TIME = Instant.parse("2022-02-22T19:22:22Z");
+
+    /**
+     * {@link #VECTOR_TIME} in seconds since 1970-01-01: 52 years to 2022, 13 of them leap, and 52 days to February 22,
+     * so 19,045 days, then 19:22:22.
+     */
+    private static final long VECTOR_UNIX_SECONDS = (52L * 365 + 13 + 31 + 21) * 86_400 + 19 * 3_600 + 22 * 60 + 22;
 
     static Stream<Arguments> vectors() {
         return Stream.of(
@@ -77,7 +84,13 @@ class TestVectorTest {
             "1EC9414C-232A-6B00-B3C8-9F6BDECED846",
             "017F22E2-79B0-7CC3-98C4-DC0C0C07398F"})
     void theTimeBasedVectorsOfAppendixACarryTheTimeTheRfcStates(String text) {
-        assertEquals(Optional.of(VECTOR_TIME), Uuids.timestamp(Uuids.parse(text)));
+        assertEquals(Optional.of(VECTOR_TIME), Uuids.timestampInstant(Uuids.parse(text)));
+        assertEquals(OptionalLong.of(VECTOR_UNIX_SECONDS * 1_000L), Uuids.unixMillis(Uuids.parse(text)));
+    }
+
+    @Test
+    void theVectorTimeIsTheUnixSecondsCountedFromItsDate() {
+        assertEquals(VECTOR_TIME, Instant.ofEpochSecond(VECTOR_UNIX_SECONDS));
     }
 
     @ParameterizedTest
@@ -88,21 +101,30 @@ class TestVectorTest {
             "2489E9AD-2EE2-8E00-8EC9-32D5F69181C0",
             "5c146b14-3c52-8afd-938a-375d0df1fbf6"})
     void theVectorsOfOtherVersionsCarryNoTime(String text) {
-        assertEquals(Optional.empty(), Uuids.timestamp(Uuids.parse(text)));
+        UUID uuid = Uuids.parse(text);
+        assertEquals(OptionalLong.empty(), Uuids.timestampField(uuid));
+        assertEquals(OptionalLong.empty(), Uuids.unixMillis(uuid));
+        assertEquals(Optional.empty(), Uuids.timestampInstant(uuid));
     }
 
-    @Test
-    void theVersionOneVectorsTimeIsTheSixtyBitCountTheRfcGives() {
-        Instant counted = Instant.parse("1582-10-15T00:00:00Z")
-                .plusSeconds(138648505420000000L / 10_000_000L)
-                .plusNanos(138648505420000000L % 10_000_000L * 100L);
-        assertEquals(Optional.of(counted), Uuids.timestamp(Uuids.parse("C232AB00-9414-11EC-B3C8-9F6BDECED846")));
+    /**
+     * Appendix A.1 and A.5 give the field as 0x1EC9414C232AB00, 138648505420000000: the vector time's Unix seconds and
+     * the 141,427 days of 86,400 seconds from 1582-10-15 to 1970-01-01, in intervals of 100 nanoseconds.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"C232AB00-9414-11EC-B3C8-9F6BDECED846", "1EC9414C-232A-6B00-B3C8-9F6BDECED846"})
+    void theGregorianVectorsFieldIsTheSixtyBitCountTheRfcGives(String text) {
+        long field = (VECTOR_UNIX_SECONDS + 141_427L * 86_400L) * 10_000_000L;
+        assertEquals(138648505420000000L, field);
+        assertEquals(OptionalLong.of(field), Uuids.timestampField(Uuids.parse(text)));
     }
 
+    /** Appendix A.6 gives the field as 0x017F22E279B0, 1645557742000: the vector time's Unix seconds in milliseconds. */
     @Test
-    void theVersionSevenVectorsTimeIsTheMillisecondCountTheRfcGives() {
-        assertEquals(Optional.of(Instant.ofEpochMilli(1645557742000L)),
-                Uuids.timestamp(Uuids.parse("017F22E2-79B0-7CC3-98C4-DC0C0C07398F")));
+    void theVersionSevenVectorsFieldIsTheMillisecondCountTheRfcGives() {
+        assertEquals(0x017F22E279B0L, VECTOR_UNIX_SECONDS * 1_000L);
+        assertEquals(OptionalLong.of(VECTOR_UNIX_SECONDS * 1_000L),
+                Uuids.timestampField(Uuids.parse("017F22E2-79B0-7CC3-98C4-DC0C0C07398F")));
     }
 
     @ParameterizedTest
