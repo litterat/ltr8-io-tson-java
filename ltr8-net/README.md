@@ -1,8 +1,8 @@
 # ltr8-net
 
 ltr8-net reads the text forms of network identifiers, each to its RFC and none delegated to the JDK: URI and IRI
-references, IPv4 and IPv6 addresses, CIDR networks, EUI-48 addresses, host names and hosts. A parse returns a value
-or refuses the text; it never rewrites the text into something it would accept.
+references, IPv4 and IPv6 addresses, CIDR networks, EUI-48 addresses, host names, hosts and mailboxes. A parse
+returns a value or refuses the text; it never rewrites the text into something it would accept.
 
 ## Requirements
 
@@ -23,6 +23,7 @@ or refuses the text; it never rewrites the text into something it would accept.
 | EUI-48 address | `MacAddress` | RFC 9542's text form |
 | Host name | `HostName`, `HostNameParser` | RFC 1123 §2.1, IDNA2008 (RFC 5890 to 5893), Punycode (RFC 3492) |
 | Host | `Host` | RFC 3987's `ihost` with a DNS name: a host name, an IPv4 or an IPv6 address |
+| Mailbox | `Mailbox` | RFC 5322 §3.4.1's `addr-spec` as `dot-atom-text "@" dot-atom-text` (below) |
 
 What each refuses, and the JDK's answer it does not use:
 
@@ -40,10 +41,67 @@ What each refuses, and the JDK's answer it does not use:
 A refusal is a `…SyntaxException` with a `reason()` and an `index()`; a value a configured parser's options refuse is
 a `…ConstraintException` naming the option. Both extend `IllegalArgumentException`.
 
+## Mailboxes
+
+`Mailbox` reads `local-part "@" domain` with each side RFC 5322 §3.2.3's `dot-atom-text`, one or more atoms of
+`atext` separated by single dots, in US-ASCII:
+
+```
+mailbox       = dot-atom-text "@" dot-atom-text
+dot-atom-text = 1*atext *("." 1*atext)
+atext         = ALPHA / DIGIT / "!" / "#" / "$" / "%" / "&" / "'" / "*" / "+" / "-" / "/" / "=" / "?" /
+                "^" / "_" / "`" / "{" / "|" / "}" / "~"
+```
+
+A mailbox is its text as written: `localPart()` and `domain()` are the text either side of the `@`, and two mailboxes
+are equal when their texts are. A refusal's `reason()` is `MISSING_AT`, `SECOND_AT`, `EMPTY_LOCAL_PART`,
+`EMPTY_DOMAIN`, `EMPTY_ATOM` or `CHARACTER`, at the first fault from the left.
+
+What it reads differs from each standard that defines a mailbox, as follows.
+
+**RFC 5321 §4.1.2's `Mailbox`**, `Local-part "@" ( Domain / address-literal )`:
+
+| Text | Here | RFC 5321 |
+|---|---|---|
+| `a@-example.com`, `a@example-.com` | read | refused: `sub-domain = Let-dig [Ldh-str]`, a label beginning and ending with a letter or digit |
+| `a@_dmarc.example.com`, `a@ex!ample.com`, `a@#.com` | read | refused: a `sub-domain` is letters, digits and hyphens, and §4.1.2 adds that the underscore is not permitted in a label |
+| `a@[192.0.2.1]`, `a@[IPv6:2001:db8::1]` | refused | read: an `address-literal` (§4.1.3) |
+| `"a b"@example.com` | refused | read: `Local-part = Dot-string / Quoted-string` |
+| a local part of 65 octets | read | §4.5.3.1.1: the maximum total length of a local part is 64 octets |
+| a domain of 256 octets | read | §4.5.3.1.2: the maximum total length of a domain name is 255 octets |
+| a mailbox of 255 octets | read | §4.5.3.1.3: the maximum total length of a path, `"<" Mailbox ">"`, is 256 octets |
+| `a@localhost` | read | read by `Domain`; §2.3.5 admits a top-level domain used by itself and refuses an unqualified name in a transaction, which the text does not tell apart |
+| `ada@Example.COM` and `ada@example.com` | two mailboxes | §2.4: a mailbox's domain is not case-sensitive, and only its local part is |
+
+**RFC 5322 §3.4.1's `addr-spec`**, `local-part "@" domain`:
+
+| Text | Here | RFC 5322 |
+|---|---|---|
+| `"a b"@example.com`, `"a\"b"@example.com` | refused | read: `local-part = dot-atom / quoted-string / obs-local-part` |
+| `a@[192.0.2.1]` | refused | read: `domain = dot-atom / domain-literal / obs-domain` |
+| `a(note)@example.com`, `a@example.com (note)`, `a@example.com ` | refused | read: `dot-atom = [CFWS] dot-atom-text [CFWS]` (§3.2.3), a comment or folding white space either side of each side |
+| `a. b@example.com`, `"a".b@example.com`, `a@example .com` | refused | read: §4.4's `obs-local-part = word *("." word)` and `obs-domain = atom *("." atom)`, forms §4 says a conformant receiver must accept |
+
+**RFC 6531 §3.3's internationalised `Mailbox`**, which extends RFC 5321's:
+
+| Text | Here | RFC 6531 |
+|---|---|---|
+| `jörg@example.com`, `用户@example.com` | refused | read: `atext =/ UTF8-non-ascii` |
+| `a@bücher.example` | refused | read: `sub-domain =/ U-label` |
+
+**The domain is not judged as a host name.** RFC 5322 §3.4.1 interprets a `dot-atom` domain as a domain name of RFC
+1034, RFC 1035 and RFC 1123, and `HostName` refuses each of these:
+
+| Text | Here | Standard |
+|---|---|---|
+| `a@192.0.2.1` | read | RFC 1123 §2.1: a valid host name never has the dotted-decimal form `#.#.#.#`, its highest-level label being alphabetic |
+| a domain with a label of 64 octets | read | RFC 1035 §2.3.4: a label is 63 octets or less |
+
 ## Use
 
 Each format reads three ways: a throwing `parse`, a `tryParse` answering an `Optional`, and a test answering a
-`boolean`. The addresses, networks and EUI-48 also read a range `[from, to)` of a larger `CharSequence`, in place.
+`boolean`. The addresses, networks, EUI-48 and mailboxes also read a range `[from, to)` of a larger `CharSequence`, in
+place.
 
 ```java
 Inet4Address address = InternetAddress.parseIpv4("192.0.2.1");          // InternetAddressSyntaxException if not
@@ -95,7 +153,8 @@ allocates. Another JDK's object layout moves the figures; compact object headers
 
 `AddressParseAllocationTest` holds the addresses, networks and EUI-48, and `NameParseAllocationTest` the host
 names, hosts and references, each asserting zero where the figure is zero and otherwise a ceiling a quarter above
-it. `./gradlew :ltr8-net:parseAllocation` runs both, and `test` runs it.
+it. `./gradlew :ltr8-net:parseAllocation` runs both, and `test` runs it. `MailboxParseAllocationTest` holds the
+mailbox on the same terms.
 
 **A whole text, a range and a non-`String` `CharSequence` cost the same** for the addresses, networks and EUI-48:
 the text is read by index and never copied short of a refusal. A host name, a host and a reference read the `String`
@@ -143,6 +202,18 @@ IPv4 `192.0.2.0/24`, refused `192.0.2.0/33`; IPv6 `2001:db8::/32`, refused `2001
 | `MacAddress.parseEui48` | `byte[]` (24) | 0 | 3,112 | |
 | `MacAddress.tryParseEui48` | `Optional<byte[]>` | 16: the `Optional` | | 24: the octet array |
 | `MacAddress.isEui48` | `boolean` | 0 | | 0 |
+
+### Mailbox
+
+`ada.lovelace@example.com`, refused `ada..lovelace@example.com`. A mailbox's value is its text: a `String` taken
+whole is the value's own, and a range or another `CharSequence` is copied once into it (64 bytes here), which is
+counted in the value. The text is read by index, and nothing else is copied.
+
+| Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
+|---|---|---|---|---|
+| `Mailbox.parse` | `Mailbox` (24; 88 with the copy) | 0 | 3,104 | |
+| `Mailbox.tryParse` | `Optional<Mailbox>` | 16: the `Optional` | | 0 |
+| `Mailbox.isValid` | `boolean` | 0 | | 0 |
 
 ### Host names and hosts
 

@@ -3,7 +3,7 @@
 Native recognizers for the text forms of network identifiers, each to its RFC: `Iri` (RFC 3986 URIs, RFC 3987 IRIs),
 `InternetAddress` (IPv4, IPv6), the `CidrNetwork` pair (CIDR prefixes), `MacAddress` (EUI-48), `HostName` (IDNA2008
 host names), `Idna` (IDNA2008's mechanisms over a label: RFC 5892's derived property, RFC 5893's Bidi rule, RFC 3492's
-Punycode) and `Host` (a host name or an address). Depends only on
+Punycode), `Host` (a host name or an address) and `Mailbox` (RFC 5322's `addr-spec` as `dot-atom-text`). Depends only on
 `ltr8-unicode-identifier`, for NFC, the Unicode properties the IDNA derivation reads and the runtime Unicode version,
 and knows nothing of TSON, so it carries no `Tson` prefix and is usable on its own, as `io.ltr8.bind` is. A type here
 parses to a value or refuses the text. What narrows a format is an option of its configurable parser
@@ -40,3 +40,7 @@ diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto 
   refusal, and a refusal's index is into the caller's sequence; the unranged form is the ranged one over
   `[0, length)`. `CharSequenceInputTest` holds both with a sequence that throws on a copy or an out-of-range read.
   `HostName`, `Host` and `Iri` take one `toString()` at entry and work on that `String`.
+- `Mailbox` reads exactly the language of the pattern it replaced, `LegacyMailboxPattern`, which
+  `MailboxEquivalenceTest` holds it to; widening or narrowing it is a ruling on a difference the README lists, never
+  a fix. Its scanner answers the `@`'s index or a refusal with the sign bit set, reads by `charAt` within the range
+  as the octet formats do, and a parse copies the range once, into the value (`MailboxCharSequenceTest`).

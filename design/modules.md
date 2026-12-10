@@ -138,8 +138,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   3986's IPv4 and RFC 4291's IPv6 text forms, to the JDK's `Inet4Address`/`Inet6Address` and back, which `Iri`'s IP
   literals read through), the `CidrNetwork` pair (RFC 4632 / RFC 4291 §2.3 prefixes, with containment and the
   host-bits rule), `MacAddress` (RFC 9542's EUI-48), `HostName` (a domain name in either label form, IDNA2008, over
-  `Idna`), the configurable parsers that take what narrows a format (`InternetAddressParser`, `CidrNetworkParser`,
-  `HostNameParser`, `IriReferenceParser`), `Idna` (RFC 5892's derived
+  `Idna`), `Mailbox` (RFC 5322's `addr-spec` as `dot-atom-text`), the configurable parsers that take what narrows
+  a format (`InternetAddressParser`, `CidrNetworkParser`, `HostNameParser`, `IriReferenceParser`), `Idna` (RFC
+  5892's derived
   property, computed by the RFC's rules and checked against IANA's last table; RFC 5893's Bidi rule; RFC 3492's
   Punycode) and `Host` (a `HostName` or a `Host.Address`). Each exists
   because the JDK's answer is another grammar: `java.net.URI` implements RFC 2396 and cannot hold a host beyond

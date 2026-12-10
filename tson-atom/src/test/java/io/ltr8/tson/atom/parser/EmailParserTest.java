@@ -14,7 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * {@code email} (core.tn, pinned to RFC 5322): the {@code dot-atom "@" dot-atom} core, plus the length and
  * pattern facets it composes from {@code text_type}. The deliberately-rejected-though-valid RFC 5322 forms
- * are pinned here too, so the subset is a tested decision rather than an accident -- see {@link EmailParser}.
+ * are pinned here too, so the subset is a tested decision rather than an accident -- see
+ * {@link io.ltr8.net.Mailbox}.
  */
 class EmailParserTest {
 
@@ -52,8 +53,7 @@ class EmailParserTest {
     }
 
     /**
-     * Legal RFC 5322, deliberately rejected. Accepting these would admit spaces, brackets and parentheses
-     * into a field most consumers treat as a simple token; the trade is stated on {@link EmailParser}.
+     * Legal RFC 5322, refused by §5.5's restriction of the pin to the {@code dot-atom "@" dot-atom} core.
      */
     @ParameterizedTest
     @ValueSource(strings = {
@@ -82,6 +82,41 @@ class EmailParserTest {
     void aFacetViolationAndAMalformedAddressAreDifferentFailures() {
         assertThrows(AtomValidationException.class, () -> withMaxLength(6).read(token("ada@example.com")));
         assertThrows(AtomParseException.class, () -> withMaxLength(6).read(token("nope")));
+    }
+
+    @Test
+    void aMalformedAddressIsRefusedInTheseWords() {
+        AtomParseException thrown = assertThrows(AtomParseException.class,
+                () -> EmailParser.UNCONSTRAINED.read(token("ada..lovelace@example.com")));
+        assertEquals("'ada..lovelace@example.com' is not a valid email address -- expected RFC 5322's dot-atom form, "
+                + "local@domain (quoted local parts, domain literals and comments are not accepted; see EmailParser)",
+                thrown.getMessage());
+        assertEquals("an RFC 5322 dot-atom address", thrown.expected());
+    }
+
+    @Test
+    void aNormalizedAddressIsNamedAsWrittenAndAsRead() {
+        EmailParser folded = new EmailParser(new EmailType(EmailType.UNCONSTRAINED.spec(), Optional.empty(),
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Normalization.NFKC));
+        assertEquals("ada@example.com", folded.read(token("ada\uFF20example.com")));
+        AtomParseException thrown = assertThrows(AtomParseException.class,
+                () -> folded.read(token("ada\uFF20\uFF20example.com")));
+        assertEquals("'ada\uFF20\uFF20example.com' (read as 'ada@@example.com' under NFKC) is not a valid email "
+                + "address -- expected RFC 5322's dot-atom form, local@domain (quoted local parts, domain literals "
+                + "and comments are not accepted; see EmailParser)", thrown.getMessage());
+    }
+
+    @Test
+    void theShapeIsJudgedBeforeTheLengthsAndTheLengthsBeforeThePattern() {
+        EmailParser both = new EmailParser(new EmailType(EmailType.UNCONSTRAINED.spec(), Optional.empty(),
+                Optional.of(6L), Optional.empty(), Optional.of("x.*"), Optional.empty(), Normalization.NONE));
+        assertThrows(AtomParseException.class, () -> both.read(token("not an address")));
+        AtomValidationException tooLong = assertThrows(AtomValidationException.class,
+                () -> both.read(token("ada@example.com")));
+        assertEquals("at most 6 characters", tooLong.expected());
+        AtomValidationException unmatched = assertThrows(AtomValidationException.class,
+                () -> both.read(token("a@b.co")));
+        assertEquals("matching x.*", unmatched.expected());
     }
 
     @Test
