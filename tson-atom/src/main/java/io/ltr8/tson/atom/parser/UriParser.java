@@ -11,7 +11,6 @@ import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.iregex.IRegex;
 import io.ltr8.tson.schema.net.UriType;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Optional;
 
@@ -115,24 +114,12 @@ public final class UriParser implements AtomTypeParser<Iri> {
             return Optional.of(this);
         }
         if (target == URI.class) {
-            return Optional.of(new JavaUriAtom(this, UriParser::javaUri));
+            return Optional.of(new JavaUriAtom(this));
         }
         if (AtomTypeParser.isTextTarget(target)) {
             return asWrittenText();
         }
         return Optional.empty();
-    }
-
-    /**
-     * {@code value} as a {@code java.net.URI} holding its text, or an {@link IllegalArgumentException} -- the
-     * binding failure a target too narrow for the value raises -- where RFC 2396 cannot hold what RFC 3986 admits.
-     */
-    static URI javaUri(Iri value) {
-        try {
-            return new URI(value.text());
-        } catch (URISyntaxException e) {
-            throw new IllegalArgumentException("java.net.URI cannot hold it (" + e.getReason() + ")", e);
-        }
     }
 
     /** The parser {@code builder} makes, {@code constraints}' scheme and reference facets its options. */

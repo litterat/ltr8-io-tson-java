@@ -18,12 +18,12 @@ import org.junit.jupiter.api.Test;
  */
 class IriEquivalenceTest {
 
-    private static final String[] FRAGMENTS = {"http", "a", "B", "1", "+", "-", ".", ":", "//", "/", "?", "#", "@",
+    static final String[] FRAGMENTS = {"http", "a", "B", "1", "+", "-", ".", ":", "//", "/", "?", "#", "@",
         "[", "]", "::1", "1::2::3", "v1.x", "V7.a:b", "v1", "vz.x", "%", "%2", "%41", "%zz", " ", "^", "\"", "!", "~",
         "_", "127.0.0.1", "256.1.1.1", ":80", ":8a", "x:y", "\u00E9", "\u4F8B", "\uE000", "\uFDD0", "\uFFFE", "\uD800",
         "\uD83D\uDE00", "\u00A0", "\u3000", "%25eth0", "example.com", "u:p"};
 
-    private static final List<String> KNOWN = List.of("http://a:b/", "1a:b", "http://[::1/", "http://[::1]x/",
+    static final List<String> KNOWN = List.of("http://a:b/", "1a:b", "http://[::1/", "http://[::1]x/",
             "http://[1::2::3]/", "http://[v1]/", "a:b/%4", "http://example.com/a b", "http://u^@h/", "a:b?q^",
             "a:b#f#", "http://h^/", "https://example.com/caf\u00E9", "a b\u00E9", "a\u00E9:x", "//[::1]\u00E9",
             "//[\u00E9]", "//a:\u00E9", "https://\u4F8B\u3048.test/\u6CE8\u6587.tn?q=\u00E9#\u00E9", "http://h/\uE000",

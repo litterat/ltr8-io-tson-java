@@ -795,6 +795,8 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
     public static boolean isValid(CharSequence text, Grammar grammar);
     public static IriReferenceParser.Builder uriParser();     // iriParser() alike: the grammar is the entry point
     public boolean isRelative();                     // no scheme
+    public URI toJavaUri();                          // or JavaUriConversionException where RFC 2396 cannot hold it
+    public Optional<URI> tryToJavaUri();             // either grammar; space-like ucschars percent-encoded
 }                                                    // equal exactly when the texts are
 
 public sealed interface CidrNetwork permits CidrInet4Network, CidrInet6Network {

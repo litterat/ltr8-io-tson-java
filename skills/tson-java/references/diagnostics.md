@@ -195,6 +195,8 @@ RuntimeException
 │                                  the reference's also .text() and .detail(), the sentence for people
 ├── InternetAddressConstraintException, CidrConstraintException, HostNameConstraintException, IriConstraintException
 │                                  io.ltr8.net — .constraint(), the value refused
+├── JavaUriConversionException     io.ltr8.net (IllegalArgumentException) — a valid Iri java.net.URI cannot hold;
+│                                  .iri(), .reason() (the JDK's words), .getCause() its URISyntaxException
 ├── UuidSyntaxException, UuidConstraintException
 │                                  io.ltr8.uuid (IllegalArgumentException) — .reason() and .index(); .constraint(), .uuid()
 ├── UnsupportedOperationException  a gap: this library has not implemented that yet

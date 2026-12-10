@@ -1,5 +1,8 @@
 package io.ltr8.net;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -37,6 +40,8 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
          */
         IRI
     }
+
+    private static final String HEX_DIGITS = "0123456789ABCDEF";
 
     public Iri {
         Objects.requireNonNull(text, "text");
@@ -88,6 +93,59 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
     /** Whether this is a relative reference (RFC 3986 §4.2): one with no scheme. */
     public boolean isRelative() {
         return scheme.isEmpty();
+    }
+
+    /**
+     * This reference as a {@code java.net.URI}, for an API that takes one. {@code URI} implements RFC 2396, which
+     * cannot hold some references RFC 3986 admits ({@code https://}, {@code a:}, an IPvFuture literal), and refuses
+     * the characters {@link Character#isSpaceChar} names, a few of which are {@code ucschar} (U+00A0, U+2000 to
+     * U+200A, U+2028, U+3000 and their kin): those are percent-encoded as UTF-8, and the {@code URI}'s
+     * {@link URI#toString()} is otherwise this text. A reference read under {@link Grammar#URI} is US-ASCII, so its
+     * text is given to {@code URI} unchanged.
+     *
+     * @throws JavaUriConversionException if {@code java.net.URI} cannot hold this reference
+     */
+    public URI toJavaUri() {
+        try {
+            return new URI(javaUriText(text));
+        } catch (URISyntaxException e) {
+            throw new JavaUriConversionException(this, e);
+        }
+    }
+
+    /**
+     * {@link #toJavaUri()}, empty where {@code java.net.URI} cannot hold this reference. {@code java.net.URI} judges
+     * that alone and answers only by throwing, so this catches its {@code URISyntaxException}, though it builds no
+     * exception of its own.
+     */
+    public Optional<URI> tryToJavaUri() {
+        try {
+            return Optional.of(new URI(javaUriText(text)));
+        } catch (URISyntaxException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static String javaUriText(String text) {
+        StringBuilder out = null;
+        int copied = 0;
+        int i = 0;
+        while (i < text.length()) {
+            int c = text.codePointAt(i);
+            int next = i + Character.charCount(c);
+            if (c > 0x7F && Character.isSpaceChar(c)) {
+                if (out == null) {
+                    out = new StringBuilder(text.length() + 16);
+                }
+                out.append(text, copied, i);
+                for (byte b : Character.toString(c).getBytes(StandardCharsets.UTF_8)) {
+                    out.append('%').append(HEX_DIGITS.charAt((b >> 4) & 0xF)).append(HEX_DIGITS.charAt(b & 0xF));
+                }
+                copied = next;
+            }
+            i = next;
+        }
+        return out == null ? text : out.append(text, copied, text.length()).toString();
     }
 
     /**

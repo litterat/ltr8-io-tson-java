@@ -88,9 +88,9 @@ string — under `NFKC_CASEFOLD`, `Content-Type` arrives as `content-type` — a
 holds.
 
 **The four URI atoms read to `Iri`**, `ltr8-net`'s RFC 3986/3987 value, so a tree read answers
-`as(Iri.class)` and not `as(URI.class)`. A component may declare `Iri`, `java.net.URI` or `String`. `URI` reads
-by RFC 2396 and cannot hold every reference these atoms admit (an IRI's non-ASCII host, `https://`), so a value
-it cannot hold is refused at a `URI` component; declare `Iri` to take every one. A component typed `Iri` or `URI`
+`as(Iri.class)` and not `as(URI.class)`; `Iri.toJavaUri()` converts one. A component may declare `Iri`,
+`java.net.URI` or `String`. `URI` reads by RFC 2396 and cannot hold every reference these atoms admit
+(`https://`, `a:`), so a value it cannot hold is refused at a `URI` component; declare `Iri` to take every one. A component typed `Iri` or `URI`
 with no schema reads as `iri_reference`, the widest of the four.
 
 **`bytes` is one type with a spelling.** The kernel's `bytes` is base64 (RFC 4648 §4); another alphabet is
