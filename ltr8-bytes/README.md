@@ -9,8 +9,7 @@ decides each once, as stated below, and refuses with a reason code, and an index
 
 ## Requirements
 
-- The source is Java 21 and compiles with `--release 21`. This build compiles it with JDK 25, so its jar needs
-  Java 25.
+- Java 21: the jar is compiled with `--release 21`.
 - JPMS module `io.ltr8.bytes`, exporting `io.ltr8.bytes`.
 - No dependencies.
 

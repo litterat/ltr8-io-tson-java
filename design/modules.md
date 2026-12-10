@@ -5,7 +5,8 @@ history lives in git.
 
 **Invariants**
 
-- Java 25; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
+- Java 25, and `--release 21` for the `ltr8-*` libraries' main sources save `ltr8-bind`'s, so a consumer on 21 can
+  take them; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
 - `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes` and `ltr8-number` are leaves,
