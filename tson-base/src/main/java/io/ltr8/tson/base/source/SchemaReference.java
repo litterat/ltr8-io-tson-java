@@ -1,10 +1,10 @@
 package io.ltr8.tson.base.source;
 
-import io.ltr8.net.Host;
-import io.ltr8.net.HostName;
-import io.ltr8.net.HostSyntaxException;
-import io.ltr8.net.Iri;
-import io.ltr8.net.IriSyntaxException;
+import io.ltr8.internet.Host;
+import io.ltr8.internet.HostName;
+import io.ltr8.internet.HostSyntaxException;
+import io.ltr8.internet.Iri;
+import io.ltr8.internet.IriSyntaxException;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.SchemaValidationException;

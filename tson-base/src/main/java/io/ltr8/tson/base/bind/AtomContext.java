@@ -1,15 +1,15 @@
 package io.ltr8.tson.base.bind;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.net.CidrInet4Network;
-import io.ltr8.net.CidrInet6Network;
+import io.ltr8.internet.CidrInet4Network;
+import io.ltr8.internet.CidrInet6Network;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
-import io.ltr8.net.Host;
-import io.ltr8.net.HostName;
+import io.ltr8.internet.Host;
+import io.ltr8.internet.HostName;
 import io.ltr8.http.MediaType;
-import io.ltr8.net.Iri;
+import io.ltr8.internet.Iri;
 import java.net.URI;
 import java.time.Duration;
 import java.time.LocalDate;

@@ -90,7 +90,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |
 | `tson-tree` | `TsonValue` data tree model; depends on nothing |
-| `ltr8-net` | Network text formats (`io.ltr8.net`: URIs/IRIs, IP addresses, CIDR, EUI-48/64, IDNA2008 host names, mailboxes), each to its RFC; depends on `ltr8-unicode-identifier` |
+| `ltr8-internet` | Network text formats (`io.ltr8.internet`: URIs/IRIs, IP addresses, CIDR, EUI-48/64, IDNA2008 host names, mailboxes), each to its RFC; depends on `ltr8-unicode-identifier` |
 | `ltr8-http` | The values an HTTP field carries (`io.ltr8.http`), of which it holds the media type; depends on nothing |
 | `ltr8-uuid` | UUIDs to RFC 9562 (`io.ltr8.uuid`): a copy of the library's own repository, held until it is published |
 | `ltr8-datetime` | RFC 3339's date, time, date-time and duration, cut into a duration and a period (`io.ltr8.datetime`), to `java.time`'s values, with bounds; depends on nothing |
@@ -151,7 +151,7 @@ fact that must survive its entry goes in the note, the Javadoc or the test that 
 **`Tson` is a prefix, never an infix** (`TsonCompiledSchema`, never `CompiledTsonSchema`), and only on types a consumer
 names in their own code; internal machinery is bare (`Lexer`, `SchemaResolver`). `tson-base` drops it; `tson-json`
 uses `Json` on the same terms. A module that knows nothing of TSON is named `ltr8-<name>`, carries no prefix and lives
-at `io.ltr8.<name>` (`ltr8-bind`, `ltr8-net`), usable on its own.
+at `io.ltr8.<name>` (`ltr8-bind`, `ltr8-internet`), usable on its own.
 
 **Exception classification is a policy.** `SchemaValidationException`: the author's schema is wrong and the spec
 says so. `UnsupportedOperationException`: this library has not implemented that yet. `IllegalStateException`: an

@@ -30,7 +30,7 @@ empirically before deciding this — is still far more lenient than RFC 3986's `
 grammar: it accepts a leading zero (`"0177.0.0.1"`), the legacy BSD short/class-based form (`"1.2.3"`
 → `1.2.0.3`), and even a bare 32-bit integer literal (`"3232235521"` → `192.168.0.1`). That's not merely
 looser than the cited RFC, it's the same leniency class behind real-world SSRF-filter-bypass techniques
-(a validator and the actual network stack disagreeing about what address a string denotes). `ltr8-net`'s
+(a validator and the actual network stack disagreeing about what address a string denotes). `ltr8-internet`'s
 `InternetAddress` reads the token against the RFC 3986 grammar itself and constructs the address from the
 octets it read via `InetAddress.getByAddress(byte[])` — a pure bytes-to-object call, never handing the
 original text to any JDK parser.
@@ -49,7 +49,7 @@ instead (confirmed to behave like "no scope" and match the generic method's resu
 non-mapped address tried) to guarantee `!ipv6` always returns `Inet6Address`, regardless of the
 address's value. A value is written in RFC 5952's text (`2001:db8::1`).
 
-**`!cidr4`/`!cidr6` read to a network value.** The host value is `CidrInet4Network`/`CidrInet6Network` (`ltr8-net`),
+**`!cidr4`/`!cidr6` read to a network value.** The host value is `CidrInet4Network`/`CidrInet6Network` (`ltr8-internet`),
 the prefix octets and the prefix length, or the authored text for a text-typed target; a round trip is exact in value,
 not in spelling. The address half reuses `!ipv4`/`!ipv6`'s grammar whole, so both inherit the strictness
 above; the prefix half must be a canonical decimal, rejecting `/08` for the same reason a `dec-octet` rejects `010`.
@@ -75,7 +75,7 @@ that reads as another value: a year outside 0000 to 9999, which an offset beyond
 (`0000-01-01T00:00:00+20:00` is read as `-0001-12-31T04:00:00Z`), and a `ZoneOffset` with seconds.
 
 **URIs and IRIs are recognised natively.** `!uri`/`!uri_reference` (§5.5) are RFC 3986's grammar and
-`!iri`/`!iri_reference` RFC 3987's, both through `ltr8-net`'s `io.ltr8.net.Iri`, not `java.net.URI`, which
+`!iri`/`!iri_reference` RFC 3987's, both through `ltr8-internet`'s `io.ltr8.internet.Iri`, not `java.net.URI`, which
 implements RFC 2396: `https://`, `https://?q=1` (an empty host), `a:` (an empty path) and `http://[v7.abc]/`
 (IPvFuture) are URIs, and `http://a:b/` (a port that is not digits) is not. A URI is US-ASCII; an IRI admits
 `ucschar` wherever `unreserved` stands and `iprivate` in the query. RFC 3987 §4's bidirectional-text rules, a

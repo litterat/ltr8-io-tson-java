@@ -2,7 +2,7 @@
 name: tson-java
 description: Read, validate, write and bind TSON (`.tn`) documents with the `io.ltr8:tson` Java library, and run its
   `tson` command line. Use this skill whenever Java code imports `io.ltr8.tson`, `io.ltr8.tson.compiler`,
-  `io.ltr8.tson.tree`, `io.ltr8.tson.base`, `io.ltr8.tson.json`, `io.ltr8.bind`, `io.ltr8.net`, `io.ltr8.http`,
+  `io.ltr8.tson.tree`, `io.ltr8.tson.base`, `io.ltr8.tson.json`, `io.ltr8.bind`, `io.ltr8.internet`, `io.ltr8.http`,
   `io.ltr8.datetime`, `io.ltr8.bytes`, `io.ltr8.number`, `io.ltr8.iregex` or `io.ltr8.unicode.identifier`; whenever names
   like `Tson`, `Json`,
   `ProcessorConfig`, `TsonTreeReader`, `TsonObjectReader`, `TsonValue`, `Diagnostic`, `ReadException`, `SchemaSource`,
@@ -35,7 +35,7 @@ Eighteen JPMS modules, all published together as `io.ltr8:<module>`:
 | `tson-schema`    | `io.ltr8.tson.schema`     | the resolved-schema value model and the registry                |
 | `ltr8-bind`      | `io.ltr8.bind`            | the generic `DataValue`↔Java-object binding engine; `io.ltr8.bind.annotation` holds `@Typename`/`@Field`/`@Record`/… and the `Annotations` carrier |
 | `ltr8-iregex`    | `io.ltr8.iregex`          | the RFC 9485 I-Regexp engine: a library of its own, `io.ltr8:ltr8-iregex` from Maven Central, not built here |
-| `ltr8-net`       | `io.ltr8.net`             | network text formats to their RFCs — `Iri` (RFC 3986/3987), IP addresses, CIDR, EUI-48/64, IDNA2008 host names and `Idna` (RFC 5892, RFC 5893, Punycode), `Mailbox` (RFC 5322 `dot-atom-text "@" dot-atom-text`) (no TSON dependency) |
+| `ltr8-internet`  | `io.ltr8.internet`        | network text formats to their RFCs — `Iri` (RFC 3986/3987), IP addresses, CIDR, EUI-48/64, IDNA2008 host names and `Idna` (RFC 5892, RFC 5893, Punycode), `Mailbox` (RFC 5322 `dot-atom-text "@" dot-atom-text`) (no TSON dependency) |
 | `ltr8-http`      | `io.ltr8.http`            | the values an HTTP field carries — `MediaType` (RFC 6838, RFC 9110 parameters), and `MediaTypeParser`, which admits only the types and suffixes given and, where told, no parameters (no TSON dependency) |
 | `ltr8-uuid`      | `io.ltr8.uuid`            | RFC 9562 UUIDs over `java.util.UUID` — `Uuids`: strict parsing of the RFC's one text form, variant, version, the timestamp (Unix milliseconds, the RFC's field, or an `Instant`), octets, octet order, and `UuidParser`, which admits only the variants and versions given; no generation (no TSON dependency) |
 | `ltr8-datetime`  | `io.ltr8.datetime`        | RFC 3339's `full-date`, `full-time` and `date-time` read strictly to `LocalDate`, `OffsetTime`, `OffsetDateTime`, and its `duration` cut into a `Duration` (`dayTimeDuration`) and a `Period` (`yearMonthDuration`) — `Dates`, `Times`, `DateTimes`, `Durations`, `Periods`, and a parser of each, which takes bounds, `fractionDigits` and a span's `multipleOf`; a leap second refused (no TSON dependency) |
@@ -583,7 +583,7 @@ be rejected rather than substituted with U+FFFD, which a `String` round trip has
 | `!type` on a schemaless read                                    | schemaless reads resolve built-ins only, and report the rest        | `.withSchema(uri)`, `withHostTypes()`, or `preserving…()`   |
 | treating `TsonMissing` and `TsonVoid` as the same             | `TsonVoid` was written (`_`); `TsonMissing` is a failed lookup    | `isVoid()` / `isMissing()`, or `missingPath()`            |
 | `asInt()` to assert which host type a read produced             | it converts; `234.56E2` answers too                                 | `as(Integer.class)`                                         |
-| `as(URI.class)` on a `!uri`/`!iri` value                        | the four URI atoms read to `io.ltr8.net.Iri`; a cast finds nothing  | `as(Iri.class)`; a bound component may still declare `URI`  |
+| `as(URI.class)` on a `!uri`/`!iri` value                        | the four URI atoms read to `io.ltr8.internet.Iri`; a cast finds nothing  | `as(Iri.class)`; a bound component may still declare `URI`  |
 | `SchemaAccess.of(schemas::get)`                                 | a `null` carries no `Reason`; refused as a fault                    | `SchemaSource.ofMap(schemas)`                               |
 | `SchemaAccess.httpSchemas()` with no host                       | deny by default means nothing is permitted                          | name the hosts explicitly                                   |
 | a `LIMIT_EXCEEDED` read as "invalid document"                   | this deployment's depth bound refused it; the bytes may be fine     | raise `LimitsPolicy.maxDepth` if the depth is legitimate    |

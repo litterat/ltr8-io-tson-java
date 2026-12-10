@@ -1,10 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.net.CidrInet4Network;
-import io.ltr8.net.InternetAddress;
-import io.ltr8.net.InternetAddressConstraintException;
-import io.ltr8.net.InternetAddressParser;
-import io.ltr8.net.InternetAddressSyntaxException;
+import io.ltr8.internet.CidrInet4Network;
+import io.ltr8.internet.InternetAddress;
+import io.ltr8.internet.InternetAddressConstraintException;
+import io.ltr8.internet.InternetAddressParser;
+import io.ltr8.internet.InternetAddressSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Ipv4Type;

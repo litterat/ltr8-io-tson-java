@@ -1,7 +1,7 @@
 package io.ltr8.tson.atom;
 
-import io.ltr8.net.Host;
-import io.ltr8.net.HostName;
+import io.ltr8.internet.Host;
+import io.ltr8.internet.HostName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;

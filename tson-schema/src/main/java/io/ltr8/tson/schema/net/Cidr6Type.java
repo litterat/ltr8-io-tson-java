@@ -3,7 +3,7 @@ package io.ltr8.tson.schema.net;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
-import io.ltr8.net.CidrInet6Network;
+import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;

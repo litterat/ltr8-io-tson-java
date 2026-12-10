@@ -3,7 +3,7 @@ plugins {
 }
 
 // RFC 3339's date, time and date-time, and the duration and period cut from its Appendix A, read to java.time's
-// values, with no dependency, so that it can leave this build as ltr8-net and ltr8-uuid are to. tson-atom holds it as
+// values, with no dependency, so that it can leave this build as ltr8-internet and ltr8-uuid are to. tson-atom holds it as
 // it holds ltr8-uuid: the values are the JDK's, so no public signature above names the library.
 dependencies {
     testImplementation(platform("org.junit:junit-bom:6.0.3"))

@@ -9,7 +9,7 @@ dependencies {
     api(project(":ltr8-bind"))
     // Native recognizers for network text formats. `api`: their values are host types
     // this module's AtomContext binds, so a consumer naming one in a class needs the module readable.
-    api(project(":ltr8-net"))
+    api(project(":ltr8-internet"))
     // The media type. `api` for the same reason: `MediaType` is a host type AtomContext binds.
     api(project(":ltr8-http"))
     // Unicode's identifier mechanisms, a library of its own repository like ltr8-iregex. `api`: the engines above read

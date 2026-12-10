@@ -60,7 +60,7 @@ module io.ltr8.tson.base {
 
     // Network text formats, recognised natively -- system-library standing again. CanonicalIdentity and
     // SchemaReference split a reference with Iri, and the formats' values are host types AtomContext binds.
-    requires transitive io.ltr8.net;
+    requires transitive io.ltr8.internet;
 
     // The media type -- system-library standing again. MediaType is a host type AtomContext binds.
     requires transitive io.ltr8.http;

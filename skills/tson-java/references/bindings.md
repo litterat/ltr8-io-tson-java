@@ -70,11 +70,11 @@ host type a tree read holds (`as(Class)`) and a bound component declares.
 | `uuid`                                          | `UUID`                                          |
 | `date` / `time` / `datetime`                    | `LocalDate` / `OffsetTime` / `OffsetDateTime`   |
 | `duration` / `period`                           | `java.time.Duration` / `java.time.Period`       |
-| `uri` / `uri_reference` / `iri` / `iri_reference` | `io.ltr8.net.Iri`                             |
+| `uri` / `uri_reference` / `iri` / `iri_reference` | `io.ltr8.internet.Iri`                          |
 | `ipv4` / `ipv6`                                 | `Inet4Address` / `Inet6Address`                 |
-| `cidr4` / `cidr6`                               | `io.ltr8.net.CidrInet4Network` / `CidrInet6Network` |
-| `hostname`                                      | `io.ltr8.net.HostName`, or `String` (lowercase U-labels) |
-| `host`                                          | `io.ltr8.net.Host`, or `String` (the member's canonical text) |
+| `cidr4` / `cidr6`                               | `io.ltr8.internet.CidrInet4Network` / `CidrInet6Network` |
+| `hostname`                                      | `io.ltr8.internet.HostName`, or `String` (lowercase U-labels) |
+| `host`                                          | `io.ltr8.internet.Host`, or `String` (the member's canonical text) |
 | `media_type`                                    | `io.ltr8.http.MediaType`, or `String` (lowercase, parameters sorted) |
 | `bytes` (and any `!binary.bytes_type { encoding: … }` instance) | `byte[]`                               |
 | an untyped token (§4 base resolution)           | `Boolean`, `BigInteger`, `BigDecimal`, `String` |
@@ -87,7 +87,7 @@ An integer's host type is the **narrowest** that holds its declared range, so `i
 string — under `NFKC_CASEFOLD`, `Content-Type` arrives as `content-type` — and that is what a bound `String`
 holds.
 
-**The four URI atoms read to `Iri`**, `ltr8-net`'s RFC 3986/3987 value, so a tree read answers
+**The four URI atoms read to `Iri`**, `ltr8-internet`'s RFC 3986/3987 value, so a tree read answers
 `as(Iri.class)` and not `as(URI.class)`; `Iri.toJavaUri()` converts one. A component may declare `Iri`,
 `java.net.URI` or `String`. `URI` reads by RFC 2396 and cannot hold every reference these atoms admit
 (`https://`, `a:`), so a value it cannot hold is refused at a `URI` component; declare `Iri` to take every one. A component typed `Iri` or `URI`

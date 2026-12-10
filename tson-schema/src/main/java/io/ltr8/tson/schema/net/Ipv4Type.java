@@ -7,7 +7,7 @@ import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
 
-import io.ltr8.net.CidrInet4Network;
+import io.ltr8.internet.CidrInet4Network;
 
 import java.util.List;
 
@@ -59,7 +59,7 @@ public record Ipv4Type(TypeChain chain,
      * refinement naming a strictly smaller network than the source's is refused here even though it narrows.
      * That is the conservative direction -- it refuses a legal refinement rather than admitting an illegal
      * one -- and it is what a stated relation would replace. The containment arithmetic to decide it properly does exist
-     * now ({@code io.ltr8.net.CidrNetwork}); what is missing is the spec rule saying which way a set facet
+     * now ({@code io.ltr8.internet.CidrNetwork}); what is missing is the spec rule saying which way a set facet
      * narrows, which [TSON-SCHEMA] §5.7 requires.
      */
     @Override

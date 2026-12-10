@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.atom;
 
-import io.ltr8.net.CidrNetwork;
+import io.ltr8.internet.CidrNetwork;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.Product;
 

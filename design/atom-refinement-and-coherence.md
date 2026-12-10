@@ -160,7 +160,7 @@ Related: `design/schema-resolution.md` (the resolution phase and its exception b
     entry arrives as a `CidrInet4Network`/`CidrInet6Network` that `cidr4`'s or `cidr6`'s reader has already judged a
     network; a malformed entry is that reader's refusal at schema load, like any other value of it. What is left is the
     pair, and the family that owns the rule is the only place that judges it, which is why the `CidrNetwork` pair and
-    `InternetAddress` sit beneath `tson-schema`, in `ltr8-net`: a check in the linker or the resolver would be a second
+    `InternetAddress` sit beneath `tson-schema`, in `ltr8-internet`: a check in the linker or the resolver would be a second
     home for one family's rule, which is what `Atom.coherenceCheck` exists to prevent.
     **The pair's emptiness**: an `excluding` set covering every network
     `within` permits admits nothing, which is `{ min: 10 max: 3 }` with a different spelling. Cover over a prefix tree is
