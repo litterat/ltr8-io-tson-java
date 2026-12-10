@@ -4,6 +4,7 @@ import io.ltr8.net.CidrInet4Network;
 import io.ltr8.net.InternetAddress;
 import io.ltr8.net.InternetAddressConstraintException;
 import io.ltr8.net.InternetAddressParser;
+import io.ltr8.net.InternetAddressSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Ipv4Type;
@@ -42,14 +43,15 @@ public final class Ipv4Parser implements AtomTypeParser<Inet4Address> {
 
     @Override
     public Inet4Address read(String text) {
-        Inet4Address address = InternetAddress.tryParseIpv4(text).orElseThrow(() -> new AtomParseException(
-                "'" + text + "' is not a valid IPv4 address -- expected RFC 3986's dotted-quad IPv4address "
-                        + "production, no leading zeros or non-canonical forms (§5.5)", "an IPv4 address"));
-        Optional<InternetAddressConstraintException.Constraint> broken = parser.violation(address);
-        if (broken.isPresent()) {
-            throw NetworkRefusal.address(text, broken.get(), within);
+        try {
+            return parser.parse(text);
+        } catch (InternetAddressSyntaxException e) {
+            throw new AtomParseException(
+                    "'" + text + "' is not a valid IPv4 address -- expected RFC 3986's dotted-quad IPv4address "
+                            + "production, no leading zeros or non-canonical forms (§5.5)", "an IPv4 address");
+        } catch (InternetAddressConstraintException e) {
+            throw NetworkRefusal.address(text, e.constraint(), within);
         }
-        return address;
     }
 
     @Override

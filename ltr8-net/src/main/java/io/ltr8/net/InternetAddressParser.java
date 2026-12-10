@@ -21,6 +21,14 @@ import java.util.Optional;
  */
 public final class InternetAddressParser<A extends InetAddress, N extends CidrNetwork> {
 
+    /** The parser of every IPv4 address: no option set. */
+    public static final InternetAddressParser<Inet4Address, CidrInet4Network> IPV4 =
+            InternetAddress.ipv4Parser().build();
+
+    /** The parser of every IPv6 address: no option set. */
+    public static final InternetAddressParser<Inet6Address, CidrInet6Network> IPV6 =
+            InternetAddress.ipv6Parser().build();
+
     private final AddressFamily family;
     private final List<N> within;
     private final List<N> excluding;
@@ -41,10 +49,11 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
     public A parse(String text) {
         byte[] octets = family.octets(text);
         Constraint broken = violation(octets);
+        A address = address(octets);
         if (broken != null) {
-            throw new InternetAddressConstraintException(broken, text);
+            throw new InternetAddressConstraintException(broken, address, text);
         }
-        return address(octets);
+        return address;
     }
 
     /** The address {@code text} names, or empty where it is not one or an option refuses it. */

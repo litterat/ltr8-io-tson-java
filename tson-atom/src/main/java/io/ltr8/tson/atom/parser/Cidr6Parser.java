@@ -42,20 +42,16 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
 
     @Override
     public CidrInet6Network read(String text) {
-        CidrInet6Network network;
         try {
-            network = CidrInet6Network.parse(text);
+            return parser.parse(text);
         } catch (CidrSyntaxException e) {
             throw NetworkRefusal.syntax(text, e, CidrInet6Network.FAMILY_BITS, new AtomParseException("'" + text
                     + "' is not a valid IPv6 network -- expected RFC 4632's CIDR notation, an address followed by "
                     + "'/' and a prefix length of 0-128, with zero host bits beyond the prefix (§5.5)",
                     "an IPv6 network in CIDR notation"));
+        } catch (CidrConstraintException e) {
+            throw NetworkRefusal.network(text, e.network(), e.constraint(), parser);
         }
-        Optional<CidrConstraintException.Constraint> broken = parser.violation(network);
-        if (broken.isPresent()) {
-            throw NetworkRefusal.network(text, network, broken.get(), parser);
-        }
-        return network;
     }
 
     @Override

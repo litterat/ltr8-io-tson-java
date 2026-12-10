@@ -19,6 +19,12 @@ import java.util.OptionalInt;
  */
 public final class CidrNetworkParser<N extends CidrNetwork> {
 
+    /** The parser of every IPv4 network: no option set, so only its host bits are judged. */
+    public static final CidrNetworkParser<CidrInet4Network> IPV4 = CidrInet4Network.parser().build();
+
+    /** The parser of every IPv6 network: no option set, so only its host bits are judged. */
+    public static final CidrNetworkParser<CidrInet6Network> IPV6 = CidrInet6Network.parser().build();
+
     private final AddressFamily family;
     private final OptionalInt minPrefix;
     private final OptionalInt maxPrefix;
@@ -44,7 +50,7 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
         N network = cast(family.network(text));
         Constraint broken = judge(network);
         if (broken != null) {
-            throw new CidrConstraintException(broken, text);
+            throw new CidrConstraintException(broken, network, text);
         }
         return network;
     }

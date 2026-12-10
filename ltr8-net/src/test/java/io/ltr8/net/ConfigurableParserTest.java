@@ -120,6 +120,26 @@ class ConfigurableParserTest {
     }
 
     @Test
+    void aConstraintRefusalCarriesTheValueRefused() {
+        assertEquals(InternetAddress.parseIpv4("172.16.0.1"), assertThrows(
+                InternetAddressConstraintException.class, () -> PRIVATE_V4.parse("172.16.0.1")).address());
+        assertEquals(CidrInet4Network.parse("10.1.0.0/8"), assertThrows(
+                CidrConstraintException.class, () -> CidrNetworkParser.IPV4.parse("10.1.0.0/8")).network());
+    }
+
+    @Test
+    void aParserOfNoOptionsIsReadyToUse() {
+        assertEquals(InternetAddress.parseIpv4("192.0.2.1"), InternetAddressParser.IPV4.parse("192.0.2.1"));
+        assertEquals(InternetAddress.parseIpv6("::ffff:192.0.2.1"), InternetAddressParser.IPV6.parse("::ffff:192.0.2.1"));
+        assertEquals(CidrInet4Network.parse("10.0.0.0/8"), CidrNetworkParser.IPV4.parse("10.0.0.0/8"));
+        assertEquals(CidrInet6Network.parse("2001:db8::/32"), CidrNetworkParser.IPV6.parse("2001:db8::/32"));
+        assertEquals(List.of(), InternetAddressParser.IPV4.within());
+        assertEquals(List.of(), InternetAddressParser.IPV6.excluding());
+        assertEquals(OptionalInt.empty(), CidrNetworkParser.IPV6.maxPrefix());
+        assertRefused(CidrNetworkParser.IPV6, "2001:db8::1/32", Constraint.HOST_BITS);
+    }
+
+    @Test
     void hostBitsAreAlwaysJudged() {
         CidrNetworkParser<CidrInet4Network> unconstrained = CidrInet4Network.parser().build();
         assertRefused(unconstrained, "10.1.0.0/8", Constraint.HOST_BITS);

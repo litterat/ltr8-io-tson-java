@@ -3,7 +3,8 @@ package io.ltr8.net;
 /**
  * Thrown by {@link CidrNetworkParser#parse} when the text is a network and the parser refuses it: a different type
  * from {@link CidrSyntaxException} so that text not of the format and a value outside the options are told apart.
- * {@link #constraint()} names what refused it; the message is for reading, and may change.
+ * {@link #constraint()} names what refused it and {@link #network()} is the network refused; the message is for
+ * reading, and may change.
  */
 public final class CidrConstraintException extends IllegalArgumentException {
 
@@ -29,8 +30,9 @@ public final class CidrConstraintException extends IllegalArgumentException {
     }
 
     private final Constraint constraint;
+    private final transient CidrNetwork network;
 
-    CidrConstraintException(Constraint constraint, String text) {
+    CidrConstraintException(Constraint constraint, CidrNetwork network, String text) {
         super(AddressGrammar.quote(text) + switch (constraint) {
             case HOST_BITS -> " has a bit set past its prefix";
             case MIN_PREFIX -> " has a prefix length below the minimum";
@@ -39,10 +41,16 @@ public final class CidrConstraintException extends IllegalArgumentException {
             case EXCLUDING -> " overlaps an excluded network";
         });
         this.constraint = constraint;
+        this.network = network;
     }
 
     /** What refused the network. */
     public Constraint constraint() {
         return constraint;
+    }
+
+    /** The network the text names, host bits as written. */
+    public CidrNetwork network() {
+        return network;
     }
 }

@@ -4,6 +4,7 @@ import io.ltr8.net.CidrInet6Network;
 import io.ltr8.net.InternetAddress;
 import io.ltr8.net.InternetAddressConstraintException;
 import io.ltr8.net.InternetAddressParser;
+import io.ltr8.net.InternetAddressSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Ipv6Type;
@@ -44,14 +45,15 @@ public final class Ipv6Parser implements AtomTypeParser<Inet6Address> {
 
     @Override
     public Inet6Address read(String text) {
-        Inet6Address address = InternetAddress.tryParseIpv6(text).orElseThrow(() -> new AtomParseException(
-                "'" + text + "' is not a valid IPv6 address -- expected RFC 4291 §2.2's text representation (§5.5)",
-                "an IPv6 address"));
-        Optional<InternetAddressConstraintException.Constraint> broken = parser.violation(address);
-        if (broken.isPresent()) {
-            throw NetworkRefusal.address(text, broken.get(), within);
+        try {
+            return parser.parse(text);
+        } catch (InternetAddressSyntaxException e) {
+            throw new AtomParseException(
+                    "'" + text + "' is not a valid IPv6 address -- expected RFC 4291 §2.2's text representation (§5.5)",
+                    "an IPv6 address");
+        } catch (InternetAddressConstraintException e) {
+            throw NetworkRefusal.address(text, e.constraint(), within);
         }
-        return address;
     }
 
     @Override

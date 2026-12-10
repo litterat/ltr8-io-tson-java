@@ -817,12 +817,14 @@ public final class InternetAddress {                 // functions, not a value
 // The configurable parsers: immutable, thread-safe; parse throws the syntax exception, or the constraint one
 // when the text is of the format and an option refuses it. tryParse/isValid answer either refusal without one.
 public final class InternetAddressParser<A extends InetAddress, N extends CidrNetwork> {
+    public static final InternetAddressParser<Inet4Address, CidrInet4Network> IPV4;   // no option set; IPV6 alike
     A parse(String text);  Optional<A> tryParse(String text);  boolean isValid(String text);
     Optional<InternetAddressConstraintException.Constraint> violation(A address);   // WITHIN, EXCLUDING
     List<N> within();  List<N> excluding();
     // Builder: within(List<N>), excluding(List<N>), build()
 }
 public final class CidrNetworkParser<N extends CidrNetwork> {   // host bits are always judged
+    public static final CidrNetworkParser<CidrInet4Network> IPV4;                      // no option set; IPV6 alike
     N parse(String text);  Optional<N> tryParse(String text);  boolean isValid(String text);
     Optional<CidrConstraintException.Constraint> violation(N network);
     // HOST_BITS, MIN_PREFIX, MAX_PREFIX, WITHIN (subnet of one), EXCLUDING (overlaps one), judged in that order
@@ -837,8 +839,8 @@ public final class InternetAddressSyntaxException { Reason reason(); int index()
 // SECOND_COMPRESSION
 public final class CidrSyntaxException { Reason reason(); int index(); }
 // SLASH, PREFIX_LENGTH, PREFIX_ABOVE_WIDTH, ADDRESS (getCause() is the InternetAddressSyntaxException)
-public final class InternetAddressConstraintException { Constraint constraint(); }
-public final class CidrConstraintException { Constraint constraint(); }
+public final class InternetAddressConstraintException { Constraint constraint(); InetAddress address(); }
+public final class CidrConstraintException { Constraint constraint(); CidrNetwork network(); }
 public final class MacAddress { public static byte[] eui48(String text); }   // six octets, or null
 
 public sealed interface Host permits HostName, Host.Address {   // what !host reads to
