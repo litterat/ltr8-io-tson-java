@@ -27,7 +27,7 @@ class NameAndReferenceParserTest {
             "https://example.com/a?b#c", "HTTPS://example.com/", "ftp://example.com/", "foo/bar", "1a:b",
             "https://example.com/#", "http://a:b/", "https://example.com/café", "http://h/",
             "http://h/?", "urn:isbn:0451450523", "00-1B-63-84-45-E6", "00:1B:63:84:45:E6", "00-1B:63-84:45-E6",
-            "AA:BB:CC:DD:EE");
+            "AA:BB:CC:DD:EE", "02-00-5E-10-00-00-00-01", "02:00:5e:10:00:00:00:01", "02-00-5E:10-00-00-00-01");
 
     private static final HostNameParser ASCII_NAMES = HostName.parser().allowIdn(false).build();
 
@@ -145,6 +145,8 @@ class NameAndReferenceParserTest {
                 new EntryPoint("Host", Host::parse, Host::tryParse, Host::isValid),
                 new EntryPoint("MacAddress", text -> List.of(MacAddress.parseEui48(text)),
                         text -> MacAddress.tryParseEui48(text).map(List::of), MacAddress::isEui48),
+                new EntryPoint("MacAddress EUI-64", text -> List.of(MacAddress.parseEui64(text)),
+                        text -> MacAddress.tryParseEui64(text).map(List::of), MacAddress::isEui64),
                 new EntryPoint("HostNameParser.ANY", HostNameParser.ANY::parse, HostNameParser.ANY::tryParse,
                         HostNameParser.ANY::isValid),
                 new EntryPoint("ASCII_NAMES", ASCII_NAMES::parse, ASCII_NAMES::tryParse, ASCII_NAMES::isValid)));

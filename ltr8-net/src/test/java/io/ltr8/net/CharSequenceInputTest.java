@@ -70,7 +70,12 @@ class CharSequenceInputTest {
             "2001:db8:1::/48", "2001:db8::/129", "2001:db8::", "2001:db8:::/32", "", "x/12", "1::2::3/64");
 
     private static final List<String> MAC = List.of("00:1A:2b:3C:4d:5E", "00-1a-2b-3c-4d-5e", "", "00:1A:2b:3C:4d",
-            "00:1A:2b:3C:4d:5E:", "00:1A-2b:3C:4d:5E", "0g:1A:2b:3C:4d:5E", "00:1A:2b:3C:4d:5E6", "00:1A:2b:3C:4d:5");
+            "00:1A:2b:3C:4d:5E:", "00:1A-2b:3C:4d:5E", "0g:1A:2b:3C:4d:5E", "00:1A:2b:3C:4d:5E6", "00:1A:2b:3C:4d:5",
+            "02:00:5e:10:00:00:00:01");
+
+    private static final List<String> MAC64 = List.of("02:00:5e:10:00:00:00:01", "02-00-5E-10-00-00-00-01", "",
+            "00:1A:2b:3C:4d:5E", "02:00:5e:10:00:00:00:01:", "02:00-5e:10:00:00:00:01", "0g:00:5e:10:00:00:00:01",
+            "02:00:5e:10:00:00:00:012", "02:00:5e:10:00:00:00:0");
 
     private static final List<String> HOSTS = List.of("example.com", "Bücher.example", "xn--bcher-kva.example",
             "-bad.com", "", "a..b", "example.com.", "1.2.3.4", "[::1]", "::1", "fe80::1%eth0", "300.1.1.1", "[::1",
@@ -80,7 +85,7 @@ class CharSequenceInputTest {
             "http://ü.example/", "%zz", "http://a:b/", " ", "", "//host/path", "http://[v1.x]/", "http://[::1/",
             "rel/path#frag", "mailto:x@example.com");
 
-    /** Characters that would continue an address, a network or an EUI-48 if the range were not honoured. */
+    /** Characters that would continue an address, a network or an EUI if the range were not honoured. */
     private static final List<String[]> PADDING = List.of(new String[] {"", ""}, new String[] {"1", "1"},
             new String[] {"ab:/", "/:5f"}, new String[] {"é.", "0-"}, new String[] {"[", "]"});
 
@@ -134,6 +139,11 @@ class CharSequenceInputTest {
         entries.add(new Entry("MacAddress.tryParseEui48", Kind.TRY, MAC, MacAddress::tryParseEui48,
                 MacAddress::tryParseEui48));
         entries.add(new Entry("MacAddress.isEui48", Kind.TEST, MAC, MacAddress::isEui48, MacAddress::isEui48));
+        entries.add(new Entry("MacAddress.parseEui64", Kind.PARSE, MAC64, MacAddress::parseEui64,
+                MacAddress::parseEui64));
+        entries.add(new Entry("MacAddress.tryParseEui64", Kind.TRY, MAC64, MacAddress::tryParseEui64,
+                MacAddress::tryParseEui64));
+        entries.add(new Entry("MacAddress.isEui64", Kind.TEST, MAC64, MacAddress::isEui64, MacAddress::isEui64));
         addParser(entries, "InternetAddressParser.IPV4", IPV4, InternetAddressParser.IPV4::parse,
                 InternetAddressParser.IPV4::parse, InternetAddressParser.IPV4::tryParse,
                 InternetAddressParser.IPV4::tryParse, InternetAddressParser.IPV4::isValid,
