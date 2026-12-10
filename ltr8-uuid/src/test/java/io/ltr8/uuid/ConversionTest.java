@@ -121,7 +121,18 @@ class ConversionTest {
     }
 
     @Test
-    void timestampRefusesNull() {
-        assertEquals("uuid", assertThrows(NullPointerException.class, () -> Uuids.timestamp(null)).getMessage());
+    void timestampFieldRefusesNull() {
+        assertEquals("uuid", assertThrows(NullPointerException.class, () -> Uuids.timestampField(null)).getMessage());
+    }
+
+    @Test
+    void unixMillisRefusesNull() {
+        assertEquals("uuid", assertThrows(NullPointerException.class, () -> Uuids.unixMillis(null)).getMessage());
+    }
+
+    @Test
+    void timestampInstantRefusesNull() {
+        assertEquals("uuid",
+                assertThrows(NullPointerException.class, () -> Uuids.timestampInstant(null)).getMessage());
     }
 }

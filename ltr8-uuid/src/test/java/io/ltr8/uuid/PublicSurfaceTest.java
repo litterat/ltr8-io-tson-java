@@ -67,7 +67,8 @@ class PublicSurfaceTest {
         assertEquals(Set.of("field NIL", "field MAX", "field OCTET_ORDER", "parse(CharSequence)",
                 "parse(CharSequence,int,int)", "tryParse(CharSequence)", "tryParse(CharSequence,int,int)",
                 "isValid(CharSequence)", "isValid(CharSequence,int,int)", "parser()", "ofBytes(byte[])",
-                "toBytes(UUID)", "variant(UUID)", "version(UUID)", "timestamp(UUID)"), publicMembers(Uuids.class));
+                "toBytes(UUID)", "variant(UUID)", "version(UUID)", "unixMillis(UUID)", "timestampField(UUID)",
+                "timestampInstant(UUID)"), publicMembers(Uuids.class));
     }
 
     @Test
