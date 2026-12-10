@@ -26,6 +26,10 @@ dependencies {
     // refuse in words of their own, so their parsers read through ltr8-datetime, on ltr8-uuid's terms.
     implementation(project(":ltr8-datetime"))
 
+    // TSON's `bytes` atom is RFC 4648's alphabets, padded, which java.util.Base64 is laxer than, so BytesParser reads
+    // and writes through ltr8-bytes, on ltr8-uuid's terms.
+    implementation(project(":ltr8-bytes"))
+
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

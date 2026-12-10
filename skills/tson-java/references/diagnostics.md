@@ -202,6 +202,9 @@ RuntimeException
 ├── DateTimeSyntaxException, DateConstraintException, TimeConstraintException, DateTimeConstraintException
 │                                  io.ltr8.datetime — .reason(), .index(), .detail(); .constraint(), the value refused
 ├── DateTimeTextException          io.ltr8.datetime — a value text cannot spell; .reason() (YEAR, OFFSET_SECONDS), .value()
+├── BytesSyntaxException, BytesConstraintException
+│                                  io.ltr8.bytes (IllegalArgumentException) — .reason() (LENGTH, CHARACTER, PADDING,
+│                                  TRAILING), .index(); .constraint(), .count()
 ├── MediaTypeSyntaxException, MediaTypeConstraintException
 │                                  io.ltr8.http (IllegalArgumentException) — .reason(), .index(), .text(), .detail();
 │                                  .constraint(), .mediaType()

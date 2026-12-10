@@ -1006,6 +1006,28 @@ and none for a whole second, and an offset of zero as `Z`; it refuses a year out
 seconds. `!date`, `!time` and `!datetime` read through these parsers, their facets the options, and write through
 `text`, its refusal a `WriteException`.
 
+## `io.ltr8.bytes` (module `ltr8-bytes`)
+
+```java
+public enum BytesEncoding {                          // BASE64, BASE64URL, BASE32, BASE16 (RFC 4648 §4, §5, §6, §8)
+    public byte[] parse(CharSequence text);          // a new array, or BytesSyntaxException
+    public Optional<byte[]> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
+    public String text(byte[] octets);               // padded; base32 upper case, base16 lower case
+    public BytesParser.Builder parser();             // length, minLength, maxLength (octets, long), build()
+    // each text form has a ranged (text, from, to) twin, and text a ranged (octets, from, to) twin
+}
+public final class BytesParser {                     // immutable
+    public static final BytesParser BASE64, BASE64URL, BASE32, BASE16;   // no option set
+    public byte[] parse(CharSequence text);          // or BytesSyntaxException, BytesConstraintException
+    public Optional<BytesConstraintException.Constraint> violation(byte[] octets);  // MIN_LENGTH, MAX_LENGTH, LENGTH
+}
+```
+
+Padding is required, nothing follows it, and no character outside the alphabet is read: no whitespace, no line break.
+Base32 is upper case only; base16 is either case. Non-canonical trailing bits (RFC 4648 §3.5) are accepted. The octet
+count is known from the text's length and padding, so a length option refuses before an octet is decoded. `!bytes`
+and every `binary.bytes_type` read and write through these, the facets the options.
+
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 
 A stack of its own — lexer, event stream, tree, readers, writers, schema-directed readers — with **no

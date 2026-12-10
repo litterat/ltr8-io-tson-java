@@ -13,7 +13,8 @@ because the relevant JDK parser, checked empirically in each case rather than as
 
 - `!uuid` requires RFC 9562's canonical 8-4-4-4-12 grouping; `UUID.fromString` alone accepts unpadded
   groups (`"1-2-3-4-5"` succeeds, silently reinterpreting where the groups fall).
-- `!base64`/`!base64url` require padding; `Base64.getDecoder()` alone accepts it missing.
+- `!base64`/`!base64url` require padding; `Base64.getDecoder()` alone accepts it missing. They delegate nothing:
+  `ltr8-bytes` scans the text, as it does base32's and hex's.
 - `!date`/`!datetime`/`!time` reject ISO 8601's "extended year" form (a leading sign, more than 4 digits);
   `LocalDate`/`OffsetDateTime`/`OffsetTime.parse()` alone accept it, even though RFC 3339's `full-date`
   grammar requires exactly 4 digits and no sign. These three delegate nothing: `ltr8-datetime` scans the text and

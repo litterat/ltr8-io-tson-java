@@ -575,13 +575,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   registry, so the library states the registry date it carries as `ltr8-unicode-identifier` states its Unicode
   version. No bundled schema has a language atom, so nothing here consumes it.
 
-- [ ] **`ltr8-bytes` holds RFC 4648's encodings.** `Base32Decoding`, `Base64Decoding` and `BytesParser`'s hex
-  (`tson-atom`) decide what every host library decides differently: padding, whitespace, case and non-canonical
-  trailing bits. They move to a module of their own, on the pattern of the other libraries: base64, base64url,
-  base32 and base16 read from a `CharSequence` to octets with a reason code and an index, the forms that do not
-  throw, and a configurable parser taking `binary.bytes_type`'s `length`, `min_length` and `max_length`, which
-  judge the octets and not the text.
-
 - [ ] **EUI-64 beside EUI-48.** `MacAddress` (`ltr8-net`) reads the 48-bit form alone. The 64-bit form joins it in
   the library, with the same hyphen and colon notations; no bundled schema has an atom for it, so nothing here
   consumes it until one does.

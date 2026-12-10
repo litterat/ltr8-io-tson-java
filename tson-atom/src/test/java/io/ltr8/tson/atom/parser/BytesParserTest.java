@@ -203,8 +203,8 @@ class BytesParserTest {
         assertArrayEquals(value, new BytesParser(BytesType.in(BytesType.Encoding.HEX)).read(token(new BytesParser(BytesType.in(BytesType.Encoding.HEX)).write(value))));
     }
 
-    // Same RFC 4648 §10 test vectors as the decode side, exercised in the encode direction --
-    // Base32Decoding#encode has no JDK equivalent to cross-check against either.
+    // Same RFC 4648 §10 test vectors as the decode side, exercised in the encode direction: the JDK has no base32 to
+    // cross-check against.
     @ParameterizedTest
     @CsvSource({
             "'', ''",
