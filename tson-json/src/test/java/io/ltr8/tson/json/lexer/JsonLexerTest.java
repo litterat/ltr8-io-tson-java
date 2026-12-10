@@ -384,6 +384,25 @@ class JsonLexerTest {
             String source = "\"" + "x".repeat(4096) + "\"";
             assertEquals(4096, only(source).text().length());
         }
+
+        @Test
+        void a_number_cut_by_a_block_lexes_as_it_does_whole() {
+            for (String source : List.of("[-12.5e+10,0]", "123456789012345678901234567890", "[1e5, -0.25E-3]", "1-2",
+                    "[1.]", "[12e]", "-", "[01]", "[1.5e+]")) {
+                String whole = outcome(ByteSource.of(utf8(source)));
+                for (int block = 1; block <= 5; block++) {
+                    assertEquals(whole, outcome(ByteSource.of(utf8(source), block)), source + " in blocks of " + block);
+                }
+            }
+        }
+
+        private static String outcome(ByteSource source) {
+            try {
+                return new JsonLexer(source).tokenize().toString();
+            } catch (ParseException e) {
+                return e.getMessage() + " at " + e.position();
+            }
+        }
     }
 
     /** §3.1 makes the document UTF-8 and the lexer takes bytes; a test holding a string says so here. */
