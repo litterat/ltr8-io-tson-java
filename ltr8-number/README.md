@@ -2,8 +2,8 @@
 
 ltr8-number reads a number's text, in full, against a grammar of five switches, and gives the number's form and its
 exact value. `NumberGrammar` recognizes a text and decomposes it into the grammar's own components, as written
-(`NumberForm`, `RationalForm`, `ComplexForm`); `NumberForms` reads a form to its exact `BigInteger` or `BigDecimal`;
-`NumberNarrowing` narrows that value to a Java numeric type. `NumberParser` reads a text straight to a `long`, a
+(`NumberForm`, `RationalForm`, `ComplexForm`); `NumberForms` reads a form to its exact `BigInteger` or `BigDecimal`.
+`NumberParser` reads a text straight to a `long`, a
 `double`, a `BigInteger` or a `BigDecimal`, building no form, refuses what its target does not hold, and judges the
 value against bounds and a step. `Rational` and `Complex` are an exact fraction and an exact complex number.
 
@@ -218,9 +218,6 @@ A `long` or `double` read returns its primitive and boxes nothing; it unboxes wh
 - `NumberForms.toBigInteger` and `toBigDecimal` read an integer, based-integer or float form to its exact value.
   `floatToken` writes a `float` or `double` back in the grammar with every switch on, the special values as `.nan`,
   `+.inf` and `-.inf`.
-- `NumberNarrowing` narrows an exact value to a Java numeric type, throwing `ArithmeticException` where the target
-  cannot hold it exactly and `IllegalArgumentException` where the target is no numeric type it reaches. A decimal has
-  an integral reading only with `allowIntegralDecimals`, and then only where its value is an integer.
 - `Rational` is a numerator and a strictly positive denominator, preserved as written (2/4 stays 2/4) and compared by
   value (2/4 equals 1/2). `Complex` is a real and an imaginary `BigDecimal`, compared by the record's own equality.
 

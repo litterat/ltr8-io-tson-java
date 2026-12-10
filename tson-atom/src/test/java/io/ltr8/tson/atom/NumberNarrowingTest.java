@@ -1,4 +1,4 @@
-package io.ltr8.number;
+package io.ltr8.tson.atom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

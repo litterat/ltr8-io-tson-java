@@ -1,4 +1,6 @@
-package io.ltr8.number;
+package io.ltr8.tson.atom;
+
+import io.ltr8.number.NumberForms;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;

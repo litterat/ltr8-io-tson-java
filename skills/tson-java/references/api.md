@@ -311,6 +311,8 @@ public sealed abstract class AtomTypeException extends RuntimeException
 `IdentifierGrammar` is §7.7's name grammar: `PROFILE` (the kernel `meta.identifier`'s `IdentifierProfile`),
 `validate(text)` and §8.2's `hygiene(text)`, each the violation or empty. `DataNumbers.GRAMMAR` is §7.6's number
 grammar, `ltr8-number`'s `NumberGrammar` with every switch on, the one instance every TSON reader reads through.
+`NumberNarrowing` narrows an exact `BigInteger`, `BigDecimal` or `double` to the host class a binding asks for
+(`narrowIntegral`, `narrowDecimal(value, target, allowIntegralDecimals)`, `narrowApproximate`).
 
 `AtomParseException` is a token outside the atom's grammar (`ATOM_FORM_INVALID`); `AtomValidationException`
 a token that parsed and broke a declared constraint (`ATOM_CONSTRAINT_VIOLATION`); `AtomLimitException` a value
@@ -1139,8 +1141,6 @@ public final class NumberForms {                     // a form's exact value; fl
     public static BigInteger toBigInteger(NumberForm form);  public static BigDecimal toBigDecimal(NumberForm.FloatForm f);
     public static String floatToken(Number value);
 }
-public final class NumberNarrowing { /* narrowIntegral, narrowDecimal(v, target, allowIntegralDecimals),
-                                       narrowApproximate to a Class<?> target */ }
 public record Rational(BigInteger numerator, BigInteger denominator) implements Comparable<Rational> {}
 public record Complex(BigDecimal real, BigDecimal imaginary) {}
 ```

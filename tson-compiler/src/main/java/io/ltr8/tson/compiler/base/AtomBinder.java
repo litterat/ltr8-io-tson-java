@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.base;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
-import io.ltr8.number.NumberNarrowing;
+import io.ltr8.tson.atom.NumberNarrowing;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
@@ -22,7 +22,7 @@ import java.math.BigInteger;
  * to the target type at the last step via {@link NumberNarrowing}, so {@code 0xFF} and {@code 255}
  * bind identically regardless of which representation was written (§4.3's equivalence requirement)
  * -- this is the layer that requirement actually needed, and {@code NumberForm} deliberately didn't
- * have it. Both {@code NumberForms} and {@code NumberNarrowing} are {@code ltr8-number}'s, not
+ * have it. {@code NumberForms} is {@code ltr8-number}'s and {@code NumberNarrowing} {@code tson-atom}'s, not
  * here: the exact-intermediate step is target-type-agnostic, and the narrowing step is the exact
  * same target-matching logic the §5 built-in vocabulary's numeric atom types ({@code tson-atom})
  * need -- one shared implementation rather than one per caller.
