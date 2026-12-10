@@ -18,8 +18,8 @@
  * <p><b>What the host cannot hold is refused, never approximated</b>: a leap second and a fraction finer than a
  * nanosecond, each with a reason of its own ({@link io.ltr8.datetime.Times} says why). An offset beyond
  * {@code -18:00} to {@code +18:00}, which RFC 3339 admits and {@link java.time.ZoneOffset} does not hold, loses
- * only its spelling: the value is returned at UTC, the same instant. {@code -00:00} reads as {@code +00:00}, and a space in
- * place of {@code T} is refused.
+ * only its spelling: the value is returned at UTC, the same instant. {@code -00:00} reads as {@code +00:00}, a caller's
+ * {@link io.ltr8.datetime.TimeValue} being told it was written, and a space in place of {@code T} is refused.
  *
  * <p><b>The two spans are the two cuts XML Schema 1.1 makes of ISO 8601's duration</b>: a duration is a number of
  * seconds, {@code dayTimeDuration}'s cut, and a period a number of months, {@code yearMonthDuration}'s, because a
