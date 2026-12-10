@@ -5,7 +5,7 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
-import io.ltr8.number.NumberGrammar;
+import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.number.NumberNarrowing;
 import io.ltr8.tson.schema.numeric.FloatType;
 import java.math.BigDecimal;
@@ -81,7 +81,7 @@ public record FloatParser(FloatType constraints) implements AtomTypeParser<Numbe
     }
 
     private double parseAtFormatPrecision(String text) {
-        Optional<NumberForm> baseForm = NumberGrammar.tryParse(text);
+        Optional<NumberForm> baseForm = DataNumbers.GRAMMAR.tryParse(text);
         if (baseForm.isPresent()) {
             return switch (baseForm.get()) {
                 case NumberForm.SpecialValueForm special -> specialToDouble(special);
@@ -93,7 +93,7 @@ public record FloatParser(FloatType constraints) implements AtomTypeParser<Numbe
                         "an integer, float, hex-float or special-value form");
             };
         }
-        if (NumberGrammar.isHexFloat(text)) {
+        if (DataNumbers.GRAMMAR.isHexFloat(text)) {
             return parseDirectly(text);
         }
         throw new AtomParseException(

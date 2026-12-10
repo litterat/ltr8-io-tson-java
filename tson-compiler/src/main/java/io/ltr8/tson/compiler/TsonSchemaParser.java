@@ -41,7 +41,7 @@ import io.ltr8.tson.compiler.lexer.Token;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.lexer.TokenType;
-import io.ltr8.number.NumberGrammar;
+import io.ltr8.tson.atom.DataNumbers;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1031,7 +1031,7 @@ public final class TsonSchemaParser extends TsonDataParser {
     private TypeExpr parseTypeArg() {
         Token t = peek();
         if (t.type() == TokenType.SINGLE_LINE_STRING || t.type() == TokenType.MULTI_LINE_STRING
-                || (t.type() == TokenType.UNQUOTED && NumberGrammar.tryParse(t.text()).isPresent())) {
+                || (t.type() == TokenType.UNQUOTED && DataNumbers.GRAMMAR.tryParse(t.text()).isPresent())) {
             throw parseError("'" + t.text() + "' is no type argument: an argument is a type, written as a "
                     + "reference -- a name or an application -- and never a literal token (§5.10)");
         }

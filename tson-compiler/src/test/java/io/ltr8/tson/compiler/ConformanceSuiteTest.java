@@ -15,7 +15,7 @@ import io.ltr8.tson.compiler.lexer.Lexer;
 import io.ltr8.tson.compiler.lexer.Token;
 import io.ltr8.tson.compiler.lexer.TokenType;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
-import io.ltr8.tson.atom.number.BaseValue;
+import io.ltr8.tson.compiler.base.BaseValue;
 import io.ltr8.number.NumberForm;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
