@@ -28,28 +28,28 @@ empirically before deciding this — is still far more lenient than RFC 3986's `
 grammar: it accepts a leading zero (`"0177.0.0.1"`), the legacy BSD short/class-based form (`"1.2.3"`
 → `1.2.0.3`), and even a bare 32-bit integer literal (`"3232235521"` → `192.168.0.1`). That's not merely
 looser than the cited RFC, it's the same leniency class behind real-world SSRF-filter-bypass techniques
-(a validator and the actual network stack disagreeing about what address a string denotes). `Ipv4Parser`
-validates the token against the RFC 3986 grammar itself, extracts the four octets directly from the
-regex match, and constructs the address from raw bytes via `InetAddress.getByAddress(byte[])` — a pure
-bytes-to-object call, never handing the original text to any JDK parser.
+(a validator and the actual network stack disagreeing about what address a string denotes). `ltr8-net`'s
+`InternetAddress` reads the token against the RFC 3986 grammar itself and constructs the address from the
+octets it read via `InetAddress.getByAddress(byte[])` — a pure bytes-to-object call, never handing the
+original text to any JDK parser.
 
 **`!ipv6` parses RFC 4291 §2.2's text representation itself too, for the same reason, plus a second,
 unrelated JDK quirk.** Handing the token text to a JDK parser would reintroduce `!ipv4`'s exact
 leniency gap through RFC 4291's IPv4-mapped alternative form (`x:x:x:x:x:x:d.d.d.d`, e.g.
-`"::ffff:192.0.2.1"`), which embeds a dotted-quad tail. So `Ipv6Parser` parses the full grammar itself
+`"::ffff:192.0.2.1"`), which embeds a dotted-quad tail. So `InternetAddress` parses the full grammar itself
 — the 8-group preferred form, at most one `::` compression, and a dotted-quad tail checked against
 the same strict `dec-octet` grammar `!ipv4` uses — and builds the address from raw bytes. Separately:
 `InetAddress.getByAddress(byte[16])` itself was confirmed empirically to silently return an
 `Inet4Address`, not an `Inet6Address`, for any 16-byte value in the IPv4-mapped range — the same
 value ending up as a different, mutually non-`equals` Java type depending on which narrow sub-range
-it falls in. `Ipv6Parser` uses `Inet6Address.getByAddress(String, byte[], int)` with `scope_id = -1`
+it falls in. `InternetAddress` uses `Inet6Address.getByAddress(String, byte[], int)` with `scope_id = -1`
 instead (confirmed to behave like "no scope" and match the generic method's result for every
 non-mapped address tried) to guarantee `!ipv6` always returns `Inet6Address`, regardless of the
-address's value.
+address's value. A value is written in RFC 5952's text (`2001:db8::1`).
 
 **`!cidr4`/`!cidr6` read to a network value.** The host value is `CidrInet4Network`/`CidrInet6Network` (`ltr8-net`),
 the prefix octets and the prefix length, or the authored text for a text-typed target; a round trip is exact in value,
-not in spelling. The address half reuses `Ipv4Parser`/`Ipv6Parser`'s grammar whole, so both inherit the strictness
+not in spelling. The address half reuses `!ipv4`/`!ipv6`'s grammar whole, so both inherit the strictness
 above; the prefix half must be a canonical decimal, rejecting `/08` for the same reason a `dec-octet` rejects `010`.
 §5.5's own split between the two failure categories is followed exactly: a token that isn't CIDR-shaped is a parse
 error, while a prefix outside the family range and an address with nonzero host bits are validation errors.

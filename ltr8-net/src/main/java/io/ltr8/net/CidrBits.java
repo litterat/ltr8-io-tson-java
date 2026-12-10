@@ -10,8 +10,6 @@ package io.ltr8.net;
  */
 final class CidrBits {
 
-    private static final int MAX_PREFIX_DIGITS = 3;
-
     private CidrBits() {
     }
 
@@ -52,28 +50,5 @@ final class CidrBits {
             }
         }
         return true;
-    }
-
-    /**
-     * The decimal prefix length after the {@code /}, or {@code -1} if the text is not one. Leading zeros are
-     * rejected for the same reason a {@code dec-octet} rejects them: {@code /8} and {@code /08} would
-     * otherwise be two spellings of one network, which is the confusable-input class strictness shuts down.
-     */
-    static int prefixLength(String text) {
-        if (text.isEmpty() || text.length() > MAX_PREFIX_DIGITS) {
-            return -1;
-        }
-        if (text.length() > 1 && text.charAt(0) == '0') {
-            return -1;
-        }
-        int value = 0;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c < '0' || c > '9') {
-                return -1;
-            }
-            value = value * 10 + (c - '0');
-        }
-        return value;
     }
 }

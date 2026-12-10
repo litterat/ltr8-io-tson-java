@@ -1,34 +1,24 @@
 package io.ltr8.tson.atom.parser;
 
-import java.util.Optional;
-
+import io.ltr8.net.CidrConstraintException;
+import io.ltr8.net.CidrInet6Network;
+import io.ltr8.net.CidrNetworkParser;
+import io.ltr8.net.CidrSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
-import io.ltr8.tson.atom.AtomValidationException;
-import java.util.List;
-import io.ltr8.net.CidrInet6Network;
-import io.ltr8.net.CidrNetwork;
 import io.ltr8.tson.schema.net.Cidr6Type;
+import java.util.Optional;
 
 /**
- * Parses and validates against net.tn's {@code net.cidr6_type} constructor (§5.5's {@code cidr6} atom, RFC
- * 4632): an IPv6 address, {@code /}, and a prefix length of 0-128.
+ * net.tn's {@code net.cidr6_type} constructor (§5.5's {@code cidr6} atom, RFC 4291 §2.3): an IPv6 address, {@code /},
+ * and a prefix length of 0-128, read to a {@link CidrInet6Network}, a value rather than the text that carried it. The
+ * host-bits rule and the {@code min_prefix}/{@code max_prefix}/{@code within}/{@code excluding} facets are the
+ * options of a {@link CidrNetworkParser} built once from {@link #constraints()}; {@link NetworkRefusal} words each
+ * refusal.
  *
- * <p><b>Host type is {@link CidrInet6Network}</b>, a value type in {@code io.ltr8.net} ({@code ltr8-net}).
- * The grammar and the family-range and host-bits rules live on it, so a network is a value here rather than
- * the text that carried it -- which is what lets {@code within} and {@code excluding} be judged by the family
- * that declares them rather than by a check bolted onto the resolver.
- *
- * <p><b>A round trip is exact in value, not in spelling.</b> {@link #write} renders from the octets, so
- * {@code 2001:db8::/32} comes back as its uncompressed eight-group form -- the same trade {@code Ipv6Parser}
- * already makes for a bare address, and legal under the grammar either way.
- *
- * <p>{@code min_prefix}/{@code max_prefix} are applied here, being this constructor's own facets; the family
- * range and host-bits rules are {@code CidrNetwork.parse}'s, since a value failing either is not a network at
- * all. Whether a declared bound itself falls inside the family range is a coherence rule and is not checked
- * here; an out-of-range one is inert either way, the family range being enforced regardless.
+ * <p><b>A round trip is exact in value, not in spelling</b>: {@link #write} renders from the octets.
  */
-public record Cidr6Parser(Cidr6Type constraints) implements AtomTypeParser<CidrInet6Network> {
+public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
 
     /** §5.5's built-in annotation name -- {@code !cidr6}. */
     public static final String TYPENAME = "cidr6";
@@ -36,53 +26,41 @@ public record Cidr6Parser(Cidr6Type constraints) implements AtomTypeParser<CidrI
     /** {@code cidr6 => !net.cidr6_type {}} -- the unconstrained IPv6 network, §5.5's {@code !cidr6}. */
     public static final Cidr6Parser UNCONSTRAINED = new Cidr6Parser(Cidr6Type.UNCONSTRAINED);
 
-    @Override
-    public CidrInet6Network read(String text) {
-        CidrInet6Network network = CidrInet6Network.parse(text);
-        if (network == null) {
-            CidrParsing.checkFamilyRange(text, 128);
-            throw malformed(text);
-        }
-        if (!network.hostBitsAreZero()) {
-            throw new AtomValidationException("'" + text + "' has nonzero host bits under prefix length "
-                    + network.prefixLength() + " -- the value is a network, so every bit beyond the prefix "
-                    + "must be zero", "zero host bits beyond the prefix");
-        }
-        CidrParsing.checkPrefixBounds(text, network.prefixLength(),
-                constraints.minPrefix(), constraints.maxPrefix());
-        checkNetworks(text, network);
-        return network;
+    private final Cidr6Type constraints;
+    private final CidrNetworkParser<CidrInet6Network> parser;
+
+    /** @throws IllegalStateException if a prefix bound lies outside 0-128 or above the other, which coherence refuses */
+    public Cidr6Parser(Cidr6Type constraints) {
+        this.constraints = constraints;
+        this.parser = NetworkRefusal.build(CidrInet6Network.parser().within(constraints.within())
+                .excluding(constraints.excluding()), constraints.minPrefix(), constraints.maxPrefix());
     }
 
-    /**
-     * §5.5's {@code within}/{@code excluding} for a <em>network</em> value, which are not the address
-     * family's rules. {@code within}: the value must be a <b>subnet</b> of at least one listed network.
-     * {@code excluding}: the value must not <b>overlap</b> any -- overlap rather than containment, so a value
-     * wider than an excluded block cannot smuggle it through, which is what net.tn's own {@code @doc} asks
-     * for.
-     */
-    private void checkNetworks(String text, CidrInet6Network value) {
-        List<CidrInet6Network> within = constraints.within();
-        if (!within.isEmpty() && within.stream().noneMatch(network -> network.contains(value))) {
-            throw new AtomValidationException("'" + text + "' is a subnet of none of this type's permitted "
-                    + "networks", "a subnet of one of " + within.size() + " permitted network"
-                    + (within.size() == 1 ? "" : "s"));
+    public Cidr6Type constraints() {
+        return constraints;
+    }
+
+    @Override
+    public CidrInet6Network read(String text) {
+        CidrInet6Network network;
+        try {
+            network = CidrInet6Network.parse(text);
+        } catch (CidrSyntaxException e) {
+            throw NetworkRefusal.syntax(text, e, CidrInet6Network.FAMILY_BITS, new AtomParseException("'" + text
+                    + "' is not a valid IPv6 network -- expected RFC 4632's CIDR notation, an address followed by "
+                    + "'/' and a prefix length of 0-128, with zero host bits beyond the prefix (§5.5)",
+                    "an IPv6 network in CIDR notation"));
         }
-        if (constraints.excluding().stream().anyMatch(network -> network.overlaps(value))) {
-            throw new AtomValidationException("'" + text + "' overlaps a network this type excludes",
-                    "a network overlapping none of the excluded ones");
+        Optional<CidrConstraintException.Constraint> broken = parser.violation(network);
+        if (broken.isPresent()) {
+            throw NetworkRefusal.network(text, network, broken.get(), parser);
         }
+        return network;
     }
 
     @Override
     public String write(CidrInet6Network value) {
         return value.text();
-    }
-
-    private static AtomParseException malformed(String text) {
-        return new AtomParseException("'" + text + "' is not a valid IPv6 network -- expected RFC 4632's CIDR "
-                + "notation, an address followed by '/' and a prefix length of 0-128, with zero host bits "
-                + "beyond the prefix (§5.5)", "an IPv6 network in CIDR notation");
     }
 
     /**
@@ -95,4 +73,18 @@ public record Cidr6Parser(Cidr6Type constraints) implements AtomTypeParser<CidrI
         return AtomTypeParser.isTextTarget(target) ? asWrittenText() : natural(CidrInet6Network.class, target);
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof Cidr6Parser that && constraints.equals(that.constraints);
+    }
+
+    @Override
+    public int hashCode() {
+        return constraints.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "Cidr6Parser[constraints=" + constraints + "]";
+    }
 }

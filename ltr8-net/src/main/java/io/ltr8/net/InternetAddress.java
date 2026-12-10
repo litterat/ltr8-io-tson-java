@@ -1,129 +1,85 @@
 package io.ltr8.net;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.util.Arrays;
+import java.util.Optional;
 
 /**
- * The IPv4 and IPv6 address grammars, as pure text-to-octets functions and back: RFC 3986's {@code IPv4address}
- * (four {@code dec-octet}s, no leading zeros, no short or integer forms) and RFC 4291 §2.2's IPv6 text forms, with
- * RFC 5952's recommended spelling for writing one.
+ * IPv4 and IPv6 addresses read from text and written back: RFC 3986's {@code IPv4address} (four {@code dec-octet}s,
+ * no leading zeros, no short or integer forms) and RFC 4291 §2.2's IPv6 text forms, written in RFC 5952's spelling.
+ * The value is the JDK's {@link Inet4Address} or {@link Inet6Address}; {@link #ipv4Parser()} and
+ * {@link #ipv6Parser()} add the networks an address must lie within or outside.
  *
- * <p><b>Not {@code java.net.InetAddress}.</b> Its literal parsing is far more lenient than the RFC grammars: it
- * accepts {@code 0177.0.0.1}, the BSD short form {@code 1.2.3} and a bare 32-bit integer, the leniency behind
- * well-known SSRF filter bypasses. The octets these functions return are what {@code InetAddress.getByAddress}
- * takes, which parses nothing and looks nothing up.
- *
- * <p><b>Null-returning, never throwing.</b> Each caller names the value it was reading in its own message.
+ * <p><b>Not {@code java.net.InetAddress}'s parsing.</b> Its literal parsing is far more lenient than the RFC
+ * grammars: it accepts {@code 0177.0.0.1}, the BSD short form {@code 1.2.3} and a bare 32-bit integer, the leniency
+ * behind well-known SSRF filter bypasses. The text is read here, and the JDK's value is built from the octets.
  */
 public final class InternetAddress {
 
     private InternetAddress() {
     }
 
-    private static final String DEC_OCTET = "(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]|[0-9])";
-
     /**
-     * RFC 3986's {@code IPv4address} production, strictly: no leading zeros, no non-canonical forms. Reused
-     * by {@link #ipv6} for RFC 4291 §2.2's embedded IPv4-tail form, so the two cannot drift apart.
+     * The IPv4 address {@code text} names.
+     *
+     * @throws InternetAddressSyntaxException if it is not RFC 3986's {@code IPv4address}
+     * @throws NullPointerException if {@code text} is null
      */
-    private static final Pattern IPV4_ADDRESS = Pattern.compile(
-            DEC_OCTET + "\\." + DEC_OCTET + "\\." + DEC_OCTET + "\\." + DEC_OCTET);
-
-    private static final Pattern HEX_GROUP = Pattern.compile("[0-9A-Fa-f]{1,4}");
-
-    /** The four octets of {@code text}, or {@code null} where it is not an IPv4 address. */
-    public static byte[] ipv4(String text) {
-        Matcher matcher = IPV4_ADDRESS.matcher(text);
-        if (!matcher.matches()) {
-            return null;
-        }
-        byte[] octets = new byte[4];
-        for (int i = 0; i < 4; i++) {
-            octets[i] = (byte) Integer.parseInt(matcher.group(i + 1));
-        }
-        return octets;
+    public static Inet4Address parseIpv4(String text) {
+        return (Inet4Address) AddressFamily.IPV4.address(AddressFamily.IPV4.octets(text));
     }
 
-    /** The sixteen octets of {@code text}, or {@code null} where it is not an RFC 4291 §2.2 address. */
-    public static byte[] ipv6(String text) {
-        int compressionAt = text.indexOf("::");
-        boolean compressed = compressionAt >= 0;
-        String before = compressed ? text.substring(0, compressionAt) : text;
-        String after = compressed ? text.substring(compressionAt + 2) : "";
-        if (compressed && after.indexOf("::") >= 0) {
-            return null;
-        }
+    public static Optional<Inet4Address> tryParseIpv4(String text) {
+        byte[] octets = AddressFamily.IPV4.tryOctets(text);
+        return octets == null ? Optional.empty() : Optional.of((Inet4Address) AddressFamily.IPV4.address(octets));
+    }
 
-        String[] beforeGroups = splitGroups(before);
-        String[] afterGroups = splitGroups(after);
-        for (String group : beforeGroups) {
-            if (group.isEmpty()) {
-                return null;
-            }
-        }
-        for (String group : afterGroups) {
-            if (group.isEmpty()) {
-                return null;
-            }
-        }
+    public static boolean isIpv4(String text) {
+        return AddressFamily.IPV4.matches(text);
+    }
 
-        // The IPv4-tail form is only recognised as the address's very last group -- either the last group
-        // before "::" when there's no compression at all, or the last group after "::" when there is. A dot
-        // anywhere else is simply an invalid hex group.
-        boolean ipv4TailInBefore = !compressed && beforeGroups.length > 0
-                && beforeGroups[beforeGroups.length - 1].indexOf('.') >= 0;
-        boolean ipv4TailInAfter = compressed && afterGroups.length > 0
-                && afterGroups[afterGroups.length - 1].indexOf('.') >= 0;
+    /**
+     * The IPv6 address {@code text} names, always an {@link Inet6Address}, an IPv4-mapped one included.
+     *
+     * @throws InternetAddressSyntaxException if it is not one of RFC 4291 §2.2's text forms
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static Inet6Address parseIpv6(String text) {
+        return (Inet6Address) AddressFamily.IPV6.address(AddressFamily.IPV6.octets(text));
+    }
 
-        int beforeHexCount = beforeGroups.length - (ipv4TailInBefore ? 1 : 0);
-        int afterHexCount = afterGroups.length - (ipv4TailInAfter ? 1 : 0);
-        int ipv4Slots = (ipv4TailInBefore || ipv4TailInAfter) ? 2 : 0;
-        int explicitSlots = beforeHexCount + afterHexCount + ipv4Slots;
+    public static Optional<Inet6Address> tryParseIpv6(String text) {
+        byte[] octets = AddressFamily.IPV6.tryOctets(text);
+        return octets == null ? Optional.empty() : Optional.of((Inet6Address) AddressFamily.IPV6.address(octets));
+    }
 
-        if (compressed) {
-            // "::" must stand for at least one group of zeros -- otherwise it is redundant and ambiguous
-            // with the non-compressed preferred form.
-            if (explicitSlots >= 8) {
-                return null;
-            }
-        } else if (explicitSlots != 8) {
-            return null;
-        }
+    public static boolean isIpv6(String text) {
+        return AddressFamily.IPV6.matches(text);
+    }
 
-        byte[] result = new byte[16];
-        int offset = 0;
-        for (int i = 0; i < beforeHexCount; i++) {
-            offset = writeHexGroup(result, offset, beforeGroups[i]);
-            if (offset < 0) {
-                return null;
-            }
-        }
-        if (ipv4TailInBefore) {
-            offset = writeIpv4Tail(result, offset, beforeGroups[beforeGroups.length - 1]);
-            if (offset < 0) {
-                return null;
-            }
-        }
-        if (compressed) {
-            offset += (8 - explicitSlots) * 2; // already zero-initialised
-        }
-        for (int i = 0; i < afterHexCount; i++) {
-            offset = writeHexGroup(result, offset, afterGroups[i]);
-            if (offset < 0) {
-                return null;
-            }
-        }
-        if (ipv4TailInAfter) {
-            offset = writeIpv4Tail(result, offset, afterGroups[afterGroups.length - 1]);
-            if (offset < 0) {
-                return null;
-            }
-        }
-        return result;
+    /** {@code address} as dotted-quad text. */
+    public static String text(Inet4Address address) {
+        return ipv4Text(address.getAddress());
+    }
+
+    /** {@code address} in RFC 5952's text, its scope, if it has one, not written. */
+    public static String text(Inet6Address address) {
+        return ipv6Text(address.getAddress());
+    }
+
+    /** A builder of a parser of IPv4 addresses that lie within or outside networks. */
+    public static InternetAddressParser.Builder<Inet4Address, CidrInet4Network> ipv4Parser() {
+        return new InternetAddressParser.Builder<>(AddressFamily.IPV4);
+    }
+
+    /** A builder of a parser of IPv6 addresses that lie within or outside networks. */
+    public static InternetAddressParser.Builder<Inet6Address, CidrInet6Network> ipv6Parser() {
+        return new InternetAddressParser.Builder<>(AddressFamily.IPV6);
     }
 
     /** {@code octets} as dotted-quad text. */
-    public static String ipv4Text(byte[] octets) {
+    static String ipv4Text(byte[] octets) {
         StringBuilder text = new StringBuilder(15);
         for (int i = 0; i < octets.length; i++) {
             if (i > 0) {
@@ -143,7 +99,7 @@ public final class InternetAddress {
      * useless. A non-canonical input is still normalised -- {@code 2001:0db8:0000:...} comes back compressed
      * -- which is what it means for the value to be the octets rather than the text.
      */
-    public static String ipv6Text(byte[] octets) {
+    static String ipv6Text(byte[] octets) {
         int[] groups = new int[8];
         for (int i = 0; i < 8; i++) {
             groups[i] = ((octets[i * 2] & 0xFF) << 8) | (octets[i * 2 + 1] & 0xFF);
@@ -152,7 +108,7 @@ public final class InternetAddress {
         // in and the one a reader of it expects back.
         if (groups[0] == 0 && groups[1] == 0 && groups[2] == 0 && groups[3] == 0 && groups[4] == 0
                 && groups[5] == 0xFFFF) {
-            return "::ffff:" + ipv4Text(java.util.Arrays.copyOfRange(octets, 12, 16));
+            return "::ffff:" + ipv4Text(Arrays.copyOfRange(octets, 12, 16));
         }
         int bestStart = -1;
         int bestLength = 1; // a run of one is never compressed, per RFC 5952 §4.2.2
@@ -185,29 +141,5 @@ public final class InternetAddress {
             text.append(Integer.toHexString(groups[i]));
         }
         return text.toString();
-    }
-
-    private static String[] splitGroups(String s) {
-        return s.isEmpty() ? new String[0] : s.split(":", -1);
-    }
-
-    /** The next offset, or {@code -1} where the group is not four hex digits or fewer. */
-    private static int writeHexGroup(byte[] result, int offset, String group) {
-        if (!HEX_GROUP.matcher(group).matches()) {
-            return -1;
-        }
-        int value = Integer.parseInt(group, 16);
-        result[offset] = (byte) (value >> 8);
-        result[offset + 1] = (byte) value;
-        return offset + 2;
-    }
-
-    private static int writeIpv4Tail(byte[] result, int offset, String group) {
-        byte[] octets = ipv4(group);
-        if (octets == null) {
-            return -1;
-        }
-        System.arraycopy(octets, 0, result, offset, 4);
-        return offset + 4;
     }
 }

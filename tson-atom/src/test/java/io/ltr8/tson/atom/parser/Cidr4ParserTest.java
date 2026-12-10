@@ -110,15 +110,12 @@ class Cidr4ParserTest {
     }
 
     /**
-     * A declared bound outside the family range is inert rather than an error here -- checking it is a
-     * constraint-family coherence rule, and the family range is enforced regardless, so a wider bound can
-     * never widen what this accepts. See {@link Cidr4Parser}'s own Javadoc.
+     * A declared bound outside the family range never reaches a reader: {@code tson-schema} refuses it as incoherent
+     * before one is built, so one arriving here is an invariant broken, not a schema error.
      */
     @Test
-    void aPrefixBoundOutsideTheFamilyRangeNeitherFailsNorWidens() {
-        Cidr4Parser atMost64 = withPrefixBounds(null, 64);
-
-        assertEquals("192.0.2.0/24", atMost64.read(token("192.0.2.0/24")).text());
-        assertThrows(AtomValidationException.class, () -> atMost64.read(token("10.0.0.0/33")));
+    void aPrefixBoundOutsideTheFamilyRangeIsAnInvariantFailure() {
+        assertThrows(IllegalStateException.class, () -> withPrefixBounds(null, 64));
+        assertThrows(IllegalStateException.class, () -> withPrefixBounds(24, 16));
     }
 }

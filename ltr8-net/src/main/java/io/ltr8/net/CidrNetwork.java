@@ -34,30 +34,6 @@ public sealed interface CidrNetwork permits CidrInet4Network, CidrInet6Network {
     /** The family's address width in bits -- 32 or 128, and what a prefix length is bounded by. */
     int familyBits();
 
-    /**
-     * {@code text} as a network of the family {@code familyBits} names (32 or 128), or {@code null} where it
-     * is not one -- a malformed address, or a prefix outside the family's range.
-     *
-     * <p><b>Host bits are not judged here</b>, and deliberately: nonzero host bits are a rule about a value that
-     * <em>is</em> a network rather than about whether the text is one, so a caller can report it as a violated
-     * constraint rather than as malformed text. {@link #hostBitsAreZero} is the question.
-     *
-     * <p>Null-returning rather than throwing so each caller names what it was reading in its own words.
-     */
-    static CidrNetwork parse(String text, int familyBits) {
-        int slash = text.indexOf('/');
-        if (slash < 0 || text.indexOf('/', slash + 1) >= 0) {
-            return null;
-        }
-        int prefixLength = CidrBits.prefixLength(text.substring(slash + 1));
-        if (prefixLength < 0 || prefixLength > familyBits) {
-            return null;
-        }
-        String address = text.substring(0, slash);
-        byte[] octets = familyBits == 32 ? InternetAddress.ipv4(address) : InternetAddress.ipv6(address);
-        return octets == null ? null : of(octets, prefixLength);
-    }
-
     /** The member of this family whose width {@code prefix} has -- four octets or sixteen. */
     static CidrNetwork of(byte[] prefix, int prefixLength) {
         return prefix.length == 4

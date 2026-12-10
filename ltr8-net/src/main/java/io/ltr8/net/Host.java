@@ -3,7 +3,7 @@ package io.ltr8.net;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
-import java.net.UnknownHostException;
+import java.util.Optional;
 
 /**
  * A host as RFC 3987's {@code ihost} names one, profiled to DNS: a {@link HostName}, an IPv4 address or an IPv6
@@ -33,16 +33,17 @@ public sealed interface Host permits HostName, Host.Address {
                 throw new HostSyntaxException("carries a zone identifier, which is local to one machine and not "
                         + "part of a host", text);
             }
-            byte[] octets = text.startsWith("[") && !text.endsWith("]") ? null : InternetAddress.ipv6(inner);
-            if (octets == null) {
+            Optional<Inet6Address> address = text.startsWith("[") && !text.endsWith("]") ? Optional.empty()
+                    : InternetAddress.tryParseIpv6(inner);
+            if (address.isEmpty()) {
                 throw new HostSyntaxException("is not an IPv6 address, and a host holding ':' or '[' must be one",
                         text);
             }
-            return new Address(ipv6(octets));
+            return new Address(address.get());
         }
-        byte[] octets = InternetAddress.ipv4(text);
-        if (octets != null) {
-            return new Address(ipv4(octets));
+        Optional<Inet4Address> address = InternetAddress.tryParseIpv4(text);
+        if (address.isPresent()) {
+            return new Address(address.get());
         }
         if (isDottedDigits(text)) {
             throw new HostSyntaxException("is not an IPv4 address, and a host name's last label begins with a "
@@ -62,9 +63,8 @@ public sealed interface Host permits HostName, Host.Address {
 
         @Override
         public String text() {
-            byte[] octets = address.getAddress();
-            return address instanceof Inet4Address ? InternetAddress.ipv4Text(octets)
-                    : InternetAddress.ipv6Text(octets);
+            return address instanceof Inet4Address v4 ? InternetAddress.text(v4)
+                    : InternetAddress.text((Inet6Address) address);
         }
 
         /** The canonical text, as {@link #text()}. */
@@ -82,22 +82,5 @@ public sealed interface Host permits HostName, Host.Address {
             }
         }
         return !text.isEmpty();
-    }
-
-    private static InetAddress ipv4(byte[] octets) {
-        try {
-            return InetAddress.getByAddress(octets);
-        } catch (UnknownHostException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /** Always an {@link Inet6Address}: {@code InetAddress.getByAddress} turns an IPv4-mapped one into IPv4. */
-    private static InetAddress ipv6(byte[] octets) {
-        try {
-            return Inet6Address.getByAddress(null, octets, -1);
-        } catch (UnknownHostException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

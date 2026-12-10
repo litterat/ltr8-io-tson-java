@@ -144,13 +144,12 @@ class Ipv6ParserTest {
         assertThrows(AtomParseException.class, () -> Ipv6Parser.UNCONSTRAINED.read(token("192.168.0.1")));
     }
 
+    /** RFC 5952's text, which reads back to the same value. */
     @Test
-    void writeUsesGetHostAddressNotToString() throws UnknownHostException {
-        // Regression check: Inet6Address#toString() prepends a stray "/". Writes the uncompressed
-        // form (getHostAddress() doesn't apply RFC 5952's "::" canonicalization) -- still valid
-        // per Ipv6Parser's own read() grammar, just not the shortest legal spelling.
-        String written = Ipv6Parser.UNCONSTRAINED.write(Ipv6Parser.UNCONSTRAINED.read(token("2001:db8::1")));
-        assertEquals("2001:db8:0:0:0:0:0:1", written);
+    void writesRfc5952sText() throws UnknownHostException {
+        String written = Ipv6Parser.UNCONSTRAINED.write(Ipv6Parser.UNCONSTRAINED.read(token("2001:DB8:0:0:0:0:0:1")));
+        assertEquals("2001:db8::1", written);
         assertEquals(literal("20010db8000000000000000000000001"), Ipv6Parser.UNCONSTRAINED.read(token(written)));
+        assertEquals("::ffff:192.0.2.1", Ipv6Parser.UNCONSTRAINED.write(Ipv6Parser.UNCONSTRAINED.read("::ffff:192.0.2.1")));
     }
 }
