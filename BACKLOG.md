@@ -549,10 +549,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
-- [ ] **Whether EUI-48 and EUI-64, IEEE formats, stay in `ltr8-internet` awaits a ruling**, and with it whether they
-  have a value type where `MacAddress` returns the octets. The library otherwise holds the names and addresses of an
-  internet endpoint: IP addresses and CIDR networks, host names under IDNA2008, URIs and IRIs, mailboxes.
-
 - [ ] **Which of a mailbox's differences from the standards `ltr8-internet` closes awaits a ruling.** `Mailbox` reads
   `dot-atom-text "@" dot-atom-text`, and `ltr8-internet/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
   RFC 5322 and RFC 6531. `EmailParser` (`tson-atom`) reads `email` through it, which [TSON-DATA] §5.5 restricts to
