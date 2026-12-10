@@ -47,6 +47,14 @@ subprojects {
         options.compilerArgs.addAll(listOf("-Xlint:all"))
     }
 
+    // A library leaves this build for consumers from Java 21, and only `--release` holds its sources to 21's API: a
+    // toolchain of 25 compiles a call newer than 21 without a word. Its tests reach no consumer, so they keep 25.
+    if (name.startsWith("ltr8-") && name != "ltr8-bind") {
+        tasks.named<JavaCompile>("compileJava") {
+            options.release.set(21)
+        }
+    }
+
     tasks.withType<Javadoc> {
         options.encoding = "UTF-8"
 

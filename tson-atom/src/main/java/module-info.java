@@ -9,17 +9,15 @@
  * TSON text's by accident of placement, and a second encoding would either depend on the whole text engine
  * or mint a second vocabulary for one fact.
  *
- * <p>Three packages, split by who touches them.
+ * <p>Two packages, split by who touches them.
  *
  * <ul>
  *   <li>{@code io.ltr8.tson.atom} -- what a caller names: {@code AtomType}, the two indices over it
  *       ({@code BuiltinTypeVocabulary} by name, {@code HostAtoms} by host class), {@code AtomParsers} from
- *       a resolved body, the exceptions a refusal arrives as, and {@code IdentifierGrammar}, which is
+ *       a resolved body, the exceptions a refusal arrives as, {@code IdentifierGrammar}, which is
  *       [TSON-DATA] §7.7's name grammar as much as it is an atom, built over {@code ltr8-unicode-identifier}'s
- *       {@code IdentifierProfile}.</li>
- *   <li>{@code io.ltr8.tson.atom.number} -- {@code BaseValue}, §4's result, exported because base type
- *       resolution stays with the text encoding and reads it. The number grammar itself, its forms and the narrowing
- *       over them are {@code ltr8-number}'s.</li>
+ *       {@code IdentifierProfile}, and {@code DataNumbers}, §7.6's number grammar as {@code ltr8-number}'s
+ *       switches set it.</li>
  *   <li>{@code io.ltr8.tson.atom.parser} -- the family implementations, <b>unexported</b>. A caller asks an
  *       index for an {@code AtomType} and never names {@code UuidParser}; the same rule
  *       {@code tson-compiler} applies to its own {@code lexer} and {@code reader} packages.</li>
@@ -32,7 +30,6 @@
  */
 module io.ltr8.tson.atom {
     exports io.ltr8.tson.atom;
-    exports io.ltr8.tson.atom.number;
 
     requires transitive io.ltr8.tson.schema;
     requires transitive io.ltr8.tson.base;

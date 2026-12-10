@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler.base;
 
-import io.ltr8.tson.atom.number.BaseValue;
-import io.ltr8.number.NumberGrammar;
+import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
 
@@ -42,7 +41,7 @@ public final class BaseTypeResolver {
             return new BaseValue.BooleanValue(false);
         }
 
-        return NumberGrammar.tryParse(text)
+        return DataNumbers.GRAMMAR.tryParse(text)
                 .<BaseValue>map(BaseValue.NumberValue::new)
                 .orElseGet(() -> new BaseValue.StringValue(text));
     }
