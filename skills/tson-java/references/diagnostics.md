@@ -199,6 +199,9 @@ RuntimeException
 │                                  .iri(), .reason() (the JDK's words), .getCause() its URISyntaxException
 ├── UuidSyntaxException, UuidConstraintException
 │                                  io.ltr8.uuid (IllegalArgumentException) — .reason() and .index(); .constraint(), .uuid()
+├── MediaTypeSyntaxException, MediaTypeConstraintException
+│                                  io.ltr8.http (IllegalArgumentException) — .reason(), .index(), .text(), .detail();
+│                                  .constraint(), .mediaType()
 ├── UnsupportedOperationException  a gap: this library has not implemented that yet
 └── IllegalStateException          an internal invariant broke — a bug here, not bad input
 ```
