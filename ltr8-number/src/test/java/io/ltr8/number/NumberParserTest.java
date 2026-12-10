@@ -54,7 +54,7 @@ class NumberParserTest {
         }
 
         @Override
-        public T refuse(CharSequence text, int begin, int end, Reason reason, int index) {
+        public T syntax(CharSequence text, int begin, int end, Reason reason, int index) {
             this.text = text;
             this.begin = begin;
             this.end = end;
@@ -227,7 +227,7 @@ class NumberParserTest {
     // ── Fuzzed, over every grammar ──────────────────────────────────────
 
     /** Texts near a number, and texts that are numbers with every kind of value, a long's edges among them. */
-    private static List<String> fuzzed(int count) {
+    static List<String> fuzzed(int count) {
         Random random = new Random(20261210L);
         List<String> texts = new ArrayList<>();
         for (int i = 0; i < count; i++) {

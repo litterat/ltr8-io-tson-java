@@ -1,4 +1,6 @@
-package io.ltr8.number;
+package io.ltr8.tson.atom;
+
+import io.ltr8.number.NumberForms;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -49,7 +51,29 @@ public final class NumberNarrowing {
         throw new IllegalArgumentException("cannot represent an integer value as " + target);
     }
 
-    public static Object narrowDecimal(BigDecimal value, Class<?> target) {
+    /**
+     * Narrows a decimal's exact value. Where {@code allowIntegralDecimals}, an integral target reads it as an integer,
+     * throwing {@link ArithmeticException} where it has a fraction as where the target cannot hold it; otherwise a
+     * decimal has no integral reading.
+     */
+    public static Object narrowDecimal(BigDecimal value, Class<?> target, boolean allowIntegralDecimals) {
+        if (allowIntegralDecimals) {
+            if (target == byte.class || target == Byte.class) {
+                return value.byteValueExact();
+            }
+            if (target == short.class || target == Short.class) {
+                return value.shortValueExact();
+            }
+            if (target == int.class || target == Integer.class) {
+                return value.intValueExact();
+            }
+            if (target == long.class || target == Long.class) {
+                return value.longValueExact();
+            }
+            if (target == BigInteger.class) {
+                return value.toBigIntegerExact();
+            }
+        }
         if (target == float.class || target == Float.class) {
             return value.floatValue();
         }
@@ -101,14 +125,17 @@ public final class NumberNarrowing {
                 || target == double.class || target == Double.class || target == BigDecimal.class;
     }
 
-    /** The targets {@link #narrowDecimal} reaches. A decimal has no integral reading. */
-    public static boolean narrowsDecimal(Class<?> target) {
+    /** The targets {@link #narrowDecimal} reaches with the same {@code allowIntegralDecimals}. */
+    public static boolean narrowsDecimal(Class<?> target, boolean allowIntegralDecimals) {
+        if (allowIntegralDecimals) {
+            return narrowsIntegral(target);
+        }
         return target == float.class || target == Float.class || target == double.class || target == Double.class
                 || target == BigDecimal.class;
     }
 
     /** The targets {@link #narrowApproximate} reaches -- the same three, an infinity having no exact reading. */
     public static boolean narrowsApproximate(Class<?> target) {
-        return narrowsDecimal(target);
+        return narrowsDecimal(target, false);
     }
 }

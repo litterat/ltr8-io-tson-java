@@ -2,10 +2,10 @@
 
 ltr8-number reads a number's text, in full, against a grammar of five switches, and gives the number's form and its
 exact value. `NumberGrammar` recognizes a text and decomposes it into the grammar's own components, as written
-(`NumberForm`, `RationalForm`, `ComplexForm`); `NumberForms` reads a form to its exact `BigInteger` or `BigDecimal`;
-`NumberNarrowing` narrows that value to a Java numeric type. `NumberParser` reads a text straight to a `long`, a
-`double`, a `BigInteger` or a `BigDecimal`, building no form, and refuses what its target does not hold. `Rational`
-and `Complex` are an exact fraction and an exact complex number.
+(`NumberForm`, `RationalForm`, `ComplexForm`); `NumberForms` reads a form to its exact `BigInteger` or `BigDecimal`.
+`NumberParser` reads a text straight to a `long`, a
+`double`, a `BigInteger` or a `BigDecimal`, building no form, refuses what its target does not hold, and judges the
+value against bounds and a step. `Rational` and `Complex` are an exact fraction and an exact complex number.
 
 The library keeps two things apart: a form preserves the text as written, digits, separators, radix and sign each as
 they stand, and the value read from a form is the number's, so equal values read equal (`255` and `0xFF`, `.5` and
@@ -130,7 +130,8 @@ reason and an index into the caller's sequence. Every character before the index
 | `SPECIAL_VALUE` | `.nan` or an infinity read to a target that has none | the number's first character |
 | `RANGE` | a value the target does not hold (below) | the number's first character |
 
-A grammar's entry points refuse with the first two; the last three are a `NumberParser`'s. `1e` is refused at its
+A grammar's entry points refuse with the first two; the last three are a `NumberParser`'s, which refuses a value
+its options exclude with a `NumberConstraintException` instead (below). `1e` is refused at its
 end, not at the `e`: no text that `e` begins is a number, so the scan commits to the exponent and finds it missing.
 
 ## The typed reads
@@ -138,6 +139,8 @@ end, not at the `e`: no text that `e` begins is a number, so the scan commits to
 ```java
 NumberParser parser = NumberParser.builder(NumberGrammar.JSON)   // a grammar, and every option off until given
         .allowIntegralDecimals(true)
+        .min(BigDecimal.ZERO)                                    // and exclusiveMin, max, exclusiveMax
+        .multipleOf(new BigDecimal("0.01"))
         .build();                                                // immutable, and safe to share between threads
 long id = parser.parseLong("1234567890123");                     // NumberSyntaxException if not
 double d = parser.parseDouble(buffer, begin, end, NumberRefusal.throwing());
@@ -160,14 +163,46 @@ Rounding to the nearest `double` is accepted, to zero included: `1e-400` reads a
 With `allowIntegralDecimals`, `1.0`, `1e3` and `100e-2` read as integers, and `1.5` and `1e-1` are still refused; the
 value is judged on its digits with the point moved by the exponent, so a zero with any exponent is `0`. A `BigInteger`
 read of such a decimal writes out every digit, so its cost grows with the exponent: `1e100000000` is a value of
-100,000,001 digits. A reader of untrusted text with the option on reads to `long` or bounds the exponent.
+100,000,001 digits. What protects a reader of untrusted text with the option on is below.
+
+### The constraints
+
+`min`, `exclusiveMin`, `max`, `exclusiveMax` and `multipleOf` each take an exact `BigDecimal`. A read judges the value
+it holds against the lower bound, then the upper, then `multipleOf`, and refuses the first it breaks with a
+`NumberConstraintException` whose `constraint()` names it (`MIN`, `EXCLUSIVE_MIN`, `MAX`, `EXCLUSIVE_MAX`,
+`MULTIPLE_OF`). A text the read cannot take is refused for that first, with its `Reason`: `1.5` read as a `long` is
+`DECIMAL` whatever the bounds.
+
+Every constraint judges the exact value the text writes, whatever the read's target, so the four reads of one text
+agree on every verdict, and a value is a multiple where the division is exact (`0.3` of `0.1`, `-7.5` of `2.5`).
+
+| Read | Under the constraints |
+|---|---|
+| `parseLong`, `parseBigInteger` | the integer, as written; a bound outside a `long` admits every `long` or none |
+| `parseBigDecimal` | the value, whatever its scale: `5.00` equals a bound of `5` |
+| `parseDouble` | the text's value, not the `double` it rounds to: `0.1` is admitted under `max` `0.1` and is a multiple of `0.1`, though the `double` nearest `0.1` is above it and no multiple of it; `0.10000000000000001`, which rounds to the same `double`, is refused under that `max`. So a value admitted under an exclusive bound may round onto it: `1e-400` under `exclusiveMin` `0` reads as `0.0`. `.nan` breaks every bound and is no multiple; `.inf` meets every lower bound and breaks every upper, `-.inf` the reverse, and neither is a multiple. |
+
+`build()` throws an `IllegalArgumentException` naming the options where they cannot hold together: `min` and
+`exclusiveMin` both set, or `max` and `exclusiveMax`; a `multipleOf` that is not greater than zero; and options that
+admit no value: the lower bound greater than the upper, the two one value and either exclusive, or no multiple of
+`multipleOf` between them. Bounds that admit only fractions (`min` `0.2`, `max` `0.8`) are coherent, and an integer
+read refuses every value under them.
+
+**What protects a reader of untrusted text.** A `long` read never builds more than 19 digits. A `double` or
+`BigDecimal` read never multiplies an exponent out, and its constraints are judged on the position of the leading
+digit before any digit is, so `1e100000000` costs what `1e1` does. A `BigInteger` read with `allowIntegralDecimals`
+is protected by a bound on the side of the value: an upper bound refuses `1e100000000` and a lower bound
+`-1e100000000` before either is built. A `multipleOf` alone does not protect it, nor does a bound on the other side;
+such a reader sets both bounds, or reads to `long`.
 
 ### The caller's refusal
 
-The whole-text reads throw. The ranged read takes a `NumberRefusal<T>`, one function, which receives the sequence, the
-range, the reason and the index, and returns the read's result or throws: the caller's own exception, or a value
-standing for the refused one. With it a refusal builds no library exception. `NumberRefusal.throwing()` is the one the
-whole-text reads use.
+The whole-text reads throw. The ranged read takes a `NumberRefusal<T>`, which answers a refusal and returns the read's
+result or throws: the caller's own exception, or a value standing for the refused one. Its one abstract method,
+`syntax`, receives the sequence, the range, the reason and the index; `constraint` receives the sequence, the range
+and the constraint broken, and throws what the whole-text reads throw unless it is overridden, so a caller of a parser
+with no constraint writes one lambda. With it a refusal builds no library exception. `NumberRefusal.throwing()` is the
+one the whole-text reads use.
 
 ```java
 long n = parser.parseLong(buffer, begin, end, (text, b, e, reason, index) -> {
@@ -183,9 +218,6 @@ A `long` or `double` read returns its primitive and boxes nothing; it unboxes wh
 - `NumberForms.toBigInteger` and `toBigDecimal` read an integer, based-integer or float form to its exact value.
   `floatToken` writes a `float` or `double` back in the grammar with every switch on, the special values as `.nan`,
   `+.inf` and `-.inf`.
-- `NumberNarrowing` narrows an exact value to a Java numeric type, throwing `ArithmeticException` where the target
-  cannot hold it exactly and `IllegalArgumentException` where the target is no numeric type it reaches. A decimal has
-  no integral reading.
 - `Rational` is a numerator and a strictly positive denominator, preserved as written (2/4 stays 2/4) and compared by
   value (2/4 equals 1/2). `Complex` is a real and an imaginary `BigDecimal`, compared by the record's own equality.
 
@@ -211,6 +243,13 @@ each is measured.
 | the same, a range | `BigInteger` (288) | 72: the range as a `String`, which `new BigInteger` takes | | 0 |
 | `parseBigDecimal`, an integer a `long` holds | `BigDecimal` (40) | 0 | | 0 |
 | `parseBigDecimal`, `-122.4194155`, whole or ranged | `BigDecimal` (40) | 40: the characters copied for the JDK's constructor, as `new BigDecimal(String)` copies them | | 0 |
+| `parseLong` under bounds or a `multipleOf`, whole or ranged | `long` | 0 | 2,984, refused by a constraint | 0 |
+| `parseDouble` under bounds, the value not at a bound's `double` | `double` | 64, as without them | | |
+| `parseDouble` at a bound's `double`, or under a `multipleOf` | `double` | 560 and 600 in all: the 64, and the text's exact value to settle the verdict | | |
+| `parseBigInteger` under bounds, a value a `long` holds | `BigInteger` (64) | 0 | | |
+| `parseBigInteger` under bounds, `123456789012345678901234567890` | `BigInteger` (288) | 40: the value as a `BigDecimal`, to compare | | |
+| `parseBigDecimal`, `-122.4194155`, under bounds | `BigDecimal` (40) | 40, as without them | | |
+| `parseBigDecimal`, `-122.4194155`, under a `multipleOf` of `1e-7` | `BigDecimal` (40) | 312: the 40, and the unscaled value and its remainder | | |
 | `NumberGrammar.isValid`, whole or ranged | `boolean` | 0 | | 0 |
 | `NumberGrammar.tryParse` | `Optional<NumberForm>` | 176: the form, its strings and the `Optional` | | 0 |
 | `NumberGrammar.parse` | `NumberForm` | 160 | 3,032 | |

@@ -8,7 +8,7 @@ import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
 import io.ltr8.tson.atom.DataNumbers;
-import io.ltr8.number.NumberNarrowing;
+import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import java.math.BigInteger;

@@ -9,8 +9,8 @@ import java.math.BigInteger;
  * needs regardless of what host type it eventually binds to (equivalence between representations,
  * {@code 255}/{@code 0xFF}, holds at this exact-intermediate step and nowhere else). Still not a Java
  * numeric type in the narrowed sense ({@code int}/{@code long}/{@code float}/{@code double}) -- that
- * choice stays with each consumer ({@link NumberNarrowing} to a target class, or a range check against a
- * constraint) -- but unlike {@link NumberForm} itself, this class does combine digit groups into one exact
+ * choice stays with each consumer (narrowing to a target class, or a range check against a constraint)
+ * -- but unlike {@link NumberForm} itself, this class does combine digit groups into one exact
  * value, since every consumer needs that same value and duplicating the combination logic per consumer was
  * the alternative.
  */

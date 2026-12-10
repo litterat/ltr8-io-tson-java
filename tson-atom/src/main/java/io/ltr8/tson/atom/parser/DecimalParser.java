@@ -6,7 +6,7 @@ import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
 import io.ltr8.tson.atom.DataNumbers;
-import io.ltr8.number.NumberNarrowing;
+import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.schema.numeric.DecimalType;
 import java.math.BigDecimal;
 import java.util.List;
@@ -49,7 +49,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
 
     /** This family's own narrowing, private now that {@code AtomType} has no target-aware read. */
     private Object narrowTo(String text, Class<?> target) {
-        return NumberNarrowing.narrowDecimal(readExact(text), target);
+        return NumberNarrowing.narrowDecimal(readExact(text), target, false);
     }
 
     @Override
@@ -136,7 +136,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
      */
     @Override
     public Optional<AtomType<?>> boundTo(Class<?> target) {
-        if (!NumberNarrowing.narrowsDecimal(target)) {
+        if (!NumberNarrowing.narrowsDecimal(target, false)) {
             return Optional.empty();
         }
         return bound(text -> narrowTo(text, target), value -> write((java.math.BigDecimal) value));

@@ -103,6 +103,56 @@ class NumberParseAllocationTest {
                 () -> sink = PARSER.parseBigDecimal(REFUSED, 0, REFUSED.length(), BIG_DECIMAL_SENTINEL));
     }
 
+    private static final NumberParser BOUNDED = NumberParser.builder(NumberGrammar.JSON).min(new BigDecimal("-1e15"))
+            .max(new BigDecimal("1e40")).build();
+    private static final NumberParser STEPPED = NumberParser.builder(NumberGrammar.JSON)
+            .multipleOf(new BigDecimal("3")).build();
+    private static final NumberParser FRACTION_STEPPED = NumberParser.builder(NumberGrammar.JSON)
+            .multipleOf(new BigDecimal("1e-7")).build();
+    private static final NumberParser AT_A_BOUND = NumberParser.builder(NumberGrammar.JSON)
+            .min(new BigDecimal(DECIMAL)).build();
+    private static final NumberParser BELOW_INTEGER = NumberParser.builder(NumberGrammar.JSON).max(BigDecimal.ONE)
+            .build();
+    private static final NumberRefusal<Long> LONG_CONSTRAINT_SENTINEL = new NumberRefusal<>() {
+        @Override
+        public Long syntax(CharSequence text, int begin, int end, NumberSyntaxException.Reason reason, int index) {
+            return HELD_LONG;
+        }
+
+        @Override
+        public Long constraint(CharSequence text, int begin, int end, NumberConstraintException.Constraint broken) {
+            return HELD_LONG;
+        }
+    };
+
+    /** A parser's constraints, each judged on a value it admits, and a refusal by one. */
+    @Test
+    void underConstraints() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("under constraints");
+        ledger.none("parseLong, bounds", () -> longSink = BOUNDED.parseLong(INTEGER));
+        ledger.none("parseLong ranged, bounds", () -> longSink = BOUNDED.parseLong(BUFFER, INTEGER_BEGIN,
+                INTEGER_END, NumberRefusal.throwing()));
+        ledger.none("parseLong, multipleOf 3", () -> longSink = STEPPED.parseLong(INTEGER));
+        ledger.none("parseLong, multipleOf 1e-7", () -> longSink = FRACTION_STEPPED.parseLong(INTEGER));
+        ledger.none("parseLong refused by max, a held sentinel",
+                () -> longSink = BELOW_INTEGER.parseLong(BUFFER, INTEGER_BEGIN, INTEGER_END,
+                        LONG_CONSTRAINT_SENTINEL));
+        ledger.throwsAtMost("parseLong refused by max", NumberConstraintException.class,
+                () -> longSink = BELOW_INTEGER.parseLong(INTEGER), 3_730);
+        ledger.atMost("parseDouble, bounds", () -> doubleSink = BOUNDED.parseDouble(DECIMAL), 80);
+        ledger.atMost("parseDouble, at a bound's double", () -> doubleSink = AT_A_BOUND.parseDouble(DECIMAL), 700);
+        ledger.atMost("parseDouble, multipleOf 1e-7", () -> doubleSink = FRACTION_STEPPED.parseDouble(DECIMAL),
+                750);
+        ledger.noneBeyond("parseBigInteger \"" + INTEGER + "\", bounds", () -> sink = BOUNDED.parseBigInteger(INTEGER),
+                () -> sink = BigInteger.valueOf(1234567890123L));
+        ledger.beyondAtMost("parseBigInteger \"" + WIDE + "\", bounds", () -> sink = BOUNDED.parseBigInteger(WIDE),
+                () -> sink = new BigInteger(WIDE), 50);
+        ledger.noneBeyond("parseBigDecimal \"" + DECIMAL + "\", bounds", () -> sink = BOUNDED.parseBigDecimal(DECIMAL),
+                () -> sink = new BigDecimal(DECIMAL));
+        ledger.beyondAtMost("parseBigDecimal \"" + DECIMAL + "\", multipleOf 1e-7",
+                () -> sink = FRACTION_STEPPED.parseBigDecimal(DECIMAL), () -> sink = new BigDecimal(DECIMAL), 340);
+    }
+
     @Test
     void theGrammar() {
         AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("the grammar");
