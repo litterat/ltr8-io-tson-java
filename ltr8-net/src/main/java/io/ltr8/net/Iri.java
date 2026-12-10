@@ -8,8 +8,9 @@ import java.util.Optional;
 
 /**
  * A URI-reference (RFC 3986 §4.1) or IRI-reference (RFC 3987 §2.2), held as the text it was written as and split into
- * its components, each the substring the text holds. Built only by reading text, so every instance is a reference
- * the grammar it was read under admits.
+ * its components, each the substring the text holds. Every instance a parse returns is a reference the grammar it was
+ * read under admits; the canonical constructor, which a record cannot hide, checks only that no component is null,
+ * so a value from elsewhere is judged by parsing its text.
  *
  * <p>Two values are equal exactly when their texts are: the components are a function of the text, and the
  * comparison RFC 3986 §6.2.1 calls simple string comparison is the one every rule built on this needs. A
@@ -124,6 +125,35 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
         } catch (URISyntaxException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * The reference {@code uri} holds, under {@code grammar}: the {@code Iri} whose text is {@code uri}'s
+     * {@link URI#toString()}, whose {@link #toJavaUri()} is a {@code URI} equal to {@code uri}.
+     *
+     * <p>{@code URI.equals} holds a character beyond US-ASCII and its escaped octets apart, so the percent-encoding
+     * {@link URI#toASCIIString()} gives reads back to another {@code URI}: one holding such a character has no text
+     * under {@link Grammar#URI}, and is refused there. For the same reason an escaped octet stays escaped, and is not
+     * escaped again.
+     *
+     * @throws IriConversionException if {@code grammar} does not admit the reference: under {@link Grammar#URI} one
+     *         with a character beyond US-ASCII, and under either one RFC 3986 does not write, as a zone identifier
+     *         ({@code http://[fe80::1%eth0]/}), a port that is not digits ({@code http://a:b/}) or a bracket in the
+     *         query
+     * @throws NullPointerException if {@code uri} or {@code grammar} is null
+     */
+    public static Iri fromJavaUri(URI uri, Grammar grammar) {
+        IriGrammar reading = reading(Objects.requireNonNull(uri, "uri").toString(), grammar);
+        Iri value = reading.reference();
+        if (value == null) {
+            throw new IriConversionException(uri, grammar, reading.refusal());
+        }
+        return value;
+    }
+
+    /** {@link #fromJavaUri}, empty where {@code grammar} does not admit the reference {@code uri} holds. */
+    public static Optional<Iri> tryFromJavaUri(URI uri, Grammar grammar) {
+        return Optional.ofNullable(reading(Objects.requireNonNull(uri, "uri").toString(), grammar).reference());
     }
 
     private static String javaUriText(String text) {

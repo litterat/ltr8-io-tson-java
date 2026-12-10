@@ -1,6 +1,7 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.net.Iri;
+import io.ltr8.net.IriConversionException;
 import io.ltr8.net.JavaUriConversionException;
 import io.ltr8.tson.atom.AtomType;
 import java.net.URI;
@@ -12,9 +13,14 @@ import java.util.Optional;
  * where RFC 2396 cannot hold it. A host type's entry in its own right ({@code HostAtoms}), so it answers {@link
  * #boundTo} as a family does: {@code URI} itself, the {@link Iri} the family reads, and the text as written.
  *
- * @param family the family that judges the text
+ * <p>A {@code URI} is written as {@link Iri#fromJavaUri} reads it under the family's grammar, which is the text that
+ * reads back to an equal {@code URI}, and one the grammar does not admit is a {@link
+ * io.ltr8.tson.base.WriteException}.
+ *
+ * @param family  the family that judges the text
+ * @param grammar the family's grammar
  */
-record JavaUriAtom(AtomTypeParser<Iri> family) implements AtomType<URI> {
+record JavaUriAtom(AtomTypeParser<Iri> family, Iri.Grammar grammar) implements AtomType<URI> {
 
     @Override
     public URI read(String text) {
@@ -27,7 +33,11 @@ record JavaUriAtom(AtomTypeParser<Iri> family) implements AtomType<URI> {
 
     @Override
     public String write(URI value) {
-        return value.toString();
+        try {
+            return Iri.fromJavaUri(value, grammar).text();
+        } catch (IriConversionException e) {
+            throw UriParser.unwritable(e.javaUri().toString(), grammar, e.getCause());
+        }
     }
 
     @Override

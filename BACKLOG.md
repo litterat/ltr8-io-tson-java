@@ -582,10 +582,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   throw, and a configurable parser taking `binary.bytes_type`'s `length`, `min_length` and `max_length`, which
   judge the octets and not the text.
 
-- [ ] **EUI-64 beside EUI-48.** `MacAddress` (`ltr8-net`) reads the 48-bit form alone. The 64-bit form joins it in
-  the library, with the same hyphen and colon notations; no bundled schema has an atom for it, so nothing here
-  consumes it until one does.
-
 ## Write side
 
 The read/write matrix in the README makes the asymmetry plain: the read side has a schemaless→object
@@ -637,12 +633,9 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the seam already exists and is write-direction-agnostic (`Diagnostic` carries a data path and both
   positions; nothing about `void report(Diagnostic)` assumes reading), so this is a matter of threading a
   receiver through the emitter, not designing a second error model.
-- [ ] **Three atoms write a host value as text their own `read` refuses, or reads as another value.** A `write`
+- [ ] **Two atoms write a host value as text their own `read` refuses, or reads as another value.** A `write`
   spells what `read` reads back to an equal value, and refuses with a `WriteException` what the form cannot spell,
   as the date, time and datetime atoms do through `ltr8-datetime`'s `text`.
-    - `JavaUriAtom`, a `!uri` bound to `java.net.URI`, writes `URI.toString()`, which keeps what RFC 3986 refuses:
-      `new URI("http", "example.com", "/\u00e9", null)` is written with the `é` unencoded, refused as beyond US-ASCII,
-      and `URI.create("http://[fe80::1%eth0]/")` keeps a zone ID with no RFC 3986 syntax.
     - `DurationParser.write`: `Duration.ofSeconds(Long.MAX_VALUE, 999_999_999)` is written as text `read` refuses
       as longer than the widest magnitude, and `Duration.ofSeconds(Long.MIN_VALUE)` throws `ArithmeticException`
       from `abs()`.

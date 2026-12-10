@@ -69,6 +69,8 @@ class NameParseAllocationTest {
     /** {@code java.net.URI} refuses U+3000, which an IRI may hold: the conversion percent-encodes it. */
     private static final Iri SPACED = Iri.parse("https://例え.jp/a\u3000b", Iri.Grammar.IRI);
     private static final String SPACED_ENCODED_COPIED = "_https://例え.jp/a%E3%80%80b";
+    private static final URI JAVA_URI = javaUri(URI);
+    private static final URI JAVA_IRI = javaUri(IRI);
 
     @BeforeAll
     static void measurable() {
@@ -284,5 +286,25 @@ class NameParseAllocationTest {
         Runnable encoded = () -> sink = javaUri(SPACED_ENCODED_COPIED.substring(1));
         ledger.beyondAtMost("Iri.toJavaUri of a U+3000", () -> sink = SPACED.toJavaUri(), encoded, 240);
         ledger.beyondAtMost("Iri.tryToJavaUri of a U+3000", () -> sink = SPACED.tryToJavaUri(), encoded, 264);
+    }
+
+    /** A {@code URI} read from text holds that text, which the conversion reads under the grammar as it stands. */
+    @Test
+    void fromJavaUri() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("java.net.URI to Iri");
+        Runnable uri = () -> sink = reference(URI);
+        Runnable iri = () -> sink = reference(IRI);
+        ledger.beyondAtMost("Iri.fromJavaUri URI \"" + URI + "\"", () -> sink = Iri.fromJavaUri(JAVA_URI,
+                Iri.Grammar.URI), uri, 40);
+        ledger.beyondAtMost("Iri.fromJavaUri IRI \"" + IRI + "\"", () -> sink = Iri.fromJavaUri(JAVA_IRI,
+                Iri.Grammar.IRI), iri, 40);
+        ledger.beyondAtMost("Iri.tryFromJavaUri URI", () -> sink = Iri.tryFromJavaUri(JAVA_URI, Iri.Grammar.URI),
+                uri, 64);
+        ledger.beyondAtMost("Iri.tryFromJavaUri IRI", () -> sink = Iri.tryFromJavaUri(JAVA_IRI, Iri.Grammar.IRI),
+                iri, 64);
+        ledger.throwsAtMost("Iri.fromJavaUri URI refused, the IRI", IriConversionException.class,
+                () -> sink = Iri.fromJavaUri(JAVA_IRI, Iri.Grammar.URI), 12550);
+        ledger.atMost("Iri.tryFromJavaUri URI refused, the IRI", () -> sink = Iri.tryFromJavaUri(JAVA_IRI,
+                Iri.Grammar.URI), 820);
     }
 }
