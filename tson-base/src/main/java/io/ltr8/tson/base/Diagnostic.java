@@ -300,7 +300,8 @@ public record Diagnostic(Optional<String> path, Optional<String> schemaPointer, 
 
         /**
          * The document asked for more than this processor's {@code LimitsPolicy} will spend ([TSON-DATA]
-         * §9.1) -- nested deeper than {@code LimitsPolicy.maxDepth()}, the one of its limits that is counted.
+         * §9.1), or stated a value past what this processor holds -- a period of more months than an
+         * {@code int}, a limit no configuration moves, whose range rides in {@code expected}.
          *
          * <p><b>Not a verdict, and the one code here where that is a property of the reader rather than of
          * the document.</b> The bytes may be well-formed, valid, and read in full by the next processor

@@ -168,7 +168,8 @@ deliberately not deferred and throws at compile.
 exception's class: `SchemaValidationException` → `SCHEMA_ERROR` (the author's mistake), `UnsupportedOperationException`
 → `NOT_IMPLEMENTED` (a construct beyond this library), `BindMismatchException` → `BIND_MISMATCH` (the reading
 application's wiring, `ofSchemaBindMismatch`), and `SchemaRefusalException` — a `SchemaValidationException` subtype —
-keeps its refusal code (`ofSchemaRefusal`): [TSON-DATA] §8.2's for a name, `LIMIT_EXCEEDED` for §11.5's wait depth.
+keeps its refusal code (`ofSchemaRefusal`): [TSON-DATA] §8.2's for a name, `LIMIT_EXCEEDED` for §11.5's wait depth
+and for a value this processor cannot hold.
 The test for author error against gap: *a schema error's verdict doesn't change when this library improves; a gap's
 does.*
 

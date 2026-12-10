@@ -85,6 +85,7 @@ class CrossEncodingParityTest {
               before_noon => !time ^ { exclusive_max: "12:00:00Z" }
               before_2026 => !datetime ^ { exclusive_max: "2026-01-01T00:00:00Z" }
               window      => { d?: after_y2k  t?: before_noon  dt?: before_2026 }
+              span        => { p: period }
               pair   => [text, int32]
               capped => {
                 value: int32
@@ -555,6 +556,24 @@ class CrossEncodingParityTest {
                 {"dt": "2026-01-01T00:00:00Z"}""");
         bothAccept("window", "{ d: 2000-01-02  t: \"11:59:59Z\"  dt: \"2025-12-31T23:59:59Z\" }", """
                 {"d": "2000-01-02", "t": "11:59:59Z", "dt": "2025-12-31T23:59:59Z"}""");
+    }
+
+    /**
+     * A period of more months than this processor holds is one limit refusal in both, at its field, in the same words
+     * ([TSON-DATA] §9.1, SPEC-FEEDBACK.md #11); the range is an {@code int}'s, so the most negative period is read.
+     */
+    @Test
+    void aPeriodPastTheMonthsThisProcessorHoldsIsRefusedInBoth() {
+        sameRule("span", "{ p: P2147483648M }", """
+                {"p": "P2147483648M"}""");
+        sameRule("span", "{ p: P178956971Y }", """
+                {"p": "P178956971Y"}""");
+        assertEquals(List.of(new Verdict(Diagnostic.Code.LIMIT_EXCEEDED, "/p")), json("span", """
+                {"p": "P2147483648M"}"""));
+        bothAccept("span", "{ p: -P2147483648M }", """
+                {"p": "-P2147483648M"}""");
+        bothAccept("span", "{ p: P2147483647M }", """
+                {"p": "P2147483647M"}""");
     }
 
     /**
