@@ -244,11 +244,11 @@ does narrow, such as a media type that must parse, is a type of its own.
   families that carry a digit-count facet — `numeric.decimal_type`'s "`1`, `1.0` and `1.00` are one value", and
   `temporal.time_type`'s "`12:00:00.500` is admitted under `fraction_digits: 1`". So on the temporal families
   `fraction_digits: N` tests that the value is a whole number of 10⁻ᴺ seconds (`ltr8-datetime`'s parsers, over the
-  nanosecond field, for `time`/`datetime`; `DurationParser`, over the seconds count's stripped scale, for `duration`), and
+  nanosecond field, for `time`, `datetime` and `duration`), and
   on `decimal_type` `total_digits`/`fraction_digits` measure `stripTrailingZeros()` (`DecimalParser`). The value handed
   back is exactly as written — only the measurement strips, the same split `members` makes.
 - **`duration` is a signed exact decimal number of seconds, bounded at both ends by a signed 64-bit count of
   nanoseconds** ([TSON-DATA] §5.4, [TSON-SCHEMA] §5.5) — the spec's range, not `java.time.Duration`'s, which is three
-  orders of magnitude wider. `DurationParser` enforces it on read and `DurationType.coherenceCheck` on every bound and
-  `fraction_digits`, so a `DurationType` built in Java cannot carry one outside it either; that is what makes
+  orders of magnitude wider. `ltr8-datetime`'s `Durations` enforces it on read and `DurationType.coherenceCheck` on
+  every bound and `fraction_digits`, so a `DurationType` built in Java cannot carry one outside it either; that is what makes
   `DurationType.isMultiple`'s `toNanos` total.

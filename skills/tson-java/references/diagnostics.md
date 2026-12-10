@@ -202,6 +202,10 @@ RuntimeException
 ├── DateTimeSyntaxException, DateConstraintException, TimeConstraintException, DateTimeConstraintException
 │                                  io.ltr8.datetime — .reason(), .index(), .detail(); .constraint(), the value refused
 ├── DateTimeTextException          io.ltr8.datetime — a value text cannot spell; .reason() (YEAR, OFFSET_SECONDS), .value()
+├── SpanSyntaxException, DurationConstraintException, PeriodConstraintException
+│                                  io.ltr8.datetime — .reason(), .index(), .detail(); .constraint(), the value refused
+├── SpanTextException              io.ltr8.datetime — a duration or period text cannot spell; .reason() (MAGNITUDE,
+│                                  DAYS, MONTHS_RANGE), .value()
 ├── MediaTypeSyntaxException, MediaTypeConstraintException
 │                                  io.ltr8.http (IllegalArgumentException) — .reason(), .index(), .text(), .detail();
 │                                  .constraint(), .mediaType()

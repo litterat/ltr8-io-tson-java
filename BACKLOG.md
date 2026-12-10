@@ -541,13 +541,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   pattern `EmailParser` (`tson-atom`) matches. Whether EUI-48, an IEEE format, stays is part of the scope statement,
   and with it whether it has a value type where `MacAddress` returns six octets.
 
-- [ ] **`ltr8-datetime` takes the duration and the period.** It reads RFC 3339's `full-date`, `full-time` and
-  `date-time`; the two spans cut from its Appendix A `duration` production are still `tson-atom`'s `DurationParser`
-  and `PeriodParser`, which read into `java.time` and judge their bounds, `fraction_digits` and `multiple_of` there.
-  They move as the three formats did: scanners of the library's own to `java.time.Duration` and `java.time.Period`,
-  a configurable parser per span taking the facets, and the split XML Schema makes between `dayTimeDuration` and
-  `yearMonthDuration`, which is the line `temporal.tn` draws between `duration` and `period`.
-
 - [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
   parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
   `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
@@ -637,19 +630,12 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the seam already exists and is write-direction-agnostic (`Diagnostic` carries a data path and both
   positions; nothing about `void report(Diagnostic)` assumes reading), so this is a matter of threading a
   receiver through the emitter, not designing a second error model.
-- [ ] **Three atoms write a host value as text their own `read` refuses, or reads as another value.** A `write`
+- [ ] **An atom writes a host value as text its own `read` refuses, or reads as another value.** A `write`
   spells what `read` reads back to an equal value, and refuses with a `WriteException` what the form cannot spell,
-  as the date, time and datetime atoms do through `ltr8-datetime`'s `text`.
+  as the temporal atoms do through `ltr8-datetime`'s `text`.
     - `JavaUriAtom`, a `!uri` bound to `java.net.URI`, writes `URI.toString()`, which keeps what RFC 3986 refuses:
       `new URI("http", "example.com", "/\u00e9", null)` is written with the `é` unencoded, refused as beyond US-ASCII,
       and `URI.create("http://[fe80::1%eth0]/")` keeps a zone ID with no RFC 3986 syntax.
-    - `DurationParser.write`: `Duration.ofSeconds(Long.MAX_VALUE, 999_999_999)` is written as text `read` refuses
-      as longer than the widest magnitude, and `Duration.ofSeconds(Long.MIN_VALUE)` throws `ArithmeticException`
-      from `abs()`.
-    - `PeriodParser.write` drops days: `Period.ofDays(3)` is written `P0M`, read back as `P0D`. And
-      `Period.of(Integer.MAX_VALUE, Integer.MAX_VALUE, 0)` is written `P2326440617Y7M`, which `read` refuses with
-      the JDK's `BigInteger out of int range`.
-  The duration and the period take theirs when they move to `ltr8-datetime`.
 
 ## Documentation
 
@@ -723,6 +709,26 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `bound.doubleValue()`, so `!float32 ^ { max: 1.0 }` accepts a written `1.00000001`, which rounds to `1.0`. Compare
   the written decimal with the exact `number` bound, with a `class2/validate` vector at a bound's edge and a
   `CrossEncodingParityTest` case.
+
+- [ ] **A period of more months than an `int` holds escapes validation as an `ArithmeticException`** ([TSON-DATA]
+  §5.4, [TSON-SCHEMA] §5.5). `temporal.tn` makes a period a signed integer number of months, `@atom.bounded:false`,
+  and states no range; `!period P2147483648M` and `!period P178956971Y` throw out of `Tson.validate`, in a class 1 and
+  a class 2 document, and a facet `!period ^ { max: P9999999999M }` throws out of `validateSchema`, where each should
+  be a diagnostic. The range is an `int`'s, so it is lopsided: `-P2147483648M` is read and `P2147483648M` is not.
+  `ltr8-datetime` refuses the text as `SpanSyntaxException` `MONTHS_RANGE`, the most months `java.time.Period` holds,
+  and `PeriodParser` (`tson-atom`) turns that into the `ArithmeticException` to keep the verdict. Decide which it is:
+  a host value that holds every integer number of months, or a range the spec states, refused as a diagnostic and
+  never a crash. Either changes a verdict; the parser is `tson-atom`'s and both encodings read through it, so add
+  `class1` and `class2/validate` vectors and a `CrossEncodingParityTest` case.
+
+- [ ] **`P1DT` is read as a duration** ([TSON-DATA] §5.4, [TSON-SCHEMA] §5.5). A `T` with no time component after it
+  is admitted: `!duration P1DT` reads as one day, in a class 1 and a class 2 document. §5.4 pins the form as "RFC 3339
+  Appendix A `dur-date` / `dur-time` / `dur-week`, with no `Y` or month-`M` component; an optional leading `-`; a
+  fraction on the seconds component only", and RFC 3339's `dur-time = "T" (dur-hour / dur-minute / dur-second)` puts
+  a component after every `T`; `temporal.tn` and §5.5 restate the form as "any of D, H, M, S omitted, at least one
+  present and in order", which says nothing of a `T` standing empty. `ltr8-datetime`'s `Durations` keeps the verdict
+  and says so. Once the spec settles whether a `T` may stand empty (`SPEC-FEEDBACK.md` #10), refusing it changes a
+  verdict: refuse it in `Durations`, with a `class1` invalid vector and a `class2/validate` one.
 
 - [ ] **No test pins [TSON-SCHEMA] §5.9 rule 8.** A subtracted construction whose head is a constructor
   (`my_record => record - { groups }`) resolves with an empty chain, so it is no constructor, and `!my_record {

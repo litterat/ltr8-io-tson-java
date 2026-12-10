@@ -1,31 +1,25 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.tson.atom.AtomParseException;
+import io.ltr8.datetime.PeriodConstraintException;
+import io.ltr8.datetime.Periods;
+import io.ltr8.datetime.SpanSyntaxException;
+import io.ltr8.datetime.SpanTextException;
 import io.ltr8.tson.atom.AtomType;
-import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.schema.temporal.PeriodType;
-import java.math.BigInteger;
 import java.time.Period;
-import java.util.Comparator;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
- * Parses and validates against meta's {@code period_type} constructor ([TSON-SCHEMA] §5.5's {@code period}
- * atom): a calendar span, as a signed integer number of months.
+ * Parses and validates against meta's {@code period_type} constructor ([TSON-SCHEMA] §5.5's {@code period} atom): a
+ * calendar span, as a signed integer number of months. A span that is both calendar and clock is a record with a
+ * {@code period} field and a {@code duration} field, the shape that keeps each half orderable.
  *
- * <p>The grammar is RFC 3339 Appendix A's {@code duration} production restricted to an optional leading
- * {@code -}, then {@code P} followed by a Y component, an M component, or both in that order. No fraction,
- * no W or D component and no {@code T} part: {@code P1M15D}, {@code P1Y0D} and {@code P1YT1H} are all
- * errors. A span that is genuinely both calendar and clock is a record with a {@code period} field and a
- * {@code duration} field, which is the shape that keeps each half orderable.
- *
- * <p>{@code P1Y} and {@code P12M} are one value and {@code P0Y}, {@code P0M} and {@code -P0M} are one value,
- * so bounds compare the value and never the token. {@code multiple_of} is tested on the magnitude, so a
- * negative span is a multiple of a positive step.
+ * <p>The text, the bounds and {@code multiple_of} are judged by an {@link io.ltr8.datetime.PeriodParser} built once
+ * from {@link #constraints()}, on the months, as {@link PeriodType#months} is; {@link Periods} states the form, and
+ * {@link TemporalRefusal} words the refusals.
  */
-public record PeriodParser(PeriodType constraints) implements AtomTypeParser<Period> {
+public final class PeriodParser implements AtomTypeParser<Period> {
 
     /** §5.5's built-in annotation name -- {@code !period}. */
     public static final String TYPENAME = "period";
@@ -33,67 +27,53 @@ public record PeriodParser(PeriodType constraints) implements AtomTypeParser<Per
     /** {@code period => !temporal.period_type {}} -- the unconstrained period. */
     public static final PeriodParser UNCONSTRAINED = new PeriodParser(PeriodType.UNCONSTRAINED);
 
+    private final PeriodType constraints;
+    private final io.ltr8.datetime.PeriodParser parser;
+
+    /** @throws IllegalStateException if the facets admit no period, which coherence refuses */
+    public PeriodParser(PeriodType constraints) {
+        this.constraints = constraints;
+        this.parser = TemporalRefusal.build(() -> {
+            io.ltr8.datetime.PeriodParser.Builder builder = Periods.parser();
+            constraints.min().ifPresent(builder::min);
+            constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
+            constraints.max().ifPresent(builder::max);
+            constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
+            constraints.multipleOf().ifPresent(builder::multipleOf);
+            return builder.build();
+        });
+    }
+
     public PeriodParser(Optional<Period> min, Optional<Period> max) {
         this(new PeriodType(min, max));
     }
 
-    private static final Pattern PERIOD =
-            Pattern.compile("(?<sign>-)?P(?:(?<years>\\d+)Y)?(?:(?<months>\\d+)M)?");
+    public PeriodType constraints() {
+        return constraints;
+    }
 
     @Override
     public Period read(String text) {
-        Matcher m = PERIOD.matcher(text);
-        if (!m.matches()) {
-            throw new AtomParseException("'" + text + "' is not a valid period -- expected P with a Y "
-                    + "component, an M component, or both in that order, and no D, W, T part or fraction "
-                    + "(§5.5)", "a period");
+        try {
+            return parser.parse(text);
+        } catch (SpanSyntaxException e) {
+            throw TemporalRefusal.period(text, e);
+        } catch (PeriodConstraintException e) {
+            throw e.constraint() == PeriodConstraintException.Constraint.MULTIPLE_OF
+                    ? TemporalRefusal.multiple(text, constraints.multipleOf().orElseThrow())
+                    : TemporalRefusal.spanBound(text, e.constraint().name(), constraints.min(),
+                            constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
         }
-        if (m.group("years") == null && m.group("months") == null) {
-            throw new AtomParseException("'" + text + "' is not a valid period -- at least one of the Y and M "
-                    + "components is required (§5.5)", "a period");
-        }
-
-        BigInteger months = BigInteger.valueOf(12)
-                .multiply(m.group("years") == null ? BigInteger.ZERO : new BigInteger(m.group("years")))
-                .add(m.group("months") == null ? BigInteger.ZERO : new BigInteger(m.group("months")));
-        if (m.group("sign") != null) {
-            months = months.negate();
-        }
-
-        Period value = Period.ofMonths(months.intValueExact()).normalized();
-        validate(value, text);
-        return value;
     }
 
-    private void validate(Period value, String text) {
-        Bounds.check(value, text, MONTH_ORDER, Bounds.NOT_EXPECTED, constraints.min(),
-                constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
-        constraints.multipleOf().ifPresent(step -> {
-            if (!PeriodType.isMultiple(value, step)) {
-                throw new AtomValidationException("'" + text + "' is not a multiple of " + step,
-                        "a multiple of " + step);
-            }
-        });
-    }
-
-    private static final Comparator<Period> MONTH_ORDER = Comparator.comparing(PeriodType::months);
-
-    /** Written as years and months, years carrying every whole twelve -- the value's own normal form. */
+    /** {@link Periods#text}, years carrying every whole twelve months, its refusal a {@link WriteException}. */
     @Override
     public String write(Period value) {
-        long months = value.toTotalMonths();
-        if (months == 0) {
-            return "P0M";
+        try {
+            return Periods.text(value);
+        } catch (SpanTextException e) {
+            throw TemporalRefusal.unwritable(e, TYPENAME);
         }
-        long magnitude = Math.abs(months);
-        StringBuilder out = new StringBuilder(months < 0 ? "-P" : "P");
-        if (magnitude / 12 != 0) {
-            out.append(magnitude / 12).append('Y');
-        }
-        if (magnitude % 12 != 0) {
-            out.append(magnitude % 12).append('M');
-        }
-        return out.toString();
     }
 
     /**
@@ -106,4 +86,18 @@ public record PeriodParser(PeriodType constraints) implements AtomTypeParser<Per
         return AtomTypeParser.isTextTarget(target) ? asWrittenText() : natural(Period.class, target);
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof PeriodParser that && constraints.equals(that.constraints);
+    }
+
+    @Override
+    public int hashCode() {
+        return constraints.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "PeriodParser[constraints=" + constraints + "]";
+    }
 }

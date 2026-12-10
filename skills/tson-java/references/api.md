@@ -996,6 +996,19 @@ public final class TimeParser {                      // also DateParser, DateTim
     public OffsetTime parse(CharSequence text);      // or DateTimeSyntaxException, TimeConstraintException
     public Optional<TimeConstraintException.Constraint> violation(OffsetTime time);  // FRACTION_DIGITS, then bounds
 }
+public final class Durations {                       // also Periods (Period); the same parse/tryParse/isValid
+    public static Duration parse(CharSequence text); // dayTimeDuration's cut of RFC 3339's duration, or
+                                                     // SpanSyntaxException
+    public static DurationParser.Builder parser();   // bounds, fractionDigits (Durations only), multipleOf
+    public static String text(Duration duration);    // PTnHnMnS, or SpanTextException (MAGNITUDE; a period's DAYS,
+                                                     // MONTHS_RANGE)
+}
+public final class DurationParser {                  // also PeriodParser; immutable
+    public static final DurationParser ANY;
+    public Duration parse(CharSequence text);        // or SpanSyntaxException, DurationConstraintException
+    public Optional<DurationConstraintException.Constraint> violation(Duration duration);
+                                                     // FRACTION_DIGITS, then bounds, then MULTIPLE_OF
+}
 ```
 
 A time's bounds compare its time of day in UTC (`23:30:00-02:00` is `01:30:00Z`), a date-time's the instant. Refused
@@ -1003,8 +1016,10 @@ with a reason of their own: a leap second, a fraction of more than nine digits. 
 is kept as written where `ZoneOffset` holds it (±18:00); beyond that the value is returned at UTC, the same instant
 (`21:30:00+20:00` is `01:30:00Z`). `text` writes the seconds always, a fraction in its fewest digits (`12:00:00.5`)
 and none for a whole second, and an offset of zero as `Z`; it refuses a year outside 0000 to 9999 and an offset with
-seconds. `!date`, `!time` and `!datetime` read through these parsers, their facets the options, and write through
-`text`, its refusal a `WriteException`.
+seconds. A duration is a number of seconds, its magnitude at most 2^63 - 1 nanoseconds; a period a number of months
+within an `int`, its bounds and step compared on the months. `!date`, `!time`, `!datetime`, `!duration` and
+`!period` read through these parsers, their facets the options, and write through `text`, its refusal a
+`WriteException`.
 
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 
