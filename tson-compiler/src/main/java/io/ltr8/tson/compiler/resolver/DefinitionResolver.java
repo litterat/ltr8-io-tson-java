@@ -1769,17 +1769,19 @@ final class DefinitionResolver {
     }
 
     /**
-     * A payload read's failure restated against the schema. A [TSON-DATA] §8.2 refusal -- a value the payload's
-     * type makes a name, declined under the identifier policy -- stays a refusal with its rule's code, located by
-     * {@code subject} and the value's pointer within the payload, which a name in a map needs to say which key;
-     * any other failure is {@code invalid}, the author's error.
+     * A payload read's failure restated against the schema. A refusal -- a value the payload's type makes a name,
+     * declined under the [TSON-DATA] §8.2 identifier policy, or a value past what this processor holds (§9.1) --
+     * stays a refusal with its rule's code, located by {@code subject} and the value's pointer within the payload,
+     * which a name in a map needs to say which key; any other failure is {@code invalid}, the author's error.
      */
     static SchemaValidationException payloadFailure(String subject, String invalid, ReadException cause) {
         Diagnostic refused = cause.diagnostic();
-        if (!refused.code().isNameRefusal()) {
+        boolean name = refused.code().isNameRefusal();
+        if (!name && refused.code() != Diagnostic.Code.LIMIT_EXCEEDED) {
             return new SchemaValidationException(invalid, cause);
         }
-        return new SchemaRefusalException(refused.code(), subject + " has a name this processor refuses"
+        return new SchemaRefusalException(refused.code(), subject + " has a "
+                + (name ? "name this processor refuses" : "value this processor cannot hold")
                 + refused.path().filter(path -> !path.isEmpty()).map(path -> " at " + path).orElse("")
                 + ": " + refused.message(), cause);
     }

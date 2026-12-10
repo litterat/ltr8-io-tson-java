@@ -20,6 +20,7 @@ import io.ltr8.tson.compiler.resolver.IncompleteEntries;
 import io.ltr8.tson.compiler.resolver.KindMembers;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.*;
+import io.ltr8.tson.atom.AtomLimitException;
 import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
@@ -451,9 +452,10 @@ public final class TsonSchemaLinker {
     }
 
     /**
-     * A §8.2 refusal against one entry, or a throw when there is no receiver. {@link #report}'s peer, and
-     * separate from it because the two say different things: that one is "this schema is wrong", this one is
-     * "this processor declines it", and §8.2 requires that a consumer be able to tell them apart.
+     * A refusal against one entry -- §8.2's, or a value past what this processor holds (§9.1) -- or a throw when
+     * there is no receiver. {@link #report}'s peer, and separate from it because the two say different things: that
+     * one is "this schema is wrong", this one is "this processor declines it", and §8.1 requires that a consumer be
+     * able to tell them apart.
      */
     private static void refuse(DiagnosticsReceiver receiver, TsonResolvedSchema schema, String name,
                                Optional<SourcePosition> at, Diagnostic.Code code, String message) {
@@ -823,6 +825,8 @@ public final class TsonSchemaLinker {
                         reportOrThrow(receiver, schema, author, facts, e.against(author), e);
                     }
                 }
+                case SchemaRefusalException refused when receiver != null -> refuse(receiver, schema, entry.getKey(),
+                        at(facts, entry.getKey()), refused.code(), refused.getMessage());
                 default -> reportOrThrow(receiver, schema, entry.getKey(), facts, failure.getMessage(), failure);
             }
         }
@@ -2372,6 +2376,10 @@ public final class TsonSchemaLinker {
         }
         try {
             parser.get().read(value.text());
+        } catch (AtomLimitException e) {
+            throw new SchemaRefusalException(Diagnostic.Code.LIMIT_EXCEEDED, "'" + entryName + "': field '"
+                    + fieldName + "''s " + (field.role() == FieldRole.DEFAULT ? "default" : "fixed value") + " "
+                    + asWritten(value) + " is a value this processor cannot hold -- " + e.getMessage(), e);
         } catch (AtomTypeException e) {
             // The field's two halves are what the author has to reconcile, so both are named, in the order
             // they are written, and the value is echoed as the schema spells it -- quoted if it was quoted,

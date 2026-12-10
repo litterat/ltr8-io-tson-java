@@ -5,8 +5,8 @@ import java.util.Objects;
 /**
  * <b>The processor declines the author's schema</b> under its policy: under its [TSON-DATA] §8.2 identifier policy, a
  * name in it reads like another in the same scope, carries a character outside its identifier profile, or mixes
- * scripts the policy does not admit; under its limits ([TSON-SCHEMA] §11.5), resolving it would run past one. {@link
- * #code()} is which rule fired.
+ * scripts the policy does not admit; under its limits ([TSON-SCHEMA] §11.5), resolving it would run past one, or it
+ * states a value this processor cannot hold ([TSON-DATA] §9.1). {@link #code()} is which rule fired.
  *
  * <p>A {@link SchemaValidationException}, because it is collected wherever a verdict on the schema is -- neither
  * changes when this library improves. A type of its own, because a consumer must be able to tell a refusal from a

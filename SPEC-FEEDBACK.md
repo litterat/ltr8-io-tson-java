@@ -293,3 +293,33 @@ only because the statement is silent.
 **Suggested resolution.** §5.4 states the form once, by components, and says that a `T` is followed by at least one
 of `H`, `M` and `S`; the table cites RFC 3339's `duration` as the form it is drawn from and no longer as its
 productions. `P1DT` is then an error, which changes what is running.
+
+## 11. [TSON-DATA] §5.4, §9.1: a `period` has no stated range, and §9.1 no row for a value a host cannot hold
+
+§5.4 makes a `!period` "a signed integer number of months" and states no range, and `temporal.tn` marks `period`
+`@atom.bounded:false`. A `!duration` it does bound: "a `!duration`'s magnitude does not exceed 2⁶³ − 1 nanoseconds
+... a processor MUST be able to represent every value in that range and MUST reject one outside it whether or not its
+own representation could hold it — a range that depends on which implementation read the document is not a range."
+The same reason applies to a period, and the section does not apply it.
+
+So a period's range is whatever the reading host holds. `!period P2147483648M` is a period by every rule of the spec,
+and a processor whose months are a 32-bit integer cannot hold it. §9.1 is where a processor declines a document under
+its own bounds, and its table has no row for a value a host type cannot hold, so whether such a period is a
+refusal, a validation error or a value every processor must read is not said.
+
+**What is running.** A period whose months are outside -2147483648 to 2147483647 is a limit refusal:
+`LIMIT_EXCEEDED`, §8.1's refused outcome and no verdict, at the value's position, with the range enforced as the
+diagnostic's `expected` (`>= -P2147483648M and <= P2147483647M`). The range is the host's `int`, two's complement,
+so it is lopsided by one: `-P2147483648M` is read and `P2147483648M` is not. The same period stated in a schema, as
+a facet or a field's default, is refused with the same code. The range is documented as §9.1 requires of a limit that
+is not configurable. A `!duration` outside its range stays a validation error, as §5.4 requires.
+
+**The interpretation chosen.** The spec admits the value and a processor with a wider host type reads it, so
+declining it is this processor's limit and not a finding about the document; reporting it as invalid would be the
+validity error §9.1 forbids a refusal to be.
+
+**Suggested resolution.** §5.4 states a period's range as a magnitude, as it does a duration's, for the same reason:
+a magnitude of 2³¹ − 1 months (about 178 million years) is held by every common host, keeps negation closed, and
+makes a period outside it a validation error every processor repeats. `temporal.tn` then marks `period`
+`@atom.bounded:true`, and a period needs no row in §9.1. That changes what is running at one value, `-P2147483648M`,
+which becomes an error.

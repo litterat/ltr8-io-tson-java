@@ -4,6 +4,7 @@ import io.ltr8.datetime.DateTimeSyntaxException;
 import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.datetime.SpanSyntaxException;
 import io.ltr8.datetime.SpanTextException;
+import io.ltr8.tson.atom.AtomLimitException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.atom.AtomValidationException;
@@ -15,7 +16,8 @@ import java.util.function.Supplier;
  * {@code ltr8-datetime}'s refusals of a date, a time, a datetime, a duration and a period worded as this vocabulary's
  * diagnostics, the library's messages never being shown. A syntax refusal is a parse error ([TSON-DATA] §5.4: a token
  * not of the named format, and a leap second, are resolver errors), but for a duration past its magnitude, which
- * §5.4 makes a value rule and so a validation error; a bound, {@code fraction_digits} or {@code multiple_of}
+ * §5.4 makes a value rule and so a validation error, and a period past the months this processor holds, a limit
+ * refusal; a bound, {@code fraction_digits} or {@code multiple_of}
  * refusing a value is a validation error; a host value the form cannot spell is a {@link WriteException}, the
  * encoding having nowhere to put it.
  */
@@ -68,15 +70,17 @@ final class TemporalRefusal {
 
     /**
      * A period not of the form is worded by its shape, or as having no component. One whose months are past an
-     * {@code int} is refused with an {@link ArithmeticException} and no atom exception: [TSON-DATA] §5.4 bounds no
-     * period, and the refusal is the host's {@link java.time.Period#ofMonths}'s.
+     * {@code int} is a limit refusal: [TSON-DATA] §5.4 states no range for a period (SPEC-FEEDBACK.md #11), so the
+     * range is the host's {@link java.time.Period#ofMonths}'s, and a processor holding more reads the token.
      */
-    static RuntimeException period(String text, SpanSyntaxException refused) {
+    static AtomTypeException period(String text, SpanSyntaxException refused) {
         return switch (refused.reason()) {
             case EMPTY -> new AtomParseException("'" + text + "' is not a valid period -- at least one of the Y and M "
                     + "components is required (§5.5)", "a period");
-            case MONTHS_RANGE -> new ArithmeticException("'" + text + "' is a period of a number of months outside "
-                    + "-2147483648 to 2147483647, the months a period is read to");
+            case MONTHS_RANGE -> new AtomLimitException("'" + text + "' is a period of a number of months outside "
+                    + "-2147483648 to 2147483647, the months this processor holds a period to -- a limit of this "
+                    + "processor's and no verdict on the document: one that holds more reads it (§9.1)",
+                    ">= -P2147483648M and <= P2147483647M");
             default -> new AtomParseException("'" + text + "' is not a valid period -- expected P with a Y "
                     + "component, an M component, or both in that order, and no D, W, T part or fraction (§5.5)",
                     "a period");

@@ -702,17 +702,6 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the written decimal with the exact `number` bound, with a `class2/validate` vector at a bound's edge and a
   `CrossEncodingParityTest` case.
 
-- [ ] **A period of more months than an `int` holds escapes validation as an `ArithmeticException`** ([TSON-DATA]
-  §5.4, [TSON-SCHEMA] §5.5). `temporal.tn` makes a period a signed integer number of months, `@atom.bounded:false`,
-  and states no range; `!period P2147483648M` and `!period P178956971Y` throw out of `Tson.validate`, in a class 1 and
-  a class 2 document, and a facet `!period ^ { max: P9999999999M }` throws out of `validateSchema`, where each should
-  be a diagnostic. The range is an `int`'s, so it is lopsided: `-P2147483648M` is read and `P2147483648M` is not.
-  `ltr8-datetime` refuses the text as `SpanSyntaxException` `MONTHS_RANGE`, the most months `java.time.Period` holds,
-  and `PeriodParser` (`tson-atom`) turns that into the `ArithmeticException` to keep the verdict. Decide which it is:
-  a host value that holds every integer number of months, or a range the spec states, refused as a diagnostic and
-  never a crash. Either changes a verdict; the parser is `tson-atom`'s and both encodings read through it, so add
-  `class1` and `class2/validate` vectors and a `CrossEncodingParityTest` case.
-
 - [ ] **`P1DT` is read as a duration** ([TSON-DATA] §5.4, [TSON-SCHEMA] §5.5). A `T` with no time component after it
   is admitted: `!duration P1DT` reads as one day, in a class 1 and a class 2 document. §5.4 pins the form as "RFC 3339
   Appendix A `dur-date` / `dur-time` / `dur-week`, with no `Y` or month-`M` component; an optional leading `-`; a
