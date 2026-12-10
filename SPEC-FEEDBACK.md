@@ -268,3 +268,28 @@ obsolete form. The domain is `atext` atoms and is not judged as a host name, and
 **Suggested resolution.** §5.5 names `dot-atom-text "@" dot-atom-text`, says that white space and the obsolete
 forms are rejected with comments, and says whether the domain is a host name (RFC 1123, and RFC 5321 §4.1.2's
 `Domain`) or any `dot-atom-text`.
+
+## 10. [TSON-DATA] §5.4, §5.5: the two statements of a `duration`'s form disagree on `P1DT` and `PT1H30S`
+
+§5.4's table pins the form by RFC 3339's productions: "RFC 3339 Appendix A `dur-date` / `dur-time` / `dur-week`,
+with no `Y` or month-`M` component; an optional leading `-`; a fraction on the seconds component only".
+`temporal.tn`'s `duration_type` and [TSON-SCHEMA] §5.5 state it by which components are present: "any of D, H, M, S
+omitted, at least one present and in order".
+
+RFC 3339 Appendix A has `dur-time = "T" (dur-hour / dur-minute / dur-second)`, `dur-hour = 1*DIGIT "H" [dur-minute]`
+and `dur-minute = 1*DIGIT "M" [dur-second]`. Two texts fall between the statements:
+
+- `P1DT`, a `T` with no time component. The productions refuse it; "at least one present" is met by its `D`, and
+  neither statement says a `T` is followed by a component.
+- `PT1H30S`, hours and seconds with no minutes. The productions refuse it, a `dur-hour` being followed by a
+  `dur-minute` or nothing; "any of D, H, M, S omitted" admits it.
+
+**What is running.** Both are read: `P1DT` as one day, `PT1H30S` as an hour and thirty seconds.
+
+**The interpretation chosen.** The statement by components is taken as the rule, being the one `temporal.tn`
+carries and the one that says what a writer may omit. Read that way `PT1H30S` is intended, and `P1DT` is admitted
+only because the statement is silent.
+
+**Suggested resolution.** §5.4 states the form once, by components, and says that a `T` is followed by at least one
+of `H`, `M` and `S`; the table cites RFC 3339's `duration` as the form it is drawn from and no longer as its
+productions. `P1DT` is then an error, which changes what is running.

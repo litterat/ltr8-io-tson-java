@@ -2,22 +2,27 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.datetime.DateTimeSyntaxException;
 import io.ltr8.datetime.DateTimeTextException;
+import io.ltr8.datetime.SpanSyntaxException;
+import io.ltr8.datetime.SpanTextException;
 import io.ltr8.tson.atom.AtomParseException;
+import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.base.WriteException;
 import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * {@code ltr8-datetime}'s refusals of a date, a time and a datetime worded as this vocabulary's diagnostics, the
- * library's messages never being shown. Every syntax refusal is a parse error ([TSON-DATA] §5.4: a token not of the
- * named format, and a leap second, are resolver errors); a bound or {@code fraction_digits} refusing a value is a
- * validation error; a host value the form cannot spell is a {@link WriteException}, the encoding having nowhere to
- * put it.
+ * {@code ltr8-datetime}'s refusals of a date, a time, a datetime, a duration and a period worded as this vocabulary's
+ * diagnostics, the library's messages never being shown. A syntax refusal is a parse error ([TSON-DATA] §5.4: a token
+ * not of the named format, and a leap second, are resolver errors), but for a duration past its magnitude, which
+ * §5.4 makes a value rule and so a validation error; a bound, {@code fraction_digits} or {@code multiple_of}
+ * refusing a value is a validation error; a host value the form cannot spell is a {@link WriteException}, the
+ * encoding having nowhere to put it.
  */
 final class TemporalRefusal {
 
     private static final int NANOSECOND_DIGITS = 9;
+    private static final String LONGEST_SECONDS = "9223372036.854775807";
 
     private TemporalRefusal() {
     }
@@ -36,13 +41,53 @@ final class TemporalRefusal {
         return switch (refused.reason()) {
             case DIGIT, SEPARATOR, OFFSET, END, TRAILING -> new AtomParseException("'" + text + "' is not a valid "
                     + atom + " -- expected RFC 3339 " + production + ", " + form + " (§5.4)", expected);
-            case FRACTION_LENGTH -> new AtomParseException("'" + text + "' states " + digitsFrom(text,
-                    refused.index() - NANOSECOND_DIGITS) + " fractional-second digits, where a " + atom
-                    + " carries at most " + NANOSECOND_DIGITS + " -- one nanosecond is the finest resolution the "
-                    + "value space admits (§5.5)", "at most " + NANOSECOND_DIGITS + " fractional-second digits");
+            case FRACTION_LENGTH -> fractionLength(text, refused.index(), atom);
             default -> new AtomParseException("'" + text + "' is not a valid " + atom + " (§5.4): it "
                     + refused.detail(), expected);
         };
+    }
+
+    /**
+     * A duration not of the form is worded by its shape, or as having no component; a fraction finer than a
+     * nanosecond by its digits; a magnitude past the ceiling by the ceiling.
+     */
+    static AtomTypeException duration(String text, SpanSyntaxException refused) {
+        return switch (refused.reason()) {
+            case EMPTY -> new AtomParseException("'" + text + "' is not a valid duration -- at least one component is "
+                    + "required (§5.5)", "a duration");
+            case FRACTION_LENGTH -> fractionLength(text, refused.index(), "duration");
+            case MAGNITUDE -> new AtomValidationException("'" + text + "' is longer than " + LONGEST_SECONDS
+                    + " seconds, the widest magnitude a duration carries -- a span this long is a calendar span (a "
+                    + "period) or a quantity in a unit a schema names (§5.5)", "a magnitude of at most "
+                    + LONGEST_SECONDS + " seconds");
+            default -> new AtomParseException("'" + text + "' is not a valid duration -- expected the RFC 3339 "
+                    + "Appendix A form without Y or month-M components (a month is a period, a minute is PT1M), the "
+                    + "week form standing alone (§5.5)", "a duration");
+        };
+    }
+
+    /**
+     * A period not of the form is worded by its shape, or as having no component. One whose months are past an
+     * {@code int} is refused with an {@link ArithmeticException} and no atom exception: [TSON-DATA] §5.4 bounds no
+     * period, and the refusal is the host's {@link java.time.Period#ofMonths}'s.
+     */
+    static RuntimeException period(String text, SpanSyntaxException refused) {
+        return switch (refused.reason()) {
+            case EMPTY -> new AtomParseException("'" + text + "' is not a valid period -- at least one of the Y and M "
+                    + "components is required (§5.5)", "a period");
+            case MONTHS_RANGE -> new ArithmeticException("'" + text + "' is a period of a number of months outside "
+                    + "-2147483648 to 2147483647, the months a period is read to");
+            default -> new AtomParseException("'" + text + "' is not a valid period -- expected P with a Y "
+                    + "component, an M component, or both in that order, and no D, W, T part or fraction (§5.5)",
+                    "a period");
+        };
+    }
+
+    private static AtomParseException fractionLength(String text, int index, String atom) {
+        return new AtomParseException("'" + text + "' states " + digitsFrom(text, index - NANOSECOND_DIGITS)
+                + " fractional-second digits, where a " + atom + " carries at most " + NANOSECOND_DIGITS
+                + " -- one nanosecond is the finest resolution the value space admits (§5.5)", "at most "
+                + NANOSECOND_DIGITS + " fractional-second digits");
     }
 
     /**
@@ -56,23 +101,53 @@ final class TemporalRefusal {
                 "a whole number of 10^-" + allowed + " seconds");
     }
 
-    /** A bound refusing a value, by the name the library's constraint shares with {@link Bounds.Bound}. */
+    /**
+     * A date, a time or a datetime refused by a bound, named as the library's constraint names it: {@code MIN},
+     * {@code EXCLUSIVE_MIN}, {@code MAX} or {@code EXCLUSIVE_MAX}. The exclusive ends are worded as every numeric
+     * family words them.
+     */
     static <T> AtomValidationException bound(String text, String constraint, Optional<T> min, Optional<T> exclusiveMin,
             Optional<T> max, Optional<T> exclusiveMax) {
-        Bounds.Bound bound = Bounds.Bound.valueOf(constraint);
-        T limit = switch (bound) {
-            case MIN -> min.orElseThrow();
-            case EXCLUSIVE_MIN -> exclusiveMin.orElseThrow();
-            case MAX -> max.orElseThrow();
-            case EXCLUSIVE_MAX -> exclusiveMax.orElseThrow();
-        };
-        return Bounds.violation(text, Bounds.CHRONOLOGICAL, bound, limit);
+        T limit = limit(constraint, min, exclusiveMin, max, exclusiveMax);
+        return new AtomValidationException("'" + text + "' " + switch (constraint) {
+            case "MIN" -> "is before the minimum " + limit;
+            case "EXCLUSIVE_MIN" -> "must be strictly greater than " + limit;
+            case "MAX" -> "is after the maximum " + limit;
+            default -> "must be strictly less than " + limit;
+        }, relation(constraint) + limit);
     }
 
-    /**
-     * {@code tson-schema} refuses an incoherent body before a parser is built ({@code AtomCoherence},
-     * {@code FractionDigits}), so a builder's refusal here is an invariant broken.
-     */
+    /** A duration or a period refused by a bound, worded by the relation it fails. */
+    static <T> AtomValidationException spanBound(String text, String constraint, Optional<T> min,
+            Optional<T> exclusiveMin, Optional<T> max, Optional<T> exclusiveMax) {
+        String expected = relation(constraint) + limit(constraint, min, exclusiveMin, max, exclusiveMax);
+        return new AtomValidationException("'" + text + "' is not " + expected, expected);
+    }
+
+    /** A duration or a period off the step {@code multiple_of} sets. */
+    static AtomValidationException multiple(String text, Object step) {
+        return new AtomValidationException("'" + text + "' is not a multiple of " + step, "a multiple of " + step);
+    }
+
+    private static <T> T limit(String constraint, Optional<T> min, Optional<T> exclusiveMin, Optional<T> max,
+            Optional<T> exclusiveMax) {
+        return switch (constraint) {
+            case "MIN" -> min.orElseThrow();
+            case "EXCLUSIVE_MIN" -> exclusiveMin.orElseThrow();
+            case "MAX" -> max.orElseThrow();
+            default -> exclusiveMax.orElseThrow();
+        };
+    }
+
+    private static String relation(String constraint) {
+        return switch (constraint) {
+            case "MIN" -> ">= ";
+            case "EXCLUSIVE_MIN" -> "> ";
+            case "MAX" -> "<= ";
+            default -> "< ";
+        };
+    }
+
     static WriteException unwritable(DateTimeTextException refused, String atom) {
         return new WriteException("'" + refused.value() + "' cannot be written as a " + atom + " (§5.4): RFC 3339 "
                 + switch (refused.reason()) {
@@ -81,6 +156,21 @@ final class TemporalRefusal {
                 }, refused);
     }
 
+    static WriteException unwritable(SpanTextException refused, String atom) {
+        return new WriteException("'" + refused.value() + "' cannot be written as a " + atom + " (§5.4): "
+                + switch (refused.reason()) {
+                    case MAGNITUDE -> "its magnitude is past " + LONGEST_SECONDS + " seconds, the widest a duration "
+                            + "has";
+                    case DAYS -> "a period is a number of months, and this one has days";
+                    case MONTHS_RANGE -> "its months are outside -2147483648 to 2147483647, the months a period is "
+                            + "read to";
+                }, refused);
+    }
+
+    /**
+     * {@code tson-schema} refuses an incoherent body before a parser is built ({@code AtomCoherence},
+     * {@code FractionDigits}), so a builder's refusal here is an invariant broken.
+     */
     static <P> P build(Supplier<P> build) {
         try {
             return build.get();

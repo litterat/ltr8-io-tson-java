@@ -1,9 +1,12 @@
 /**
- * The dates and times of RFC 3339 §5.6 -- {@code full-date}, {@code full-time} and {@code date-time} -- read to the
- * host's values, {@link java.time.LocalDate}, {@link java.time.OffsetTime} and {@link java.time.OffsetDateTime}.
- * {@link io.ltr8.datetime.Dates}, {@link io.ltr8.datetime.Times} and {@link io.ltr8.datetime.DateTimes} read the
- * text; {@link io.ltr8.datetime.DateParser}, {@link io.ltr8.datetime.TimeParser} and
- * {@link io.ltr8.datetime.DateTimeParser} also judge the value against bounds and a grid of fractional seconds.
+ * The dates and times of RFC 3339 §5.6 -- {@code full-date}, {@code full-time} and {@code date-time} -- and the two
+ * spans cut from its Appendix A {@code duration}, read to the host's values: {@link java.time.LocalDate},
+ * {@link java.time.OffsetTime}, {@link java.time.OffsetDateTime}, {@link java.time.Duration} and
+ * {@link java.time.Period}. {@link io.ltr8.datetime.Dates}, {@link io.ltr8.datetime.Times},
+ * {@link io.ltr8.datetime.DateTimes}, {@link io.ltr8.datetime.Durations} and {@link io.ltr8.datetime.Periods} read
+ * the text and write it; {@link io.ltr8.datetime.DateParser}, {@link io.ltr8.datetime.TimeParser},
+ * {@link io.ltr8.datetime.DateTimeParser}, {@link io.ltr8.datetime.DurationParser} and
+ * {@link io.ltr8.datetime.PeriodParser} also judge the value against bounds, a grid of fractional seconds and a step.
  *
  * <h2>Conformance to RFC 3339</h2>
  *
@@ -17,5 +20,10 @@
  * {@code -18:00} to {@code +18:00}, which RFC 3339 admits and {@link java.time.ZoneOffset} does not hold, loses
  * only its spelling: the value is returned at UTC, the same instant. {@code -00:00} reads as {@code +00:00}, and a space in
  * place of {@code T} is refused.
+ *
+ * <p><b>The two spans are the two cuts XML Schema 1.1 makes of ISO 8601's duration</b>: a duration is a number of
+ * seconds, {@code dayTimeDuration}'s cut, and a period a number of months, {@code yearMonthDuration}'s, because a
+ * month has no fixed number of seconds. {@link io.ltr8.datetime.Durations} and {@link io.ltr8.datetime.Periods}
+ * state each form against RFC 3339 and XML Schema, and refuse with {@link io.ltr8.datetime.SpanSyntaxException}.
  */
 package io.ltr8.datetime;

@@ -26,7 +26,8 @@ import java.util.Optional;
  * component and no {@code T} part. {@code P1Y} and {@code P12M} are one value, so bounds compare the value
  * and not the token. {@code multiple_of} is a strictly positive period and ignores sign when testing.
  *
- * <p>The host type is {@link Period}, whose {@code days} is always zero here. It is not {@link Comparable} --
+ * <p>The host type is {@link Period}, whose {@code days} is always zero here: a period read has none, and
+ * {@link #coherenceCheck} refuses a facet with any. It is not {@link Comparable} --
  * for the general shape it cannot be, months and days having no common length -- so every comparison here
  * goes through {@link #months}, which is the value this family is defined on.
  */
@@ -99,15 +100,28 @@ public record PeriodType(TypeChain chain,
         return List.copyOf(violations);
     }
 
-    /** {@inheritDoc} <p>As {@link DurationType#coherenceCheck}, on the months a period denotes. */
+    /**
+     * {@inheritDoc} <p>As {@link DurationType#coherenceCheck}, on the months a period denotes. A facet with days is
+     * refused: days have no number of months, so it would be compared as some other period.
+     */
     @Override
     public List<String> coherenceCheck() {
         List<String> violations = new ArrayList<>();
+        checkNoDays(violations, "min", min);
+        checkNoDays(violations, "exclusive_min", exclusiveMin);
+        checkNoDays(violations, "max", max);
+        checkNoDays(violations, "exclusive_max", exclusiveMax);
+        checkNoDays(violations, "multiple_of", multipleOf);
         AtomCoherence.checkRange(violations, bound(min, exclusiveMin, "min", "exclusive_min"),
                 bound(max, exclusiveMax, "max", "exclusive_max"));
         multipleOf.filter(step -> months(step).signum() <= 0).ifPresent(step ->
                 violations.add("multiple_of " + step + " is not strictly positive"));
         return List.copyOf(violations);
+    }
+
+    private static void checkNoDays(List<String> out, String facet, Optional<Period> bound) {
+        bound.filter(value -> value.getDays() != 0).ifPresent(value ->
+                out.add(facet + " " + value + " has days, where a period is a number of months"));
     }
 
     /** Whether {@code value} is an integer multiple of {@code step}, sign ignored on both. */

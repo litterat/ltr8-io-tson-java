@@ -167,18 +167,20 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so `tson-atom`'s `uuid` family judges the text and its
   `version` facet through a `UuidParser`. `tson-atom` requires it, not transitively: the family's value is the JDK's,
   so no public signature names the library.
-- **`ltr8-datetime`** — **only** `io.ltr8.datetime`: RFC 3339's `full-date`, `full-time` and `date-time`. The values
-  are the JDK's, `LocalDate`, `OffsetTime` and `OffsetDateTime`; the library is the grammar and the judge, never
-  `java.time`'s parsers, which take ISO 8601's wider forms and refuse in their own words: a scanner of its own over a
-  `CharSequence` builds the value from fields it has already judged, so a refusal is a reason code and an index any
-  port can give. The constraints are its parsers' options (`DateParser`, `TimeParser`, `DateTimeParser`: the bounds,
-  and `fractionDigits`), because each format's order is its own — a time's is its time of day in UTC, wrapping at
-  midnight — and an engine that rebuilt it would rebuild it differently; `build()` refuses what `tson-schema`'s
-  coherence refuses. What the JDK's types cannot hold (a leap second, a fraction finer than a nanosecond) is refused
-  under a reason of its own, never approximated; an offset beyond `ZoneOffset`'s ±18:00, which RFC 3339 admits to
-  ±23:59, is read to the same instant at UTC, so the host's type never decides a verdict. It depends on nothing.
-  `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms; the duration and the period are still
-  `tson-atom`'s.
+- **`ltr8-datetime`** — **only** `io.ltr8.datetime`: RFC 3339's `full-date`, `full-time` and `date-time`, and its
+  Appendix A `duration` cut as XML Schema cuts it, `dayTimeDuration` and `yearMonthDuration`, which is the line
+  `temporal.tn` draws between `duration` and `period`. The values are the JDK's, `LocalDate`, `OffsetTime`,
+  `OffsetDateTime`, `Duration` and `Period`; the library is the grammar and the judge, never `java.time`'s parsers,
+  which take ISO 8601's wider forms and refuse in their own words: a scanner of its own over a `CharSequence` builds
+  the value from fields it has already judged, so a refusal is a reason code and an index any port can give. The
+  constraints are its parsers' options (`DateParser`, `TimeParser`, `DateTimeParser`, `DurationParser`,
+  `PeriodParser`: the bounds, `fractionDigits`, and a span's `multipleOf`), because each format's order is its own — a
+  time's is its time of day in UTC, wrapping at midnight, a period's its months — and an engine that rebuilt it would
+  rebuild it differently; `build()` refuses what `tson-schema`'s coherence refuses. What the JDK's types cannot hold (a
+  leap second, a fraction finer than a nanosecond) is refused under a reason of its own, never approximated; an offset
+  beyond `ZoneOffset`'s ±18:00, which RFC 3339 admits to ±23:59, is read to the same instant at UTC, so the host's
+  type never decides a verdict. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s
+  terms.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

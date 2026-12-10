@@ -1,5 +1,7 @@
 package io.ltr8.datetime;
 
+import java.time.Duration;
+import java.time.Period;
 import java.util.Comparator;
 
 /** What every builder of this package refuses, stated once over each format's order. */
@@ -38,7 +40,7 @@ final class Options {
         }
     }
 
-    /** The message of a constraint exception, by the name its {@code Constraint} has in each of the three. */
+    /** The message of a constraint exception, by the name its {@code Constraint} has in each of the five. */
     static String refusal(String constraint, Object value, Object limit) {
         return value + switch (constraint) {
             case "FRACTION_DIGITS" -> " is not a whole number of 10^-" + limit + " seconds, as fractionDigits " + limit
@@ -46,8 +48,26 @@ final class Options {
             case "MIN" -> " is before min " + limit;
             case "EXCLUSIVE_MIN" -> " is not after exclusiveMin " + limit;
             case "MAX" -> " is after max " + limit;
-            default -> " is not before exclusiveMax " + limit;
+            case "EXCLUSIVE_MAX" -> " is not before exclusiveMax " + limit;
+            default -> " is not a multiple of multipleOf " + limit;
         };
+    }
+
+    /** Refuses a duration, unless null, whose magnitude is past what {@link Durations} reads. */
+    static void checkMagnitude(String name, Duration duration) {
+        if (duration != null && (duration.compareTo(Durations.LONGEST) > 0
+                || duration.compareTo(Durations.LONGEST_NEGATED) < 0)) {
+            throw new IllegalArgumentException(name + " " + duration + " has a magnitude past 2^63 - 1 nanoseconds, "
+                    + "which no duration read has");
+        }
+    }
+
+    /** Refuses a period, unless null, with days, which have no number of months to compare. */
+    static void checkNoDays(String name, Period period) {
+        if (period != null && period.getDays() != 0) {
+            throw new IllegalArgumentException(name + " " + period + " has days, where a period is a number of "
+                    + "months");
+        }
     }
 
     /** The step a value's nano-of-second must be a multiple of, 1 admitting every value. */

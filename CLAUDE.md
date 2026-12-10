@@ -93,7 +93,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `ltr8-net` | Network text formats (`io.ltr8.net`: URIs/IRIs, IP addresses, CIDR, EUI-48/64, IDNA2008 host names, mailboxes), each to its RFC; depends on `ltr8-unicode-identifier` |
 | `ltr8-http` | The values an HTTP field carries (`io.ltr8.http`), of which it holds the media type; depends on nothing |
 | `ltr8-uuid` | UUIDs to RFC 9562 (`io.ltr8.uuid`): a copy of the library's own repository, held until it is published |
-| `ltr8-datetime` | RFC 3339's date, time and date-time (`io.ltr8.datetime`) to `java.time`'s values, with bounds; depends on nothing |
+| `ltr8-datetime` | RFC 3339's date, time, date-time and duration, cut into a duration and a period (`io.ltr8.datetime`), to `java.time`'s values, with bounds; depends on nothing |
 | `tson-compiler` | The engine: lexer, grammars, resolver, linker, compiler, readers, writers, facades |
 | `tson` | The front door: `Tson` |
 | `tson-json` | The JSON encoding, a separate stack with no dependency on `tson-compiler` |

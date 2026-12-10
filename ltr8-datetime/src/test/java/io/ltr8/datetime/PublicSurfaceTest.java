@@ -48,13 +48,17 @@ class PublicSurfaceTest {
                 "DateTimeSyntaxException", "DateTimeSyntaxException$Reason", "DateConstraintException",
                 "DateConstraintException$Constraint", "TimeConstraintException", "TimeConstraintException$Constraint",
                 "DateTimeConstraintException", "DateTimeConstraintException$Constraint", "DateTimeTextException",
-                "DateTimeTextException$Reason")), exported);
+                "DateTimeTextException$Reason", "Durations", "Periods", "DurationParser", "DurationParser$Builder",
+                "PeriodParser", "PeriodParser$Builder", "SpanSyntaxException", "SpanSyntaxException$Reason",
+                "DurationConstraintException", "DurationConstraintException$Constraint", "PeriodConstraintException",
+                "PeriodConstraintException$Constraint", "SpanTextException", "SpanTextException$Reason")), exported);
     }
 
     @Test
     void theStaticEntriesHaveExactlyTheSettledMembers() {
-        for (Class<?> type : List.of(Dates.class, Times.class, DateTimes.class)) {
-            String value = type == Dates.class ? "LocalDate" : type == Times.class ? "OffsetTime" : "OffsetDateTime";
+        for (Class<?> type : List.of(Dates.class, Times.class, DateTimes.class, Durations.class, Periods.class)) {
+            String value = type == Dates.class ? "LocalDate" : type == Times.class ? "OffsetTime"
+                    : type == DateTimes.class ? "OffsetDateTime" : type == Durations.class ? "Duration" : "Period";
             assertEquals(union(STATIC_ENTRY, "text(" + value + ")"), publicMembers(type), type::getSimpleName);
             for (Method method : type.getDeclaredMethods()) {
                 assertTrue(Modifier.isStatic(method.getModifiers()), method::toString);
@@ -74,6 +78,9 @@ class PublicSurfaceTest {
         assertEquals(union(common, "violation(OffsetTime)", "fractionDigits()"), publicMembers(TimeParser.class));
         assertEquals(union(common, "violation(OffsetDateTime)", "fractionDigits()"),
                 publicMembers(DateTimeParser.class));
+        assertEquals(union(common, "violation(Duration)", "fractionDigits()", "multipleOf()"),
+                publicMembers(DurationParser.class));
+        assertEquals(union(common, "violation(Period)", "multipleOf()"), publicMembers(PeriodParser.class));
         assertEquals(Set.of("min(LocalDate)", "exclusiveMin(LocalDate)", "max(LocalDate)", "exclusiveMax(LocalDate)",
                 "build()"), publicMembers(DateParser.Builder.class));
         assertEquals(Set.of("min(OffsetTime)", "exclusiveMin(OffsetTime)", "max(OffsetTime)",
@@ -81,6 +88,10 @@ class PublicSurfaceTest {
         assertEquals(Set.of("min(OffsetDateTime)", "exclusiveMin(OffsetDateTime)", "max(OffsetDateTime)",
                 "exclusiveMax(OffsetDateTime)", "fractionDigits(int)", "build()"),
                 publicMembers(DateTimeParser.Builder.class));
+        assertEquals(Set.of("min(Duration)", "exclusiveMin(Duration)", "max(Duration)", "exclusiveMax(Duration)",
+                "fractionDigits(int)", "multipleOf(Duration)", "build()"), publicMembers(DurationParser.Builder.class));
+        assertEquals(Set.of("min(Period)", "exclusiveMin(Period)", "max(Period)", "exclusiveMax(Period)",
+                "multipleOf(Period)", "build()"), publicMembers(PeriodParser.Builder.class));
     }
 
     @Test
@@ -88,7 +99,9 @@ class PublicSurfaceTest {
         for (Class<?> type : List.of(DateParser.class, DateParser.Builder.class, TimeParser.class,
                 TimeParser.Builder.class, DateTimeParser.class, DateTimeParser.Builder.class,
                 DateTimeSyntaxException.class, DateConstraintException.class, TimeConstraintException.class,
-                DateTimeConstraintException.class, DateTimeTextException.class)) {
+                DateTimeConstraintException.class, DateTimeTextException.class, DurationParser.class,
+                DurationParser.Builder.class, PeriodParser.class, PeriodParser.Builder.class, SpanSyntaxException.class,
+                DurationConstraintException.class, PeriodConstraintException.class, SpanTextException.class)) {
             for (Constructor<?> constructor : type.getDeclaredConstructors()) {
                 assertFalse(Modifier.isPublic(constructor.getModifiers())
                         || Modifier.isProtected(constructor.getModifiers()), constructor::toString);
@@ -103,8 +116,14 @@ class PublicSurfaceTest {
         assertEquals(Set.of("constraint()", "time()"), publicMembers(TimeConstraintException.class));
         assertEquals(Set.of("constraint()", "dateTime()"), publicMembers(DateTimeConstraintException.class));
         assertEquals(Set.of("reason()", "value()"), publicMembers(DateTimeTextException.class));
+        assertEquals(Set.of("reason()", "index()", "detail()"), publicMembers(SpanSyntaxException.class));
+        assertEquals(Set.of("constraint()", "duration()"), publicMembers(DurationConstraintException.class));
+        assertEquals(Set.of("constraint()", "period()"), publicMembers(PeriodConstraintException.class));
+        assertEquals(Set.of("reason()", "value()"), publicMembers(SpanTextException.class));
         for (Class<?> type : List.of(DateTimeSyntaxException.class, DateConstraintException.class,
-                TimeConstraintException.class, DateTimeConstraintException.class, DateTimeTextException.class)) {
+                TimeConstraintException.class, DateTimeConstraintException.class, DateTimeTextException.class,
+                SpanSyntaxException.class, DurationConstraintException.class, PeriodConstraintException.class,
+                SpanTextException.class)) {
             assertEquals(IllegalArgumentException.class, type.getSuperclass(), type::getSimpleName);
         }
     }
@@ -116,6 +135,11 @@ class PublicSurfaceTest {
                 Arrays.stream(DateTimeSyntaxException.Reason.values()).map(Enum::name).toList());
         assertEquals(List.of("YEAR", "OFFSET_SECONDS"),
                 Arrays.stream(DateTimeTextException.Reason.values()).map(Enum::name).toList());
+        assertEquals(List.of("DIGIT", "DESIGNATOR", "COMPONENT", "ORDER", "END", "TRAILING", "EMPTY",
+                "FRACTION_LENGTH", "MAGNITUDE", "MONTHS_RANGE"),
+                Arrays.stream(SpanSyntaxException.Reason.values()).map(Enum::name).toList());
+        assertEquals(List.of("MAGNITUDE", "DAYS", "MONTHS_RANGE"),
+                Arrays.stream(SpanTextException.Reason.values()).map(Enum::name).toList());
     }
 
     @Test
@@ -126,6 +150,10 @@ class PublicSurfaceTest {
         assertEquals(fractioned, Arrays.stream(TimeConstraintException.Constraint.values()).map(Enum::name).toList());
         assertEquals(fractioned,
                 Arrays.stream(DateTimeConstraintException.Constraint.values()).map(Enum::name).toList());
+        assertEquals(List.of("FRACTION_DIGITS", "MIN", "EXCLUSIVE_MIN", "MAX", "EXCLUSIVE_MAX", "MULTIPLE_OF"),
+                Arrays.stream(DurationConstraintException.Constraint.values()).map(Enum::name).toList());
+        assertEquals(List.of("MIN", "EXCLUSIVE_MIN", "MAX", "EXCLUSIVE_MAX", "MULTIPLE_OF"),
+                Arrays.stream(PeriodConstraintException.Constraint.values()).map(Enum::name).toList());
     }
 
     @Test
@@ -133,7 +161,10 @@ class PublicSurfaceTest {
         for (Class<?> type : List.of(Dates.class, Times.class, DateTimes.class, DateParser.class,
                 DateParser.Builder.class, TimeParser.class, TimeParser.Builder.class, DateTimeParser.class,
                 DateTimeParser.Builder.class, DateTimeSyntaxException.class, DateConstraintException.class,
-                TimeConstraintException.class, DateTimeConstraintException.class, DateTimeTextException.class)) {
+                TimeConstraintException.class, DateTimeConstraintException.class, DateTimeTextException.class,
+                Durations.class, Periods.class, DurationParser.class, DurationParser.Builder.class, PeriodParser.class,
+                PeriodParser.Builder.class, SpanSyntaxException.class, DurationConstraintException.class,
+                PeriodConstraintException.class, SpanTextException.class)) {
             assertTrue(Modifier.isFinal(type.getModifiers()), type::toString);
         }
     }
