@@ -106,7 +106,7 @@ public final class AtomBinder {
 
     private static Object bindDecimal(BigDecimal value, Class<?> target) throws DataBindException {
         try {
-            return NumberNarrowing.narrowDecimal(value, target);
+            return NumberNarrowing.narrowDecimal(value, target, false);
         } catch (IllegalArgumentException e) {
             throw new DataBindException(e.getMessage(), e);
         }

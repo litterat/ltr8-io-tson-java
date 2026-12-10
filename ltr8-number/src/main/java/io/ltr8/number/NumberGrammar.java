@@ -238,7 +238,7 @@ public final class NumberGrammar {
     private void refuseUnless(Rule rule, CharSequence text, int begin, int end) {
         int index = refusal(rule, text, begin, end);
         if (index != NumberScanner.MATCH) {
-            NumberRefusal.throwing().refuse(text, begin, end, index == end
+            NumberRefusal.throwing().syntax(text, begin, end, index == end
                     ? NumberSyntaxException.Reason.END : NumberSyntaxException.Reason.CHARACTER, index);
         }
     }
