@@ -60,7 +60,8 @@ class PublicSurfaceTest {
         }
         assertEquals(Set.of("Uuids", "UuidSyntaxException", "UuidSyntaxException$Reason", "UuidVariant", "UuidParser",
                 "UuidParser$Builder", "UuidConstraintException", "UuidConstraintException$Constraint", "UuidValue",
-                "UuidRefusal", "UuidReader"), exported);
+                "UuidRefusal", "UuidReader", "UuidOptionRefusal", "UuidOptionRefusal$Option",
+                "UuidOptionRefusal$Violation"), exported);
     }
 
     @Test
@@ -82,7 +83,7 @@ class PublicSurfaceTest {
                 "isValid(CharSequence)", "isValid(CharSequence,int,int)", "violation(UUID)", "variants()",
                 "versions()"), publicMembers(UuidParser.class));
         assertEquals(Set.of("variants(Collection)", "variants(UuidVariant[])", "versions(Collection)",
-                "versions(int[])", "build()"), publicMembers(UuidParser.Builder.class));
+                "versions(long[])", "validate(UuidOptionRefusal)", "build()"), publicMembers(UuidParser.Builder.class));
     }
 
     @Test
@@ -93,6 +94,16 @@ class PublicSurfaceTest {
                 "constraint(CharSequence,int,int,Constraint,long,long)", "throwing()"), publicMembers(UuidRefusal.class));
         assertEquals(Set.of("read(CharSequence)", "read(CharSequence,int,int)", "parser()"),
                 publicMembers(UuidReader.class));
+    }
+
+    @Test
+    void theOptionRefusalIsOneFunctionOfTheOptionTheViolationTheOtherAndTheValue() {
+        assertEquals(Set.of("refuse(Option,Violation,Option,long)"), publicMembers(UuidOptionRefusal.class));
+        assertTrue(UuidOptionRefusal.class.isAnnotationPresent(FunctionalInterface.class));
+        assertEquals(List.of(UuidOptionRefusal.Option.VARIANTS, UuidOptionRefusal.Option.VERSIONS),
+                List.of(UuidOptionRefusal.Option.values()));
+        assertEquals(List.of(UuidOptionRefusal.Violation.OUT_OF_RANGE, UuidOptionRefusal.Violation.CONFLICT),
+                List.of(UuidOptionRefusal.Violation.values()));
     }
 
     @Test

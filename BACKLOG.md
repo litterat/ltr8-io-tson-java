@@ -499,7 +499,7 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **No BOM: a consumer states the version of each module it names.** Thirteen modules publish under
+- [ ] **No BOM: a consumer states the version of each module it names.** Sixteen modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
   `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying
   `java-platform`, constraining every published module to the build's version and published with the rest by
@@ -512,13 +512,13 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **A facet's coherence is the library's `build()` refusal, wherever the library's builder holds the facet.**
-  `AtomCoherence` (`tson-schema`) and the `build()` of the library parser each state when a facet set admits
-  nothing, and a test holds the two to one verdict (`ConstraintEquivalenceTest`, and the media type's shared
-  `MediaType.isRestrictedName`). Coherence asks the builder, and the duplicate rule and its test go. Two things the
-  builder does not give yet: every violation and not the first, and the refusal as the option and a code where
-  coherence words its own sentence from the facet's name. A facet that judges the text (`length`, `pattern`) stays
-  `AtomCoherence`'s.
+- [ ] **Each library's builder reports its violations without building, after the UUID (#1287).**
+  `UuidParser.Builder.validate` is the pattern: every violation goes to the caller's `UuidOptionRefusal` as the
+  option, a code and the other option, and `build()` is its caller. Next, each given its own `validate` and refusal
+  interface: the addresses and CIDR networks, the host name and IRI reference, the media type, the date, time and
+  date-time, the duration and period, and bytes. A schema's coherence stays `AtomCoherence`'s, asked by the resolver
+  and the linker, with a test holding it and `build()` to one verdict (`ConstraintEquivalenceTest`); whether and
+  how it asks `validate` is undecided.
 - [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
   `UuidRefusal` and `UuidReader` are the pattern: per call and bound once, `parse` their caller, zero allocated for
   functions that capture nothing. Next the media type, with a ready-made value function that holds the common media
@@ -537,6 +537,15 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   constrained `tryParse` building it to refuse it, and a non-throwing `Iri` refusal building the components read
   before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
   the README's figure in the same change.
+- [ ] **`ltr8-number` reads more than one grammar, and judges a value (#1290).** The module holds the scanner, its
+  forms and `Rational`/`Complex` as they were, with TSON's grammar its one configuration. Next, the grammar as
+  options with a ready-made `JSON` grammar (RFC 8259 §6), held against `tson-json`'s current behaviour: the switches
+  formats differ on are a leading `+`, leading zeros, a bare `.5` or `5.`, radix prefixes, the special values and
+  their spelling, hex-float, and the rational and complex forms; only a published standard gets a named grammar.
+  Then value constraints in the library's builder (bounds, exclusive bounds, `multipleOf`, width), with `validate`
+  reporting incoherent options, as #1287 does for the UUID. Open: how the library states what it implements, there
+  being no one standard for a number; and whether the JSON lexer, which scans numbers inline, reads through it (the
+  atom level first in both stacks, the lexer only if measurement shows no cost).
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
@@ -554,9 +563,10 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
   The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261), by
   `tryParse`, `isValid`, the configurable `UuidParser` and the variant `RFC_9562` renamed `IETF` (#1265), and by
-  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272), and by the parse
-  taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268); the port takes
-  those changes before the two are compared again.
+  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272), by the parse
+  taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268), and by the
+  builder's `validate` reporting every violation to a `UuidOptionRefusal`, `build()` its caller, with `versions`
+  taking `long` (#1287); the port takes those changes before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the

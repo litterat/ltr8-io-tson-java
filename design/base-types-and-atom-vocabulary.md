@@ -51,11 +51,11 @@ second table restating it entry for entry is what lets a family be present in on
 the other per family; `forTypedPosition` is their union plus `text` and `boolean`, for TSON, where a typed position
 never consults the form and `12` and `"12"` are one `int32` ([TSON-SCHEMA] §7.3).
 
-## Base type resolution (`tson-compiler/.../base/`, over `tson-atom`'s `atom.number`)
+## Base type resolution (`tson-compiler/.../base/`, over `ltr8-number`)
 
 `BaseTypeResolver.resolve(TokenValue)` implements §4's fixed order (boolean → number → string, §4.5) for untyped
-tokens. `NumberGrammar.tryParse` (`atom.number`, exported because base type resolution stays with the text encoding
-and reads it) recognizes the `number` production (§7.6).
+tokens. `NumberGrammar.tryParse` (`ltr8-number`, which states §7.6's grammar as its own and knows nothing of TSON)
+recognizes the `number` production; `BaseValue`, the result, is `tson-atom`'s `atom.number`.
 
 **What counts as untyped is narrower than "no `!!import`".** [TSON-DATA] §4.1 states its applicability over what
 types a position, and names a declared host type naming a §5 family among what does. So a document with no `!!import`

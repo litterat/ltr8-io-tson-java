@@ -1,17 +1,14 @@
-package io.ltr8.tson.atom.number;
+package io.ltr8.number;
 
 import java.util.Optional;
 
 /**
- * A cursor over a token's text with one method per production of §7.6's numeric ABNF -- the scanner
+ * A cursor over a text with one method per production of the ABNF {@link NumberGrammar} states -- the scanner
  * {@link NumberGrammar} recognizes numbers with.
  *
- * <p><b>Why hand-written rather than a regex.</b> This is the reference implementation, and a grammar stated
- * as a {@code java.util.regex} pattern with named groups is stated in a dialect no other language shares --
- * an unspecified host dependency in the one artifact that should carry the spec's own algorithm. TSON pins
- * I-Regexp for a schema's {@code pattern} facets and says nothing about how a number is recognized, so a
- * regex here would be this implementation's private choice leaking into what others copy. Each method below
- * reads as its ABNF rule, and ports as one. It also costs less: a token tried against anchored patterns in
+ * <p><b>Why hand-written rather than a regex.</b> A grammar stated as a {@code java.util.regex} pattern with named
+ * groups is stated in a dialect no other language shares -- a host dependency leaking into what a port copies. Each
+ * method below reads as its ABNF rule, and ports as one. It also costs less: a text tried against anchored patterns in
  * turn allocates a {@code Matcher} and its internals per attempt.
  *
  * <p><b>The cursor is single-pass with explicit backtracking</b> ({@link #mark()}/{@link #reset(int)}) wherever
@@ -68,7 +65,7 @@ final class NumberScanner {
         return at < text.length() && text.charAt(at) == c;
     }
 
-    // ── Digits (§7.6) ───────────────────────────────────────────────────
+    // ── Digits ──────────────────────────────────────────────────────────
 
     /** The four digit classes the grammar names, by radix. */
     private static boolean isDigit(char c, int radix) {
@@ -166,7 +163,7 @@ final class NumberScanner {
         return new NumberForm.ExponentPart(NumberGrammar.optional(sign), digits);
     }
 
-    // ── The four alternatives of `number` (§7.6) ────────────────────────
+    // ── The four alternatives of `number` ───────────────────────────────
 
     /**
      * One whole {@code number}, or null. The alternatives are disjoint on the character after the optional
@@ -237,7 +234,7 @@ final class NumberScanner {
      *
      * <p><b>A consumed prefix is put back when its digits do not follow</b>, so the decimal alternative sees
      * the {@code 0} it starts with: without that, {@code 0o9} scans as the integer {@code 9} with the prefix
-     * silently eaten, and a token that is not a number at all becomes one.
+     * silently eaten, and a text that is not a number at all becomes one.
      */
     private NumberForm basedInteger(NumberForm.Sign sign) {
         int mark = mark();
@@ -258,7 +255,10 @@ final class NumberScanner {
         return new NumberForm.BasedIntegerForm(NumberGrammar.optional(sign), named, digits);
     }
 
-    /** The radix a consumed {@code 0x}/{@code 0o}/{@code 0b} prefix names, or {@code 0} for no prefix. The prefix letters are lowercase by grammar. */
+    /**
+     * The radix a consumed {@code 0x}/{@code 0o}/{@code 0b} prefix names, or {@code 0} for no prefix. The prefix
+     * letters are lowercase by grammar.
+     */
     private int radixPrefix() {
         if (take("0x")) {
             return 16;
@@ -272,7 +272,7 @@ final class NumberScanner {
         return 0;
     }
 
-    // ── The extended forms (§7.6), each reachable only through its own atom ──
+    // ── The extended forms, each read only through its own entry point ──
 
     /** {@code hex-float}, a shape check with nothing to extract -- {@code Double.parseDouble} reads the text itself. */
     boolean hexFloat() {

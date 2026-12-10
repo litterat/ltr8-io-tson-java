@@ -1,6 +1,6 @@
 # tson-base — what every encoding shares
 
-Diagnostics, policies, schema sources, host atom values, byte I/O, `ProcessorConfig`. Read `design/tson-base.md`;
+Diagnostics, policies, schema sources, byte I/O, `ProcessorConfig`. Read `design/tson-base.md`;
 for the `Diagnostic` record and the rule classes, `design/diagnostic-model.md` and
 `design/diagnostic-rules-and-messages.md`; for policies, `design/processor-policy.md`.
 

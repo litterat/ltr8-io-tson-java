@@ -2,9 +2,9 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.bind.DataBindException;
 import io.ltr8.tson.atom.number.BaseValue;
-import io.ltr8.tson.atom.number.NumberForm;
-import io.ltr8.tson.atom.number.NumberForms;
-import io.ltr8.tson.atom.number.NumberNarrowing;
+import io.ltr8.number.NumberForm;
+import io.ltr8.number.NumberForms;
+import io.ltr8.number.NumberNarrowing;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 

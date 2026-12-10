@@ -16,6 +16,8 @@
 package io.ltr8.uuid;
 
 import io.ltr8.uuid.UuidConstraintException.Constraint;
+import io.ltr8.uuid.UuidOptionRefusal.Option;
+import io.ltr8.uuid.UuidOptionRefusal.Violation;
 import io.ltr8.uuid.UuidSyntaxException.Reason;
 import java.util.Arrays;
 import java.util.Collection;
@@ -64,9 +66,10 @@ public final class UuidParser {
     private final int variantBits;
     private final int versionBits;
 
+    /** From a builder {@link Builder#validate} has found nothing wrong with, so every version fits an {@code int}. */
     private UuidParser(Builder builder) {
         this.variants = builder.variants;
-        this.versions = builder.versions;
+        this.versions = builder.versions.stream().map(Math::toIntExact).toList();
         this.versionBits = bits(versions.stream().mapToInt(Integer::intValue).toArray());
         this.variantBits = versionBits != 0 ? 1 << UuidVariant.IETF.ordinal()
                 : bits(variants.stream().mapToInt(UuidVariant::ordinal).toArray());
@@ -249,7 +252,7 @@ public final class UuidParser {
     public static final class Builder {
 
         private List<UuidVariant> variants = List.of();
-        private List<Integer> versions = List.of();
+        private List<Long> versions = List.of();
 
         Builder() {
         }
@@ -270,33 +273,57 @@ public final class UuidParser {
          * {@link UuidVariant#IETF} variant, the only one in which a UUID has a version.
          */
         public Builder versions(Collection<Integer> versions) {
-            this.versions = List.copyOf(versions);
+            this.versions = versions.stream().map(Integer::longValue).toList();
             return this;
         }
 
-        /** The versions admitted, as {@link #versions(Collection)} takes them. */
-        public Builder versions(int... versions) {
-            return versions(Arrays.stream(versions).boxed().toList());
+        /**
+         * The versions admitted, as {@link #versions(Collection)} takes them. A {@code long}, so that a value of any
+         * width is judged as given, never narrowed into the range on its way in.
+         */
+        public Builder versions(long... versions) {
+            this.versions = Arrays.stream(versions).boxed().toList();
+            return this;
         }
 
         /**
-         * The parser of these options.
+         * Judges the options set so far and calls {@code refusal} once for each violation, in this order: each value
+         * of {@code versions} outside 0 to 15, in the order given, as {@code VERSIONS} {@code OUT_OF_RANGE} with that
+         * value; then {@code versions} set while {@code variants} is set without {@link UuidVariant#IETF}, as
+         * {@code VERSIONS} {@code CONFLICT} with {@code VARIANTS}. Options a parser can be built with call it not at
+         * all. It builds nothing and throws nothing of its own: what {@code refusal} throws ends it.
+         *
+         * @throws NullPointerException if {@code refusal} is null
+         */
+        public void validate(UuidOptionRefusal refusal) {
+            Objects.requireNonNull(refusal, "refusal");
+            for (long version : versions) {
+                if (version < 0 || version >= VERSIONS) {
+                    refusal.refuse(Option.VERSIONS, Violation.OUT_OF_RANGE, null, version);
+                }
+            }
+            if (!versions.isEmpty() && !variants.isEmpty() && !variants.contains(UuidVariant.IETF)) {
+                refusal.refuse(Option.VERSIONS, Violation.CONFLICT, Option.VARIANTS, 0);
+            }
+        }
+
+        /**
+         * The parser of these options: {@link #validate} with a refusal that throws at the first violation.
          *
          * @throws IllegalArgumentException naming the option, where {@code versions} holds a value outside 0 to 15,
          *         or is set while {@code variants} is set without {@link UuidVariant#IETF}, which would admit nothing
          */
         public UuidParser build() {
-            for (int version : versions) {
-                if (version < 0 || version >= VERSIONS) {
-                    throw new IllegalArgumentException("versions holds " + version
-                            + ", outside 0-15, the versions a UUID can have");
-                }
-            }
-            if (!versions.isEmpty() && !variants.isEmpty() && !variants.contains(UuidVariant.IETF)) {
-                throw new IllegalArgumentException("versions is set and variants " + variants + " does not hold "
-                        + "IETF, the only variant in which a UUID has a version, so the parser would admit nothing");
-            }
+            validate(this::refuse);
             return new UuidParser(this);
+        }
+
+        private void refuse(Option option, Violation violation, Option other, long value) {
+            throw new IllegalArgumentException(switch (violation) {
+                case OUT_OF_RANGE -> "versions holds " + value + ", outside 0-15, the versions a UUID can have";
+                case CONFLICT -> "versions is set and variants " + variants + " does not hold IETF, the only "
+                        + "variant in which a UUID has a version, so the parser would admit nothing";
+            });
         }
     }
 }

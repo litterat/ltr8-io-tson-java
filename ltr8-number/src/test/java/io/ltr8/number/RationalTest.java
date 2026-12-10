@@ -1,4 +1,4 @@
-package io.ltr8.tson.base.atom;
+package io.ltr8.number;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;

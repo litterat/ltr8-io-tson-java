@@ -3,7 +3,8 @@ name: tson-java
 description: Read, validate, write and bind TSON (`.tn`) documents with the `io.ltr8:tson` Java library, and run its
   `tson` command line. Use this skill whenever Java code imports `io.ltr8.tson`, `io.ltr8.tson.compiler`,
   `io.ltr8.tson.tree`, `io.ltr8.tson.base`, `io.ltr8.tson.json`, `io.ltr8.bind`, `io.ltr8.internet`, `io.ltr8.http`,
-  `io.ltr8.datetime`, `io.ltr8.bytes`, `io.ltr8.iregex` or `io.ltr8.unicode.identifier`; whenever names like `Tson`, `Json`,
+  `io.ltr8.datetime`, `io.ltr8.bytes`, `io.ltr8.number`, `io.ltr8.iregex` or `io.ltr8.unicode.identifier`; whenever names
+  like `Tson`, `Json`,
   `ProcessorConfig`, `TsonTreeReader`, `TsonObjectReader`, `TsonValue`, `Diagnostic`, `ReadException`, `SchemaSource`,
   `TsonCompiledSchema` or `TsonBundledSchemas` appear; whenever work happens inside the `ltr8-io-tson-java` repository;
   and whenever someone wants to check, compile or hash `.tn` files (or validate `.json` against a TSON schema) from a
@@ -21,13 +22,13 @@ only). It implements both spec parts — Class 1
 (the text data format) and Class 2 (the schema layer) — passes the shared conformance suite, and carries a
 JSON encoding of the same data model ([TSON-JSON], Part 3, drafted in the repository).
 
-Seventeen JPMS modules, all published together as `io.ltr8:<module>`:
+Eighteen JPMS modules, all published together as `io.ltr8:<module>`:
 
 | Module           | Java module name          | What it is                                                     |
 | ---------------- | ------------------------- | -------------------------------------------------------------- |
 | `tson`           | `io.ltr8.tson`            | the front door: `Tson`                                          |
 | `tson-compiler`  | `io.ltr8.tson.compiler`   | the engine: lexer, both grammars, readers, writers, registries  |
-| `tson-base`      | `io.ltr8.tson.base`       | what every encoding shares: `Diagnostic`, `ProcessorConfig`, the policies, schema sources, host atom values |
+| `tson-base`      | `io.ltr8.tson.base`       | what every encoding shares: `Diagnostic`, `ProcessorConfig`, the policies, schema sources |
 | `tson-atom`      | `io.ltr8.tson.atom`       | the built-in atom vocabulary: which tokens each atom accepts, what Java value results |
 | `tson-encoding`  | `io.ltr8.tson.encoding`   | `TsonTypeBinding`: which Java class a schema type binds to, as a compiled schema's `binding(…)` answers it |
 | `tson-tree`      | `io.ltr8.tson.tree`       | `TsonValue` and its node types — the read output of tree mode   |
@@ -39,6 +40,7 @@ Seventeen JPMS modules, all published together as `io.ltr8:<module>`:
 | `ltr8-uuid`      | `io.ltr8.uuid`            | RFC 9562 UUIDs over `java.util.UUID` — `Uuids`: strict parsing of the RFC's one text form, variant, version, the timestamp (Unix milliseconds, the RFC's field, or an `Instant`), octets, octet order, and `UuidParser`, which admits only the variants and versions given; no generation (no TSON dependency) |
 | `ltr8-datetime`  | `io.ltr8.datetime`        | RFC 3339's `full-date`, `full-time` and `date-time` read strictly to `LocalDate`, `OffsetTime`, `OffsetDateTime`, and its `duration` cut into a `Duration` (`dayTimeDuration`) and a `Period` (`yearMonthDuration`) — `Dates`, `Times`, `DateTimes`, `Durations`, `Periods`, and a parser of each, which takes bounds, `fractionDigits` and a span's `multipleOf`; a leap second refused (no TSON dependency) |
 | `ltr8-bytes`     | `io.ltr8.bytes`           | RFC 4648's base64, base64url, base32 and base16 read strictly to `byte[]` and written back — `BytesEncoding`, and `BytesParser`, which takes `length`, `minLength`, `maxLength` over octets (no TSON dependency) |
+| `ltr8-number`    | `io.ltr8.number`          | a number's text read in full to its form and exact value — `NumberGrammar`, `NumberForm`, `NumberForms`, `NumberNarrowing` — and the values `Rational` and `Complex` (no TSON dependency) |
 | `ltr8-unicode-identifier` | `io.ltr8.unicode.identifier` | Unicode identifier mechanisms — XID, normalization, UAX #31 profiles, UTS #39: a library of its own, `io.ltr8:ltr8-unicode-identifier` from Maven Central, not built here |
 | `tson-json`      | `io.ltr8.tson.json`       | the JSON encoding: `Json`, its readers and writers, `JsonValue` — no dependency on `tson-compiler` |
 | `tson-cli`       | `io.ltr8.tson.cli`        | the `tson` command (`validate`, `compile`, `policy`, `hash`, …) |

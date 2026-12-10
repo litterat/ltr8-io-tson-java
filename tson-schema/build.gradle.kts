@@ -4,6 +4,8 @@ plugins {
 
 dependencies {
     api(project(":tson-base"))
+    // `RationalType`'s bounds are `Rational` values, so a caller naming one names the library's type.
+    api(project(":ltr8-number"))
     // A client of the binder: the model classes are bind targets, each bound to its schema version.
     api(project(":ltr8-bind"))
 

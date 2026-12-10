@@ -2,7 +2,7 @@
  * What every encoding and every phase of this library reports through, and what a deployment constrains it
  * with.
  *
- * <p>Five packages, and <b>the root names none of them</b> --
+ * <p>Four packages, and <b>the root names none of them</b> --
  * every dependency runs inward, so a subpackage may be read on its own and the vocabulary at the centre
  * stays free of the machinery around it.
  *
@@ -14,7 +14,6 @@
  *       algorithm for how a schema is named; and the exceptions.
  *   <li>{@code io.ltr8.tson.base.policy} -- what this processor will admit and spend.
  *   <li>{@code io.ltr8.tson.base.source} -- where it will obtain a schema.
- *   <li>{@code io.ltr8.tson.base.atom} -- the host values the built-in atoms read to.
  *   <li>{@code io.ltr8.tson.base.bind} -- what a deployment binds with.
  * </ul>
  *
@@ -112,16 +111,8 @@ module io.ltr8.tson.base {
     exports io.ltr8.tson.base.source;
 
     /**
-     * The host values the built-in atoms read to that are TSON's own -- {@code Rational}, {@code Complex}; the
-     * network ones are {@code io.ltr8.internet}'s. The question a consumer arrives with (<em>what do I get back from
-     * {@code !rational}?</em>) rather than part of the resolved-schema model, and pure values depending on
-     * nothing, which is why they sit at the centre rather than in whichever module first needed one.
-     */
-    exports io.ltr8.tson.base.atom;
-
-    /**
-     * What a deployment binds with. {@code AtomContext} registers {@code base.atom}'s host values, and the
-     * JDK ones beside them, with a {@code DataBindContext}, so a class binds the same under every encoding.
+     * What a deployment binds with. {@code AtomContext} registers the host values the built-in atoms read to
+     * with a {@code DataBindContext}, so a class binds the same under every encoding.
      */
     exports io.ltr8.tson.base.bind;
 }

@@ -25,9 +25,9 @@ import java.util.UUID;
  *
  * <p><b>One vocabulary, every encoding.</b> [TSON-JSON] §5.1 hands a string's content to the atom's own
  * parser exactly as a TSON quoted token's text would be, so which families a reader can bind is a property
- * of the type system and not of the encoding that carried them. It lives here, beside
- * {@link io.ltr8.tson.base.atom the host values themselves}, because a consumer whose class has a
- * {@code UUID} component must not have to discover that one front door binds it and the other does not.
+ * of the type system and not of the encoding that carried them. It lives here, at the centre every encoding
+ * reads, because a consumer whose class has a {@code UUID} component must not have to discover that one front
+ * door binds it and the other does not.
  *
  * <p>Every type here is registered as an <b>atom</b> rather than left to {@code ltr8-bind}'s structural
  * auto-detection. Most are opaque scalars the engine has no way to take apart; a CIDR network is a Java

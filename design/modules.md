@@ -8,10 +8,10 @@ history lives in git.
 - Java 25; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime` and `ltr8-bytes` are leaves,
-  `ltr8-internet` depends only on `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`,
-  `ltr8-internet`, `ltr8-http` and `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and
-  `tson-encoding` names no type of either stack.
+- `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes` and `ltr8-number` are leaves,
+  `ltr8-internet` depends only on `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-internet`,
+  `ltr8-http` and `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding`
+  names no type of either stack.
 - `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
   depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
@@ -28,9 +28,9 @@ implementation of the spec published under the `ltr8.io` banner, not *the* tson.
 module has a real `module-info.java`; module names mirror each module's root exported package.
 
 - **`tson-base`** — how a problem is stated (`Diagnostic`, the receivers, `SourcePosition`, `CanonicalIdentity`, the
-  processor's exceptions), what a processor admits and spends (`policy`), where a schema comes from (`source`), the
-  host atom values (`atom`), what a deployment binds with (`bind`), what a rule says when broken (`diagnostics`), byte
-  I/O (`io`), plus `ProcessorConfig`. A pure leaf but for
+  processor's exceptions), what a processor admits and spends (`policy`), where a schema comes from (`source`), what
+  a deployment binds with (`bind`), what a rule says when broken (`diagnostics`), byte I/O (`io`), plus
+  `ProcessorConfig`. A pure leaf but for
   `ltr8-bind`, `ltr8-internet`, `ltr8-http` and `ltr8-unicode-identifier`.
   `design/tson-base.md` has each package and its rationale.
 - **`ltr8-bind`** — the generic `DataValue`↔Java-object binding engine (`DataBindContext`, `DataClass`
@@ -61,11 +61,11 @@ module has a real `module-info.java`; module names mirror each module's root exp
   constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`,
   `schema.net`, `schema.binary` and `schema.temporal` (the atom families), and the unexported `schema.atom` (the
   facet-comparison mechanics every family shares, `AtomNarrowing` and `AtomCoherence`). **The host
-  value types are not here**: `Rational` and `Complex` are `base.atom`'s and the `CidrNetwork` pair `ltr8-internet`'s,
+  value types are not here**: `Rational` and `Complex` are `ltr8-number`'s and the `CidrNetwork` pair `ltr8-internet`'s,
   because *what do I get back from `!rational`?* is a question about the type system rather than about §8's model, and
   they depend on nothing. The model reads them structurally — `RationalType`'s
-  `min`/`max`/`multiple_of` are `Rational` values — a pull from above rather than a reason to live above. Plus the schema
-  registry (`TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`),
+  `min`/`max`/`multiple_of` are `Rational` values, so it requires `ltr8-number` transitively — a pull from above
+  rather than a reason to live above. Plus the schema registry (`TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`),
   `TsonBundledSchemas`, `KernelNames` (the kernel's machinery is named by its path under one of six maps,
   `meta.record`, `unicode.text_type`; its root holds the eleven names an author writes), and
   `SchemaPaths`, which keeps a nested schema map's value in step with its members' path entries wherever a
@@ -94,11 +94,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   them. Three packages, split by who touches them: `io.ltr8.tson.atom` is what a caller names — `AtomType`, the two indices
   over it (`BuiltinTypeVocabulary` by name, `HostAtoms` by host class), `AtomParsers` from a resolved body, `VocabularyAtoms`
   for the write direction, `IdentifierGrammar` (§7.7's name grammar, built from the kernel's `meta.identifier`), and the
-  exceptions a refusal arrives as; `io.ltr8.tson.atom.number` is §4's number production and
-  the narrowing over it, exported because base type resolution stays with the text encoding and reads it;
+  exceptions a refusal arrives as; `io.ltr8.tson.atom.number` is `BaseValue`, §4's result, exported because base
+  type resolution stays with the text encoding and reads it;
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
-  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`, `ltr8-iregex`,
-  `ltr8-uuid`, `ltr8-datetime` and `ltr8-bytes`.
+  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`,
+  `ltr8-number` (transitively: `BaseValue` holds a `NumberForm`), `ltr8-iregex`, `ltr8-uuid`, `ltr8-datetime` and
+  `ltr8-bytes`.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue` and
@@ -190,6 +191,14 @@ module has a real `module-info.java`; module names mirror each module's root exp
   The octet count is known from the text's length and padding, so a length facet is judged before an octet is
   decoded. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms, and words
   base64's and hex's refusals in the JDK's words, built from the reason and the index or taken from the cause.
+- **`ltr8-number`** — **only** `io.ltr8.number`: a number's text read in full against one grammar (`NumberGrammar`,
+  hand-written in `NumberScanner`, one method per ABNF rule), decomposed into its components as written
+  (`NumberForm`, `RationalForm`, `ComplexForm`), read to an exact `BigInteger` or `BigDecimal` (`NumberForms`) and
+  narrowed to a Java type (`NumberNarrowing`); and the values `Rational` and `Complex`. The grammar is TSON's §7.6,
+  stated in the library as its own, so the library names no section and no TSON concept: what a match means — that
+  an unmatched unquoted token is a string, which forms a numeric atom admits — stays with `tson-atom` and
+  `tson-compiler`. It depends on nothing. `tson-atom` and `tson-schema` require it transitively, a public signature
+  of each naming its types; `tson-base`, which held the two values, names neither and does not.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

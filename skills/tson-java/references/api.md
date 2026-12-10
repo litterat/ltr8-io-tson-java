@@ -269,10 +269,6 @@ public final class TokenPolicy {                           // §8.2's token poli
 
 ### The other `tson-base` packages
 
-- `io.ltr8.tson.base.atom` — the **host values** that are TSON's own: `Rational` and `Complex`. What you hold
-  after reading `!rational` or `!complex`, and what a component declares to bind one. The network atoms read to
-  `ltr8-internet`'s values (`Iri`, `CidrInet4Network`/`CidrInet6Network`, below) and to the JDK's `Inet4Address`/
-  `Inet6Address`.
 - `io.ltr8.tson.base.bind` — `AtomContext`: `hostTypes()` (the list to `registerAtoms` on a builder) and
   `defaultContext()`, the context both front doors start from.
 - `io.ltr8.tson.base.io` — `ByteSource`/`ByteSink`: bytes, never characters; closing releases only what was
@@ -300,8 +296,9 @@ public final class TokenPolicy {                           // §8.2's token poli
 ## `io.ltr8.tson.atom` (module `tson-atom`) — the built-in atom vocabulary
 
 Which tokens each atom family accepts and what host value results, over a `String`, shared by both
-encodings. Exports `io.ltr8.tson.atom` and `io.ltr8.tson.atom.number`; the per-family parsers are in the
-unexported `parser` package.
+encodings. Exports `io.ltr8.tson.atom` and `io.ltr8.tson.atom.number` (`BaseValue`, §4's result); the per-family
+parsers are in the unexported `parser` package. `!rational` and `!complex` read to `ltr8-number`'s `Rational` and
+`Complex` (below), the network atoms to `ltr8-internet`'s values and the JDK's `Inet4Address`/`Inet6Address`.
 
 ```java
 public interface AtomType<T> { … }                 // an atom's parsing contract over text (§5.2)
@@ -997,6 +994,14 @@ public interface UuidRefusal<T> {                    // returns the result or th
     static <T> UuidRefusal<T> throwing();            // the library's exceptions, as parse throws them
 }
 public final class UuidReader<T> { T read(CharSequence text); UuidParser parser(); }  // immutable
+public static final class UuidParser.Builder {
+    Builder variants(UuidVariant... variants);  Builder versions(long... versions);  // and Collection forms
+    void validate(UuidOptionRefusal refusal);        // once per violation, every one; builds nothing
+    UuidParser build();                              // validate, throwing IllegalArgumentException at the first
+}
+public interface UuidOptionRefusal {                 // Option VARIANTS, VERSIONS; Violation OUT_OF_RANGE, CONFLICT
+    void refuse(Option option, Violation violation, Option other, long value);  // other: CONFLICT; value: the version
+}
 ```
 
 `Uuids.parse(text, value, refusal)` is `UuidParser.ANY`'s. With functions that capture nothing and return values
@@ -1067,6 +1072,28 @@ Padding is required, nothing follows it, and no character outside the alphabet i
 Base32 is upper case only; base16 is either case. Non-canonical trailing bits (RFC 4648 §3.5) are accepted. The octet
 count is known from the text's length and padding, so a length option refuses before an octet is decoded. `!bytes`
 and every `binary.bytes_type` read and write through these, the facets the options.
+
+## `io.ltr8.number` (module `ltr8-number`)
+
+```java
+public final class NumberGrammar {                   // the whole text or nothing; README states the grammar
+    public static Optional<NumberForm> tryParse(String text);       // special value, based integer, float, integer
+    public static boolean isHexFloat(String text);
+    public static Optional<RationalForm> tryRational(String text);  // [sign] numerator "/" denominator
+    public static Optional<ComplexForm> tryComplex(String text);
+}
+public final class NumberForms {                     // a form's exact value; floatToken writes .nan, +.inf, -.inf
+    public static BigInteger toBigInteger(NumberForm form);  public static BigDecimal toBigDecimal(NumberForm.FloatForm f);
+    public static String floatToken(Number value);
+}
+public final class NumberNarrowing { /* narrowIntegral, narrowDecimal, narrowApproximate to a Class<?> target */ }
+public record Rational(BigInteger numerator, BigInteger denominator) implements Comparable<Rational> {}
+public record Complex(BigDecimal real, BigDecimal imaginary) {}
+```
+
+A form holds the text's components as written, underscores included; `NumberForms` combines them, so `255` and
+`0xFF` are one value. `Rational` keeps 2/4 as written and compares by value (2/4 equals 1/2); its denominator is
+positive. `Complex` compares by its fields. `!rational` and `!complex` read to these two.
 
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 

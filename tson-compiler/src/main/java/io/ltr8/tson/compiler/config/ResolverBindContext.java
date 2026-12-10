@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.config;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.SourcePosition;
-import io.ltr8.tson.base.atom.Rational;
+import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.meta.NameRef;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.meta.Token;
@@ -20,7 +20,7 @@ import io.ltr8.tson.schema.meta.TypeRef;
  * {@link Rational}, the {@code rational} reader's host value, is a record, which {@code ltr8-bind} would otherwise
  * bind structurally;
  * {@code numeric.rational_type}'s bounds are typed {@code rational} and held as one, while a consumer binds
- * {@code rational} through a bridge to their own type (see {@link Rational}). They are needed wherever a {@code
+ * {@code rational} through a bridge to their own type (see {@code RationalParser}). They are needed wherever a {@code
  * schema.meta} value is itself bound -- schema resolution and the resolved-form round trip -- and nowhere a
  * consumer's data goes: a consumer's own classes bind through the context the consumer supplies, which carries
  * none of them.
