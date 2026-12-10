@@ -8,7 +8,7 @@ history lives in git.
 - Java 25; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid` and `ltr8-datetime` are leaves, `ltr8-net` depends only on
+- `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime` and `ltr8-bytes` are leaves, `ltr8-net` depends only on
   `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-net`, `ltr8-http` and
   `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding` names no type of
   either stack.
@@ -98,7 +98,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   the narrowing over it, exported because base type resolution stays with the text encoding and reads it;
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
   own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`, `ltr8-iregex`,
-  `ltr8-uuid` and `ltr8-datetime`.
+  `ltr8-uuid`, `ltr8-datetime` and `ltr8-bytes`.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue` and
@@ -181,6 +181,15 @@ module has a real `module-info.java`; module names mirror each module's root exp
   beyond `ZoneOffset`'s ±18:00, which RFC 3339 admits to ±23:59, is read to the same instant at UTC, so the host's
   type never decides a verdict. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s
   terms.
+- **`ltr8-bytes`** — **only** `io.ltr8.bytes`: RFC 4648's base64, base64url, base32 and base16, read from a
+  `CharSequence` to a `byte[]` and written back (`BytesEncoding`), and `BytesParser`, which takes `length`,
+  `minLength` and `maxLength` over octets, its `build()` refusing what `tson-schema`'s coherence refuses. Every host
+  library decides padding, case, whitespace and trailing bits differently, and `java.util.Base64` takes text without
+  its padding, so the decision is its own: the length is judged before `java.util.Base64`, which decodes a long base64
+  text many times faster than a scan, sees it, and a refusal is a scanner's reason code and index any port can give.
+  The octet count is known from the text's length and padding, so a length facet is judged before an octet is
+  decoded. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms, and words
+  base64's and hex's refusals in the JDK's words, built from the reason and the index or taken from the cause.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

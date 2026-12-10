@@ -583,13 +583,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   `ltr8-net`. A JSON Pointer names a place in a JSON document and is used well outside HTTP, which argues for a
   small library of its own over `ltr8-http`.
 
-- [ ] **`ltr8-bytes` holds RFC 4648's encodings.** `Base32Decoding`, `Base64Decoding` and `BytesParser`'s hex
-  (`tson-atom`) decide what every host library decides differently: padding, whitespace, case and non-canonical
-  trailing bits. They move to a module of their own, on the pattern of the other libraries: base64, base64url,
-  base32 and base16 read from a `CharSequence` to octets with a reason code and an index, the forms that do not
-  throw, and a configurable parser taking `binary.bytes_type`'s `length`, `min_length` and `max_length`, which
-  judge the octets and not the text.
-
 ## Write side
 
 The read/write matrix in the README makes the asymmetry plain: the read side has a schemaless→object
