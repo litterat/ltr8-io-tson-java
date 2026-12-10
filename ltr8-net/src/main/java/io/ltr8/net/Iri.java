@@ -13,6 +13,10 @@ import java.util.Optional;
  * component is absent when the text has no delimiter for it, and present but empty when it has the delimiter and
  * nothing after it -- {@code a:?} has an empty query and {@code a:} none, which RFC 3986 §5.3 says are different.
  *
+ * <p>Text to parse is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not
+ * copied, and any other sequence once. It must not change during a call, and only that {@code String}, which the
+ * value holds, outlives the call.
+ *
  * @param text      the reference as written
  * @param scheme    the scheme, without its {@code :}
  * @param authority the authority, present exactly when the text has {@code //} where the hierarchical part begins
@@ -49,7 +53,7 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
      * @throws IriSyntaxException if the grammar does not admit it
      * @throws NullPointerException if {@code text} or {@code grammar} is null
      */
-    public static Iri parse(String text, Grammar grammar) {
+    public static Iri parse(CharSequence text, Grammar grammar) {
         IriGrammar reading = reading(text, grammar);
         Iri value = reading.reference();
         if (value == null) {
@@ -58,11 +62,11 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
         return value;
     }
 
-    public static Optional<Iri> tryParse(String text, Grammar grammar) {
+    public static Optional<Iri> tryParse(CharSequence text, Grammar grammar) {
         return Optional.ofNullable(reading(text, grammar).reference());
     }
 
-    public static boolean isValid(String text, Grammar grammar) {
+    public static boolean isValid(CharSequence text, Grammar grammar) {
         return reading(text, grammar).reference() != null;
     }
 
@@ -76,9 +80,9 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
         return new IriReferenceParser.Builder(Grammar.IRI);
     }
 
-    private static IriGrammar reading(String text, Grammar grammar) {
-        Objects.requireNonNull(text, "text");
-        return new IriGrammar(text, Objects.requireNonNull(grammar, "grammar") == Grammar.IRI);
+    private static IriGrammar reading(CharSequence text, Grammar grammar) {
+        return new IriGrammar(Objects.requireNonNull(text, "text").toString(),
+                Objects.requireNonNull(grammar, "grammar") == Grammar.IRI);
     }
 
     /** Whether this is a relative reference (RFC 3986 §4.2): one with no scheme. */

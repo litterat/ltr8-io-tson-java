@@ -12,8 +12,8 @@ history lives in git.
   `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-net`, `ltr8-http` and
   `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding` names no type of
   either stack.
-- `ltr8-uuid` is a copy of a library of its own repository, held here until it is published; it is never edited here,
-  and `tson-atom` alone depends on it.
+- `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
+  depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
   context for an entry itself, so a read's answer and a compiled schema's `binding(...)` cannot differ.
 - `Tson`/`Json` prefix only what a consumer names; unexported packages hold bare names.
@@ -157,7 +157,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-base` holds it for the host type, as it holds `ltr8-net`.
 - **`ltr8-uuid`** — **only** `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict
   parsing (`Uuids.parse`, the RFC's one text form) and functions over that value (variant, version, timestamp, octets, octet
-  order), never generation. A copy of the library `io.ltr8:ltr8-uuid`, developed in its own repository and held here
+  order), never generation. A copy of the library `io.ltr8:ltr8-uuid`, which has its own repository, held here
   as a module only until it is published, when it leaves this build and arrives as `ltr8-unicode-identifier` does. It
   depends on nothing. It exists because `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so `tson-atom`'s
   `uuid` family judges the text through `Uuids.parse`. `tson-atom` requires it, not transitively: the family's value

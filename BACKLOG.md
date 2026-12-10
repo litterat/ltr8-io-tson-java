@@ -527,8 +527,7 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   IDNA2008, URIs and IRIs. A mailbox joins: RFC 5321's `Mailbox` with RFC 6531's internationalised form, and a
   ruling on how much of RFC 5322 beside it (display names, comments, the obsolete forms), replacing the `addr-spec`
   pattern `EmailParser` (`tson-atom`) matches. Whether EUI-48, an IEEE format, stays is part of the scope statement,
-  and with it whether it has a value type where `MacAddress` returns six octets. Every parse takes a `String`: it
-  becomes a `CharSequence`, with a ranged form for the formats whose value is octets (#1261).
+  and with it whether it has a value type where `MacAddress` returns six octets.
 
 - [ ] **`ltr8-datetime` holds the date and time formats.** RFC 3339's date, time and timestamp, and the two spans
   cut from its Appendix A `duration` production, a clock duration and a calendar period. The grammars are
@@ -539,6 +538,8 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 - [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
   parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
   `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
+  The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261); the port takes
+  that change before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the

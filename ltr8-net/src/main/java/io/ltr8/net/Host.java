@@ -19,6 +19,10 @@ import java.util.Optional;
  * after it, and operators copy {@code [::1]} out of URLs; the address is the value, so {@code [::1]} and
  * {@code ::1} are one, written back unbracketed. A zone identifier ({@code fe80::1%eth0}) is refused, as is any
  * percent-encoding.
+ *
+ * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
+ * any other sequence once. It must not change during a call, and only that {@code String}, which a value may hold,
+ * outlives the call.
  */
 public sealed interface Host permits HostName, Host.Address {
 
@@ -31,20 +35,21 @@ public sealed interface Host permits HostName, Host.Address {
      * @throws HostSyntaxException if it is none of them
      * @throws NullPointerException if {@code text} is null
      */
-    static Host parse(String text) {
-        Object judged = judge(text);
+    static Host parse(CharSequence text) {
+        String written = text.toString();
+        Object judged = judge(written);
         if (judged instanceof HostRefusal refusal) {
-            throw refusal.exception(text);
+            throw refusal.exception(written);
         }
         return (Host) judged;
     }
 
-    static Optional<Host> tryParse(String text) {
-        return judge(text) instanceof Host host ? Optional.of(host) : Optional.empty();
+    static Optional<Host> tryParse(CharSequence text) {
+        return judge(text.toString()) instanceof Host host ? Optional.of(host) : Optional.empty();
     }
 
-    static boolean isValid(String text) {
-        return judge(text) instanceof Host;
+    static boolean isValid(CharSequence text) {
+        return judge(text.toString()) instanceof Host;
     }
 
     /** An IPv4 or IPv6 address as a host, compared by its family and octets. */
@@ -73,13 +78,13 @@ public sealed interface Host permits HostName, Host.Address {
     private static Object judge(String text) {
         if (text.startsWith("[") || text.indexOf(':') >= 0) {
             boolean bracketed = text.startsWith("[");
-            String inner = bracketed && text.endsWith("]") ? text.substring(1, text.length() - 1) : text;
-            if (inner.indexOf('%') >= 0) {
+            if (text.indexOf('%') >= 0) {
                 return new HostRefusal(HostSyntaxException.Reason.ZONE_IDENTIFIER, text.indexOf('%'), "carries a zone "
                         + "identifier, which is local to one machine and not part of a host");
             }
             Optional<Inet6Address> address = bracketed && !text.endsWith("]") ? Optional.empty()
-                    : InternetAddress.tryParseIpv6(inner);
+                    : bracketed ? InternetAddress.tryParseIpv6(text, 1, text.length() - 1)
+                    : InternetAddress.tryParseIpv6(text);
             if (address.isEmpty()) {
                 return new HostRefusal(HostSyntaxException.Reason.NOT_IPV6, ipv6Refused(text, bracketed), "is not an "
                         + "IPv6 address, and a host holding ':' or '[' must be one");

@@ -61,8 +61,9 @@ class PublicSurfaceTest {
 
     @Test
     void uuidsHasExactlyTheSettledMembers() {
-        assertEquals(Set.of("field NIL", "field MAX", "field OCTET_ORDER", "parse(String)", "ofBytes(byte[])",
-                "toBytes(UUID)", "variant(UUID)", "version(UUID)", "timestamp(UUID)"), publicMembers(Uuids.class));
+        assertEquals(Set.of("field NIL", "field MAX", "field OCTET_ORDER", "parse(CharSequence)",
+                "parse(CharSequence,int,int)", "ofBytes(byte[])", "toBytes(UUID)", "variant(UUID)", "version(UUID)",
+                "timestamp(UUID)"), publicMembers(Uuids.class));
     }
 
     @Test

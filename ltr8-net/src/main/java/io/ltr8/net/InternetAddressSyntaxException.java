@@ -18,7 +18,7 @@ public final class InternetAddressSyntaxException extends IllegalArgumentExcepti
          */
         UNEXPECTED_CHARACTER,
 
-        /** The text ends before the address is complete; the index is the text's length. */
+        /** The text ends before the address is complete; the index is its end. */
         UNEXPECTED_END,
 
         /** A {@code dec-octet} of two or more digits begins with {@code 0}; the index is the digit after it. */
@@ -46,13 +46,14 @@ public final class InternetAddressSyntaxException extends IllegalArgumentExcepti
     private final Reason reason;
     private final int index;
 
-    InternetAddressSyntaxException(AddressFamily family, long refusal, String text) {
-        this(family, Reason.values()[AddressGrammar.reason(refusal)], AddressGrammar.index(refusal), text);
+    InternetAddressSyntaxException(AddressFamily family, long refusal, CharSequence text, int from, int to) {
+        this(family, Reason.values()[AddressGrammar.reason(refusal)], AddressGrammar.index(refusal), text, from, to);
     }
 
-    InternetAddressSyntaxException(AddressFamily family, Reason reason, int index, String text) {
+    InternetAddressSyntaxException(AddressFamily family, Reason reason, int index, CharSequence text, int from,
+            int to) {
         super("not an " + family.label + " address: " + reason.name().toLowerCase(java.util.Locale.ROOT)
-                .replace('_', ' ') + " at index " + index + " in " + AddressGrammar.quote(text));
+                .replace('_', ' ') + " at index " + index + " in " + AddressGrammar.quote(text, from, to));
         this.reason = reason;
         this.index = index;
     }
@@ -64,9 +65,13 @@ public final class InternetAddressSyntaxException extends IllegalArgumentExcepti
 
     /**
      * The index, from 0, of the first character that cannot continue an address, reading left to right, or the
-     * text's length where the text ends early. In an IPv6 address's dotted quad, a refusal of its first
-     * {@code dec-octet} is at the {@code .} after it, which is where the group is first seen to be one. Every
-     * character before the index is ASCII, so it is the same counted in UTF-16 units, code points or UTF-8 octets.
+     * text's end where it ends early. In an IPv6 address's dotted quad, a refusal of its first {@code dec-octet} is
+     * at the {@code .} after it, which is where the group is first seen to be one.
+     *
+     * <p>The text is the range read, and the index counts from the start of the sequence given, so a ranged parse's
+     * index is into the caller's own buffer and the text's end is the range's. Every character of the text before
+     * the index is ASCII, so its offset into the text is the same counted in UTF-16 units, code points or UTF-8
+     * octets.
      */
     public int index() {
         return index;

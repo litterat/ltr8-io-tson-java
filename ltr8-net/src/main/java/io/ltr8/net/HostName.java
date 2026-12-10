@@ -30,6 +30,10 @@ import java.util.Optional;
  * IDNA2008 has no uppercase U-label), a trailing dot ({@code example.com.}), percent-encoding (URI syntax, not a
  * name), and a last label beginning with a digit, which keeps a dotted-quad from ever being a host name. Labels
  * are at most 63 octets and the name at most 253, counted in the A-label form.
+ *
+ * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
+ * any other sequence once. It must not change during a call, and only that {@code String}, which a value may hold,
+ * outlives the call.
  */
 public final class HostName implements Host {
 
@@ -49,20 +53,21 @@ public final class HostName implements Host {
      * @throws HostSyntaxException if it is not a host name
      * @throws NullPointerException if {@code text} is null
      */
-    public static HostName parse(String text) {
-        Object judged = judge(text);
+    public static HostName parse(CharSequence text) {
+        String written = text.toString();
+        Object judged = judge(written);
         if (judged instanceof HostRefusal refusal) {
-            throw refusal.exception(text);
+            throw refusal.exception(written);
         }
         return (HostName) judged;
     }
 
-    public static Optional<HostName> tryParse(String text) {
-        return judge(text) instanceof HostName name ? Optional.of(name) : Optional.empty();
+    public static Optional<HostName> tryParse(CharSequence text) {
+        return judge(text.toString()) instanceof HostName name ? Optional.of(name) : Optional.empty();
     }
 
-    public static boolean isValid(String text) {
-        return judge(text) instanceof HostName;
+    public static boolean isValid(CharSequence text) {
+        return judge(text.toString()) instanceof HostName;
     }
 
     /** A builder of a parser of host names that may refuse an internationalized one. */

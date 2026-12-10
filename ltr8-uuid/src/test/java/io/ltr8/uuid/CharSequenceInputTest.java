@@ -1,0 +1,160 @@
+/*
+ * Copyright (c) 2026, Litterat Pty Ltd. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.ltr8.uuid;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.nio.CharBuffer;
+import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/**
+ * {@link Uuids#parse} over a {@link CharSequence} that is not a {@code String}, and over a range of a larger buffer:
+ * the outcome the {@code String} has, a refusal's index into the caller's buffer, and no copy and no read outside
+ * the range where the text is a UUID.
+ */
+class CharSequenceInputTest {
+
+    private static final List<String> ACCEPTED = List.of("f81d4fae-7dec-11d0-a765-00a0c91e6bf6",
+            "F81d4FAE-7dEc-11D0-a765-00A0c91E6bF6", "00000000-0000-0000-0000-000000000000",
+            "ffffffff-ffff-ffff-ffff-ffffffffffff");
+
+    /** Characters that would continue a UUID, or misplace a hyphen, if the range were not honoured. */
+    private static final List<String[]> PADDING = List.of(new String[] {"", ""}, new String[] {"0", "0"},
+            new String[] {"-ab", "f-"}, new String[] {"é{", "}١"});
+
+    /** What a parse came to, a refusal's message included, so that two parses compare whole. */
+    private record Outcome(Object value, UuidSyntaxException.Reason reason, int index, String message) {
+
+        Outcome shifted(int by) {
+            if (reason == null || index < 0) {
+                return this;
+            }
+            return new Outcome(null, reason, index + by,
+                    message.replace(" at index " + index + " in ", " at index " + (index + by) + " in "));
+        }
+    }
+
+    static Stream<String> texts() {
+        return Stream.concat(ACCEPTED.stream(), ParseTest.refusals().map(arguments -> (String) arguments.get()[0]));
+    }
+
+    static Stream<Arguments> textsAndPadding() {
+        return texts().flatMap(text -> PADDING.stream().map(pad -> Arguments.of(text, pad[0], pad[1])));
+    }
+
+    @ParameterizedTest
+    @MethodSource("texts")
+    void aSequenceOtherThanAStringIsReadAsTheString(String text) {
+        Outcome expected = outcome(() -> Uuids.parse(text));
+        for (CharSequence sequence : List.of(new StringBuilder(text), CharBuffer.wrap(text),
+                CharBuffer.wrap(text.toCharArray()), new Guarded(text, 0, text.length(), true))) {
+            assertEquals(expected, outcome(() -> Uuids.parse(sequence)), sequence.getClass().getSimpleName());
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("textsAndPadding")
+    void aRangeIsReadAsTheTextItHoldsAndARefusalIndexesTheBuffer(String text, String before, String after) {
+        String buffer = before + text + after;
+        int from = before.length();
+        int to = from + text.length();
+        assertEquals(outcome(() -> Uuids.parse(text)).shifted(from),
+                outcome(() -> Uuids.parse(new Guarded(buffer, from, to, true), from, to)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("textsAndPadding")
+    void aUuidIsReadWithoutACopy(String text, String before, String after) {
+        Outcome whole = outcome(() -> Uuids.parse(text));
+        if (whole.reason != null) {
+            return;
+        }
+        String buffer = before + text + after;
+        int from = before.length();
+        int to = from + text.length();
+        assertEquals(whole, outcome(() -> Uuids.parse(new Guarded(text, 0, text.length(), false))));
+        assertEquals(whole, outcome(() -> Uuids.parse(new Guarded(buffer, from, to, false), from, to)));
+    }
+
+    @Test
+    void anEmptyRangeIsRefusedAsTheEmptyText() {
+        for (int at = 0; at <= 3; at++) {
+            int from = at;
+            assertEquals(outcome(() -> Uuids.parse("")), outcome(() -> Uuids.parse("abc", from, from)));
+        }
+    }
+
+    @Test
+    void aRangeOutsideTheTextIsRefusedAtEntry() {
+        String text = ACCEPTED.get(0);
+        assertThrows(IndexOutOfBoundsException.class, () -> Uuids.parse(text, 3, 2));
+        assertThrows(IndexOutOfBoundsException.class, () -> Uuids.parse(text, 0, text.length() + 1));
+        assertThrows(IndexOutOfBoundsException.class, () -> Uuids.parse(text, -1, 35));
+        assertEquals("text", assertThrows(NullPointerException.class, () -> Uuids.parse(null, 0, 0)).getMessage());
+    }
+
+    private static Outcome outcome(Supplier<Object> parse) {
+        try {
+            return new Outcome(parse.get(), null, -1, null);
+        } catch (UuidSyntaxException e) {
+            return new Outcome(null, e.reason(), e.index(), e.getMessage());
+        }
+    }
+
+    /**
+     * A sequence that fails the test where it is read outside {@code [from, to)}, or, unless {@code copyable},
+     * copied by {@code toString()} or {@code subSequence()}.
+     */
+    private record Guarded(String backing, int from, int to, boolean copyable) implements CharSequence {
+
+        @Override
+        public int length() {
+            return backing.length();
+        }
+
+        @Override
+        public char charAt(int index) {
+            if (index < from || index >= to) {
+                throw new AssertionError("read index " + index + " outside [" + from + ", " + to + ")");
+            }
+            return backing.charAt(index);
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            if (!copyable) {
+                throw new AssertionError("subSequence(" + start + ", " + end + ")");
+            }
+            return backing.subSequence(start, end);
+        }
+
+        @Override
+        public String toString() {
+            if (!copyable) {
+                throw new AssertionError("toString()");
+            }
+            return backing;
+        }
+    }
+}

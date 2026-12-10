@@ -14,6 +14,9 @@ import java.util.Optional;
  * {@code allowRelative} is false; its scheme must be one of {@code schemes} where that list is not empty, so a
  * reference with no scheme is outside every list; and it must have no fragment where {@code allowFragment} is false,
  * an empty one included. A scheme is compared without ASCII case, as RFC 3986 §3.1 compares one.
+ *
+ * <p>Text is any {@link CharSequence}, read as {@link Iri} reads it: a {@code String} is not copied, and any other
+ * sequence once. It must not change during a call, and nothing retains it after the call returns.
  */
 public final class IriReferenceParser {
 
@@ -44,7 +47,7 @@ public final class IriReferenceParser {
      * @throws IriConstraintException if it is one and an option refuses it
      * @throws NullPointerException if {@code text} is null
      */
-    public Iri parse(String text) {
+    public Iri parse(CharSequence text) {
         Iri value = Iri.parse(text, grammar);
         Constraint broken = judge(value);
         if (broken != null) {
@@ -54,12 +57,12 @@ public final class IriReferenceParser {
     }
 
     /** The reference {@code text} is, or empty where it is not one or an option refuses it. */
-    public Optional<Iri> tryParse(String text) {
+    public Optional<Iri> tryParse(CharSequence text) {
         return Iri.tryParse(text, grammar).filter(value -> judge(value) == null);
     }
 
     /** Whether {@link #parse} would return a reference. */
-    public boolean isValid(String text) {
+    public boolean isValid(CharSequence text) {
         return tryParse(text).isPresent();
     }
 

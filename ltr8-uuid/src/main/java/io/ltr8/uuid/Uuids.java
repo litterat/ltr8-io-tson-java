@@ -34,6 +34,10 @@ import java.util.UUID;
  *
  * <p>Nothing here makes a UUID of any version: there is no clock, no randomness and no hashing. Every function
  * refuses a null argument with a {@link NullPointerException} naming it.
+ *
+ * <p>Text is any {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included,
+ * unless it refuses it, and also takes a range {@code [from, to)} of a larger buffer. The sequence must not change
+ * during a call, and nothing retains it after the call returns.
  */
 public final class Uuids {
 
@@ -79,33 +83,50 @@ public final class Uuids {
      *         or the length where every character up to the 36th is as the form requires
      * @throws NullPointerException if {@code text} is null
      */
-    public static UUID parse(String text) {
-        Objects.requireNonNull(text, "text");
-        int end = Math.min(text.length(), LENGTH);
+    public static UUID parse(CharSequence text) {
+        return parse(text, 0, Objects.requireNonNull(text, "text").length());
+    }
+
+    /**
+     * Reads a UUID from the text {@code text} holds over {@code [from, to)}, as {@link #parse(CharSequence)} reads a
+     * whole text. A refusal's {@link UuidSyntaxException#index()} is into {@code text}, not into the range.
+     *
+     * @param text the sequence holding the text; not null
+     * @param from the index of the text's first character
+     * @param to the index after the text's last character
+     * @return the UUID the text names
+     * @throws UuidSyntaxException if the text is not in that form
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static UUID parse(CharSequence text, int from, int to) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
+        int end = to - from > LENGTH ? from + LENGTH : to;
         long most = 0;
         long least = 0;
         // Each character is judged before the length, so that the refusal names the same index in every port, whose
         // strings count a character outside ASCII in units of their own.
-        for (int i = 0; i < end; i++) {
+        for (int i = from; i < end; i++) {
             char c = text.charAt(i);
-            if (i == 8 || i == 13 || i == 18 || i == 23) {
+            int at = i - from;
+            if (at == 8 || at == 13 || at == 18 || at == 23) {
                 if (c != '-') {
-                    throw new UuidSyntaxException(UuidSyntaxException.Reason.SEPARATOR, i, text);
+                    throw new UuidSyntaxException(UuidSyntaxException.Reason.SEPARATOR, i, text, from, to);
                 }
                 continue;
             }
             int digit = hexDigit(c);
             if (digit < 0) {
-                throw new UuidSyntaxException(UuidSyntaxException.Reason.DIGIT, i, text);
+                throw new UuidSyntaxException(UuidSyntaxException.Reason.DIGIT, i, text, from, to);
             }
-            if (i < 18) {
+            if (at < 18) {
                 most = most << 4 | digit;
             } else {
                 least = least << 4 | digit;
             }
         }
-        if (text.length() != LENGTH) {
-            throw new UuidSyntaxException(UuidSyntaxException.Reason.LENGTH, -1, text);
+        if (to - from != LENGTH) {
+            throw new UuidSyntaxException(UuidSyntaxException.Reason.LENGTH, -1, text, from, to);
         }
         return new UUID(most, least);
     }

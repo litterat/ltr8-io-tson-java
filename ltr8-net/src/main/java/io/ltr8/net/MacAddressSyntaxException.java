@@ -21,14 +21,14 @@ public final class MacAddressSyntaxException extends IllegalArgumentException {
         DIGIT,
 
         /**
-         * Where a separator belongs, at index 2, 5, 8, 11 or 14: at 2 a character other than {@code :} or
-         * {@code -}, and after it a character other than the one at 2. The index is that character.
+         * Where a separator belongs, the text's 3rd, 6th, 9th, 12th or 15th character: as the 3rd a character other
+         * than {@code :} or {@code -}, and after it a character other than the 3rd. The index is that character.
          */
         SEPARATOR,
 
         /**
          * Every character up to the 17th is as the form requires, and there are fewer than 17 or more; the index is
-         * the text's length where it is shorter, and 17 where it is longer.
+         * the text's end where it is shorter, and its 18th character where it is longer.
          */
         LENGTH
     }
@@ -36,12 +36,12 @@ public final class MacAddressSyntaxException extends IllegalArgumentException {
     private final Reason reason;
     private final int index;
 
-    MacAddressSyntaxException(Reason reason, int index, String text) {
+    MacAddressSyntaxException(Reason reason, int index, CharSequence text, int from, int to) {
         super("not an EUI-48 address: " + switch (reason) {
             case DIGIT -> "expected a hexadecimal digit";
             case SEPARATOR -> "expected the separator";
             case LENGTH -> "expected 17 characters";
-        } + " at index " + index + " in " + AddressGrammar.quote(text));
+        } + " at index " + index + " in " + AddressGrammar.quote(text, from, to));
         this.reason = reason;
         this.index = index;
     }
@@ -52,7 +52,9 @@ public final class MacAddressSyntaxException extends IllegalArgumentException {
     }
 
     /**
-     * The index, from 0, the {@link Reason} names. Every character before it is ASCII, so it is the same counted in
+     * The index, from 0, the {@link Reason} names. The text is the range read, and the index counts from the start of
+     * the sequence given, so a ranged parse's index is into the caller's own buffer and the text's end is the range's.
+     * Every character of the text before the index is ASCII, so its offset into the text is the same counted in
      * UTF-16 units, code points or UTF-8 octets.
      */
     public int index() {

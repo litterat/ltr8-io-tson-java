@@ -11,6 +11,10 @@ import java.util.Optional;
  *
  * <p>See {@link CidrNetwork} for why the two families are separate types and for the value semantics both
  * share; the arithmetic itself is {@code CidrBits}, which this delegates to over its own octets.
+ *
+ * <p>Text is any {@link CharSequence}, read in place as {@link InternetAddress} reads it: copied only to build a
+ * refusal, and taken whole or as a range {@code [from, to)}. It must not change during a call, and nothing retains
+ * it after the call returns.
  */
 public record CidrInet4Network(byte[] prefix, int prefixLength) implements CidrNetwork {
 
@@ -35,17 +39,37 @@ public record CidrInet4Network(byte[] prefix, int prefixLength) implements CidrN
      * @throws CidrSyntaxException if the text is not an IPv4 address, a {@code /} and a prefix length of 0-32
      * @throws NullPointerException if {@code text} is null
      */
-    public static CidrInet4Network parse(String text) {
-        return (CidrInet4Network) AddressFamily.IPV4.network(text);
+    public static CidrInet4Network parse(CharSequence text) {
+        return parse(text, 0, AddressGrammar.length(text));
     }
 
-    public static Optional<CidrInet4Network> tryParse(String text) {
-        return Optional.ofNullable((CidrInet4Network) AddressFamily.IPV4.tryNetwork(text));
+    /**
+     * The network {@code text} names over {@code [from, to)}, its host bits unjudged.
+     *
+     * @throws CidrSyntaxException if the text is not an IPv4 address, a {@code /} and a prefix length of 0-32
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static CidrInet4Network parse(CharSequence text, int from, int to) {
+        return (CidrInet4Network) AddressFamily.IPV4.network(text, from, to);
+    }
+
+    public static Optional<CidrInet4Network> tryParse(CharSequence text) {
+        return tryParse(text, 0, AddressGrammar.length(text));
+    }
+
+    public static Optional<CidrInet4Network> tryParse(CharSequence text, int from, int to) {
+        return Optional.ofNullable((CidrInet4Network) AddressFamily.IPV4.tryNetwork(text, from, to));
     }
 
     /** Whether {@link #parse} would return a network. */
-    public static boolean isWellFormed(String text) {
-        return AddressFamily.IPV4.isNetwork(text);
+    public static boolean isWellFormed(CharSequence text) {
+        return isWellFormed(text, 0, AddressGrammar.length(text));
+    }
+
+    /** Whether {@link #parse(CharSequence, int, int)} would return a network. */
+    public static boolean isWellFormed(CharSequence text, int from, int to) {
+        return AddressFamily.IPV4.isNetwork(text, from, to);
     }
 
     /** A builder of a parser of IPv4 networks, which judges host bits and the options it is given. */
