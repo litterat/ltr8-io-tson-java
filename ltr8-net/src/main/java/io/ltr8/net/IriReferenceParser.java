@@ -16,7 +16,8 @@ import java.util.Optional;
  * an empty one included. A scheme is compared without ASCII case, as RFC 3986 §3.1 compares one.
  *
  * <p>Text is any {@link CharSequence}, read as {@link Iri} reads it: a {@code String} is not copied, and any other
- * sequence once. It must not change during a call, and nothing retains it after the call returns.
+ * sequence once. It must not change during a call, and only that {@code String}, which the value holds, outlives the
+ * call.
  */
 public final class IriReferenceParser {
 

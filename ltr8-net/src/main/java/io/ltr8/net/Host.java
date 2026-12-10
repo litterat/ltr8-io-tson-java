@@ -21,8 +21,7 @@ import java.util.Optional;
  * percent-encoding.
  *
  * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
- * any other sequence once. It must not change during a call, and only that {@code String}, which a value may hold,
- * outlives the call.
+ * any other sequence once. It must not change during a call, and nothing retains it after the call returns.
  */
 public sealed interface Host permits HostName, Host.Address {
 
