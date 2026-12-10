@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.UUID;
 
 /**
@@ -30,8 +31,9 @@ import java.util.UUID;
  * or answers otherwise is here: text read strictly ({@link #parse}, {@link #tryParse}, {@link #isValid}, and
  * {@link #parser()} for a parser that admits only some variants or versions), the variant as a family
  * ({@link #variant}), the version where the variant gives it one ({@link #version}), the time of every time-based
- * version ({@link #timestamp}), the 16 octets ({@link #toBytes}, {@link #ofBytes}) and their order
- * ({@link #OCTET_ORDER}). {@link UUID#version()} is the raw four bits of the version field whatever the variant.
+ * version ({@link #unixMillis}, {@link #timestampField}, {@link #timestampInstant}), the 16 octets
+ * ({@link #toBytes}, {@link #ofBytes}) and their order ({@link #OCTET_ORDER}). {@link UUID#version()} is the raw
+ * four bits of the version field whatever the variant.
  *
  * <p>Nothing here makes a UUID of any version: there is no clock, no randomness and no hashing. Every function
  * refuses a null argument with a {@link NullPointerException} naming it.
@@ -65,7 +67,9 @@ public final class Uuids {
 
     /** The seconds from 1582-10-15T00:00:00Z, where the time of versions 1 and 6 counts from, to 1970-01-01. */
     private static final long GREGORIAN_TO_UNIX_SECONDS = 12_219_292_800L;
+    private static final long GREGORIAN_TO_UNIX_MILLIS = GREGORIAN_TO_UNIX_SECONDS * 1_000L;
     private static final long INTERVALS_PER_SECOND = 10_000_000L;
+    private static final long INTERVALS_PER_MILLI = 10_000L;
     private static final long NANOS_PER_INTERVAL = 100L;
 
     private Uuids() {
@@ -281,40 +285,78 @@ public final class Uuids {
     }
 
     /**
-     * The time {@code uuid} carries, present only where its {@link #version} is 1, 6 or 7, so only in the variant
-     * {@link UuidVariant#IETF}:
+     * The timestamp field of {@code uuid} exactly as RFC 9562 lays it out, present only where its {@link #version} is
+     * 1, 6 or 7, so only in the variant {@link UuidVariant#IETF}. Its unit depends on that version, which
+     * {@link #version} says:
      *
      * <ul>
-     *   <li>Versions 1 and 6 hold a count of 100-nanosecond intervals since 1582-10-15T00:00:00Z, the start of the
-     *       Gregorian calendar, in 60 bits. Version 1 holds its lowest 32 bits first, then the next 16, then the
-     *       highest 12 after the version; version 6 holds the highest 48 first, then the lowest 12 after the
-     *       version. The latest time either can hold is in the year 5236.</li>
-     *   <li>Version 7 holds a count of milliseconds since 1970-01-01T00:00:00Z, leap seconds not counted, in its
-     *       first 48 bits. The latest time it can hold is in the year 10889. Whatever finer fraction of a
-     *       millisecond its maker may have put in the bits that follow the version is not read.</li>
+     *   <li>Versions 1 and 6: a count of 100-nanosecond intervals since 1582-10-15T00:00:00Z, the start of the
+     *       Gregorian calendar, in 60 bits, so from 0 to 2<sup>60</sup> - 1. Version 1 holds its lowest 32 bits
+     *       first, then the next 16, then the highest 12 after the version; version 6 holds the highest 48 first,
+     *       then the lowest 12 after the version. The latest time either can hold is in the year 5236.</li>
+     *   <li>Version 7: a count of milliseconds since 1970-01-01T00:00:00Z, leap seconds not counted, in its first 48
+     *       bits, so from 0 to 2<sup>48</sup> - 1. The latest time it can hold is in the year 10889. Whatever finer
+     *       fraction of a millisecond its maker may have put in the bits that follow the version is not read.</li>
      * </ul>
      *
-     * <p>The time is read as UTC. RFC 9562 lets a maker of version 1 that has no UTC use its local time instead, so
-     * such a UUID's time is off by its maker's offset, which nothing in the UUID records. Empty for every other
-     * version, version 2 among them, whose time RFC 9562 does not lay out, and for every other variant.
-     * {@link UUID#timestamp()} differs: it answers version 1 alone, as the raw count, and throws for every other.
+     * <p>The time is read as UTC. RFC 9562 lets a maker of version 1 that has no UTC use its local time instead, so such
+     * a UUID's time is off by its maker's offset, which nothing in the UUID records. Empty for every other version,
+     * version 2 among them, whose time RFC 9562 does not lay out, and for every other variant.
+     * {@link UUID#timestamp()} differs: it answers the same count for version 1 alone, and throws for every other.
      *
      * @throws NullPointerException if {@code uuid} is null
      */
-    public static Optional<Instant> timestamp(UUID uuid) {
+    public static OptionalLong timestampField(UUID uuid) {
+        long field = field(uuid);
+        return field < 0 ? OptionalLong.empty() : OptionalLong.of(field);
+    }
+
+    /**
+     * The time {@code uuid} carries as milliseconds since 1970-01-01T00:00:00Z, leap seconds not counted, present
+     * where {@link #timestampField} is. Exact for version 7. For versions 1 and 6 it is the millisecond the time falls
+     * in, rounded toward the past, so a time before 1970 is negative and never rounded up to the millisecond after it.
+     * Every value is from -12,219,292,800,000, the start of 1582-10-15, to 2<sup>48</sup> - 1.
+     *
+     * @throws NullPointerException if {@code uuid} is null
+     */
+    public static OptionalLong unixMillis(UUID uuid) {
+        long field = field(uuid);
+        if (field < 0) {
+            return OptionalLong.empty();
+        }
+        // The count is divided while it is not negative, before the epoch moves, so that the division floors.
+        return OptionalLong.of(uuid.version() == 7 ? field : field / INTERVALS_PER_MILLI - GREGORIAN_TO_UNIX_MILLIS);
+    }
+
+    /**
+     * The time {@code uuid} carries as an {@link Instant}, present where {@link #timestampField} is, and exact: to
+     * the 100 nanoseconds for versions 1 and 6, to the millisecond for version 7. Its {@link Instant#toEpochMilli()}
+     * is {@link #unixMillis}.
+     *
+     * @throws NullPointerException if {@code uuid} is null
+     */
+    public static Optional<Instant> timestampInstant(UUID uuid) {
+        long field = field(uuid);
+        if (field < 0) {
+            return Optional.empty();
+        }
+        if (uuid.version() == 7) {
+            return Optional.of(Instant.ofEpochMilli(field));
+        }
+        return Optional.of(Instant.ofEpochSecond(field / INTERVALS_PER_SECOND - GREGORIAN_TO_UNIX_SECONDS,
+                field % INTERVALS_PER_SECOND * NANOS_PER_INTERVAL));
+    }
+
+    /** The timestamp field, or -1 where there is none: no field is negative, so no caller unwraps an optional. */
+    private static long field(UUID uuid) {
         int version = version(uuid).orElse(-1);
         long most = uuid.getMostSignificantBits();
         return switch (version) {
-            case 1 -> Optional.of(gregorian((most & 0x0FFFL) << 48 | ((most >>> 16) & 0xFFFFL) << 32 | most >>> 32));
-            case 6 -> Optional.of(gregorian((most >>> 16) << 12 | (most & 0x0FFFL)));
-            case 7 -> Optional.of(Instant.ofEpochMilli(most >>> 16));
-            default -> Optional.empty();
+            case 1 -> (most & 0x0FFFL) << 48 | ((most >>> 16) & 0xFFFFL) << 32 | most >>> 32;
+            case 6 -> (most >>> 16) << 12 | (most & 0x0FFFL);
+            case 7 -> most >>> 16;
+            default -> -1;
         };
-    }
-
-    private static Instant gregorian(long intervals) {
-        return Instant.ofEpochSecond(intervals / INTERVALS_PER_SECOND - GREGORIAN_TO_UNIX_SECONDS,
-                intervals % INTERVALS_PER_SECOND * NANOS_PER_INTERVAL);
     }
 
     private static int compareOctets(UUID o1, UUID o2) {

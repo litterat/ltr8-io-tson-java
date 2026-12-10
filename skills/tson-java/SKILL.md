@@ -36,7 +36,7 @@ Fifteen JPMS modules, all published together as `io.ltr8:<module>`:
 | `ltr8-iregex`    | `io.ltr8.iregex`          | the RFC 9485 I-Regexp engine: a library of its own, `io.ltr8:ltr8-iregex` from Maven Central, not built here |
 | `ltr8-net`       | `io.ltr8.net`             | network text formats to their RFCs — `Iri` (RFC 3986/3987), IP addresses, CIDR, EUI-48, IDNA2008 host names and `Idna` (RFC 5892, RFC 5893, Punycode) (no TSON dependency) |
 | `ltr8-http`      | `io.ltr8.http`            | the values an HTTP field carries — `MediaType` (RFC 6838, RFC 9110 parameters) (no TSON dependency) |
-| `ltr8-uuid`      | `io.ltr8.uuid`            | RFC 9562 UUIDs over `java.util.UUID` — `Uuids`: strict parsing of the RFC's one text form, variant, version, timestamp, octets, octet order, and `UuidParser`, which admits only the variants and versions given; no generation (no TSON dependency) |
+| `ltr8-uuid`      | `io.ltr8.uuid`            | RFC 9562 UUIDs over `java.util.UUID` — `Uuids`: strict parsing of the RFC's one text form, variant, version, the timestamp (Unix milliseconds, the RFC's field, or an `Instant`), octets, octet order, and `UuidParser`, which admits only the variants and versions given; no generation (no TSON dependency) |
 | `ltr8-unicode-identifier` | `io.ltr8.unicode.identifier` | Unicode identifier mechanisms — XID, normalization, UAX #31 profiles, UTS #39: a library of its own, `io.ltr8:ltr8-unicode-identifier` from Maven Central, not built here |
 | `tson-json`      | `io.ltr8.tson.json`       | the JSON encoding: `Json`, its readers and writers, `JsonValue` — no dependency on `tson-compiler` |
 | `tson-cli`       | `io.ltr8.tson.cli`        | the `tson` command (`validate`, `compile`, `policy`, `hash`, …) |

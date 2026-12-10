@@ -30,7 +30,8 @@ Optional<UUID> maybe = Uuids.tryParse(text);
 boolean isOne = Uuids.isValid(buffer, from, to);                         // a range of a larger CharSequence
 
 Uuids.version(id);                                                        // OptionalInt[7]
-Uuids.timestamp(id);                                                      // Optional[2022-02-22T19:22:22Z]
+Uuids.unixMillis(id);                                                     // OptionalLong[1645557742000]
+Uuids.timestampInstant(id);                                               // Optional[2022-02-22T19:22:22Z]
 ```
 
 A configured parser admits only some variants or versions, and refuses the rest with a `UuidConstraintException`:
