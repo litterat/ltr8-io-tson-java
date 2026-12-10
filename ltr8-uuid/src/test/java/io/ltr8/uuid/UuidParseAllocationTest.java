@@ -18,6 +18,7 @@ package io.ltr8.uuid;
 import static io.ltr8.uuid.AllocationProbe.sink;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,11 @@ class UuidParseAllocationTest {
     private static final StringBuilder REFUSED_BUILDER = new StringBuilder(REFUSED);
     private static final String V1_IN_BUFFER = "id=" + V1 + ";";
     private static final StringBuilder V1_BUILDER = new StringBuilder(V1);
+    private static final byte[] IN_OCTETS = IN_BUFFER.getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] REFUSED_OCTETS = REFUSED_IN_BUFFER.getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] V1_OCTETS = V1_IN_BUFFER.getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] WRITTEN = new byte[40];
+    private static final StringBuilder WRITTEN_BUILDER = new StringBuilder(40);
 
     private static final UUID V4_HELD = new UUID(MOST, LEAST);
     /** A value function that returns the instance it holds for the one UUID it knows. */
@@ -106,6 +112,63 @@ class UuidParseAllocationTest {
                 () -> sink = V4_OR_V7.parse(V1), 3880);
         ledger.none("versions(4, 7) parser .tryParse refused", () -> sink = V4_OR_V7.tryParse(V1));
         ledger.none("versions(4, 7) parser .isValid refused", () -> sink = V4_OR_V7.isValid(V1));
+    }
+
+    /** Octets are read in place as a {@link CharSequence} is; a thrown refusal is handed them as one. */
+    @Test
+    void octets() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("UUID, octets");
+        Runnable value = () -> sink = new UUID(MOST, LEAST);
+        ledger.noneBeyond("Uuids.parse byte[]", () -> sink = Uuids.parse(IN_OCTETS, FROM, TO), value);
+        ledger.beyondAtMost("Uuids.tryParse byte[]", () -> sink = Uuids.tryParse(IN_OCTETS, FROM, TO), value, 24);
+        ledger.none("Uuids.isValid byte[]", () -> sink = Uuids.isValid(IN_OCTETS, FROM, TO));
+        ledger.throwsAtMost("Uuids.parse byte[] refused", UuidSyntaxException.class,
+                () -> sink = Uuids.parse(REFUSED_OCTETS, FROM, TO), 3990);
+        ledger.none("Uuids.tryParse byte[] refused", () -> sink = Uuids.tryParse(REFUSED_OCTETS, FROM, TO));
+        ledger.none("Uuids.isValid byte[] refused", () -> sink = Uuids.isValid(REFUSED_OCTETS, FROM, TO));
+
+        ledger.noneBeyond("versions(4, 7) parser .parse byte[]", () -> sink = V4_OR_V7.parse(IN_OCTETS, FROM, TO),
+                value);
+        ledger.beyondAtMost("versions(4, 7) parser .tryParse byte[]",
+                () -> sink = V4_OR_V7.tryParse(IN_OCTETS, FROM, TO), value, 24);
+        ledger.none("versions(4, 7) parser .isValid byte[]", () -> sink = V4_OR_V7.isValid(IN_OCTETS, FROM, TO));
+        ledger.throwsAtMost("versions(4, 7) parser .parse byte[] constraint refused", UuidConstraintException.class,
+                () -> sink = V4_OR_V7.parse(V1_OCTETS, FROM, TO), 3900);
+        ledger.none("versions(4, 7) parser .tryParse byte[] constraint refused",
+                () -> sink = V4_OR_V7.tryParse(V1_OCTETS, FROM, TO));
+        ledger.none("versions(4, 7) parser .isValid byte[] constraint refused",
+                () -> sink = V4_OR_V7.isValid(V1_OCTETS, FROM, TO));
+
+        ledger.noneBeyond("Uuids.parse byte[], UUID::new",
+                () -> sink = Uuids.parse(IN_OCTETS, FROM, TO, UUID::new, UuidRefusal.throwing()), value);
+        ledger.noneBeyond("bound reader .read byte[], UUID::new",
+                () -> sink = THROWING_READER.read(IN_OCTETS, FROM, TO), value);
+        ledger.none("Uuids.parse byte[], a held value", () -> sink = Uuids.parse(IN_OCTETS, FROM, TO, HELD, SENTINEL));
+        ledger.none("bound reader .read byte[], a held value", () -> sink = HELD_READER.read(IN_OCTETS, FROM, TO));
+        ledger.atMost("Uuids.parse byte[] refused, a held sentinel",
+                () -> sink = Uuids.parse(REFUSED_OCTETS, FROM, TO, HELD, SENTINEL), 20);
+        ledger.atMost("bound reader .read byte[] refused, a held sentinel",
+                () -> sink = HELD_READER.read(REFUSED_OCTETS, FROM, TO), 20);
+        ledger.atMost("bound reader .read byte[] constraint refused, a held sentinel",
+                () -> sink = HELD_READER.read(V1_OCTETS, FROM, TO), 20);
+        ledger.throwsAtMost("bound reader .read byte[] refused, throwing()", UuidSyntaxException.class,
+                () -> sink = THROWING_READER.read(REFUSED_OCTETS, FROM, TO), 3990);
+        ledger.throwsAtMost("bound reader .read byte[] constraint refused, throwing()", UuidConstraintException.class,
+                () -> sink = THROWING_READER.read(V1_OCTETS, FROM, TO), 3900);
+    }
+
+    /** The text and the octets written into the caller's buffer, and the octets read from it, allocate nothing. */
+    @Test
+    void writersAndOctetsAtAnOffset() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("UUID, written");
+        ledger.none("Uuids.writeText byte[]", () -> sink = Uuids.writeText(MOST, LEAST, WRITTEN, 2));
+        ledger.none("Uuids.writeText StringBuilder with room", () -> {
+            WRITTEN_BUILDER.setLength(0);
+            Uuids.writeText(MOST, LEAST, WRITTEN_BUILDER);
+        });
+        ledger.none("Uuids.toBytes into an array", () -> sink = Uuids.toBytes(V4_HELD, WRITTEN, 3));
+        ledger.noneBeyond("Uuids.ofBytes at an offset", () -> sink = Uuids.ofBytes(WRITTEN, 3),
+                () -> sink = new UUID(MOST, LEAST));
     }
 
     /**

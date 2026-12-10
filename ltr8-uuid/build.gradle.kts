@@ -8,8 +8,9 @@ plugins {
 // configurable UuidParser and the variant RFC_9562 renamed IETF, by Uuids.timestamp replaced by unixMillis,
 // timestampField and timestampInstant, by the parse taking the caller's value and refusal functions (UuidValue,
 // UuidRefusal, UuidReader), by the builder's validate reporting every violation to the caller's UuidOptionRefusal
-// with build() its caller, and versions taking long, and by the allocation test and the README's table it holds,
-// which the library takes before the two are compared again.
+// with build() its caller, and versions taking long, by the exact form read on a fast path, byte[] input,
+// writeText, octets at an offset, UuidRefusal a lambda of syntax and a LENGTH refusal's index, and by the allocation
+// test and the README's table it holds, which the library takes before the two are compared again.
 dependencies {
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

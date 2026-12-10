@@ -19,6 +19,7 @@ import io.ltr8.uuid.UuidConstraintException.Constraint;
 import io.ltr8.uuid.UuidOptionRefusal.Option;
 import io.ltr8.uuid.UuidOptionRefusal.Violation;
 import io.ltr8.uuid.UuidSyntaxException.Reason;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -43,8 +44,8 @@ import java.util.UUID;
  * admit.
  *
  * <p>Text is read as {@link Uuids} reads it: by index, copied only by {@link UuidRefusal#throwing()} for its message,
- * and taken whole or as a range {@code [from, to)}. It must not change during a call, and nothing retains it after
- * the call returns.
+ * and taken whole or as a range {@code [from, to)}, or a range of octets in a {@code byte[]}. It must not change
+ * during a call, and nothing retains it after the call returns.
  */
 public final class UuidParser {
 
@@ -53,6 +54,16 @@ public final class UuidParser {
 
     private static final int VERSIONS = 16;
     private static final int LENGTH = 36;
+    /** The value of each hexadecimal digit of ASCII, by its code; -1 for every other character. */
+    private static final byte[] NIBBLES = new byte[128];
+
+    static {
+        Arrays.fill(NIBBLES, (byte) -1);
+        for (int digit = 0; digit < 16; digit++) {
+            NIBBLES[Character.forDigit(digit, 16)] = (byte) digit;
+            NIBBLES[Character.toUpperCase(Character.forDigit(digit, 16))] = (byte) digit;
+        }
+    }
 
     private static final UuidValue<UUID> NEW_UUID = UUID::new;
     private static final UuidValue<Optional<UUID>> PRESENT = (most, least) -> Optional.of(new UUID(most, least));
@@ -161,6 +172,45 @@ public final class UuidParser {
         return read(text, from, to, ADMITTED, REFUSED);
     }
 
+    /**
+     * The UUID the octets of {@code text} over {@code [from, to)} name, as ASCII or UTF-8, if the options admit it:
+     * {@link #parse(CharSequence, int, int)} of the text they hold, read in place. A refusal's index counts octets
+     * into {@code text}; every octet before it is an ASCII character, so it counts characters too.
+     *
+     * @throws UuidSyntaxException if the text is not a UUID's 36-character form
+     * @throws UuidConstraintException if it is one and an option refuses it
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public UUID parse(byte[] text, int from, int to) {
+        return read(text, from, to, NEW_UUID, UuidRefusal.throwing());
+    }
+
+    /**
+     * {@link #parse(CharSequence, int, int, UuidValue, UuidRefusal)} of the octets of {@code text} over
+     * {@code [from, to)}, read as {@link #parse(byte[], int, int)} reads them. A refusal function is handed the octets
+     * as a {@link CharSequence} whose every character is the octet of its value.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> T parse(byte[] text, int from, int to, UuidValue<T> value, UuidRefusal<T> refusal) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(refusal, "refusal");
+        return read(text, from, to, value, refusal);
+    }
+
+    /** The UUID the octets over {@code [from, to)} name, or empty where they are not one or it is refused. */
+    public Optional<UUID> tryParse(byte[] text, int from, int to) {
+        return read(text, from, to, PRESENT, EMPTY);
+    }
+
+    /** Whether {@link #parse(byte[], int, int)} would return a UUID. */
+    public boolean isValid(byte[] text, int from, int to) {
+        return read(text, from, to, ADMITTED, REFUSED);
+    }
+
     /** The first option {@code uuid} breaks, or empty where every one admits it. */
     public Optional<Constraint> violation(UUID uuid) {
         Objects.requireNonNull(uuid, "uuid");
@@ -176,11 +226,90 @@ public final class UuidParser {
     }
 
     /**
-     * The one scanner and the one judgement behind every form. {@code tryParse} and {@code isValid} pass functions
-     * of the library's own that build no refusal, so that they catch nothing.
+     * The read behind every form. {@code tryParse} and {@code isValid} pass functions of the library's own that build
+     * no refusal, so that they catch nothing.
+     *
+     * <p>The exact form is read first, and only admits: anything it does not take goes to {@link #scan}, which alone
+     * says why, so a refusal's reason and index are the scan's. A refusal of the library's own answers the same
+     * whatever the reason, so the text is not scanned for one.
      */
     <T> T read(CharSequence text, int from, int to, UuidValue<T> value, UuidRefusal<T> refusal) {
         Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
+        if (to - from == LENGTH && text.charAt(from + 8) == '-' && text.charAt(from + 13) == '-'
+                && text.charAt(from + 18) == '-' && text.charAt(from + 23) == '-') {
+            long first = digits(text, from, 8);
+            long second = digits(text, from + 9, 4);
+            long third = digits(text, from + 14, 4);
+            long fourth = digits(text, from + 19, 4);
+            long fifth = digits(text, from + 24, 12);
+            if ((first | second | third | fourth | fifth) >= 0) {
+                long most = first << 32 | second << 16 | third;
+                long least = fourth << 48 | fifth;
+                Constraint broken = judge(most, least);
+                return broken == null ? value.of(most, least)
+                        : refusal.constraint(text, from, to, broken, most, least);
+            }
+        }
+        return refusal instanceof Answer<T> answer ? answer.answer() : scan(text, from, to, value, refusal);
+    }
+
+    /**
+     * {@link #read(CharSequence, int, int, UuidValue, UuidRefusal)} of octets, each the character of its value. A
+     * caller's refusal is handed the octets as a {@link CharSequence}, made only for it.
+     */
+    <T> T read(byte[] text, int from, int to, UuidValue<T> value, UuidRefusal<T> refusal) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length);
+        if (to - from == LENGTH && text[from + 8] == '-' && text[from + 13] == '-' && text[from + 18] == '-'
+                && text[from + 23] == '-') {
+            long first = digits(text, from, 8);
+            long second = digits(text, from + 9, 4);
+            long third = digits(text, from + 14, 4);
+            long fourth = digits(text, from + 19, 4);
+            long fifth = digits(text, from + 24, 12);
+            if ((first | second | third | fourth | fifth) >= 0) {
+                long most = first << 32 | second << 16 | third;
+                long least = fourth << 48 | fifth;
+                Constraint broken = judge(most, least);
+                if (broken == null) {
+                    return value.of(most, least);
+                }
+                return refusal instanceof Answer<T> answer ? answer.answer()
+                        : refusal.constraint(new Octets(text), from, to, broken, most, least);
+            }
+        }
+        return refusal instanceof Answer<T> answer ? answer.answer() : scan(new Octets(text), from, to, value, refusal);
+    }
+
+    /**
+     * The value of the {@code count} hexadecimal digits from {@code at}, or a negative number where one is not a
+     * digit: a -1 shifted left at most 44 places keeps its sign.
+     */
+    private static long digits(CharSequence text, int at, int count) {
+        long digits = 0;
+        for (int i = at, end = at + count; i < end; i++) {
+            digits = digits << 4 | nibble(text.charAt(i));
+        }
+        return digits;
+    }
+
+    private static long digits(byte[] text, int at, int count) {
+        long digits = 0;
+        for (int i = at, end = at + count; i < end; i++) {
+            digits = digits << 4 | nibble(text[i] & 0xFF);
+        }
+        return digits;
+    }
+
+    /** The digit's value, or -1: past U+007F, {@code 0x7F - c} is negative and its sign fills every bit. */
+    private static int nibble(int c) {
+        return NIBBLES[c & 0x7F] | (0x7F - c) >> 31;
+    }
+
+    /**
+     * Reads one character at a time, stopping at the first out of place: the one judge of why a text is refused, and
+     * the reading {@link #read} is proved against.
+     */
+    <T> T scan(CharSequence text, int from, int to, UuidValue<T> value, UuidRefusal<T> refusal) {
         int end = to - from > LENGTH ? from + LENGTH : to;
         long most = 0;
         long least = 0;
@@ -206,7 +335,7 @@ public final class UuidParser {
             }
         }
         if (to - from != LENGTH) {
-            return refusal.syntax(text, from, to, Reason.LENGTH, -1);
+            return refusal.syntax(text, from, to, Reason.LENGTH, end);
         }
         Constraint broken = judge(most, least);
         return broken == null ? value.of(most, least) : refusal.constraint(text, from, to, broken, most, least);
@@ -245,6 +374,40 @@ public final class UuidParser {
         @Override
         public T constraint(CharSequence text, int from, int to, Constraint constraint, long most, long least) {
             return answer;
+        }
+    }
+
+    /**
+     * Octets read as text, each the character of its value, so that an index into it is an index into the array. A
+     * view, made for a caller's refusal: what it returns from {@code toString} and {@code subSequence} is a copy.
+     */
+    private static final class Octets implements CharSequence {
+
+        private final byte[] octets;
+
+        Octets(byte[] octets) {
+            this.octets = octets;
+        }
+
+        @Override
+        public int length() {
+            return octets.length;
+        }
+
+        @Override
+        public char charAt(int index) {
+            return (char) (octets[index] & 0xFF);
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            Objects.checkFromToIndex(start, end, octets.length);
+            return new String(octets, start, end - start, StandardCharsets.ISO_8859_1);
+        }
+
+        @Override
+        public String toString() {
+            return new String(octets, StandardCharsets.ISO_8859_1);
         }
     }
 

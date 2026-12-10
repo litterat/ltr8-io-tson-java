@@ -15,6 +15,7 @@
  */
 package io.ltr8.uuid;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.Objects;
@@ -30,7 +31,8 @@ import java.util.UUID;
  * {@link UUID#getLeastSignificantBits()} and {@link UUID#UUID(long, long)} are the two 64-bit halves. What it lacks
  * or answers otherwise is here: text read strictly ({@link #parse}, {@link #tryParse}, {@link #isValid},
  * {@link #parse(CharSequence, UuidValue, UuidRefusal)} where the caller decides what is built, and {@link #parser()}
- * for a parser that admits only some variants or versions), the variant as a family
+ * for a parser that admits only some variants or versions), the text written into the caller's buffer
+ * ({@link #writeText}), the variant as a family
  * ({@link #variant}), the version where the variant gives it one ({@link #version}), the time of every time-based
  * version ({@link #unixMillis}, {@link #timestampField}, {@link #timestampInstant}), the 16 octets
  * ({@link #toBytes}, {@link #ofBytes}) and their order ({@link #OCTET_ORDER}). {@link UUID#version()} is the raw
@@ -40,8 +42,9 @@ import java.util.UUID;
  * refuses a null argument with a {@link NullPointerException} naming it.
  *
  * <p>Text is any {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included,
- * unless it throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. The sequence
- * must not change during a call, and nothing retains it after the call returns.
+ * unless it throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. Text held as
+ * ASCII or UTF-8 octets is read in place from a range of a {@code byte[]}. The sequence or array must not change
+ * during a call, and nothing retains it after the call returns.
  */
 public final class Uuids {
 
@@ -70,6 +73,10 @@ public final class Uuids {
     private static final long INTERVALS_PER_SECOND = 10_000_000L;
     private static final long INTERVALS_PER_MILLI = 10_000L;
     private static final long NANOS_PER_INTERVAL = 100L;
+
+    private static final int TEXT_LENGTH = 36;
+    private static final int OCTETS = 16;
+    private static final byte[] DIGITS = "0123456789abcdef".getBytes(StandardCharsets.US_ASCII);
 
     private Uuids() {
     }
@@ -158,6 +165,99 @@ public final class Uuids {
     }
 
     /**
+     * Reads a UUID from the octets of {@code text} over {@code [from, to)}, as ASCII or UTF-8:
+     * {@link UuidParser#parse(byte[], int, int)} of {@link UuidParser#ANY}.
+     *
+     * @throws UuidSyntaxException if the text is not a UUID's 36-character form
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static UUID parse(byte[] text, int from, int to) {
+        return UuidParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * {@link UuidParser#parse(byte[], int, int, UuidValue, UuidRefusal)} of {@link UuidParser#ANY}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(byte[] text, int from, int to, UuidValue<T> value, UuidRefusal<T> refusal) {
+        return UuidParser.ANY.parse(text, from, to, value, refusal);
+    }
+
+    /** The UUID the octets over {@code [from, to)} name, or empty where {@link #parse(byte[], int, int)} refuses. */
+    public static Optional<UUID> tryParse(byte[] text, int from, int to) {
+        return UuidParser.ANY.tryParse(text, from, to);
+    }
+
+    /** Whether {@link #parse(byte[], int, int)} would return a UUID. */
+    public static boolean isValid(byte[] text, int from, int to) {
+        return UuidParser.ANY.isValid(text, from, to);
+    }
+
+    /**
+     * Writes the text of the UUID whose halves are {@code most} and {@code least}, as {@link UUID#UUID(long, long)}
+     * takes them, into {@code destination} from {@code offset}: 36 ASCII octets, RFC 9562's form in lower case, the
+     * same as {@link UUID#toString()}.
+     *
+     * @return the index after the last octet written, {@code offset + 36}
+     * @throws IndexOutOfBoundsException if {@code destination} holds fewer than 36 octets from {@code offset}, before
+     *         anything is written
+     * @throws NullPointerException if {@code destination} is null
+     */
+    public static int writeText(long most, long least, byte[] destination, int offset) {
+        Objects.checkFromIndexSize(offset, TEXT_LENGTH, Objects.requireNonNull(destination, "destination").length);
+        int at = writeDigits(most >>> 32, 8, destination, offset);
+        destination[at] = '-';
+        at = writeDigits(most >>> 16, 4, destination, at + 1);
+        destination[at] = '-';
+        at = writeDigits(most, 4, destination, at + 1);
+        destination[at] = '-';
+        at = writeDigits(least >>> 48, 4, destination, at + 1);
+        destination[at] = '-';
+        return writeDigits(least, 12, destination, at + 1);
+    }
+
+    /**
+     * Appends the text of the UUID whose halves are {@code most} and {@code least} to {@code destination}, as
+     * {@link #writeText(long, long, byte[], int)} writes it. The builder grows as it does for any append.
+     *
+     * @throws NullPointerException if {@code destination} is null
+     */
+    public static void writeText(long most, long least, StringBuilder destination) {
+        int at = Objects.requireNonNull(destination, "destination").length();
+        // Set in place rather than appended one at a time: each append checks the capacity again.
+        destination.setLength(at + TEXT_LENGTH);
+        at = setDigits(most >>> 32, 8, destination, at);
+        destination.setCharAt(at, '-');
+        at = setDigits(most >>> 16, 4, destination, at + 1);
+        destination.setCharAt(at, '-');
+        at = setDigits(most, 4, destination, at + 1);
+        destination.setCharAt(at, '-');
+        at = setDigits(least >>> 48, 4, destination, at + 1);
+        destination.setCharAt(at, '-');
+        setDigits(least, 12, destination, at + 1);
+    }
+
+    /** The last {@code count} digits of {@code value}, the most significant first; the index after them. */
+    private static int writeDigits(long value, int count, byte[] destination, int at) {
+        for (int i = at + count - 1; i >= at; i--) {
+            destination[i] = DIGITS[(int) value & 0xF];
+            value >>>= 4;
+        }
+        return at + count;
+    }
+
+    private static int setDigits(long value, int count, StringBuilder destination, int at) {
+        for (int i = at + count - 1; i >= at; i--) {
+            destination.setCharAt(i, (char) DIGITS[(int) value & 0xF]);
+            value >>>= 4;
+        }
+        return at + count;
+    }
+
+    /**
      * Makes a {@link UuidParser} that admits only the variants and versions given. Each option is unset until given,
      * and a parser with none set admits every UUID, as {@link UuidParser#ANY} does.
      */
@@ -176,12 +276,24 @@ public final class Uuids {
      */
     public static UUID ofBytes(byte[] octets) {
         Objects.requireNonNull(octets, "octets");
-        if (octets.length != 16) {
+        if (octets.length != OCTETS) {
             throw new IllegalArgumentException("expected 16 octets, found " + octets.length);
         }
+        return ofBytes(octets, 0);
+    }
+
+    /**
+     * Makes a UUID from the 16 octets of {@code octets} from {@code offset}, read in place as
+     * {@link #ofBytes(byte[])} reads a whole array.
+     *
+     * @throws IndexOutOfBoundsException if {@code octets} holds fewer than 16 from {@code offset}
+     * @throws NullPointerException if {@code octets} is null
+     */
+    public static UUID ofBytes(byte[] octets, int offset) {
+        Objects.checkFromIndexSize(offset, OCTETS, Objects.requireNonNull(octets, "octets").length);
         long most = 0;
         long least = 0;
-        for (int i = 0; i < 8; i++) {
+        for (int i = offset; i < offset + 8; i++) {
             most = most << 8 | (octets[i] & 0xFF);
             least = least << 8 | (octets[i + 8] & 0xFF);
         }
@@ -195,15 +307,30 @@ public final class Uuids {
      * @throws NullPointerException if {@code uuid} is null
      */
     public static byte[] toBytes(UUID uuid) {
+        byte[] octets = new byte[OCTETS];
+        toBytes(uuid, octets, 0);
+        return octets;
+    }
+
+    /**
+     * Writes the 16 octets of {@code uuid} into {@code destination} from {@code offset}, in the order
+     * {@link #toBytes(UUID)} gives them.
+     *
+     * @return the index after the last octet written, {@code offset + 16}
+     * @throws IndexOutOfBoundsException if {@code destination} holds fewer than 16 octets from {@code offset}, before
+     *         anything is written
+     * @throws NullPointerException if an argument is null
+     */
+    public static int toBytes(UUID uuid, byte[] destination, int offset) {
         Objects.requireNonNull(uuid, "uuid");
+        Objects.checkFromIndexSize(offset, OCTETS, Objects.requireNonNull(destination, "destination").length);
         long most = uuid.getMostSignificantBits();
         long least = uuid.getLeastSignificantBits();
-        byte[] octets = new byte[16];
         for (int i = 0; i < 8; i++) {
-            octets[i] = (byte) (most >>> (56 - 8 * i));
-            octets[i + 8] = (byte) (least >>> (56 - 8 * i));
+            destination[offset + i] = (byte) (most >>> (56 - 8 * i));
+            destination[offset + i + 8] = (byte) (least >>> (56 - 8 * i));
         }
-        return octets;
+        return offset + OCTETS;
     }
 
     /**

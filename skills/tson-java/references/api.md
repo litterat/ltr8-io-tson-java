@@ -993,7 +993,13 @@ public final class Uuids {                           // functions over java.util
     public static OptionalLong unixMillis(UUID uuid);       // versions 1, 6 and 7: exact for 7, floored for 1 and 6
     public static OptionalLong timestampField(UUID uuid);   // the RFC's field: 100 ns since 1582 (1, 6), ms (7)
     public static Optional<Instant> timestampInstant(UUID uuid);  // exact
-    // also toBytes/ofBytes, OCTET_ORDER, NIL, MAX; each text form has a ranged (text, from, to) twin
+    public static UUID parse(byte[] text, int from, int to);    // ASCII/UTF-8 octets in place; index counts octets
+    // also tryParse, isValid and parse(text, from, to, value, refusal) over byte[], ranged only
+    public static int writeText(long most, long least, byte[] destination, int offset);  // 36 octets; offset + 36
+    public static void writeText(long most, long least, StringBuilder destination);       // lower case, as toString
+    public static int toBytes(UUID uuid, byte[] destination, int offset);  // network order; offset + 16
+    public static UUID ofBytes(byte[] octets, int offset);      // no Microsoft GUID order; IndexOutOfBounds if short
+    // also toBytes/ofBytes whole, OCTET_ORDER, NIL, MAX; each text form has a ranged (text, from, to) twin
 }
 public final class UuidParser {                      // immutable; versions set admits the IETF variant alone
     public static final UuidParser ANY;              // no option set
@@ -1002,14 +1008,19 @@ public final class UuidParser {                      // immutable; versions set 
     public Optional<UuidConstraintException.Constraint> violation(UUID uuid);  // VARIANT, then VERSION
     public <T> T parse(CharSequence text, UuidValue<T> value, UuidRefusal<T> refusal);  // the caller builds
     public <T> UuidReader<T> reader(UuidValue<T> value, UuidRefusal<T> refusal);       // the two bound once
+    // parse, tryParse, isValid and parse(text, from, to, value, refusal) also over (byte[] text, int from, int to)
 }
 public interface UuidValue<T> { T of(long most, long least); }   // UUID::new is one
+@FunctionalInterface
 public interface UuidRefusal<T> {                    // returns the result or throws; not judged again
-    T syntax(CharSequence text, int from, int to, UuidSyntaxException.Reason reason, int index);
-    T constraint(CharSequence text, int from, int to, UuidConstraintException.Constraint c, long most, long least);
+    T syntax(CharSequence text, int from, int to, UuidSyntaxException.Reason reason, int index);  // LENGTH: 37th or end
+    default T constraint(CharSequence text, int from, int to, UuidConstraintException.Constraint c, long most,
+            long least);                             // throws as throwing() does unless overridden
     static <T> UuidRefusal<T> throwing();            // the library's exceptions, as parse throws them
 }
-public final class UuidReader<T> { T read(CharSequence text); UuidParser parser(); }  // immutable
+public final class UuidReader<T> {                   // immutable
+    T read(CharSequence text);  T read(byte[] text, int from, int to);  UuidParser parser();
+}
 public static final class UuidParser.Builder {
     Builder variants(UuidVariant... variants);  Builder versions(long... versions);  // and Collection forms
     void validate(UuidOptionRefusal refusal);        // once per violation, every one; builds nothing

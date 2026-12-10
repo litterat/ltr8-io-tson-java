@@ -27,16 +27,19 @@ import io.ltr8.uuid.UuidSyntaxException.Reason;
  * serves every call and nothing is allocated for a refusal it handles. The sequence must not be retained past the
  * call. {@link #throwing()} is the refusal {@code parse} uses.
  *
+ * <p>A parser with no option set refuses no UUID, so its refusal can be a lambda of {@link #syntax} alone,
+ * {@link #constraint} keeping its default.
+ *
  * @param <T> the value the parse returns
  */
+@FunctionalInterface
 public interface UuidRefusal<T> {
 
     /**
      * Answers text over {@code [from, to)} of {@code text} that is not a UUID's 36-character form.
      *
      * @param reason what was wrong, as {@link UuidSyntaxException#reason()} says it
-     * @param index the index into {@code text}, not into the range, of the character refused, or -1 where
-     *        {@code reason} is {@link Reason#LENGTH}: {@link UuidSyntaxException#index()}
+     * @param index where, as {@link UuidSyntaxException#index()} says it: into {@code text}, not into the range
      * @return the parse's result
      */
     T syntax(CharSequence text, int from, int to, Reason reason, int index);
@@ -44,11 +47,14 @@ public interface UuidRefusal<T> {
     /**
      * Answers a UUID the parser's options refuse: the text over {@code [from, to)} of {@code text} is a UUID's form,
      * and the UUID it names, whose halves are {@code most} and {@code least} as {@link java.util.UUID#UUID(long, long)}
-     * takes them, breaks {@code constraint}, the first option in judging order it breaks.
+     * takes them, breaks {@code constraint}, the first option in judging order it breaks. Unless overridden, throws
+     * the {@link UuidConstraintException} {@link #throwing()} throws.
      *
      * @return the parse's result
      */
-    T constraint(CharSequence text, int from, int to, Constraint constraint, long most, long least);
+    default T constraint(CharSequence text, int from, int to, Constraint constraint, long most, long least) {
+        return UuidRefusal.<T>throwing().constraint(text, from, to, constraint, most, least);
+    }
 
     /**
      * The refusal {@link UuidParser#parse(CharSequence)} uses: it throws a {@link UuidSyntaxException} for text not of

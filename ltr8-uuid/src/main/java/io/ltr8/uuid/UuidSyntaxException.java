@@ -33,7 +33,8 @@ public final class UuidSyntaxException extends IllegalArgumentException {
 
         /**
          * Every character the text has, up to the 36th, is as the form requires, but there are fewer than 36 or
-         * more.
+         * more. The index is of the 37th character where there are more, and the end of the text where there are
+         * fewer, both into the sequence given.
          */
         LENGTH,
 
@@ -66,10 +67,10 @@ public final class UuidSyntaxException extends IllegalArgumentException {
     }
 
     /**
-     * The index, from 0, of the character refused, or -1 where the {@link #reason()} is {@link Reason#LENGTH}. It
-     * counts from the start of the sequence given, so where a range of it was read the index is into the caller's
-     * own buffer. Every character of the text before it is in the range U+0021 to U+007E, so its offset into the
-     * text is the same counted in UTF-16 units, in code points or in UTF-8 octets.
+     * The index, from 0, of the character refused, or the one {@link Reason#LENGTH} names. It counts from the start of
+     * the sequence given, so where a range of it was read the index is into the caller's own buffer. Every character
+     * of the text before it is in the range U+0021 to U+007E, so its offset into the text is the same counted in
+     * UTF-16 units, in code points or in UTF-8 octets.
      */
     public int index() {
         return index;
