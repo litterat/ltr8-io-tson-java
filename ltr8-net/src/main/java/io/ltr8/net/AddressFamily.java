@@ -4,7 +4,6 @@ import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.util.Objects;
 
 /** What the two families differ in, so that one parser class serves both. */
 enum AddressFamily {
@@ -29,27 +28,30 @@ enum AddressFamily {
         return octets * 8;
     }
 
-    long scan(String text, int from, int to, byte[] out) {
+    long scan(CharSequence text, int from, int to, byte[] out) {
         return this == IPV4 ? AddressGrammar.ipv4(text, from, to, out, 0) : AddressGrammar.ipv6(text, from, to, out);
     }
 
-    /** The octets {@code text} names, or {@code null} where it is not an address of this family. */
-    byte[] tryOctets(String text) {
+    /** The octets {@code text} names over {@code [from, to)}, or {@code null} where it is not an address of this family. */
+    byte[] tryOctets(CharSequence text, int from, int to) {
+        AddressGrammar.checkRange(text, from, to);
         byte[] out = new byte[octets];
-        return scan(Objects.requireNonNull(text, "text"), 0, text.length(), out) == AddressGrammar.ACCEPTED ? out : null;
+        return scan(text, from, to, out) == AddressGrammar.ACCEPTED ? out : null;
     }
 
-    byte[] octets(String text) {
+    byte[] octets(CharSequence text, int from, int to) {
+        AddressGrammar.checkRange(text, from, to);
         byte[] out = new byte[octets];
-        long refusal = scan(Objects.requireNonNull(text, "text"), 0, text.length(), out);
+        long refusal = scan(text, from, to, out);
         if (refusal != AddressGrammar.ACCEPTED) {
-            throw new InternetAddressSyntaxException(this, refusal, text);
+            throw new InternetAddressSyntaxException(this, refusal, text, from, to);
         }
         return out;
     }
 
-    boolean matches(String text) {
-        return scan(Objects.requireNonNull(text, "text"), 0, text.length(), null) == AddressGrammar.ACCEPTED;
+    boolean matches(CharSequence text, int from, int to) {
+        AddressGrammar.checkRange(text, from, to);
+        return scan(text, from, to, null) == AddressGrammar.ACCEPTED;
     }
 
     /**
@@ -66,24 +68,30 @@ enum AddressFamily {
         }
     }
 
-    /** The network {@code text} names, host bits unjudged; refused by {@link CidrSyntaxException}. */
-    CidrNetwork network(String text) {
+    /**
+     * The network {@code text} names over {@code [from, to)}, host bits unjudged; refused by
+     * {@link CidrSyntaxException}.
+     */
+    CidrNetwork network(CharSequence text, int from, int to) {
+        AddressGrammar.checkRange(text, from, to);
         byte[] prefix = new byte[octets];
-        long scanned = AddressGrammar.cidr(Objects.requireNonNull(text, "text"), this, prefix);
+        long scanned = AddressGrammar.cidr(text, from, to, this, prefix);
         if (scanned < 0) {
-            throw new CidrSyntaxException(this, scanned, text);
+            throw new CidrSyntaxException(this, scanned, text, from, to);
         }
         return CidrNetwork.of(prefix, (int) scanned);
     }
 
-    /** The network {@code text} names, or {@code null}. */
-    CidrNetwork tryNetwork(String text) {
+    /** The network {@code text} names over {@code [from, to)}, or {@code null}. */
+    CidrNetwork tryNetwork(CharSequence text, int from, int to) {
+        AddressGrammar.checkRange(text, from, to);
         byte[] prefix = new byte[octets];
-        long scanned = AddressGrammar.cidr(Objects.requireNonNull(text, "text"), this, prefix);
+        long scanned = AddressGrammar.cidr(text, from, to, this, prefix);
         return scanned < 0 ? null : CidrNetwork.of(prefix, (int) scanned);
     }
 
-    boolean isNetwork(String text) {
-        return AddressGrammar.cidr(Objects.requireNonNull(text, "text"), this, null) >= 0;
+    boolean isNetwork(CharSequence text, int from, int to) {
+        AddressGrammar.checkRange(text, from, to);
+        return AddressGrammar.cidr(text, from, to, this, null) >= 0;
     }
 }

@@ -31,3 +31,8 @@ diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto 
   same RFC productions; `HostEquivalenceTest` and `IriEquivalenceTest` hold the host and reference judgements to
   `LegacyHostName` and `LegacyIriGrammar`, a throwing implementation of each kept as the oracle, message for message.
 - One grammar per form: `Iri`'s IP literals read through `InternetAddress`.
+- Text is a `CharSequence`. The octet formats (addresses, networks, EUI-48) read it by `charAt` within
+  `[from, to)` and never call `toString()`, `subSequence()`, `indexOf` or `substring` on it short of building a
+  refusal, and a refusal's index is into the caller's sequence; the unranged form is the ranged one over
+  `[0, length)`. `CharSequenceInputTest` holds both with a sequence that throws on a copy or an out-of-range read.
+  `HostName`, `Host` and `Iri` take one `toString()` at entry and work on that `String`.

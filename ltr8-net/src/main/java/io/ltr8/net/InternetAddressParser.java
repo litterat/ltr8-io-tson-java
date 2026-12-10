@@ -16,6 +16,10 @@ import java.util.Optional;
  * <p>An address must lie inside at least one {@code within} network where that list is not empty, and inside none
  * of the {@code excluding} networks, which carve holes out of {@code within}. {@code within} is judged first.
  *
+ * <p>Text is any {@link CharSequence}, read in place as {@link InternetAddress} reads it: copied only to build a
+ * refusal, and taken whole or as a range {@code [from, to)}. It must not change during a call, and nothing retains
+ * it after the call returns.
+ *
  * @param <A> the family's address type, {@link Inet4Address} or {@link Inet6Address}
  * @param <N> the family's network type, {@link CidrInet4Network} or {@link CidrInet6Network}
  */
@@ -46,25 +50,47 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
      * @throws InternetAddressConstraintException if it is one and an option refuses it
      * @throws NullPointerException if {@code text} is null
      */
-    public A parse(String text) {
-        byte[] octets = family.octets(text);
+    public A parse(CharSequence text) {
+        return parse(text, 0, AddressGrammar.length(text));
+    }
+
+    /**
+     * The address {@code text} names over {@code [from, to)}, if the options admit it.
+     *
+     * @throws InternetAddressSyntaxException if the text is not an address of the family
+     * @throws InternetAddressConstraintException if it is one and an option refuses it
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public A parse(CharSequence text, int from, int to) {
+        byte[] octets = family.octets(text, from, to);
         Constraint broken = violation(octets);
         A address = address(octets);
         if (broken != null) {
-            throw new InternetAddressConstraintException(broken, address, text);
+            throw new InternetAddressConstraintException(broken, address, text, from, to);
         }
         return address;
     }
 
     /** The address {@code text} names, or empty where it is not one or an option refuses it. */
-    public Optional<A> tryParse(String text) {
-        byte[] octets = family.tryOctets(text);
+    public Optional<A> tryParse(CharSequence text) {
+        return tryParse(text, 0, AddressGrammar.length(text));
+    }
+
+    /** The address {@code text} names over {@code [from, to)}, or empty where it is not one or is refused. */
+    public Optional<A> tryParse(CharSequence text, int from, int to) {
+        byte[] octets = family.tryOctets(text, from, to);
         return octets == null || violation(octets) != null ? Optional.empty() : Optional.of(address(octets));
     }
 
     /** Whether {@link #parse} would return an address. */
-    public boolean isValid(String text) {
-        byte[] octets = family.tryOctets(text);
+    public boolean isValid(CharSequence text) {
+        return isValid(text, 0, AddressGrammar.length(text));
+    }
+
+    /** Whether {@link #parse(CharSequence, int, int)} would return an address. */
+    public boolean isValid(CharSequence text, int from, int to) {
+        byte[] octets = family.tryOctets(text, from, to);
         return octets != null && violation(octets) == null;
     }
 

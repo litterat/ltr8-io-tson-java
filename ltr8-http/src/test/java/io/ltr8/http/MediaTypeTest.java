@@ -2,6 +2,8 @@ package io.ltr8.http;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.CharBuffer;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -71,5 +73,26 @@ class MediaTypeTest {
         assertTrue(refused("text/html;title=\"open").contains("closing"));
         assertTrue(refused("text/hétml").contains("U+00E9"));
         assertTrue(refused("text/html ").contains("whitespace"));
+    }
+
+    @Test
+    void aSequenceOtherThanAStringIsReadAsTheString() {
+        for (String text : List.of("text/html;charset=utf-8", "Text/HTML; Charset=\"UTF-8\"", "application/ld+json",
+                "text/*", "texthtml", "text/h\u00e9tml", "text/html ", "")) {
+            Object expected = outcome(text);
+            for (CharSequence sequence : List.of(new StringBuilder(text), CharBuffer.wrap(text),
+                    CharBuffer.wrap(text.toCharArray()))) {
+                assertEquals(expected, outcome(sequence), text + " as " + sequence.getClass().getSimpleName());
+            }
+        }
+        assertThrows(NullPointerException.class, () -> MediaType.parse(null));
+    }
+
+    private static Object outcome(CharSequence text) {
+        try {
+            return MediaType.parse(text);
+        } catch (MediaTypeSyntaxException e) {
+            return e.getMessage();
+        }
     }
 }

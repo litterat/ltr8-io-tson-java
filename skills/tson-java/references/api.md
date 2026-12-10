@@ -779,15 +779,20 @@ TSON pins its `regex` atom to I-Regexp, so this owns those semantics rather than
 ## `io.ltr8.net` (module `ltr8-net`)
 
 Network text formats, each recognised natively to its RFC — no TSON dependency, usable on its own. `tson-base`
-requires it transitively, so every TSON consumer can name these.
+requires it transitively, so every TSON consumer can name these. Text is a `CharSequence`, which must not change
+during a call and is not retained. The formats whose value is octets (addresses, networks, EUI-48) read it in place,
+copying nothing unless they refuse it, and each of their entry points, the two octet parsers' included, has a ranged
+form `(CharSequence text, int from, int to)` over `[from, to)`: an `IndexOutOfBoundsException` for a range outside
+the text, and a refusal's `index()` into `text`, not the range. A host name, a host and a reference take one
+`toString()`, which a `String` is already.
 
 ```java
 public record Iri(String text, Optional<String> scheme, Optional<Authority> authority, String path,
                   Optional<String> query, Optional<String> fragment) {
     public enum Grammar { URI, IRI }                 // RFC 3986 URI-reference, or RFC 3987 IRI-reference
-    public static Iri parse(String text, Grammar grammar);   // or IriSyntaxException
-    public static Optional<Iri> tryParse(String text, Grammar grammar);
-    public static boolean isValid(String text, Grammar grammar);
+    public static Iri parse(CharSequence text, Grammar grammar);   // or IriSyntaxException
+    public static Optional<Iri> tryParse(CharSequence text, Grammar grammar);
+    public static boolean isValid(CharSequence text, Grammar grammar);
     public static IriReferenceParser.Builder uriParser();     // iriParser() alike: the grammar is the entry point
     public boolean isRelative();                     // no scheme
 }                                                    // equal exactly when the texts are
@@ -797,18 +802,19 @@ public sealed interface CidrNetwork permits CidrInet4Network, CidrInet6Network {
     boolean contains(byte[] address);  boolean contains(CidrNetwork other);  boolean overlaps(CidrNetwork other);
 }
 public record CidrInet4Network(byte[] prefix, int prefixLength) implements CidrNetwork {  // CidrInet6Network alike
-    public static CidrInet4Network parse(String text);          // or CidrSyntaxException; host bits not judged
-    public static Optional<CidrInet4Network> tryParse(String text);
-    public static boolean isWellFormed(String text);
+    public static CidrInet4Network parse(CharSequence text);    // or CidrSyntaxException; host bits not judged
+    public static Optional<CidrInet4Network> tryParse(CharSequence text);
+    public static boolean isWellFormed(CharSequence text);      // each also ranged: (text, from, to)
     public static CidrNetworkParser.Builder<CidrInet4Network> parser();
     public boolean contains(Inet4Address address);
 }
 
 public final class InternetAddress {                 // functions, not a value
-    public static Inet4Address parseIpv4(String text);   // or InternetAddressSyntaxException
-    public static Optional<Inet4Address> tryParseIpv4(String text);  public static boolean isIpv4(String text);
-    public static Inet6Address parseIpv6(String text);   // always Inet6Address, an IPv4-mapped one included
-    public static Optional<Inet6Address> tryParseIpv6(String text);  public static boolean isIpv6(String text);
+    public static Inet4Address parseIpv4(CharSequence text);   // or InternetAddressSyntaxException
+    public static Optional<Inet4Address> tryParseIpv4(CharSequence text);  public static boolean isIpv4(CharSequence text);
+    public static Inet6Address parseIpv6(CharSequence text);   // always Inet6Address, an IPv4-mapped one included
+    public static Optional<Inet6Address> tryParseIpv6(CharSequence text);  public static boolean isIpv6(CharSequence text);
+    // each of the six also ranged: parseIpv4(CharSequence text, int from, int to), ...
     public static String text(Inet4Address address);    // dotted-quad
     public static String text(Inet6Address address);    // RFC 5952
     public static InternetAddressParser.Builder<Inet4Address, CidrInet4Network> ipv4Parser();  // ipv6Parser() alike
@@ -818,7 +824,7 @@ public final class InternetAddress {                 // functions, not a value
 // when the text is of the format and an option refuses it. tryParse/isValid answer either refusal without one.
 public final class IriReferenceParser {
     public static final IriReferenceParser URI_REFERENCE;      // no option set; IRI_REFERENCE alike
-    Iri parse(String text);  Optional<Iri> tryParse(String text);  boolean isValid(String text);
+    Iri parse(CharSequence text);  Optional<Iri> tryParse(CharSequence text);  boolean isValid(CharSequence text);
     Optional<IriConstraintException.Constraint> violation(Iri value);   // RELATIVE, SCHEME, FRAGMENT, in that order
     Iri.Grammar grammar();  List<String> schemes();  boolean allowRelative();  boolean allowFragment();
     // Builder: schemes(Collection<String>) -- empty admits every scheme, compared without ASCII case, and a
@@ -826,21 +832,24 @@ public final class IriReferenceParser {
 }
 public final class HostNameParser {
     public static final HostNameParser ANY;                     // no option set
-    HostName parse(String text);  Optional<HostName> tryParse(String text);  boolean isValid(String text);
+    HostName parse(CharSequence text);  Optional<HostName> tryParse(CharSequence text);
+    boolean isValid(CharSequence text);
     Optional<HostNameConstraintException.Constraint> violation(HostName name);   // IDN
     boolean allowIdn();
     // Builder: allowIdn(boolean), true by default, build()
 }
 public final class InternetAddressParser<A extends InetAddress, N extends CidrNetwork> {
     public static final InternetAddressParser<Inet4Address, CidrInet4Network> IPV4;   // no option set; IPV6 alike
-    A parse(String text);  Optional<A> tryParse(String text);  boolean isValid(String text);
+    A parse(CharSequence text);  Optional<A> tryParse(CharSequence text);  boolean isValid(CharSequence text);
+    // each also ranged: A parse(CharSequence text, int from, int to), ...
     Optional<InternetAddressConstraintException.Constraint> violation(A address);   // WITHIN, EXCLUDING
     List<N> within();  List<N> excluding();
     // Builder: within(List<N>), excluding(List<N>), build()
 }
 public final class CidrNetworkParser<N extends CidrNetwork> {   // host bits are always judged
     public static final CidrNetworkParser<CidrInet4Network> IPV4;                      // no option set; IPV6 alike
-    N parse(String text);  Optional<N> tryParse(String text);  boolean isValid(String text);
+    N parse(CharSequence text);  Optional<N> tryParse(CharSequence text);  boolean isValid(CharSequence text);
+    // each also ranged: N parse(CharSequence text, int from, int to), ...
     Optional<CidrConstraintException.Constraint> violation(N network);
     // HOST_BITS, MIN_PREFIX, MAX_PREFIX, WITHIN (subnet of one), EXCLUDING (overlaps one), judged in that order
     OptionalInt minPrefix();  OptionalInt maxPrefix();  List<N> within();  List<N> excluding();
@@ -870,19 +879,20 @@ public final class HostNameConstraintException { Constraint constraint(); HostNa
 public final class IriConstraintException { Constraint constraint(); Iri iri(); }
 
 public final class MacAddress {                      // functions, not a value; mac reads to the text as written
-    public static byte[] parseEui48(String text);    // six octets, or MacAddressSyntaxException
-    public static Optional<byte[]> tryParseEui48(String text);  public static boolean isEui48(String text);
+    public static byte[] parseEui48(CharSequence text);    // six octets, or MacAddressSyntaxException
+    public static Optional<byte[]> tryParseEui48(CharSequence text);  public static boolean isEui48(CharSequence text);
+    // each also ranged: parseEui48(CharSequence text, int from, int to), ...
 }
 
 public sealed interface Host permits HostName, Host.Address {   // what !host reads to
     String text();                                   // canonical: U-labels, dotted-quad, RFC 5952 unbracketed
-    static Host parse(String text);                  // a name, IPv4, or IPv6 bare or in brackets; or HostSyntaxException
-    static Optional<Host> tryParse(String text);  static boolean isValid(String text);
+    static Host parse(CharSequence text);            // a name, IPv4, or IPv6 bare or in brackets; or HostSyntaxException
+    static Optional<Host> tryParse(CharSequence text);  static boolean isValid(CharSequence text);
     record Address(InetAddress address) implements Host { }   // equal by family and octets
 }
 public final class HostName implements Host {        // what !hostname reads to; IDNA2008, nothing mapped
-    public static HostName parse(String text);       // either label form, ASCII case folded; or HostSyntaxException
-    public static Optional<HostName> tryParse(String text);  public static boolean isValid(String text);
+    public static HostName parse(CharSequence text); // either label form, ASCII case folded; or HostSyntaxException
+    public static Optional<HostName> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
     public static HostNameParser.Builder parser();
     public String unicode();  public String ascii();  public boolean isIdn();   // equal by name
 }
@@ -915,7 +925,7 @@ label already in NFC.
 
 ```java
 public final class MediaType {                       // what !media_type reads to; RFC 6838, RFC 9110 parameters
-    public static MediaType parse(String text);      // or MediaTypeSyntaxException; a media range is refused
+    public static MediaType parse(CharSequence text); // or MediaTypeSyntaxException; a media range is refused
     public String type();  public String subtype();  public Optional<String> suffix();
     public Map<String, String> parameters();         // names lowercase and sorted; charset's value folded
 }                                                    // equal by value; toString() is the canonical text

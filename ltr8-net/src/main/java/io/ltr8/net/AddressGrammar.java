@@ -1,6 +1,7 @@
 package io.ltr8.net;
 
 import io.ltr8.net.InternetAddressSyntaxException.Reason;
+import java.util.Objects;
 
 /**
  * The address and network grammars as scanners that refuse without allocating: each returns {@link #ACCEPTED} or a
@@ -32,7 +33,7 @@ final class AddressGrammar {
     }
 
     /** RFC 3986's {@code IPv4address} over {@code [from, to)}, into {@code out[offset..offset + 4)}. */
-    static long ipv4(String text, int from, int to, byte[] out, int offset) {
+    static long ipv4(CharSequence text, int from, int to, byte[] out, int offset) {
         return decOctets(text, from, to, 0, out, offset);
     }
 
@@ -40,7 +41,7 @@ final class AddressGrammar {
      * The dec-octets from number {@code octet} (from 0) to the fourth, which must end the text. Past the first,
      * {@code pos} is at the {@code .} before the octet.
      */
-    private static long decOctets(String text, int pos, int to, int octet, byte[] out, int offset) {
+    private static long decOctets(CharSequence text, int pos, int to, int octet, byte[] out, int offset) {
         for (; octet < 4; octet++) {
             if (octet > 0) {
                 if (pos == to) {
@@ -79,7 +80,7 @@ final class AddressGrammar {
     }
 
     /** RFC 4291 §2.2's text forms over {@code [from, to)}, into {@code out[0..16)}. */
-    static long ipv6(String text, int from, int to, byte[] out) {
+    static long ipv6(CharSequence text, int from, int to, byte[] out) {
         int groups = 0; // groups read, a dotted quad counting two
         int compressedAt = -1; // the groups before the `::`
         int pos = from;
@@ -167,7 +168,7 @@ final class AddressGrammar {
      * A dotted quad ending an IPv6 address, whose first dec-octet {@code [start, dot)} was read as a hex group until
      * the {@code .} showed what it is: so every refusal of that first octet is at the {@code .}.
      */
-    private static long dottedTail(String text, int start, int dot, int to, int groups, int compressedAt,
+    private static long dottedTail(CharSequence text, int start, int dot, int to, int groups, int compressedAt,
             byte[] out) {
         if (compressedAt < 0 ? groups != 6 : groups > 5) {
             return refusal(Reason.GROUP_COUNT, dot);
@@ -193,22 +194,22 @@ final class AddressGrammar {
     }
 
     /**
-     * A network's text: exactly one {@code /}, then the prefix length after it, then the address before it. The
-     * prefix length is judged before the address so that a prefix longer than the family's width is reported as
-     * that whatever the address holds. The prefix length on success, or a {@link CidrSyntaxException} refusal,
-     * negative, that {@link #cidrReason}, {@link #addressReason} and {@link #index} read.
+     * A network's text over {@code [from, to)}: exactly one {@code /}, then the prefix length after it, then the
+     * address before it. The prefix length is judged before the address so that a prefix longer than the family's
+     * width is reported as that whatever the address holds. The prefix length on success, or a
+     * {@link CidrSyntaxException} refusal, negative, that {@link #cidrReason}, {@link #addressReason} and
+     * {@link #index} read.
      */
-    static long cidr(String text, AddressFamily family, byte[] out) {
-        int slash = text.indexOf('/');
-        if (slash < 0) {
-            return cidrRefusal(CidrSyntaxException.Reason.SLASH, -1, text.length());
+    static long cidr(CharSequence text, int from, int to, AddressFamily family, byte[] out) {
+        int slash = slash(text, from, to);
+        if (slash == to) {
+            return cidrRefusal(CidrSyntaxException.Reason.SLASH, -1, to);
         }
-        int second = text.indexOf('/', slash + 1);
-        if (second >= 0) {
+        int second = slash(text, slash + 1, to);
+        if (second < to) {
             return cidrRefusal(CidrSyntaxException.Reason.SLASH, -1, second);
         }
         int start = slash + 1;
-        int to = text.length();
         if (start == to) {
             return cidrRefusal(CidrSyntaxException.Reason.PREFIX_LENGTH, -1, to);
         }
@@ -223,11 +224,20 @@ final class AddressGrammar {
         if (prefixLength > family.bits()) {
             return cidrRefusal(CidrSyntaxException.Reason.PREFIX_ABOVE_WIDTH, -1, start);
         }
-        long address = family.scan(text, 0, slash, out);
+        long address = family.scan(text, from, slash, out);
         if (address != ACCEPTED) {
             return cidrRefusal(CidrSyntaxException.Reason.ADDRESS, reason(address), index(address));
         }
         return prefixLength;
+    }
+
+    /** The index of the first {@code /} in {@code [from, to)}, or {@code to}. */
+    static int slash(CharSequence text, int from, int to) {
+        int i = from;
+        while (i < to && text.charAt(i) != '/') {
+            i++;
+        }
+        return i;
     }
 
     private static long cidrRefusal(CidrSyntaxException.Reason reason, int addressReason, int index) {
@@ -266,13 +276,13 @@ final class AddressGrammar {
     }
 
     /**
-     * The first 40 characters of {@code text} for a message, each outside printable ASCII escaped, so that no text
-     * can break, forge or reorder a line of a log the message is written to.
+     * The first 40 characters of {@code text} over {@code [from, to)} for a message, each outside printable ASCII
+     * escaped, so that no text can break, forge or reorder a line of a log the message is written to.
      */
-    static String quote(String text) {
-        int end = Math.min(text.length(), 40);
-        StringBuilder out = new StringBuilder(end + 5).append('"');
-        for (int i = 0; i < end; i++) {
+    static String quote(CharSequence text, int from, int to) {
+        int end = to - from > 40 ? from + 40 : to;
+        StringBuilder out = new StringBuilder(end - from + 5).append('"');
+        for (int i = from; i < end; i++) {
             char c = text.charAt(i);
             if (c >= 0x20 && c <= 0x7E && c != '"' && c != '\\') {
                 out.append(c);
@@ -280,6 +290,20 @@ final class AddressGrammar {
                 out.append(String.format("\\u%04X", (int) c));
             }
         }
-        return out.append(end < text.length() ? "...\"" : "\"").toString();
+        return out.append(end < to ? "...\"" : "\"").toString();
+    }
+
+    static String quote(CharSequence text) {
+        return quote(text, 0, text.length());
+    }
+
+    /** The end an unranged form reads to, a null {@code text} refused by name as {@link #checkRange} refuses it. */
+    static int length(CharSequence text) {
+        return Objects.requireNonNull(text, "text").length();
+    }
+
+    /** Refuses a {@code null} sequence or a range outside it, as every ranged entry point does before reading. */
+    static void checkRange(CharSequence text, int from, int to) {
+        Objects.checkFromToIndex(from, to, length(text));
     }
 }

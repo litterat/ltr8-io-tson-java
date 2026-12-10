@@ -15,6 +15,10 @@ import java.util.OptionalInt;
  * one {@code within} network where that list is not empty; and it must overlap none of the {@code excluding}
  * networks. Overlap and not containment, so that a network wider than an excluded one cannot carry it in.
  *
+ * <p>Text is any {@link CharSequence}, read in place as {@link InternetAddress} reads it: copied only to build a
+ * refusal, and taken whole or as a range {@code [from, to)}. It must not change during a call, and nothing retains
+ * it after the call returns.
+ *
  * @param <N> the family's network type, {@link CidrInet4Network} or {@link CidrInet6Network}
  */
 public final class CidrNetworkParser<N extends CidrNetwork> {
@@ -46,24 +50,46 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
      * @throws CidrConstraintException if it is one and is refused, its host bits included
      * @throws NullPointerException if {@code text} is null
      */
-    public N parse(String text) {
-        N network = cast(family.network(text));
+    public N parse(CharSequence text) {
+        return parse(text, 0, AddressGrammar.length(text));
+    }
+
+    /**
+     * The network {@code text} names over {@code [from, to)}, if the options admit it.
+     *
+     * @throws CidrSyntaxException if the text is not a network of the family
+     * @throws CidrConstraintException if it is one and is refused, its host bits included
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public N parse(CharSequence text, int from, int to) {
+        N network = cast(family.network(text, from, to));
         Constraint broken = judge(network);
         if (broken != null) {
-            throw new CidrConstraintException(broken, network, text);
+            throw new CidrConstraintException(broken, network, text, from, to);
         }
         return network;
     }
 
     /** The network {@code text} names, or empty where it is not one or is refused. */
-    public Optional<N> tryParse(String text) {
-        CidrNetwork network = family.tryNetwork(text);
+    public Optional<N> tryParse(CharSequence text) {
+        return tryParse(text, 0, AddressGrammar.length(text));
+    }
+
+    /** The network {@code text} names over {@code [from, to)}, or empty where it is not one or is refused. */
+    public Optional<N> tryParse(CharSequence text, int from, int to) {
+        CidrNetwork network = family.tryNetwork(text, from, to);
         return network == null || judge(network) != null ? Optional.empty() : Optional.of(cast(network));
     }
 
     /** Whether {@link #parse} would return a network. */
-    public boolean isValid(String text) {
-        CidrNetwork network = family.tryNetwork(text);
+    public boolean isValid(CharSequence text) {
+        return isValid(text, 0, AddressGrammar.length(text));
+    }
+
+    /** Whether {@link #parse(CharSequence, int, int)} would return a network. */
+    public boolean isValid(CharSequence text, int from, int to) {
+        CidrNetwork network = family.tryNetwork(text, from, to);
         return network != null && judge(network) == null;
     }
 

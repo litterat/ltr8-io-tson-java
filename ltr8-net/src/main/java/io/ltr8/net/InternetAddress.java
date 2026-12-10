@@ -14,6 +14,10 @@ import java.util.Optional;
  * <p><b>Not {@code java.net.InetAddress}'s parsing.</b> Its literal parsing is far more lenient than the RFC
  * grammars: it accepts {@code 0177.0.0.1}, the BSD short form {@code 1.2.3} and a bare 32-bit integer, the leniency
  * behind well-known SSRF filter bypasses. The text is read here, and the JDK's value is built from the octets.
+ *
+ * <p><b>Text is any {@link CharSequence}, read in place.</b> A parse reads it by index and copies none of it, a
+ * {@code String} included, unless it refuses it; each form also takes a range {@code [from, to)} of a larger buffer.
+ * The sequence must not change during a call, and nothing retains it after the call returns.
  */
 public final class InternetAddress {
 
@@ -26,17 +30,36 @@ public final class InternetAddress {
      * @throws InternetAddressSyntaxException if it is not RFC 3986's {@code IPv4address}
      * @throws NullPointerException if {@code text} is null
      */
-    public static Inet4Address parseIpv4(String text) {
-        return (Inet4Address) AddressFamily.IPV4.address(AddressFamily.IPV4.octets(text));
+    public static Inet4Address parseIpv4(CharSequence text) {
+        return parseIpv4(text, 0, AddressGrammar.length(text));
     }
 
-    public static Optional<Inet4Address> tryParseIpv4(String text) {
-        byte[] octets = AddressFamily.IPV4.tryOctets(text);
+    /**
+     * The IPv4 address {@code text} names over {@code [from, to)}.
+     *
+     * @throws InternetAddressSyntaxException if it is not RFC 3986's {@code IPv4address}
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static Inet4Address parseIpv4(CharSequence text, int from, int to) {
+        return (Inet4Address) AddressFamily.IPV4.address(AddressFamily.IPV4.octets(text, from, to));
+    }
+
+    public static Optional<Inet4Address> tryParseIpv4(CharSequence text) {
+        return tryParseIpv4(text, 0, AddressGrammar.length(text));
+    }
+
+    public static Optional<Inet4Address> tryParseIpv4(CharSequence text, int from, int to) {
+        byte[] octets = AddressFamily.IPV4.tryOctets(text, from, to);
         return octets == null ? Optional.empty() : Optional.of((Inet4Address) AddressFamily.IPV4.address(octets));
     }
 
-    public static boolean isIpv4(String text) {
-        return AddressFamily.IPV4.matches(text);
+    public static boolean isIpv4(CharSequence text) {
+        return isIpv4(text, 0, AddressGrammar.length(text));
+    }
+
+    public static boolean isIpv4(CharSequence text, int from, int to) {
+        return AddressFamily.IPV4.matches(text, from, to);
     }
 
     /**
@@ -45,17 +68,36 @@ public final class InternetAddress {
      * @throws InternetAddressSyntaxException if it is not one of RFC 4291 §2.2's text forms
      * @throws NullPointerException if {@code text} is null
      */
-    public static Inet6Address parseIpv6(String text) {
-        return (Inet6Address) AddressFamily.IPV6.address(AddressFamily.IPV6.octets(text));
+    public static Inet6Address parseIpv6(CharSequence text) {
+        return parseIpv6(text, 0, AddressGrammar.length(text));
     }
 
-    public static Optional<Inet6Address> tryParseIpv6(String text) {
-        byte[] octets = AddressFamily.IPV6.tryOctets(text);
+    /**
+     * The IPv6 address {@code text} names over {@code [from, to)}, always an {@link Inet6Address}.
+     *
+     * @throws InternetAddressSyntaxException if it is not one of RFC 4291 §2.2's text forms
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static Inet6Address parseIpv6(CharSequence text, int from, int to) {
+        return (Inet6Address) AddressFamily.IPV6.address(AddressFamily.IPV6.octets(text, from, to));
+    }
+
+    public static Optional<Inet6Address> tryParseIpv6(CharSequence text) {
+        return tryParseIpv6(text, 0, AddressGrammar.length(text));
+    }
+
+    public static Optional<Inet6Address> tryParseIpv6(CharSequence text, int from, int to) {
+        byte[] octets = AddressFamily.IPV6.tryOctets(text, from, to);
         return octets == null ? Optional.empty() : Optional.of((Inet6Address) AddressFamily.IPV6.address(octets));
     }
 
-    public static boolean isIpv6(String text) {
-        return AddressFamily.IPV6.matches(text);
+    public static boolean isIpv6(CharSequence text) {
+        return isIpv6(text, 0, AddressGrammar.length(text));
+    }
+
+    public static boolean isIpv6(CharSequence text, int from, int to) {
+        return AddressFamily.IPV6.matches(text, from, to);
     }
 
     /** {@code address} as dotted-quad text. */

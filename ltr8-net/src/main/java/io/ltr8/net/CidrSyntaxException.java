@@ -17,12 +17,12 @@ public final class CidrSyntaxException extends IllegalArgumentException {
     /** What was wrong with the text. */
     public enum Reason {
 
-        /** The text does not hold exactly one {@code /}; the index is the second, or the text's length. */
+        /** The text does not hold exactly one {@code /}; the index is the second, or the text's end. */
         SLASH,
 
         /**
          * What follows the {@code /} is not one to three decimal digits without a leading zero; the index is the
-         * first character that cannot continue one, or the text's length where nothing follows.
+         * first character that cannot continue one, or the text's end where nothing follows.
          */
         PREFIX_LENGTH,
 
@@ -42,18 +42,18 @@ public final class CidrSyntaxException extends IllegalArgumentException {
     private final Reason reason;
     private final int index;
 
-    CidrSyntaxException(AddressFamily family, long refusal, String text) {
-        this(family, AddressGrammar.cidrReason(refusal), AddressGrammar.index(refusal), text,
+    CidrSyntaxException(AddressFamily family, long refusal, CharSequence text, int from, int to) {
+        this(family, AddressGrammar.cidrReason(refusal), AddressGrammar.index(refusal), text, from, to,
                 AddressGrammar.cidrReason(refusal) != Reason.ADDRESS ? null
                         : new InternetAddressSyntaxException(family,
                                 InternetAddressSyntaxException.Reason.values()[AddressGrammar.addressReason(refusal)],
-                                AddressGrammar.index(refusal), text.substring(0, text.indexOf('/'))));
+                                AddressGrammar.index(refusal), text, from, AddressGrammar.slash(text, from, to)));
     }
 
-    private CidrSyntaxException(AddressFamily family, Reason reason, int index, String text,
+    private CidrSyntaxException(AddressFamily family, Reason reason, int index, CharSequence text, int from, int to,
             InternetAddressSyntaxException cause) {
         super("not an " + family.label + " network: " + message(reason) + " at index " + index + " in "
-                + AddressGrammar.quote(text), cause);
+                + AddressGrammar.quote(text, from, to), cause);
         this.reason = reason;
         this.index = index;
     }
@@ -74,7 +74,9 @@ public final class CidrSyntaxException extends IllegalArgumentException {
 
     /**
      * The index, from 0, the {@link Reason} names. It counts UTF-16 units: the address is judged after the prefix
-     * length, so a character before a prefix length's index may be outside ASCII.
+     * length, so a character before a prefix length's index may be outside ASCII. The text is the range read, and the
+     * index counts from the start of the sequence given, so a ranged parse's index is into the caller's own buffer
+     * and the text's end is the range's.
      */
     public int index() {
         return index;

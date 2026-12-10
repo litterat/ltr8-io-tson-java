@@ -25,8 +25,9 @@ public final class InternetAddressConstraintException extends IllegalArgumentExc
     private final Constraint constraint;
     private final InetAddress address;
 
-    InternetAddressConstraintException(Constraint constraint, InetAddress address, String text) {
-        super(AddressGrammar.quote(text) + (constraint == Constraint.WITHIN
+    InternetAddressConstraintException(Constraint constraint, InetAddress address, CharSequence text, int from,
+            int to) {
+        super(AddressGrammar.quote(text, from, to) + (constraint == Constraint.WITHIN
                 ? " lies inside none of the networks it must lie within"
                 : " lies inside an excluded network"));
         this.constraint = constraint;

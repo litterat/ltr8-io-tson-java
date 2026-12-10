@@ -37,8 +37,8 @@ public final class UuidSyntaxException extends IllegalArgumentException {
         LENGTH,
 
         /**
-         * A character other than a hyphen where a hyphen belongs: at index 8, 13, 18 or 23. Every character before
-         * it is as the form requires.
+         * A character other than a hyphen where a hyphen belongs: the text's 9th, 14th, 19th or 24th character. Every
+         * character before it is as the form requires.
          */
         SEPARATOR,
 
@@ -53,8 +53,8 @@ public final class UuidSyntaxException extends IllegalArgumentException {
     private final Reason reason;
     private final int index;
 
-    UuidSyntaxException(Reason reason, int index, String text) {
-        super(message(reason, index, text));
+    UuidSyntaxException(Reason reason, int index, CharSequence text, int from, int to) {
+        super(message(reason, index, text, from, to));
         this.reason = reason;
         this.index = index;
     }
@@ -65,31 +65,32 @@ public final class UuidSyntaxException extends IllegalArgumentException {
     }
 
     /**
-     * The index, from 0, of the character refused, or -1 where the {@link #reason()} is {@link Reason#LENGTH}. Every
-     * character before it is in the range U+0021 to U+007E, so the index is the same counted in UTF-16 units, in
-     * code points or in UTF-8 octets.
+     * The index, from 0, of the character refused, or -1 where the {@link #reason()} is {@link Reason#LENGTH}. It
+     * counts from the start of the sequence given, so where a range of it was read the index is into the caller's
+     * own buffer. Every character of the text before it is in the range U+0021 to U+007E, so its offset into the
+     * text is the same counted in UTF-16 units, in code points or in UTF-8 octets.
      */
     public int index() {
         return index;
     }
 
-    private static String message(Reason reason, int index, String text) {
-        String quoted = " in \"" + quote(text) + "\"";
+    private static String message(Reason reason, int index, CharSequence text, int from, int to) {
+        String quoted = " in \"" + quote(text, from, to) + "\"";
         return switch (reason) {
             case SEPARATOR -> "expected '-' at index " + index + quoted;
             case DIGIT -> "expected a hexadecimal digit at index " + index + quoted;
-            case LENGTH -> "expected 36 characters, found " + text.length() + quoted;
+            case LENGTH -> "expected 36 characters, found " + (to - from) + quoted;
         };
     }
 
     /**
-     * The first {@link #QUOTED} characters, each outside printable ASCII escaped, so that no text can break, forge
-     * or reorder a line of a log the message is written to.
+     * The first {@link #QUOTED} characters of {@code [from, to)}, each outside printable ASCII escaped, so that no
+     * text can break, forge or reorder a line of a log the message is written to.
      */
-    private static String quote(String text) {
-        int end = Math.min(text.length(), QUOTED);
-        StringBuilder out = new StringBuilder(end + 3);
-        for (int i = 0; i < end; i++) {
+    private static String quote(CharSequence text, int from, int to) {
+        int end = to - from > QUOTED ? from + QUOTED : to;
+        StringBuilder out = new StringBuilder(end - from + 3);
+        for (int i = from; i < end; i++) {
             char c = text.charAt(i);
             if (c >= 0x20 && c <= 0x7E && c != '"' && c != '\\') {
                 out.append(c);
@@ -97,7 +98,7 @@ public final class UuidSyntaxException extends IllegalArgumentException {
                 out.append(String.format("\\u%04X", (int) c));
             }
         }
-        if (end < text.length()) {
+        if (end < to) {
             out.append("...");
         }
         return out.toString();

@@ -25,6 +25,9 @@ import java.util.TreeMap;
  * <p>{@link #toString()} is the canonical text: lowercase names, the {@code charset} value folded, parameters sorted
  * by name with each value a token where it is one and a quoted-string otherwise, joined by {@code ;} with no
  * whitespace.
+ *
+ * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
+ * any other sequence once. It must not change during a call, and nothing retains it after the call returns.
  */
 public final class MediaType {
 
@@ -39,7 +42,11 @@ public final class MediaType {
     }
 
     /** The media type {@code text} spells. */
-    public static MediaType parse(String text) {
+    public static MediaType parse(CharSequence text) {
+        return read(Objects.requireNonNull(text, "text").toString());
+    }
+
+    private static MediaType read(String text) {
         int slash = text.indexOf('/');
         if (slash < 0) {
             throw new MediaTypeSyntaxException("has no '/', and a media type is a type and a subtype", text);

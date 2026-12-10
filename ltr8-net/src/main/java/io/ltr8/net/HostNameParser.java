@@ -7,6 +7,9 @@ import java.util.Optional;
 /**
  * Reads a host name and judges it against the options: from {@link HostName#parser()}. Immutable, and safe to share
  * between threads.
+ *
+ * <p>Text is any {@link CharSequence}, read as {@link HostName} reads it: a {@code String} is not copied, and any
+ * other sequence once. It must not change during a call, and nothing retains it after the call returns.
  */
 public final class HostNameParser {
 
@@ -26,24 +29,25 @@ public final class HostNameParser {
      * @throws HostNameConstraintException if it is one and an option refuses it
      * @throws NullPointerException if {@code text} is null
      */
-    public HostName parse(String text) {
-        HostName name = HostName.parse(text);
+    public HostName parse(CharSequence text) {
+        String written = text.toString();
+        HostName name = HostName.parse(written);
         Constraint broken = judge(name);
         if (broken != null) {
-            throw new HostNameConstraintException(broken, name, text);
+            throw new HostNameConstraintException(broken, name, written);
         }
         return name;
     }
 
     /** The host name {@code text} spells, or empty where it is not one or an option refuses it. */
-    public Optional<HostName> tryParse(String text) {
-        return HostName.judge(text) instanceof HostName name && judge(name) == null ? Optional.of(name)
+    public Optional<HostName> tryParse(CharSequence text) {
+        return HostName.judge(text.toString()) instanceof HostName name && judge(name) == null ? Optional.of(name)
                 : Optional.empty();
     }
 
     /** Whether {@link #parse} would return a host name. */
-    public boolean isValid(String text) {
-        return HostName.judge(text) instanceof HostName name && judge(name) == null;
+    public boolean isValid(CharSequence text) {
+        return HostName.judge(text.toString()) instanceof HostName name && judge(name) == null;
     }
 
     /** The first option {@code name} breaks, or empty where every one admits it. */
