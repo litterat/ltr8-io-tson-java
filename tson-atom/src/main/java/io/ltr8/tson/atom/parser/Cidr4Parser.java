@@ -1,9 +1,9 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.net.CidrConstraintException;
-import io.ltr8.net.CidrInet4Network;
-import io.ltr8.net.CidrNetworkParser;
-import io.ltr8.net.CidrSyntaxException;
+import io.ltr8.internet.CidrConstraintException;
+import io.ltr8.internet.CidrInet4Network;
+import io.ltr8.internet.CidrNetworkParser;
+import io.ltr8.internet.CidrSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Cidr4Type;

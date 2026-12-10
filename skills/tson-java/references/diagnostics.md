@@ -192,13 +192,13 @@ RuntimeException
 ├── IRegexSyntaxException         io.ltr8.iregex
 ├── InternetAddressSyntaxException, CidrSyntaxException, MacAddressSyntaxException, HostSyntaxException,
 │   IriSyntaxException, MailboxSyntaxException
-│                                  io.ltr8.net (IllegalArgumentException) — .reason() code, .index(); the host's and
+│                                  io.ltr8.internet (IllegalArgumentException) — .reason() code, .index(); the host's and
 │                                  the reference's also .text() and .detail(), the sentence for people
 ├── InternetAddressConstraintException, CidrConstraintException, HostNameConstraintException, IriConstraintException
-│                                  io.ltr8.net — .constraint(), the value refused
-├── JavaUriConversionException     io.ltr8.net (IllegalArgumentException) — a valid Iri java.net.URI cannot hold;
+│                                  io.ltr8.internet — .constraint(), the value refused
+├── JavaUriConversionException     io.ltr8.internet (IllegalArgumentException) — a valid Iri java.net.URI cannot hold;
 │                                  .iri(), .reason() (the JDK's words), .getCause() its URISyntaxException
-├── IriConversionException         io.ltr8.net (IllegalArgumentException) — a java.net.URI the grammar does not admit
+├── IriConversionException         io.ltr8.internet (IllegalArgumentException) — a java.net.URI the grammar does not admit
 │                                  (Iri.fromJavaUri); .javaUri(), .grammar(), .getCause() its IriSyntaxException
 ├── UuidSyntaxException, UuidConstraintException
 │                                  io.ltr8.uuid (IllegalArgumentException) — .reason() and .index(); .constraint(), .uuid()

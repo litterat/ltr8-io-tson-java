@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.net.Iri;
+import io.ltr8.internet.Iri;
 import io.ltr8.tson.base.io.ByteSource;
 
 import io.ltr8.tson.base.ParseException;
@@ -21,9 +21,9 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
-import io.ltr8.net.CidrInet4Network;
-import io.ltr8.net.CidrInet6Network;
-import io.ltr8.net.CidrNetwork;
+import io.ltr8.internet.CidrInet4Network;
+import io.ltr8.internet.CidrInet6Network;
+import io.ltr8.internet.CidrNetwork;
 import io.ltr8.tson.base.atom.Complex;
 import io.ltr8.tson.suite.Vectors;
 import io.ltr8.tson.base.atom.Rational;

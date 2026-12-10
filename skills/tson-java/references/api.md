@@ -271,7 +271,7 @@ public final class TokenPolicy {                           // §8.2's token poli
 
 - `io.ltr8.tson.base.atom` — the **host values** that are TSON's own: `Rational` and `Complex`. What you hold
   after reading `!rational` or `!complex`, and what a component declares to bind one. The network atoms read to
-  `ltr8-net`'s values (`Iri`, `CidrInet4Network`/`CidrInet6Network`, below) and to the JDK's `Inet4Address`/
+  `ltr8-internet`'s values (`Iri`, `CidrInet4Network`/`CidrInet6Network`, below) and to the JDK's `Inet4Address`/
   `Inet6Address`.
 - `io.ltr8.tson.base.bind` — `AtomContext`: `hostTypes()` (the list to `registerAtoms` on a builder) and
   `defaultContext()`, the context both front doors start from.
@@ -691,7 +691,7 @@ application an entry is the instantiation of is the derived `@meta.application` 
 (`TsonSchema.applicationOf`), a `meta.apply` stated as written, each argument a name (`@meta.application:{ head: pair
 arguments: [box_text int32] }`); and what is not part of the value — where it was declared, its value annotations, its
 constructor tag — is in `TsonSchema.facts`. The host values the atoms read to are not
-here (see `tson-base`'s `atom` package and `ltr8-net`). `Top` is sealed all the way down: `Type`, `Alias`,
+here (see `tson-base`'s `atom` package and `ltr8-internet`). `Top` is sealed all the way down: `Type`, `Alias`,
 `Extern`, `ValueEntry` and `IncompleteEntry`. A schema's own vocabulary is a record it declares and, where it wants a
 map of them, a namespace type (`operations => !meta.namespace { key_type: meta.identifier  value_type: operation }`, a
 `NamespaceBody`). An entry whose tag names such a type rather than a constructor, `api => !operations { search => { …
@@ -776,7 +776,7 @@ TSON pins its `regex` atom to I-Regexp, so this owns those semantics rather than
 
 ---
 
-## `io.ltr8.net` (module `ltr8-net`)
+## `io.ltr8.internet` (module `ltr8-internet`)
 
 Network text formats, each recognised natively to its RFC — no TSON dependency, usable on its own. `tson-base`
 requires it transitively, so every TSON consumer can name these. Text is a `CharSequence`, which must not change

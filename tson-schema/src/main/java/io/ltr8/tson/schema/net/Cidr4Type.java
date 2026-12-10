@@ -3,7 +3,7 @@ package io.ltr8.tson.schema.net;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
-import io.ltr8.net.CidrInet4Network;
+import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
@@ -81,7 +81,7 @@ public record Cidr4Type(TypeChain chain,
      * network, not by containment, so a refinement excluding {@code 10.1.0.0/16} where its source excluded
      * {@code 10.0.0.0/8} is refused even though it narrows. That is the conservative direction, and what a
      * stated relation would replace; [TSON-SCHEMA] §5.7 gives the facet kinds their rules and leaves these two
-     * lists compared by entry. The containment arithmetic itself exists, in {@code io.ltr8.net.CidrNetwork}.
+     * lists compared by entry. The containment arithmetic itself exists, in {@code io.ltr8.internet.CidrNetwork}.
      */
     @Override
     public List<String> constraintsCheck(Atom refined) {

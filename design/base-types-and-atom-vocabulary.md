@@ -100,8 +100,8 @@ family reading into a caller's target, bound once where the reader is built.
 **Each name denotes the type its library declares under it** — the kernel's (meta.tn), numeric.tn's, temporal.tn's or
 net.tn's (`uuid`, `uri`, `email` and the network types `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `hostname`, `host`,
 `media_type`) — so a document keeps its meaning when it moves under a schema importing that library ([TSON-DATA] §5.6).
-`HostnameParser` reads a domain name in either label form to an `io.ltr8.net.HostName`, `HostParser` a host name or an
-address to an `io.ltr8.net.Host`, and `MediaTypeParser` a media type with its parameters to an `io.ltr8.http.MediaType`
+`HostnameParser` reads a domain name in either label form to an `io.ltr8.internet.HostName`, `HostParser` a host name or an
+address to an `io.ltr8.internet.Host`, and `MediaTypeParser` a media type with its parameters to an `io.ltr8.http.MediaType`
 ([TSON-DATA] §5.5). All three are string-class, and a `String` target receives the canonical text — lowercase U-labels, a
 dotted-quad, unbracketed RFC 5952 — so a list of names declared `List<String>` compares by name. A token outside the grammar
 is a parse failure; one outside a facet (`allow_idn`, `allow_parameters`, `types`, `suffixes`) is a constraint violation, the
@@ -194,19 +194,19 @@ does narrow, such as a media type that must parse, is a type of its own.
   rather than `tson-base` because its one definition is `tson-schema`'s, and `tson-atom` is the module under both
   encodings that can see it.
 - **The network family reuses one grammar per address form, never a second copy, and judges no facet of its
-  own.** Both are `ltr8-net`'s `InternetAddress`, which `Iri`'s grammar reads its IP literals through too: its IPv6
+  own.** Both are `ltr8-internet`'s `InternetAddress`, which `Iri`'s grammar reads its IP literals through too: its IPv6
   half reads RFC 4291 §2.2's embedded IPv4 tail by the same strict `dec-octet` rule, and a CIDR network's address
   half is read by those two — so the JDK leniency `InternetAddress`'s Javadoc documents is shut out in one place.
   §5.5's two network rules (prefix length inside the family range; host bits zero, since a network that accepted
   and masked would be lossy), `min_prefix`/`max_prefix`, and **`within`/`excluding` across all four** are
-  `ltr8-net`'s parser options (`InternetAddressParser`, `CidrNetworkParser`), each family asking its own question
+  `ltr8-internet`'s parser options (`InternetAddressParser`, `CidrNetworkParser`), each family asking its own question
   of the same arithmetic: an address must fall inside some permitted network and outside every excluded one; a
   network must be a subnet of a permitted one and must not overlap an excluded one, since a block partly inside an
   exclusion is partly excluded. The four parsers build the library's parser once from their facet record and word
   its refusals (`NetworkRefusal`); a refusal's class is §5.5's, so the library's `PREFIX_ABOVE_WIDTH`, filed with
   the text's syntax, is a validation error here.
 - **`uri`/`uri_reference` (`net.uri_type`, RFC 3986) and `iri`/`iri_reference` (`net.iri_type`, RFC 3987) share one
-  recognizer, `ltr8-net`'s `Iri`**, under its URI or IRI grammar, and read to the `Iri` itself: the text as written,
+  recognizer, `ltr8-internet`'s `Iri`**, under its URI or IRI grammar, and read to the `Iri` itself: the text as written,
   split into its components. `java.net.URI` (RFC 2396) is a binding target, never the judge — `JavaUriAtom` holds a
   value as the `URI` `Iri.toJavaUri` converts it to, or refuses it as a binding failure (`IllegalArgumentException`,
   which `AtomRefusal` files as `TYPE_MISMATCH`), and writes one as `Iri.fromJavaUri` reads it under the family's
@@ -219,11 +219,11 @@ does narrow, such as a media type that must parse, is a type of its own.
   directive argument is read as `iri_reference` ([TSON-DATA] §3.3); whether an identity is absolute is §2.2.1's
   question, asked where the identity is formed. `schemes` is a member set of `net.scheme_name` values, so a scheme is
   held folded and two casings of one are a duplicate. `schemes`, `allow_relative` and `allow_fragment` are the options
-  of `ltr8-net`'s `IriReferenceParser`, which compares a scheme without ASCII case (RFC 3986 §3.1) and judges them
+  of `ltr8-internet`'s `IriReferenceParser`, which compares a scheme without ASCII case (RFC 3986 §3.1) and judges them
   before the `text_type` facets the family keeps here, lengths then pattern; so a value breaking a facet of each
   reports the reference's. `UriParser` words a character beyond US-ASCII from the library's `NON_ASCII` reason, which
   the URI grammar says before any other, so the refusal names `!iri` wherever in the text the character stands.
-- **A CIDR value is a network, not its text, and a family each** — `cidr4` reads to `io.ltr8.net.CidrInet4Network`
+- **A CIDR value is a network, not its text, and a family each** — `cidr4` reads to `io.ltr8.internet.CidrInet4Network`
   and `cidr6` to `CidrInet6Network` (the prefix octets and the prefix length), so `2001:0db8:0000:…/32` binds equal to
   `2001:db8::/32`, and writing goes through RFC 5952's canonical form, as an `ipv6`'s does. **A type each because
   a host type is how a component names a family**: `HostAtoms` inverts the vocabulary by class, so a class two

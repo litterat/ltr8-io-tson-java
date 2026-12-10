@@ -1,8 +1,8 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.net.Iri;
-import io.ltr8.net.IriConversionException;
-import io.ltr8.net.JavaUriConversionException;
+import io.ltr8.internet.Iri;
+import io.ltr8.internet.IriConversionException;
+import io.ltr8.internet.JavaUriConversionException;
 import io.ltr8.tson.atom.AtomType;
 import java.net.URI;
 import java.util.Optional;

@@ -1,9 +1,9 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.net.HostName;
-import io.ltr8.net.HostNameConstraintException;
-import io.ltr8.net.HostNameParser;
-import io.ltr8.net.HostSyntaxException;
+import io.ltr8.internet.HostName;
+import io.ltr8.internet.HostNameConstraintException;
+import io.ltr8.internet.HostNameParser;
+import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * Parses and validates against net.tn's {@code net.hostname_type} (net.tn's {@code hostname}): a domain name in either
  * label form, read to an {@link HostName}, whose rules -- IDNA2008, the ASCII fold, the boundaries -- are
- * {@code io.ltr8.net}'s, and {@code allow_idn} the option of a {@link HostNameParser} built once from
+ * {@code io.ltr8.internet}'s, and {@code allow_idn} the option of a {@link HostNameParser} built once from
  * {@link #constraints()}. A token that is not a host name is outside the family's grammar and so a parse failure;
  * {@code allow_idn} false refusing an internationalized name is a constraint violation, the name being one.
  *

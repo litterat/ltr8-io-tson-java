@@ -8,10 +8,10 @@ history lives in git.
 - Java 25; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime` and `ltr8-bytes` are leaves, `ltr8-net` depends only on
-  `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-net`, `ltr8-http` and
-  `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding` names no type of
-  either stack.
+- `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime` and `ltr8-bytes` are leaves,
+  `ltr8-internet` depends only on `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`,
+  `ltr8-internet`, `ltr8-http` and `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and
+  `tson-encoding` names no type of either stack.
 - `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
   depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
@@ -31,7 +31,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   processor's exceptions), what a processor admits and spends (`policy`), where a schema comes from (`source`), the
   host atom values (`atom`), what a deployment binds with (`bind`), what a rule says when broken (`diagnostics`), byte
   I/O (`io`), plus `ProcessorConfig`. A pure leaf but for
-  `ltr8-bind`, `ltr8-net`, `ltr8-http` and `ltr8-unicode-identifier`.
+  `ltr8-bind`, `ltr8-internet`, `ltr8-http` and `ltr8-unicode-identifier`.
   `design/tson-base.md` has each package and its rationale.
 - **`ltr8-bind`** — the generic `DataValue`↔Java-object binding engine (`DataBindContext`, `DataClass`
   descriptors, `DataNameBinder`, bridges), and in `io.ltr8.bind.annotation` what it reads off a class under
@@ -61,7 +61,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`,
   `schema.net`, `schema.binary` and `schema.temporal` (the atom families), and the unexported `schema.atom` (the
   facet-comparison mechanics every family shares, `AtomNarrowing` and `AtomCoherence`). **The host
-  value types are not here**: `Rational` and `Complex` are `base.atom`'s and the `CidrNetwork` pair `ltr8-net`'s,
+  value types are not here**: `Rational` and `Complex` are `base.atom`'s and the `CidrNetwork` pair `ltr8-internet`'s,
   because *what do I get back from `!rational`?* is a question about the type system rather than about §8's model, and
   they depend on nothing. The model reads them structurally — `RationalType`'s
   `min`/`max`/`multiple_of` are `Rational` values — a pull from above rather than a reason to live above. Plus the schema
@@ -131,8 +131,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   atom to I-Regexp (`unicode.regex_type`'s fixed `spec = rfc9485`), so the library owns I-Regexp semantics rather
   than `java.util.regex` (a laxer superset). `tson-schema`, `tson-atom` and `tson-compiler` require it. A defect in
   matching or in a refusal is fixed there and arrives here as a version.
-- **`ltr8-net`** — **only** `io.ltr8.net`: native recognizers for network text formats, each to its RFC. `Iri.parse`
-  reads an RFC 3986 URI-reference or RFC 3987 IRI-reference into its components as written (or throws
+- **`ltr8-internet`** — **only** `io.ltr8.internet`: native recognizers for network text formats, each to its RFC.
+  `Iri.parse` reads an RFC 3986 URI-reference or RFC 3987 IRI-reference into its components as written (or throws
   `IriSyntaxException`), never resolving, normalising or percent-decoding. A library with no `Tson` prefix, as
   `io.ltr8.bind` has none: it knows nothing of TSON and is usable on its own. Beside `Iri`: `InternetAddress` (RFC
   3986's IPv4 and RFC 4291's IPv6 text forms, to the JDK's `Inet4Address`/`Inet6Address` and back, which `Iri`'s IP
@@ -156,9 +156,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   6838, RFC 9110 parameters), equal by type, subtype and parameter map, and `MediaTypeParser`, which admits only the
   types and RFC 6839 suffixes given and, where told, no parameters. `tson-schema`'s coherence judges a facet entry
   with its `MediaType.isRestrictedName`, the rule `build()` refuses by, and `tson-atom` maps the facets onto the
-  parser's options. It depends on nothing. It is a module of its own so that `ltr8-net` holds only the names and
+  parser's options. It depends on nothing. It is a module of its own so that `ltr8-internet` holds only the names and
   addresses of an internet endpoint when it leaves this build; `tson-base` holds it for the host type, as it holds
-  `ltr8-net`.
+  `ltr8-internet`.
 - **`ltr8-uuid`** — **only** `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict
   parsing (`Uuids.parse`, the RFC's one text form, and `UuidParser`, which admits only the variants and versions
   given) and functions over that value (variant, version, timestamp, octets, octet order), never generation. A copy of

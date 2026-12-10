@@ -540,13 +540,12 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
-- [ ] **`ltr8-net` becomes `ltr8-internet`.** The module and its package (`io.ltr8.net`) take the name, and what it
-  holds is the names and addresses of an internet endpoint: IP addresses and CIDR networks, host names under
-  IDNA2008, URIs and IRIs. Whether EUI-48, an IEEE format, stays is part of the scope statement, and with it whether
-  it has a value type where `MacAddress` returns six octets.
+- [ ] **Whether EUI-48 and EUI-64, IEEE formats, stay in `ltr8-internet` awaits a ruling**, and with it whether they
+  have a value type where `MacAddress` returns the octets. The library otherwise holds the names and addresses of an
+  internet endpoint: IP addresses and CIDR networks, host names under IDNA2008, URIs and IRIs, mailboxes.
 
-- [ ] **Which of a mailbox's differences from the standards `ltr8-net` closes awaits a ruling.** `Mailbox` reads
-  `dot-atom-text "@" dot-atom-text`, and `ltr8-net/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
+- [ ] **Which of a mailbox's differences from the standards `ltr8-internet` closes awaits a ruling.** `Mailbox` reads
+  `dot-atom-text "@" dot-atom-text`, and `ltr8-internet/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
   RFC 5322 and RFC 6531. `EmailParser` (`tson-atom`) reads `email` through it, which [TSON-DATA] §5.5 restricts to
   the `dot-atom "@" dot-atom` core.
 
@@ -580,7 +579,7 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 
 - [ ] **JSON Pointer (RFC 6901) and URI Templates (RFC 6570), awaiting a home.** No bundled schema has an atom for
   either, so nothing here consumes them. A URI Template expands to a URI reference, which puts it beside the URI in
-  `ltr8-net`. A JSON Pointer names a place in a JSON document and is used well outside HTTP, which argues for a
+  `ltr8-internet`. A JSON Pointer names a place in a JSON document and is used well outside HTTP, which argues for a
   small library of its own over `ltr8-http`.
 
 ## Write side
@@ -642,10 +641,11 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 ## Miscellaneous
 
-- [ ] **Three `ltr8-net` tests say their sources hold no character beyond ASCII, and all three do.** The class
-  comments of `IdnaDerivationTest`, `BidiRuleTest` and `PunycodeTest` (`ltr8-net/src/test/java/io/ltr8/net/`) say every
-  such character is an escape; each holds literal non-ASCII text, and `IdnaDerivationTest` holds literal U+200C and
-  U+200D, which no reviewer can see. Write them as escapes.
+- [ ] **Three `ltr8-internet` tests say their sources hold no character beyond ASCII, and all three do.** The
+  class comments of `IdnaDerivationTest`, `BidiRuleTest` and `PunycodeTest`
+  (`ltr8-internet/src/test/java/io/ltr8/internet/`) say every such character is an escape; each holds literal
+  non-ASCII text, and `IdnaDerivationTest` holds literal U+200C and U+200D, which no reviewer can see. Write them as
+  escapes.
 - [ ] **A bind read does not judge an annotation on an atom, a container or an element** ([TSON-SCHEMA] §6). With
   `feed => { url: text  n: int32  tags: [text] }` bound to a host record, `url: @nosuch:"x" "/"`, `n: @nosuch:"x" 1`,
   `tags: @nosuch:"x" [a]`, `tags: [@nosuch:"x" a]` and `url: @title:{ a: 1 } "/"` all bind, in a data document and in

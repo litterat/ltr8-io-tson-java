@@ -8,7 +8,7 @@ import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.schema.net.IriType;
 import org.junit.jupiter.api.Test;
-import io.ltr8.net.Iri;
+import io.ltr8.internet.Iri;
 import java.net.URI;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;

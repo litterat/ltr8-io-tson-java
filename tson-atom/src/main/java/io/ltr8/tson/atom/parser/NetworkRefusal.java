@@ -1,10 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.net.CidrConstraintException;
-import io.ltr8.net.CidrNetwork;
-import io.ltr8.net.CidrNetworkParser;
-import io.ltr8.net.CidrSyntaxException;
-import io.ltr8.net.InternetAddressConstraintException;
+import io.ltr8.internet.CidrConstraintException;
+import io.ltr8.internet.CidrNetwork;
+import io.ltr8.internet.CidrNetworkParser;
+import io.ltr8.internet.CidrSyntaxException;
+import io.ltr8.internet.InternetAddressConstraintException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.atom.AtomValidationException;
@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The four network families' facets mapped onto {@code ltr8-net}'s parser options, and its refusals onto this
+ * The four network families' facets mapped onto {@code ltr8-internet}'s parser options, and its refusals onto this
  * vocabulary's diagnostics, worded here because the library's messages are never shown.
  *
  * <p>[TSON-DATA] §5.5 sorts them: "A token that does not match the named format is a parse error; a CIDR prefix

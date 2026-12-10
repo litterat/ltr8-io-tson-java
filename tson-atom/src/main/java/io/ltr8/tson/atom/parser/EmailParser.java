@@ -3,7 +3,7 @@ package io.ltr8.tson.atom.parser;
 import java.util.Optional;
 
 import io.ltr8.iregex.IRegex;
-import io.ltr8.net.Mailbox;
+import io.ltr8.internet.Mailbox;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
@@ -18,7 +18,7 @@ import io.ltr8.tson.schema.net.EmailType;
  * <p><b>A §5.5 built-in</b>, carried in the same "Network Types" group as {@code uuid}, {@code ipv4},
  * {@code ipv6}, {@code cidr4}, {@code cidr6} and {@code mac}, and given the identical shape by net.tn.
  *
- * <p>The shape is {@link Mailbox}'s ({@code ltr8-net}), which states what it reads and refuses: §5.5 restricts
+ * <p>The shape is {@link Mailbox}'s ({@code ltr8-internet}), which states what it reads and refuses: §5.5 restricts
  * the RFC 5322 pin to the {@code dot-atom "@" dot-atom} core. The facets, which judge the text, are this class's.
  *
  * <p>Host type is {@link String}: an address IS-A piece of text (it composes {@code text_type}), so like

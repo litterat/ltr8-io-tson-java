@@ -8,7 +8,7 @@ import io.ltr8.tson.schema.meta.TypeChain;
 /**
  * net.tn's {@code net.host_type} constructor: a host name, an IPv4 address or an IPv6 address, one string-class
  * atom. Pure constraint value, with nothing to configure beyond its RFC 3987 pin -- {@code tson-atom}'s
- * {@code HostParser} does the reading, through {@code io.ltr8.net.Host}. {@code spec} is flat and a bare
+ * {@code HostParser} does the reading, through {@code io.ltr8.internet.Host}. {@code spec} is flat and a bare
  * {@link String}, as {@link Cidr4Type}'s is.
  */
 @Typename(name = "net.host_type")

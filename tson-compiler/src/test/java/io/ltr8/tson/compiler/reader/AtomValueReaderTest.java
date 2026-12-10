@@ -139,7 +139,7 @@ class AtomValueReaderTest {
         Map<String, Object> result = readAgainstRealEntry("iri", metaKernel.entries().get("iri"),
                 "{ value: \"https://example.com/a/b?x=1#frag\" }");
 
-        assertEquals(io.ltr8.net.Iri.parse("https://example.com/a/b?x=1#frag", io.ltr8.net.Iri.Grammar.IRI),
+        assertEquals(io.ltr8.internet.Iri.parse("https://example.com/a/b?x=1#frag", io.ltr8.internet.Iri.Grammar.IRI),
                 result.get("value"));
     }
 

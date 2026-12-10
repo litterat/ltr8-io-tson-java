@@ -61,7 +61,7 @@ module io.ltr8.tson.base {
 
     // Network text formats, recognised natively -- system-library standing again. CanonicalIdentity and
     // SchemaReference split a reference with Iri, and the formats' values are host types AtomContext binds.
-    requires transitive io.ltr8.net;
+    requires transitive io.ltr8.internet;
 
     // The media type -- system-library standing again. MediaType is a host type AtomContext binds.
     requires transitive io.ltr8.http;
@@ -113,7 +113,7 @@ module io.ltr8.tson.base {
 
     /**
      * The host values the built-in atoms read to that are TSON's own -- {@code Rational}, {@code Complex}; the
-     * network ones are {@code io.ltr8.net}'s. The question a consumer arrives with (<em>what do I get back from
+     * network ones are {@code io.ltr8.internet}'s. The question a consumer arrives with (<em>what do I get back from
      * {@code !rational}?</em>) rather than part of the resolved-schema model, and pure values depending on
      * nothing, which is why they sit at the centre rather than in whichever module first needed one.
      */

@@ -3,7 +3,7 @@ package io.ltr8.tson.atom.parser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import io.ltr8.net.Iri;
+import io.ltr8.internet.Iri;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.base.WriteException;

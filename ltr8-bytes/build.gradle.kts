@@ -3,7 +3,7 @@ plugins {
 }
 
 // RFC 4648's base64, base64url, base32 and base16 read to octets and written back, with no dependency, so that it
-// can leave this build as ltr8-net and ltr8-uuid are to. tson-atom holds it as it holds ltr8-uuid: the value is a
+// can leave this build as ltr8-internet and ltr8-uuid are to. tson-atom holds it as it holds ltr8-uuid: the value is a
 // byte[], so no public signature above names the library.
 dependencies {
     testImplementation(platform("org.junit:junit-bom:6.0.3"))

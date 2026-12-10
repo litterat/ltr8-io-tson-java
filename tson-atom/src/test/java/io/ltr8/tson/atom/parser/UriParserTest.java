@@ -5,7 +5,7 @@ import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.atom.AtomValidationException;
 import org.junit.jupiter.api.Test;
-import io.ltr8.net.Iri;
+import io.ltr8.internet.Iri;
 import io.ltr8.tson.atom.AtomType;
 import java.net.URI;
 import java.util.List;

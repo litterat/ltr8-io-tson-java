@@ -1,9 +1,9 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.net.Iri;
-import io.ltr8.net.IriConstraintException;
-import io.ltr8.net.IriReferenceParser;
-import io.ltr8.net.IriSyntaxException;
+import io.ltr8.internet.Iri;
+import io.ltr8.internet.IriConstraintException;
+import io.ltr8.internet.IriReferenceParser;
+import io.ltr8.internet.IriSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;

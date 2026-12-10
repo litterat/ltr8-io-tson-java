@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.net.CidrInet4Network;
+import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.tson.schema.net.Cidr4Type;
 import io.ltr8.tson.schema.net.Ipv4Type;
 import io.ltr8.tson.schema.net.UuidType;

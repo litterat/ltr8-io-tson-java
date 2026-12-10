@@ -1,6 +1,5 @@
 package io.ltr8.tson.atom;
 
-import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.parser.BytesParser;
 import io.ltr8.tson.atom.parser.ComplexParser;
 import io.ltr8.tson.atom.parser.DateParser;
@@ -17,15 +16,14 @@ import io.ltr8.tson.atom.parser.TimeParser;
 import io.ltr8.tson.atom.parser.IriParser;
 import io.ltr8.tson.atom.parser.UriParser;
 import io.ltr8.tson.atom.parser.UuidParser;
-import io.ltr8.tson.atom.parser.*;
 import io.ltr8.tson.base.atom.Complex;
 import io.ltr8.tson.base.atom.Rational;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
-import io.ltr8.net.Host;
+import io.ltr8.internet.Host;
 import io.ltr8.http.MediaType;
-import io.ltr8.net.HostName;
-import io.ltr8.net.Iri;
+import io.ltr8.internet.HostName;
+import io.ltr8.internet.Iri;
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
