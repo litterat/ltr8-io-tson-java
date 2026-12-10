@@ -44,6 +44,22 @@ timeOrdered.tryParse("919108f7-52d1-4320-9bac-f847db4148a8");             // Opt
 
 `UuidParser.ANY` is the parser with no option set. A parser is immutable and safe to share between threads.
 
+Options no parser can be built with are judged without building: `validate` calls the caller's `UuidOptionRefusal`
+once for each violation, with the option, what is wrong with it, the other option where two conflict, and the
+version out of range, so the caller words its own refusal from the values it set. Every violation is reported, a
+version outside 0 to 15 first, in the order given, then `versions` with `variants` that lack `IETF`. `build()` is
+`validate` with a refusal that throws `IllegalArgumentException` at the first.
+
+```java
+List<String> wrong = new ArrayList<>();
+Uuids.parser().variants(UuidVariant.NCS_COMPATIBLE).versions(4, 16).validate((option, violation, other, value) ->
+        wrong.add(switch (violation) {
+            case OUT_OF_RANGE -> "no UUID has version " + value;
+            case CONFLICT -> option + " conflicts with " + other;
+        }));
+// [no UUID has version 16, VERSIONS conflicts with VARIANTS]
+```
+
 ## The caller's functions
 
 The library scans and judges; the caller can decide what is built. `parse(text, value, refusal)` takes a

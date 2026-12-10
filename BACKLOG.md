@@ -512,13 +512,13 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **A facet's coherence is the library's `build()` refusal, wherever the library's builder holds the facet.**
-  `AtomCoherence` (`tson-schema`) and the `build()` of the library parser each state when a facet set admits
-  nothing, and a test holds the two to one verdict (`ConstraintEquivalenceTest`, and the media type's shared
-  `MediaType.isRestrictedName`). Coherence asks the builder, and the duplicate rule and its test go. Two things the
-  builder does not give yet: every violation and not the first, and the refusal as the option and a code where
-  coherence words its own sentence from the facet's name. A facet that judges the text (`length`, `pattern`) stays
-  `AtomCoherence`'s.
+- [ ] **Each library's builder reports its violations without building, after the UUID (#1287).**
+  `UuidParser.Builder.validate` is the pattern: every violation goes to the caller's `UuidOptionRefusal` as the
+  option, a code and the other option, and `build()` is its caller. Next, each given its own `validate` and refusal
+  interface: the addresses and CIDR networks, the host name and IRI reference, the media type, the date, time and
+  date-time, the duration and period, and bytes. A schema's coherence stays `AtomCoherence`'s, asked by the resolver
+  and the linker, with a test holding it and `build()` to one verdict (`ConstraintEquivalenceTest`); whether and
+  how it asks `validate` is undecided.
 - [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
   `UuidRefusal` and `UuidReader` are the pattern: per call and bound once, `parse` their caller, zero allocated for
   functions that capture nothing. Next the media type, with a ready-made value function that holds the common media
@@ -564,9 +564,10 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
   The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261), by
   `tryParse`, `isValid`, the configurable `UuidParser` and the variant `RFC_9562` renamed `IETF` (#1265), and by
-  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272), and by the parse
-  taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268); the port takes
-  those changes before the two are compared again.
+  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272), by the parse
+  taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268), and by the
+  builder's `validate` reporting every violation to a `UuidOptionRefusal`, `build()` its caller, with `versions`
+  taking `long` (#1287); the port takes those changes before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the
