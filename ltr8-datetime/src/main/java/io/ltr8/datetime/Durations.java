@@ -1,0 +1,122 @@
+package io.ltr8.datetime;
+
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Elapsed time read strictly to a {@link Duration}: a signed exact number of seconds, of which a day is 86400 and a
+ * week seven days, so {@code PT90M}, {@code PT1H30M} and {@code P0DT5400S} are one value, and {@code PT0S},
+ * {@code P0D} and {@code -PT0S} are one value.
+ *
+ * <p><b>The form is RFC 3339 Appendix A's {@code duration}, cut as XML Schema 1.1 Part 2 cuts ISO 8601's duration</b>:
+ * this is the cut of a fixed length, {@code dayTimeDuration} (§3.4.27), and {@link Periods} reads the other,
+ * {@code yearMonthDuration} (§3.4.26). A year and a month have no fixed number of seconds, so neither is a
+ * component here: {@code P1M} is a month and a period's, a minute being {@code PT1M}. What is read is an optional
+ * {@code -}, then {@code P}, then either a week, {@code nW}, standing alone as in RFC 3339's ABNF, or an optional
+ * day, {@code nD}, and an optional time part, {@code T} with {@code nH}, {@code nM} and {@code nS} in that order,
+ * any of them omitted. Each {@code n} is one or more of {@code 0} to {@code 9}; the seconds alone may carry a
+ * fraction of one to nine digits after a {@code .}.
+ *
+ * <p>Against RFC 3339's {@code duration} that is wider by the sign, the fraction, a time component omitted between
+ * two others ({@code PT1H30S}, as {@link Duration#toString()} writes it), and a {@code T} with nothing after it
+ * ({@code P1DT}, which RFC 3339's {@code dur-time} refuses); and narrower by the cut, by the nine digits of the
+ * fraction, and by the magnitude. Against {@code dayTimeDuration} it is wider by the week and by {@code P1DT}, and
+ * narrower by the nine digits and the magnitude.
+ *
+ * <p><b>The magnitude is at most 2<sup>63</sup> - 1 nanoseconds</b>, about 292 years, either side of zero, and a
+ * text naming a longer span is refused ({@link SpanSyntaxException.Reason#MAGNITUDE}), though {@link Duration} would
+ * hold it: a signed 64-bit count of nanoseconds is the narrowest duration of the common hosts, and a range that
+ * depends on which host read the text is not a range. Stated as a magnitude, so that negating a duration read is
+ * one that reads. A fraction finer than a nanosecond is refused whatever its digits
+ * ({@link SpanSyntaxException.Reason#FRACTION_LENGTH}), not rounded.
+ *
+ * <p>Every function refuses a null argument with a {@link NullPointerException} naming it. Text is any
+ * {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included, unless it
+ * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. The sequence must not
+ * change during a call, and nothing retains it after the call returns.
+ */
+public final class Durations {
+
+    /** The longest duration read, 2<sup>63</sup> - 1 nanoseconds, and its negation, the most negative. */
+    static final Duration LONGEST = Duration.ofNanos(Long.MAX_VALUE);
+    static final Duration LONGEST_NEGATED = LONGEST.negated();
+
+    private Durations() {
+    }
+
+    /**
+     * Reads a duration from its text.
+     *
+     * @param text the text to read; not null
+     * @return the duration the text names
+     * @throws SpanSyntaxException if the text is not of the form, or names a duration past the magnitude
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static Duration parse(CharSequence text) {
+        return parse(text, 0, Objects.requireNonNull(text, "text").length());
+    }
+
+    /**
+     * Reads a duration from the text {@code text} holds over {@code [from, to)}, as {@link #parse(CharSequence)}
+     * reads a whole text. A refusal's {@link SpanSyntaxException#index()} is into {@code text}, not into the range.
+     *
+     * @throws SpanSyntaxException if the text is not of the form, or names a duration past the magnitude
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static Duration parse(CharSequence text, int from, int to) {
+        return SpanGrammar.duration(text, from, to, true);
+    }
+
+    /** The duration {@code text} names, or empty where {@link #parse(CharSequence)} would refuse it. */
+    public static Optional<Duration> tryParse(CharSequence text) {
+        return tryParse(text, 0, Objects.requireNonNull(text, "text").length());
+    }
+
+    /**
+     * The duration {@code text} names over {@code [from, to)}, or empty where
+     * {@link #parse(CharSequence, int, int)} would refuse it.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public static Optional<Duration> tryParse(CharSequence text, int from, int to) {
+        return Optional.ofNullable(SpanGrammar.duration(text, from, to, false));
+    }
+
+    /** Whether {@link #parse(CharSequence)} would return a duration. */
+    public static boolean isValid(CharSequence text) {
+        return isValid(text, 0, Objects.requireNonNull(text, "text").length());
+    }
+
+    /**
+     * Whether {@link #parse(CharSequence, int, int)} would return a duration.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public static boolean isValid(CharSequence text, int from, int to) {
+        return SpanGrammar.duration(text, from, to, false) != null;
+    }
+
+    /**
+     * {@code duration} as {@code PTnHnMnS}, which {@link #parse(CharSequence)} reads to an equal duration: the hours
+     * carry every whole day, a zero component is left out, the seconds carry a fraction in the fewest digits that
+     * state it ({@code PT0.5S}), a negative duration is led by {@code -}, and zero is {@code PT0S}. A week or a day
+     * read is written in hours, {@code P3W} as {@code PT504H}: the value is a number of seconds, and holds no trace
+     * of the designators that spelled it.
+     *
+     * @throws SpanTextException if its magnitude is past 2<sup>63</sup> - 1 nanoseconds
+     */
+    public static String text(Duration duration) {
+        return SpanText.duration(duration);
+    }
+
+    /**
+     * Makes a {@link DurationParser} that admits only the durations within the bounds, on the fraction grid and on
+     * the step given. Each option is unset until given, and a parser with none set admits every duration, as
+     * {@link DurationParser#ANY} does.
+     */
+    public static DurationParser.Builder parser() {
+        return new DurationParser.Builder();
+    }
+}

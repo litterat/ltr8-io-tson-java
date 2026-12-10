@@ -103,6 +103,71 @@ class CharSequenceInputTest {
         }
     }
 
+    private static final List<String> SPANS_ACCEPTED = List.of("PT0S", "-P3W", "P1DT1H30M0.5S", "PT1H30S", "P1DT",
+            "PT9223372036.854775807S", "P1Y6M", "-P0M", "-P2147483648M");
+
+    static Stream<String> spanTexts() {
+        return Stream.concat(SPANS_ACCEPTED.stream(),
+                SpanReasonTest.refusals().map(arguments -> (String) arguments.get()[1]));
+    }
+
+    static Stream<Arguments> spanTextsAndPadding() {
+        return spanTexts().flatMap(text -> PADDING.stream().map(pad -> Arguments.of(text, pad[0], pad[1])));
+    }
+
+    @ParameterizedTest
+    @MethodSource("spanTexts")
+    void aSpanInASequenceOtherThanAStringIsReadAsTheString(String text) {
+        for (SpanReasonTest.Span span : SpanReasonTest.Span.values()) {
+            SpanOutcome expected = spanOutcome(() -> span.parse(text, 0, text.length()));
+            for (CharSequence sequence : List.of(new StringBuilder(text), CharBuffer.wrap(text),
+                    CharBuffer.wrap(text.toCharArray()), new Guarded(text, 0, text.length(), true))) {
+                assertEquals(expected, spanOutcome(() -> span.parse(sequence, 0, sequence.length())),
+                        sequence.getClass().getSimpleName());
+            }
+        }
+    }
+
+    /** No form copies the span it accepts, nor reads outside its range, configured or not. */
+    @ParameterizedTest
+    @MethodSource("spanTextsAndPadding")
+    void aSpanIsReadWithoutACopy(String text, String before, String after) {
+        String buffer = before + text + after;
+        int from = before.length();
+        int to = from + text.length();
+        CharSequence alone = new Guarded(text, 0, text.length(), false);
+        CharSequence ranged = new Guarded(buffer, from, to, false);
+        Object duration = Durations.tryParse(text).orElse(null);
+        Object period = Periods.tryParse(text).orElse(null);
+        assertEquals(duration, Durations.tryParse(alone).orElse(null));
+        assertEquals(duration, Durations.tryParse(ranged, from, to).orElse(null));
+        assertEquals(duration != null, Durations.isValid(ranged, from, to));
+        assertEquals(duration, DurationParser.ANY.tryParse(ranged, from, to).orElse(null));
+        assertEquals(period, Periods.tryParse(alone).orElse(null));
+        assertEquals(period, Periods.tryParse(ranged, from, to).orElse(null));
+        assertEquals(period != null, Periods.isValid(ranged, from, to));
+        assertEquals(period, PeriodParser.ANY.tryParse(ranged, from, to).orElse(null));
+        if (duration != null) {
+            assertEquals(duration, Durations.parse(ranged, from, to));
+            assertEquals(duration, DurationParser.ANY.parse(alone));
+        }
+        if (period != null) {
+            assertEquals(period, Periods.parse(ranged, from, to));
+            assertEquals(period, PeriodParser.ANY.parse(alone));
+        }
+    }
+
+    private record SpanOutcome(Object value, SpanSyntaxException.Reason reason, int index, String detail) {
+    }
+
+    private static SpanOutcome spanOutcome(Supplier<Object> parse) {
+        try {
+            return new SpanOutcome(parse.get(), null, -1, null);
+        } catch (SpanSyntaxException e) {
+            return new SpanOutcome(null, e.reason(), e.index(), e.detail());
+        }
+    }
+
     private static Outcome outcome(Supplier<Object> parse) {
         try {
             return new Outcome(parse.get(), null, -1, null);

@@ -191,7 +191,8 @@ RuntimeException
 ├── LexException                   (unexported lexer package) malformed UTF-8, non-NFC unquoted token, …
 ├── IRegexSyntaxException         io.ltr8.iregex
 ├── InternetAddressSyntaxException, CidrSyntaxException, MacAddressSyntaxException, HostSyntaxException,
-│   IriSyntaxException             io.ltr8.net (IllegalArgumentException) — .reason() code, .index(); the host's and
+│   IriSyntaxException, MailboxSyntaxException
+│                                  io.ltr8.net (IllegalArgumentException) — .reason() code, .index(); the host's and
 │                                  the reference's also .text() and .detail(), the sentence for people
 ├── InternetAddressConstraintException, CidrConstraintException, HostNameConstraintException, IriConstraintException
 │                                  io.ltr8.net — .constraint(), the value refused
@@ -208,6 +209,10 @@ RuntimeException
 │                                  io.ltr8.bytes (IllegalArgumentException) — .reason() (LENGTH, CHARACTER, PADDING,
 │                                  TRAILING, DECODER: java.util.Base64 judged a long text, index -1), .index();
 │                                  .constraint(), .count()
+├── SpanSyntaxException, DurationConstraintException, PeriodConstraintException
+│                                  io.ltr8.datetime — .reason(), .index(), .detail(); .constraint(), the value refused
+├── SpanTextException              io.ltr8.datetime — a duration or period text cannot spell; .reason() (MAGNITUDE,
+│                                  DAYS, MONTHS_RANGE), .value()
 ├── MediaTypeSyntaxException, MediaTypeConstraintException
 │                                  io.ltr8.http (IllegalArgumentException) — .reason(), .index(), .text(), .detail();
 │                                  .constraint(), .mediaType()

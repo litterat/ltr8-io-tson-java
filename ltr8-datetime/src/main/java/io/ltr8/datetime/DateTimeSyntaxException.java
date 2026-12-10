@@ -114,7 +114,7 @@ public final class DateTimeSyntaxException extends IllegalArgumentException {
      * The first {@link #QUOTED} characters of {@code [from, to)}, each outside printable ASCII escaped, so that no
      * text can break, forge or reorder a line of a log the message is written to.
      */
-    private static String quote(CharSequence text, int from, int to) {
+    static String quote(CharSequence text, int from, int to) {
         int end = to - from > QUOTED ? from + QUOTED : to;
         StringBuilder out = new StringBuilder(end - from + 3);
         for (int i = from; i < end; i++) {

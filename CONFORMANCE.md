@@ -19,8 +19,8 @@ because the relevant JDK parser, checked empirically in each case rather than as
   `LocalDate`/`OffsetDateTime`/`OffsetTime.parse()` alone accept it, even though RFC 3339's `full-date`
   grammar requires exactly 4 digits and no sign. These three delegate nothing: `ltr8-datetime` scans the text and
   builds the `java.time` value from fields it has already judged.
-- `!duration` requires uppercase designators and no leading sign; `Duration.parse`/`Period.parse` alone
-  accept both.
+- `!duration`/`!period` require uppercase designators and no leading `+`; `Duration.parse`/`Period.parse` alone
+  accept both. These two delegate nothing either: `ltr8-datetime` scans the text.
 
 See the relevant class's Javadoc for the specific check in each case.
 

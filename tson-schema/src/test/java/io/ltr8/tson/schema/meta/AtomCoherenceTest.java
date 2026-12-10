@@ -390,6 +390,29 @@ class AtomCoherenceTest {
                 "is above");
     }
 
+    @Test
+    void aPeriodFacetWithDaysIsRefusedRatherThanComparedAsItsMonths() {
+        assertEquals(List.of("min P1M3D has days, where a period is a number of months"),
+                new PeriodType(Optional.of(Period.of(0, 1, 3)), Optional.empty()).coherenceCheck());
+        assertEquals(List.of("multiple_of P3D has days, where a period is a number of months"),
+                new PeriodType(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                        Optional.of(Period.ofDays(3))).coherenceCheck().subList(0, 1));
+        assertViolation(new PeriodType(Optional.empty(), Optional.of(Period.ofDays(-1)), Optional.empty(),
+                Optional.of(Period.of(1, 0, 1)), Optional.empty()), "exclusive_max P1Y1D has days");
+    }
+
+    @Test
+    void aDurationBoundPastTheMagnitudeIsReportedAtEitherEndWithoutThrowing() {
+        Duration widest = Duration.ofNanos(Long.MAX_VALUE);
+        assertCoherent(new DurationType(Optional.of(widest.negated()), Optional.of(widest)));
+        assertViolation(new DurationType(Optional.of(Duration.ofSeconds(Long.MIN_VALUE)), Optional.empty()),
+                "min PT-2562047788015215H-30M-8S is longer than the widest duration there is");
+        assertViolation(new DurationType(Optional.of(widest.negated().minusNanos(1)), Optional.empty()),
+                "is longer than the widest duration there is");
+        assertViolation(new DurationType(Optional.empty(), Optional.of(widest.plusNanos(1))),
+                "max PT2562047H47M16.854775808S is longer than the widest duration there is");
+    }
+
     // ── CIDR families ────────────────────────────────────────────────────────
 
     /**

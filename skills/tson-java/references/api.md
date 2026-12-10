@@ -890,6 +890,15 @@ public final class MacAddress {                      // functions, not a value; 
     // each also ranged: parseEui48(CharSequence text, int from, int to), ...; one width never reads the other
 }
 
+public final class Mailbox {                         // RFC 5322 dot-atom-text "@" dot-atom-text, US-ASCII only
+    public static Mailbox parse(CharSequence text);  // or MailboxSyntaxException; email reads to the text, not this
+    public static Optional<Mailbox> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
+    // each also ranged: parse(CharSequence text, int from, int to), ...; isValid allocates nothing
+    public String localPart();  public String domain();   // as written; equal exactly when the texts are
+}
+public final class MailboxSyntaxException { Reason reason(); int index(); }
+// MISSING_AT, SECOND_AT, EMPTY_LOCAL_PART, EMPTY_DOMAIN, EMPTY_ATOM, CHARACTER -- the first fault from the left
+
 public sealed interface Host permits HostName, Host.Address {   // what !host reads to
     String text();                                   // canonical: U-labels, dotted-quad, RFC 5952 unbracketed
     static Host parse(CharSequence text);            // a name, IPv4, or IPv6 bare or in brackets; or HostSyntaxException
@@ -978,10 +987,22 @@ public final class UuidParser {                      // immutable; versions set 
     public UUID parse(CharSequence text);            // or UuidSyntaxException, UuidConstraintException
     public Optional<UUID> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
     public Optional<UuidConstraintException.Constraint> violation(UUID uuid);  // VARIANT, then VERSION
+    public <T> T parse(CharSequence text, UuidValue<T> value, UuidRefusal<T> refusal);  // the caller builds
+    public <T> UuidReader<T> reader(UuidValue<T> value, UuidRefusal<T> refusal);       // the two bound once
 }
+public interface UuidValue<T> { T of(long most, long least); }   // UUID::new is one
+public interface UuidRefusal<T> {                    // returns the result or throws; not judged again
+    T syntax(CharSequence text, int from, int to, UuidSyntaxException.Reason reason, int index);
+    T constraint(CharSequence text, int from, int to, UuidConstraintException.Constraint c, long most, long least);
+    static <T> UuidRefusal<T> throwing();            // the library's exceptions, as parse throws them
+}
+public final class UuidReader<T> { T read(CharSequence text); UuidParser parser(); }  // immutable
 ```
 
-`!uuid` reads through `Uuids`, and its `version` facet is the option of a `UuidParser`.
+`Uuids.parse(text, value, refusal)` is `UuidParser.ANY`'s. With functions that capture nothing and return values
+they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` take no function.
+`!uuid` reads through a `UuidReader` bound to the refusal of `tson-atom`'s own exceptions, and its `version` facet is
+the option of a `UuidParser`.
 
 ## `io.ltr8.datetime` (module `ltr8-datetime`)
 
@@ -1000,6 +1021,19 @@ public final class TimeParser {                      // also DateParser, DateTim
     public OffsetTime parse(CharSequence text);      // or DateTimeSyntaxException, TimeConstraintException
     public Optional<TimeConstraintException.Constraint> violation(OffsetTime time);  // FRACTION_DIGITS, then bounds
 }
+public final class Durations {                       // also Periods (Period); the same parse/tryParse/isValid
+    public static Duration parse(CharSequence text); // dayTimeDuration's cut of RFC 3339's duration, or
+                                                     // SpanSyntaxException
+    public static DurationParser.Builder parser();   // bounds, fractionDigits (Durations only), multipleOf
+    public static String text(Duration duration);    // PTnHnMnS, or SpanTextException (MAGNITUDE; a period's DAYS,
+                                                     // MONTHS_RANGE)
+}
+public final class DurationParser {                  // also PeriodParser; immutable
+    public static final DurationParser ANY;
+    public Duration parse(CharSequence text);        // or SpanSyntaxException, DurationConstraintException
+    public Optional<DurationConstraintException.Constraint> violation(Duration duration);
+                                                     // FRACTION_DIGITS, then bounds, then MULTIPLE_OF
+}
 ```
 
 A time's bounds compare its time of day in UTC (`23:30:00-02:00` is `01:30:00Z`), a date-time's the instant. Refused
@@ -1007,8 +1041,10 @@ with a reason of their own: a leap second, a fraction of more than nine digits. 
 is kept as written where `ZoneOffset` holds it (±18:00); beyond that the value is returned at UTC, the same instant
 (`21:30:00+20:00` is `01:30:00Z`). `text` writes the seconds always, a fraction in its fewest digits (`12:00:00.5`)
 and none for a whole second, and an offset of zero as `Z`; it refuses a year outside 0000 to 9999 and an offset with
-seconds. `!date`, `!time` and `!datetime` read through these parsers, their facets the options, and write through
-`text`, its refusal a `WriteException`.
+seconds. A duration is a number of seconds, its magnitude at most 2^63 - 1 nanoseconds; a period a number of months
+within an `int`, its bounds and step compared on the months. `!date`, `!time`, `!datetime`, `!duration` and
+`!period` read through these parsers, their facets the options, and write through `text`, its refusal a
+`WriteException`.
 
 ## `io.ltr8.bytes` (module `ltr8-bytes`)
 

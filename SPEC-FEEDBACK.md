@@ -241,3 +241,55 @@ exact without it.
 **Suggested resolution.** §5.4 says that a processor reads every offset the form admits; that it SHOULD keep the
 offset as written when it re-emits a value, and where its host cannot, emits the same instant at `Z`; and that no
 processor refuses a token for an offset its host does not hold.
+
+## 9. [TSON-DATA] §5.5: the `dot-atom "@" dot-atom` core of `!email` admits comments, which the prose rejects
+
+§5.5's table gives `!email` as "RFC 5322 `addr-spec`, restricted to the `dot-atom "@" dot-atom` core", and the prose
+below it says quoted local parts, domain literals "and comments" are rejected. RFC 5322 §3.2.3 defines
+`dot-atom = [CFWS] dot-atom-text [CFWS]`, and `CFWS` is comments and folding white space. Read by the production it
+names, the core admits `a(note)@example.com` and `a@example.com ` with its trailing space; the prose rejects the
+first and says nothing of the second.
+
+Three more things the section does not say:
+
+- whether the obsolete forms of RFC 5322 §4.4 (`obs-local-part`, `obs-domain`), which a conformant receiver "MUST"
+  accept, are rejected: `a. b@example.com`;
+- whether the domain is judged as a host name, as RFC 5322 §3.4.1 interprets a `dot-atom` domain, or as `atext`
+  alone: `a@-example.com`, `a@ex!ample.com` and `a@192.0.2.1` are each `dot-atom-text` and none is a host name;
+- whether RFC 5321's length limits apply (a 64-octet local part, a 255-octet domain).
+
+**What is running.** `dot-atom-text "@" dot-atom-text`, in US-ASCII: no comment, no white space anywhere, no
+obsolete form. The domain is `atext` atoms and is not judged as a host name, and no length limit applies beyond
+`email_type`'s own facets.
+
+**The interpretation chosen.** The prose states the intent, an interchange scalar with no comments, and
+`dot-atom-text` is the production that says it; `dot-atom` in the table is taken as naming that.
+
+**Suggested resolution.** §5.5 names `dot-atom-text "@" dot-atom-text`, says that white space and the obsolete
+forms are rejected with comments, and says whether the domain is a host name (RFC 1123, and RFC 5321 §4.1.2's
+`Domain`) or any `dot-atom-text`.
+
+## 10. [TSON-DATA] §5.4, §5.5: the two statements of a `duration`'s form disagree on `P1DT` and `PT1H30S`
+
+§5.4's table pins the form by RFC 3339's productions: "RFC 3339 Appendix A `dur-date` / `dur-time` / `dur-week`,
+with no `Y` or month-`M` component; an optional leading `-`; a fraction on the seconds component only".
+`temporal.tn`'s `duration_type` and [TSON-SCHEMA] §5.5 state it by which components are present: "any of D, H, M, S
+omitted, at least one present and in order".
+
+RFC 3339 Appendix A has `dur-time = "T" (dur-hour / dur-minute / dur-second)`, `dur-hour = 1*DIGIT "H" [dur-minute]`
+and `dur-minute = 1*DIGIT "M" [dur-second]`. Two texts fall between the statements:
+
+- `P1DT`, a `T` with no time component. The productions refuse it; "at least one present" is met by its `D`, and
+  neither statement says a `T` is followed by a component.
+- `PT1H30S`, hours and seconds with no minutes. The productions refuse it, a `dur-hour` being followed by a
+  `dur-minute` or nothing; "any of D, H, M, S omitted" admits it.
+
+**What is running.** Both are read: `P1DT` as one day, `PT1H30S` as an hour and thirty seconds.
+
+**The interpretation chosen.** The statement by components is taken as the rule, being the one `temporal.tn`
+carries and the one that says what a writer may omit. Read that way `PT1H30S` is intended, and `P1DT` is admitted
+only because the statement is silent.
+
+**Suggested resolution.** §5.4 states the form once, by components, and says that a `T` is followed by at least one
+of `H`, `M` and `S`; the table cites RFC 3339's `duration` as the form it is drawn from and no longer as its
+productions. `P1DT` is then an error, which changes what is running.

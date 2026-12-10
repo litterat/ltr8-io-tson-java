@@ -111,8 +111,8 @@ public record DurationType(TypeChain chain,
      * says nothing a positive one does not, so both are schema-load errors rather than vacuous facets.
      *
      * <p><b>Every bound is checked against the value space's own ends.</b> A bound read from a schema is
-     * already inside them, its token having gone through {@code DurationParser} -- but a {@link DurationType}
-     * built in Java is not, and {@link Duration} would take a span three orders of magnitude past the
+     * already inside them, its token having gone through {@code ltr8-datetime}'s {@code Durations} -- but a
+     * {@link DurationType} built in Java is not, and {@link Duration} would take a span three orders of magnitude past the
      * ceiling. A facet naming a value the type does not have admits nothing, which is this check's own
      * subject, and it is also what keeps {@link #isMultiple}'s {@code toNanos} from overflowing.
      */
@@ -134,15 +134,16 @@ public record DurationType(TypeChain chain,
 
     /**
      * The value space's ends, as [TSON-SCHEMA] §5.5 fixes them: a signed 64-bit count of nanoseconds, stated
-     * as a magnitude so that negating an admitted duration always yields an admitted one. {@code
-     * DurationParser} holds the same number for the read side and carries the reasoning.
+     * as a magnitude so that negating an admitted duration always yields an admitted one. {@code ltr8-datetime}'s
+     * {@code Durations} holds the same number for the read side and carries the reasoning.
      */
     private static final Duration MAX_MAGNITUDE = Duration.ofSeconds(Long.MAX_VALUE / 1_000_000_000L,
             Long.MAX_VALUE % 1_000_000_000L);
 
+    /** Compared at both ends, never through {@code abs()}, which overflows on {@code Duration}'s own minimum. */
     private static void checkInRange(List<String> out, String facet, Optional<Duration> bound) {
-        bound.filter(value -> value.abs().compareTo(MAX_MAGNITUDE) > 0).ifPresent(value ->
-                out.add(facet + " " + value + " is longer than the widest duration there is"));
+        bound.filter(value -> value.compareTo(MAX_MAGNITUDE) > 0 || value.compareTo(MAX_MAGNITUDE.negated()) < 0)
+                .ifPresent(value -> out.add(facet + " " + value + " is longer than the widest duration there is"));
     }
 
     /**
@@ -150,7 +151,7 @@ public record DurationType(TypeChain chain,
      *
      * <p>{@code toNanos} is total here rather than merely usually safe: §5.5's ceiling is exactly the range
      * it has, so a duration that reaches this method is one it can count. {@link #coherenceCheck} refuses a
-     * step outside that range, and {@code DurationParser} refuses a value outside it.
+     * step outside that range, and {@code ltr8-datetime} refuses a value outside it.
      */
     public static boolean isMultiple(Duration value, Duration step) {
         Duration magnitude = step.abs();

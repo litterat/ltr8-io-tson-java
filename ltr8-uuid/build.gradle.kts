@@ -6,8 +6,9 @@ plugins {
 // published. Then this module goes and the library becomes a dependency as ltr8-unicode-identifier is. The copy is
 // ahead of that commit by Uuids.parse taking a CharSequence and its ranged form, by tryParse, isValid, the
 // configurable UuidParser and the variant RFC_9562 renamed IETF, by Uuids.timestamp replaced by unixMillis,
-// timestampField and timestampInstant, and by the allocation test and the README's table it holds, which the library
-// takes before the two are compared again.
+// timestampField and timestampInstant, by the parse taking the caller's value and refusal functions (UuidValue,
+// UuidRefusal, UuidReader), and by the allocation test and the README's table it holds, which the library takes
+// before the two are compared again.
 dependencies {
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

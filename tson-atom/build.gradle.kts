@@ -22,8 +22,9 @@ dependencies {
     // through ltr8-uuid. `implementation`: the value is java.util.UUID, and no public signature names the library.
     implementation(project(":ltr8-uuid"))
 
-    // TSON's `date`, `time` and `datetime` atoms are RFC 3339's forms, which java.time's parsers are laxer than and
-    // refuse in words of their own, so their parsers read through ltr8-datetime, on ltr8-uuid's terms.
+    // TSON's `date`, `time`, `datetime`, `duration` and `period` atoms are RFC 3339's forms, which java.time's parsers
+    // are laxer than and refuse in words of their own, so their parsers read through ltr8-datetime, on ltr8-uuid's
+    // terms.
     implementation(project(":ltr8-datetime"))
 
     // TSON's `bytes` atom is RFC 4648's alphabets, padded, which java.util.Base64 is laxer than, so BytesParser reads

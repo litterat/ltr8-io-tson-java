@@ -519,17 +519,20 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   builder does not give yet: every violation and not the first, and the refusal as the option and a code where
   coherence words its own sentence from the facet's name. A facet that judges the text (`length`, `pattern`) stays
   `AtomCoherence`'s.
-- [ ] **A caller decides what a parser does with a refusal (#1268).** A configured parser throws the library's
-  exception or answers empty with no reason, so an engine wording its own refusal builds two exceptions and no caller
-  can accept a refusal or substitute a value. A refusal receiver that `parse` calls in place of throwing, given the
-  refusal as a value, may throw the caller's exception, accept, or return a replacement. Design first, on one
-  format: whether only `parse` consults it, builder or per call, and what the ports that return errors do.
+- [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
+  `UuidRefusal` and `UuidReader` are the pattern: per call and bound once, `parse` their caller, zero allocated for
+  functions that capture nothing. Next the media type, with a ready-made value function that holds the common media
+  types and returns the held instance where the text matches one, given the text and its components' ranges; then
+  the rest, each given what the issue lists for it (EUI-48 and EUI-64 a `long`, IPv4 an `int`, IPv6 two `long`s with
+  the zone's range and a CIDR's prefix length, the date and time fields as `int`s, the IRI and host name as ranges,
+  bytes decoded into the caller's array), its `tson-atom` parser moved to a bound reader, and its allocation rows
+  asserting zero.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
   point allocates, and the figures show allocations a parse could avoid. Cheap: the streams in
   `CidrNetworkParser.judge` (176 bytes on the ready-made parsers) and the for-each in
-  `InternetAddressParser.anyContains` (32); `InternetAddressParser.isValid`, `Uuids.isValid` and `UuidParser.isValid`
-  building what they drop; `Host` trying IPv4 through `tryParseIpv4`; `IriReferenceParser`'s scheme check through a
-  `StringBuilder`; `Punycode.encode`'s code point stream. Moderate: `HostName.judge`'s label lists for an LDH name
+  `InternetAddressParser.anyContains` (32); `InternetAddressParser.isValid` building what it drops; `Host` trying
+  IPv4 through `tryParseIpv4`; `IriReferenceParser`'s scheme check through a `StringBuilder`; `Punycode.encode`'s
+  code point stream. Moderate: `HostName.judge`'s label lists for an LDH name
   (336); the detail message a non-throwing refusal builds (`HostName` 192, `Iri` 432); `Iri.isValid` and
   `CidrNetworkParser.isValid` building the value; `MediaType` folding and unquoting (248). The issue has each with
   its figure and cause. A fix lowers the test's ceiling and the README's figure in the same change.
@@ -538,25 +541,22 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 
 - [ ] **`ltr8-net` becomes `ltr8-internet`.** The module and its package (`io.ltr8.net`) take the name, and what it
   holds is the names and addresses of an internet endpoint: IP addresses and CIDR networks, host names under
-  IDNA2008, URIs and IRIs. A mailbox joins: RFC 5321's `Mailbox` with RFC 6531's internationalised form, and a
-  ruling on how much of RFC 5322 beside it (display names, comments, the obsolete forms), replacing the `addr-spec`
-  pattern `EmailParser` (`tson-atom`) matches. Whether EUI-48, an IEEE format, stays is part of the scope statement,
-  and with it whether it has a value type where `MacAddress` returns six octets.
+  IDNA2008, URIs and IRIs. Whether EUI-48, an IEEE format, stays is part of the scope statement, and with it whether
+  it has a value type where `MacAddress` returns six octets.
 
-- [ ] **`ltr8-datetime` takes the duration and the period.** It reads RFC 3339's `full-date`, `full-time` and
-  `date-time`; the two spans cut from its Appendix A `duration` production are still `tson-atom`'s `DurationParser`
-  and `PeriodParser`, which read into `java.time` and judge their bounds, `fraction_digits` and `multiple_of` there.
-  They move as the three formats did: scanners of the library's own to `java.time.Duration` and `java.time.Period`,
-  a configurable parser per span taking the facets, and the split XML Schema makes between `dayTimeDuration` and
-  `yearMonthDuration`, which is the line `temporal.tn` draws between `duration` and `period`.
+- [ ] **Which of a mailbox's differences from the standards `ltr8-net` closes awaits a ruling.** `Mailbox` reads
+  `dot-atom-text "@" dot-atom-text`, and `ltr8-net/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
+  RFC 5322 and RFC 6531. `EmailParser` (`tson-atom`) reads `email` through it, which [TSON-DATA] §5.5 restricts to
+  the `dot-atom "@" dot-atom` core.
 
 - [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
   parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
   `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
   The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261), by
   `tryParse`, `isValid`, the configurable `UuidParser` and the variant `RFC_9562` renamed `IETF` (#1265), and by
-  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272); the port takes those
-  changes before the two are compared again.
+  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272), and by the parse
+  taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268); the port takes
+  those changes before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the
@@ -633,16 +633,6 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the seam already exists and is write-direction-agnostic (`Diagnostic` carries a data path and both
   positions; nothing about `void report(Diagnostic)` assumes reading), so this is a matter of threading a
   receiver through the emitter, not designing a second error model.
-- [ ] **Two atoms write a host value as text their own `read` refuses, or reads as another value.** A `write`
-  spells what `read` reads back to an equal value, and refuses with a `WriteException` what the form cannot spell,
-  as the date, time and datetime atoms do through `ltr8-datetime`'s `text`.
-    - `DurationParser.write`: `Duration.ofSeconds(Long.MAX_VALUE, 999_999_999)` is written as text `read` refuses
-      as longer than the widest magnitude, and `Duration.ofSeconds(Long.MIN_VALUE)` throws `ArithmeticException`
-      from `abs()`.
-    - `PeriodParser.write` drops days: `Period.ofDays(3)` is written `P0M`, read back as `P0D`. And
-      `Period.of(Integer.MAX_VALUE, Integer.MAX_VALUE, 0)` is written `P2326440617Y7M`, which `read` refuses with
-      the JDK's `BigInteger out of int range`.
-  The duration and the period take theirs when they move to `ltr8-datetime`.
 
 ## Documentation
 
@@ -716,6 +706,26 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `bound.doubleValue()`, so `!float32 ^ { max: 1.0 }` accepts a written `1.00000001`, which rounds to `1.0`. Compare
   the written decimal with the exact `number` bound, with a `class2/validate` vector at a bound's edge and a
   `CrossEncodingParityTest` case.
+
+- [ ] **A period of more months than an `int` holds escapes validation as an `ArithmeticException`** ([TSON-DATA]
+  §5.4, [TSON-SCHEMA] §5.5). `temporal.tn` makes a period a signed integer number of months, `@atom.bounded:false`,
+  and states no range; `!period P2147483648M` and `!period P178956971Y` throw out of `Tson.validate`, in a class 1 and
+  a class 2 document, and a facet `!period ^ { max: P9999999999M }` throws out of `validateSchema`, where each should
+  be a diagnostic. The range is an `int`'s, so it is lopsided: `-P2147483648M` is read and `P2147483648M` is not.
+  `ltr8-datetime` refuses the text as `SpanSyntaxException` `MONTHS_RANGE`, the most months `java.time.Period` holds,
+  and `PeriodParser` (`tson-atom`) turns that into the `ArithmeticException` to keep the verdict. Decide which it is:
+  a host value that holds every integer number of months, or a range the spec states, refused as a diagnostic and
+  never a crash. Either changes a verdict; the parser is `tson-atom`'s and both encodings read through it, so add
+  `class1` and `class2/validate` vectors and a `CrossEncodingParityTest` case.
+
+- [ ] **`P1DT` is read as a duration** ([TSON-DATA] §5.4, [TSON-SCHEMA] §5.5). A `T` with no time component after it
+  is admitted: `!duration P1DT` reads as one day, in a class 1 and a class 2 document. §5.4 pins the form as "RFC 3339
+  Appendix A `dur-date` / `dur-time` / `dur-week`, with no `Y` or month-`M` component; an optional leading `-`; a
+  fraction on the seconds component only", and RFC 3339's `dur-time = "T" (dur-hour / dur-minute / dur-second)` puts
+  a component after every `T`; `temporal.tn` and §5.5 restate the form as "any of D, H, M, S omitted, at least one
+  present and in order", which says nothing of a `T` standing empty. `ltr8-datetime`'s `Durations` keeps the verdict
+  and says so. Once the spec settles whether a `T` may stand empty (`SPEC-FEEDBACK.md` #10), refusing it changes a
+  verdict: refuse it in `Durations`, with a `class1` invalid vector and a `class2/validate` one.
 
 - [ ] **No test pins [TSON-SCHEMA] §5.9 rule 8.** A subtracted construction whose head is a constructor
   (`my_record => record - { groups }`) resolves with an empty chain, so it is no constructor, and `!my_record {
