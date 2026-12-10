@@ -7,6 +7,7 @@ import io.ltr8.net.IriSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.base.WriteException;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.iregex.IRegex;
 import io.ltr8.tson.schema.net.UriType;
@@ -90,9 +91,10 @@ public final class UriParser implements AtomTypeParser<Iri> {
         return value;
     }
 
+    /** {@link #writable}: an {@link Iri} is a record any caller can build, and is written as the text it holds. */
     @Override
     public String write(Iri value) {
-        return value.text();
+        return writable(value, Iri.Grammar.URI);
     }
 
     /**
@@ -114,7 +116,7 @@ public final class UriParser implements AtomTypeParser<Iri> {
             return Optional.of(this);
         }
         if (target == URI.class) {
-            return Optional.of(new JavaUriAtom(this));
+            return Optional.of(new JavaUriAtom(this, Iri.Grammar.URI));
         }
         if (AtomTypeParser.isTextTarget(target)) {
             return asWrittenText();
@@ -126,6 +128,28 @@ public final class UriParser implements AtomTypeParser<Iri> {
     static IriReferenceParser parser(IriReferenceParser.Builder builder, UriType constraints) {
         constraints.schemes().ifPresent(builder::schemes);
         return builder.allowRelative(constraints.allowRelative()).allowFragment(constraints.allowFragment()).build();
+    }
+
+    /** {@code value}'s text, refused where {@code grammar} does not admit it -- shared with {@link IriParser}. */
+    static String writable(Iri value, Iri.Grammar grammar) {
+        try {
+            return Iri.parse(value.text(), grammar).text();
+        } catch (IriSyntaxException e) {
+            throw unwritable(value.text(), grammar, e);
+        }
+    }
+
+    /**
+     * A value whose text {@code grammar} does not admit, which the encoding has nowhere to put -- shared with {@link
+     * IriParser} and {@link JavaUriAtom}. A character beyond US-ASCII points at the IRI family, as {@link #read}'s
+     * refusal does.
+     */
+    static WriteException unwritable(String text, Iri.Grammar grammar, IriSyntaxException refused) {
+        boolean uri = grammar == Iri.Grammar.URI;
+        return new WriteException("'" + text + "' cannot be written as " + (uri ? "a URI (RFC 3986)"
+                : "an IRI (RFC 3987)") + ": it " + refused.detail()
+                + (uri && refused.reason() == IriSyntaxException.Reason.NON_ASCII ? "; an IRI is written !iri" : ""),
+                refused);
     }
 
     /**

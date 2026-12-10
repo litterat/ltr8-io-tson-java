@@ -91,7 +91,11 @@ holds.
 `as(Iri.class)` and not `as(URI.class)`; `Iri.toJavaUri()` converts one. A component may declare `Iri`,
 `java.net.URI` or `String`. `URI` reads by RFC 2396 and cannot hold every reference these atoms admit
 (`https://`, `a:`), so a value it cannot hold is refused at a `URI` component; declare `Iri` to take every one. A component typed `Iri` or `URI`
-with no schema reads as `iri_reference`, the widest of the four.
+with no schema reads as `iri_reference`, the widest of the four. A `URI` is written as its `toString()` where the
+atom's grammar admits it, and is otherwise a `WriteException`: under `!uri` one holding a character beyond US-ASCII
+(`new URI("http", "example.com", "/é", null)`), whose percent-encoding reads back to an unequal `URI`, and under any
+of the four a zone identifier (`http://[fe80::1%eth0]/`). An `Iri` is written where the atom's grammar admits its
+text, and is a `WriteException` otherwise.
 
 **`bytes` is one type with a spelling.** The kernel's `bytes` is base64 (RFC 4648 §4); another alphabet is
 another type, declared as its own instance — `hexdigest => !binary.bytes_type { encoding: HEX }`, with `BASE64`,
