@@ -176,24 +176,23 @@ it. `./gradlew :ltr8-uuid:parseAllocation` runs it, and `test` runs it.
 
 Every form reads the exact 36-character form first: the four hyphens, then the 32 digits through a table of
 ASCII's hexadecimal digits. Anything that is not exactly that falls back to the scan of one character at a time,
-which alone names a refusal's reason and index, so a refusal is judged as it always was. `UUID.fromString` is not
-used: it takes a `String` alone, it builds a `UUID` a caller's value function may not want, and off its own fast
-path it is lenient, taking `+1234567-89ab-cdef-0123-456789abcdef`, so its answer is not this grammar's.
+which alone names a refusal's reason and index. `UUID.fromString` is not used: it takes a `String` alone, it builds
+a `UUID` a caller's value function may not want, and off its own fast path it is lenient, taking
+`+1234567-89ab-cdef-0123-456789abcdef`, so its answer is not this grammar's.
 
 Nanoseconds a call, median of 14 timed runs over two JVMs, cycling through 1,024 distinct version-4 texts, JDK 25.0.2,
-Apple M3 Max, JIT warmed; the library before the exact form was read first, and after:
+Apple M3 Max, JIT warmed, with the JDK's own call beside each where it has one:
 
-| | Before | After |
+| | ns | The JDK's |
 |---|---|---|
-| `Uuids.parse`, `String` | 57 | 25 |
-| `Uuids.parse`, a range of a `String` / a `StringBuilder` | 57 / 56 | 24 / 25 |
-| `Uuids.tryParse` / `Uuids.isValid` | 57 / 62 | 41 / 27 |
-| `versions(4, 7)` parser, `.parse` | 57 | 25 |
-| `Uuids.parse(text, UUID::new, throwing())` / its bound reader's `.read` | 57 / 58 | 25 / 26 |
-| `Uuids.parse(byte[], from, to)` / `isValid` / the bound reader's `.read` | | 22 / 22 / 23 |
-| `UUID.fromString`, for comparison | 18 | 18 |
-| `Uuids.writeText` into a `byte[]` / `UUID.toString()` | | 6.1 / 7.9 |
-| `Uuids.writeText` into a `StringBuilder` / `append(uuid.toString())` | | 25 / 9.6 |
+| `Uuids.parse`, a `String`, a range of one, or a `StringBuilder` | 25 | `UUID.fromString`: 18 |
+| `Uuids.tryParse` | 41 | |
+| `Uuids.isValid` | 27 | |
+| `versions(4, 7)` parser, `.parse` | 25 | |
+| `Uuids.parse(text, UUID::new, throwing())` / its bound reader's `.read` | 25 / 26 | |
+| `Uuids.parse(byte[], from, to)` / `isValid` / the bound reader's `.read` | 22 / 22 / 23 | |
+| `Uuids.writeText` into a `byte[]` | 6.1 | `UUID.toString()`: 7.9 |
+| `Uuids.writeText` into a `StringBuilder` | 25 | `append(uuid.toString())`: 9.6 |
 
 The JDK writes a `UUID`'s text into a `String` of its own faster than a `StringBuilder` takes one character at a time,
 so `append(uuid.toString())` is quicker where a `String` and the `UUID` it is written from are allocations the
