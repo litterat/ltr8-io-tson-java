@@ -134,20 +134,19 @@ the JDK where it is faster, and this library's own scanner and writer elsewhere:
 - **`text`**: base64 and base64url by the JDK's encoder, base16 by `HexFormat`, base32 by this library.
 
 Throughput in MB/s of octets, median of 14 timed runs over two JVMs (interquartile range in brackets), JDK 25.0.2,
-Apple M3 Max, JIT warmed; the library before (all scanned) and after:
+Apple M3 Max, JIT warmed:
 
 | | 16 octets | 256 | 4 KiB | 64 KiB | 1 MiB |
 |---|---|---|---|---|---|
-| `BASE64.parse`, `String`, before | 514 | 371 | 356 | 352 | 339 |
-| the same, after | 387 (376-438) | 4,193 (4,178-4,205) | 6,400 (6,377-6,408) | 7,485 (7,426-7,511) | 7,898 (7,872-7,925) |
-| `BASE64.parse`, a range of a `String`, after | 693 | 3,555 | 4,908 | 6,077 | 6,567 |
-| `BASE64.parse`, `StringBuilder`, before / after | 512 / 698 | 842 / 3,710 | 913 / 5,014 | 926 / 6,112 | 903 / 6,587 |
+| `BASE64.parse`, `String` | 387 (376-438) | 4,193 (4,178-4,205) | 6,400 (6,377-6,408) | 7,485 (7,426-7,511) | 7,898 (7,872-7,925) |
+| `BASE64.parse`, a range of a `String` | 693 | 3,555 | 4,908 | 6,077 | 6,567 |
+| `BASE64.parse`, `StringBuilder` | 698 | 3,710 | 5,014 | 6,112 | 6,587 |
 | `BASE64.parse`, `CharBuffer` (scanned) | 562 | 458 | 471 | 480 | 478 |
-| `BASE64.tryParse`, `String`, before / after (the JDK's decode with its catch, measured alone) | 528 / 573 | 323 / 4,216 | 424 / 6,512 | 426 / 7,404 | 402 / 7,908 |
+| `BASE64.tryParse`, `String` (the JDK's decode with its catch, measured alone) | 573 | 4,216 | 6,512 | 7,404 | 7,908 |
 | `BASE64.isValid`, `String` | 896 | 405 | 354 | 428 | 550 |
-| `BASE16.parse`, `String`, before / after | 533 / 628 | 227 / 394 | 248 / 417 | 232 / 418 | 230 / 394 |
-| `BASE64.text`, before / after | 408 / 826 | 1,096 / 7,498 | 1,116 / 7,777 | 1,157 / 10,214 | 1,183 / 11,791 |
-| `BASE16.text`, before / after | 708 / 715 | 1,369 / 2,456 | 1,414 / 2,526 | 1,512 / 2,875 | 1,518 / 2,923 |
+| `BASE16.parse`, `String` | 628 | 394 | 417 | 418 | 394 |
+| `BASE64.text` | 826 | 7,498 | 7,777 | 10,214 | 11,791 |
+| `BASE16.text` | 715 | 2,456 | 2,526 | 2,875 | 2,923 |
 | `BASE32.parse` / `BASE32.text` | 408 / 296 | 214 / 454 | 184 / 464 | 227 / 465 | 223 / 471 |
 
 At 16 octets (24 characters) the figures move by a third between JVMs; from 20 characters the JDK was ahead for
