@@ -89,7 +89,7 @@ public final class NumberSyntaxException extends IllegalArgumentException {
      * The first {@link #QUOTED} characters of {@code [begin, end)}, each outside printable ASCII escaped, so that no
      * text can break, forge or reorder a line of a log the message is written to.
      */
-    private static String quote(CharSequence text, int begin, int end) {
+    static String quote(CharSequence text, int begin, int end) {
         int stop = end - begin > QUOTED ? begin + QUOTED : end;
         StringBuilder out = new StringBuilder(stop - begin + 3);
         for (int i = begin; i < stop; i++) {

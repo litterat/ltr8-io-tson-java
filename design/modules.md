@@ -95,7 +95,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   them. Two packages, split by who touches them: `io.ltr8.tson.atom` is what a caller names — `AtomType`, the two indices
   over it (`BuiltinTypeVocabulary` by name, `HostAtoms` by host class), `AtomParsers` from a resolved body, `VocabularyAtoms`
   for the write direction, `IdentifierGrammar` (§7.7's name grammar, built from the kernel's `meta.identifier`),
-  `DataNumbers` (§7.6's number grammar, `ltr8-number`'s with every switch on) and the exceptions a refusal arrives as;
+  `DataNumbers` (§7.6's number grammar, `ltr8-number`'s with every switch on), `NumberNarrowing` (an exact value to
+  the host class a binding asks for) and the exceptions a refusal arrives as;
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
   own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`,
   `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-iregex`, `ltr8-uuid`, `ltr8-datetime` and
@@ -194,7 +195,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
 - **`ltr8-number`** — **only** `io.ltr8.number`: a number's text read in full against a grammar of five switches
   (`NumberGrammar`, hand-written in `NumberScanner`, one method per ABNF rule), decomposed into its components as
   written (`NumberForm`, `RationalForm`, `ComplexForm`), read to an exact `BigInteger` or `BigDecimal`
-  (`NumberForms`) and narrowed to a Java type (`NumberNarrowing`), or read straight to a `long`, `double`,
+  (`NumberForms`), or read straight to a `long`, `double`,
   `BigInteger` or `BigDecimal` (`NumberParser`); and the values `Rational` and `Complex`. **Only a
   published standard gets a named grammar**: all switches off is RFC 8259 §6's `number`, the library's `JSON`. All
   on is TSON's §7.6, which the library does not name; `tson-atom` builds it once (`DataNumbers.GRAMMAR`) and every

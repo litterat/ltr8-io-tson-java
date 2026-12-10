@@ -311,6 +311,8 @@ public sealed abstract class AtomTypeException extends RuntimeException
 `IdentifierGrammar` is §7.7's name grammar: `PROFILE` (the kernel `meta.identifier`'s `IdentifierProfile`),
 `validate(text)` and §8.2's `hygiene(text)`, each the violation or empty. `DataNumbers.GRAMMAR` is §7.6's number
 grammar, `ltr8-number`'s `NumberGrammar` with every switch on, the one instance every TSON reader reads through.
+`NumberNarrowing` narrows an exact `BigInteger`, `BigDecimal` or `double` to the host class a binding asks for
+(`narrowIntegral`, `narrowDecimal(value, target, allowIntegralDecimals)`, `narrowApproximate`).
 
 `AtomParseException` is a token outside the atom's grammar (`ATOM_FORM_INVALID`); `AtomValidationException`
 a token that parsed and broke a declared constraint (`ATOM_CONSTRAINT_VIOLATION`); `AtomLimitException` a value
@@ -1140,21 +1142,26 @@ public final class NumberGrammar {                   // immutable; the whole tex
 }
 public final class NumberParser {                    // reads a number straight to a value, building no form
     public static Builder builder(NumberGrammar grammar);   // .allowIntegralDecimals(boolean): 1.0, 1e3 as integers
+    // Builder: min, exclusiveMin, max, exclusiveMax, multipleOf, each a BigDecimal; build() throws
+    // IllegalArgumentException where they cannot hold together; the parser reads each back as Optional<BigDecimal>
     public long parseLong(CharSequence text);               // and parseDouble, parseBigInteger, parseBigDecimal:
     public long parseLong(CharSequence text, int begin, int end, NumberRefusal<Long> refusal);   // each, both forms
 }
 @FunctionalInterface public interface NumberRefusal<T> {   // answers a refusal in place of throwing
-    T refuse(CharSequence text, int begin, int end, NumberSyntaxException.Reason reason, int index);
-    static <T> NumberRefusal<T> throwing();
+    T syntax(CharSequence text, int begin, int end, NumberSyntaxException.Reason reason, int index);
+    default T constraint(CharSequence text, int begin, int end, NumberConstraintException.Constraint constraint);
+    static <T> NumberRefusal<T> throwing();                // constraint throws as throwing() does unless overridden
 }
 public final class NumberSyntaxException extends IllegalArgumentException {   // reason(), index() into the sequence
     public enum Reason { CHARACTER, END, DECIMAL, SPECIAL_VALUE, RANGE }
+}
+public final class NumberConstraintException extends IllegalArgumentException {   // constraint()
+    public enum Constraint { MIN, EXCLUSIVE_MIN, MAX, EXCLUSIVE_MAX, MULTIPLE_OF }   // judging order
 }
 public final class NumberForms {                     // a form's exact value; floatToken writes .nan, +.inf, -.inf
     public static BigInteger toBigInteger(NumberForm form);  public static BigDecimal toBigDecimal(NumberForm.FloatForm f);
     public static String floatToken(Number value);
 }
-public final class NumberNarrowing { /* narrowIntegral, narrowDecimal, narrowApproximate to a Class<?> target */ }
 public record Rational(BigInteger numerator, BigInteger denominator) implements Comparable<Rational> {}
 public record Complex(BigDecimal real, BigDecimal imaginary) {}
 ```
@@ -1166,7 +1173,10 @@ one form. A form holds the text's components as written, underscores included; `
 `255` and `0xFF` are one value. A typed read refuses what its target does not hold rather than lose it: a value past
 a `long` (`RANGE`), a `double` that rounds to an infinity (`RANGE`), a special value where the target has none
 (`SPECIAL_VALUE`), a decimal as an integer (`DECIMAL`) unless `allowIntegralDecimals` and its value is integral.
-`CHARACTER` and `END` refuse the text's form, at the first character no number continues with or at its end.
+`CHARACTER` and `END` refuse the text's form, at the first character no number continues with or at its end. A
+value the read holds is then judged against the bounds and `multipleOf` on the exact value the text writes, whatever
+the target: `0.1` read as a `double` is admitted under `max` `0.1` and is a multiple of `0.1`. A bound on the value's
+side refuses a hostile exponent (`1e100000000`) before a `BigInteger` read builds it.
 `Rational` keeps 2/4 as written and compares by value (2/4 equals 1/2); its denominator is positive. `Complex`
 compares by its fields. `!rational` and `!complex` read to these two.
 
