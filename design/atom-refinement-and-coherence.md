@@ -23,10 +23,12 @@ refinement narrows (`Atom.constraintsCheck`) and that a body's own facets admit 
   refinement reads its bound as the base instance, and widening is the tightening check's to refuse, not the read's.
 - A network family's `within`/`excluding` pair is judged for emptiness by the family's own `coherenceCheck`
   (`AtomCoherence.checkAdmitsAValue`), never by the linker or the resolver; its prefix bounds fold in.
-- Where a family's library parser holds a facet (`uuid`'s `version`), the facets are mapped onto the library's builder
-  once, on the family (`UuidType.parserOptions()`), and coherence is that builder's `validate`, worded by the family;
-  `tson-atom` builds its reader from the same builder. A second statement of the rule in `AtomCoherence` would be one
-  for a test to hold in step with `build()`. A facet that judges the text stays `AtomCoherence`'s.
+- Where a family's library parser holds a facet (`uuid`'s `version`), translating the facets into the library's
+  options is `tson-atom`'s, once per family in its parser, and the resolver and linker ask coherence through
+  `AtomParsers.coherenceCheck`: the model's own rule, then that translation's `validate`, worded as coherence words it,
+  while the reader `build()`s the same translation. The model holds neither the translation nor a second statement of
+  the rule: it would carry the libraries in its signatures, and the translation is what changes when the facets or
+  the library's options move. A facet that judges the text stays `AtomCoherence`'s.
 - Unchecked by design: `pattern` against `pattern` (and `pattern` emptiness), selector facets.
 - `!T ^ { … }` over a type built by a constructor that is or IS-A `meta.array` or `meta.map` is judged by
   `CollectionFacets` over the two **bound** bodies, a namespace type's as the map `NamespaceBody.read()` states, so a

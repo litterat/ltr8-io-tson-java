@@ -1,5 +1,6 @@
-package io.ltr8.tson.schema.net;
+package io.ltr8.tson.atom;
 
+import io.ltr8.tson.schema.net.UuidType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -7,11 +8,14 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** {@link UuidType#coherenceCheck}: the sentence for each version no UUID can have, at every width of a count. */
+/**
+ * {@link AtomParsers#coherenceCheck} of a {@code uuid_type}: the sentence for each version no UUID can have, at every
+ * width of a count.
+ */
 class UuidCoherenceTest {
 
     private static List<String> coherence(long version) {
-        return new UuidType(Optional.of(version)).coherenceCheck();
+        return AtomParsers.coherenceCheck(new UuidType(Optional.of(version)));
     }
 
     @Test
@@ -27,6 +31,6 @@ class UuidCoherenceTest {
         for (long version = 0; version <= 15; version++) {
             assertEquals(List.of(), coherence(version), "" + version);
         }
-        assertEquals(List.of(), UuidType.UNCONSTRAINED.coherenceCheck());
+        assertEquals(List.of(), AtomParsers.coherenceCheck(UuidType.UNCONSTRAINED));
     }
 }

@@ -2049,14 +2049,14 @@ public final class TsonSchemaLinker {
     }
 
     /**
-     * Each family's own coherence rule ({@link Atom#coherenceCheck}, {@link Product#coherenceCheck}), asked of
+     * Each family's own coherence rule ({@link AtomParsers#coherenceCheck}, {@link Product#coherenceCheck}), asked of
      * <b>every</b> entry, because this phase is the one place that sees them all exactly once however they were
      * produced. A body the resolver bound was already asked there, a completion's among them ([TSON-SCHEMA] §5.5),
      * and one that failed is replaced by a placeholder and never reaches this, so nothing is reported twice.
      */
     private static void checkCoherent(Top body) {
         List<String> violations = switch (body) {
-            case Atom atom -> atom.coherenceCheck();
+            case Atom atom -> AtomParsers.coherenceCheck(atom);
             case Product product -> product.coherenceCheck();
             case Sum sum -> sum.coherenceCheck();
             case ApplyBody ignored -> List.of();

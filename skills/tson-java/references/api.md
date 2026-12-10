@@ -1010,8 +1010,7 @@ public interface UuidOptionRefusal {                 // Option VARIANTS, VERSION
 `Uuids.parse(text, value, refusal)` is `UuidParser.ANY`'s. With functions that capture nothing and return values
 they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` take no function.
 `!uuid` reads through a `UuidReader` bound to the refusal of `tson-atom`'s own exceptions, and its `version` facet is
-the option of a `UuidParser`: `UuidType.parserOptions()` is the builder, whose `validate` is the facet's coherence at
-schema load.
+the option of a `UuidParser`.
 
 ## `io.ltr8.datetime` (module `ltr8-datetime`)
 

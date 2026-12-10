@@ -514,13 +514,15 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 
 - [ ] **A facet's coherence asks the library's builder, for the formats after the UUID (#1287).** The UUID is the
   pattern: `UuidParser.Builder.validate` reports every violation to the caller's `UuidOptionRefusal` as the option,
-  a code and the other option, `build()` is its caller, and `UuidType.parserOptions()` maps the facets onto the
-  builder once, for coherence's `validate` and `tson-atom`'s `build()`. Next, each given its own `validate`, refusal
-  interface and `parserOptions()`, so that the rule's second statement (in `AtomCoherence`, or a shared predicate
-  such as `MediaType.isRestrictedName`) goes with the test holding the two to one verdict
-  (`ConstraintEquivalenceTest`): the addresses and CIDR networks, the host name and IRI reference, the media type,
-  the date, time and date-time, the duration and period, and bytes. A facet that judges the text (`length`,
-  `pattern`, `normalization`) stays `AtomCoherence`'s.
+  a code and the other option, and `build()` is its caller. `tson-atom`'s `UuidParser` holds the one translation of
+  the facets into the builder: its reader `build()`s it, and its static `coherenceCheck` asks `validate`, which
+  `AtomParsers.coherenceCheck` adds to the model's own rule for the resolver and linker. `tson-schema` holds no
+  library. Next, each library given its own `validate` and refusal interface, and each `tson-atom` parser the one
+  translation, a static `coherenceCheck` and its case in `AtomParsers.coherenceCheck`, so that the rule's second
+  statement (in `AtomCoherence`, or a shared predicate such as `MediaType.isRestrictedName`) goes with the test
+  holding the two to one verdict (`ConstraintEquivalenceTest`): the addresses and CIDR networks, the host name and IRI
+  reference, the media type, the date, time and date-time, the duration and period, and bytes. A facet that judges
+  the text (`length`, `pattern`, `normalization`) stays `AtomCoherence`'s.
 - [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
   `UuidRefusal` and `UuidReader` are the pattern: per call and bound once, `parse` their caller, zero allocated for
   functions that capture nothing. Next the media type, with a ready-made value function that holds the common media

@@ -13,11 +13,6 @@ dependencies {
     // across two modules. `implementation`: no public schema-model signature names a ltr8-iregex type.
     implementation("io.ltr8:ltr8-iregex:1.0.0")
 
-    // A family whose library parser holds its facets maps them onto the library's builder once, on the family:
-    // coherence asks that builder's `validate` at schema load and `tson-atom` its `build()` at read, so the two hold
-    // one rule. `api`: `UuidType.parserOptions()` names the library's builder.
-    api(project(":ltr8-uuid"))
-
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

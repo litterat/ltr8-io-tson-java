@@ -35,6 +35,7 @@ import io.ltr8.tson.compiler.SchemaPositions;
 import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
+import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.CollectionFacets;
 import io.ltr8.tson.schema.meta.MapBody;
@@ -1718,7 +1719,7 @@ final class DefinitionResolver {
      * method and nothing else does.
      *
      * <p>Both base kinds that carry orderable facets are asked, each by its own rule: {@link
-     * Atom#coherenceCheck} for a constraint vocabulary's {@code min}/{@code max} family, {@link
+     * AtomParsers#coherenceCheck} for a constraint vocabulary's {@code min}/{@code max} family, {@link
      * Product#coherenceCheck} for a container's {@code min_items}/{@code max_items} pair. A {@link
      * RecordBody}, a {@link TupleBody} or a sum has no such pair and passes straight through on the
      * default. The rule is the family's own in both cases, since only it knows which of its fields form a
@@ -1736,7 +1737,7 @@ final class DefinitionResolver {
      */
     private static void checkCoherent(String name, String constructorName, Top body) {
         List<String> violations = switch (body) {
-            case Atom atom -> atom.coherenceCheck();
+            case Atom atom -> AtomParsers.coherenceCheck(atom);
             case Product product -> product.coherenceCheck();
             case Sum sum -> sum.coherenceCheck();
             default -> List.of();

@@ -61,6 +61,9 @@ import io.ltr8.tson.schema.net.IriType;
 import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.tson.schema.meta.VoidType;
+import io.ltr8.tson.schema.meta.Atom;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -148,6 +151,26 @@ public final class AtomParsers {
             return Optional.of(BooleanParser.INSTANCE);
         }
         return forRead(body, enumForm);
+    }
+
+    /**
+     * Every way {@code atom}'s own facets admit no value ([TSON-SCHEMA] §7.4): the model's
+     * {@link Atom#coherenceCheck}, then what the format library's options refuse, for a family whose library parser
+     * holds a facet. The library's half is asked through the same translation its reader is built by, so schema load
+     * and read judge by one rule; an empty list is a coherent body.
+     */
+    public static List<String> coherenceCheck(Atom atom) {
+        List<String> model = atom.coherenceCheck();
+        List<String> library = switch (atom) {
+            case UuidType t -> UuidParser.coherenceCheck(t);
+            default -> List.of();
+        };
+        if (library.isEmpty()) {
+            return model;
+        }
+        List<String> violations = new ArrayList<>(model);
+        violations.addAll(library);
+        return List.copyOf(violations);
     }
 
     /**
