@@ -305,7 +305,7 @@ public interface AtomType<T> { … }                 // an atom's parsing contra
 public final class VocabularyAtoms {                // the atom host classes, and how each binds
     public static Map<Class<?>, Entry> defaults(); … }
 public sealed abstract class AtomTypeException extends RuntimeException
-        permits AtomParseException, AtomValidationException { public String expected(); }
+        permits AtomParseException, AtomValidationException, AtomLimitException { public String expected(); }
 ```
 
 `IdentifierGrammar` is §7.7's name grammar: `PROFILE` (the kernel `meta.identifier`'s `IdentifierProfile`),
@@ -313,8 +313,9 @@ public sealed abstract class AtomTypeException extends RuntimeException
 grammar, `ltr8-number`'s `NumberGrammar` with every switch on, the one instance every TSON reader reads through.
 
 `AtomParseException` is a token outside the atom's grammar (`ATOM_FORM_INVALID`); `AtomValidationException`
-a token that parsed and broke a declared constraint (`ATOM_CONSTRAINT_VIOLATION`). `expected()` is the
-constraint that failed, never the type's name.
+a token that parsed and broke a declared constraint (`ATOM_CONSTRAINT_VIOLATION`); `AtomLimitException` a value
+the atom admits and this processor cannot hold, a period of more months than an `int` (`LIMIT_EXCEEDED`, a refusal and
+no verdict). `expected()` is the constraint that failed, never the type's name.
 
 ---
 

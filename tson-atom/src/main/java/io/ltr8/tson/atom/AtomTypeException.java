@@ -4,7 +4,8 @@ package io.ltr8.tson.atom;
  * A built-in vocabulary atom type (§5) rejected a token, either at {@link AtomParseException parse}
  * or {@link AtomValidationException validation} time -- §5.2's own distinction: "A token the atom's
  * grammar rejects 'is a parse error'; a parsed value violating the atom's range 'is a validation
- * error'." Sealed to those two so callers wanting to report the two categories differently (§8.1)
+ * error'." -- or this processor declined a value it cannot hold ({@link AtomLimitException}), §8.1's
+ * refused outcome. Sealed to those three so callers wanting to report the outcomes differently (§8.1)
  * can {@code switch} exhaustively instead of string-sniffing a message.
  *
  * <p><b>{@link #expected()} is the machine-readable half, and is the point of this type carrying two
@@ -44,7 +45,7 @@ package io.ltr8.tson.atom;
  * only when glued to a particular prefix.
  */
 public sealed abstract class AtomTypeException extends RuntimeException
-        permits AtomParseException, AtomValidationException {
+        permits AtomParseException, AtomValidationException, AtomLimitException {
 
     private static final long serialVersionUID = 1L;
 

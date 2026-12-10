@@ -3,6 +3,7 @@ package io.ltr8.tson.atom.parser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.ltr8.tson.atom.AtomLimitException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
@@ -145,13 +146,16 @@ class SpanDiagnosticTest {
         }
     }
 
-    /** Beyond the months an {@code int} holds, which no rule of [TSON-DATA] §5.4 refuses. */
+    /** Beyond the months an {@code int} holds, which no rule of [TSON-DATA] §5.4 refuses: a limit, lopsided by one. */
     @Test
-    void aPeriodPastAnIntOfMonthsIsRefusedOutsideTheAtomsExceptions() {
+    void aPeriodPastAnIntOfMonthsIsALimitRefusal() {
         assertEquals(Period.ofMonths(Integer.MIN_VALUE).normalized(), PeriodParser.UNCONSTRAINED.read("-P2147483648M"));
         assertEquals(Period.ofMonths(Integer.MAX_VALUE).normalized(), PeriodParser.UNCONSTRAINED.read("P2147483647M"));
         for (String text : new String[] {"P2147483648M", "-P2147483649M", "P178956971Y", "P9999999999999999999999Y"}) {
-            assertThrows(ArithmeticException.class, () -> PeriodParser.UNCONSTRAINED.read(text), text);
+            refused(PeriodParser.UNCONSTRAINED, text, "'" + text + "' is a period of a number of months outside "
+                    + "-2147483648 to 2147483647, the months this processor holds a period to -- a limit of this "
+                    + "processor's and no verdict on the document: one that holds more reads it (§9.1)",
+                    ">= -P2147483648M and <= P2147483647M", AtomLimitException.class);
         }
     }
 

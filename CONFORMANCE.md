@@ -116,6 +116,14 @@ three rules and gives `!duration` and `!period` a row each. A canonical write em
 `PnW` and `PnD` are reading conveniences the way `0x50` is for an integer — the value is a count of seconds
 and carries no memory of how it was spelled.
 
+**A `!period` is read to -2147483648 to 2147483647 months, and one outside is refused, not judged.** [TSON-DATA] §5.4
+states no range for a period, so the range is this processor's: `java.time.Period`'s `int` of months, fixed rather
+than configurable, which §9.1 requires be documented. `P2147483648M` and `P178956971Y` are reported as
+`LIMIT_EXCEEDED`, a refusal and no verdict, with the range as the diagnostic's `expected`; the range is two's
+complement, so `-P2147483648M` is read. A schema stating such a period, as a bound or a default, is refused the same
+way. A `!duration` past its stated magnitude is a validation error, as §5.4 requires ([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md)
+#11).
+
 **`toTson`'s round trip is intentionally lossy in a few specific, documented ways.** It's a debugging
 tool, not a guaranteed-lossless serializer: a `!typeName` type-ref is only re-emitted where a value
 wouldn't read back correctly without one (the built-in vocabulary's JDK-backed host types); anything

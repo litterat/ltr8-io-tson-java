@@ -27,7 +27,7 @@ string appearing in a message. Switch on it exhaustively; never match on `messag
 | `VALIDATION_ERROR`          | anything not covered by a more specific code — including a document that will not lex or parse |
 | `NOT_IMPLEMENTED`           | **a library gap, not bad input**                                                             |
 | `BIND_MISMATCH`             | a schema type and its bound class disagree — about its fields, or a value the class refuses   |
-| `LIMIT_EXCEEDED`            | a §9.1 resource limit refused the document — nested deeper than `LimitsPolicy.maxDepth`      |
+| `LIMIT_EXCEEDED`            | a §9.1 limit refused the document — too deep, or a value past what it holds (`expected`)    |
 | `SCHEMA_NOT_PERMITTED`      | this deployment would not supply it — not held, not an allowed host or legal identity, no pin |
 | `SCHEMA_NOT_FOUND`          | a source looking beyond its configuration (an origin, a directory) found nothing there      |
 | `SCHEMA_UNREACHABLE`        | the location could not be reached, or answered with something other than a document          |
@@ -187,7 +187,8 @@ RuntimeException
 ├── ContentHashMismatchException  io.ltr8.tson.base — a ?sha256= pin did not match the fetched content
 ├── AtomTypeException              io.ltr8.tson.atom (sealed) — .expected()
 │   ├── AtomParseException         the token is not this atom's grammar (ATOM_FORM_INVALID)
-│   └── AtomValidationException    it parsed, then failed the atom's constraint (ATOM_CONSTRAINT_VIOLATION)
+│   ├── AtomValidationException    it parsed, then failed the atom's constraint (ATOM_CONSTRAINT_VIOLATION)
+│   └── AtomLimitException         a value this processor cannot hold, e.g. a period past an int of months (LIMIT_EXCEEDED)
 ├── LexException                   (unexported lexer package) malformed UTF-8, non-NFC unquoted token, …
 ├── IRegexSyntaxException         io.ltr8.iregex
 ├── InternetAddressSyntaxException, CidrSyntaxException, MacAddressSyntaxException, HostSyntaxException,

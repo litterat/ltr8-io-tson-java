@@ -23,20 +23,23 @@ import io.ltr8.tson.base.Diagnostic;
  * validation error" -- and §8.1 files the halves in different categories: a token a parsing contract rejects
  * is a <b>resolver</b> error, since "the structural parser has already accepted the document before an atom
  * contract is consulted, so contract failures resolve, they do not parse", where a range violation is a
- * <b>validation</b> error. {@code AtomTypeException} is sealed to exactly the two subtypes so this switch is
- * exhaustive rather than a guess.
+ * <b>validation</b> error. A value this processor cannot hold is neither: §8.1's refused outcome, under a limit
+ * (§9.1). {@code AtomTypeException} is sealed to exactly those subtypes so this switch is exhaustive rather than a
+ * guess.
  */
 public record AtomRefusal(Diagnostic.Code code, String message, String expected, String actual) {
 
     /**
      * The refusal {@code failure} states about {@code text}, read at {@code target}.
      *
-     * <p>Handles the three throwables an {@link AtomType#read(String)} raises, which are three
-     * different facts and are deliberately not one code:
+     * <p>Handles the throwables an {@link AtomType#read(String)} raises, which are different facts and are
+     * deliberately not one code:
      *
      * <ul>
      *   <li>{@link AtomParseException} -- the token is not of the family's form. §8.1's resolver error.</li>
      *   <li>{@link AtomValidationException} -- the value is outside what the family admits. Validation.</li>
+     *   <li>{@link AtomLimitException} -- the family admits the value and this processor cannot hold it.
+     *       {@code LIMIT_EXCEEDED}, a refusal and no verdict.</li>
      *   <li>{@link ArithmeticException} from the numeric narrowing -- the family accepted the value and
      *       {@code target} cannot hold it exactly. Reachable only where the target is narrower than the
      *       atom guarantees, which is a document written against a wider type than the class declares.</li>
@@ -53,6 +56,8 @@ public record AtomRefusal(Diagnostic.Code code, String message, String expected,
             case AtomParseException e -> new AtomRefusal(Diagnostic.Code.ATOM_FORM_INVALID,
                     e.getMessage(), e.expected(), text);
             case AtomValidationException e -> new AtomRefusal(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION,
+                    e.getMessage(), e.expected(), text);
+            case AtomLimitException e -> new AtomRefusal(Diagnostic.Code.LIMIT_EXCEEDED,
                     e.getMessage(), e.expected(), text);
             case ArithmeticException ignored -> new AtomRefusal(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION,
                     text + " does not fit in " + target.getSimpleName(),
