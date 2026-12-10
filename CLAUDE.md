@@ -71,10 +71,11 @@ of a *published* schema `!!id`.
 read in tree and bind mode; the `tson` CLI drives it. The JSON encoding has its own full stack, in tree and bind
 mode. What is left is in `BACKLOG.md`.
 
-**Hard constraints:** Java 25 only. Two external runtime dependencies in main code and no other, each a library of
-its own repository that depends on nothing: `io.ltr8:ltr8-iregex`, the RFC 9485 I-Regexp engine, and
-`io.ltr8:ltr8-unicode-identifier`, the Unicode identifier mechanisms (`io.ltr8.unicode.identifier`: XID,
-normalization, UAX #31 profiles, UTS #39). JUnit (Jupiter) for tests only.
+**Hard constraints:** Java 25 only, save that the `ltr8-*` libraries' main sources, `ltr8-bind`'s aside, compile
+with `--release 21`. Two external runtime dependencies in main code and no other, each a library of its own repository
+that depends on nothing: `io.ltr8:ltr8-iregex`, the RFC 9485 I-Regexp engine, and `io.ltr8:ltr8-unicode-identifier`,
+the Unicode identifier mechanisms (`io.ltr8.unicode.identifier`: XID, normalization, UAX #31 profiles, UTS #39).
+JUnit (Jupiter) for tests only.
 
 ## Pipeline and modules
 
