@@ -28,8 +28,9 @@ import java.util.UUID;
  * 128 bits, so this library defines no type of its own. What {@code UUID} answers correctly is left to it:
  * {@link UUID#toString()} writes the text in lower case, and {@link UUID#getMostSignificantBits()},
  * {@link UUID#getLeastSignificantBits()} and {@link UUID#UUID(long, long)} are the two 64-bit halves. What it lacks
- * or answers otherwise is here: text read strictly ({@link #parse}, {@link #tryParse}, {@link #isValid}, and
- * {@link #parser()} for a parser that admits only some variants or versions), the variant as a family
+ * or answers otherwise is here: text read strictly ({@link #parse}, {@link #tryParse}, {@link #isValid},
+ * {@link #parse(CharSequence, UuidValue, UuidRefusal)} where the caller decides what is built, and {@link #parser()}
+ * for a parser that admits only some variants or versions), the variant as a family
  * ({@link #variant}), the version where the variant gives it one ({@link #version}), the time of every time-based
  * version ({@link #unixMillis}, {@link #timestampField}, {@link #timestampInstant}), the 16 octets
  * ({@link #toBytes}, {@link #ofBytes}) and their order ({@link #OCTET_ORDER}). {@link UUID#version()} is the raw
@@ -62,8 +63,6 @@ public final class Uuids {
      * this comparator. It is consistent with {@link UUID#equals}, and refuses a null UUID.
      */
     public static final Comparator<UUID> OCTET_ORDER = Uuids::compareOctets;
-
-    private static final int LENGTH = 36;
 
     /** The seconds from 1582-10-15T00:00:00Z, where the time of versions 1 and 6 counts from, to 1970-01-01. */
     private static final long GREGORIAN_TO_UNIX_SECONDS = 12_219_292_800L;
@@ -105,7 +104,28 @@ public final class Uuids {
      * @throws NullPointerException if {@code text} is null
      */
     public static UUID parse(CharSequence text, int from, int to) {
-        return read(text, from, to, true);
+        return UuidParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * What {@code value} makes of the UUID {@code text} names, and otherwise what {@code refusal} answers:
+     * {@link UuidParser#parse(CharSequence, UuidValue, UuidRefusal)} of {@link UuidParser#ANY}, which refuses only
+     * text not of the form.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, UuidValue<T> value, UuidRefusal<T> refusal) {
+        return UuidParser.ANY.parse(text, value, refusal);
+    }
+
+    /**
+     * {@link #parse(CharSequence, UuidValue, UuidRefusal)} of the text {@code text} holds over {@code [from, to)}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, int from, int to, UuidValue<T> value, UuidRefusal<T> refusal) {
+        return UuidParser.ANY.parse(text, from, to, value, refusal);
     }
 
     /** The UUID {@code text} names, or empty where {@link #parse(CharSequence)} would refuse it. */
@@ -120,7 +140,7 @@ public final class Uuids {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static Optional<UUID> tryParse(CharSequence text, int from, int to) {
-        return Optional.ofNullable(read(text, from, to, false));
+        return UuidParser.ANY.tryParse(text, from, to);
     }
 
     /** Whether {@link #parse(CharSequence)} would return a UUID. */
@@ -134,7 +154,7 @@ public final class Uuids {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static boolean isValid(CharSequence text, int from, int to) {
-        return read(text, from, to, false) != null;
+        return UuidParser.ANY.isValid(text, from, to);
     }
 
     /**
@@ -143,64 +163,6 @@ public final class Uuids {
      */
     public static UuidParser.Builder parser() {
         return new UuidParser.Builder();
-    }
-
-    /**
-     * The one scanner behind every form: where {@code refuse} is false a fault answers null instead of throwing, so
-     * that the non-throwing forms build no exception and catch none.
-     */
-    static UUID read(CharSequence text, int from, int to, boolean refuse) {
-        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
-        int end = to - from > LENGTH ? from + LENGTH : to;
-        long most = 0;
-        long least = 0;
-        // Each character is judged before the length, so that the refusal names the same index in every port, whose
-        // strings count a character outside ASCII in units of their own.
-        for (int i = from; i < end; i++) {
-            char c = text.charAt(i);
-            int at = i - from;
-            if (at == 8 || at == 13 || at == 18 || at == 23) {
-                if (c != '-') {
-                    return refused(refuse, UuidSyntaxException.Reason.SEPARATOR, i, text, from, to);
-                }
-                continue;
-            }
-            int digit = hexDigit(c);
-            if (digit < 0) {
-                return refused(refuse, UuidSyntaxException.Reason.DIGIT, i, text, from, to);
-            }
-            if (at < 18) {
-                most = most << 4 | digit;
-            } else {
-                least = least << 4 | digit;
-            }
-        }
-        if (to - from != LENGTH) {
-            return refused(refuse, UuidSyntaxException.Reason.LENGTH, -1, text, from, to);
-        }
-        return new UUID(most, least);
-    }
-
-    private static UUID refused(boolean refuse, UuidSyntaxException.Reason reason, int index, CharSequence text,
-            int from, int to) {
-        if (refuse) {
-            throw new UuidSyntaxException(reason, index, text, from, to);
-        }
-        return null;
-    }
-
-    /** {@link Character#digit} is not used: it takes the digits of every script, a fullwidth one among them. */
-    private static int hexDigit(char c) {
-        if (c >= '0' && c <= '9') {
-            return c - '0';
-        }
-        if (c >= 'a' && c <= 'f') {
-            return c - 'a' + 10;
-        }
-        if (c >= 'A' && c <= 'F') {
-            return c - 'A' + 10;
-        }
-        return -1;
     }
 
     /**
@@ -251,8 +213,11 @@ public final class Uuids {
      * @throws NullPointerException if {@code uuid} is null
      */
     public static UuidVariant variant(UUID uuid) {
-        Objects.requireNonNull(uuid, "uuid");
-        int top = (int) (uuid.getLeastSignificantBits() >>> 60);
+        return variant(Objects.requireNonNull(uuid, "uuid").getLeastSignificantBits());
+    }
+
+    static UuidVariant variant(long least) {
+        int top = (int) (least >>> 60);
         if (top < 0x8) {
             return UuidVariant.NCS_COMPATIBLE;
         }

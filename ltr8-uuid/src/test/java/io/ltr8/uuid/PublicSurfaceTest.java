@@ -59,30 +59,46 @@ class PublicSurfaceTest {
             }
         }
         assertEquals(Set.of("Uuids", "UuidSyntaxException", "UuidSyntaxException$Reason", "UuidVariant", "UuidParser",
-                "UuidParser$Builder", "UuidConstraintException", "UuidConstraintException$Constraint"), exported);
+                "UuidParser$Builder", "UuidConstraintException", "UuidConstraintException$Constraint", "UuidValue",
+                "UuidRefusal", "UuidReader"), exported);
     }
 
     @Test
     void uuidsHasExactlyTheSettledMembers() {
         assertEquals(Set.of("field NIL", "field MAX", "field OCTET_ORDER", "parse(CharSequence)",
-                "parse(CharSequence,int,int)", "tryParse(CharSequence)", "tryParse(CharSequence,int,int)",
-                "isValid(CharSequence)", "isValid(CharSequence,int,int)", "parser()", "ofBytes(byte[])",
+                "parse(CharSequence,int,int)", "parse(CharSequence,UuidValue,UuidRefusal)",
+                "parse(CharSequence,int,int,UuidValue,UuidRefusal)", "tryParse(CharSequence)",
+                "tryParse(CharSequence,int,int)", "isValid(CharSequence)", "isValid(CharSequence,int,int)", "parser()",
+                "ofBytes(byte[])",
                 "toBytes(UUID)", "variant(UUID)", "version(UUID)", "unixMillis(UUID)", "timestampField(UUID)",
                 "timestampInstant(UUID)"), publicMembers(Uuids.class));
     }
 
     @Test
     void theParserHasExactlyTheSettledMembers() {
-        assertEquals(Set.of("field ANY", "parse(CharSequence)", "parse(CharSequence,int,int)", "tryParse(CharSequence)",
-                "tryParse(CharSequence,int,int)", "isValid(CharSequence)", "isValid(CharSequence,int,int)",
-                "violation(UUID)", "variants()", "versions()"), publicMembers(UuidParser.class));
+        assertEquals(Set.of("field ANY", "parse(CharSequence)", "parse(CharSequence,int,int)",
+                "parse(CharSequence,UuidValue,UuidRefusal)", "parse(CharSequence,int,int,UuidValue,UuidRefusal)",
+                "reader(UuidValue,UuidRefusal)", "tryParse(CharSequence)", "tryParse(CharSequence,int,int)",
+                "isValid(CharSequence)", "isValid(CharSequence,int,int)", "violation(UUID)", "variants()",
+                "versions()"), publicMembers(UuidParser.class));
         assertEquals(Set.of("variants(Collection)", "variants(UuidVariant[])", "versions(Collection)",
                 "versions(int[])", "build()"), publicMembers(UuidParser.Builder.class));
     }
 
     @Test
-    void theParserAndItsBuilderCannotBeMadeOutsideThePackage() {
-        for (Class<?> type : List.of(UuidParser.class, UuidParser.Builder.class, UuidConstraintException.class)) {
+    void theFunctionsAreAValueOfTwoHalvesAndARefusalOfTwoKinds() {
+        assertEquals(Set.of("of(long,long)"), publicMembers(UuidValue.class));
+        assertTrue(UuidValue.class.isAnnotationPresent(FunctionalInterface.class));
+        assertEquals(Set.of("syntax(CharSequence,int,int,Reason,int)",
+                "constraint(CharSequence,int,int,Constraint,long,long)", "throwing()"), publicMembers(UuidRefusal.class));
+        assertEquals(Set.of("read(CharSequence)", "read(CharSequence,int,int)", "parser()"),
+                publicMembers(UuidReader.class));
+    }
+
+    @Test
+    void theParserItsReaderItsBuilderAndTheExceptionsCannotBeMadeOutsideThePackage() {
+        for (Class<?> type : List.of(UuidParser.class, UuidParser.Builder.class, UuidConstraintException.class,
+                UuidSyntaxException.class, UuidReader.class)) {
             for (Constructor<?> constructor : type.getDeclaredConstructors()) {
                 assertFalse(Modifier.isPublic(constructor.getModifiers()) || Modifier.isProtected(
                         constructor.getModifiers()), constructor::toString);
@@ -152,7 +168,7 @@ class PublicSurfaceTest {
     @Test
     void thePublicClassesAreFinal() {
         for (Class<?> type : List.of(Uuids.class, UuidSyntaxException.class, UuidParser.class, UuidParser.Builder.class,
-                UuidConstraintException.class)) {
+                UuidConstraintException.class, UuidReader.class)) {
             assertTrue(Modifier.isFinal(type.getModifiers()), type::toString);
         }
     }

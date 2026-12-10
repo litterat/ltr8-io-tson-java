@@ -974,10 +974,22 @@ public final class UuidParser {                      // immutable; versions set 
     public UUID parse(CharSequence text);            // or UuidSyntaxException, UuidConstraintException
     public Optional<UUID> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
     public Optional<UuidConstraintException.Constraint> violation(UUID uuid);  // VARIANT, then VERSION
+    public <T> T parse(CharSequence text, UuidValue<T> value, UuidRefusal<T> refusal);  // the caller builds
+    public <T> UuidReader<T> reader(UuidValue<T> value, UuidRefusal<T> refusal);       // the two bound once
 }
+public interface UuidValue<T> { T of(long most, long least); }   // UUID::new is one
+public interface UuidRefusal<T> {                    // returns the result or throws; not judged again
+    T syntax(CharSequence text, int from, int to, UuidSyntaxException.Reason reason, int index);
+    T constraint(CharSequence text, int from, int to, UuidConstraintException.Constraint c, long most, long least);
+    static <T> UuidRefusal<T> throwing();            // the library's exceptions, as parse throws them
+}
+public final class UuidReader<T> { T read(CharSequence text); UuidParser parser(); }  // immutable
 ```
 
-`!uuid` reads through `Uuids`, and its `version` facet is the option of a `UuidParser`.
+`Uuids.parse(text, value, refusal)` is `UuidParser.ANY`'s. With functions that capture nothing and return values
+they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` take no function.
+`!uuid` reads through a `UuidReader` bound to the refusal of `tson-atom`'s own exceptions, and its `version` facet is
+the option of a `UuidParser`.
 
 ## `io.ltr8.datetime` (module `ltr8-datetime`)
 

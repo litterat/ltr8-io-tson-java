@@ -4,8 +4,10 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.schema.net.UuidType;
-import io.ltr8.uuid.UuidConstraintException;
-import io.ltr8.uuid.UuidSyntaxException;
+import io.ltr8.uuid.UuidConstraintException.Constraint;
+import io.ltr8.uuid.UuidReader;
+import io.ltr8.uuid.UuidRefusal;
+import io.ltr8.uuid.UuidSyntaxException.Reason;
 import io.ltr8.uuid.Uuids;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,7 +18,8 @@ import java.util.UUID;
  *
  * <p>The text and the {@code version} facet are judged by a {@link io.ltr8.uuid.UuidParser} built once from
  * {@link #constraints()}, so the facet admits only a UUID of the variant in which a UUID has a version
- * ({@code SPEC-FEEDBACK.md} #4); this class words its refusals.
+ * ({@code SPEC-FEEDBACK.md} #4). Its refusals are bound to it as a function that throws this vocabulary's own
+ * exceptions in this class's words, so a refused read builds one exception and not the library's as well.
  */
 public final class UuidParser implements AtomTypeParser<UUID> {
 
@@ -27,12 +30,13 @@ public final class UuidParser implements AtomTypeParser<UUID> {
     public static final UuidParser UNCONSTRAINED = new UuidParser(UuidType.UNCONSTRAINED);
 
     private final UuidType constraints;
-    private final io.ltr8.uuid.UuidParser parser;
+    private final UuidReader<UUID> reader;
 
     /** @throws IllegalStateException if {@code version} lies outside 0-15, which coherence refuses */
     public UuidParser(UuidType constraints) {
         this.constraints = constraints;
-        this.parser = constraints.version().map(UuidParser::forVersion).orElse(io.ltr8.uuid.UuidParser.ANY);
+        this.reader = constraints.version().map(UuidParser::forVersion).orElse(io.ltr8.uuid.UuidParser.ANY)
+                .reader(UUID::new, new Refusal(constraints.version()));
     }
 
     public UuidParser(Optional<Long> version) {
@@ -54,20 +58,28 @@ public final class UuidParser implements AtomTypeParser<UUID> {
 
     @Override
     public UUID read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (UuidSyntaxException e) {
-            throw new AtomParseException(
-                    "'" + text + "' is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)",
-                    "a UUID");
-        } catch (UuidConstraintException e) {
-            long v = constraints.version().orElseThrow();
-            throw switch (e.constraint()) {
+        return reader.read(text);
+    }
+
+    /** A constraint is refused only where {@code version} is set, the one option the parser is built from. */
+    private record Refusal(Optional<Long> version) implements UuidRefusal<UUID> {
+
+        @Override
+        public UUID syntax(CharSequence text, int from, int to, Reason reason, int index) {
+            throw new AtomParseException("'" + text.subSequence(from, to)
+                    + "' is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)", "a UUID");
+        }
+
+        @Override
+        public UUID constraint(CharSequence text, int from, int to, Constraint constraint, long most, long least) {
+            CharSequence quoted = text.subSequence(from, to);
+            long v = version.orElseThrow();
+            throw switch (constraint) {
                 case VARIANT -> new AtomValidationException(
-                        "'" + text + "' is not of RFC 9562's variant and has no version, expected version " + v,
+                        "'" + quoted + "' is not of RFC 9562's variant and has no version, expected version " + v,
                         "version " + v);
-                case VERSION -> new AtomValidationException("'" + text + "' is version "
-                        + Uuids.version(e.uuid()).getAsInt() + ", expected version " + v, "version " + v);
+                case VERSION -> new AtomValidationException("'" + quoted + "' is version "
+                        + Uuids.version(new UUID(most, least)).getAsInt() + ", expected version " + v, "version " + v);
             };
         }
     }

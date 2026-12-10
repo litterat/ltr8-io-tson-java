@@ -18,7 +18,8 @@ package io.ltr8.uuid;
 import java.util.UUID;
 
 /**
- * Thrown by {@link UuidParser#parse} when the text is a UUID and the parser's options refuse it: a different type from
+ * Thrown by {@link UuidParser#parse}, and by {@link UuidRefusal#throwing()} in any parse given it, when the text is
+ * a UUID and the parser's options refuse it: a different type from
  * {@link UuidSyntaxException} so that text not of the form and a UUID outside the options are told apart.
  * {@link #constraint()} names the option and {@link #uuid()} is the UUID refused; the message is for reading, and may
  * change.
