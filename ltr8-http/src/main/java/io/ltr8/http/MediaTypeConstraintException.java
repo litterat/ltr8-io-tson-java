@@ -1,10 +1,11 @@
 package io.ltr8.http;
 
 /**
- * Thrown by {@link MediaTypeParser#parse} when the text is a media type and the parser's options refuse it: a
- * different type from {@link MediaTypeSyntaxException} so that text not of the grammar and a value outside the
- * options are told apart. {@link #constraint()} names the option and {@link #mediaType()} is the media type refused;
- * the message is for reading, and may change.
+ * Thrown by {@link MediaTypeParser#parse}, and by {@link MediaTypeRefusal#constraint} unless a caller overrides it,
+ * when the text is a media type and the parser's options refuse it: a different type from
+ * {@link MediaTypeSyntaxException} so that text not of the grammar and a value outside the options are told apart.
+ * {@link #constraint()} names the option and {@link #mediaType()} is the media type refused; the message is for
+ * reading, and may change.
  */
 public final class MediaTypeConstraintException extends IllegalArgumentException {
 

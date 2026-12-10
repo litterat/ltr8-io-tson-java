@@ -27,7 +27,7 @@ class ConfigurableParserTest {
     private static final MediaTypeParser ALL = MediaType.parser().allowParameters(false).types("application")
             .suffixes("json", "xml").build();
 
-    private static final List<String> MEDIA_TYPES = List.of("text/html", "text/html;charset=utf-8", "image/svg+xml",
+    static final List<String> MEDIA_TYPES = List.of("text/html", "text/html;charset=utf-8", "image/svg+xml",
             "application/json", "application/ld+json", "Application/LD+JSON", "application/jsonx", "application/xjson",
             "application/a+json+xml", "application/json+xml;q=1", "text/json");
 

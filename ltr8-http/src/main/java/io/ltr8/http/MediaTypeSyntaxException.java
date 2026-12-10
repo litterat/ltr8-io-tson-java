@@ -1,14 +1,17 @@
 package io.ltr8.http;
 
 /**
- * Thrown when text is not a {@link MediaType}. {@link #reason()} and {@link #index()} say what was wrong and where,
- * and are the same in every port of this library; {@link #detail()} and the message are for reading, and may change.
+ * Thrown when text is not a {@link MediaType}, by {@link MediaType#parse}, and by
+ * {@link MediaTypeRefusal#throwing()} in any parse given it. {@link #reason()} and {@link #index()} say what was
+ * wrong and where, and are the same in every port of this library; {@link #detail()} and the message are for reading,
+ * and may change.
  *
  * <p><b>The order a media type is judged in</b>, which decides the reason where text breaks two rules: the
  * {@code /}; then {@code MEDIA_RANGE}; then the type, then the subtype, each by its length before its characters;
  * then the parameters from the left, each wholly before the next.
  *
- * <p>An index counts UTF-16 units into {@link #text()}.
+ * <p>An index counts UTF-16 units from the start of the sequence given, so where a range of it was read the index is
+ * into the caller's own buffer and not into {@link #text()}.
  */
 public final class MediaTypeSyntaxException extends IllegalArgumentException {
 
@@ -96,12 +99,55 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
     private final String text;
     private final String detail;
 
-    MediaTypeSyntaxException(Reason reason, int index, String detail, String text) {
+    MediaTypeSyntaxException(CharSequence text, int from, int to, Reason reason, int index) {
+        this(reason, index, text.subSequence(from, to).toString(), detail(text, from, to, reason, index));
+    }
+
+    private MediaTypeSyntaxException(Reason reason, int index, String text, String detail) {
         super("'" + text + "' " + detail);
         this.reason = reason;
         this.index = index;
         this.text = text;
         this.detail = detail;
+    }
+
+    /**
+     * The {@link #detail()} of the refusal a parse reports with these arguments, as
+     * {@link MediaTypeRefusal#syntax} receives them: for a caller whose refusal function words its own message and
+     * builds no exception of this library's.
+     */
+    public static String detail(CharSequence text, int from, int to, Reason reason, int index) {
+        return switch (reason) {
+            case NO_SLASH -> "has no '/', and a media type is a type and a subtype";
+            case MEDIA_RANGE -> "is a media range, Accept's pattern over media types, and not a media type";
+            case TYPE_LENGTH -> length("type", MediaType.slash(text, from, to) - from);
+            case TYPE_CHARACTER -> character("type", text.charAt(index), index == from);
+            case SUBTYPE_LENGTH -> length("subtype", MediaType.subtypeEnd(text, index, to) - index);
+            case SUBTYPE_CHARACTER -> character("subtype", text.charAt(index),
+                    index == MediaType.slash(text, from, to) + 1);
+            case TRAILING_WHITESPACE -> "ends in whitespace";
+            case SEPARATOR -> "has '" + text.charAt(index) + "' where ';' or the end belongs";
+            case PARAMETER_NAME -> "has a parameter that is not a token name, '=', and a value";
+            case UNCLOSED_QUOTE -> "has a quoted parameter value with no closing '\"'";
+            case QUOTED_PAIR -> "has a '\\' escaping nothing it may escape";
+            case QUOTED_CHARACTER -> "holds U+%04X in a quoted parameter value, where it may not stand"
+                    .formatted((int) text.charAt(index));
+            case NO_VALUE -> "has the parameter '" + MediaType.fold(text, MediaType.tokenStart(text, from, index - 1),
+                    index - 1) + "' with no value";
+            case DUPLICATE_PARAMETER -> "has the parameter '" + MediaType.fold(text, index,
+                    MediaType.tokenEnd(text, index, to)) + "' twice, and parameters are a map";
+        };
+    }
+
+    private static String length(String part, int length) {
+        return "has a " + part + " of " + length + " characters, and a " + part + " is 1 to 127 (RFC 6838 §4.2)";
+    }
+
+    private static String character(String part, char c, boolean first) {
+        return first ? "has a " + part + " beginning with '" + c + "', and a " + part + " begins with a letter or "
+                + "digit (RFC 6838 §4.2)"
+                : ("has U+%04X in its " + part + ", and a " + part + " is letters, digits and ! # $ & - ^ _ . + (RFC "
+                        + "6838 §4.2)").formatted((int) c);
     }
 
     /** Why the text was refused. */
@@ -114,7 +160,7 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
         return index;
     }
 
-    /** The text that failed to parse. */
+    /** The text that failed to parse: the range read, where a range of a longer sequence was. */
     public String text() {
         return text;
     }

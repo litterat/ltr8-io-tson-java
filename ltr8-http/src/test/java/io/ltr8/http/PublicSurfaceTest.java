@@ -45,20 +45,23 @@ class PublicSurfaceTest {
         }
         assertEquals(Set.of("MediaType", "MediaTypeSyntaxException", "MediaTypeSyntaxException$Reason",
                 "MediaTypeParser", "MediaTypeParser$Builder", "MediaTypeConstraintException",
-                "MediaTypeConstraintException$Constraint"), exported);
+                "MediaTypeConstraintException$Constraint", "MediaTypeValue", "MediaTypeRefusal", "MediaTypeReader"),
+                exported);
     }
 
     @Test
     void theMediaTypeHasExactlyTheSettledMembers() {
         assertEquals(Set.of("parse(CharSequence)", "tryParse(CharSequence)", "isValid(CharSequence)", "parser()",
-                "isRestrictedName(CharSequence)", "type()", "subtype()", "suffix()", "parameters()", "equals(Object)",
-                "hashCode()", "toString()"),
+                "of(CharSequence,int,int,int,int)", "isRestrictedName(CharSequence)", "type()", "subtype()",
+                "suffix()", "parameters()", "equals(Object)", "hashCode()", "toString()"),
                 publicMembers(MediaType.class));
     }
 
     @Test
     void theParserHasExactlyTheSettledMembers() {
         assertEquals(Set.of("field ANY", "parse(CharSequence)", "tryParse(CharSequence)", "isValid(CharSequence)",
+                "parse(CharSequence,MediaTypeValue,MediaTypeRefusal)",
+                "parse(CharSequence,int,int,MediaTypeValue,MediaTypeRefusal)", "reader(MediaTypeValue,MediaTypeRefusal)",
                 "violation(MediaType)", "allowParameters()", "types()", "suffixes()"),
                 publicMembers(MediaTypeParser.class));
         assertEquals(Set.of("allowParameters(boolean)", "types(Collection)", "types(String[])",
@@ -66,9 +69,21 @@ class PublicSurfaceTest {
     }
 
     @Test
+    void theFunctionsAreAValueOfTheComponentsAndARefusalOfTwoKinds() {
+        assertEquals(Set.of("of(CharSequence,int,int,int,int)"), publicMembers(MediaTypeValue.class));
+        assertTrue(MediaTypeValue.class.isAnnotationPresent(FunctionalInterface.class));
+        assertEquals(Set.of("syntax(CharSequence,int,int,Reason,int)",
+                "constraint(CharSequence,int,int,Constraint,int,int)", "throwing()"),
+                publicMembers(MediaTypeRefusal.class));
+        assertTrue(MediaTypeRefusal.class.isAnnotationPresent(FunctionalInterface.class));
+        assertEquals(Set.of("read(CharSequence)", "read(CharSequence,int,int)", "parser()"),
+                publicMembers(MediaTypeReader.class));
+    }
+
+    @Test
     void nothingIsMadeOutsideThePackage() {
         for (Class<?> type : List.of(MediaType.class, MediaTypeParser.class, MediaTypeParser.Builder.class,
-                MediaTypeSyntaxException.class, MediaTypeConstraintException.class)) {
+                MediaTypeSyntaxException.class, MediaTypeConstraintException.class, MediaTypeReader.class)) {
             for (Constructor<?> constructor : type.getDeclaredConstructors()) {
                 assertFalse(Modifier.isPublic(constructor.getModifiers()) || Modifier.isProtected(
                         constructor.getModifiers()), constructor::toString);
@@ -91,7 +106,8 @@ class PublicSurfaceTest {
 
     @Test
     void theSyntaxExceptionHasExactlyTheSettledMembers() {
-        assertEquals(Set.of("reason()", "index()", "text()", "detail()"),
+        assertEquals(Set.of("reason()", "index()", "text()", "detail()",
+                "detail(CharSequence,int,int,Reason,int)"),
                 publicMembers(MediaTypeSyntaxException.class));
         assertEquals(IllegalArgumentException.class, MediaTypeSyntaxException.class.getSuperclass());
     }
@@ -121,7 +137,7 @@ class PublicSurfaceTest {
     @Test
     void thePublicClassesAreFinal() {
         for (Class<?> type : List.of(MediaType.class, MediaTypeParser.class, MediaTypeParser.Builder.class,
-                MediaTypeSyntaxException.class, MediaTypeConstraintException.class)) {
+                MediaTypeSyntaxException.class, MediaTypeConstraintException.class, MediaTypeReader.class)) {
             assertTrue(Modifier.isFinal(type.getModifiers()), type::toString);
         }
     }

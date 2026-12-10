@@ -1,14 +1,18 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.http.MediaType;
-import io.ltr8.http.MediaTypeConstraintException;
+import io.ltr8.http.MediaTypeConstraintException.Constraint;
+import io.ltr8.http.MediaTypeReader;
+import io.ltr8.http.MediaTypeRefusal;
 import io.ltr8.http.MediaTypeSyntaxException;
+import io.ltr8.http.MediaTypeSyntaxException.Reason;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.schema.net.MediaTypeType;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -17,7 +21,9 @@ import java.util.Optional;
  * a media type is a parse failure; one outside a facet is a constraint violation, the value being a media type.
  *
  * <p>The text and the facets are judged by an {@link io.ltr8.http.MediaTypeParser} built once from
- * {@link #constraints()}; this class words its refusals, quoting a facet's list as the schema wrote it.
+ * {@link #constraints()}. Its refusals are bound to it as a function that throws this vocabulary's own exceptions in
+ * this class's words, quoting a facet's list as the schema wrote it, so a refused read builds one exception and not
+ * the library's as well.
  *
  * <p>A {@code String} target receives the canonical text, so a list declared {@code List<String>} compares by
  * value.
@@ -31,12 +37,12 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
     public static final MediaTypeParser UNCONSTRAINED = new MediaTypeParser(MediaTypeType.UNCONSTRAINED);
 
     private final MediaTypeType constraints;
-    private final io.ltr8.http.MediaTypeParser parser;
+    private final MediaTypeReader<MediaType> reader;
 
     /** @throws IllegalStateException if a list is empty or holds a name that is none, which coherence refuses */
     public MediaTypeParser(MediaTypeType constraints) {
         this.constraints = constraints;
-        this.parser = parserOf(constraints);
+        this.reader = parserOf(constraints).reader(MediaType::of, new Refusal(constraints));
     }
 
     public MediaTypeType constraints() {
@@ -64,28 +70,43 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
 
     @Override
     public MediaType read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (MediaTypeSyntaxException e) {
-            throw new AtomParseException("'" + text + "' is not a media type: it " + e.detail(), "a media type");
-        } catch (MediaTypeConstraintException e) {
-            MediaType value = e.mediaType();
-            throw switch (e.constraint()) {
-                case PARAMETERS -> new AtomValidationException("'" + text + "' carries parameters, and this type "
+        return reader.read(text);
+    }
+
+    /** The type and subtype are quoted in lowercase, as the value the library would have built holds them. */
+    private record Refusal(MediaTypeType constraints) implements MediaTypeRefusal<MediaType> {
+
+        @Override
+        public MediaType syntax(CharSequence text, int from, int to, Reason reason, int index) {
+            throw new AtomParseException("'" + text.subSequence(from, to) + "' is not a media type: it "
+                    + MediaTypeSyntaxException.detail(text, from, to, reason, index), "a media type");
+        }
+
+        @Override
+        public MediaType constraint(CharSequence text, int from, int to, Constraint constraint, int slash,
+                int subtypeEnd) {
+            CharSequence quoted = text.subSequence(from, to);
+            throw switch (constraint) {
+                case PARAMETERS -> new AtomValidationException("'" + quoted + "' carries parameters, and this type "
                         + "admits a media type without them (allow_parameters: false)",
                         "a media type without parameters");
                 case TYPE -> {
                     List<String> types = constraints.types().orElseThrow();
-                    yield new AtomValidationException("'" + text + "' has the type '" + value.type() + "', which is "
-                            + "not one of " + types, "a media type of type " + String.join(", ", types));
+                    yield new AtomValidationException("'" + quoted + "' has the type '" + folded(text, from, slash)
+                            + "', which is not one of " + types, "a media type of type " + String.join(", ", types));
                 }
                 case SUFFIX -> {
                     List<String> suffixes = constraints.suffixes().orElseThrow();
-                    yield new AtomValidationException("'" + text + "' has the subtype '" + value.subtype() + "', "
-                            + "which is none of " + suffixes + " and has none of them as its suffix",
+                    yield new AtomValidationException("'" + quoted + "' has the subtype '"
+                            + folded(text, slash + 1, subtypeEnd) + "', which is none of " + suffixes
+                            + " and has none of them as its suffix",
                             "a media type with the suffix " + String.join(", ", suffixes));
                 }
             };
+        }
+
+        private static String folded(CharSequence text, int from, int to) {
+            return text.subSequence(from, to).toString().toLowerCase(Locale.ROOT);
         }
     }
 

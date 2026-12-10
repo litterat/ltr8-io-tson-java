@@ -942,6 +942,7 @@ public final class MediaType {                       // what !media_type reads t
     public static Optional<MediaType> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
     public static MediaTypeParser.Builder parser();
     public static boolean isRestrictedName(CharSequence name);   // RFC 6838 §4.2: 1-127, first a letter or digit
+    public static MediaType of(CharSequence text, int from, int to, int slash, int subtypeEnd);  // a MediaTypeValue
     public String type();  public String subtype();  public Optional<String> suffix();
     public Map<String, String> parameters();         // names lowercase and sorted; charset's value folded
 }                                                    // equal by value; toString() is the canonical text
@@ -950,21 +951,35 @@ public final class MediaTypeParser {                 // immutable; names compare
     public MediaType parse(CharSequence text);       // or MediaTypeSyntaxException, MediaTypeConstraintException
     public Optional<MediaType> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
     public Optional<MediaTypeConstraintException.Constraint> violation(MediaType mediaType);
+    public <T> T parse(CharSequence text, MediaTypeValue<T> value, MediaTypeRefusal<T> refusal);  // the caller builds
+    public <T> MediaTypeReader<T> reader(MediaTypeValue<T> value, MediaTypeRefusal<T> refusal);  // the two bound once
     // PARAMETERS, TYPE, SUFFIX, judged in that order; a suffix admits ...+suffix and the subtype that is the suffix
     public boolean allowParameters();  public List<String> types();  public List<String> suffixes();
     // Builder: allowParameters(boolean), types(...), suffixes(...), build() -- IllegalArgumentException naming the
     // option for a suffix holding '+', or a name that is not an RFC 6838 restricted-name
 }
+public interface MediaTypeValue<T> {                 // type [from, slash), subtype [slash + 1, subtypeEnd)
+    T of(CharSequence text, int from, int to, int slash, int subtypeEnd);   // MediaType::of is one
+}
+public interface MediaTypeRefusal<T> {               // functional on syntax; returns the result or throws
+    T syntax(CharSequence text, int from, int to, MediaTypeSyntaxException.Reason reason, int index);
+    default T constraint(CharSequence text, int from, int to, Constraint c, int slash, int subtypeEnd);  // throws
+    static <T> MediaTypeRefusal<T> throwing();       // the library's exceptions, as parse throws them
+}
+public final class MediaTypeReader<T> { T read(CharSequence text); MediaTypeParser parser(); }  // immutable
 
 // Each an IllegalArgumentException; reason()/index() and constraint() are the same in every port, the message is not.
 public final class MediaTypeSyntaxException { Reason reason(); int index(); String text(); String detail(); }
+// static String detail(text, from, to, reason, index): the sentence, from what MediaTypeRefusal.syntax receives
 // NO_SLASH, MEDIA_RANGE, TYPE_LENGTH, TYPE_CHARACTER, SUBTYPE_LENGTH, SUBTYPE_CHARACTER, TRAILING_WHITESPACE,
 // SEPARATOR, PARAMETER_NAME, UNCLOSED_QUOTE, QUOTED_PAIR, QUOTED_CHARACTER, NO_VALUE, DUPLICATE_PARAMETER
 public final class MediaTypeConstraintException { Constraint constraint(); MediaType mediaType(); }
 ```
 
-`!media_type` reads through a `MediaTypeParser`, its `allow_parameters`, `types` and `suffixes` facets the parser's
-options; a schema's facet entries are judged at load by the rules `build()` refuses by.
+`!media_type` reads through a `MediaTypeReader` bound to the refusal of `tson-atom`'s own exceptions, its
+`allow_parameters`, `types` and `suffixes` facets the options of a `MediaTypeParser`; a schema's facet entries are
+judged at load by the rules `build()` refuses by. With functions that capture nothing and return values they hold, a
+parse allocates nothing on success or refusal, short of a second parameter.
 
 ## `io.ltr8.uuid` (module `ltr8-uuid`)
 
