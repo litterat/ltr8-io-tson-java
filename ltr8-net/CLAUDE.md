@@ -1,7 +1,7 @@
 # ltr8-net — network text formats (`io.ltr8.net`)
 
 Native recognizers for the text forms of network identifiers, each to its RFC: `Iri` (RFC 3986 URIs, RFC 3987 IRIs),
-`InternetAddress` (IPv4, IPv6), the `CidrNetwork` pair (CIDR prefixes), `MacAddress` (EUI-48), `HostName` (IDNA2008
+`InternetAddress` (IPv4, IPv6), the `CidrNetwork` pair (CIDR prefixes), `MacAddress` (EUI-48, EUI-64), `HostName` (IDNA2008
 host names), `Idna` (IDNA2008's mechanisms over a label: RFC 5892's derived property, RFC 5893's Bidi rule, RFC 3492's
 Punycode) and `Host` (a host name or an address). Depends only on
 `ltr8-unicode-identifier`, for NFC, the Unicode properties the IDNA derivation reads and the runtime Unicode version,
@@ -23,6 +23,9 @@ diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto 
   zeros, short forms, bare integers). A JDK type holds a value, never judges text: `Iri.toJavaUri` converts a
   value already read, one method for both grammars, and `URI`'s refusal is a `JavaUriConversionException`, never
   a syntax one. `JavaUriConversionTest` holds it to `LegacyJavaUri`, the conversion per grammar it replaced.
+  `Iri.fromJavaUri` is the reverse: the `URI`'s `toString()` read under a grammar, refused as an
+  `IriConversionException`, never percent-encoded, since `URI.equals` holds a character and its escaped octets apart
+  and the round trip back through `toJavaUri` is to an equal `URI` (`IriFromJavaUriTest`).
 - Every format refuses one way, a `…SyntaxException` with a `reason()` code and an `index()` that every port of the
   library agrees on, and a value outside a parser's options is a `…ConstraintException`, another type. A host's and
   a reference's exception also carry `detail()`, the sentence naming the label and the fix, which engines show and
@@ -35,7 +38,7 @@ diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto 
   and reference judgements to `LegacyHostName` and `LegacyIriGrammar`, a throwing implementation of each kept as the
   oracle, message for message.
 - One grammar per form: `Iri`'s IP literals read through `InternetAddress`.
-- Text is a `CharSequence`. The octet formats (addresses, networks, EUI-48) read it by `charAt` within
+- Text is a `CharSequence`. The octet formats (addresses, networks, EUIs) read it by `charAt` within
   `[from, to)` and never call `toString()`, `subSequence()`, `indexOf` or `substring` on it short of building a
   refusal, and a refusal's index is into the caller's sequence; the unranged form is the ranged one over
   `[0, length)`. `CharSequenceInputTest` holds both with a sequence that throws on a copy or an out-of-range read.

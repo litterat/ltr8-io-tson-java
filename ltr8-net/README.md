@@ -1,8 +1,8 @@
 # ltr8-net
 
 ltr8-net reads the text forms of network identifiers, each to its RFC and none delegated to the JDK: URI and IRI
-references, IPv4 and IPv6 addresses, CIDR networks, EUI-48 addresses, host names and hosts. A parse returns a value
-or refuses the text; it never rewrites the text into something it would accept.
+references, IPv4 and IPv6 addresses, CIDR networks, EUI-48 and EUI-64 addresses, host names and hosts. A parse
+returns a value or refuses the text; it never rewrites the text into something it would accept.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ or refuses the text; it never rewrites the text into something it would accept.
 | IPv4 address | `InternetAddress`, `InternetAddressParser` | RFC 3986's `IPv4address` |
 | IPv6 address | `InternetAddress`, `InternetAddressParser` | RFC 4291 §2.2, written back in RFC 5952's form |
 | CIDR network | `CidrInet4Network`, `CidrInet6Network`, `CidrNetworkParser` | RFC 4632, RFC 4291 §2.3 |
-| EUI-48 address | `MacAddress` | RFC 9542's text form |
+| EUI-48, EUI-64 address | `MacAddress` | RFC 9542 §1.1's hexadecimal notation, hyphen-separated; `:` also read |
 | Host name | `HostName`, `HostNameParser` | RFC 1123 §2.1, IDNA2008 (RFC 5890 to 5893), Punycode (RFC 3492) |
 | Host | `Host` | RFC 3987's `ihost` with a DNS name: a host name, an IPv4 or an IPv6 address |
 
@@ -28,7 +28,8 @@ What each refuses, and the JDK's answer it does not use:
 
 - **Addresses.** `java.net.InetAddress`'s literal parsing accepts `0177.0.0.1`, the short form `1.2.3` and a bare
   32-bit integer. Here a `dec-octet` has no leading zero and an address is exactly its RFC form; the JDK's types hold
-  the value and judge no text. An EUI-48 address uses one separator throughout, `:` or `-`.
+  the value and judge no text. An EUI-48 or EUI-64 address uses one separator throughout, `-` or `:`, and neither
+  width is read as the other.
 - **References.** `java.net.URI` implements RFC 2396: it refuses references RFC 3986 admits and cannot hold a host
   beyond US-ASCII. Nothing is resolved, normalised, case-folded or percent-decoded: a component is the substring the
   text holds, and two references are equal when their texts are. RFC 3987 §4's bidirectional rules are not checked.
@@ -43,7 +44,7 @@ a `…ConstraintException` naming the option. Both extend `IllegalArgumentExcept
 ## Use
 
 Each format reads three ways: a throwing `parse`, a `tryParse` answering an `Optional`, and a test answering a
-`boolean`. The addresses, networks and EUI-48 also read a range `[from, to)` of a larger `CharSequence`, in place.
+`boolean`. The addresses, networks and EUIs also read a range `[from, to)` of a larger `CharSequence`, in place.
 
 ```java
 Inet4Address address = InternetAddress.parseIpv4("192.0.2.1");          // InternetAddressSyntaxException if not
@@ -54,11 +55,20 @@ HostName name = HostName.parse("bücher.example");
 name.ascii();                                                             // "xn--bcher-kva.example"
 Iri reference = Iri.parse("https://example.com/a?q=1", Iri.Grammar.URI);
 URI legacy = reference.toJavaUri();                                       // for an API that takes a java.net.URI
+Iri back = Iri.fromJavaUri(legacy, Iri.Grammar.URI);                      // and from one: toJavaUri() is equal again
+byte[] eui64 = MacAddress.parseEui64("02-00-5E-10-00-00-00-01");          // eight octets
 ```
 
 `toJavaUri()` gives a `java.net.URI` for an API that takes one, percent-encoding the few space-like characters an
 IRI may hold and `URI` refuses, and throws a `JavaUriConversionException` for a reference `URI` cannot hold
-(`https://`, `a:`); `tryToJavaUri()` answers an `Optional` instead.
+(`https://`, `a:`); `tryToJavaUri()` answers an `Optional` instead. `Iri.fromJavaUri(uri, grammar)` is the reverse:
+the reference whose text is the `URI`'s `toString()`, so that `toJavaUri()` gives back an equal `URI`. It throws an
+`IriConversionException` where the grammar does not admit that text, `tryFromJavaUri` answering an `Optional`: a
+zone identifier (`http://[fe80::1%eth0]/`), a port that is not digits and a bracket in the query, which RFC 2396
+admits and RFC 3986 does not, and under the URI grammar a character beyond US-ASCII. That character is not
+percent-encoded, as `URI.toASCIIString()` would: `URI.equals` holds a character and its escaped octets apart, so the
+encoded text reads back to another `URI`. A non-ASCII registered name is refused on the same terms; its
+percent-encoding (`b%C3%BCcher.example`) is a different `URI`, and its A-label a different name.
 
 A configured parser narrows a format by its options, and refuses what they exclude with a constraint exception:
 
@@ -93,11 +103,11 @@ on every run; compiled code only allocates less, because C2 removes some objects
 and streams below, the scratch octets of `Host`'s IPv4 attempt) and not at others. So each figure is the most a call
 allocates. Another JDK's object layout moves the figures; compact object headers make every object smaller.
 
-`AddressParseAllocationTest` holds the addresses, networks and EUI-48, and `NameParseAllocationTest` the host
+`AddressParseAllocationTest` holds the addresses, networks and EUIs, and `NameParseAllocationTest` the host
 names, hosts and references, each asserting zero where the figure is zero and otherwise a ceiling a quarter above
 it. `./gradlew :ltr8-net:parseAllocation` runs both, and `test` runs it.
 
-**A whole text, a range and a non-`String` `CharSequence` cost the same** for the addresses, networks and EUI-48:
+**A whole text, a range and a non-`String` `CharSequence` cost the same** for the addresses, networks and EUIs:
 the text is read by index and never copied short of a refusal. A host name, a host and a reference read the `String`
 the text converts to, so a sequence that is not a `String` adds one copy of the text: dropped by a host name (56
 bytes for `www.example.com`), kept as the text of a reference's value.
@@ -134,15 +144,16 @@ IPv4 `192.0.2.0/24`, refused `192.0.2.0/33`; IPv6 `2001:db8::/32`, refused `2001
 | the same parser, `.tryParse` | `Optional` of the network | 376 / 384 | | 408 / 424 |
 | the same parser, `.isValid` | `boolean` | 408 / 424 | | 408 / 424 |
 
-### EUI-48
+### EUI-48 and EUI-64
 
-`00:00:5e:00:53:01`, refused `00:00:5e:00:53:0g`.
+EUI-48 `00:00:5e:00:53:01`, refused `00:00:5e:00:53:0g`; EUI-64 `02:00:5e:10:00:00:00:01`, refused
+`02:00:5e:10:00:00:00:0g`. Figures are EUI-48 / EUI-64.
 
 | Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
 |---|---|---|---|---|
-| `MacAddress.parseEui48` | `byte[]` (24) | 0 | 3,112 | |
-| `MacAddress.tryParseEui48` | `Optional<byte[]>` | 16: the `Optional` | | 24: the octet array |
-| `MacAddress.isEui48` | `boolean` | 0 | | 0 |
+| `MacAddress.parseEui48` / `parseEui64` | `byte[]` (24 / 24) | 0 | 3,112 / 3,136 | |
+| `MacAddress.tryParseEui48` / `tryParseEui64` | `Optional<byte[]>` | 16: the `Optional` | | 24 / 24: the octet array |
+| `MacAddress.isEui48` / `isEui64` | `boolean` | 0 | | 0 |
 
 ### Host names and hosts
 
@@ -180,6 +191,9 @@ refused `https://例え.jp/パ ス`. Figures are URI / IRI.
 | the same parser, `.isValid` | `boolean` | 496 | | 496 |
 | `Iri.toJavaUri` of the IRI / of `https://例え.jp/a` U+3000 `b` | `java.net.URI` | 0 / 192: the percent-encoded text's builder, and the character's UTF-8 bytes | | |
 | `Iri.tryToJavaUri` of the same | `Optional<URI>` | 16 / 208 | | |
+| `Iri.fromJavaUri` of the `URI` read from each, under its grammar | `Iri` (528 / 496) | 32: the grammar's own state | 10,040, the IRI's `URI` under the URI grammar: the conversion's refusal and its cause | |
+| `Iri.tryFromJavaUri` of the same | `Optional<Iri>` | 48 | | 656 |
 
 A conversion's value is `new URI` over the text it gives `URI`, so its figure is what the conversion adds to `URI`'s
-own reading: nothing where no character is encoded. A reference `URI` refuses is not measured.
+own reading: nothing where no character is encoded. A reference `URI` refuses is not measured. The reverse reads the
+text a `URI` read from text holds, so it costs what `Iri.parse` costs.

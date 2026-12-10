@@ -68,9 +68,10 @@ public final class IriParser implements AtomTypeParser<Iri> {
         return value;
     }
 
+    /** {@link UriParser#writable}, under RFC 3987's grammar. */
     @Override
     public String write(Iri value) {
-        return value.text();
+        return UriParser.writable(value, Iri.Grammar.IRI);
     }
 
     /** {@link Iri}, {@code URI}, and the text it was written as -- {@link UriParser#boundTo}'s reasons, unchanged. */
@@ -80,7 +81,7 @@ public final class IriParser implements AtomTypeParser<Iri> {
             return Optional.of(this);
         }
         if (target == URI.class) {
-            return Optional.of(new JavaUriAtom(this));
+            return Optional.of(new JavaUriAtom(this, Iri.Grammar.IRI));
         }
         if (AtomTypeParser.isTextTarget(target)) {
             return asWrittenText();

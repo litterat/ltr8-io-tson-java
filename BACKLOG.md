@@ -512,11 +512,13 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **Whether a facet's coherence becomes the library's `build()` refusal, awaiting a ruling.** A facet's
-  coherence (`AtomCoherence`, `tson-schema`) refuses at schema load what the `build()` of the library parser its
-  `tson-atom` parser makes would refuse at read: `CidrNetworkParser`'s for a prefix bound, `MediaTypeParser`'s for a
-  name. For the media type, coherence calls the library's own check (`MediaType.isRestrictedName`), and a test holds
-  the two to one verdict and one sentence. The ruling is whether coherence asks `build()` itself.
+- [ ] **A facet's coherence is the library's `build()` refusal, wherever the library's builder holds the facet.**
+  `AtomCoherence` (`tson-schema`) and the `build()` of the library parser each state when a facet set admits
+  nothing, and a test holds the two to one verdict (`ConstraintEquivalenceTest`, and the media type's shared
+  `MediaType.isRestrictedName`). Coherence asks the builder, and the duplicate rule and its test go. Two things the
+  builder does not give yet: every violation and not the first, and the refusal as the option and a code where
+  coherence words its own sentence from the facet's name. A facet that judges the text (`length`, `pattern`) stays
+  `AtomCoherence`'s.
 - [ ] **A caller decides what a parser does with a refusal (#1268).** A configured parser throws the library's
   exception or answers empty with no reason, so an engine wording its own refusal builds two exceptions and no caller
   can accept a refusal or substitute a value. A refusal receiver that `parse` calls in place of throwing, given the
@@ -568,16 +570,17 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   registry, so the library states the registry date it carries as `ltr8-unicode-identifier` states its Unicode
   version. No bundled schema has a language atom, so nothing here consumes it.
 
+- [ ] **JSON Pointer (RFC 6901) and URI Templates (RFC 6570), awaiting a home.** No bundled schema has an atom for
+  either, so nothing here consumes them. A URI Template expands to a URI reference, which puts it beside the URI in
+  `ltr8-net`. A JSON Pointer names a place in a JSON document and is used well outside HTTP, which argues for a
+  small library of its own over `ltr8-http`.
+
 - [ ] **`ltr8-bytes` holds RFC 4648's encodings.** `Base32Decoding`, `Base64Decoding` and `BytesParser`'s hex
   (`tson-atom`) decide what every host library decides differently: padding, whitespace, case and non-canonical
   trailing bits. They move to a module of their own, on the pattern of the other libraries: base64, base64url,
   base32 and base16 read from a `CharSequence` to octets with a reason code and an index, the forms that do not
   throw, and a configurable parser taking `binary.bytes_type`'s `length`, `min_length` and `max_length`, which
   judge the octets and not the text.
-
-- [ ] **EUI-64 beside EUI-48.** `MacAddress` (`ltr8-net`) reads the 48-bit form alone. The 64-bit form joins it in
-  the library, with the same hyphen and colon notations; no bundled schema has an atom for it, so nothing here
-  consumes it until one does.
 
 ## Write side
 
@@ -630,12 +633,6 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the seam already exists and is write-direction-agnostic (`Diagnostic` carries a data path and both
   positions; nothing about `void report(Diagnostic)` assumes reading), so this is a matter of threading a
   receiver through the emitter, not designing a second error model.
-- [ ] **An atom writes a host value as text its own `read` refuses, or reads as another value.** A `write`
-  spells what `read` reads back to an equal value, and refuses with a `WriteException` what the form cannot spell,
-  as the temporal atoms do through `ltr8-datetime`'s `text`.
-    - `JavaUriAtom`, a `!uri` bound to `java.net.URI`, writes `URI.toString()`, which keeps what RFC 3986 refuses:
-      `new URI("http", "example.com", "/\u00e9", null)` is written with the `é` unencoded, refused as beyond US-ASCII,
-      and `URI.create("http://[fe80::1%eth0]/")` keeps a zone ID with no RFC 3986 syntax.
 
 ## Documentation
 

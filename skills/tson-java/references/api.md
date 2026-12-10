@@ -780,11 +780,11 @@ TSON pins its `regex` atom to I-Regexp, so this owns those semantics rather than
 
 Network text formats, each recognised natively to its RFC — no TSON dependency, usable on its own. `tson-base`
 requires it transitively, so every TSON consumer can name these. Text is a `CharSequence`, which must not change
-during a call and is not retained. The formats whose value is octets (addresses, networks, EUI-48) read it in place,
-copying nothing unless they refuse it, and each of their entry points, the two octet parsers' included, has a ranged
-form `(CharSequence text, int from, int to)` over `[from, to)`: an `IndexOutOfBoundsException` for a range outside
-the text, and a refusal's `index()` into `text`, not the range. A host name, a host and a reference take one
-`toString()`, which a `String` is already.
+during a call and is not retained. The formats whose value is octets (addresses, networks, EUI-48 and EUI-64) read
+it in place, copying nothing unless they refuse it, and each of their entry points, the two octet parsers' included,
+has a ranged form `(CharSequence text, int from, int to)` over `[from, to)`: an `IndexOutOfBoundsException` for a
+range outside the text, and a refusal's `index()` into `text`, not the range. A host name, a host and a reference
+take one `toString()`, which a `String` is already.
 
 ```java
 public record Iri(String text, Optional<String> scheme, Optional<Authority> authority, String path,
@@ -797,6 +797,8 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
     public boolean isRelative();                     // no scheme
     public URI toJavaUri();                          // or JavaUriConversionException where RFC 2396 cannot hold it
     public Optional<URI> tryToJavaUri();             // either grammar; space-like ucschars percent-encoded
+    public static Iri fromJavaUri(URI uri, Grammar grammar);  // the URI's toString(), or IriConversionException
+    public static Optional<Iri> tryFromJavaUri(URI uri, Grammar grammar);  // toJavaUri() gives back an equal URI
 }                                                    // equal exactly when the texts are
 
 public sealed interface CidrNetwork permits CidrInet4Network, CidrInet6Network {
@@ -879,11 +881,13 @@ public final class InternetAddressConstraintException { Constraint constraint();
 public final class CidrConstraintException { Constraint constraint(); CidrNetwork network(); }
 public final class HostNameConstraintException { Constraint constraint(); HostName hostName(); }
 public final class IriConstraintException { Constraint constraint(); Iri iri(); }
+public final class IriConversionException { URI javaUri(); Iri.Grammar grammar(); IriSyntaxException getCause(); }
 
 public final class MacAddress {                      // functions, not a value; mac reads to the text as written
     public static byte[] parseEui48(CharSequence text);    // six octets, or MacAddressSyntaxException
     public static Optional<byte[]> tryParseEui48(CharSequence text);  public static boolean isEui48(CharSequence text);
-    // each also ranged: parseEui48(CharSequence text, int from, int to), ...
+    public static byte[] parseEui64(CharSequence text);    // eight octets; tryParseEui64, isEui64 alike
+    // each also ranged: parseEui48(CharSequence text, int from, int to), ...; one width never reads the other
 }
 
 public sealed interface Host permits HostName, Host.Address {   // what !host reads to
