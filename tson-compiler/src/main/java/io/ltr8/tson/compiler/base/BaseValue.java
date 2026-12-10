@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom.number;
+package io.ltr8.tson.compiler.base;
 
 import io.ltr8.number.NumberForm;
 

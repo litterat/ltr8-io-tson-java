@@ -54,8 +54,8 @@ never consults the form and `12` and `"12"` are one `int32` ([TSON-SCHEMA] §7.3
 ## Base type resolution (`tson-compiler/.../base/`, over `ltr8-number`)
 
 `BaseTypeResolver.resolve(TokenValue)` implements §4's fixed order (boolean → number → string, §4.5) for untyped
-tokens. `NumberGrammar.tryParse` (`ltr8-number`, which states §7.6's grammar as its own and knows nothing of TSON)
-recognizes the `number` production; `BaseValue`, the result, is `tson-atom`'s `atom.number`.
+tokens. `DataNumbers.GRAMMAR.tryParse` (`tson-atom`'s instance of `ltr8-number`'s grammar, every switch on)
+recognizes the `number` production; `BaseValue`, the result, sits beside the resolver in `base`.
 
 **What counts as untyped is narrower than "no `!!import`".** [TSON-DATA] §4.1 states its applicability over what
 types a position, and names a declared host type naming a §5 family among what does. So a document with no `!!import`

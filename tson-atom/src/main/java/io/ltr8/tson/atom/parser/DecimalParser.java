@@ -5,7 +5,7 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
-import io.ltr8.number.NumberGrammar;
+import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.number.NumberNarrowing;
 import io.ltr8.tson.schema.numeric.DecimalType;
 import java.math.BigDecimal;
@@ -58,7 +58,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
     }
 
     private BigDecimal readExact(String text) {
-        NumberForm form = NumberGrammar.tryParse(text)
+        NumberForm form = DataNumbers.GRAMMAR.tryParse(text)
                 .filter(f -> f instanceof NumberForm.IntegerForm || f instanceof NumberForm.FloatForm)
                 .orElseThrow(() -> new AtomParseException("'" + text + "' is not a valid exact number -- "
                         + "only integer and float forms are accepted (§5.6); !number does not accept "

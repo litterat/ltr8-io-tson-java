@@ -1,0 +1,76 @@
+package io.ltr8.number;
+
+import org.junit.jupiter.api.Test;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+import java.util.regex.Pattern;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** {@link NumberGrammar#JSON} against RFC 8259 §6's {@code number}, held here as a regex. */
+class JsonNumberGrammarTest {
+
+    /**
+     * {@code number = [ minus ] int [ frac ] [ exp ]}, {@code int = zero / ( digit1-9 *DIGIT )},
+     * {@code frac = decimal-point 1*DIGIT}, {@code exp = e [ minus / plus ] 1*DIGIT}, {@code e = %x65 / %x45}.
+     */
+    private static final Pattern RFC_8259 = Pattern.compile("-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?");
+
+    private static void assertAgrees(String text) {
+        assertEquals(RFC_8259.matcher(text).matches(), NumberGrammar.JSON.tryParse(text).isPresent(),
+                () -> "\"" + text + "\"");
+    }
+
+    @Test
+    void readsRfc8259sNumbers() {
+        for (String text : List.of("-0", "0", "1.5e+10", "1E5", "123", "-1.0", "0.0e0", "1e-5", "-0.5E-07", "10")) {
+            assertTrue(NumberGrammar.JSON.tryParse(text).isPresent(), text);
+        }
+    }
+
+    @Test
+    void refusesWhatRfc8259Refuses() {
+        for (String text : List.of("+1", ".5", "5.", "01", "-01", "00", "1_000", "0x1F", "0o7", "0b1", ".nan", ".inf",
+                "-.inf", "-", "1e", "1e+", "", "-.5", "1.e5", "--1", "1ee5", "Infinity", "NaN", " 1", "1 ", "1.5.5")) {
+            assertTrue(NumberGrammar.JSON.tryParse(text).isEmpty(), text);
+        }
+    }
+
+    @Test
+    void aNumberReadsToItsComponentsAsWritten() {
+        assertEquals(Optional.of(new NumberForm.IntegerForm(Optional.of(NumberForm.Sign.MINUS), "0")),
+                NumberGrammar.JSON.tryParse("-0"));
+        assertEquals(Optional.of(new NumberForm.FloatForm(Optional.empty(), Optional.of("1"), Optional.of("5"),
+                        Optional.of(new NumberForm.ExponentPart(Optional.of(NumberForm.Sign.PLUS), "10")))),
+                NumberGrammar.JSON.tryParse("1.5e+10"));
+    }
+
+    /** Every string up to length four over the characters a JSON number is made of, and two more. */
+    @Test
+    void agreesWithTheRfcOnEveryShortString() {
+        char[] alphabet = {'0', '1', '9', '-', '+', '.', 'e', 'E', '_', 'x'};
+        List<String> previous = List.of("");
+        List<String> all = new ArrayList<>(previous);
+        for (int length = 1; length <= 4; length++) {
+            List<String> next = new ArrayList<>();
+            for (String prefix : previous) {
+                for (char c : alphabet) {
+                    next.add(prefix + c);
+                }
+            }
+            all.addAll(next);
+            previous = next;
+        }
+        all.forEach(JsonNumberGrammarTest::assertAgrees);
+    }
+
+    @Test
+    void agreesWithTheRfcOnFuzzedFragments() {
+        Random random = new Random(20261210L);
+        for (int i = 0; i < 200_000; i++) {
+            assertAgrees(NumberFragments.fuzz(random));
+        }
+    }
+}

@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler.atom;
 
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
-import io.ltr8.tson.atom.number.BaseValue;
+import io.ltr8.tson.compiler.base.BaseValue;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
 import java.math.BigDecimal;

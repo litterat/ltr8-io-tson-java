@@ -15,7 +15,7 @@ dependencies {
     api(project(":tson-base"))
 
     // TSON's `number` production and its numeric atoms' text forms are ltr8-number's grammar, and `rational` and
-    // `complex` read to its values. `api`: `BaseValue.NumberValue` holds a `NumberForm`.
+    // `complex` read to its values. `api`: `DataNumbers.GRAMMAR` is a `NumberGrammar`.
     api(project(":ltr8-number"))
 
     // TSON pins its `regex` atom to I-Regexp (RFC 9485), so RegexParser validates through the native

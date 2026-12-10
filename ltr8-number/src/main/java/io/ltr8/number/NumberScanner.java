@@ -15,18 +15,23 @@ import java.util.Optional;
  * the grammar has a part that can begin and then fail -- an exponent, a radix prefix, a fraction, a complex
  * number's two-part form -- because a regex backtracks there and the results must agree. Everywhere else the
  * grammar is decided by the character at the cursor, so no lookahead is needed: a digit run is maximal-munch
- * and nothing that may follow one is a digit. {@code NumberScannerEquivalenceTest} holds the grammar as
- * regular expressions, as an oracle, and fuzzes both.
+ * and nothing that may follow one is a digit. {@code NumberScannerEquivalenceTest} holds the grammar with every
+ * switch on as regular expressions, as an oracle, and fuzzes both.
+ *
+ * <p>A switch that is off removes its alternative and nothing else: the scanner reads it as a character no rule
+ * starts with, so the same backtracking leaves the same cursor and a text read under two grammars reads to one form.
  *
  * <p>Not thread-safe, single-use, and package-private: {@link NumberGrammar} is the door.
  */
 final class NumberScanner {
 
     private final String text;
+    private final NumberGrammar grammar;
     private int at;
 
-    NumberScanner(String text) {
+    NumberScanner(String text, NumberGrammar grammar) {
         this.text = text;
+        this.grammar = grammar;
     }
 
     // ── Cursor primitives ───────────────────────────────────────────────
@@ -79,9 +84,9 @@ final class NumberScanner {
     }
 
     /**
-     * {@code digits = digit *( ["_"] digit )} in the given radix -- an underscore is a separator
-     * <em>between</em> digits, so it is consumed only with the digit that must follow it. Null when the
-     * cursor is not on a digit; the cursor does not move in that case.
+     * {@code digits = digit *( [sep] digit )} in the given radix -- a separator stands <em>between</em> digits,
+     * so it is consumed only with the digit that must follow it. Null when the cursor is not on a digit; the
+     * cursor does not move in that case.
      */
     String digits(int radix) {
         int start = at;
@@ -93,7 +98,8 @@ final class NumberScanner {
             char c = text.charAt(at);
             if (isDigit(c, radix)) {
                 at++;
-            } else if (c == '_' && at + 1 < text.length() && isDigit(text.charAt(at + 1), radix)) {
+            } else if (c == '_' && grammar.separators && at + 1 < text.length()
+                    && isDigit(text.charAt(at + 1), radix)) {
                 at += 2;
             } else {
                 break;
@@ -102,7 +108,7 @@ final class NumberScanner {
         return text.substring(start, at);
     }
 
-    /** {@code decimal-natural = "0" / nonzero-digit *( ["_"] digit )} -- no leading zeros, and bare {@code 0} is one. */
+    /** {@code decimal-natural = "0" / nonzero-digit *( [sep] digit )} -- no leading zeros, and bare {@code 0} is one. */
     String decimalNatural() {
         if (atEnd()) {
             return null;
@@ -118,7 +124,7 @@ final class NumberScanner {
         return digits(10);
     }
 
-    /** {@code denominator = nonzero-digit *( ["_"] digit )} -- a natural, but never {@code 0} and never zero-led. */
+    /** {@code denominator = nonzero-digit *( [sep] digit )} -- a natural, but never {@code 0} and never zero-led. */
     String nonZeroNatural() {
         if (atEnd()) {
             return null;
@@ -132,7 +138,18 @@ final class NumberScanner {
 
     // ── Sign and exponent ───────────────────────────────────────────────
 
-    /** {@code sign = "+" / "-"}, optional at every position the grammar admits one but the middle of a complex. */
+    /** {@code lead-sign}: the sign a number opens with, which is {@code +} only where the grammar allows it. */
+    NumberForm.Sign leadSign() {
+        if (grammar.plusSign && take('+')) {
+            return NumberForm.Sign.PLUS;
+        }
+        if (take('-')) {
+            return NumberForm.Sign.MINUS;
+        }
+        return null;
+    }
+
+    /** {@code sign = "+" / "-"}: an exponent's, and the one between a complex number's parts. */
     NumberForm.Sign sign() {
         if (take('+')) {
             return NumberForm.Sign.PLUS;
@@ -172,7 +189,7 @@ final class NumberScanner {
      * or a float depending on what follows it.
      */
     NumberForm number() {
-        NumberForm.Sign sign = sign();
+        NumberForm.Sign sign = leadSign();
 
         if (peekIs('.')) {
             return dotLeading(sign);
@@ -206,19 +223,21 @@ final class NumberScanner {
      * What a leading {@code .} can open: {@code .nan}, {@code .inf}, {@code .infinity}, or {@code "." digits
      * [exponent]}. <b>{@code .infinity} is tried before {@code .inf}</b> -- the ABNF's alternation is
      * unordered and a regex backtracks into the longer one, so a scanner has to prefer it explicitly.
-     * <b>{@code .nan} is never signed</b>: {@code special-value = [sign] infinity / ".nan"}, concatenation
+     * <b>{@code .nan} is never signed</b>: {@code special-value = [lead-sign] infinity / ".nan"}, concatenation
      * binding tighter than alternation, so {@code +.nan} is not a number at all.
      */
     private NumberForm dotLeading(NumberForm.Sign sign) {
-        if (sign == null && take(".nan")) {
-            return new NumberForm.SpecialValueForm(Optional.empty(),
-                    NumberForm.SpecialValueForm.Kind.NAN);
+        if (grammar.specialValues) {
+            if (sign == null && take(".nan")) {
+                return new NumberForm.SpecialValueForm(Optional.empty(),
+                        NumberForm.SpecialValueForm.Kind.NAN);
+            }
+            if (take(".infinity") || take(".inf")) {
+                return new NumberForm.SpecialValueForm(NumberGrammar.optional(sign),
+                        NumberForm.SpecialValueForm.Kind.INFINITY);
+            }
         }
-        if (take(".infinity") || take(".inf")) {
-            return new NumberForm.SpecialValueForm(NumberGrammar.optional(sign),
-                    NumberForm.SpecialValueForm.Kind.INFINITY);
-        }
-        if (!take('.')) {
+        if (!grammar.leadingPoint || !take('.')) {
             return null;
         }
         String fraction = digits(10);
@@ -230,13 +249,16 @@ final class NumberScanner {
     }
 
     /**
-     * {@code based-integer = [sign] ( "0x" hex-digits / "0o" octal-digits / "0b" binary-digits )}.
+     * {@code based-integer = [lead-sign] ( "0x" hex-digits / "0o" octal-digits / "0b" binary-digits )}.
      *
      * <p><b>A consumed prefix is put back when its digits do not follow</b>, so the decimal alternative sees
      * the {@code 0} it starts with: without that, {@code 0o9} scans as the integer {@code 9} with the prefix
      * silently eaten, and a text that is not a number at all becomes one.
      */
     private NumberForm basedInteger(NumberForm.Sign sign) {
+        if (!grammar.radixPrefixes) {
+            return null;
+        }
         int mark = mark();
         int radix = radixPrefix();
         if (radix == 0) {
@@ -276,7 +298,7 @@ final class NumberScanner {
 
     /** {@code hex-float}, a shape check with nothing to extract -- {@code Double.parseDouble} reads the text itself. */
     boolean hexFloat() {
-        sign();
+        leadSign();
         if (radixPrefix() != 16) {
             return false;
         }
@@ -299,9 +321,9 @@ final class NumberScanner {
         return digits(10) != null;
     }
 
-    /** {@code rational = [sign] decimal-natural "/" denominator}. */
+    /** {@code rational = [lead-sign] decimal-natural "/" denominator}. */
     RationalForm rational() {
-        NumberForm.Sign sign = sign();
+        NumberForm.Sign sign = leadSign();
         String numerator = decimalNatural();
         if (numerator == null || !take('/')) {
             return null;
@@ -315,12 +337,12 @@ final class NumberScanner {
 
     /**
      * {@code magnitude = decimal-natural [ "." digits ] [ exponent ] / "." digits [ exponent ]} -- unsigned,
-     * returned as the raw substring, since {@link NumberGrammar#tryComplex} decomposes a part by running
-     * {@link #number()} over it rather than duplicating digit extraction.
+     * returned as the raw substring, which the same grammar's {@link NumberGrammar#tryParse} reads, rather than
+     * duplicating digit extraction here.
      */
     String magnitude() {
         int start = at;
-        if (take('.')) {
+        if (grammar.leadingPoint && take('.')) {
             if (digits(10) == null) {
                 reset(start);
                 return null;
@@ -341,7 +363,7 @@ final class NumberScanner {
     }
 
     /**
-     * {@code complex = [sign] magnitude sign magnitude imag-unit / [sign] magnitude imag-unit} -- the
+     * {@code complex = [lead-sign] magnitude sign magnitude imag-unit / [lead-sign] magnitude imag-unit} -- the
      * two-part form first, since a purely imaginary {@code 1e+5i} is only the second form once the first
      * has failed on the sign its magnitude swallowed.
      */
@@ -353,7 +375,7 @@ final class NumberScanner {
         }
         reset(start);
 
-        NumberForm.Sign sign = sign();
+        NumberForm.Sign sign = leadSign();
         String magnitude = magnitude();
         if (magnitude == null || !imaginaryUnit() || !atEnd()) {
             return null;
@@ -363,7 +385,7 @@ final class NumberScanner {
     }
 
     private ComplexForm complexTwoPart() {
-        NumberForm.Sign realSign = sign();
+        NumberForm.Sign realSign = leadSign();
         String real = magnitude();
         if (real == null) {
             return null;
