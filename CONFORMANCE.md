@@ -81,7 +81,11 @@ implements RFC 2396: `https://`, `https://?q=1` (an empty host), `a:` (an empty 
 `ucschar` wherever `unreserved` stands and `iprivate` in the query. RFC 3987 §4's bidirectional-text rules, a
 SHOULD, are not checked. The value is the text as written, so a percent-encoded spelling is another value; a
 component declared `java.net.URI` binds every value RFC 2396 can hold and refuses the rest as a binding failure,
-holding the handful of `ucschar` characters it reads as spaces (U+00A0, U+2000–U+200A, U+3000) percent-encoded.
+holding the handful of `ucschar` characters it reads as spaces (U+00A0, U+2000–U+200A, U+3000) percent-encoded. A
+`java.net.URI` is written as its text where the atom's grammar admits it, which reads back to an equal `URI`, and is
+otherwise a `WriteException`: under `!uri` one holding a character beyond US-ASCII, since `URI.equals` holds a
+character and its percent-encoding apart, and under every URI atom a zone identifier (`http://[fe80::1%eth0]/`), a
+port that is not digits and a bracket in the query, which RFC 2396 admits and RFC 3986 does not.
 
 **The vocabulary is the published one.** §5.6 lists the full `int8`..`int256`/`uint8`..`uint256` ladder plus
 the four bound-only refinements, and §5.5 carries `!email` beside its "Network Types" siblings, so what is
