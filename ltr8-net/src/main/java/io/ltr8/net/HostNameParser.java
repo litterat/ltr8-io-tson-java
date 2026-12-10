@@ -9,7 +9,8 @@ import java.util.Optional;
  * between threads.
  *
  * <p>Text is any {@link CharSequence}, read as {@link HostName} reads it: a {@code String} is not copied, and any
- * other sequence once. It must not change during a call, and nothing retains it after the call returns.
+ * other sequence once, and the value may hold that {@code String}. It must not change during a call, and nothing
+ * else retains it after the call returns.
  */
 public final class HostNameParser {
 

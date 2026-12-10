@@ -133,27 +133,27 @@ class AddressParseAllocationTest {
         ledger.none("InternetAddress.isIpv4 refused", () -> sink = InternetAddress.isIpv4(V4_REFUSED));
 
         ledger.beyondAtMost("InternetAddressParser.IPV4.parse", () -> sink = InternetAddressParser.IPV4.parse(V4),
-                value, 72);
+                value, 32);
         ledger.beyondAtMost("InternetAddressParser.IPV4.parse ranged", () -> sink = InternetAddressParser.IPV4.parse(
-                V4_IN_BUFFER, V4_FROM, V4_TO), value, 72);
+                V4_IN_BUFFER, V4_FROM, V4_TO), value, 32);
         ledger.beyondAtMost("InternetAddressParser.IPV4.tryParse", () -> sink = InternetAddressParser.IPV4.tryParse(
-                V4), value, 96);
-        ledger.atMost("InternetAddressParser.IPV4.isValid", () -> sink = InternetAddressParser.IPV4.isValid(V4), 72);
+                V4), value, 56);
+        ledger.none("InternetAddressParser.IPV4.isValid", () -> sink = InternetAddressParser.IPV4.isValid(V4));
         ledger.throwsAtMost("InternetAddressParser.IPV4.parse refused", InternetAddressSyntaxException.class,
                 () -> sink = InternetAddressParser.IPV4.parse(V4_REFUSED), 4016);
         ledger.atMost("InternetAddressParser.IPV4.tryParse refused", () -> sink = InternetAddressParser.IPV4.tryParse(
                 V4_REFUSED), 32);
-        ledger.atMost("InternetAddressParser.IPV4.isValid refused", () -> sink = InternetAddressParser.IPV4.isValid(
-                V4_REFUSED), 32);
+        ledger.none("InternetAddressParser.IPV4.isValid refused", () -> sink = InternetAddressParser.IPV4.isValid(
+                V4_REFUSED));
 
-        ledger.beyondAtMost("within+excluding parser .parse", () -> sink = V4_CONFIGURED.parse(V4), value, 112);
-        ledger.beyondAtMost("within+excluding parser .tryParse", () -> sink = V4_CONFIGURED.tryParse(V4), value, 136);
-        ledger.atMost("within+excluding parser .isValid", () -> sink = V4_CONFIGURED.isValid(V4), 112);
+        ledger.beyondAtMost("within+excluding parser .parse", () -> sink = V4_CONFIGURED.parse(V4), value, 32);
+        ledger.beyondAtMost("within+excluding parser .tryParse", () -> sink = V4_CONFIGURED.tryParse(V4), value, 56);
+        ledger.atMost("within+excluding parser .isValid", () -> sink = V4_CONFIGURED.isValid(V4), 32);
         ledger.throwsAtMost("within+excluding parser .parse refused \"" + V4_OUTSIDE + "\"",
-                InternetAddressConstraintException.class, () -> sink = V4_CONFIGURED.parse(V4_OUTSIDE), 3936);
+                InternetAddressConstraintException.class, () -> sink = V4_CONFIGURED.parse(V4_OUTSIDE), 3896);
         ledger.atMost("within+excluding parser .tryParse refused", () -> sink = V4_CONFIGURED.tryParse(V4_OUTSIDE),
-                72);
-        ledger.atMost("within+excluding parser .isValid refused", () -> sink = V4_CONFIGURED.isValid(V4_OUTSIDE), 72);
+                32);
+        ledger.atMost("within+excluding parser .isValid refused", () -> sink = V4_CONFIGURED.isValid(V4_OUTSIDE), 32);
     }
 
     @Test
@@ -179,27 +179,27 @@ class AddressParseAllocationTest {
         ledger.none("InternetAddress.isIpv6 refused", () -> sink = InternetAddress.isIpv6(V6_REFUSED));
 
         ledger.beyondAtMost("InternetAddressParser.IPV6.parse", () -> sink = InternetAddressParser.IPV6.parse(V6),
-                value, 80);
+                value, 40);
         ledger.beyondAtMost("InternetAddressParser.IPV6.parse ranged", () -> sink = InternetAddressParser.IPV6.parse(
-                V6_IN_BUFFER, V6_FROM, V6_TO), value, 80);
+                V6_IN_BUFFER, V6_FROM, V6_TO), value, 40);
         ledger.beyondAtMost("InternetAddressParser.IPV6.tryParse", () -> sink = InternetAddressParser.IPV6.tryParse(
-                V6), value, 104);
-        ledger.atMost("InternetAddressParser.IPV6.isValid", () -> sink = InternetAddressParser.IPV6.isValid(V6), 80);
+                V6), value, 64);
+        ledger.none("InternetAddressParser.IPV6.isValid", () -> sink = InternetAddressParser.IPV6.isValid(V6));
         ledger.throwsAtMost("InternetAddressParser.IPV6.parse refused", InternetAddressSyntaxException.class,
                 () -> sink = InternetAddressParser.IPV6.parse(V6_REFUSED), 4040);
         ledger.atMost("InternetAddressParser.IPV6.tryParse refused", () -> sink = InternetAddressParser.IPV6.tryParse(
                 V6_REFUSED), 40);
-        ledger.atMost("InternetAddressParser.IPV6.isValid refused", () -> sink = InternetAddressParser.IPV6.isValid(
-                V6_REFUSED), 40);
+        ledger.none("InternetAddressParser.IPV6.isValid refused", () -> sink = InternetAddressParser.IPV6.isValid(
+                V6_REFUSED));
 
-        ledger.beyondAtMost("within+excluding parser .parse", () -> sink = V6_CONFIGURED.parse(V6), value, 120);
-        ledger.beyondAtMost("within+excluding parser .tryParse", () -> sink = V6_CONFIGURED.tryParse(V6), value, 144);
-        ledger.atMost("within+excluding parser .isValid", () -> sink = V6_CONFIGURED.isValid(V6), 120);
+        ledger.beyondAtMost("within+excluding parser .parse", () -> sink = V6_CONFIGURED.parse(V6), value, 40);
+        ledger.beyondAtMost("within+excluding parser .tryParse", () -> sink = V6_CONFIGURED.tryParse(V6), value, 64);
+        ledger.atMost("within+excluding parser .isValid", () -> sink = V6_CONFIGURED.isValid(V6), 40);
         ledger.throwsAtMost("within+excluding parser .parse refused \"" + V6_OUTSIDE + "\"",
-                InternetAddressConstraintException.class, () -> sink = V6_CONFIGURED.parse(V6_OUTSIDE), 4016);
+                InternetAddressConstraintException.class, () -> sink = V6_CONFIGURED.parse(V6_OUTSIDE), 3976);
         ledger.atMost("within+excluding parser .tryParse refused", () -> sink = V6_CONFIGURED.tryParse(V6_OUTSIDE),
-                80);
-        ledger.atMost("within+excluding parser .isValid refused", () -> sink = V6_CONFIGURED.isValid(V6_OUTSIDE), 80);
+                40);
+        ledger.atMost("within+excluding parser .isValid refused", () -> sink = V6_CONFIGURED.isValid(V6_OUTSIDE), 40);
     }
 
     @Test
@@ -225,12 +225,12 @@ class AddressParseAllocationTest {
                 NET4_REFUSED));
 
         ledger.beyondAtMost("CidrNetworkParser.IPV4.parse", () -> sink = CidrNetworkParser.IPV4.parse(NET4), value,
-                256);
+                32);
         ledger.beyondAtMost("CidrNetworkParser.IPV4.parse ranged", () -> sink = CidrNetworkParser.IPV4.parse(
-                NET4_IN_BUFFER, NET4_FROM, NET4_TO), value, 256);
+                NET4_IN_BUFFER, NET4_FROM, NET4_TO), value, 32);
         ledger.beyondAtMost("CidrNetworkParser.IPV4.tryParse", () -> sink = CidrNetworkParser.IPV4.tryParse(NET4),
-                value, 272);
-        ledger.atMost("CidrNetworkParser.IPV4.isValid", () -> sink = CidrNetworkParser.IPV4.isValid(NET4), 312);
+                value, 56);
+        ledger.atMost("CidrNetworkParser.IPV4.isValid", () -> sink = CidrNetworkParser.IPV4.isValid(NET4), 96);
         ledger.throwsAtMost("CidrNetworkParser.IPV4.parse refused", CidrSyntaxException.class,
                 () -> sink = CidrNetworkParser.IPV4.parse(NET4_REFUSED), 3936);
         ledger.atMost("CidrNetworkParser.IPV4.tryParse refused", () -> sink = CidrNetworkParser.IPV4.tryParse(
@@ -240,17 +240,17 @@ class AddressParseAllocationTest {
 
         Runnable admitted = () -> sink = new CidrInet4Network(NET4_ADMITTED_PREFIX, 16);
         ledger.beyondAtMost("prefix+within+excluding parser .parse \"" + NET4_ADMITTED + "\"",
-                () -> sink = NET4_CONFIGURED.parse(NET4_ADMITTED), admitted, 456);
+                () -> sink = NET4_CONFIGURED.parse(NET4_ADMITTED), admitted, 32);
         ledger.beyondAtMost("prefix+within+excluding parser .tryParse", () -> sink = NET4_CONFIGURED.tryParse(
-                NET4_ADMITTED), admitted, 472);
+                NET4_ADMITTED), admitted, 56);
         ledger.atMost("prefix+within+excluding parser .isValid", () -> sink = NET4_CONFIGURED.isValid(NET4_ADMITTED),
-                512);
+                96);
         ledger.throwsAtMost("prefix+within+excluding parser .parse refused \"" + NET4_EXCLUDED + "\"",
-                CidrConstraintException.class, () -> sink = NET4_CONFIGURED.parse(NET4_EXCLUDED), 4264);
+                CidrConstraintException.class, () -> sink = NET4_CONFIGURED.parse(NET4_EXCLUDED), 3840);
         ledger.atMost("prefix+within+excluding parser .tryParse refused", () -> sink = NET4_CONFIGURED.tryParse(
-                NET4_EXCLUDED), 512);
+                NET4_EXCLUDED), 96);
         ledger.atMost("prefix+within+excluding parser .isValid refused", () -> sink = NET4_CONFIGURED.isValid(
-                NET4_EXCLUDED), 512);
+                NET4_EXCLUDED), 96);
     }
 
     @Test
@@ -276,10 +276,10 @@ class AddressParseAllocationTest {
                 NET6_REFUSED));
 
         ledger.beyondAtMost("CidrNetworkParser.IPV6.parse", () -> sink = CidrNetworkParser.IPV6.parse(NET6), value,
-                264);
+                40);
         ledger.beyondAtMost("CidrNetworkParser.IPV6.tryParse", () -> sink = CidrNetworkParser.IPV6.tryParse(NET6),
-                value, 280);
-        ledger.atMost("CidrNetworkParser.IPV6.isValid", () -> sink = CidrNetworkParser.IPV6.isValid(NET6), 336);
+                value, 64);
+        ledger.atMost("CidrNetworkParser.IPV6.isValid", () -> sink = CidrNetworkParser.IPV6.isValid(NET6), 112);
         ledger.throwsAtMost("CidrNetworkParser.IPV6.parse refused", CidrSyntaxException.class,
                 () -> sink = CidrNetworkParser.IPV6.parse(NET6_REFUSED), 3952);
         ledger.atMost("CidrNetworkParser.IPV6.tryParse refused", () -> sink = CidrNetworkParser.IPV6.tryParse(
@@ -289,17 +289,17 @@ class AddressParseAllocationTest {
 
         Runnable admitted = () -> sink = new CidrInet6Network(NET6_ADMITTED_PREFIX, 48);
         ledger.beyondAtMost("prefix+within+excluding parser .parse \"" + NET6_ADMITTED + "\"",
-                () -> sink = NET6_CONFIGURED.parse(NET6_ADMITTED), admitted, 464);
+                () -> sink = NET6_CONFIGURED.parse(NET6_ADMITTED), admitted, 40);
         ledger.beyondAtMost("prefix+within+excluding parser .tryParse", () -> sink = NET6_CONFIGURED.tryParse(
-                NET6_ADMITTED), admitted, 480);
+                NET6_ADMITTED), admitted, 64);
         ledger.atMost("prefix+within+excluding parser .isValid", () -> sink = NET6_CONFIGURED.isValid(NET6_ADMITTED),
-                536);
+                112);
         ledger.throwsAtMost("prefix+within+excluding parser .parse refused \"" + NET6_EXCLUDED + "\"",
-                CidrConstraintException.class, () -> sink = NET6_CONFIGURED.parse(NET6_EXCLUDED), 4312);
+                CidrConstraintException.class, () -> sink = NET6_CONFIGURED.parse(NET6_EXCLUDED), 3896);
         ledger.atMost("prefix+within+excluding parser .tryParse refused", () -> sink = NET6_CONFIGURED.tryParse(
-                NET6_EXCLUDED), 536);
+                NET6_EXCLUDED), 112);
         ledger.atMost("prefix+within+excluding parser .isValid refused", () -> sink = NET6_CONFIGURED.isValid(
-                NET6_EXCLUDED), 536);
+                NET6_EXCLUDED), 112);
     }
 
     @Test
