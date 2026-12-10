@@ -519,6 +519,11 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   narrowed in `tson-atom`: a media type's `allow_parameters`, `types` and `suffixes`. Awaiting a ruling: whether a
   facet's coherence (`AtomCoherence`, `tson-schema`) becomes the library's `build()` refusal, which the two parsers
   already give for a prefix bound.
+- [ ] **A caller decides what a parser does with a refusal (#1268).** A configured parser throws the library's
+  exception or answers empty with no reason, so an engine wording its own refusal builds two exceptions and no caller
+  can accept a refusal or substitute a value. A refusal receiver that `parse` calls in place of throwing, given the
+  refusal as a value, may throw the caller's exception, accept, or return a replacement. Design first, on one
+  format: whether only `parse` consults it, builder or per call, and what the ports that return errors do.
 - [ ] **A library says what its parsers allocate (#1266).** A serialization engine chooses a library partly on what
   a successful parse costs in heap, and no README says: a table per parser of what is allocated beyond the value
   returned, and what a refusal costs on the throwing and the non-throwing forms, each row held by a measurement as
