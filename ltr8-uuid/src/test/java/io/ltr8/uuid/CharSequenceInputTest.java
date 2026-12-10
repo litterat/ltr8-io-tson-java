@@ -49,7 +49,7 @@ class CharSequenceInputTest {
     private record Outcome(Object value, UuidSyntaxException.Reason reason, int index, String message) {
 
         Outcome shifted(int by) {
-            if (reason == null || index < 0) {
+            if (reason == null) {
                 return this;
             }
             return new Outcome(null, reason, index + by,
@@ -203,10 +203,10 @@ class CharSequenceInputTest {
     }
 
     @Test
-    void anEmptyRangeIsRefusedAsTheEmptyText() {
+    void anEmptyRangeIsRefusedAsTheEmptyTextAtItsPlaceInTheBuffer() {
         for (int at = 0; at <= 3; at++) {
             int from = at;
-            assertEquals(outcome(() -> Uuids.parse("")), outcome(() -> Uuids.parse("abc", from, from)));
+            assertEquals(outcome(() -> Uuids.parse("")).shifted(from), outcome(() -> Uuids.parse("abc", from, from)));
         }
     }
 
@@ -216,7 +216,8 @@ class CharSequenceInputTest {
         assertThrows(IndexOutOfBoundsException.class, () -> Uuids.parse(text, 3, 2));
         assertThrows(IndexOutOfBoundsException.class, () -> Uuids.parse(text, 0, text.length() + 1));
         assertThrows(IndexOutOfBoundsException.class, () -> Uuids.parse(text, -1, 35));
-        assertEquals("text", assertThrows(NullPointerException.class, () -> Uuids.parse(null, 0, 0)).getMessage());
+        assertEquals("text", assertThrows(NullPointerException.class, () -> Uuids.parse((CharSequence) null, 0, 0))
+                .getMessage());
     }
 
     private static Outcome outcome(Supplier<Object> parse) {

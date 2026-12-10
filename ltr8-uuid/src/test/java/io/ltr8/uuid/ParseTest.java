@@ -61,15 +61,16 @@ class ParseTest {
 
     static Stream<Arguments> refusals() {
         return Stream.of(
-                // Length, judged once every character there is up to the 36th is as the form requires.
-                arguments("", Reason.LENGTH, -1),
-                arguments("f81d4fae", Reason.LENGTH, -1),
-                arguments("f81d4fae-7dec-11d0-a765-00a0c91e6bf", Reason.LENGTH, -1),
-                arguments(VALID + "0", Reason.LENGTH, -1),
-                arguments(VALID + "-", Reason.LENGTH, -1),
-                arguments(VALID + " ", Reason.LENGTH, -1),
-                arguments(VALID + "\n", Reason.LENGTH, -1),
-                arguments("f81d4fae-", Reason.LENGTH, -1),
+                // Length, judged once every character there is up to the 36th is as the form requires: at the end
+                // of a text that is short, at the 37th character of one that is long.
+                arguments("", Reason.LENGTH, 0),
+                arguments("f81d4fae", Reason.LENGTH, 8),
+                arguments("f81d4fae-7dec-11d0-a765-00a0c91e6bf", Reason.LENGTH, 35),
+                arguments(VALID + "0", Reason.LENGTH, 36),
+                arguments(VALID + "-", Reason.LENGTH, 36),
+                arguments(VALID + " ", Reason.LENGTH, 36),
+                arguments(VALID + "\n", Reason.LENGTH, 36),
+                arguments("f81d4fae-", Reason.LENGTH, 9),
                 // A hyphen missing or elsewhere.
                 arguments("f81d4fae7dec-11d0-a765-00a0c91e6bf6", Reason.SEPARATOR, 8),
                 arguments("f81d4fae-7dec11d0-a765-00a0c91e6bf6", Reason.SEPARATOR, 13),
@@ -82,7 +83,7 @@ class ParseTest {
                 arguments("f81d4fa-7dec-11d0-a765-00a0c91e6bf6", Reason.DIGIT, 7),
                 arguments("f81d4faee-7dec-11d0-a765-00a0c91e6bf6", Reason.SEPARATOR, 8),
                 arguments("f81d4fae-7de-11d0-a765-00a0c91e6bf6", Reason.DIGIT, 12),
-                arguments("f81d4fae-7dec-11d0-a765-00a0c91e6bf66", Reason.LENGTH, -1),
+                arguments("f81d4fae-7dec-11d0-a765-00a0c91e6bf66", Reason.LENGTH, 36),
                 arguments("f81d4fae-7dec-11d0-a765-00a0c91e6b-f6", Reason.DIGIT, 34),
                 // Forms other software writes.
                 arguments("{" + VALID + "}", Reason.DIGIT, 0),

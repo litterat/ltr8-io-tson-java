@@ -243,6 +243,20 @@ class CallerFunctionsTest {
     }
 
     @Test
+    void aRefusalOfTextAloneIsALambdaAndItsConstraintRefusalThrowsAsThrowingDoes() {
+        UuidRefusal<UUID> nil = (text, from, to, reason, index) -> Uuids.NIL;
+        assertSame(Uuids.NIL, Uuids.parse("not a uuid", UUID::new, nil));
+        assertSame(Uuids.NIL, UuidParser.ANY.reader(UUID::new, nil).read(V4 + "0"));
+        for (String text : List.of(V4, NCS)) {
+            UuidConstraintException expected = assertThrows(UuidConstraintException.class, () -> V7_ONLY.parse(text));
+            UuidConstraintException thrown = assertThrows(UuidConstraintException.class,
+                    () -> V7_ONLY.parse(text, UUID::new, nil));
+            assertEquals(expected.constraint() + " " + expected.uuid() + " " + expected.getMessage(),
+                    thrown.constraint() + " " + thrown.uuid() + " " + thrown.getMessage());
+        }
+    }
+
+    @Test
     void aNullFunctionIsRefusedWhenItIsBoundAndNotAtTheFirstRead() {
         UuidRefusal<UUID> throwing = UuidRefusal.throwing();
         assertEquals("value", assertThrows(NullPointerException.class,
@@ -251,7 +265,10 @@ class CallerFunctionsTest {
                 () -> V7_ONLY.reader(UUID::new, null)).getMessage());
         UuidReader<UUID> reader = V7_ONLY.reader(UUID::new, throwing);
         assertEquals("text", assertThrows(NullPointerException.class, () -> reader.read(null)).getMessage());
-        assertEquals("text", assertThrows(NullPointerException.class, () -> reader.read(null, 0, 0)).getMessage());
+        assertEquals("text", assertThrows(NullPointerException.class,
+                () -> reader.read((CharSequence) null, 0, 0)).getMessage());
+        assertEquals("text", assertThrows(NullPointerException.class,
+                () -> reader.read((byte[]) null, 0, 0)).getMessage());
         assertThrows(IndexOutOfBoundsException.class, () -> reader.read(V7, 3, 2));
     }
 
@@ -261,7 +278,9 @@ class CallerFunctionsTest {
         assertEquals("text", assertThrows(NullPointerException.class,
                 () -> Uuids.parse(null, UUID::new, throwing)).getMessage());
         assertEquals("text", assertThrows(NullPointerException.class,
-                () -> V7_ONLY.parse(null, 0, 0, null, null)).getMessage());
+                () -> V7_ONLY.parse((CharSequence) null, 0, 0, null, null)).getMessage());
+        assertEquals("text", assertThrows(NullPointerException.class,
+                () -> V7_ONLY.parse((byte[]) null, 0, 0, null, null)).getMessage());
         assertEquals("value", assertThrows(NullPointerException.class,
                 () -> Uuids.parse(V7, null, throwing)).getMessage());
         assertEquals("refusal", assertThrows(NullPointerException.class,

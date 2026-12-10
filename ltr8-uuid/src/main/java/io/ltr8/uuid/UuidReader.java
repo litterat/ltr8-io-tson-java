@@ -57,6 +57,17 @@ public final class UuidReader<T> {
         return parser.read(text, from, to, value, refusal);
     }
 
+    /**
+     * {@link #read(CharSequence)} of the octets of {@code text} over {@code [from, to)}, read as
+     * {@link UuidParser#parse(byte[], int, int, UuidValue, UuidRefusal)} reads them.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public T read(byte[] text, int from, int to) {
+        return parser.read(text, from, to, value, refusal);
+    }
+
     public UuidParser parser() {
         return parser;
     }

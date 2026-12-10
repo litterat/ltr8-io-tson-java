@@ -562,7 +562,9 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272), by the parse
   taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268), and by the
   builder's `validate` reporting every violation to a `UuidOptionRefusal`, `build()` its caller, with `versions`
-  taking `long` (#1287); the port takes those changes before the two are compared again.
+  taking `long` (#1287), and by the exact form read on a fast path, `byte[]` input, `writeText`, octets at an
+  offset, `UuidRefusal` a lambda of `syntax` and a `LENGTH` refusal's index (#1294); the port takes those changes
+  before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the
