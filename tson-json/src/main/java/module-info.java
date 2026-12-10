@@ -58,4 +58,8 @@ module io.ltr8.tson.json {
 
     // Which host class each entry binds to: one implementation, which `tson-compiler` builds its readers on too.
     requires transitive io.ltr8.tson.encoding;
+
+    // RFC 8259 §6's number, which the lexer reads by. `tson-atom` above already reads it transitively; naming it
+    // says the lexer reads it in its own right.
+    requires io.ltr8.number;
 }

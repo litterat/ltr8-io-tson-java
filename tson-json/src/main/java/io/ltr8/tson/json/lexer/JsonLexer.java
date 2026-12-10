@@ -1,5 +1,6 @@
 package io.ltr8.tson.json.lexer;
 
+import io.ltr8.number.NumberGrammar;
 import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.json.JsonPosition;
 
@@ -376,68 +377,91 @@ public final class JsonLexer {
      * §5.3 preserves an exact number's digits and scale. Both are promises about digits, so the digits
      * are what the lexer carries -- a lexer that produced a {@code double} would have broken them
      * before any rule could keep them.
+     *
+     * <p>The grammar is {@link NumberGrammar#JSON}'s, read by {@link NumberGrammar#scan} over the run of
+     * characters a number can hold, copied from the block ahead of the cursor without consuming it: a
+     * number ends at a character only the grammar can rule out ({@code 1-2} is two tokens), so the cursor
+     * moves once the scan has said where. A run that reaches the end of a streaming block is consumed,
+     * every character of it being the number's, and the scan is repeated over the next block's.
      */
     private String scanNumber() {
         scratch.setLength(0);
-        if (peekCodePoint() == '-') {
-            scratch.append((char) advance());
-        }
+        int consumed = 0;
+        int result;
+        boolean blockEnded;
+        do {
+            skipNumberCharacters(scratch.length() - consumed);
+            consumed = scratch.length();
+            blockEnded = isNumberCharacter(peekCodePoint()) && copyNumberCharacters();
+            result = NumberGrammar.JSON.scan(scratch, 0, scratch.length());
+        } while (blockEnded && (result < 0 ? ~result : result) == scratch.length());
 
-        int cp = peekCodePoint();
-        if (cp == '0') {
-            scratch.append((char) advance());
-            // Caught here rather than left to the grammar layer, which would see two numbers and complain
-            // about the missing separator between them -- a message about punctuation for a document whose
-            // problem is a leading zero.
-            requireNoDigit("a number's integer part is a single '0' or starts with a nonzero digit");
-        } else if (cp >= '1' && cp <= '9') {
-            digits();
-        } else {
-            throw errorHere("a number needs at least one digit before its fraction or exponent");
+        int end = result < 0 ? ~result : result;
+        skipNumberCharacters(end - consumed);
+        int next = peekCodePoint();
+        if (result < 0) {
+            // Under JSON's grammar a refusal is a digit missing after one of three characters, and the
+            // character before it says which.
+            throw errorHere(end == 1 && scratch.charAt(0) == '-'
+                    ? "a number needs at least one digit before its fraction or exponent"
+                    : scratch.charAt(end - 1) == '.'
+                    ? "a fraction needs at least one digit after its '.'"
+                    : "an exponent needs at least one digit");
         }
-
-        if (peekCodePoint() == '.') {
-            scratch.append((char) advance());
-            requireDigit("a fraction needs at least one digit after its '.'");
-            digits();
+        // Caught here rather than left to the grammar layer, which would see two numbers and complain
+        // about the missing separator between them -- a message about punctuation for a document whose
+        // problem is a leading zero. Only a lone '0' integer part ends at a digit.
+        if (next >= '0' && next <= '9') {
+            throw errorHere("a number's integer part is a single '0' or starts with a nonzero digit");
         }
-
-        cp = peekCodePoint();
-        if (cp == 'e' || cp == 'E') {
-            scratch.append((char) advance());
-            cp = peekCodePoint();
-            if (cp == '+' || cp == '-') {
-                scratch.append((char) advance());
-            }
-            requireDigit("an exponent needs at least one digit");
-            digits();
-        }
+        scratch.setLength(end);
         return scratch.toString();
     }
 
-    /** Appends the run of decimal digits at the cursor, which may be empty. */
-    private void digits() {
-        while (true) {
-            int cp = peekCodePoint();
-            if (cp < '0' || cp > '9') {
-                return;
+    private static boolean isNumberCharacter(int c) {
+        return (c >= '0' && c <= '9') || c == '-' || c == '.' || c == 'e' || c == 'E' || c == '+';
+    }
+
+    /**
+     * Appends the buffered code point, a number character, and the number characters after it in the
+     * block, consuming none; whether they reach the end of a streaming block, past which the number may go on.
+     */
+    private boolean copyNumberCharacters() {
+        scratch.append((char) lookaheadCodePoints[0]);
+        MemorySegment segment = resident;
+        if (segment != null) {
+            for (int at = bytePosition; at < byteLimit; at++) {
+                byte b = segment.get(ValueLayout.JAVA_BYTE, at);
+                if (!isNumberCharacter(b)) {
+                    return false;
+                }
+                scratch.append((char) b);
             }
-            scratch.append((char) advance());
+            return false;
         }
+        for (int at = bytePosition; at < byteLimit; at++) {
+            byte b = bytes[at];
+            if (!isNumberCharacter(b)) {
+                return false;
+            }
+            scratch.append((char) b);
+        }
+        return true;
     }
 
-    private void requireDigit(String message) {
-        int cp = peekCodePoint();
-        if (cp < '0' || cp > '9') {
-            throw errorHere(message);
+    /**
+     * Consumes {@code count} characters {@link #copyNumberCharacters()} copied: the buffered code point and
+     * the bytes after it, each one byte and none a line break, so the cursor moves without decoding them again.
+     */
+    private void skipNumberCharacters(int count) {
+        if (count == 0) {
+            return;
         }
-    }
-
-    private void requireNoDigit(String message) {
-        int cp = peekCodePoint();
-        if (cp >= '0' && cp <= '9') {
-            throw errorHere(message);
-        }
+        lookaheadCount = 0;
+        bytePosition += count - 1;
+        bytesDecoded += count - 1;
+        byteOffset += count;
+        col += count;
     }
 
     // ── Literal names and single characters ──────────────────────────────

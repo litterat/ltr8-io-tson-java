@@ -101,6 +101,8 @@ The §3.1 profile, at the points it reaches the lexical layer:
 - **RFC 8259 exactly, tightened.** No comments, no trailing commas, no unquoted names, no leading `+`, no bare
   `.5` or `5.`, no hexadecimal, no `NaN`/`Infinity` — the special values reach a JSON document as *strings*
   and only where an approximate atom admits them (§5.4). JEP 540 refuses the same set, for the same reason.
+- **§6's number has one definition, `ltr8-number`'s `NumberGrammar.JSON`.** The lexer asks `NumberGrammar.scan`
+  where a number ends rather than scanning one itself; its messages for a malformed number stay its own.
 
 Two lexical rules differ from the text encoding's and are worth naming, because both look like oversights:
 

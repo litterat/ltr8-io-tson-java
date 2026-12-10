@@ -229,6 +229,15 @@ class NumberScannerEquivalenceTest {
         Optional<T> read(CharSequence text, int begin, int end);
     }
 
+    /**
+     * What {@link NumberGrammar#scan} answers for {@code text}: its longest prefix some number begins with, read up to
+     * its end where that prefix is a number, and refused there where it is not.
+     */
+    private static int expectedScan(String text) {
+        int end = expectedIndex(NUMBER_PATTERNS, text);
+        return oracleParse(text.substring(0, end)).isPresent() ? end : ~end;
+    }
+
     private static void assertAgrees(String text) {
         Optional<NumberForm> number = oracleParse(text);
         Optional<RationalForm> rational = oracleRational(text);
@@ -240,8 +249,11 @@ class NumberScannerEquivalenceTest {
                 (t, b, e) -> Optional.of(ALL_ON.parseRational(t, b, e)));
         assertReads(complex, text, COMPLEX_PATTERNS, "tryParseComplex", ALL_ON::tryParseComplex,
                 (t, b, e) -> Optional.of(ALL_ON.parseComplex(t, b, e)));
+        int scanned = expectedScan(text);
         for (Placements at : Placements.of(text)) {
             CharSequence t = at.sequence();
+            assertEquals(scanned >= 0 ? at.shift(scanned) : ~at.shift(~scanned), ALL_ON.scan(t, at.begin(), at.end()),
+                    () -> "scan(\"" + text + "\") over a " + at.name());
             assertEquals(number.isPresent(), ALL_ON.isValid(t, at.begin(), at.end()), text);
             assertEquals(rational.isPresent(), ALL_ON.isRational(t, at.begin(), at.end()), text);
             assertEquals(complex.isPresent(), ALL_ON.isComplex(t, at.begin(), at.end()), text);
