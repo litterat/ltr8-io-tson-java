@@ -17,7 +17,7 @@ import java.util.UUID;
  * pure format check (§5.2) unless {@code version} is set, which no built-in instance does.
  *
  * <p>The text and the {@code version} facet are judged by a {@link io.ltr8.uuid.UuidParser} built once from
- * {@link #constraints()}, so the facet admits only a UUID of the variant in which a UUID has a version
+ * {@link UuidType#parserOptions()}, so the facet admits only a UUID of the variant in which a UUID has a version
  * ({@code SPEC-FEEDBACK.md} #4). Its refusals are bound to it as a function that throws this vocabulary's own
  * exceptions in this class's words, so a refused read builds one exception and not the library's as well.
  */
@@ -35,8 +35,7 @@ public final class UuidParser implements AtomTypeParser<UUID> {
     /** @throws IllegalStateException if {@code version} lies outside 0-15, which coherence refuses */
     public UuidParser(UuidType constraints) {
         this.constraints = constraints;
-        this.reader = constraints.version().map(UuidParser::forVersion).orElse(io.ltr8.uuid.UuidParser.ANY)
-                .reader(UUID::new, new Refusal(constraints.version()));
+        this.reader = parser(constraints).reader(UUID::new, new Refusal(constraints.version()));
     }
 
     public UuidParser(Optional<Long> version) {
@@ -47,11 +46,11 @@ public final class UuidParser implements AtomTypeParser<UUID> {
         return constraints;
     }
 
-    /** {@code tson-schema} refuses the version first ({@code UuidType}'s coherence), so a refusal here is a bug. */
-    private static io.ltr8.uuid.UuidParser forVersion(long version) {
+    /** {@code UuidType}'s coherence judges the same options at schema load, so a refusal here is a bug. */
+    private static io.ltr8.uuid.UuidParser parser(UuidType constraints) {
         try {
-            return Uuids.parser().versions(Math.toIntExact(version)).build();
-        } catch (IllegalArgumentException | ArithmeticException e) {
+            return constraints.parserOptions().build();
+        } catch (IllegalArgumentException e) {
             throw new IllegalStateException("a version reached a reader without its coherence check", e);
         }
     }

@@ -2,10 +2,11 @@ package io.ltr8.tson.schema.net;
 
 import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
-import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.uuid.UuidParser;
+import io.ltr8.uuid.Uuids;
 
 import java.util.Optional;
 
@@ -60,15 +61,30 @@ public record UuidType(TypeChain chain,
     }
 
     /**
+     * The options of the library parser that reads this body's values: what coherence judges at schema load and
+     * {@code tson-atom}'s reader builds, so the two hold one rule.
+     */
+    public UuidParser.Builder parserOptions() {
+        UuidParser.Builder options = Uuids.parser();
+        version.ifPresent(options::versions);
+        return options;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * <p>{@code version} lies in 0-15, RFC 9562's four-bit version field, or the body admits no UUID
-     * ([TSON-SCHEMA] §7.4).
+     * ([TSON-SCHEMA] §7.4): {@link #parserOptions()}' own judgement, worded here.
      */
     @Override
     public java.util.List<String> coherenceCheck() {
         java.util.List<String> violations = new java.util.ArrayList<>();
-        AtomCoherence.checkWithin(violations, "version", version, 0, 15);
+        parserOptions().validate((option, violation, other, value) -> violations.add(switch (violation) {
+            case OUT_OF_RANGE -> "version " + value + " is outside the family range 0-15";
+            // No facet sets the library's variants.
+            case CONFLICT -> throw new IllegalStateException("uuid_type's options conflict: " + option + " with "
+                    + other);
+        }));
         return java.util.List.copyOf(violations);
     }
 }

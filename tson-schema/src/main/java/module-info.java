@@ -12,4 +12,6 @@ module io.ltr8.tson.schema {
     requires io.ltr8.bind;
     requires io.ltr8.iregex;
     requires transitive io.ltr8.tson.base;
+    // UuidType.parserOptions() returns the library's builder.
+    requires transitive io.ltr8.uuid;
 }

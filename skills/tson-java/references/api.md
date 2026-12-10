@@ -997,12 +997,21 @@ public interface UuidRefusal<T> {                    // returns the result or th
     static <T> UuidRefusal<T> throwing();            // the library's exceptions, as parse throws them
 }
 public final class UuidReader<T> { T read(CharSequence text); UuidParser parser(); }  // immutable
+public static final class UuidParser.Builder {
+    Builder variants(UuidVariant... variants);  Builder versions(long... versions);  // and Collection forms
+    void validate(UuidOptionRefusal refusal);        // once per violation, every one; builds nothing
+    UuidParser build();                              // validate, throwing IllegalArgumentException at the first
+}
+public interface UuidOptionRefusal {                 // Option VARIANTS, VERSIONS; Violation OUT_OF_RANGE, CONFLICT
+    void refuse(Option option, Violation violation, Option other, long value);  // other: CONFLICT; value: the version
+}
 ```
 
 `Uuids.parse(text, value, refusal)` is `UuidParser.ANY`'s. With functions that capture nothing and return values
 they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` take no function.
 `!uuid` reads through a `UuidReader` bound to the refusal of `tson-atom`'s own exceptions, and its `version` facet is
-the option of a `UuidParser`.
+the option of a `UuidParser`: `UuidType.parserOptions()` is the builder, whose `validate` is the facet's coherence at
+schema load.
 
 ## `io.ltr8.datetime` (module `ltr8-datetime`)
 

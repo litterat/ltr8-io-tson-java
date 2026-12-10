@@ -12,8 +12,8 @@ history lives in git.
   `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-net`, `ltr8-http` and
   `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding` names no type of
   either stack.
-- `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
-  depends on it.
+- `ltr8-uuid` is a copy of a library of its own repository, held here until it is published; `tson-schema` requires
+  it transitively, and `tson-atom` reads through it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
   context for an entry itself, so a read's answer and a compiled schema's `binding(...)` cannot differ.
 - `Tson`/`Json` prefix only what a consumer names; unexported packages hold bare names.
@@ -81,7 +81,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   (`requires transitive`) and `ltr8-iregex` — the last so that `unicode.text_type`'s member-against-pattern coherence
   sits on the family with the length checks it shares a rule with, rather than being split across modules by which
   engine each half needs. The engine is an internal library like any other; the boundary worth keeping is the one that stops
-  a value model depending on the *pipeline*, and `ltr8-iregex` depends on nothing. **`tson-compiler` depends on
+  a value model depending on the *pipeline*, and `ltr8-iregex` depends on nothing. On the same terms it requires
+  `ltr8-uuid`, transitively since `UuidType.parserOptions()` returns its builder: a family whose library parser holds
+  its facets maps them onto the builder once, on the family, so schema load (`validate`) and read (`build()`) judge
+  by one rule rather than two kept in step by a test. **`tson-compiler` depends on
   `tson-schema`, not the reverse** — the opposite of what the names suggest, deliberately so the compiler's resolver
   can hold and consult
   `schema.meta` types directly. `schema.meta` names no `tson-compiler` type; where it needs one structurally it declares a
@@ -165,8 +168,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   the library `io.ltr8:ltr8-uuid`, which has its own repository, held here as a module only until it is published,
   when it leaves this build and arrives as `ltr8-unicode-identifier` does. It depends on nothing. It exists because
   `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so `tson-atom`'s `uuid` family judges the text and its
-  `version` facet through a `UuidParser`. `tson-atom` requires it, not transitively: the family's value is the JDK's,
-  so no public signature names the library.
+  `version` facet through a `UuidParser` built from `UuidType.parserOptions()`, whose `validate` is the facet's
+  coherence. `tson-atom` requires it, not transitively: the family's value is the JDK's, so no public signature of
+  `tson-atom` names the library.
 - **`ltr8-datetime`** — **only** `io.ltr8.datetime`: RFC 3339's `full-date`, `full-time` and `date-time`, and its
   Appendix A `duration` cut as XML Schema cuts it, `dayTimeDuration` and `yearMonthDuration`, which is the line
   `temporal.tn` draws between `duration` and `period`. The values are the JDK's, `LocalDate`, `OffsetTime`,
