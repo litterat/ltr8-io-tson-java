@@ -12,7 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * What a parse of an address, a network or an EUI-48 allocates: on success, beyond the value it returns; on a
+ * What a parse of an address, a network or an EUI-48 or EUI-64 allocates: on success, beyond the value it returns; on a
  * refusal, by the throwing form and by the forms that do not throw. The README's table states these figures, and
  * this test holds each.
  *
@@ -81,6 +81,13 @@ class AddressParseAllocationTest {
     private static final int MAC_TO = MAC_IN_BUFFER.lastIndexOf(' ');
     private static final StringBuilder MAC_BUILDER = new StringBuilder(MAC);
     private static final String MAC_REFUSED = "00:00:5e:00:53:0g";
+
+    private static final String EUI64 = "02:00:5e:10:00:00:00:01";
+    private static final String EUI64_IN_BUFFER = "eui64 02:00:5e:10:00:00:00:01 up";
+    private static final int EUI64_FROM = EUI64_IN_BUFFER.indexOf(' ') + 1;
+    private static final int EUI64_TO = EUI64_IN_BUFFER.lastIndexOf(' ');
+    private static final StringBuilder EUI64_BUILDER = new StringBuilder(EUI64);
+    private static final String EUI64_REFUSED = "02:00:5e:10:00:00:00:0g";
 
     @BeforeAll
     static void measurable() {
@@ -313,5 +320,27 @@ class AddressParseAllocationTest {
                 () -> sink = MacAddress.parseEui48(MAC_REFUSED), 3896);
         ledger.atMost("MacAddress.tryParseEui48 refused", () -> sink = MacAddress.tryParseEui48(MAC_REFUSED), 32);
         ledger.none("MacAddress.isEui48 refused", () -> sink = MacAddress.isEui48(MAC_REFUSED));
+    }
+
+    @Test
+    void eui64() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("EUI-64");
+        Runnable value = () -> sink = new byte[8];
+        ledger.noneBeyond("MacAddress.parseEui64 \"" + EUI64 + "\"", () -> sink = MacAddress.parseEui64(EUI64),
+                value);
+        ledger.noneBeyond("MacAddress.parseEui64 ranged", () -> sink = MacAddress.parseEui64(EUI64_IN_BUFFER,
+                EUI64_FROM, EUI64_TO), value);
+        ledger.noneBeyond("MacAddress.parseEui64 StringBuilder", () -> sink = MacAddress.parseEui64(EUI64_BUILDER),
+                value);
+        ledger.beyondAtMost("MacAddress.tryParseEui64", () -> sink = MacAddress.tryParseEui64(EUI64), value, 24);
+        ledger.beyondAtMost("MacAddress.tryParseEui64 ranged", () -> sink = MacAddress.tryParseEui64(
+                EUI64_IN_BUFFER, EUI64_FROM, EUI64_TO), value, 24);
+        ledger.none("MacAddress.isEui64", () -> sink = MacAddress.isEui64(EUI64));
+        ledger.none("MacAddress.isEui64 ranged", () -> sink = MacAddress.isEui64(EUI64_IN_BUFFER, EUI64_FROM,
+                EUI64_TO));
+        ledger.throwsAtMost("MacAddress.parseEui64 refused \"" + EUI64_REFUSED + "\"",
+                MacAddressSyntaxException.class, () -> sink = MacAddress.parseEui64(EUI64_REFUSED), 3920);
+        ledger.atMost("MacAddress.tryParseEui64 refused", () -> sink = MacAddress.tryParseEui64(EUI64_REFUSED), 32);
+        ledger.none("MacAddress.isEui64 refused", () -> sink = MacAddress.isEui64(EUI64_REFUSED));
     }
 }

@@ -198,6 +198,8 @@ RuntimeException
 │                                  io.ltr8.net — .constraint(), the value refused
 ├── JavaUriConversionException     io.ltr8.net (IllegalArgumentException) — a valid Iri java.net.URI cannot hold;
 │                                  .iri(), .reason() (the JDK's words), .getCause() its URISyntaxException
+├── IriConversionException         io.ltr8.net (IllegalArgumentException) — a java.net.URI the grammar does not admit
+│                                  (Iri.fromJavaUri); .javaUri(), .grammar(), .getCause() its IriSyntaxException
 ├── UuidSyntaxException, UuidConstraintException
 │                                  io.ltr8.uuid (IllegalArgumentException) — .reason() and .index(); .constraint(), .uuid()
 ├── DateTimeSyntaxException, DateConstraintException, TimeConstraintException, DateTimeConstraintException

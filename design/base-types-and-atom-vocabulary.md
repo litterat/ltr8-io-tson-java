@@ -209,9 +209,12 @@ does narrow, such as a media type that must parse, is a type of its own.
   recognizer, `ltr8-net`'s `Iri`**, under its URI or IRI grammar, and read to the `Iri` itself: the text as written,
   split into its components. `java.net.URI` (RFC 2396) is a binding target, never the judge — `JavaUriAtom` holds a
   value as the `URI` `Iri.toJavaUri` converts it to, or refuses it as a binding failure (`IllegalArgumentException`,
-  which `AtomRefusal` files as `TYPE_MISMATCH`). Every one is an IRI-reference, so `HostAtoms` answers `URI` and `Iri`
-  with `iri_reference`, the widest — one class over several families answers here, where the CIDR pair's does not,
-  because one family's value space contains the others'. `VocabularyAtoms` names the narrowest atom per value, so a
+  which `AtomRefusal` files as `TYPE_MISMATCH`), and writes one as `Iri.fromJavaUri` reads it under the family's
+  grammar, a `WriteException` where the grammar refuses it: percent-encoding is never the way out, because
+  `URI.equals` holds a character and its escaped octets apart, and what is written must read back to an equal
+  value. Every one is an IRI-reference, so `HostAtoms` answers `URI` and `Iri` with `iri_reference`, the widest —
+  one class over several families answers here, where the CIDR pair's does not, because one family's value space
+  contains the others'. `VocabularyAtoms` names the narrowest atom per value, so a
   written value reads back. `net.iri_type`'s facets are `net.uri_type`'s, compared through `IriType.uriFacets`. A
   directive argument is read as `iri_reference` ([TSON-DATA] §3.3); whether an identity is absolute is §2.2.1's
   question, asked where the identity is formed. `schemes` is a member set of `net.scheme_name` values, so a scheme is
