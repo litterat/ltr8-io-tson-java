@@ -519,17 +519,20 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   builder does not give yet: every violation and not the first, and the refusal as the option and a code where
   coherence words its own sentence from the facet's name. A facet that judges the text (`length`, `pattern`) stays
   `AtomCoherence`'s.
-- [ ] **A caller decides what a parser does with a refusal (#1268).** A configured parser throws the library's
-  exception or answers empty with no reason, so an engine wording its own refusal builds two exceptions and no caller
-  can accept a refusal or substitute a value. A refusal receiver that `parse` calls in place of throwing, given the
-  refusal as a value, may throw the caller's exception, accept, or return a replacement. Design first, on one
-  format: whether only `parse` consults it, builder or per call, and what the ports that return errors do.
+- [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
+  `UuidRefusal` and `UuidReader` are the pattern: per call and bound once, `parse` their caller, zero allocated for
+  functions that capture nothing. Next the media type, with a ready-made value function that holds the common media
+  types and returns the held instance where the text matches one, given the text and its components' ranges; then
+  the rest, each given what the issue lists for it (EUI-48 and EUI-64 a `long`, IPv4 an `int`, IPv6 two `long`s with
+  the zone's range and a CIDR's prefix length, the date and time fields as `int`s, the IRI and host name as ranges,
+  bytes decoded into the caller's array), its `tson-atom` parser moved to a bound reader, and its allocation rows
+  asserting zero.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
   point allocates, and the figures show allocations a parse could avoid. Cheap: the streams in
   `CidrNetworkParser.judge` (176 bytes on the ready-made parsers) and the for-each in
-  `InternetAddressParser.anyContains` (32); `InternetAddressParser.isValid`, `Uuids.isValid` and `UuidParser.isValid`
-  building what they drop; `Host` trying IPv4 through `tryParseIpv4`; `IriReferenceParser`'s scheme check through a
-  `StringBuilder`; `Punycode.encode`'s code point stream. Moderate: `HostName.judge`'s label lists for an LDH name
+  `InternetAddressParser.anyContains` (32); `InternetAddressParser.isValid` building what it drops; `Host` trying
+  IPv4 through `tryParseIpv4`; `IriReferenceParser`'s scheme check through a `StringBuilder`; `Punycode.encode`'s
+  code point stream. Moderate: `HostName.judge`'s label lists for an LDH name
   (336); the detail message a non-throwing refusal builds (`HostName` 192, `Iri` 432); `Iri.isValid` and
   `CidrNetworkParser.isValid` building the value; `MediaType` folding and unquoting (248). The issue has each with
   its figure and cause. A fix lowers the test's ceiling and the README's figure in the same change.
@@ -548,8 +551,9 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
   The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261), by
   `tryParse`, `isValid`, the configurable `UuidParser` and the variant `RFC_9562` renamed `IETF` (#1265), and by
-  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272); the port takes those
-  changes before the two are compared again.
+  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272), and by the parse
+  taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268); the port takes
+  those changes before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the
