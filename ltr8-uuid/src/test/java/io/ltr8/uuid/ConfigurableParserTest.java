@@ -253,7 +253,10 @@ class ConfigurableParserTest {
         assertThrows(IndexOutOfBoundsException.class, () -> IETF.parse(V4, -1, 35));
         assertThrows(IndexOutOfBoundsException.class, () -> IETF.tryParse(V4, 3, 2));
         assertThrows(IndexOutOfBoundsException.class, () -> IETF.isValid(V4, 0, V4.length() + 1));
-        assertEquals("text", assertThrows(NullPointerException.class, () -> Uuids.tryParse(null, 0, 0)).getMessage());
+        assertEquals("text", assertThrows(NullPointerException.class,
+                () -> Uuids.tryParse((CharSequence) null, 0, 0)).getMessage());
+        assertEquals("text", assertThrows(NullPointerException.class,
+                () -> Uuids.tryParse((byte[]) null, 0, 0)).getMessage());
         assertEquals("text", assertThrows(NullPointerException.class, () -> Uuids.isValid(null)).getMessage());
     }
 

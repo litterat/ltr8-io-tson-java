@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
  * What a parse of a media type allocates: on success, beyond the value it returns; on a refusal, by the throwing
  * form and by the forms that do not throw. The README's table states these figures, and this test holds each.
  *
- * <p>The parse reads the {@code String} the text converts to, so another {@link CharSequence} adds one copy of the
- * text, which the value does not keep; it is measured.
+ * <p>The text is read in place, so a {@code String}, another {@link CharSequence} and a range of a larger buffer cost
+ * the same, and each is measured.
  */
 class MediaTypeParseAllocationTest {
 
@@ -42,6 +42,45 @@ class MediaTypeParseAllocationTest {
             .suffixes("json").build();
     private static final String LD_JSON = "application/ld+json";
     private static final String XML = "application/xml";
+    private static final String TWO = "text/plain;a=1;b=2";
+    private static final String REPEATED = "text/plain;a=1;A=2";
+
+    private static final String LD_JSON_IN_BUFFER = "type=" + LD_JSON + ";";
+    private static final int FROM = LD_JSON_IN_BUFFER.indexOf('=') + 1;
+    private static final int TO = LD_JSON_IN_BUFFER.length() - 1;
+    private static final StringBuilder LD_JSON_BUILDER = new StringBuilder(LD_JSON);
+    private static final String REFUSED_IN_BUFFER = "type=" + REFUSED + ",";
+    private static final int REFUSED_TO = REFUSED_IN_BUFFER.length() - 1;
+    private static final StringBuilder REFUSED_BUILDER = new StringBuilder(REFUSED);
+    private static final String XML_IN_BUFFER = "type=" + XML + ";";
+    private static final int XML_TO = XML_IN_BUFFER.length() - 1;
+    private static final StringBuilder XML_BUILDER = new StringBuilder(XML);
+
+    /** A text with a second parameter holds the names read, so that a repeat is found: the set and the names. */
+    private static final long TWO_PARAMETERS = 400;
+
+    private static final MediaType LD_JSON_HELD = MediaType.parse(LD_JSON);
+    /** A value function that returns the instance it holds for the one media type it knows, compared in place. */
+    private static final MediaTypeValue<MediaType> HELD = (text, from, to, slash, subtypeEnd) ->
+            subtypeEnd == to && isLdJson(text, from, to) ? LD_JSON_HELD
+                    : MediaType.of(text, from, to, slash, subtypeEnd);
+    /** A refusal function that answers every refusal with a sentinel it holds. */
+    private static final MediaTypeRefusal<MediaType> SENTINEL = new MediaTypeRefusal<>() {
+        @Override
+        public MediaType syntax(CharSequence text, int from, int to, MediaTypeSyntaxException.Reason reason,
+                int index) {
+            return LD_JSON_HELD;
+        }
+
+        @Override
+        public MediaType constraint(CharSequence text, int from, int to,
+                MediaTypeConstraintException.Constraint constraint, int slash, int subtypeEnd) {
+            return LD_JSON_HELD;
+        }
+    };
+    private static final MediaTypeReader<MediaType> THROWING_READER = JSON_ONLY.reader(MediaType::of,
+            MediaTypeRefusal.throwing());
+    private static final MediaTypeReader<MediaType> HELD_READER = JSON_ONLY.reader(HELD, SENTINEL);
 
     @BeforeAll
     static void measurable() {
@@ -79,44 +118,124 @@ class MediaTypeParseAllocationTest {
         return mediaType(LD_JSON.substring(0, 11), LD_JSON.substring(12), new TreeMap<>());
     }
 
+    private static boolean isLdJson(CharSequence text, int from, int to) {
+        if (to - from != LD_JSON.length()) {
+            return false;
+        }
+        for (int i = from; i < to; i++) {
+            if (Character.toLowerCase(text.charAt(i)) != LD_JSON.charAt(i - from)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Test
     void mediaType() {
         AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("Media type");
         Runnable html = () -> sink = html();
         ledger.noneBeyond("MediaType.parse \"" + HTML + "\"", () -> sink = MediaType.parse(HTML), html);
-        ledger.beyondAtMost("MediaType.parse StringBuilder", () -> sink = MediaType.parse(HTML_BUILDER), html, 80);
+        ledger.noneBeyond("MediaType.parse StringBuilder", () -> sink = MediaType.parse(HTML_BUILDER), html);
         ledger.beyondAtMost("MediaType.parse \"" + HTML_SPELLED + "\"", () -> sink = MediaType.parse(HTML_SPELLED),
                 html, 312);
         ledger.noneBeyond("MediaType.parse \"" + JSON + "\"", () -> sink = MediaType.parse(JSON),
                 () -> sink = json());
         ledger.throwsAtMost("MediaType.parse refused \"" + REFUSED + "\"", MediaTypeSyntaxException.class,
-                () -> sink = MediaType.parse(REFUSED), 3896);
-        ledger.beyondAtMost("MediaType.tryParse", () -> sink = MediaType.tryParse(HTML), html, 24);
-        ledger.atMost("MediaType.isValid", () -> sink = MediaType.isValid(HTML), 424);
-        ledger.atMost("MediaType.tryParse refused", () -> sink = MediaType.tryParse(REFUSED), 272);
-        ledger.atMost("MediaType.isValid refused", () -> sink = MediaType.isValid(REFUSED), 272);
+                () -> sink = MediaType.parse(REFUSED), 3660);
+        ledger.beyondAtMost("MediaType.tryParse", () -> sink = MediaType.tryParse(HTML), html, 20);
+        ledger.none("MediaType.isValid", () -> sink = MediaType.isValid(HTML));
+        ledger.none("MediaType.tryParse refused", () -> sink = MediaType.tryParse(REFUSED));
+        ledger.none("MediaType.isValid refused", () -> sink = MediaType.isValid(REFUSED));
+        ledger.atMost("MediaType.isValid \"" + TWO + "\"", () -> sink = MediaType.isValid(TWO), TWO_PARAMETERS);
+        ledger.atMost("MediaType.isValid refused \"" + REPEATED + "\"", () -> sink = MediaType.isValid(REPEATED),
+                TWO_PARAMETERS);
 
         ledger.noneBeyond("MediaTypeParser.ANY.parse", () -> sink = MediaTypeParser.ANY.parse(HTML), html);
-        ledger.beyondAtMost("MediaTypeParser.ANY.tryParse", () -> sink = MediaTypeParser.ANY.tryParse(HTML), html, 40);
-        ledger.atMost("MediaTypeParser.ANY.isValid", () -> sink = MediaTypeParser.ANY.isValid(HTML), 424);
+        ledger.beyondAtMost("MediaTypeParser.ANY.tryParse", () -> sink = MediaTypeParser.ANY.tryParse(HTML), html, 20);
+        ledger.none("MediaTypeParser.ANY.isValid", () -> sink = MediaTypeParser.ANY.isValid(HTML));
         ledger.throwsAtMost("MediaTypeParser.ANY.parse refused", MediaTypeSyntaxException.class,
-                () -> sink = MediaTypeParser.ANY.parse(REFUSED), 3896);
-        ledger.atMost("MediaTypeParser.ANY.tryParse refused", () -> sink = MediaTypeParser.ANY.tryParse(REFUSED), 296);
-        ledger.atMost("MediaTypeParser.ANY.isValid refused", () -> sink = MediaTypeParser.ANY.isValid(REFUSED), 272);
+                () -> sink = MediaTypeParser.ANY.parse(REFUSED), 3660);
+        ledger.none("MediaTypeParser.ANY.tryParse refused", () -> sink = MediaTypeParser.ANY.tryParse(REFUSED));
+        ledger.none("MediaTypeParser.ANY.isValid refused", () -> sink = MediaTypeParser.ANY.isValid(REFUSED));
 
         Runnable ldJson = () -> sink = ldJson();
         String configured = "no parameters, types(application), suffixes(json)";
-        ledger.beyondAtMost(configured + " .parse \"" + LD_JSON + "\"", () -> sink = JSON_ONLY.parse(LD_JSON), ldJson,
-                40);
-        ledger.beyondAtMost(configured + " .tryParse", () -> sink = JSON_ONLY.tryParse(LD_JSON), ldJson, 80);
-        ledger.atMost(configured + " .isValid", () -> sink = JSON_ONLY.isValid(LD_JSON), 304);
+        ledger.noneBeyond(configured + " .parse \"" + LD_JSON + "\"", () -> sink = JSON_ONLY.parse(LD_JSON), ldJson);
+        ledger.beyondAtMost(configured + " .tryParse", () -> sink = JSON_ONLY.tryParse(LD_JSON), ldJson, 20);
+        ledger.none(configured + " .isValid", () -> sink = JSON_ONLY.isValid(LD_JSON));
         ledger.throwsAtMost(configured + " .parse refused \"" + REFUSED + "\"", MediaTypeSyntaxException.class,
-                () -> sink = JSON_ONLY.parse(REFUSED), 3896);
-        ledger.atMost(configured + " .tryParse refused", () -> sink = JSON_ONLY.tryParse(REFUSED), 296);
-        ledger.atMost(configured + " .isValid refused", () -> sink = JSON_ONLY.isValid(REFUSED), 272);
+                () -> sink = JSON_ONLY.parse(REFUSED), 3660);
+        ledger.none(configured + " .tryParse refused", () -> sink = JSON_ONLY.tryParse(REFUSED));
+        ledger.none(configured + " .isValid refused", () -> sink = JSON_ONLY.isValid(REFUSED));
         ledger.throwsAtMost(configured + " .parse refused \"" + XML + "\"", MediaTypeConstraintException.class,
-                () -> sink = JSON_ONLY.parse(XML), 4296);
-        ledger.atMost(configured + " .tryParse refused \"" + XML + "\"", () -> sink = JSON_ONLY.tryParse(XML), 344);
-        ledger.atMost(configured + " .isValid refused \"" + XML + "\"", () -> sink = JSON_ONLY.isValid(XML), 304);
+                () -> sink = JSON_ONLY.parse(XML), 4250);
+        ledger.none(configured + " .tryParse refused \"" + XML + "\"", () -> sink = JSON_ONLY.tryParse(XML));
+        ledger.none(configured + " .isValid refused \"" + XML + "\"", () -> sink = JSON_ONLY.isValid(XML));
+    }
+
+    /**
+     * The forms given the caller's functions, per call and bound once: with {@code MediaType::of}, the media type
+     * and nothing else; with functions that return an instance they hold, nothing on success and nothing on either
+     * refusal; with {@link MediaTypeRefusal#throwing()}, what {@code parse} costs.
+     */
+    @Test
+    void callerFunctions() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("Media type, the caller's functions");
+        Runnable ldJson = () -> sink = ldJson();
+        MediaTypeRefusal<MediaType> throwing = MediaTypeRefusal.throwing();
+        String configured = "no parameters, types(application), suffixes(json)";
+
+        ledger.noneBeyond("MediaTypeParser.ANY.parse, MediaType::of",
+                () -> sink = MediaTypeParser.ANY.parse(HTML, MediaType::of, throwing), () -> sink = html());
+        ledger.noneBeyond(configured + " .parse, MediaType::of",
+                () -> sink = JSON_ONLY.parse(LD_JSON, MediaType::of, throwing), ldJson);
+        ledger.noneBeyond(configured + " .parse ranged, MediaType::of",
+                () -> sink = JSON_ONLY.parse(LD_JSON_IN_BUFFER, FROM, TO, MediaType::of, throwing), ldJson);
+        ledger.noneBeyond(configured + " .parse StringBuilder, MediaType::of",
+                () -> sink = JSON_ONLY.parse(LD_JSON_BUILDER, MediaType::of, throwing), ldJson);
+        ledger.noneBeyond("bound reader .read, MediaType::of", () -> sink = THROWING_READER.read(LD_JSON), ldJson);
+        ledger.noneBeyond("bound reader .read ranged, MediaType::of",
+                () -> sink = THROWING_READER.read(LD_JSON_IN_BUFFER, FROM, TO), ldJson);
+        ledger.noneBeyond("bound reader .read StringBuilder, MediaType::of",
+                () -> sink = THROWING_READER.read(LD_JSON_BUILDER), ldJson);
+
+        ledger.none(configured + " .parse, a held value", () -> sink = JSON_ONLY.parse(LD_JSON, HELD, SENTINEL));
+        ledger.none(configured + " .parse ranged, a held value",
+                () -> sink = JSON_ONLY.parse(LD_JSON_IN_BUFFER, FROM, TO, HELD, SENTINEL));
+        ledger.none(configured + " .parse StringBuilder, a held value",
+                () -> sink = JSON_ONLY.parse(LD_JSON_BUILDER, HELD, SENTINEL));
+        ledger.none("bound reader .read, a held value", () -> sink = HELD_READER.read(LD_JSON));
+        ledger.none("bound reader .read ranged, a held value",
+                () -> sink = HELD_READER.read(LD_JSON_IN_BUFFER, FROM, TO));
+        ledger.none("bound reader .read StringBuilder, a held value", () -> sink = HELD_READER.read(LD_JSON_BUILDER));
+
+        ledger.none("MediaTypeParser.ANY.parse refused, a held sentinel",
+                () -> sink = MediaTypeParser.ANY.parse(REFUSED, HELD, SENTINEL));
+        ledger.none(configured + " .parse refused, a held sentinel",
+                () -> sink = JSON_ONLY.parse(REFUSED, HELD, SENTINEL));
+        ledger.none("bound reader .read refused, a held sentinel", () -> sink = HELD_READER.read(REFUSED));
+        ledger.none("bound reader .read ranged refused, a held sentinel",
+                () -> sink = HELD_READER.read(REFUSED_IN_BUFFER, FROM, REFUSED_TO));
+        ledger.none("bound reader .read StringBuilder refused, a held sentinel",
+                () -> sink = HELD_READER.read(REFUSED_BUILDER));
+
+        ledger.none(configured + " .parse constraint refused, a held sentinel",
+                () -> sink = JSON_ONLY.parse(XML, HELD, SENTINEL));
+        ledger.none("bound reader .read constraint refused, a held sentinel", () -> sink = HELD_READER.read(XML));
+        ledger.none("bound reader .read ranged constraint refused, a held sentinel",
+                () -> sink = HELD_READER.read(XML_IN_BUFFER, FROM, XML_TO));
+        ledger.none("bound reader .read StringBuilder constraint refused, a held sentinel",
+                () -> sink = HELD_READER.read(XML_BUILDER));
+        ledger.atMost("MediaTypeParser.ANY.parse refused \"" + REPEATED + "\", a held sentinel",
+                () -> sink = MediaTypeParser.ANY.parse(REPEATED, HELD, SENTINEL), TWO_PARAMETERS);
+
+        ledger.throwsAtMost("MediaTypeParser.ANY.parse refused, throwing()", MediaTypeSyntaxException.class,
+                () -> sink = MediaTypeParser.ANY.parse(REFUSED, MediaType::of, throwing), 3660);
+        ledger.throwsAtMost(configured + " .parse constraint refused, throwing()",
+                MediaTypeConstraintException.class, () -> sink = JSON_ONLY.parse(XML, MediaType::of, throwing), 4250);
+        ledger.throwsAtMost("bound reader .read refused, throwing()", MediaTypeSyntaxException.class,
+                () -> sink = THROWING_READER.read(REFUSED), 3660);
+        ledger.throwsAtMost("bound reader .read constraint refused, throwing()", MediaTypeConstraintException.class,
+                () -> sink = THROWING_READER.read(XML), 4250);
     }
 }

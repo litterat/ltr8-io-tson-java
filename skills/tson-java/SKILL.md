@@ -622,11 +622,11 @@ java --module-path tson/build/modules --add-modules io.ltr8.tson examples/Object
 ## Working on the implementation itself
 
 `CLAUDE.md` at the repository root is the orientation for changing this code — the hard constraints
-(Java 25, one external runtime dependency), the module dependency direction, the pipeline phase by
-phase, the exception-classification policy, and the traps that look like cleanup targets; each module has
-its own `CLAUDE.md` beside it. The `design/` notes carry the per-area design detail, `BACKLOG.md` the
-outstanding work, `SPEC-FEEDBACK.md` the spec issues open against Parts 1 and 2, and
-`STATUS.md` the implemented checklist.
+(Java 25, 21 for the `ltr8-*` libraries bar one, two external runtime dependencies), the module dependency
+direction, the pipeline phase by phase, the exception-classification policy, and the traps that look
+like cleanup targets; each module has its own `CLAUDE.md` beside it. The `design/` notes carry the
+per-area design detail, `BACKLOG.md` the outstanding work, `SPEC-FEEDBACK.md` the spec issues open
+against Parts 1 and 2, and `STATUS.md` the implemented checklist.
 `references/` here documents the API as it stands, not how to extend it.
 
 ## Specification

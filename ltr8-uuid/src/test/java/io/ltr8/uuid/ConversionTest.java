@@ -31,8 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * A UUID goes to and from its 16 octets without losing a bit, the octets in network order, and no array passed in or
- * handed out is shared.
+ * A UUID goes to and from its 16 octets without losing a bit, the octets in network order, whole or at an offset of
+ * a larger array, and no array passed in or handed out is shared.
  */
 class ConversionTest {
 
@@ -103,6 +103,35 @@ class ConversionTest {
     void ofBytesRefusesAnythingButSixteenOctets(int length) {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Uuids.ofBytes(new byte[length]));
         assertEquals("expected 16 octets, found " + length, e.getMessage());
+    }
+
+    @ParameterizedTest
+    @MethodSource("samples")
+    void theOctetsAtAnOffsetAreTheWholeArraysAndTheRestIsUntouched(String text) {
+        UUID uuid = Uuids.parse(text);
+        byte[] buffer = new byte[21];
+        Arrays.fill(buffer, (byte) 0x5A);
+        assertEquals(19, Uuids.toBytes(uuid, buffer, 3));
+        assertArrayEquals(Uuids.toBytes(uuid), Arrays.copyOfRange(buffer, 3, 19));
+        assertArrayEquals(new byte[] {0x5A, 0x5A, 0x5A, 0x5A, 0x5A}, new byte[] {buffer[0], buffer[1], buffer[2],
+                buffer[19], buffer[20]});
+        assertEquals(uuid, Uuids.ofBytes(buffer, 3));
+    }
+
+    @Test
+    void anArrayTooShortFromTheOffsetIsRefusedAndNothingIsWritten() {
+        UUID uuid = Uuids.parse("f81d4fae-7dec-11d0-a765-00a0c91e6bf6");
+        byte[] buffer = new byte[20];
+        assertThrows(IndexOutOfBoundsException.class, () -> Uuids.toBytes(uuid, buffer, 5));
+        assertThrows(IndexOutOfBoundsException.class, () -> Uuids.toBytes(uuid, buffer, -1));
+        assertArrayEquals(new byte[20], buffer);
+        assertThrows(IndexOutOfBoundsException.class, () -> Uuids.ofBytes(buffer, 5));
+        assertThrows(IndexOutOfBoundsException.class, () -> Uuids.ofBytes(buffer, -1));
+        assertEquals(Uuids.NIL, Uuids.ofBytes(buffer, 4));
+        assertEquals("octets", assertThrows(NullPointerException.class, () -> Uuids.ofBytes(null, 0)).getMessage());
+        assertEquals("destination",
+                assertThrows(NullPointerException.class, () -> Uuids.toBytes(uuid, null, 0)).getMessage());
+        assertEquals("uuid", assertThrows(NullPointerException.class, () -> Uuids.toBytes(null, buffer, 0)).getMessage());
     }
 
     @Test

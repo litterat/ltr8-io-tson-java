@@ -13,8 +13,7 @@ they stand, and the value read from a form is the number's, so equal values read
 
 ## Requirements
 
-- The source is Java 21 and compiles with `--release 21`. This build compiles it with JDK 25, so its jar needs
-  Java 25.
+- Java 21: the jar is compiled with `--release 21`.
 - JPMS module `io.ltr8.number`, exporting `io.ltr8.number`.
 - No dependencies.
 

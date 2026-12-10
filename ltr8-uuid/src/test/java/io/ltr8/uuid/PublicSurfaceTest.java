@@ -69,10 +69,12 @@ class PublicSurfaceTest {
         assertEquals(Set.of("field NIL", "field MAX", "field OCTET_ORDER", "parse(CharSequence)",
                 "parse(CharSequence,int,int)", "parse(CharSequence,UuidValue,UuidRefusal)",
                 "parse(CharSequence,int,int,UuidValue,UuidRefusal)", "tryParse(CharSequence)",
-                "tryParse(CharSequence,int,int)", "isValid(CharSequence)", "isValid(CharSequence,int,int)", "parser()",
-                "ofBytes(byte[])",
-                "toBytes(UUID)", "variant(UUID)", "version(UUID)", "unixMillis(UUID)", "timestampField(UUID)",
-                "timestampInstant(UUID)"), publicMembers(Uuids.class));
+                "tryParse(CharSequence,int,int)", "isValid(CharSequence)", "isValid(CharSequence,int,int)",
+                "parse(byte[],int,int)", "parse(byte[],int,int,UuidValue,UuidRefusal)", "tryParse(byte[],int,int)",
+                "isValid(byte[],int,int)", "parser()", "writeText(long,long,byte[],int)",
+                "writeText(long,long,StringBuilder)", "ofBytes(byte[])", "ofBytes(byte[],int)", "toBytes(UUID)",
+                "toBytes(UUID,byte[],int)", "variant(UUID)", "version(UUID)", "unixMillis(UUID)",
+                "timestampField(UUID)", "timestampInstant(UUID)"), publicMembers(Uuids.class));
     }
 
     @Test
@@ -80,8 +82,9 @@ class PublicSurfaceTest {
         assertEquals(Set.of("field ANY", "parse(CharSequence)", "parse(CharSequence,int,int)",
                 "parse(CharSequence,UuidValue,UuidRefusal)", "parse(CharSequence,int,int,UuidValue,UuidRefusal)",
                 "reader(UuidValue,UuidRefusal)", "tryParse(CharSequence)", "tryParse(CharSequence,int,int)",
-                "isValid(CharSequence)", "isValid(CharSequence,int,int)", "violation(UUID)", "variants()",
-                "versions()"), publicMembers(UuidParser.class));
+                "isValid(CharSequence)", "isValid(CharSequence,int,int)", "parse(byte[],int,int)",
+                "parse(byte[],int,int,UuidValue,UuidRefusal)", "tryParse(byte[],int,int)", "isValid(byte[],int,int)",
+                "violation(UUID)", "variants()", "versions()"), publicMembers(UuidParser.class));
         assertEquals(Set.of("variants(Collection)", "variants(UuidVariant[])", "versions(Collection)",
                 "versions(long[])", "validate(UuidOptionRefusal)", "build()"), publicMembers(UuidParser.Builder.class));
     }
@@ -92,7 +95,8 @@ class PublicSurfaceTest {
         assertTrue(UuidValue.class.isAnnotationPresent(FunctionalInterface.class));
         assertEquals(Set.of("syntax(CharSequence,int,int,Reason,int)",
                 "constraint(CharSequence,int,int,Constraint,long,long)", "throwing()"), publicMembers(UuidRefusal.class));
-        assertEquals(Set.of("read(CharSequence)", "read(CharSequence,int,int)", "parser()"),
+        assertTrue(UuidRefusal.class.isAnnotationPresent(FunctionalInterface.class));
+        assertEquals(Set.of("read(CharSequence)", "read(CharSequence,int,int)", "read(byte[],int,int)", "parser()"),
                 publicMembers(UuidReader.class));
     }
 
