@@ -1,7 +1,6 @@
 package io.ltr8.datetime;
 
 import java.time.Duration;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -33,8 +32,9 @@ import java.util.Optional;
  *
  * <p>Every function refuses a null argument with a {@link NullPointerException} naming it. Text is any
  * {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included, unless it
- * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. The sequence must not
- * change during a call, and nothing retains it after the call returns.
+ * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. Text held as ASCII or
+ * UTF-8 octets is read in place from a range of a {@code byte[]}. The sequence or array must not change during a
+ * call, and nothing retains it after the call returns.
  */
 public final class Durations {
 
@@ -54,7 +54,7 @@ public final class Durations {
      * @throws NullPointerException if {@code text} is null
      */
     public static Duration parse(CharSequence text) {
-        return parse(text, 0, Objects.requireNonNull(text, "text").length());
+        return DurationParser.ANY.parse(text);
     }
 
     /**
@@ -66,12 +66,35 @@ public final class Durations {
      * @throws NullPointerException if {@code text} is null
      */
     public static Duration parse(CharSequence text, int from, int to) {
-        return SpanGrammar.duration(text, from, to, true);
+        return DurationParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * What {@code value} makes of the duration {@code text} names, and otherwise what {@code refusal} answers:
+     * {@link DurationParser#parse(CharSequence, DurationValue, DurationRefusal)} of {@link DurationParser#ANY},
+     * which refuses only text that is not a duration.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, DurationValue<T> value, DurationRefusal<T> refusal) {
+        return DurationParser.ANY.parse(text, value, refusal);
+    }
+
+    /**
+     * {@link #parse(CharSequence, DurationValue, DurationRefusal)} of the text {@code text} holds over
+     * {@code [from, to)}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, int from, int to, DurationValue<T> value,
+            DurationRefusal<T> refusal) {
+        return DurationParser.ANY.parse(text, from, to, value, refusal);
     }
 
     /** The duration {@code text} names, or empty where {@link #parse(CharSequence)} would refuse it. */
     public static Optional<Duration> tryParse(CharSequence text) {
-        return tryParse(text, 0, Objects.requireNonNull(text, "text").length());
+        return DurationParser.ANY.tryParse(text);
     }
 
     /**
@@ -81,12 +104,12 @@ public final class Durations {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static Optional<Duration> tryParse(CharSequence text, int from, int to) {
-        return Optional.ofNullable(SpanGrammar.duration(text, from, to, false));
+        return DurationParser.ANY.tryParse(text, from, to);
     }
 
     /** Whether {@link #parse(CharSequence)} would return a duration. */
     public static boolean isValid(CharSequence text) {
-        return isValid(text, 0, Objects.requireNonNull(text, "text").length());
+        return DurationParser.ANY.isValid(text);
     }
 
     /**
@@ -95,7 +118,34 @@ public final class Durations {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static boolean isValid(CharSequence text, int from, int to) {
-        return SpanGrammar.duration(text, from, to, false) != null;
+        return DurationParser.ANY.isValid(text, from, to);
+    }
+
+    /**
+     * Reads a duration from the octets of {@code text} over {@code [from, to)}, as ASCII or UTF-8:
+     * {@link DurationParser#parse(byte[], int, int)} of {@link DurationParser#ANY}.
+     *
+     * @throws SpanSyntaxException if the text is not of the form, or names a duration past the magnitude
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static Duration parse(byte[] text, int from, int to) {
+        return DurationParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * {@link DurationParser#parse(byte[], int, int, DurationValue, DurationRefusal)} of {@link DurationParser#ANY}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(byte[] text, int from, int to, DurationValue<T> value, DurationRefusal<T> refusal) {
+        return DurationParser.ANY.parse(text, from, to, value, refusal);
+    }
+
+    /** Whether {@link #parse(byte[], int, int)} would return a duration. */
+    public static boolean isValid(byte[] text, int from, int to) {
+        return DurationParser.ANY.isValid(text, from, to);
     }
 
     /**
@@ -109,6 +159,21 @@ public final class Durations {
      */
     public static String text(Duration duration) {
         return SpanText.duration(duration);
+    }
+
+    /**
+     * Writes the text of the duration of {@code seconds} and {@code nano}, as {@link DurationValue#of} receives them,
+     * into {@code destination} from {@code offset}: ASCII octets, as {@link #text} writes a duration.
+     *
+     * @return the index after the last octet written
+     * @throws IllegalArgumentException if {@code nano} is outside {@code 0} to {@code 999999999}, or the magnitude is
+     *         past 2<sup>63</sup> - 1 nanoseconds
+     * @throws IndexOutOfBoundsException if {@code destination} holds too few octets from {@code offset}, before
+     *         anything is written
+     * @throws NullPointerException if {@code destination} is null
+     */
+    public static int writeText(long seconds, int nano, byte[] destination, int offset) {
+        return SpanText.writeDuration(seconds, nano, destination, offset);
     }
 
     /**

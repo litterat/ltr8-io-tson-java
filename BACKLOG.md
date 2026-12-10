@@ -517,8 +517,8 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   pattern: per call and bound once, `parse` their caller, zero allocated for functions that capture nothing. The
   media type still lacks the ready-made value function that holds the common media types and returns the held
   instance where the text matches one. Then the rest, each given what the issue lists for it (EUI-48 and EUI-64 a
-  `long`, IPv4 an `int`, IPv6 two `long`s with the zone's range and a CIDR's prefix length, the date and time fields
-  as `int`s, the IRI and host name as ranges, bytes decoded into the caller's array), its `tson-atom` parser moved to
+  `long`, IPv4 an `int`, IPv6 two `long`s with the zone's range and a CIDR's prefix length, the IRI and host name as
+  ranges, bytes decoded into the caller's array), its `tson-atom` parser moved to
   a bound reader, and its allocation rows asserting zero.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
   point allocates, and the figures show allocations a parse could avoid. A non-throwing `HostName` refusal builds

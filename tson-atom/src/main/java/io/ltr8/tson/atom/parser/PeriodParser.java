@@ -1,8 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.datetime.PeriodConstraintException;
+import io.ltr8.datetime.PeriodConstraintException.Constraint;
+import io.ltr8.datetime.PeriodReader;
+import io.ltr8.datetime.PeriodRefusal;
 import io.ltr8.datetime.Periods;
-import io.ltr8.datetime.SpanSyntaxException;
+import io.ltr8.datetime.SpanSyntaxException.Reason;
 import io.ltr8.datetime.SpanTextException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.base.WriteException;
@@ -28,12 +30,12 @@ public final class PeriodParser implements AtomTypeParser<Period> {
     public static final PeriodParser UNCONSTRAINED = new PeriodParser(PeriodType.UNCONSTRAINED);
 
     private final PeriodType constraints;
-    private final io.ltr8.datetime.PeriodParser parser;
+    private final PeriodReader<Period> reader;
 
     /** @throws IllegalStateException if the facets admit no period, which coherence refuses */
     public PeriodParser(PeriodType constraints) {
         this.constraints = constraints;
-        this.parser = TemporalRefusal.build(() -> {
+        this.reader = TemporalRefusal.build(() -> {
             io.ltr8.datetime.PeriodParser.Builder builder = Periods.parser();
             constraints.min().ifPresent(builder::min);
             constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
@@ -41,7 +43,7 @@ public final class PeriodParser implements AtomTypeParser<Period> {
             constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
             constraints.multipleOf().ifPresent(builder::multipleOf);
             return builder.build();
-        });
+        }).reader(Periods::of, new Refusal(constraints));
     }
 
     public PeriodParser(Optional<Period> min, Optional<Period> max) {
@@ -54,14 +56,23 @@ public final class PeriodParser implements AtomTypeParser<Period> {
 
     @Override
     public Period read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (SpanSyntaxException e) {
-            throw TemporalRefusal.period(text, e);
-        } catch (PeriodConstraintException e) {
-            throw e.constraint() == PeriodConstraintException.Constraint.MULTIPLE_OF
-                    ? TemporalRefusal.multiple(text, constraints.multipleOf().orElseThrow())
-                    : TemporalRefusal.spanBound(text, e.constraint().name(), constraints.min(),
+        return reader.read(text);
+    }
+
+    /** Throws this vocabulary's exception in its own words, so a refused read builds one exception. */
+    private record Refusal(PeriodType constraints) implements PeriodRefusal<Period> {
+
+        @Override
+        public Period syntax(CharSequence text, int from, int to, Reason reason, int index) {
+            throw TemporalRefusal.period(text.toString(), reason);
+        }
+
+        @Override
+        public Period constraint(CharSequence text, int from, int to, io.ltr8.datetime.PeriodParser parser,
+                Constraint constraint, int months) {
+            throw constraint == Constraint.MULTIPLE_OF
+                    ? TemporalRefusal.multiple(text.toString(), constraints.multipleOf().orElseThrow())
+                    : TemporalRefusal.spanBound(text.toString(), constraint.name(), constraints.min(),
                             constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
         }
     }

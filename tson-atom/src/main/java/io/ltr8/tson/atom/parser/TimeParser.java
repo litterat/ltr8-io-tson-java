@@ -1,8 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.datetime.DateTimeSyntaxException;
+import io.ltr8.datetime.DateTimeSyntaxException.Reason;
 import io.ltr8.datetime.DateTimeTextException;
-import io.ltr8.datetime.TimeConstraintException;
+import io.ltr8.datetime.TimeConstraintException.Constraint;
+import io.ltr8.datetime.TimeReader;
+import io.ltr8.datetime.TimeRefusal;
 import io.ltr8.datetime.Times;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.base.WriteException;
@@ -26,7 +28,7 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
     public static final TimeParser UNCONSTRAINED = new TimeParser(TimeType.UNCONSTRAINED);
 
     private final TimeType constraints;
-    private final io.ltr8.datetime.TimeParser parser;
+    private final TimeReader<OffsetTime> reader;
 
     /**
      * @throws IllegalStateException if the bounds admit no time, or {@code fraction_digits} lies outside 0-9, which
@@ -34,7 +36,7 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
      */
     public TimeParser(TimeType constraints) {
         this.constraints = constraints;
-        this.parser = TemporalRefusal.build(() -> {
+        this.reader = TemporalRefusal.build(() -> {
             io.ltr8.datetime.TimeParser.Builder builder = Times.parser();
             constraints.min().ifPresent(builder::min);
             constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
@@ -42,7 +44,7 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
             constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
             constraints.fractionDigits().ifPresent(digits -> builder.fractionDigits(Math.toIntExact(digits)));
             return builder.build();
-        });
+        }).reader(Times::of, new Refusal(constraints));
     }
 
     public TimeParser(Optional<OffsetTime> min, Optional<OffsetTime> max) {
@@ -55,14 +57,26 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
 
     @Override
     public OffsetTime read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (DateTimeSyntaxException e) {
-            throw TemporalRefusal.syntax(text, e, "time", "full-time", "HH:MM:SS[.fraction](Z|+HH:MM)");
-        } catch (TimeConstraintException e) {
-            throw e.constraint() == TimeConstraintException.Constraint.FRACTION_DIGITS
-                    ? TemporalRefusal.fraction(text, constraints.fractionDigits(), "time")
-                    : TemporalRefusal.bound(text, e.constraint().name(), constraints.min(),
+        return reader.read(text);
+    }
+
+    /** Throws this vocabulary's exception in its own words, so a refused read builds one exception. */
+    private record Refusal(TimeType constraints) implements TimeRefusal<OffsetTime> {
+
+        @Override
+        public OffsetTime syntax(CharSequence text, int from, int to, Reason reason, int index) {
+            throw TemporalRefusal.syntax(text.toString(), reason, index,
+                    () -> TimeRefusal.detail(text, from, to, reason, index), "time", "full-time",
+                    "HH:MM:SS[.fraction](Z|+HH:MM)");
+        }
+
+        @Override
+        public OffsetTime constraint(CharSequence text, int from, int to, io.ltr8.datetime.TimeParser parser,
+                Constraint constraint, int hour, int minute, int second, int nano, int offsetSeconds,
+                boolean unknownOffset) {
+            throw constraint == Constraint.FRACTION_DIGITS
+                    ? TemporalRefusal.fraction(text.toString(), constraints.fractionDigits(), "time")
+                    : TemporalRefusal.bound(text.toString(), constraint.name(), constraints.min(),
                             constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
         }
     }
