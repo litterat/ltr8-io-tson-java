@@ -522,10 +522,15 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   can accept a refusal or substitute a value. A refusal receiver that `parse` calls in place of throwing, given the
   refusal as a value, may throw the caller's exception, accept, or return a replacement. Design first, on one
   format: whether only `parse` consults it, builder or per call, and what the ports that return errors do.
-- [ ] **A library says what its parsers allocate (#1266).** A serialization engine chooses a library partly on what
-  a successful parse costs in heap, and no README says: a table per parser of what is allocated beyond the value
-  returned, and what a refusal costs on the throwing and the non-throwing forms, each row held by a measurement as
-  the allocation harness holds this repository's readers.
+- [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
+  point allocates, and the figures show allocations a parse could avoid. Cheap: the streams in
+  `CidrNetworkParser.judge` (176 bytes on the ready-made parsers) and the for-each in
+  `InternetAddressParser.anyContains` (32); `InternetAddressParser.isValid`, `Uuids.isValid` and `UuidParser.isValid`
+  building what they drop; `Host` trying IPv4 through `tryParseIpv4`; `IriReferenceParser`'s scheme check through a
+  `StringBuilder`; `Punycode.encode`'s code point stream. Moderate: `HostName.judge`'s label lists for an LDH name
+  (336); the detail message a non-throwing refusal builds (`HostName` 192, `Iri` 432); `Iri.isValid` and
+  `CidrNetworkParser.isValid` building the value; `MediaType` folding and unquoting (248). The issue has each with
+  its figure and cause. A fix lowers the test's ceiling and the README's figure in the same change.
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
@@ -570,9 +575,16 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   registry, so the library states the registry date it carries as `ltr8-unicode-identifier` states its Unicode
   version. No bundled schema has a language atom, so nothing here consumes it.
 
-- [ ] **Whether RFC 4648 becomes a library, awaiting a ruling.** `Base32Decoding` and `Base64Decoding`
-  (`tson-atom`) decide what every host library decides differently: padding, whitespace and non-canonical
-  trailing bits.
+- [ ] **`ltr8-bytes` holds RFC 4648's encodings.** `Base32Decoding`, `Base64Decoding` and `BytesParser`'s hex
+  (`tson-atom`) decide what every host library decides differently: padding, whitespace, case and non-canonical
+  trailing bits. They move to a module of their own, on the pattern of the other libraries: base64, base64url,
+  base32 and base16 read from a `CharSequence` to octets with a reason code and an index, the forms that do not
+  throw, and a configurable parser taking `binary.bytes_type`'s `length`, `min_length` and `max_length`, which
+  judge the octets and not the text.
+
+- [ ] **EUI-64 beside EUI-48.** `MacAddress` (`ltr8-net`) reads the 48-bit form alone. The 64-bit form joins it in
+  the library, with the same hyphen and colon notations; no bundled schema has an atom for it, so nothing here
+  consumes it until one does.
 
 ## Write side
 

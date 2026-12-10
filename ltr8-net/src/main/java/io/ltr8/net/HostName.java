@@ -32,8 +32,8 @@ import java.util.Optional;
  * are at most 63 octets and the name at most 253, counted in the A-label form.
  *
  * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
- * any other sequence once. It must not change during a call, and only that {@code String}, which a value may hold,
- * outlives the call.
+ * any other sequence once. It must not change during a call, and nothing retains it after the call returns: the value
+ * holds names of its own.
  */
 public final class HostName implements Host {
 
