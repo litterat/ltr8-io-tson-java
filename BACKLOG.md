@@ -512,11 +512,13 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **Whether a facet's coherence becomes the library's `build()` refusal, awaiting a ruling.** A facet's
-  coherence (`AtomCoherence`, `tson-schema`) refuses at schema load what the `build()` of the library parser its
-  `tson-atom` parser makes would refuse at read: `CidrNetworkParser`'s for a prefix bound, `MediaTypeParser`'s for a
-  name. For the media type, coherence calls the library's own check (`MediaType.isRestrictedName`), and a test holds
-  the two to one verdict and one sentence. The ruling is whether coherence asks `build()` itself.
+- [ ] **A facet's coherence is the library's `build()` refusal, wherever the library's builder holds the facet.**
+  `AtomCoherence` (`tson-schema`) and the `build()` of the library parser each state when a facet set admits
+  nothing, and a test holds the two to one verdict (`ConstraintEquivalenceTest`, and the media type's shared
+  `MediaType.isRestrictedName`). Coherence asks the builder, and the duplicate rule and its test go. Two things the
+  builder does not give yet: every violation and not the first, and the refusal as the option and a code where
+  coherence words its own sentence from the facet's name. A facet that judges the text (`length`, `pattern`) stays
+  `AtomCoherence`'s.
 - [ ] **A caller decides what a parser does with a refusal (#1268).** A configured parser throws the library's
   exception or answers empty with no reason, so an engine wording its own refusal builds two exceptions and no caller
   can accept a refusal or substitute a value. A refusal receiver that `parse` calls in place of throwing, given the
@@ -574,6 +576,11 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   `ltr8-language` or `ltr8-language-tag`. A valid tag, beyond a well-formed one, is judged against the IANA subtag
   registry, so the library states the registry date it carries as `ltr8-unicode-identifier` states its Unicode
   version. No bundled schema has a language atom, so nothing here consumes it.
+
+- [ ] **JSON Pointer (RFC 6901) and URI Templates (RFC 6570), awaiting a home.** No bundled schema has an atom for
+  either, so nothing here consumes them. A URI Template expands to a URI reference, which puts it beside the URI in
+  `ltr8-net`. A JSON Pointer names a place in a JSON document and is used well outside HTTP, which argues for a
+  small library of its own over `ltr8-http`.
 
 - [ ] **`ltr8-bytes` holds RFC 4648's encodings.** `Base32Decoding`, `Base64Decoding` and `BytesParser`'s hex
   (`tson-atom`) decide what every host library decides differently: padding, whitespace, case and non-canonical
