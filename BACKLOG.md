@@ -513,13 +513,13 @@ Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-ident
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
 - [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
-  `UuidRefusal` and `UuidReader` are the pattern: per call and bound once, `parse` their caller, zero allocated for
-  functions that capture nothing. Next the media type, with a ready-made value function that holds the common media
-  types and returns the held instance where the text matches one, given the text and its components' ranges; then
-  the rest, each given what the issue lists for it (EUI-48 and EUI-64 a `long`, IPv4 an `int`, IPv6 two `long`s with
-  the zone's range and a CIDR's prefix length, the date and time fields as `int`s, the IRI and host name as ranges,
-  bytes decoded into the caller's array), its `tson-atom` parser moved to a bound reader, and its allocation rows
-  asserting zero.
+  `UuidRefusal` and `UuidReader` and `ltr8-http`'s `MediaTypeValue`, `MediaTypeRefusal` and `MediaTypeReader` are the
+  pattern: per call and bound once, `parse` their caller, zero allocated for functions that capture nothing. The
+  media type still lacks the ready-made value function that holds the common media types and returns the held
+  instance where the text matches one. Then the rest, each given what the issue lists for it (EUI-48 and EUI-64 a
+  `long`, IPv4 an `int`, IPv6 two `long`s with the zone's range and a CIDR's prefix length, the date and time fields
+  as `int`s, the IRI and host name as ranges, bytes decoded into the caller's array), its `tson-atom` parser moved to
+  a bound reader, and its allocation rows asserting zero.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
   point allocates, and the figures show allocations a parse could avoid. A non-throwing `HostName` refusal builds
   its detail where the refusal is found (4,784 bytes for `BÜCHER.example`, a `String.format` per IDNA2008 refusal

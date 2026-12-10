@@ -2,10 +2,12 @@ package io.ltr8.http;
 
 import io.ltr8.http.MediaTypeSyntaxException.Reason;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -27,16 +29,26 @@ import java.util.TreeMap;
  * by name with each value a token where it is one and a quoted-string otherwise, joined by {@code ;} with no
  * whitespace.
  *
- * <p>{@link #tryParse} and {@link #isValid} answer the judgement {@link #parse} makes, building no exception;
- * {@link #parser()} builds a {@link MediaTypeParser}, which may also refuse a media type its options do not admit.
+ * <p>{@link #parse}, {@link #tryParse} and {@link #isValid} are {@link MediaTypeParser#ANY}'s; {@link #parser()}
+ * builds a {@link MediaTypeParser}, which may also refuse a media type its options do not admit, and takes the
+ * caller's functions for what a parse builds.
  *
- * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
- * any other sequence once. It must not change during a call, and nothing retains it after the call returns.
+ * <p>Text is any {@link CharSequence}, read by index and copied only into the strings of the value built. It must
+ * not change during a call, and nothing retains it after the call returns.
  */
 public final class MediaType {
 
     /** RFC 6838 §4.2's longest {@code restricted-name}. */
     private static final int MAX_NAME = 127;
+
+    /** What {@link #parameters} answers where no refusal is found; never a refusal function's answer. */
+    static final Object PASSED = new Object();
+
+    /** {@link #of}'s refusal: its arguments are a caller's, which a parse would not have given. */
+    private static final MediaTypeRefusal<Object> NOT_COMPONENTS = (text, from, to, reason, index) -> {
+        throw new IllegalArgumentException("the parameters of '" + text.subSequence(from, to) + "' are not a "
+                + "media type's: " + MediaTypeSyntaxException.detail(text, from, to, reason, index));
+    };
 
     private final String type;
     private final String subtype;
@@ -55,21 +67,15 @@ public final class MediaType {
      * @throws NullPointerException if {@code text} is null
      */
     public static MediaType parse(CharSequence text) {
-        String written = Objects.requireNonNull(text, "text").toString();
-        Object judged = judge(written);
-        if (judged instanceof MediaTypeRefusal refusal) {
-            throw refusal.exception(written);
-        }
-        return (MediaType) judged;
+        return MediaTypeParser.ANY.parse(text);
     }
 
     public static Optional<MediaType> tryParse(CharSequence text) {
-        return judge(Objects.requireNonNull(text, "text").toString()) instanceof MediaType type ? Optional.of(type)
-                : Optional.empty();
+        return MediaTypeParser.ANY.tryParse(text);
     }
 
     public static boolean isValid(CharSequence text) {
-        return judge(Objects.requireNonNull(text, "text").toString()) instanceof MediaType;
+        return MediaTypeParser.ANY.isValid(text);
     }
 
     /** A builder of a parser of media types that may refuse parameters, or a type or suffix not listed. */
@@ -77,109 +83,27 @@ public final class MediaType {
         return new MediaTypeParser.Builder();
     }
 
-    /** The media type {@code text} spells, or the {@link MediaTypeRefusal} of it: the one judgement every form shares. */
-    static Object judge(String text) {
-        int slash = text.indexOf('/');
-        if (slash < 0) {
-            return new MediaTypeRefusal(Reason.NO_SLASH, -1, "has no '/', and a media type is a type and a subtype");
-        }
-        int end = slash + 1;
-        while (end < text.length() && text.charAt(end) != ';' && text.charAt(end) != ' '
-                && text.charAt(end) != '\t') {
-            end++;
-        }
-        String type = text.substring(0, slash);
-        String subtype = text.substring(slash + 1, end);
-        if (type.equals("*") || subtype.equals("*")) {
-            return new MediaTypeRefusal(Reason.MEDIA_RANGE, type.equals("*") ? 0 : slash + 1, "is a media range, "
-                    + "Accept's pattern over media types, and not a media type");
-        }
-        MediaTypeRefusal refusal = nameRefusal("type", type, 0, Reason.TYPE_LENGTH, Reason.TYPE_CHARACTER);
-        if (refusal == null) {
-            refusal = nameRefusal("subtype", subtype, slash + 1, Reason.SUBTYPE_LENGTH, Reason.SUBTYPE_CHARACTER);
-        }
-        if (refusal != null) {
-            return refusal;
+    /**
+     * The media type {@code text} spells over {@code [from, to)}, whose type is {@code [from, slash)}, subtype
+     * {@code [slash + 1, subtypeEnd)} and parameters {@code [subtypeEnd, to)}: the {@link MediaTypeValue} that makes
+     * the value {@link MediaTypeParser#parse(CharSequence)} returns. Each component is judged again as it is read,
+     * so that no arguments a parse would not give make a media type.
+     *
+     * @throws IllegalArgumentException if those are not the components of a media type
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static MediaType of(CharSequence text, int from, int to, int slash, int subtypeEnd) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
+        if (slash < from || subtypeEnd <= slash || subtypeEnd > to || text.charAt(slash) != '/'
+                || !isRestrictedName(text, from, slash) || !isRestrictedName(text, slash + 1, subtypeEnd)
+                || subtypeEnd < to && subtypeEnd(text, subtypeEnd, to) != subtypeEnd) {
+            throw new IllegalArgumentException("'" + text.subSequence(from, to) + "' has no type over [" + from + ", "
+                    + slash + ") and subtype over [" + (slash + 1) + ", " + subtypeEnd + ")");
         }
         Map<String, String> parameters = new TreeMap<>();
-        int i = end;
-        while (i < text.length()) {
-            int whitespace = i;
-            i = skipWhitespace(text, i);
-            if (i == text.length()) {
-                return new MediaTypeRefusal(Reason.TRAILING_WHITESPACE, whitespace, "ends in whitespace");
-            }
-            if (text.charAt(i) != ';') {
-                return new MediaTypeRefusal(Reason.SEPARATOR, i, "has '" + text.charAt(i) + "' where ';' or the end "
-                        + "belongs");
-            }
-            i = skipWhitespace(text, i + 1);
-            if (i == text.length() || text.charAt(i) == ';') {
-                continue;
-            }
-            int nameStart = i;
-            int nameEnd = i;
-            while (nameEnd < text.length() && isTchar(text.charAt(nameEnd))) {
-                nameEnd++;
-            }
-            String name = text.substring(i, nameEnd).toLowerCase(Locale.ROOT);
-            if (name.isEmpty() || nameEnd == text.length() || text.charAt(nameEnd) != '=') {
-                return new MediaTypeRefusal(Reason.PARAMETER_NAME, nameEnd, "has a parameter that is not a token "
-                        + "name, '=', and a value");
-            }
-            int valueStart = nameEnd + 1;
-            String value;
-            if (valueStart < text.length() && text.charAt(valueStart) == '"') {
-                StringBuilder quoted = new StringBuilder();
-                int j = valueStart + 1;
-                while (true) {
-                    if (j >= text.length()) {
-                        return new MediaTypeRefusal(Reason.UNCLOSED_QUOTE, valueStart, "has a quoted parameter value "
-                                + "with no closing '\"'");
-                    }
-                    char c = text.charAt(j);
-                    if (c == '"') {
-                        break;
-                    }
-                    if (c == '\\') {
-                        if (j + 1 >= text.length() || !isQuotedPairChar(text.charAt(j + 1))) {
-                            return new MediaTypeRefusal(Reason.QUOTED_PAIR, j, "has a '\\' escaping nothing it may "
-                                    + "escape");
-                        }
-                        quoted.append(text.charAt(j + 1));
-                        j += 2;
-                        continue;
-                    }
-                    if (!isQdtext(c)) {
-                        return new MediaTypeRefusal(Reason.QUOTED_CHARACTER, j, ("holds U+%04X in a quoted parameter "
-                                + "value, where it may not stand").formatted((int) c));
-                    }
-                    quoted.append(c);
-                    j++;
-                }
-                value = quoted.toString();
-                i = j + 1;
-            } else {
-                int valueEnd = valueStart;
-                while (valueEnd < text.length() && isTchar(text.charAt(valueEnd))) {
-                    valueEnd++;
-                }
-                if (valueEnd == valueStart) {
-                    return new MediaTypeRefusal(Reason.NO_VALUE, valueStart, "has the parameter '" + name + "' with "
-                            + "no value");
-                }
-                value = text.substring(valueStart, valueEnd);
-                i = valueEnd;
-            }
-            if (name.equals("charset")) {
-                value = value.toLowerCase(Locale.ROOT);
-            }
-            if (parameters.putIfAbsent(name, value) != null) {
-                return new MediaTypeRefusal(Reason.DUPLICATE_PARAMETER, nameStart, "has the parameter '" + name
-                        + "' twice, and parameters are a map");
-            }
-        }
-        return new MediaType(type.toLowerCase(Locale.ROOT), subtype.toLowerCase(Locale.ROOT), parameters);
+        parameters(text, from, to, subtypeEnd, parameters, NOT_COMPONENTS);
+        return new MediaType(fold(text, from, slash), fold(text, slash + 1, subtypeEnd), parameters);
     }
 
     /** The top-level type, lowercase: {@code text} in {@code text/html}. */
@@ -247,44 +171,179 @@ public final class MediaType {
      * @throws NullPointerException if {@code name} is null
      */
     public static boolean isRestrictedName(CharSequence name) {
-        int length = name.length();
-        if (length < 1 || length > MAX_NAME || !isAlphaNum(name.charAt(0))) {
-            return false;
-        }
-        for (int i = 1; i < length; i++) {
-            if (!isRestrictedNameChar(name.charAt(i))) {
-                return false;
-            }
-        }
-        return true;
+        return isRestrictedName(name, 0, name.length());
     }
 
-    /** The refusal of {@code name}, the {@code part} of the text beginning at {@code at}, or null where it is one. */
-    private static MediaTypeRefusal nameRefusal(String part, String name, int at, Reason length, Reason character) {
-        if (name.isEmpty() || name.length() > MAX_NAME) {
-            return new MediaTypeRefusal(length, at, "has a " + part + " of " + name.length() + " characters, and a "
-                    + part + " is 1 to 127 (RFC 6838 §4.2)");
+    private static boolean isRestrictedName(CharSequence text, int from, int to) {
+        return isNameLength(to - from) && nameCharacterRefused(text, from, to) < 0;
+    }
+
+    static boolean isNameLength(int length) {
+        return length >= 1 && length <= MAX_NAME;
+    }
+
+    /** The first character of the name over {@code [from, to)}, not empty, that may not stand where it does, or -1. */
+    static int nameCharacterRefused(CharSequence text, int from, int to) {
+        if (!isAlphaNum(text.charAt(from))) {
+            return from;
         }
-        if (!isAlphaNum(name.charAt(0))) {
-            return new MediaTypeRefusal(character, at, "has a " + part + " beginning with '" + name.charAt(0) + "', "
-                    + "and a " + part + " begins with a letter or digit (RFC 6838 §4.2)");
-        }
-        for (int i = 1; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (!isRestrictedNameChar(c)) {
-                return new MediaTypeRefusal(character, at + i, ("has U+%04X in its " + part + ", and a " + part
-                        + " is letters, digits and ! # $ & - ^ _ . + (RFC 6838 §4.2)").formatted((int) c));
+        for (int i = from + 1; i < to; i++) {
+            if (!isRestrictedNameChar(text.charAt(i))) {
+                return i;
             }
         }
-        return null;
+        return -1;
+    }
+
+    /** The first {@code /} of {@code [from, to)}, or {@code to}. */
+    static int slash(CharSequence text, int from, int to) {
+        int i = from;
+        while (i < to && text.charAt(i) != '/') {
+            i++;
+        }
+        return i;
+    }
+
+    /** Where the subtype beginning at {@code i} ends: the first {@code ;}, space or tab, or {@code to}. */
+    static int subtypeEnd(CharSequence text, int i, int to) {
+        while (i < to && text.charAt(i) != ';' && text.charAt(i) != ' ' && text.charAt(i) != '\t') {
+            i++;
+        }
+        return i;
+    }
+
+    /** Whether the parameters a parse admitted over {@code [i, to)} are any: there may be only separators. */
+    static boolean hasParameters(CharSequence text, int i, int to) {
+        for (; i < to; i++) {
+            char c = text.charAt(i);
+            if (c != ';' && c != ' ' && c != '\t') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Reads the parameters over {@code [i, to)} of the text a parse was given over {@code [from, to)}, putting each
+     * into {@code into} where it is not null, and answers the first refusal through {@code refusal}, or
+     * {@link #PASSED} where there is none. Read with no map, it allocates nothing for the first parameter, and from
+     * the second holds the names read so that a repeat is found without reading them again.
+     */
+    @SuppressWarnings("unchecked")
+    static <T> T parameters(CharSequence text, int from, int to, int i, Map<String, String> into,
+            MediaTypeRefusal<T> refusal) {
+        int first = -1;
+        Set<String> names = null;
+        while (i < to) {
+            int whitespace = i;
+            i = skipWhitespace(text, i, to);
+            if (i == to) {
+                return refusal.syntax(text, from, to, Reason.TRAILING_WHITESPACE, whitespace);
+            }
+            if (text.charAt(i) != ';') {
+                return refusal.syntax(text, from, to, Reason.SEPARATOR, i);
+            }
+            i = skipWhitespace(text, i + 1, to);
+            if (i == to || text.charAt(i) == ';') {
+                continue;
+            }
+            int nameStart = i;
+            int nameEnd = tokenEnd(text, i, to);
+            if (nameEnd == nameStart || nameEnd == to || text.charAt(nameEnd) != '=') {
+                return refusal.syntax(text, from, to, Reason.PARAMETER_NAME, nameEnd);
+            }
+            int valueStart = nameEnd + 1;
+            int valueEnd;
+            StringBuilder quoted = null;
+            if (valueStart < to && text.charAt(valueStart) == '"') {
+                if (into != null) {
+                    quoted = new StringBuilder();
+                }
+                int j = valueStart + 1;
+                while (true) {
+                    if (j >= to) {
+                        return refusal.syntax(text, from, to, Reason.UNCLOSED_QUOTE, valueStart);
+                    }
+                    char c = text.charAt(j);
+                    if (c == '"') {
+                        break;
+                    }
+                    if (c == '\\') {
+                        if (j + 1 >= to || !isQuotedPairChar(text.charAt(j + 1))) {
+                            return refusal.syntax(text, from, to, Reason.QUOTED_PAIR, j);
+                        }
+                        if (quoted != null) {
+                            quoted.append(text.charAt(j + 1));
+                        }
+                        j += 2;
+                        continue;
+                    }
+                    if (!isQdtext(c)) {
+                        return refusal.syntax(text, from, to, Reason.QUOTED_CHARACTER, j);
+                    }
+                    if (quoted != null) {
+                        quoted.append(c);
+                    }
+                    j++;
+                }
+                valueEnd = j + 1;
+            } else {
+                valueEnd = tokenEnd(text, valueStart, to);
+                if (valueEnd == valueStart) {
+                    return refusal.syntax(text, from, to, Reason.NO_VALUE, valueStart);
+                }
+            }
+            i = valueEnd;
+            boolean repeated;
+            if (into != null) {
+                String name = fold(text, nameStart, nameEnd);
+                String value = quoted != null ? quoted.toString() : text.subSequence(valueStart, valueEnd).toString();
+                repeated = into.putIfAbsent(name, name.equals("charset") ? value.toLowerCase(Locale.ROOT) : value)
+                        != null;
+            } else if (first < 0) {
+                first = nameStart;
+                repeated = false;
+            } else {
+                if (names == null) {
+                    names = new HashSet<>();
+                    names.add(fold(text, first, tokenEnd(text, first, to)));
+                }
+                repeated = !names.add(fold(text, nameStart, nameEnd));
+            }
+            if (repeated) {
+                return refusal.syntax(text, from, to, Reason.DUPLICATE_PARAMETER, nameStart);
+            }
+        }
+        return (T) PASSED;
+    }
+
+    /** The text over {@code [from, to)} in lowercase: a name, which is ASCII. */
+    static String fold(CharSequence text, int from, int to) {
+        return text.subSequence(from, to).toString().toLowerCase(Locale.ROOT);
+    }
+
+    /** Where the run of token characters beginning at {@code i} ends. */
+    static int tokenEnd(CharSequence text, int i, int to) {
+        while (i < to && isTchar(text.charAt(i))) {
+            i++;
+        }
+        return i;
+    }
+
+    /** Where the run of token characters ending at {@code end} begins, no earlier than {@code from}. */
+    static int tokenStart(CharSequence text, int from, int end) {
+        while (end > from && isTchar(text.charAt(end - 1))) {
+            end--;
+        }
+        return end;
     }
 
     private static boolean isRestrictedNameChar(char c) {
         return isAlphaNum(c) || "!#$&-^_.+".indexOf(c) >= 0;
     }
 
-    private static int skipWhitespace(String text, int i) {
-        while (i < text.length() && (text.charAt(i) == ' ' || text.charAt(i) == '\t')) {
+    private static int skipWhitespace(CharSequence text, int i, int to) {
+        while (i < to && (text.charAt(i) == ' ' || text.charAt(i) == '\t')) {
             i++;
         }
         return i;
