@@ -68,7 +68,7 @@ class TestVectorTest {
     @ParameterizedTest
     @MethodSource("vectors")
     void eachVectorIsOfTheRfcsOwnVariant(String text, int version) {
-        assertEquals(UuidVariant.RFC_9562, Uuids.variant(Uuids.parse(text)));
+        assertEquals(UuidVariant.IETF, Uuids.variant(Uuids.parse(text)));
     }
 
     @ParameterizedTest
@@ -113,7 +113,7 @@ class TestVectorTest {
             "00000000-0000-4000-B000-000000000000"})
     void theFourVersionFourExamplesOfSection42AreVersionFourOfTheRfcsVariant(String text) {
         UUID uuid = Uuids.parse(text);
-        assertEquals(OptionalInt.of(4) + " " + UuidVariant.RFC_9562, Uuids.version(uuid) + " " + Uuids.variant(uuid));
+        assertEquals(OptionalInt.of(4) + " " + UuidVariant.IETF, Uuids.version(uuid) + " " + Uuids.variant(uuid));
     }
 
     @Test

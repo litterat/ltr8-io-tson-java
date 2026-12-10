@@ -152,6 +152,16 @@ class UuidParserTest {
     }
 
     @Test
+    void aVersionNoUuidCanHaveIsAnInvariantBrokenWhenItReachesAReader() {
+        // UuidType's coherence refuses it at schema load, so a reader never sees one.
+        for (long version : new long[] {-1, 16, 99, Long.MAX_VALUE}) {
+            assertThrows(IllegalStateException.class, () -> new UuidParser(Optional.of(version)), "" + version);
+        }
+        new UuidParser(Optional.of(0L));
+        new UuidParser(Optional.of(15L));
+    }
+
+    @Test
     void theNilAndMaxUuidsHaveNoVersionUnderAnyFacet() {
         String nil = "00000000-0000-0000-0000-000000000000";
         String max = "ffffffff-ffff-ffff-ffff-ffffffffffff";

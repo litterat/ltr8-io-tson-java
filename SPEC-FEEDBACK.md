@@ -134,3 +134,58 @@ are not a version, and so admits under `version: 7` a value the facet exists to 
 
 **Suggested resolution.** §5.5 and `net.uuid_type`'s `@doc` say it: `version` admits a UUID of RFC 9562's variant
 whose version field equals it, and a UUID of any other variant is a validation error under any `version`.
+
+## 5. §7.4, §5.5: `uuid`'s `version` has no stated bound, so whether `version: 99` is a schema is not said
+
+§7.4: "A body's facets MUST between them admit a value", followed by a list of the rules that follow from it, each
+"a resolver error at schema load". The list does not name `net.uuid_type`, whose `version` is a `numeric.count`.
+RFC 9562's version field is four bits, so a UUID's version is 0 to 15, and `!uuid ^ { version: 99 }` admits no
+value. Either the list is the rule's extent and the schema stands, or the sentence is the rule and the schema is a
+resolver error; and the second needs a bound that no text states, the field's width (0 to 15) and the versions RFC
+9562 defines (1 to 8) both being candidates.
+
+**What is running.** `version` outside 0 to 15 is a resolver error at schema load, in the voice of a prefix bound
+outside its family's range. 0 and 9 to 15, which RFC 9562 defines no layout for, are accepted.
+
+**The interpretation chosen.** The sentence is the rule and the list its examples: a body that admits no value is
+refused whether or not the list names its family. The bound is the field's width, because that is what no UUID
+can exceed; the versions defined today are what a later RFC adds to.
+
+**Suggested resolution.** §5.5 bounds `version` to 0 to 15, and §7.4's list and `net.uuid_type`'s `@doc` name it.
+
+## 6. §5.5: a `uuid` is narrowed to one version, and neither to several nor to a variant
+
+"`uuid`'s `version` admits one version." Three sets of UUIDs an author asks for are not one version:
+
+- the versions that carry a timestamp, 1, 6 and 7;
+- a UUID of RFC 9562's variant of any version, which refuses the Nil and Max UUIDs and one of another variant;
+- a UUID of another variant, the one RFC 9562 reserves for Microsoft's among them, which is what a GUID read from
+  a system that predates the RFC may be.
+
+`version` is a single `numeric.count`, and no facet names a variant.
+
+**What is running.** The facet as §5.5 has it, with #4's reading. The library this implementation reads a UUID
+through (`ltr8-uuid`, `io.ltr8.uuid.UuidParser`) narrows by two sets, the variants admitted and the versions
+admitted, and refuses at construction a version outside 0 to 15 and a set of versions beside a set of variants
+that excludes RFC 9562's. `version: N` is mapped onto the one-member set; the rest is unreachable from a schema.
+What follows is a proposal and is not built.
+
+**Suggested resolution.** `net.uuid_type` takes two set facets in place of `version`, each declared as
+`net.scheme_set` is:
+
+    uuid_variant     => !enum [ncs ietf microsoft reserved]
+    uuid_variant_set => !meta.set_type { element_type: net.uuid_variant  min_items: 1 }
+    uuid_version_set => !meta.set_type { element_type: numeric.count     min_items: 1 }
+
+    uuid_type => meta.atom & atom.specification & {
+      spec?:     = "https://www.rfc-editor.org/rfc/rfc9562"
+      variants?: net.uuid_variant_set
+      versions?: net.uuid_version_set
+    }
+
+`variants` admits a UUID whose variant is a member. `versions` admits a UUID of RFC 9562's variant whose version is
+a member, so it implies that variant as `version` does in #4. Each narrows to a subset (§5.5's value tightening),
+where `version` may only be set once. Under §7.4 a member of `versions` lies in 0 to 15 (#5), and `versions` beside
+a `variants` without `ietf` admits nothing. `!uuid ^ { version: 4 }` is written `!uuid ^ { versions: [4] }`.
+
+The variant is named for the body that defines it and not `rfc9562`, so that the name outlives the RFC's number.

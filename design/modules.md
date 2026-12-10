@@ -156,12 +156,13 @@ module has a real `module-info.java`; module names mirror each module's root exp
   own so that `ltr8-net` holds only the names and addresses of an internet endpoint when it leaves this build;
   `tson-base` holds it for the host type, as it holds `ltr8-net`.
 - **`ltr8-uuid`** — **only** `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict
-  parsing (`Uuids.parse`, the RFC's one text form) and functions over that value (variant, version, timestamp, octets, octet
-  order), never generation. A copy of the library `io.ltr8:ltr8-uuid`, which has its own repository, held here
-  as a module only until it is published, when it leaves this build and arrives as `ltr8-unicode-identifier` does. It
-  depends on nothing. It exists because `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so `tson-atom`'s
-  `uuid` family judges the text through `Uuids.parse`. `tson-atom` requires it, not transitively: the family's value
-  is the JDK's, so no public signature names the library.
+  parsing (`Uuids.parse`, the RFC's one text form, and `UuidParser`, which admits only the variants and versions
+  given) and functions over that value (variant, version, timestamp, octets, octet order), never generation. A copy of
+  the library `io.ltr8:ltr8-uuid`, which has its own repository, held here as a module only until it is published,
+  when it leaves this build and arrives as `ltr8-unicode-identifier` does. It depends on nothing. It exists because
+  `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so `tson-atom`'s `uuid` family judges the text and its
+  `version` facet through a `UuidParser`. `tson-atom` requires it, not transitively: the family's value is the JDK's,
+  so no public signature names the library.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

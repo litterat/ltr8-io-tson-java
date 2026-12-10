@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.CharBuffer;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -31,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * {@link Uuids#parse} over a {@link CharSequence} that is not a {@code String}, and over a range of a larger buffer:
  * the outcome the {@code String} has, a refusal's index into the caller's buffer, and no copy and no read outside
- * the range where the text is a UUID.
+ * the range where the text is a UUID, nor by a form that does not throw or by a {@link UuidParser}.
  */
 class CharSequenceInputTest {
 
@@ -95,6 +96,38 @@ class CharSequenceInputTest {
         int to = from + text.length();
         assertEquals(whole, outcome(() -> Uuids.parse(new Guarded(text, 0, text.length(), false))));
         assertEquals(whole, outcome(() -> Uuids.parse(new Guarded(buffer, from, to, false), from, to)));
+    }
+
+    /** The forms that do not throw copy no text, whether they admit it or not, and nor does a configured parser. */
+    @ParameterizedTest
+    @MethodSource("textsAndPadding")
+    void theFormsThatDoNotThrowAndAConfiguredParserReadWithoutACopy(String text, String before, String after) {
+        Outcome whole = outcome(() -> Uuids.parse(text));
+        String buffer = before + text + after;
+        int from = before.length();
+        int to = from + text.length();
+        CharSequence alone = new Guarded(text, 0, text.length(), false);
+        CharSequence ranged = new Guarded(buffer, from, to, false);
+        boolean admitted = whole.reason == null;
+        assertEquals(admitted, Uuids.tryParse(alone).isPresent());
+        assertEquals(admitted, Uuids.isValid(alone));
+        assertEquals(admitted, Uuids.tryParse(ranged, from, to).isPresent());
+        assertEquals(admitted, Uuids.isValid(ranged, from, to));
+        UuidParser ietf = Uuids.parser().variants(UuidVariant.IETF).build();
+        boolean ietfAdmits = admitted && Uuids.variant((UUID) whole.value) == UuidVariant.IETF;
+        assertEquals(ietfAdmits, ietf.tryParse(alone).isPresent());
+        assertEquals(ietfAdmits, ietf.isValid(alone));
+        assertEquals(ietfAdmits, ietf.tryParse(ranged, from, to).isPresent());
+        assertEquals(ietfAdmits, ietf.isValid(ranged, from, to));
+        if (admitted) {
+            assertEquals(whole.value, UuidParser.ANY.parse(alone));
+            assertEquals(whole.value, UuidParser.ANY.parse(ranged, from, to));
+            if (ietfAdmits) {
+                assertEquals(whole.value, ietf.parse(ranged, from, to));
+            } else {
+                assertThrows(UuidConstraintException.class, () -> ietf.parse(ranged, from, to));
+            }
+        }
     }
 
     @Test

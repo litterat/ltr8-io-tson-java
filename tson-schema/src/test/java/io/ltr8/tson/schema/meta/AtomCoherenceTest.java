@@ -414,6 +414,17 @@ class AtomCoherenceTest {
                 "max_prefix 129 is outside the family range 0-128");
     }
 
+    /** RFC 9562's version field is four bits, so a version past them admits no UUID. */
+    @Test
+    void uuidRejectsAVersionOutsideTheFourBitField() {
+        assertViolation(new UuidType(some(16)), "version 16 is outside the family range 0-15");
+        assertViolation(new UuidType(some(99)), "version 99 is outside the family range 0-15");
+        assertViolation(new UuidType(some(-1)), "version -1 is outside the family range 0-15");
+        assertCoherent(new UuidType(some(0)));
+        assertCoherent(new UuidType(some(4)));
+        assertCoherent(new UuidType(some(15)));
+    }
+
     // ── Families with nothing orderable to contradict ─────────────────────────
 
     /**
@@ -423,7 +434,6 @@ class AtomCoherenceTest {
      */
     @Test
     void selectorOnlyFamiliesHaveNothingToContradict() {
-        assertCoherent(new UuidType(some(4)));
         assertCoherent(new ComplexType(ComplexType.Component.FLOAT64));
         assertCoherent(new MacType("s"));
         assertCoherent(new Ipv4Type("s", v4("10.0.0.0/8"), v4("10.1.0.0/16")));

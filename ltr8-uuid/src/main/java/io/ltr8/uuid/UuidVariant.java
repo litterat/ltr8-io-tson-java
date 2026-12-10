@@ -17,7 +17,7 @@ package io.ltr8.uuid;
 
 /**
  * The family a UUID's layout belongs to, which the leading bits of its ninth octet say: the first hexadecimal digit
- * of the fourth group of its text. RFC 9562 defines the layouts of one family, {@link #RFC_9562}, and sets aside the
+ * of the fourth group of its text. RFC 9562 defines the layouts of one family, {@link #IETF}, and sets aside the
  * others; every 128-bit value belongs to exactly one of the four. {@link Uuids#variant} answers it.
  */
 public enum UuidVariant {
@@ -30,9 +30,10 @@ public enum UuidVariant {
 
     /**
      * The ninth octet's top two bits are 1 and 0, so the digit is {@code 8}, {@code 9}, {@code a} or {@code b}: the
-     * family whose layouts RFC 9562 defines, and the only one in which a UUID has a {@link Uuids#version}.
+     * family whose layouts the IETF defines in RFC 9562, and the only one in which a UUID has a
+     * {@link Uuids#version}.
      */
-    RFC_9562,
+    IETF,
 
     /**
      * The ninth octet's top three bits are 1, 1 and 0, so the digit is {@code c} or {@code d}: kept apart for
