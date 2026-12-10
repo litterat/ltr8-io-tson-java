@@ -8,7 +8,8 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.reader.Dom;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.net.CidrNetwork;
+import io.ltr8.net.CidrInet4Network;
+import io.ltr8.net.CidrInet6Network;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -182,9 +183,9 @@ class CoreSchemaImportTest {
         TsonCompiledSchema compiledNet =
                 TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonBundledSchemas.NET_ID);
 
-        assertEquals(CidrNetwork.parse("10.0.0.0/8", 32),
+        assertEquals(CidrInet4Network.parse("10.0.0.0/8"),
                 Dom.of((TsonValue) compiledNet.get("cidr4").read(TestDocuments.document("\"10.0.0.0/8\""))));
-        assertEquals(CidrNetwork.parse("2001:db8::/32", 128),
+        assertEquals(CidrInet6Network.parse("2001:db8::/32"),
                 Dom.of((TsonValue) compiledNet.get("cidr6").read(TestDocuments.document("\"2001:db8::/32\""))));
     }
 }

@@ -512,25 +512,25 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **What every library shares, awaiting rulings.** Three questions decide the shape of each library below, so
-  they come before any of them moves:
-  - Whether one library may depend on another. `ltr8-net` requires `ltr8-unicode-identifier` for IDNA2008, an HTTP
-    link's target is a URI and an extended parameter carries a language tag. Either a library embeds what it needs
-    and carries the rest as text, or "depends on nothing" means nothing outside the family.
-  - One way to refuse. `ltr8-net` throws a typed exception for a host and an IRI and a bare
-    `IllegalArgumentException` for a CIDR network, `ltr8-http` a typed one for a media type, and a message cannot
-    be compared across six implementations:
-    a refusal needs a code that is the same in each.
-  - Where the vectors live. The behaviour six implementations agree on is a language-neutral corpus per library,
-    as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
+- [ ] **A library's parser takes the constraints: the formats still to move.** A library is the core any
+  serialization engine reads a format through, so what narrows a format is an option of the library's configurable
+  parser and never rebuilt by each engine; `InternetAddressParser` and `CidrNetworkParser` (`ltr8-net`) are the
+  pattern, and their `tson-atom` parsers map a facet record onto the options and a refusal onto a diagnostic. Still
+  narrowed in `tson-atom`: a host name's `allow_idn`, a URI's `schemes`, `allow_relative` and `allow_fragment`, a
+  media type's `allow_parameters`, `types` and `suffixes`, and a UUID's `version`, whose library is not edited
+  here. Awaiting a ruling: whether a facet's coherence (`AtomCoherence`, `tson-schema`) becomes the library's
+  `build()` refusal, which the two parsers already give for a prefix bound.
+- [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
+  language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
 - [ ] **`ltr8-net` becomes `ltr8-internet`.** The module and its package (`io.ltr8.net`) take the name, and what it
   holds is the names and addresses of an internet endpoint: IP addresses and CIDR networks, host names under
-  IDNA2008, URIs and IRIs. A mailbox joins: RFC 5321's
+  IDNA2008, URIs and IRIs. The addresses and networks refuse as `ltr8-uuid` does, a `…SyntaxException` with a
+  `reason()` code and an `index()`; the rest follow: `MacAddress` returns `null`, and `HostSyntaxException` and
+  `IriSyntaxException` carry a reason that is text, not a code. A mailbox joins: RFC 5321's
   `Mailbox` with RFC 6531's internationalised form, and a ruling on how much of RFC 5322 beside it (display names,
-  comments, the obsolete forms), replacing the `addr-spec` pattern `EmailParser` (`tson-atom`) matches. The
-  prefix-length parse exists twice, `CidrBits.prefixLength` and `CidrParsing.tryParsePrefixLength` (`tson-atom`),
-  and becomes the library's. Whether EUI-48, an IEEE format, stays is part of the scope statement.
+  comments, the obsolete forms), replacing the `addr-spec` pattern `EmailParser` (`tson-atom`) matches. Whether
+  EUI-48, an IEEE format, stays is part of the scope statement.
 
 - [ ] **`ltr8-datetime` holds the date and time formats.** RFC 3339's date, time and timestamp, and the two spans
   cut from its Appendix A `duration` production, a clock duration and a calendar period. The grammars are

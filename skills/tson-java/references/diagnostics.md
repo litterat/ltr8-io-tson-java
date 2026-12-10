@@ -191,6 +191,8 @@ RuntimeException
 ├── LexException                   (unexported lexer package) malformed UTF-8, non-NFC unquoted token, …
 ├── IRegexSyntaxException         io.ltr8.iregex
 ├── IriSyntaxException             io.ltr8.net (an IllegalArgumentException) — .text(), .index(), .reason()
+├── InternetAddressSyntaxException, CidrSyntaxException  io.ltr8.net (IllegalArgumentException) — .reason() code, .index()
+├── InternetAddressConstraintException, CidrConstraintException  io.ltr8.net — .constraint(), the value refused
 ├── UnsupportedOperationException  a gap: this library has not implemented that yet
 └── IllegalStateException          an internal invariant broke — a bug here, not bad input
 ```

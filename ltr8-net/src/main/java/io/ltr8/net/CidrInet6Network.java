@@ -1,8 +1,10 @@
 package io.ltr8.net;
 
+import java.net.Inet6Address;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * An IPv6 CIDR network -- 16 prefix octets and a prefix length of 0 to 128.
@@ -27,9 +29,28 @@ public record CidrInet6Network(byte[] prefix, int prefixLength) implements CidrN
         prefix = prefix.clone();
     }
 
-    /** {@code text} as an IPv6 network, or {@code null} where it is not one -- see {@link CidrNetwork#parse}. */
+    /**
+     * The network {@code text} names, its host bits unjudged: {@link #hostBitsAreZero} is that question.
+     *
+     * @throws CidrSyntaxException if the text is not an IPv6 address, a {@code /} and a prefix length of 0-128
+     * @throws NullPointerException if {@code text} is null
+     */
     public static CidrInet6Network parse(String text) {
-        return (CidrInet6Network) CidrNetwork.parse(text, FAMILY_BITS);
+        return (CidrInet6Network) AddressFamily.IPV6.network(text);
+    }
+
+    public static Optional<CidrInet6Network> tryParse(String text) {
+        return Optional.ofNullable((CidrInet6Network) AddressFamily.IPV6.tryNetwork(text));
+    }
+
+    /** Whether {@link #parse} would return a network. */
+    public static boolean isWellFormed(String text) {
+        return AddressFamily.IPV6.isNetwork(text);
+    }
+
+    /** A builder of a parser of IPv6 networks, which judges host bits and the options it is given. */
+    public static CidrNetworkParser.Builder<CidrInet6Network> parser() {
+        return new CidrNetworkParser.Builder<>(AddressFamily.IPV6);
     }
 
     @Override
@@ -40,6 +61,11 @@ public record CidrInet6Network(byte[] prefix, int prefixLength) implements CidrN
     @Override
     public boolean contains(byte[] address) {
         return CidrBits.contains(prefix, prefixLength, address);
+    }
+
+    /** Whether {@code address} lies inside this network. */
+    public boolean contains(Inet6Address address) {
+        return CidrBits.contains(prefix, prefixLength, address.getAddress());
     }
 
     @Override

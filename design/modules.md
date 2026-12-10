@@ -135,8 +135,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   reads an RFC 3986 URI-reference or RFC 3987 IRI-reference into its components as written (or throws
   `IriSyntaxException`), never resolving, normalising or percent-decoding. A library with no `Tson` prefix, as
   `io.ltr8.bind` has none: it knows nothing of TSON and is usable on its own. Beside `Iri`: `InternetAddress` (RFC
-  3986's IPv4 and RFC 4291's IPv6 text forms, to octets and back, which `Iri`'s IP literals read through), the
-  `CidrNetwork` pair (RFC 4632 / RFC 4291 §2.3 prefixes, with containment and the host-bits rule), `MacAddress` (RFC
+  3986's IPv4 and RFC 4291's IPv6 text forms, to the JDK's `Inet4Address`/`Inet6Address` and back, which `Iri`'s IP
+  literals read through), the `CidrNetwork` pair (RFC 4632 / RFC 4291 §2.3 prefixes, with containment and the
+  host-bits rule), the configurable parsers that take what narrows those two (`InternetAddressParser`,
+  `CidrNetworkParser`), `MacAddress` (RFC
   9542's EUI-48), `HostName` (a domain name in either label form, IDNA2008, over `Idna`), `Idna` (RFC 5892's derived
   property, computed by the RFC's rules and checked against IANA's last table; RFC 5893's Bidi rule; RFC 3492's
   Punycode) and `Host` (a `HostName` or a `Host.Address`). Each exists
@@ -148,7 +150,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   one consumer, and no public signature here names an `ltr8-unicode-identifier` type, so the dependency is `implementation`.
   `tson-base` requires it transitively (`CanonicalIdentity`, `SchemaReference`, and its values as host types),
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
-  `AtomTypeParser` that adds the facets.
+  `AtomTypeParser` that adds the facets, or, for an address or a network, maps them onto the library's options.
 - **`ltr8-http`** — **only** `io.ltr8.http`: the values an HTTP field carries, of which it holds one, `MediaType` (RFC
   6838, RFC 9110 parameters), equal by type, subtype and parameter map. It depends on nothing. It is a module of its
   own so that `ltr8-net` holds only the names and addresses of an internet endpoint when it leaves this build;

@@ -987,7 +987,7 @@ class TsonObjectReaderTest {
     void builtinIpv6AnnotationBindsDirectlyThroughTheMapper() throws DataBindException, UnknownHostException {
         // Ipv6Parser#read always returns Inet6Address specifically -- including for IPv4-mapped
         // input text, where the generic InetAddress.getByAddress(byte[]) would otherwise silently
-        // hand back an Inet4Address instead (see Ipv6Parser's Javadoc). Quoted because ':' is not a
+        // hand back an Inet4Address instead (see InternetAddress.parseIpv6). Quoted because ':' is not a
         // legal unquoted-token character (§7.2).
         Ipv6Holder h = mapper.read("{ value: !ipv6 \"2001:db8::1\" }", Ipv6Holder.class);
         assertEquals(Inet6Address.getByAddress(null,

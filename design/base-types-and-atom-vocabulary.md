@@ -193,15 +193,18 @@ does narrow, such as a media type that must parse, is a type of its own.
   not in NFC, where `IdentifierParser.IDENTIFIER` reads a value and puts it into NFC first. It lives in `tson-atom`
   rather than `tson-base` because its one definition is `tson-schema`'s, and `tson-atom` is the module under both
   encodings that can see it.
-- **The network family reuses one grammar per address form, never a second copy.** Both are `ltr8-net`'s
-  `InternetAddress`, which `Iri`'s grammar reads its IP literals through too: its IPv6 half parses RFC 4291 §2.2's
-  embedded IPv4 tail through the same strict `dec-octet` rule `Ipv4Parser` reads, and `Cidr4Parser`/`Cidr6Parser`
-  parse a network's address half through those two — so the JDK leniency `Ipv4Parser`'s Javadoc documents is shut out
-  in one place. The CIDR pair adds §5.5's two validation rules (prefix length inside the family range; host bits zero
-  under that prefix, since a network that accepted and masked would be lossy) and the `min_prefix`/`max_prefix`
-  facets. **`within`/`excluding` apply across all four**, each family asking its own question of the same arithmetic:
-  an address must fall inside some permitted network and outside every excluded one; a network must be a subnet of a
-  permitted one and must not overlap an excluded one, since a block partly inside an exclusion is partly excluded.
+- **The network family reuses one grammar per address form, never a second copy, and judges no facet of its
+  own.** Both are `ltr8-net`'s `InternetAddress`, which `Iri`'s grammar reads its IP literals through too: its IPv6
+  half reads RFC 4291 §2.2's embedded IPv4 tail by the same strict `dec-octet` rule, and a CIDR network's address
+  half is read by those two — so the JDK leniency `InternetAddress`'s Javadoc documents is shut out in one place.
+  §5.5's two network rules (prefix length inside the family range; host bits zero, since a network that accepted
+  and masked would be lossy), `min_prefix`/`max_prefix`, and **`within`/`excluding` across all four** are
+  `ltr8-net`'s parser options (`InternetAddressParser`, `CidrNetworkParser`), each family asking its own question
+  of the same arithmetic: an address must fall inside some permitted network and outside every excluded one; a
+  network must be a subnet of a permitted one and must not overlap an excluded one, since a block partly inside an
+  exclusion is partly excluded. The four parsers build the library's parser once from their facet record and word
+  its refusals (`NetworkRefusal`); a refusal's class is §5.5's, so the library's `PREFIX_ABOVE_WIDTH`, filed with
+  the text's syntax, is a validation error here.
 - **`uri`/`uri_reference` (`net.uri_type`, RFC 3986) and `iri`/`iri_reference` (`net.iri_type`, RFC 3987) share one
   recognizer, `ltr8-net`'s `Iri`**, under its URI or IRI grammar, and read to the `Iri` itself: the text as written,
   split into its components. `java.net.URI` (RFC 2396) is a binding target, never the judge — `JavaUriAtom` holds a
@@ -215,13 +218,14 @@ does narrow, such as a media type that must parse, is a type of its own.
   duplicate, and `UriType.admitsScheme` compares a value's scheme in that form (RFC 3986 §3.1).
 - **A CIDR value is a network, not its text, and a family each** — `cidr4` reads to `io.ltr8.net.CidrInet4Network`
   and `cidr6` to `CidrInet6Network` (the prefix octets and the prefix length), so `2001:0db8:0000:…/32` binds equal to
-  `2001:db8::/32`, and writing goes through RFC 5952's canonical form. **A type each because a host type is how a
-  component names a family**: `HostAtoms` inverts the vocabulary by class, so a class two families produce answers
-  nothing — the reason `Inet4Address` and `Inet6Address` are separate too. They share the sealed `CidrNetwork`
-  supertype and, through `CidrBits`, one implementation of the prefix arithmetic; a component naming the supertype
-  binds as a union, which is what it is. `mac` and `email` keep `String`: nothing about their text decomposes into a
-  value a schema compares. Both networks are Java records registered as **atoms** (`AtomContext.hostTypes()`), or
-  `ltr8-bind`'s record auto-detection would expect `{ prefix: … prefixLength: … }` on the wire where one token stands.
+  `2001:db8::/32`, and writing goes through RFC 5952's canonical form, as an `ipv6`'s does. **A type each because
+  a host type is how a component names a family**: `HostAtoms` inverts the vocabulary by class, so a class two
+  families produce answers nothing — the reason `Inet4Address` and `Inet6Address` are separate too. They share the
+  sealed `CidrNetwork` supertype and, through `CidrBits`, one implementation of the prefix arithmetic; a component
+  naming the supertype binds as a union, which is what it is. `mac` and `email` keep `String`: nothing about their
+  text decomposes into a value a schema compares. Both networks are Java records registered as **atoms**
+  (`AtomContext.hostTypes()`), or `ltr8-bind`'s record auto-detection would expect `{ prefix: … prefixLength: … }`
+  on the wire where one token stands.
 - **The exact tiers' sparse `members` set is a facet, and its identity is [TSON-DATA] §4.3's.** `integer` and `number`
   carry a member set (§5.6) for a value set that is neither a contiguous range nor an arithmetic progression;
   `IntegerParser`/`DecimalParser` apply it beside the bounds and `multiple_of`. Membership is the value denoted: `0x50`

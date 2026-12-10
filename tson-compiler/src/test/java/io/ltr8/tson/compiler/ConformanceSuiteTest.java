@@ -21,6 +21,8 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
+import io.ltr8.net.CidrInet4Network;
+import io.ltr8.net.CidrInet6Network;
 import io.ltr8.net.CidrNetwork;
 import io.ltr8.tson.base.atom.Complex;
 import io.ltr8.tson.suite.Vectors;
@@ -724,9 +726,9 @@ class ConformanceSuiteTest {
             // and a value-parsing one cannot both satisfy it (§5.2 leaves the host type open).
             case "cidr4", "cidr6" -> {
                 CidrNetwork actual = (CidrNetwork) atomType.boundTo(CidrNetwork.class).orElseThrow().read(token);
-                int familyBits = typeRef.equals("cidr4") ? 32 : 128;
-                assertEquals(CidrNetwork.parse(((TokenValue) payload).text(), familyBits), actual,
-                        "vocabulary value");
+                String expected = ((TokenValue) payload).text();
+                assertEquals(typeRef.equals("cidr4") ? CidrInet4Network.parse(expected)
+                        : CidrInet6Network.parse(expected), actual, "vocabulary value");
             }
             case "text", "mac", "email" -> {
                 // The atoms whose host value is text, so the oracle is a plain string compare with no parse

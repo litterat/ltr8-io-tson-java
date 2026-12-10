@@ -3,9 +3,11 @@
  *
  * <ul>
  *   <li>{@link io.ltr8.net.Iri} -- RFC 3986 URI-references and RFC 3987 IRI-references.</li>
- *   <li>{@link io.ltr8.net.InternetAddress} -- RFC 3986's IPv4 and RFC 4291's IPv6 text forms, to octets and back.</li>
+ *   <li>{@link io.ltr8.net.InternetAddress} -- RFC 3986's IPv4 and RFC 4291's IPv6 text forms, to the JDK's
+ *       {@code Inet4Address} and {@code Inet6Address} and back, and {@link io.ltr8.net.InternetAddressParser}, which
+ *       admits only the addresses within or outside the networks it is given.</li>
  *   <li>{@link io.ltr8.net.CidrNetwork} -- CIDR networks, one type per family, with containment and the host-bits
- *       rule.</li>
+ *       rule, and {@link io.ltr8.net.CidrNetworkParser}, which adds prefix-length bounds and networks.</li>
  *   <li>{@link io.ltr8.net.MacAddress} -- RFC 9542's EUI-48 text form.</li>
  *   <li>{@link io.ltr8.net.HostName} -- a domain name in either label form, judged by IDNA2008.</li>
  *   <li>{@link io.ltr8.net.Idna} -- IDNA2008 over a label of a domain name: RFC 5892's derived property and
@@ -17,6 +19,13 @@
  * <p>Every one exists because the JDK's answer is a different grammar: {@code java.net.URI} implements RFC 2396
  * and cannot hold a host beyond US-ASCII, and {@code java.net.InetAddress}'s literal parsing admits leading zeros,
  * short forms and bare integers. JDK types are where values may be held, never what judges text.
+ *
+ * <h2>Refusals</h2>
+ *
+ * <p>An address or a network that is not one is refused by an exception carrying a {@code reason()} code and an
+ * {@code index()}, the same in every port of this library; one that is but lies outside a parser's options by a
+ * constraint exception, another type, naming the option. Each throwing parse has forms that do not throw, which
+ * build no exception to answer.
  *
  * <h2>URIs and IRIs</h2>
  *

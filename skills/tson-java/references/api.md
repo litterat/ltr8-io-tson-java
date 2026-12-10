@@ -793,17 +793,54 @@ public final class IriSyntaxException extends IllegalArgumentException {
     public String text();  public int index();  public String reason(); }
 
 public sealed interface CidrNetwork permits CidrInet4Network, CidrInet6Network {
-    byte[] prefix();  int prefixLength();  int familyBits();
-    boolean contains(byte[] address);  boolean contains(CidrNetwork other);
+    byte[] prefix();  int prefixLength();  int familyBits();  boolean hostBitsAreZero();  String text();
+    boolean contains(byte[] address);  boolean contains(CidrNetwork other);  boolean overlaps(CidrNetwork other);
 }
-public record CidrInet4Network(byte[] prefix, int prefixLength) implements CidrNetwork {
-    public static CidrInet4Network parse(String text); }       // or null; CidrInet6Network alike
+public record CidrInet4Network(byte[] prefix, int prefixLength) implements CidrNetwork {  // CidrInet6Network alike
+    public static CidrInet4Network parse(String text);          // or CidrSyntaxException; host bits not judged
+    public static Optional<CidrInet4Network> tryParse(String text);
+    public static boolean isWellFormed(String text);
+    public static CidrNetworkParser.Builder<CidrInet4Network> parser();
+    public boolean contains(Inet4Address address);
+}
 
 public final class InternetAddress {                 // functions, not a value
-    public static byte[] ipv4(String text);          // four octets, or null
-    public static byte[] ipv6(String text);          // sixteen octets, or null
-    public static String ipv4Text(byte[] octets);  public static String ipv6Text(byte[] octets);
+    public static Inet4Address parseIpv4(String text);   // or InternetAddressSyntaxException
+    public static Optional<Inet4Address> tryParseIpv4(String text);  public static boolean isIpv4(String text);
+    public static Inet6Address parseIpv6(String text);   // always Inet6Address, an IPv4-mapped one included
+    public static Optional<Inet6Address> tryParseIpv6(String text);  public static boolean isIpv6(String text);
+    public static String text(Inet4Address address);    // dotted-quad
+    public static String text(Inet6Address address);    // RFC 5952
+    public static InternetAddressParser.Builder<Inet4Address, CidrInet4Network> ipv4Parser();  // ipv6Parser() alike
 }
+
+// The configurable parsers: immutable, thread-safe; parse throws the syntax exception, or the constraint one
+// when the text is of the format and an option refuses it. tryParse/isValid answer either refusal without one.
+public final class InternetAddressParser<A extends InetAddress, N extends CidrNetwork> {
+    public static final InternetAddressParser<Inet4Address, CidrInet4Network> IPV4;   // no option set; IPV6 alike
+    A parse(String text);  Optional<A> tryParse(String text);  boolean isValid(String text);
+    Optional<InternetAddressConstraintException.Constraint> violation(A address);   // WITHIN, EXCLUDING
+    List<N> within();  List<N> excluding();
+    // Builder: within(List<N>), excluding(List<N>), build()
+}
+public final class CidrNetworkParser<N extends CidrNetwork> {   // host bits are always judged
+    public static final CidrNetworkParser<CidrInet4Network> IPV4;                      // no option set; IPV6 alike
+    N parse(String text);  Optional<N> tryParse(String text);  boolean isValid(String text);
+    Optional<CidrConstraintException.Constraint> violation(N network);
+    // HOST_BITS, MIN_PREFIX, MAX_PREFIX, WITHIN (subnet of one), EXCLUDING (overlaps one), judged in that order
+    OptionalInt minPrefix();  OptionalInt maxPrefix();  List<N> within();  List<N> excluding();
+    // Builder: minPrefix(int), maxPrefix(int), within(List<N>), excluding(List<N>), build() -- IllegalArgumentException
+    // naming the option for a bound outside 0 to the family's width or minPrefix above maxPrefix
+}
+
+// Each an IllegalArgumentException; reason()/index() and constraint() are the same in every port, the message is not.
+public final class InternetAddressSyntaxException { Reason reason(); int index(); }
+// UNEXPECTED_CHARACTER, UNEXPECTED_END, LEADING_ZERO, OCTET_ABOVE_255, OCTET_COUNT, GROUP_TOO_LONG, GROUP_COUNT,
+// SECOND_COMPRESSION
+public final class CidrSyntaxException { Reason reason(); int index(); }
+// SLASH, PREFIX_LENGTH, PREFIX_ABOVE_WIDTH, ADDRESS (getCause() is the InternetAddressSyntaxException)
+public final class InternetAddressConstraintException { Constraint constraint(); InetAddress address(); }
+public final class CidrConstraintException { Constraint constraint(); CidrNetwork network(); }
 public final class MacAddress { public static byte[] eui48(String text); }   // six octets, or null
 
 public sealed interface Host permits HostName, Host.Address {   // what !host reads to
@@ -832,8 +869,9 @@ public final class Idna {                            // IDNA2008's mechanisms ov
 ```
 
 `Iri` is the value the four URI atoms read to. `InternetAddress` is strict where `java.net.InetAddress` is not
-(no `0177.0.0.1`, no BSD short forms), and its octets are what `InetAddress.getByAddress` takes; `!ipv4`/`!ipv6`
-read to `Inet4Address`/`Inet6Address` built that way. `Idna` is the mechanisms `HostName` applies, not the protocol:
+(no `0177.0.0.1`, no BSD short forms) and builds the JDK's value from the octets it read; `!ipv4`/`!ipv6` read
+through it, their `within`/`excluding` facets the options of an `InternetAddressParser`, and `!cidr4`/`!cidr6`'s
+facets those of a `CidrNetworkParser`. `Idna` is the mechanisms `HostName` applies, not the protocol:
 the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a label already in NFC.
 
 ---

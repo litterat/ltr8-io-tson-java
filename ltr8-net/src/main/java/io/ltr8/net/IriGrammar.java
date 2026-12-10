@@ -143,7 +143,7 @@ final class IriGrammar {
             }
             return new Iri.Host(Iri.Host.Kind.IP_FUTURE, literal);
         }
-        if (InternetAddress.ipv6(literal) == null) {
+        if (!InternetAddress.isIpv6(literal)) {
             throw fail("has '[" + literal + "]', which is not an IPv6 address (RFC 3986 §3.2.2)", from);
         }
         return new Iri.Host(Iri.Host.Kind.IPV6, literal);
@@ -200,7 +200,7 @@ final class IriGrammar {
 
     /** RFC 3986's {@code IPv4address}, by {@link InternetAddress}'s grammar, which the IPv4 family shares. */
     private boolean isIpv4(int from, int to) {
-        return InternetAddress.ipv4(text.substring(from, to)) != null;
+        return AddressGrammar.ipv4(text, from, to, null, 0) == AddressGrammar.ACCEPTED;
     }
 
     /** RFC 3987 §2.2's {@code ucschar}: the BMP's letters and marks, then each supplementary plane but the last two. */

@@ -52,16 +52,13 @@ import java.util.Optional;
  * uri_type} ({@code uri} and {@code uri_reference}, §5.5) -- see {@link UriParser}'s Javadoc for why it's the
  * one atom here that doesn't validate its own shape ahead of the JDK type it delegates to. And with {@code
  * iri_type} ({@code iri} and {@code iri_reference}, RFC 3987), judged through the URI each maps to (see {@link
- * IriParser}). And with {@code ipv4_type}
- * ({@code ipv4}, §5.5) -- see {@link Ipv4Parser}'s Javadoc for why its JDK leniency gap is a real
- * SSRF-adjacent concern, not just a spec-fidelity one, and how that's handled. And with {@code
- * ipv6_type} ({@code ipv6}, §5.5) -- a hand-rolled RFC 4291 §2.2 compiler for the same reason, see
- * {@link Ipv6Parser}'s Javadoc. And with {@code cidr4_type}/{@code cidr6_type} ({@code cidr4}/{@code cidr6},
- * §5.5), which reuse those two address grammars for the address half of a network. And with {@code mac_type}
- * ({@code mac}, §5.5, EUI-48 per RFC 9542). And with {@code hostname_type} ({@code hostname}, a domain name in
- * either label form, see {@link HostnameParser}) and {@code host_type} ({@code host}, a host name or an IP
- * address, see {@link HostParser}) and {@code media_type_type} ({@code media_type}, a media type, see
- * {@link MediaTypeParser}). Those eight are net.tn's.
+ * IriParser}). And with {@code ipv4_type} ({@code ipv4}, §5.5) and {@code ipv6_type} ({@code ipv6}, §5.5), read by
+ * {@link io.ltr8.net.InternetAddress} rather than the JDK's laxer literal parsing (see {@link Ipv4Parser}). And with
+ * {@code cidr4_type}/{@code cidr6_type} ({@code cidr4}/{@code cidr6}, §5.5), which reuse those two address grammars
+ * for the address half of a network. And with {@code mac_type} ({@code mac}, §5.5, EUI-48 per RFC 9542). And with
+ * {@code hostname_type} ({@code hostname}, a domain name in either label form, see {@link HostnameParser}) and
+ * {@code host_type} ({@code host}, a host name or an IP address, see {@link HostParser}) and {@code
+ * media_type_type} ({@code media_type}, a media type, see {@link MediaTypeParser}). Those eight are net.tn's.
  *
  * <p>And with {@code email_type} ({@code email}, §5.5's own row beside {@code uuid}/{@code ipv4}/{@code mac},
  * with the shape net.tn gives it) -- the RFC 5322 pin is scoped there to the {@code dot-atom "@" dot-atom}

@@ -6,8 +6,9 @@ host names), `Idna` (IDNA2008's mechanisms over a label: RFC 5892's derived prop
 Punycode) and `Host` (a host name or an address). Depends only on
 `ltr8-unicode-identifier`, for NFC, the Unicode properties the IDNA derivation reads and the runtime Unicode version,
 and knows nothing of TSON, so it carries no `Tson` prefix and is usable on its own, as `io.ltr8.bind` is. A type here
-parses to a value or reports that the text is not one; facets, diagnostics and schema vocabulary are `tson-atom`'s,
-which wraps each format.
+parses to a value or refuses the text. What narrows an address or a network is an option of its configurable parser
+(`InternetAddressParser`, `CidrNetworkParser`), never rebuilt by an engine; diagnostics and schema vocabulary are
+`tson-atom`'s, which maps its facets onto those options.
 
 - `Iri` rewrites nothing: no resolution, normalisation, case folding or percent-decoding; callers compare as written.
   A value type is equal by its value instead -- `HostName` by name in either label form and `Host.Address` by octets.
@@ -19,5 +20,10 @@ which wraps each format.
   make, data never throws and answers with the refusing value, and `null` or an index out of bounds throws at entry
   (`IdnaInvalidInputTest`).
 - Never delegate to `java.net.URI` (RFC 2396, no non-ASCII host) or `InetAddress`'s literal parsing (leading
-  zeros, short forms, bare integers). A JDK type is a binding target in `tson-atom`, never the judge.
+  zeros, short forms, bare integers). A JDK type holds a value, never judges text.
+- An address or network refuses one way, a `…SyntaxException` with a `reason()` code and an `index()` that every
+  port of the library agrees on, and a value outside a parser's options is a `…ConstraintException`, another type.
+  The non-throwing forms (`tryParse…`, `is…`, `isValid`, `violation`) never catch: `AddressGrammar`'s scanners return
+  a packed refusal, and only the throwing form builds an exception from it. `AddressScannerEquivalenceTest` holds
+  the scanners to a regex-and-split oracle of the same RFC productions.
 - One grammar per form: `Iri`'s IP literals read through `InternetAddress`.

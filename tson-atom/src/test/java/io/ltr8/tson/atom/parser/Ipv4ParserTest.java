@@ -63,7 +63,7 @@ class Ipv4ParserTest {
     }
 
     @Test
-    void writeUsesGetHostAddressNotToString() {
+    void writesTheDottedQuadWithNoStraySlash() {
         // Regression check: Inet4Address#toString() prepends a stray "/".
         String written = Ipv4Parser.UNCONSTRAINED.write(Ipv4Parser.UNCONSTRAINED.read(token("192.168.0.1")));
         assertEquals("192.168.0.1", written);
