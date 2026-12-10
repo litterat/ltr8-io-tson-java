@@ -4,7 +4,7 @@ import java.util.Optional;
 
 /**
  * {@code rational = [lead-sign] decimal-natural "/" denominator} -- an extended form, like {@link
- * NumberGrammar#isHexFloat}, recognised only through {@link NumberGrammar#tryRational},
+ * NumberGrammar#isHexFloat}, recognised only through {@link NumberGrammar#tryParseRational},
  * never part of {@link NumberGrammar#tryParse}'s base {@code number} production. Unlike
  * hex-float, this one *is* decomposed into a structural record (mirroring {@link NumberForm}):
  * there's no JDK compiler for "numerator/denominator" text to delegate to the way {@code

@@ -4,7 +4,7 @@ import java.util.Optional;
 
 /**
  * {@code complex = [lead-sign] magnitude sign magnitude imag-unit / [lead-sign] magnitude imag-unit}
- * -- an extended form, recognised only through {@link NumberGrammar#tryComplex}.
+ * -- an extended form, recognised only through {@link NumberGrammar#tryParseComplex}.
  * {@code realMagnitude} is absent for the second (imaginary-only) alternative, e.g. {@code 4i} or
  * {@code -2.5j}, where the real part is implicitly zero; when present, it's always paired with the
  * first alternative's mandatory (never optional, unlike every other sign in this grammar) separator

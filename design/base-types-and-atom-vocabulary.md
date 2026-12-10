@@ -74,10 +74,12 @@ answer the same way. `HostAtoms.forTypedPosition` is the lookup (`DataClassObjec
   `NumberGrammar`), because of what a *reference* implementation should contain: a `java.util.regex` pattern with
   named groups is stated in a dialect no other language shares, an unspecified host dependency in the artifact other
   implementations copy. `ltr8-iregex` is not the substitute: I-Regexp has no named groups, so it cannot extract what
-  `NumberForm` carries. The scanner is single-pass, with explicit `mark`/`reset` at each optional group a regex
-  would backtrack over (a fraction, an exponent, a radix prefix whose digits do not follow), and is checked against a
-  regex oracle: `NumberScannerEquivalenceTest` runs both over every string up to length three across the grammar's
-  alphabet, 120,000 seeded fuzzed longer ones and near-misses of real numbers, comparing whole `NumberForm`s.
+  `NumberForm` carries. The scanner is single-pass and commits on the character that opens an optional group a regex
+  would backtrack over (a fraction, an exponent, a radix prefix): every entry point reads the whole text, so a text
+  needing the backtrack is refused either way, and committing makes a refusal's index the first character no number
+  continues with. It is checked against a regex oracle: `NumberScannerEquivalenceTest` runs both over every string up
+  to length three across the grammar's alphabet, 120,000 seeded fuzzed longer ones and near-misses of real numbers,
+  comparing whole `NumberForm`s and, by `Matcher.hitEnd`, each refusal's index.
 - **Quoted tokens always resolve to `StringValue`** regardless of content (§4.4) — `"42"` and unquoted `42` differ
   though their text is identical. **And the form is consulted exactly once** ([TSON-DATA] §2.4), the half that is
   easy to re-derive backwards: a quoted token at a *typed* position — a field declared `int32`, an `array`'s own

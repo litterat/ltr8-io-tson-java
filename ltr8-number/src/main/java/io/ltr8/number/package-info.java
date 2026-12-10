@@ -3,7 +3,11 @@
  * {@link io.ltr8.number.NumberGrammar} states the grammar, {@link io.ltr8.number.NumberGrammar#JSON} being RFC 8259's,
  * and recognizes a text as a {@link io.ltr8.number.NumberForm}, a {@link io.ltr8.number.RationalForm} or a
  * {@link io.ltr8.number.ComplexForm}; {@link io.ltr8.number.NumberForms} reads a form to its exact value, and
- * {@link io.ltr8.number.NumberNarrowing} narrows that value to a Java numeric type. {@link io.ltr8.number.Rational}
+ * {@link io.ltr8.number.NumberNarrowing} narrows that value to a Java numeric type.
+ * {@link io.ltr8.number.NumberParser} reads a text straight to a {@code long}, a {@code double}, a
+ * {@link java.math.BigInteger} or a {@link java.math.BigDecimal}, refusing what its target does not hold; a refusal is
+ * a {@link io.ltr8.number.NumberSyntaxException}, or the caller's {@link io.ltr8.number.NumberRefusal}'s answer.
+ * {@link io.ltr8.number.Rational}
  * and {@link io.ltr8.number.Complex} are an exact fraction and an exact complex number.
  */
 package io.ltr8.number;

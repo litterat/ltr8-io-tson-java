@@ -3,8 +3,9 @@
 ltr8-number reads a number's text, in full, against a grammar of five switches, and gives the number's form and its
 exact value. `NumberGrammar` recognizes a text and decomposes it into the grammar's own components, as written
 (`NumberForm`, `RationalForm`, `ComplexForm`); `NumberForms` reads a form to its exact `BigInteger` or `BigDecimal`;
-`NumberNarrowing` narrows that value to a Java numeric type. `Rational` and `Complex` are an exact fraction and an
-exact complex number.
+`NumberNarrowing` narrows that value to a Java numeric type. `NumberParser` reads a text straight to a `long`, a
+`double`, a `BigInteger` or a `BigDecimal`, building no form, and refuses what its target does not hold. `Rational`
+and `Complex` are an exact fraction and an exact complex number.
 
 The library keeps two things apart: a form preserves the text as written, digits, separators, radix and sign each as
 they stand, and the value read from a form is the number's, so equal values read equal (`255` and `0xFF`, `.5` and
@@ -19,7 +20,7 @@ they stand, and the value read from a form is the number's, so equal values read
 
 ## What it implements
 
-- **`NumberGrammar.JSON`**, every switch off: `tryParse` reads exactly RFC 8259 §6's `number`.
+- **`NumberGrammar.JSON`**, every switch off: `parse` reads exactly RFC 8259 §6's `number`.
 - **The hex float** (`isHexFloat`) is C99's hexadecimal floating constant (ISO/IEC 9899:1999 §6.4.4.2), the form
   IEEE 754-2019 §5.12.3 names for a hexadecimal significand. It differs from C99's in that the prefix is lowercase
   `0x` only, a point is followed by a digit (`0x1.p0` is refused), there is no suffix (`f`, `l`), and it may open with
@@ -43,9 +44,9 @@ NumberGrammar grammar = NumberGrammar.builder()   // every switch off until give
 
 In ABNF ([RFC 5234](https://www.rfc-editor.org/rfc/rfc5234)), except that a quoted string matches its exact characters
 rather than either case: the radix prefixes and the special values are lowercase only, and `e`/`E` and `p`/`P` are
-each written out. A rule marked with a switch is absent where the switch is off. `number` is what `tryParse` reads,
+each written out. A rule marked with a switch is absent where the switch is off. `number` is what `parse` reads,
 and its four alternatives are pairwise disjoint; `rational`, `hex-float` and `complex` are each read only through
-their own entry point (`tryRational`, `isHexFloat`, `tryComplex`).
+their own entry points (`parseRational`, `isHexFloat`, `parseComplex`).
 
 ```
 number          = special-value / based-integer / float / integer
@@ -88,7 +89,7 @@ HEXDIG          = DIGIT / %x41-46 / %x61-66
 
 What each switch governs, by entry point:
 
-| Switch | `tryParse` | `isHexFloat` | `tryRational` | `tryComplex` |
+| Switch | `parse` | `isHexFloat` | `parseRational` | `parseComplex` |
 |---|---|---|---|---|
 | `allowPlusSign` | `+` opening the number, an infinity's included | `+` opening it | `+` opening it | `+` opening it |
 | `allowLeadingPoint` | `.5` | nothing: `0x.8p1` is the form's own | nothing | `.5` as either magnitude |
@@ -101,11 +102,82 @@ second is the operator the form requires. Only `JSON` is named here, a published
 another grammar, every switch on included, builds it as above. A switch only adds texts: a text two grammars both
 read is read to one form.
 
+## Use
+
+```java
+NumberForm form = grammar.parse("0x1F");                       // NumberSyntaxException if not
+Optional<NumberForm> maybe = grammar.tryParse(text);
+boolean isOne = grammar.isValid(buffer, begin, end);           // a range of a larger CharSequence
+RationalForm half = grammar.parseRational("1/2");              // and tryParseRational, isRational
+ComplexForm z = grammar.parseComplex("3+4i");                  // and tryParseComplex, isComplex
+boolean hex = grammar.isHexFloat("0x1.8p3");                   // Double.parseDouble reads one exactly
+```
+
+Each takes any `CharSequence`, whole or as a range `[begin, end)`, and reads it in place, by index. It must not change
+during a call, and nothing retains it after the call returns.
+
 ## What it refuses
 
-Every entry point reads the whole text, and a text the grammar does not match in full is no number: the entry point
-returns `Optional.empty()` (`false` from `isHexFloat`), never a prefix. So, under every grammar, `007`, `5.`, `1_`,
-`1__0`, `0X1F`, `+.nan`, `.NaN`, `3e`, `1/0`, `1/05` and `3 4i` are refused, and none of them throws.
+Every entry point reads the whole text or range, and a text the grammar does not match in full is no number, never a
+prefix. So, under every grammar, `007`, `5.`, `1_`, `1__0`, `0X1F`, `+.nan`, `.NaN`, `3e`, `1/0`, `1/05` and `3 4i` are
+refused. `tryParse` returns `Optional.empty()` and `isValid` `false`; `parse` throws a `NumberSyntaxException` with a
+reason and an index into the caller's sequence. Every character before the index is as the grammar requires.
+
+| Reason | What is wrong | Index |
+|---|---|---|
+| `CHARACTER` | a character no text of the form continues with; a construct whose switch is off is refused here | that character |
+| `END` | the text ends before its form is complete: an empty text, `-`, `1.`, `1e+`, `0x` | the end, one past the last character |
+| `DECIMAL` | a decimal, with a point or an exponent, read as an integer (below) | the point, or the `e` where there is none |
+| `SPECIAL_VALUE` | `.nan` or an infinity read to a target that has none | the number's first character |
+| `RANGE` | a value the target does not hold (below) | the number's first character |
+
+A grammar's entry points refuse with the first two; the last three are a `NumberParser`'s. `1e` is refused at its
+end, not at the `e`: no text that `e` begins is a number, so the scan commits to the exponent and finds it missing.
+
+## The typed reads
+
+```java
+NumberParser parser = NumberParser.builder(NumberGrammar.JSON)   // a grammar, and every option off until given
+        .allowIntegralDecimals(true)
+        .build();                                                // immutable, and safe to share between threads
+long id = parser.parseLong("1234567890123");                     // NumberSyntaxException if not
+double d = parser.parseDouble(buffer, begin, end, NumberRefusal.throwing());
+BigDecimal price = parser.parseBigDecimal("19.90");              // scale 2
+```
+
+Each read scans the text as `parse` does and converts it, building no form: by the JDK's own conversion where one
+reads the text exactly (`Double.parseDouble`, `new BigDecimal`, `new BigInteger`), and by its own exact accumulation
+for a `long`. A radix prefix and separators read to the value they spell. Nothing is lost silently: a value the target
+does not hold is refused with a reason.
+
+| Read | Returns | Refuses |
+|---|---|---|
+| `parseLong` | the integer, a radix's included | `RANGE` outside `-2^63` to `2^63 - 1`; `SPECIAL_VALUE`; `DECIMAL` for any decimal, or, with `allowIntegralDecimals`, one whose value is not an integer |
+| `parseDouble` | the `double` nearest the value; a special value as what it says; `-0` and `-0.0` as `-0.0` | `RANGE` where the value rounds to an infinity |
+| `parseBigInteger` | the integer, a radix's included | `SPECIAL_VALUE`; `DECIMAL` as `parseLong`; `RANGE` past what a `BigInteger` holds |
+| `parseBigDecimal` | the value with its scale as written (`1.50` is scale 2, `1e3` scale -3); an integer, of any radix, scale 0 | `SPECIAL_VALUE`; `RANGE` where the scale is beyond an `int`, as `BigDecimal` holds one, zero included |
+
+Rounding to the nearest `double` is accepted, to zero included: `1e-400` reads as `0.0` and `-1e-400` as `-0.0`.
+With `allowIntegralDecimals`, `1.0`, `1e3` and `100e-2` read as integers, and `1.5` and `1e-1` are still refused; the
+value is judged on its digits with the point moved by the exponent, so a zero with any exponent is `0`. A `BigInteger`
+read of such a decimal writes out every digit, so its cost grows with the exponent: `1e100000000` is a value of
+100,000,001 digits. A reader of untrusted text with the option on reads to `long` or bounds the exponent.
+
+### The caller's refusal
+
+The whole-text reads throw. The ranged read takes a `NumberRefusal<T>`, one function, which receives the sequence, the
+range, the reason and the index, and returns the read's result or throws: the caller's own exception, or a value
+standing for the refused one. With it a refusal builds no library exception. `NumberRefusal.throwing()` is the one the
+whole-text reads use.
+
+```java
+long n = parser.parseLong(buffer, begin, end, (text, b, e, reason, index) -> {
+    throw new BadRequest("not an integer at " + index);
+});
+```
+
+A `long` or `double` read returns its primitive and boxes nothing; it unboxes what a refusal returns, so a `Long` or
+`Double` held in a field costs nothing, and a literal is boxed by the function, not the read.
 
 ## The values
 
@@ -117,3 +189,62 @@ returns `Optional.empty()` (`false` from `isHexFloat`), never a prefix. So, unde
   no integral reading.
 - `Rational` is a numerator and a strictly positive denominator, preserved as written (2/4 stays 2/4) and compared by
   value (2/4 equals 1/2). `Complex` is a real and an imaginary `BigDecimal`, compared by the record's own equality.
+
+## What a parse allocates
+
+Bytes allocated per call, under `NumberGrammar.JSON`, for `1234567890123`, `-122.4194155` and a 30-digit integer, and
+refused for `12x`. **Beyond the value** is what a successful call allocates and drops: its bytes less those of the
+value built directly. A `long` and a `double` are no object, so every byte of those reads is beyond. A thrown refusal
+is the exception, its message and its stack trace, most of it the stack trace, which grows with the caller's stack:
+these were measured with the read called from a frame 93 deep. A refusal function returning a value it holds is
+measured for each read.
+
+The text is scanned in place, so a whole text, a range `[begin, end)` and a `StringBuilder` cost the same to scan;
+each is measured.
+
+| Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
+|---|---|---|---|---|
+| `parseLong`, whole, ranged or a `StringBuilder`, separators and a radix included | `long` | 0 | 3,032 | 0, of the form, a decimal or the range |
+| `parseDouble`, a whole `String` | `double` | 64: `Double.parseDouble`'s own, the same as calling it | | 0 |
+| `parseDouble`, a range, or another `CharSequence` | `double` | 120: the range as a `String` (56), and the 64 | | 0 |
+| `parseBigInteger`, a value a `long` holds | `BigInteger` (64) | 0 | | 0 |
+| `parseBigInteger`, `123456789012345678901234567890`, a whole `String` | `BigInteger` (288) | 0 | | 0 |
+| the same, a range | `BigInteger` (288) | 72: the range as a `String`, which `new BigInteger` takes | | 0 |
+| `parseBigDecimal`, an integer a `long` holds | `BigDecimal` (40) | 0 | | 0 |
+| `parseBigDecimal`, `-122.4194155`, whole or ranged | `BigDecimal` (40) | 40: the characters copied for the JDK's constructor, as `new BigDecimal(String)` copies them | | 0 |
+| `NumberGrammar.isValid`, whole or ranged | `boolean` | 0 | | 0 |
+| `NumberGrammar.tryParse` | `Optional<NumberForm>` | 176: the form, its strings and the `Optional` | | 0 |
+| `NumberGrammar.parse` | `NumberForm` | 160 | 3,032 | |
+
+A `double` read costs what `Double.parseDouble` costs, because it is that call, and a ranged one a `String` of the
+range besides, the JDK reading no other sequence. A conversion of its own could read a short decimal to a `double`
+without either; at 64 to 120 bytes a read, it is not written.
+
+Measured on JDK 25.0.2 (Oracle HotSpot, 64-bit, arm64), with compressed oops and class pointers and without compact
+object headers, **in the interpreter** (`-Xint`). The interpreter allocates exactly what the bytecode does, the same
+on every run; compiled code only allocates less. So each figure is the most a call allocates.
+
+`NumberParseAllocationTest` holds every figure, asserting zero where it is zero and otherwise a ceiling a quarter above
+it. `./gradlew :ltr8-number:parseAllocation` runs it, and `test` runs it.
+
+## Speed
+
+A read scans its text against the grammar first and converts it second, so it costs the scan more than the JDK's own
+call, which judges less: `Long.parseLong` takes `+1` and `007`, and `Double.parseDouble` takes `1.`, `NaN` and a
+trailing `d`. Nanoseconds a call, median of 15 timed runs, each reading 4,096 texts 300 times (interquartile range in
+brackets), each read in a JVM of its own, JDK 25.0.2, Apple M3 Max, JIT warmed, under `NumberGrammar.JSON`:
+
+| Texts | The JDK | ltr8-number |
+|---|---|---|
+| integers of 1 to 19 digits | `Long.parseLong` 27.4 (27.1-28.1) | `parseLong` 37.8 (37.4-38.4) |
+| the same | `new BigInteger(String)` 50.7 (50.3-51.5) | `parseBigInteger` 38.5 (38.5-38.6) |
+| integers of 30 and 31 digits | `new BigInteger(String)` 76.7 (76.0-77.9) | `parseBigInteger` 196.6 (195.0-198.2) |
+| decimals as JSON writes them: `412.07`, `-122.4194155`, `1.2345E-7` | `Double.parseDouble` 103.2 (103.0-104.1) | `parseDouble` 120.7 (120.0-121.2); a range of a buffer 127.2 (126.9-128.6) |
+| the same | `new BigDecimal(String)` 34.5 (34.1-35.0) | `parseBigDecimal` 61.8 (60.6-62.4) |
+| the integers of the first row, the scan alone | | `NumberGrammar.isValid` 17.2 (17.2-17.2) |
+
+A `long` read and a `BigInteger` read of a value a `long` holds accumulate the digits themselves, so they cost the
+scan and one pass; the others cost the scan and the JDK's call. A wide `BigInteger` costs more than the two measured
+apart, as does `NumberGrammar.isValid` followed by `new BigInteger` written by hand (181 ns).
+
+The harness is not part of the build, and no test asserts a time.

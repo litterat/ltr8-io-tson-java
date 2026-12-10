@@ -10,6 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import static io.ltr8.number.TestGrammars.ALL_ON;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * The hand-written {@link NumberScanner} against the regexes it replaced, held here as an oracle.
@@ -20,7 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * only remaining copy) and both implementations are run over the same inputs: every string up to length four
  * over an alphabet chosen to be all significant characters of the numeric grammar, then a fuzz over longer
  * ones. Equality is over the whole {@link NumberForm}, not just match/no-match, so a difference in an
- * extracted digit group fails too.
+ * extracted digit group fails too; and a refusal's index is the end of the longest prefix the patterns can still
+ * match, which {@link Matcher#hitEnd} tells. Each text is read whole and as a range of a larger buffer, as a
+ * {@code String} and as other {@link CharSequence}s.
  *
  * <p>If a future change to the grammar makes these disagree <em>deliberately</em>, the oracle is what has to
  * be updated first, and the diff will say what changed.
@@ -161,11 +164,90 @@ class NumberScannerEquivalenceTest {
     private static final char[] ALPHABET =
             {'0', '1', '7', '9', '_', '.', 'x', 'o', 'b', 'e', 'E', '+', '-', 'i', 'n', 'f', 'a', '/', 'p', 'q'};
 
+    /** The patterns of each production, for {@link #viable}. */
+    private static final List<Pattern> NUMBER_PATTERNS = List.of(NAN, INFINITY, HEX, OCTAL, BINARY, FLOAT_DOT_WITH_INT,
+            FLOAT_DOT_NO_INT, FLOAT_EXP_NO_DOT, INTEGER);
+    private static final List<Pattern> RATIONAL_PATTERNS = List.of(RATIONAL);
+    private static final List<Pattern> COMPLEX_PATTERNS = List.of(COMPLEX_TWO_PART, COMPLEX_IMAGINARY_ONLY);
+
+    /** Whether some text of the production begins with {@code prefix}: a match, or one the end cut short. */
+    private static boolean viable(List<Pattern> patterns, String prefix) {
+        for (Pattern pattern : patterns) {
+            Matcher m = pattern.matcher(prefix);
+            if (m.matches() || m.hitEnd()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The index a refusal of {@code text} names: the end of its longest prefix some text of the production has. Every
+     * prefix of a viable prefix is one, so it is found by halving.
+     */
+    private static int expectedIndex(List<Pattern> patterns, String text) {
+        int low = 0;
+        int high = text.length();
+        while (low < high) {
+            int mid = (low + high + 1) >>> 1;
+            if (viable(patterns, text.substring(0, mid))) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
+        }
+        return low;
+    }
+
+    /**
+     * {@code read} of every placement of {@code text} answers {@code expected}, and a refusal names the index the
+     * patterns give, as {@code CHARACTER} or, at the end, {@code END}.
+     */
+    private static <T> void assertReads(Optional<T> expected, String text, List<Pattern> patterns, String name,
+            Read<T> tryRead, Read<T> parse) {
+        Integer index = expected.isPresent() ? null : expectedIndex(patterns, text);
+        for (Placements at : Placements.of(text)) {
+            assertEquals(expected, tryRead.read(at.sequence(), at.begin(), at.end()),
+                    () -> name + "(\"" + text + "\") over a " + at.name());
+            if (index == null) {
+                assertEquals(expected.orElseThrow(), parse.read(at.sequence(), at.begin(), at.end()).orElseThrow());
+                continue;
+            }
+            if (!at.measuresIndex()) {
+                continue;
+            }
+            NumberSyntaxException e = assertThrows(NumberSyntaxException.class,
+                    () -> parse.read(at.sequence(), at.begin(), at.end()));
+            assertEquals(at.shift(index), e.index(), () -> name + " index of \"" + text + "\" over a " + at.name());
+            assertEquals(index == text.length() ? NumberSyntaxException.Reason.END
+                    : NumberSyntaxException.Reason.CHARACTER, e.reason(), () -> name + " reason of \"" + text + "\"");
+        }
+    }
+
+    @FunctionalInterface
+    private interface Read<T> {
+        Optional<T> read(CharSequence text, int begin, int end);
+    }
+
     private static void assertAgrees(String text) {
-        assertEquals(oracleParse(text), ALL_ON.tryParse(text), () -> "tryParse(\"" + text + "\")");
-        assertEquals(oracleHexFloat(text), ALL_ON.isHexFloat(text), () -> "isHexFloat(\"" + text + "\")");
-        assertEquals(oracleRational(text), ALL_ON.tryRational(text), () -> "tryRational(\"" + text + "\")");
-        assertEquals(oracleComplex(text), ALL_ON.tryComplex(text), () -> "tryComplex(\"" + text + "\")");
+        Optional<NumberForm> number = oracleParse(text);
+        Optional<RationalForm> rational = oracleRational(text);
+        Optional<ComplexForm> complex = oracleComplex(text);
+        boolean hexFloat = oracleHexFloat(text);
+        assertReads(number, text, NUMBER_PATTERNS, "tryParse", ALL_ON::tryParse,
+                (t, b, e) -> Optional.of(ALL_ON.parse(t, b, e)));
+        assertReads(rational, text, RATIONAL_PATTERNS, "tryParseRational", ALL_ON::tryParseRational,
+                (t, b, e) -> Optional.of(ALL_ON.parseRational(t, b, e)));
+        assertReads(complex, text, COMPLEX_PATTERNS, "tryParseComplex", ALL_ON::tryParseComplex,
+                (t, b, e) -> Optional.of(ALL_ON.parseComplex(t, b, e)));
+        for (Placements at : Placements.of(text)) {
+            CharSequence t = at.sequence();
+            assertEquals(number.isPresent(), ALL_ON.isValid(t, at.begin(), at.end()), text);
+            assertEquals(rational.isPresent(), ALL_ON.isRational(t, at.begin(), at.end()), text);
+            assertEquals(complex.isPresent(), ALL_ON.isComplex(t, at.begin(), at.end()), text);
+            assertEquals(hexFloat, ALL_ON.isHexFloat(t, at.begin(), at.end()),
+                    () -> "isHexFloat(\"" + text + "\") over a " + at.name());
+        }
     }
 
     /** Exhaustive to length three: 8,420 strings, every one of them a case someone would have to think of. */
