@@ -12,4 +12,6 @@ module io.ltr8.tson.schema {
     requires io.ltr8.bind;
     requires io.ltr8.iregex;
     requires transitive io.ltr8.tson.base;
+    // RationalType's bounds are its Rational values.
+    requires transitive io.ltr8.number;
 }

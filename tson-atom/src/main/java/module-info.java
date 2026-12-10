@@ -17,8 +17,9 @@
  *       a resolved body, the exceptions a refusal arrives as, and {@code IdentifierGrammar}, which is
  *       [TSON-DATA] §7.7's name grammar as much as it is an atom, built over {@code ltr8-unicode-identifier}'s
  *       {@code IdentifierProfile}.</li>
- *   <li>{@code io.ltr8.tson.atom.number} -- §4's number production and the narrowing over it, exported
- *       because base type resolution stays with the text encoding and reads it.</li>
+ *   <li>{@code io.ltr8.tson.atom.number} -- {@code BaseValue}, §4's result, exported because base type
+ *       resolution stays with the text encoding and reads it. The number grammar itself, its forms and the narrowing
+ *       over them are {@code ltr8-number}'s.</li>
  *   <li>{@code io.ltr8.tson.atom.parser} -- the family implementations, <b>unexported</b>. A caller asks an
  *       index for an {@code AtomType} and never names {@code UuidParser}; the same rule
  *       {@code tson-compiler} applies to its own {@code lexer} and {@code reader} packages.</li>
@@ -35,6 +36,7 @@ module io.ltr8.tson.atom {
 
     requires transitive io.ltr8.tson.schema;
     requires transitive io.ltr8.tson.base;
+    requires transitive io.ltr8.number;
     requires io.ltr8.iregex;
     requires io.ltr8.uuid;
     requires io.ltr8.datetime;

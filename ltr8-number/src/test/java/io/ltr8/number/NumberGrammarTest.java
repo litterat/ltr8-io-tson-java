@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom.number;
+package io.ltr8.number;
 
 import org.junit.jupiter.api.Test;
 import java.util.Optional;
@@ -200,7 +200,8 @@ class NumberGrammarTest {
     void signedInfinity() {
         NumberForm.SpecialValueForm f = assertInstanceOf(NumberForm.SpecialValueForm.class, parse("-.inf").orElseThrow());
         assertEquals(NumberForm.Sign.MINUS, f.sign().orElseThrow());
-        NumberForm.SpecialValueForm f2 = assertInstanceOf(NumberForm.SpecialValueForm.class, parse("+.infinity").orElseThrow());
+        NumberForm.SpecialValueForm f2 =
+                assertInstanceOf(NumberForm.SpecialValueForm.class, parse("+.infinity").orElseThrow());
         assertEquals(NumberForm.Sign.PLUS, f2.sign().orElseThrow());
     }
 

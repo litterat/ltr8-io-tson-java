@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.writer;
 import io.ltr8.tson.compiler.TsonDataEmitter;
 
 import io.ltr8.bind.DataBindException;
-import io.ltr8.tson.atom.number.NumberForms;
+import io.ltr8.number.NumberForms;
 
 /**
  * The write-side counterpart to {@code AtomBinder}: <b>framing a value that carries no type-ref of its

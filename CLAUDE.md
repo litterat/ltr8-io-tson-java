@@ -84,7 +84,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 
 | Module | Holds |
 |---|---|
-| `tson-base` | Shared by every encoding: `Diagnostic`, policies, schema sources, host atom values, byte I/O |
+| `tson-base` | Shared by every encoding: `Diagnostic`, policies, schema sources, byte I/O |
 | `ltr8-bind` | Generic `DataValue`↔object binding engine, its binding annotations and the `Annotations` carrier; knows nothing of schemas |
 | `tson-schema` | Resolved-schema value model (`schema.meta`, and a package per namespace), registry, `TsonBundledSchemas` |
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
@@ -95,6 +95,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `ltr8-uuid` | UUIDs to RFC 9562 (`io.ltr8.uuid`): a copy of the library's own repository, held until it is published |
 | `ltr8-datetime` | RFC 3339's date, time, date-time and duration, cut into a duration and a period (`io.ltr8.datetime`), to `java.time`'s values, with bounds; depends on nothing |
 | `ltr8-bytes` | RFC 4648's base64, base64url, base32 and base16 (`io.ltr8.bytes`) to octets and back, with lengths; depends on nothing |
+| `ltr8-number` | A number's text read in full to its forms and exact value (`io.ltr8.number`), and `Rational` and `Complex`; depends on nothing |
 | `tson-compiler` | The engine: lexer, grammars, resolver, linker, compiler, readers, writers, facades |
 | `tson` | The front door: `Tson` |
 | `tson-json` | The JSON encoding, a separate stack with no dependency on `tson-compiler` |

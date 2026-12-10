@@ -499,7 +499,7 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **No BOM: a consumer states the version of each module it names.** Thirteen modules publish under
+- [ ] **No BOM: a consumer states the version of each module it names.** Sixteen modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
   `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying
   `java-platform`, constraining every published module to the build's version and published with the rest by
@@ -537,6 +537,15 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   constrained `tryParse` building it to refuse it, and a non-throwing `Iri` refusal building the components read
   before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
   the README's figure in the same change.
+- [ ] **`ltr8-number` reads more than one grammar, and judges a value (#1290).** The module holds the scanner, its
+  forms and `Rational`/`Complex` as they were, with TSON's grammar its one configuration. Next, the grammar as
+  options with a ready-made `JSON` grammar (RFC 8259 §6), held against `tson-json`'s current behaviour: the switches
+  formats differ on are a leading `+`, leading zeros, a bare `.5` or `5.`, radix prefixes, the special values and
+  their spelling, hex-float, and the rational and complex forms; only a published standard gets a named grammar.
+  Then value constraints in the library's builder (bounds, exclusive bounds, `multipleOf`, width), with `validate`
+  reporting incoherent options, as #1287 does for the UUID. Open: how the library states what it implements, there
+  being no one standard for a number; and whether the JSON lexer, which scans numbers inline, reads through it (the
+  atom level first in both stacks, the lexer only if measurement shows no cost).
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 

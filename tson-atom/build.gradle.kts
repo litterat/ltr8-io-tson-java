@@ -14,6 +14,10 @@ dependencies {
     api(project(":tson-schema"))
     api(project(":tson-base"))
 
+    // TSON's `number` production and its numeric atoms' text forms are ltr8-number's grammar, and `rational` and
+    // `complex` read to its values. `api`: `BaseValue.NumberValue` holds a `NumberForm`.
+    api(project(":ltr8-number"))
+
     // TSON pins its `regex` atom to I-Regexp (RFC 9485), so RegexParser validates through the native
     // engine rather than through java.util.regex, which is a laxer superset.
     implementation("io.ltr8:ltr8-iregex:1.0.0")

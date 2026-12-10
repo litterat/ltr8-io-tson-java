@@ -1,9 +1,9 @@
-package io.ltr8.tson.atom.number;
+package io.ltr8.number;
 
 import java.util.Optional;
 
 /**
- * The recognized shape of a token matching the {@code number} production (§4.3, §7.6): which of
+ * The recognized shape of a text matching the {@code number} production ({@link NumberGrammar}): which of
  * the four disjoint grammar alternatives it is, and that alternative's own components, captured
  * as raw substrings straight from the source text.
  *
@@ -11,9 +11,9 @@ import java.util.Optional;
  * are exactly as written (underscore separators included, based-integer digits not yet
  * interpreted in their radix, decimal digits not yet combined into a magnitude). Converting a
  * {@code NumberForm} into a {@code long}/{@code double}/{@code BigInteger}/{@code BigDecimal} --
- * and enforcing the equivalence the spec requires between different representations of the same
- * value ({@code 255}/{@code 0xFF}, {@code .5}/{@code 0.5}, {@code 1_000}/{@code 1000}, §4.3) -- is
- * a separate, later step, consuming this type rather than replacing it.
+ * and so making different representations of the same value equal ({@code 255}/{@code 0xFF},
+ * {@code .5}/{@code 0.5}, {@code 1_000}/{@code 1000}) -- is a separate, later step
+ * ({@link NumberForms}), consuming this type rather than replacing it.
  */
 public sealed interface NumberForm
         permits NumberForm.SpecialValueForm, NumberForm.IntegerForm, NumberForm.BasedIntegerForm, NumberForm.FloatForm {
@@ -21,7 +21,7 @@ public sealed interface NumberForm
     enum Sign { PLUS, MINUS }
 
     /**
-     * {@code .nan}, {@code .inf}, {@code .infinity} (§4.3, §7.6). {@code sign} applies only to
+     * {@code .nan}, {@code .inf}, {@code .infinity}. {@code sign} applies only to
      * infinity -- {@code special-value = [sign] infinity / ".nan"}, ABNF concatenation binding
      * tighter than alternation, so {@code .nan} is never signed; {@code +.nan}/{@code -.nan}
      * don't match this production at all.
