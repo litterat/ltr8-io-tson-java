@@ -512,13 +512,11 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **A library's parser takes the constraints: the formats still to move.** A library is the core any
-  serialization engine reads a format through, so what narrows a format is an option of the library's configurable
-  parser and never rebuilt by each engine; `InternetAddressParser` and `CidrNetworkParser` (`ltr8-net`) are the
-  pattern, and their `tson-atom` parsers map a facet record onto the options and a refusal onto a diagnostic. Still
-  narrowed in `tson-atom`: a media type's `allow_parameters`, `types` and `suffixes`. Awaiting a ruling: whether a
-  facet's coherence (`AtomCoherence`, `tson-schema`) becomes the library's `build()` refusal, which the two parsers
-  already give for a prefix bound.
+- [ ] **Whether a facet's coherence becomes the library's `build()` refusal, awaiting a ruling.** A facet's
+  coherence (`AtomCoherence`, `tson-schema`) refuses at schema load what the `build()` of the library parser its
+  `tson-atom` parser makes would refuse at read: `CidrNetworkParser`'s for a prefix bound, `MediaTypeParser`'s for a
+  name. For the media type, coherence calls the library's own check (`MediaType.isRestrictedName`), and a test holds
+  the two to one verdict and one sentence. The ruling is whether coherence asks `build()` itself.
 - [ ] **A caller decides what a parser does with a refusal (#1268).** A configured parser throws the library's
   exception or answers empty with no reason, so an engine wording its own refusal builds two exceptions and no caller
   can accept a refusal or substitute a value. A refusal receiver that `parse` calls in place of throwing, given the

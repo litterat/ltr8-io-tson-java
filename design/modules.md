@@ -152,9 +152,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
   `AtomTypeParser` that maps its facets onto the library's options and adds the rest, a text's lengths and pattern.
 - **`ltr8-http`** — **only** `io.ltr8.http`: the values an HTTP field carries, of which it holds one, `MediaType` (RFC
-  6838, RFC 9110 parameters), equal by type, subtype and parameter map. It depends on nothing. It is a module of its
-  own so that `ltr8-net` holds only the names and addresses of an internet endpoint when it leaves this build;
-  `tson-base` holds it for the host type, as it holds `ltr8-net`.
+  6838, RFC 9110 parameters), equal by type, subtype and parameter map, and `MediaTypeParser`, which admits only the
+  types and RFC 6839 suffixes given and, where told, no parameters. `tson-schema`'s coherence judges a facet entry
+  with its `MediaType.isRestrictedName`, the rule `build()` refuses by, and `tson-atom` maps the facets onto the
+  parser's options. It depends on nothing. It is a module of its own so that `ltr8-net` holds only the names and
+  addresses of an internet endpoint when it leaves this build; `tson-base` holds it for the host type, as it holds
+  `ltr8-net`.
 - **`ltr8-uuid`** — **only** `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict
   parsing (`Uuids.parse`, the RFC's one text form, and `UuidParser`, which admits only the variants and versions
   given) and functions over that value (variant, version, timestamp, octets, octet order), never generation. A copy of

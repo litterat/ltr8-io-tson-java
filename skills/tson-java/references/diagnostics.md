@@ -201,6 +201,9 @@ RuntimeException
 │                                  io.ltr8.uuid (IllegalArgumentException) — .reason() and .index(); .constraint(), .uuid()
 ├── DateTimeSyntaxException, DateConstraintException, TimeConstraintException, DateTimeConstraintException
 │                                  io.ltr8.datetime — .reason(), .index(), .detail(); .constraint(), the value refused
+├── MediaTypeSyntaxException, MediaTypeConstraintException
+│                                  io.ltr8.http (IllegalArgumentException) — .reason(), .index(), .text(), .detail();
+│                                  .constraint(), .mediaType()
 ├── UnsupportedOperationException  a gap: this library has not implemented that yet
 └── IllegalStateException          an internal invariant broke — a bug here, not bad input
 ```
