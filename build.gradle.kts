@@ -23,6 +23,7 @@ val moduleDescriptions = mapOf(
     "ltr8-http" to "The values an HTTP field carries: the RFC 6838 media type with RFC 9110 parameters",
     "ltr8-uuid" to "RFC 9562 UUIDs over java.util.UUID: strict parsing, variant, version, time, octets; no generation",
     "ltr8-datetime" to "RFC 3339 dates, times and date-times read strictly to java.time values, with bounds",
+    "ltr8-bytes" to "RFC 4648 base64, base64url, base32 and base16 read strictly to octets and written back, with lengths",
     "tson-cli" to "The tson command-line application",
     "tson-json" to "The JSON encoding of TSON: an RFC 8259 stack of its own, aligned with JEP 540's JSON API"
 )

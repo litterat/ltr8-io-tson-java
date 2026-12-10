@@ -205,6 +205,10 @@ RuntimeException
 ├── DateTimeSyntaxException, DateConstraintException, TimeConstraintException, DateTimeConstraintException
 │                                  io.ltr8.datetime — .reason(), .index(), .detail(); .constraint(), the value refused
 ├── DateTimeTextException          io.ltr8.datetime — a value text cannot spell; .reason() (YEAR, OFFSET_SECONDS), .value()
+├── BytesSyntaxException, BytesConstraintException
+│                                  io.ltr8.bytes (IllegalArgumentException) — .reason() (LENGTH, CHARACTER, PADDING,
+│                                  TRAILING, DECODER: java.util.Base64 judged a long text, index -1), .index();
+│                                  .constraint(), .count()
 ├── SpanSyntaxException, DurationConstraintException, PeriodConstraintException
 │                                  io.ltr8.datetime — .reason(), .index(), .detail(); .constraint(), the value refused
 ├── SpanTextException              io.ltr8.datetime — a duration or period text cannot spell; .reason() (MAGNITUDE,
