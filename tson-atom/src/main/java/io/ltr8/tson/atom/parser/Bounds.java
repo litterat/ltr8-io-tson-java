@@ -61,7 +61,7 @@ final class Bounds {
         }
     }
 
-    private static AtomValidationException violation(String text, Wording wording, Bound bound, Object limit) {
+    static AtomValidationException violation(String text, Wording wording, Bound bound, Object limit) {
         return new AtomValidationException("'" + text + "' " + wording.violation(bound, limit), bound.expected(limit));
     }
 }

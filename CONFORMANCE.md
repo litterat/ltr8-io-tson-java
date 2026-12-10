@@ -16,7 +16,8 @@ because the relevant JDK parser, checked empirically in each case rather than as
 - `!base64`/`!base64url` require padding; `Base64.getDecoder()` alone accepts it missing.
 - `!date`/`!datetime`/`!time` reject ISO 8601's "extended year" form (a leading sign, more than 4 digits);
   `LocalDate`/`OffsetDateTime`/`OffsetTime.parse()` alone accept it, even though RFC 3339's `full-date`
-  grammar requires exactly 4 digits and no sign.
+  grammar requires exactly 4 digits and no sign. These three delegate nothing: `ltr8-datetime` scans the text and
+  builds the `java.time` value from fields it has already judged.
 - `!duration` requires uppercase designators and no leading sign; `Duration.parse`/`Period.parse` alone
   accept both.
 

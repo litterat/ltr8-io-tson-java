@@ -1,29 +1,21 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.tson.atom.AtomParseException;
+import io.ltr8.datetime.DateTimeConstraintException;
+import io.ltr8.datetime.DateTimeSyntaxException;
+import io.ltr8.datetime.DateTimes;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.temporal.DateTimeType;
 import java.time.OffsetDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
- * Parses and validates against meta's {@code datetime_type} constructor (§5.4's {@code
- * datetime} atom, RFC 3339 {@code date-time}). Same shape-then-delegate pattern as {@link
- * DateParser}/{@link TimeParser} -- the shape regex exists specifically to reject {@link
- * OffsetDateTime#parse}'s own leniency on the year (ISO 8601's "extended year" form, confirmed
- * empirically: {@code OffsetDateTime.parse("+12025-03-13T10:00:00Z")} succeeds, which RFC 3339's
- * {@code full-date} grammar -- exactly 4 digits, no sign -- doesn't permit). The case-insensitive
- * {@code T}/{@code Z} and required-offset behavior are both already correct natively, same as
- * {@link TimeParser}, and a leap second is refused as {@link TimeParser} refuses it: second {@code 60}
- * is not an instant on the UTC timeline core's {@code datetime} is. Holds a {@link DateTimeType} -- the pure
- * constraint values, unchanged by this split -- rather than declaring those fields itself.
- *
- * <p>{@code fraction_digits} constrains the value, not the spelling (§5.5), through {@link FractionalSeconds},
- * as for {@link TimeParser}.
+ * Parses and validates against meta's {@code datetime_type} constructor (§5.4's {@code datetime} atom, RFC 3339
+ * {@code date-time}). The text, the bounds and {@code fraction_digits} are judged by an
+ * {@link io.ltr8.datetime.DateTimeParser} built once from {@link #constraints()}, in its order, the instant that
+ * {@link DateTimeType#INSTANT_ORDER} is; {@link TemporalRefusal} words its refusals. A leap second is refused as
+ * {@link TimeParser} refuses it: second {@code 60} is not an instant on the UTC timeline core's {@code datetime} is.
  */
-public record DateTimeParser(DateTimeType constraints) implements AtomTypeParser<OffsetDateTime> {
+public final class DateTimeParser implements AtomTypeParser<OffsetDateTime> {
 
     /** §5.4's built-in annotation name -- {@code !datetime}. */
     public static final String TYPENAME = "datetime";
@@ -31,41 +23,53 @@ public record DateTimeParser(DateTimeType constraints) implements AtomTypeParser
     /** {@code datetime => !temporal.datetime_type {}} -- the unconstrained datetime, §5.4's {@code !datetime}. */
     public static final DateTimeParser UNCONSTRAINED = new DateTimeParser(DateTimeType.UNCONSTRAINED);
 
+    private final DateTimeType constraints;
+    private final io.ltr8.datetime.DateTimeParser parser;
+
+    /**
+     * @throws IllegalStateException if the bounds admit no instant, or {@code fraction_digits} lies outside 0-9,
+     *         which coherence refuses
+     */
+    public DateTimeParser(DateTimeType constraints) {
+        this.constraints = constraints;
+        this.parser = TemporalRefusal.build(() -> {
+            io.ltr8.datetime.DateTimeParser.Builder builder = DateTimes.parser();
+            constraints.min().ifPresent(builder::min);
+            constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
+            constraints.max().ifPresent(builder::max);
+            constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
+            constraints.fractionDigits().ifPresent(digits -> builder.fractionDigits(Math.toIntExact(digits)));
+            return builder.build();
+        });
+    }
+
     public DateTimeParser(Optional<OffsetDateTime> min, Optional<OffsetDateTime> max) {
         this(new DateTimeType(min, max));
     }
 
-    private static final Pattern DATE_TIME = Pattern.compile(
-            "\\d{4}-\\d{2}-\\d{2}[Tt]\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?([Zz]|[+-]\\d{2}:\\d{2})");
+    public DateTimeType constraints() {
+        return constraints;
+    }
 
     @Override
     public OffsetDateTime read(String text) {
-        if (!DATE_TIME.matcher(text).matches()) {
-            throw new AtomParseException("'" + text + "' is not a valid datetime -- expected RFC 3339 "
-                    + "date-time, YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM) (§5.4)", "an RFC 3339 date-time");
-        }
-        OffsetDateTime value;
-        FractionalSeconds.checkRepresentable(text, "datetime");
         try {
-            value = OffsetDateTime.parse(text);
-        } catch (DateTimeParseException e) {
-            throw new AtomParseException("'" + text + "' is not a valid datetime (§5.4): " + e.getMessage(),
-                    "an RFC 3339 date-time");
+            return parser.parse(text);
+        } catch (DateTimeSyntaxException e) {
+            throw TemporalRefusal.syntax(text, e, "datetime", "date-time",
+                    "YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)");
+        } catch (DateTimeConstraintException e) {
+            throw e.constraint() == DateTimeConstraintException.Constraint.FRACTION_DIGITS
+                    ? TemporalRefusal.fraction(text, constraints.fractionDigits(), "datetime")
+                    : TemporalRefusal.bound(text, e.constraint().name(), constraints.min(),
+                            constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
         }
-        validate(value, text);
-        return value;
     }
 
     /** {@link OffsetDateTime#toString()} already gives RFC 3339's exact {@code date-time} form. */
     @Override
     public String write(OffsetDateTime value) {
         return value.toString();
-    }
-
-    private void validate(OffsetDateTime value, String text) {
-        FractionalSeconds.check(constraints.fractionDigits(), value.getNano(), text, "datetime");
-        Bounds.check(value, text, DateTimeType.INSTANT_ORDER, Bounds.CHRONOLOGICAL, constraints.min(),
-                constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
     }
 
     /**
@@ -78,4 +82,18 @@ public record DateTimeParser(DateTimeType constraints) implements AtomTypeParser
         return AtomTypeParser.isTextTarget(target) ? asWrittenText() : natural(OffsetDateTime.class, target);
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof DateTimeParser that && constraints.equals(that.constraints);
+    }
+
+    @Override
+    public int hashCode() {
+        return constraints.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "DateTimeParser[constraints=" + constraints + "]";
+    }
 }

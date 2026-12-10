@@ -1,25 +1,19 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.tson.atom.AtomParseException;
+import io.ltr8.datetime.DateConstraintException;
+import io.ltr8.datetime.DateTimeSyntaxException;
+import io.ltr8.datetime.Dates;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.temporal.DateType;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
- * Parses and validates against the kernel's {@code date_type} constructor (§5.4's {@code date}
- * atom, RFC 3339 {@code full-date}). Validates the token's shape itself before calling {@link
- * LocalDate#parse} -- confirmed empirically that {@code LocalDate.parse} alone is more lenient than
- * RFC 3339's {@code full-date = date-fullyear "-" date-month "-" date-mday} (exactly 4-digit year,
- * no sign): {@code LocalDate.parse("+12025-03-13")} succeeds, using ISO 8601's "extended year"
- * format, which RFC 3339's grammar doesn't have. The same "validate shape ourselves, then delegate"
- * pattern as hex-float/UUID/base64. Calendar validity itself (leap years, day-of-month ranges) is
- * left to {@code LocalDate.parse}, which already gets it right. Holds a {@link DateType} -- the
- * pure constraint values, unchanged by this split -- rather than declaring those fields itself.
+ * Parses and validates against the kernel's {@code date_type} constructor (§5.4's {@code date} atom, RFC 3339
+ * {@code full-date}). The text and the bounds are judged by an {@link io.ltr8.datetime.DateParser} built once from
+ * {@link #constraints()}; {@link TemporalRefusal} words its refusals.
  */
-public record DateParser(DateType constraints) implements AtomTypeParser<LocalDate> {
+public final class DateParser implements AtomTypeParser<LocalDate> {
 
     /** §5.4's built-in annotation name -- {@code !date}. */
     public static final String TYPENAME = "date";
@@ -27,39 +21,46 @@ public record DateParser(DateType constraints) implements AtomTypeParser<LocalDa
     /** {@code date => !temporal.date_type {}} -- the unconstrained date, §5.4's {@code !date}. */
     public static final DateParser UNCONSTRAINED = new DateParser(DateType.UNCONSTRAINED);
 
+    private final DateType constraints;
+    private final io.ltr8.datetime.DateParser parser;
+
+    /** @throws IllegalStateException if the bounds admit no date, which coherence refuses */
+    public DateParser(DateType constraints) {
+        this.constraints = constraints;
+        this.parser = TemporalRefusal.build(() -> {
+            io.ltr8.datetime.DateParser.Builder builder = Dates.parser();
+            constraints.min().ifPresent(builder::min);
+            constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
+            constraints.max().ifPresent(builder::max);
+            constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
+            return builder.build();
+        });
+    }
+
     public DateParser(Optional<LocalDate> min, Optional<LocalDate> max) {
         this(new DateType(min, max));
     }
 
-    private static final Pattern FULL_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+    public DateType constraints() {
+        return constraints;
+    }
 
     @Override
     public LocalDate read(String text) {
-        if (!FULL_DATE.matcher(text).matches()) {
-            throw new AtomParseException(
-                    "'" + text + "' is not a valid date -- expected RFC 3339 full-date, YYYY-MM-DD (§5.4)",
-                    "an RFC 3339 full-date");
-        }
-        LocalDate value;
         try {
-            value = LocalDate.parse(text);
-        } catch (DateTimeParseException e) {
-            throw new AtomParseException("'" + text + "' is not a valid date (§5.4): " + e.getMessage(),
-                    "an RFC 3339 full-date");
+            return parser.parse(text);
+        } catch (DateTimeSyntaxException e) {
+            throw TemporalRefusal.syntax(text, e, "date", "full-date", "YYYY-MM-DD");
+        } catch (DateConstraintException e) {
+            throw TemporalRefusal.bound(text, e.constraint().name(), constraints.min(), constraints.exclusiveMin(),
+                    constraints.max(), constraints.exclusiveMax());
         }
-        validate(value, text);
-        return value;
     }
 
     /** {@link LocalDate#toString()} already gives RFC 3339's exact {@code full-date} form. */
     @Override
     public String write(LocalDate value) {
         return value.toString();
-    }
-
-    private void validate(LocalDate value, String text) {
-        Bounds.check(value, text, LocalDate::compareTo, Bounds.CHRONOLOGICAL, constraints.min(),
-                constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
     }
 
     /**
@@ -72,4 +73,18 @@ public record DateParser(DateType constraints) implements AtomTypeParser<LocalDa
         return AtomTypeParser.isTextTarget(target) ? asWrittenText() : natural(LocalDate.class, target);
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof DateParser that && constraints.equals(that.constraints);
+    }
+
+    @Override
+    public int hashCode() {
+        return constraints.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "DateParser[constraints=" + constraints + "]";
+    }
 }

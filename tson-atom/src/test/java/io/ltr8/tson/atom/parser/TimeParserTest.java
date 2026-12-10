@@ -23,8 +23,7 @@ class TimeParserTest {
 
     @Test
     void acceptsLowercaseZ() {
-        // RFC 3339 explicitly allows lowercase 'z' -- OffsetTime.parse already gets this right
-        // natively, confirmed empirically.
+        // RFC 3339 §5.6 allows lowercase 'z'.
         assertEquals(OffsetTime.parse("10:15:30Z"), TimeParser.UNCONSTRAINED.read(token("10:15:30z")));
     }
 

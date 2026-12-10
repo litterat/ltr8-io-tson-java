@@ -38,8 +38,7 @@ class DateParserTest {
     @Test
     void extendedYearFormatIsRejectedEvenThoughLocalDateParseAcceptsIt() {
         // LocalDate.parse("+12025-03-13") succeeds on its own (ISO 8601 extended year) -- RFC
-        // 3339's full-date grammar requires exactly a 4-digit year, no sign. Confirmed empirically
-        // before writing DateParser.
+        // 3339's full-date grammar requires exactly a 4-digit year, no sign.
         assertThrows(AtomParseException.class, () -> DateParser.UNCONSTRAINED.read(token("+12025-03-13")));
     }
 

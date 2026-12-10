@@ -957,6 +957,27 @@ public final class UuidParser {                      // immutable; versions set 
 
 `!uuid` reads through `Uuids`, and its `version` facet is the option of a `UuidParser`.
 
+## `io.ltr8.datetime` (module `ltr8-datetime`)
+
+```java
+public final class Dates {                           // also Times (OffsetTime), DateTimes (OffsetDateTime)
+    public static LocalDate parse(CharSequence text); // RFC 3339 full-date only, or DateTimeSyntaxException
+    public static Optional<LocalDate> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
+    public static DateParser.Builder parser();       // min/exclusiveMin, max/exclusiveMax (+ fractionDigits on
+                                                     // Times and DateTimes), build()
+    // each text form has a ranged (text, from, to) twin
+}
+public final class TimeParser {                      // also DateParser, DateTimeParser; immutable
+    public static final TimeParser ANY;              // no option set
+    public OffsetTime parse(CharSequence text);      // or DateTimeSyntaxException, TimeConstraintException
+    public Optional<TimeConstraintException.Constraint> violation(OffsetTime time);  // FRACTION_DIGITS, then bounds
+}
+```
+
+A time's bounds compare its time of day in UTC (`23:30:00-02:00` is `01:30:00Z`), a date-time's the instant. Refused
+with a reason of their own: a leap second, an offset beyond ±18:00 (`ZoneOffset`'s range), a fraction of more than
+nine digits. `!date`, `!time` and `!datetime` read through these parsers, their facets the options.
+
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 
 A stack of its own — lexer, event stream, tree, readers, writers, schema-directed readers — with **no

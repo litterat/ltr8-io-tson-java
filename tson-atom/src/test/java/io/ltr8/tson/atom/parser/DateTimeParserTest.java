@@ -24,8 +24,7 @@ class DateTimeParserTest {
 
     @Test
     void acceptsLowercaseTAndZ() {
-        // RFC 3339 explicitly allows lowercase 't'/'z' -- OffsetDateTime.parse already gets this
-        // right natively, confirmed empirically.
+        // RFC 3339 §5.6 allows lowercase 't' and 'z'.
         assertEquals(OffsetDateTime.parse("2025-03-13T10:15:30Z"),
                 DateTimeParser.UNCONSTRAINED.read(token("2025-03-13t10:15:30z")));
     }

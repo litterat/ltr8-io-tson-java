@@ -8,7 +8,7 @@ history lives in git.
 - Java 25; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-bind`, `ltr8-http` and `ltr8-uuid` are leaves, `ltr8-net` depends only on
+- `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid` and `ltr8-datetime` are leaves, `ltr8-net` depends only on
   `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-net`, `ltr8-http` and
   `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding` names no type of
   either stack.
@@ -97,8 +97,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   exceptions a refusal arrives as; `io.ltr8.tson.atom.number` is §4's number production and
   the narrowing over it, exported because base type resolution stays with the text encoding and reads it;
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
-  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`, `ltr8-iregex` and
-  `ltr8-uuid`.
+  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`, `ltr8-iregex`,
+  `ltr8-uuid` and `ltr8-datetime`.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue` and
@@ -163,6 +163,16 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so `tson-atom`'s `uuid` family judges the text and its
   `version` facet through a `UuidParser`. `tson-atom` requires it, not transitively: the family's value is the JDK's,
   so no public signature names the library.
+- **`ltr8-datetime`** — **only** `io.ltr8.datetime`: RFC 3339's `full-date`, `full-time` and `date-time`. The values
+  are the JDK's, `LocalDate`, `OffsetTime` and `OffsetDateTime`; the library is the grammar and the judge, never
+  `java.time`'s parsers, which take ISO 8601's wider forms and refuse in their own words: a scanner of its own over a
+  `CharSequence` builds the value from fields it has already judged, so a refusal is a reason code and an index any
+  port can give. The constraints are its parsers' options (`DateParser`, `TimeParser`, `DateTimeParser`: the bounds,
+  and `fractionDigits`), because each format's order is its own — a time's is its time of day in UTC, wrapping at
+  midnight — and an engine that rebuilt it would rebuild it differently; `build()` refuses what `tson-schema`'s
+  coherence refuses. What the JDK's types cannot hold (a leap second, an offset beyond ±18:00, a fraction finer than
+  a nanosecond) is refused under a reason of its own, never approximated. It depends on nothing. `tson-atom` requires
+  it, not transitively, on `ltr8-uuid`'s terms; the duration and the period are still `tson-atom`'s.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:
