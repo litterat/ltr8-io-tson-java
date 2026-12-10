@@ -516,9 +516,18 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   serialization engine reads a format through, so what narrows a format is an option of the library's configurable
   parser and never rebuilt by each engine; `InternetAddressParser` and `CidrNetworkParser` (`ltr8-net`) are the
   pattern, and their `tson-atom` parsers map a facet record onto the options and a refusal onto a diagnostic. Still
-  narrowed in `tson-atom`: a media type's `allow_parameters`, `types` and `suffixes`, and a UUID's `version`, whose
-  library is not edited here. Awaiting a ruling: whether a facet's coherence (`AtomCoherence`, `tson-schema`)
-  becomes the library's `build()` refusal, which the two parsers already give for a prefix bound.
+  narrowed in `tson-atom`: a media type's `allow_parameters`, `types` and `suffixes`. Awaiting a ruling: whether a
+  facet's coherence (`AtomCoherence`, `tson-schema`) becomes the library's `build()` refusal, which the two parsers
+  already give for a prefix bound.
+- [ ] **A library says what its parsers allocate (#1266).** A serialization engine chooses a library partly on what
+  a successful parse costs in heap, and no README says: a table per parser of what is allocated beyond the value
+  returned, and what a refusal costs on the throwing and the non-throwing forms, each row held by a measurement as
+  the allocation harness holds this repository's readers.
+- [ ] **An `Iri` becomes a `java.net.URI` in the library (#1263).** `UriParser.javaUri` and `IriParser.javaUri`
+  (`tson-atom`) hold how RFC 3986 and RFC 3987 differ from what `java.net.URI` admits, which another engine would
+  rebuild: the conversion moves to `ltr8-net` as a function over the value, with a typed refusal where `URI` cannot
+  hold it. A parse returns one value, and another form is a conversion, offered only where the host has its own type
+  for the same thing.
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
@@ -538,8 +547,9 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 - [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
   parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
   `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
-  The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261); the port takes
-  that change before the two are compared again.
+  The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261), and by
+  `tryParse`, `isValid`, the configurable `UuidParser` and the variant `RFC_9562` renamed `IETF` (#1265); the port
+  takes those changes before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the

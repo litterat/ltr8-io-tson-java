@@ -42,10 +42,10 @@ class FieldTest {
                 arguments('5', UuidVariant.NCS_COMPATIBLE),
                 arguments('6', UuidVariant.NCS_COMPATIBLE),
                 arguments('7', UuidVariant.NCS_COMPATIBLE),
-                arguments('8', UuidVariant.RFC_9562),
-                arguments('9', UuidVariant.RFC_9562),
-                arguments('a', UuidVariant.RFC_9562),
-                arguments('b', UuidVariant.RFC_9562),
+                arguments('8', UuidVariant.IETF),
+                arguments('9', UuidVariant.IETF),
+                arguments('a', UuidVariant.IETF),
+                arguments('b', UuidVariant.IETF),
                 arguments('c', UuidVariant.MICROSOFT_COMPATIBLE),
                 arguments('d', UuidVariant.MICROSOFT_COMPATIBLE),
                 arguments('e', UuidVariant.RESERVED_FUTURE),
@@ -66,7 +66,7 @@ class FieldTest {
 
     @Test
     void theVariantsAreTheFourRangesInOrder() {
-        assertEquals("[NCS_COMPATIBLE, RFC_9562, MICROSOFT_COMPATIBLE, RESERVED_FUTURE]",
+        assertEquals("[NCS_COMPATIBLE, IETF, MICROSOFT_COMPATIBLE, RESERVED_FUTURE]",
                 Arrays.toString(UuidVariant.values()));
     }
 

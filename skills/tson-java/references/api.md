@@ -931,6 +931,27 @@ public final class MediaType {                       // what !media_type reads t
 }                                                    // equal by value; toString() is the canonical text
 ```
 
+## `io.ltr8.uuid` (module `ltr8-uuid`)
+
+```java
+public final class Uuids {                           // functions over java.util.UUID; no generation
+    public static UUID parse(CharSequence text);     // RFC 9562's 36-character form only, or UuidSyntaxException
+    public static Optional<UUID> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
+    public static UuidParser.Builder parser();       // variants(...), versions(...), build()
+    public static UuidVariant variant(UUID uuid);    // NCS_COMPATIBLE, IETF, MICROSOFT_COMPATIBLE, RESERVED_FUTURE
+    public static OptionalInt version(UUID uuid);    // only in the IETF variant
+    // also timestamp, toBytes/ofBytes, OCTET_ORDER, NIL, MAX; each text form has a ranged (text, from, to) twin
+}
+public final class UuidParser {                      // immutable; versions set admits the IETF variant alone
+    public static final UuidParser ANY;              // no option set
+    public UUID parse(CharSequence text);            // or UuidSyntaxException, UuidConstraintException
+    public Optional<UUID> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
+    public Optional<UuidConstraintException.Constraint> violation(UUID uuid);  // VARIANT, then VERSION
+}
+```
+
+`!uuid` reads through `Uuids`, and its `version` facet is the option of a `UuidParser`.
+
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 
 A stack of its own — lexer, event stream, tree, readers, writers, schema-directed readers — with **no

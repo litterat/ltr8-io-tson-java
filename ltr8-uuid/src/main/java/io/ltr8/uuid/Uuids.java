@@ -27,17 +27,18 @@ import java.util.UUID;
  * 128 bits, so this library defines no type of its own. What {@code UUID} answers correctly is left to it:
  * {@link UUID#toString()} writes the text in lower case, and {@link UUID#getMostSignificantBits()},
  * {@link UUID#getLeastSignificantBits()} and {@link UUID#UUID(long, long)} are the two 64-bit halves. What it lacks
- * or answers otherwise is here: text read strictly ({@link #parse}), the variant as a family ({@link #variant}), the
- * version where the variant gives it one ({@link #version}), the time of every time-based version
- * ({@link #timestamp}), the 16 octets ({@link #toBytes}, {@link #ofBytes}) and their order ({@link #OCTET_ORDER}).
- * {@link UUID#version()} is the raw four bits of the version field whatever the variant.
+ * or answers otherwise is here: text read strictly ({@link #parse}, {@link #tryParse}, {@link #isValid}, and
+ * {@link #parser()} for a parser that admits only some variants or versions), the variant as a family
+ * ({@link #variant}), the version where the variant gives it one ({@link #version}), the time of every time-based
+ * version ({@link #timestamp}), the 16 octets ({@link #toBytes}, {@link #ofBytes}) and their order
+ * ({@link #OCTET_ORDER}). {@link UUID#version()} is the raw four bits of the version field whatever the variant.
  *
  * <p>Nothing here makes a UUID of any version: there is no clock, no randomness and no hashing. Every function
  * refuses a null argument with a {@link NullPointerException} naming it.
  *
  * <p>Text is any {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included,
- * unless it refuses it, and also takes a range {@code [from, to)} of a larger buffer. The sequence must not change
- * during a call, and nothing retains it after the call returns.
+ * unless it throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. The sequence
+ * must not change during a call, and nothing retains it after the call returns.
  */
 public final class Uuids {
 
@@ -100,6 +101,51 @@ public final class Uuids {
      * @throws NullPointerException if {@code text} is null
      */
     public static UUID parse(CharSequence text, int from, int to) {
+        return read(text, from, to, true);
+    }
+
+    /** The UUID {@code text} names, or empty where {@link #parse(CharSequence)} would refuse it. */
+    public static Optional<UUID> tryParse(CharSequence text) {
+        return tryParse(text, 0, Objects.requireNonNull(text, "text").length());
+    }
+
+    /**
+     * The UUID {@code text} names over {@code [from, to)}, or empty where {@link #parse(CharSequence, int, int)} would
+     * refuse it.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public static Optional<UUID> tryParse(CharSequence text, int from, int to) {
+        return Optional.ofNullable(read(text, from, to, false));
+    }
+
+    /** Whether {@link #parse(CharSequence)} would return a UUID. */
+    public static boolean isValid(CharSequence text) {
+        return isValid(text, 0, Objects.requireNonNull(text, "text").length());
+    }
+
+    /**
+     * Whether {@link #parse(CharSequence, int, int)} would return a UUID.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public static boolean isValid(CharSequence text, int from, int to) {
+        return read(text, from, to, false) != null;
+    }
+
+    /**
+     * Makes a {@link UuidParser} that admits only the variants and versions given. Each option is unset until given,
+     * and a parser with none set admits every UUID, as {@link UuidParser#ANY} does.
+     */
+    public static UuidParser.Builder parser() {
+        return new UuidParser.Builder();
+    }
+
+    /**
+     * The one scanner behind every form: where {@code refuse} is false a fault answers null instead of throwing, so
+     * that the non-throwing forms build no exception and catch none.
+     */
+    static UUID read(CharSequence text, int from, int to, boolean refuse) {
         Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
         int end = to - from > LENGTH ? from + LENGTH : to;
         long most = 0;
@@ -111,13 +157,13 @@ public final class Uuids {
             int at = i - from;
             if (at == 8 || at == 13 || at == 18 || at == 23) {
                 if (c != '-') {
-                    throw new UuidSyntaxException(UuidSyntaxException.Reason.SEPARATOR, i, text, from, to);
+                    return refused(refuse, UuidSyntaxException.Reason.SEPARATOR, i, text, from, to);
                 }
                 continue;
             }
             int digit = hexDigit(c);
             if (digit < 0) {
-                throw new UuidSyntaxException(UuidSyntaxException.Reason.DIGIT, i, text, from, to);
+                return refused(refuse, UuidSyntaxException.Reason.DIGIT, i, text, from, to);
             }
             if (at < 18) {
                 most = most << 4 | digit;
@@ -126,9 +172,17 @@ public final class Uuids {
             }
         }
         if (to - from != LENGTH) {
-            throw new UuidSyntaxException(UuidSyntaxException.Reason.LENGTH, -1, text, from, to);
+            return refused(refuse, UuidSyntaxException.Reason.LENGTH, -1, text, from, to);
         }
         return new UUID(most, least);
+    }
+
+    private static UUID refused(boolean refuse, UuidSyntaxException.Reason reason, int index, CharSequence text,
+            int from, int to) {
+        if (refuse) {
+            throw new UuidSyntaxException(reason, index, text, from, to);
+        }
+        return null;
     }
 
     /** {@link Character#digit} is not used: it takes the digits of every script, a fullwidth one among them. */
@@ -199,7 +253,7 @@ public final class Uuids {
             return UuidVariant.NCS_COMPATIBLE;
         }
         if (top < 0xC) {
-            return UuidVariant.RFC_9562;
+            return UuidVariant.IETF;
         }
         if (top < 0xE) {
             return UuidVariant.MICROSOFT_COMPATIBLE;
@@ -209,10 +263,10 @@ public final class Uuids {
 
     /**
      * The version of {@code uuid}, saying how it was made: the version field, 0 to 15 as it is, present only where
-     * the variant is {@link UuidVariant#RFC_9562}, and empty for every other variant, {@link #NIL} and {@link #MAX}
-     * among them. A version says how a UUID was made only within the RFC's own variant; in another family the same
-     * four bits are part of a layout RFC 9562 does not define, so {@link UUID#version()}, which answers them whatever
-     * the variant, can report a version the UUID does not have. Within the RFC's variant the field is answered even
+     * the variant is {@link UuidVariant#IETF}, and empty for every other variant, {@link #NIL} and {@link #MAX}
+     * among them. A version says how a UUID was made only within the IETF variant; in another family the same four
+     * bits are part of a layout RFC 9562 does not define, so {@link UUID#version()}, which answers them whatever the
+     * variant, can report a version the UUID does not have. Within the IETF variant the field is answered even
      * where RFC 9562 gives the value no meaning: 0, and 9 to 15. Of the rest, 1 and 6 count time from 1582, 7 counts
      * time from 1970, 3 and 5 are made from a name by hashing, 4 is random, 8 is for a layout of the maker's own, and
      * 2 is kept for DCE security.
@@ -220,7 +274,7 @@ public final class Uuids {
      * @throws NullPointerException if {@code uuid} is null
      */
     public static OptionalInt version(UUID uuid) {
-        if (variant(uuid) != UuidVariant.RFC_9562) {
+        if (variant(uuid) != UuidVariant.IETF) {
             return OptionalInt.empty();
         }
         return OptionalInt.of(uuid.version());
@@ -228,7 +282,7 @@ public final class Uuids {
 
     /**
      * The time {@code uuid} carries, present only where its {@link #version} is 1, 6 or 7, so only in the variant
-     * {@link UuidVariant#RFC_9562}:
+     * {@link UuidVariant#IETF}:
      *
      * <ul>
      *   <li>Versions 1 and 6 hold a count of 100-nanosecond intervals since 1582-10-15T00:00:00Z, the start of the

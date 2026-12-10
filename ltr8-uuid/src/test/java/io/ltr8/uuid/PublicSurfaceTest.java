@@ -25,6 +25,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.TreeSet;
@@ -32,13 +33,14 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The public surface is exactly the one the project settled, so that nothing is added to it unnoticed. */
 class PublicSurfaceTest {
 
     @Test
-    void theOnlyPublicTypesAreTheFourSettled() throws Exception {
+    void theOnlyPublicTypesAreTheSettled() throws Exception {
         Path root = Path.of(Uuids.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         String packageName = Uuids.class.getPackageName();
         Path dir = root.resolve(packageName.replace('.', '/'));
@@ -56,14 +58,35 @@ class PublicSurfaceTest {
                 }
             }
         }
-        assertEquals(Set.of("Uuids", "UuidSyntaxException", "UuidSyntaxException$Reason", "UuidVariant"), exported);
+        assertEquals(Set.of("Uuids", "UuidSyntaxException", "UuidSyntaxException$Reason", "UuidVariant", "UuidParser",
+                "UuidParser$Builder", "UuidConstraintException", "UuidConstraintException$Constraint"), exported);
     }
 
     @Test
     void uuidsHasExactlyTheSettledMembers() {
         assertEquals(Set.of("field NIL", "field MAX", "field OCTET_ORDER", "parse(CharSequence)",
-                "parse(CharSequence,int,int)", "ofBytes(byte[])", "toBytes(UUID)", "variant(UUID)", "version(UUID)",
-                "timestamp(UUID)"), publicMembers(Uuids.class));
+                "parse(CharSequence,int,int)", "tryParse(CharSequence)", "tryParse(CharSequence,int,int)",
+                "isValid(CharSequence)", "isValid(CharSequence,int,int)", "parser()", "ofBytes(byte[])",
+                "toBytes(UUID)", "variant(UUID)", "version(UUID)", "timestamp(UUID)"), publicMembers(Uuids.class));
+    }
+
+    @Test
+    void theParserHasExactlyTheSettledMembers() {
+        assertEquals(Set.of("field ANY", "parse(CharSequence)", "parse(CharSequence,int,int)", "tryParse(CharSequence)",
+                "tryParse(CharSequence,int,int)", "isValid(CharSequence)", "isValid(CharSequence,int,int)",
+                "violation(UUID)", "variants()", "versions()"), publicMembers(UuidParser.class));
+        assertEquals(Set.of("variants(Collection)", "variants(UuidVariant[])", "versions(Collection)",
+                "versions(int[])", "build()"), publicMembers(UuidParser.Builder.class));
+    }
+
+    @Test
+    void theParserAndItsBuilderCannotBeMadeOutsideThePackage() {
+        for (Class<?> type : List.of(UuidParser.class, UuidParser.Builder.class, UuidConstraintException.class)) {
+            for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+                assertFalse(Modifier.isPublic(constructor.getModifiers()) || Modifier.isProtected(
+                        constructor.getModifiers()), constructor::toString);
+            }
+        }
     }
 
     @Test
@@ -102,6 +125,18 @@ class PublicSurfaceTest {
     }
 
     @Test
+    void theConstraintExceptionHasExactlyTheSettledMembers() {
+        assertEquals(Set.of("constraint()", "uuid()"), publicMembers(UuidConstraintException.class));
+        assertEquals(IllegalArgumentException.class, UuidConstraintException.class.getSuperclass());
+    }
+
+    @Test
+    void theConstraintsAreTheTwoCodesInJudgingOrder() {
+        assertEquals(List.of(UuidConstraintException.Constraint.VARIANT, UuidConstraintException.Constraint.VERSION),
+                List.of(UuidConstraintException.Constraint.values()));
+    }
+
+    @Test
     void theReasonsAreTheThreeCodes() {
         assertEquals(Set.of("field LENGTH", "field SEPARATOR", "field DIGIT", "values()", "valueOf(String)"),
                 publicMembers(UuidSyntaxException.Reason.class));
@@ -109,14 +144,16 @@ class PublicSurfaceTest {
 
     @Test
     void theVariantsAreTheFourRanges() {
-        assertEquals(Set.of("field NCS_COMPATIBLE", "field RFC_9562", "field MICROSOFT_COMPATIBLE",
+        assertEquals(Set.of("field NCS_COMPATIBLE", "field IETF", "field MICROSOFT_COMPATIBLE",
                 "field RESERVED_FUTURE", "values()", "valueOf(String)"), publicMembers(UuidVariant.class));
     }
 
     @Test
-    void uuidsAndTheExceptionAreFinal() {
-        assertTrue(Modifier.isFinal(Uuids.class.getModifiers()));
-        assertTrue(Modifier.isFinal(UuidSyntaxException.class.getModifiers()));
+    void thePublicClassesAreFinal() {
+        for (Class<?> type : List.of(Uuids.class, UuidSyntaxException.class, UuidParser.class, UuidParser.Builder.class,
+                UuidConstraintException.class)) {
+            assertTrue(Modifier.isFinal(type.getModifiers()), type::toString);
+        }
     }
 
     /** Public, and public all the way out, so that code outside the package can name it. */
