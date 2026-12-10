@@ -522,10 +522,15 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   can accept a refusal or substitute a value. A refusal receiver that `parse` calls in place of throwing, given the
   refusal as a value, may throw the caller's exception, accept, or return a replacement. Design first, on one
   format: whether only `parse` consults it, builder or per call, and what the ports that return errors do.
-- [ ] **A library says what its parsers allocate (#1266).** A serialization engine chooses a library partly on what
-  a successful parse costs in heap, and no README says: a table per parser of what is allocated beyond the value
-  returned, and what a refusal costs on the throwing and the non-throwing forms, each row held by a measurement as
-  the allocation harness holds this repository's readers.
+- [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
+  point allocates, and the figures show allocations a parse could avoid. Cheap: the streams in
+  `CidrNetworkParser.judge` (176 bytes on the ready-made parsers) and the for-each in
+  `InternetAddressParser.anyContains` (32); `InternetAddressParser.isValid`, `Uuids.isValid` and `UuidParser.isValid`
+  building what they drop; `Host` trying IPv4 through `tryParseIpv4`; `IriReferenceParser`'s scheme check through a
+  `StringBuilder`; `Punycode.encode`'s code point stream. Moderate: `HostName.judge`'s label lists for an LDH name
+  (336); the detail message a non-throwing refusal builds (`HostName` 192, `Iri` 432); `Iri.isValid` and
+  `CidrNetworkParser.isValid` building the value; `MediaType` folding and unquoting (248). The issue has each with
+  its figure and cause. A fix lowers the test's ceiling and the README's figure in the same change.
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
