@@ -212,7 +212,7 @@ public final class CanonicalIdentity {
             iri = Iri.parse(reference, Iri.Grammar.IRI);
         } catch (IriSyntaxException e) {
             throw new SchemaValidationException(
-                    "'" + reference + "' is not a valid IRI-reference (RFC 3987): it " + e.reason());
+                    "'" + reference + "' is not a valid IRI-reference (RFC 3987): it " + e.detail());
         }
         if (iri.fragment().isPresent()) {
             throw new SchemaValidationException(
@@ -261,7 +261,7 @@ public final class CanonicalIdentity {
             return Host.parse(written.kind() == Iri.Host.Kind.IPV6 ? "[" + written.text() + "]" : written.text());
         } catch (HostSyntaxException e) {
             throw new SchemaValidationException("'" + reference + "' has the host '" + e.text() + "', which "
-                    + e.reason());
+                    + e.detail());
         }
     }
 

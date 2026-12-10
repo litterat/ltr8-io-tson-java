@@ -1,6 +1,8 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.net.Iri;
+import io.ltr8.net.IriConstraintException;
+import io.ltr8.net.IriReferenceParser;
 import io.ltr8.net.IriSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
@@ -16,8 +18,8 @@ import java.util.Optional;
  *
  * <p><b>The grammar is RFC 3987's own, through {@link Iri}</b>: every character beyond US-ASCII is a {@code
  * ucschar}, or an {@code iprivate} inside the query, and the rest is RFC 3986's grammar. The facets are {@code
- * uri_type}'s, judged by {@link UriParser#checkFacets} on the text as written. RFC 3987 §4's bidirectional-text
- * rules are a SHOULD and are not checked.
+ * uri_type}'s and mean what they mean there ({@link UriParser}). RFC 3987 §4's bidirectional-text rules are a SHOULD
+ * and are not checked.
  *
  * <p><b>The value is the {@link Iri}</b> -- the text as written, split into its components. {@code java.net.URI} is
  * a binding target: it admits characters beyond US-ASCII except those {@link Character#isSpaceChar} names, and
@@ -25,7 +27,7 @@ import java.util.Optional;
  * holds them percent-encoded and its {@link URI#toString()} is otherwise the text read. A value RFC 2396 cannot
  * hold at all is refused at a {@code URI} component as a binding failure, as {@link UriParser}'s is.
  */
-public record IriParser(IriType constraints) implements AtomTypeParser<Iri> {
+public final class IriParser implements AtomTypeParser<Iri> {
 
     /** §5.5's built-in annotation name -- {@code !iri}. */
     public static final String TYPENAME = "iri";
@@ -42,17 +44,31 @@ public record IriParser(IriType constraints) implements AtomTypeParser<Iri> {
     /** {@link #REFERENCE} bound to {@code java.net.URI}, the reading a {@code URI} component gets. */
     public static final AtomType<?> REFERENCE_AS_JAVA_URI = REFERENCE.boundTo(URI.class).orElseThrow();
 
+    private final IriType constraints;
+    private final IriReferenceParser parser;
+
+    public IriParser(IriType constraints) {
+        this.constraints = constraints;
+        this.parser = UriParser.parser(Iri.iriParser(), constraints.uriFacets());
+    }
+
+    public IriType constraints() {
+        return constraints;
+    }
+
     @Override
     public Iri read(String written) {
         String text = constraints.normalization().apply(written);
         String subject = TextParser.subject(written, text, constraints.normalization());
         Iri value;
         try {
-            value = Iri.parse(text, Iri.Grammar.IRI);
+            value = parser.parse(text);
         } catch (IriSyntaxException e) {
-            throw new AtomParseException(subject + " is not a valid IRI (RFC 3987): it " + e.reason(), "an IRI");
+            throw new AtomParseException(subject + " is not a valid IRI (RFC 3987): it " + e.detail(), "an IRI");
+        } catch (IriConstraintException e) {
+            throw UriParser.refusal(e, constraints.uriFacets(), subject, "an RFC 3987 IRI");
         }
-        UriParser.checkFacets(constraints.uriFacets(), value, text, subject, "an RFC 3987 IRI");
+        UriParser.checkTextFacets(constraints.uriFacets(), text, subject);
         return value;
     }
 
@@ -99,5 +115,20 @@ public record IriParser(IriType constraints) implements AtomTypeParser<Iri> {
             }
         }
         return out.toString();
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof IriParser that && constraints.equals(that.constraints);
+    }
+
+    @Override
+    public int hashCode() {
+        return constraints.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "IriParser[constraints=" + constraints + "]";
     }
 }

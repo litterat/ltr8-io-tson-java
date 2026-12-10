@@ -214,8 +214,12 @@ does narrow, such as a media type that must parse, is a type of its own.
   space contains the others'. `VocabularyAtoms` names the narrowest atom per value, so a written value reads back.
   `net.iri_type`'s facets are `net.uri_type`'s, compared through `IriType.uriFacets`. A directive argument is read as
   `iri_reference` ([TSON-DATA] §3.3); whether an identity is absolute is §2.2.1's question, asked where the identity is
-  formed. `schemes` is a member set of `net.scheme_name` values, so a scheme is held folded, two casings of one are a
-  duplicate, and `UriType.admitsScheme` compares a value's scheme in that form (RFC 3986 §3.1).
+  formed. `schemes` is a member set of `net.scheme_name` values, so a scheme is held folded and two casings of one are
+  a duplicate. `schemes`, `allow_relative` and `allow_fragment` are the options of `ltr8-net`'s `IriReferenceParser`,
+  which compares a scheme without ASCII case (RFC 3986 §3.1) and judges them before the `text_type` facets the
+  family keeps here, lengths then pattern; so a value breaking a facet of each reports the reference's. `UriParser`
+  words a character beyond US-ASCII from the library's `NON_ASCII` reason, which the URI grammar says before any
+  other, so the refusal names `!iri` wherever in the text the character stands.
 - **A CIDR value is a network, not its text, and a family each** — `cidr4` reads to `io.ltr8.net.CidrInet4Network`
   and `cidr6` to `CidrInet6Network` (the prefix octets and the prefix length), so `2001:0db8:0000:…/32` binds equal to
   `2001:db8::/32`, and writing goes through RFC 5952's canonical form, as an `ipv6`'s does. **A type each because

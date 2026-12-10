@@ -1,5 +1,6 @@
 package io.ltr8.net;
 
+import io.ltr8.net.IriSyntaxException.Reason;
 import java.util.Optional;
 
 /**
@@ -14,6 +15,10 @@ import java.util.Optional;
  * at the first {@code ?} and {@code #}. What is left is each component's own character set, checked over its span,
  * and the two host forms with structure, IPv6 and IPv4, which are {@link InternetAddress}'s grammars: an IP
  * literal and an address are one production wherever they appear.
+ *
+ * <p>A refusal is a value: {@link #reference()} answers null and keeps the reason, index and detail, and only
+ * {@link #refusal()} builds an exception from them, so the forms that do not throw build none. Each step answers
+ * null or false where it refused, and its caller returns at once.
  */
 final class IriGrammar {
 
@@ -21,13 +26,26 @@ final class IriGrammar {
 
     private final String text;
     private final boolean iri;
+    private Reason refused;
+    private int refusedAt;
+    private String detail;
 
     IriGrammar(String text, boolean iri) {
         this.text = text;
         this.iri = iri;
     }
 
+    /** The reference the text is, or null where the grammar refuses it, {@link #refusal()} then saying why. */
     Iri reference() {
+        if (!iri) {
+            // RFC 3986 §2: a URI is US-ASCII throughout, so one character beyond it is said first, wherever it is.
+            for (int i = 0; i < text.length(); i++) {
+                if (text.charAt(i) > 0x7F) {
+                    return refuse(Reason.NON_ASCII, i, "has U+" + hex(text.codePointAt(i)) + " at index " + i
+                            + ", beyond the US-ASCII of a URI (RFC 3986 §2)");
+                }
+            }
+        }
         int end = text.length();
         int fragmentAt = text.indexOf('#');
         int afterQuery = fragmentAt < 0 ? end : fragmentAt;
@@ -45,19 +63,30 @@ final class IriGrammar {
         if (text.startsWith("//", at)) {
             int authorityEnd = text.indexOf('/', at + 2);
             authorityEnd = authorityEnd < 0 || authorityEnd > hierEnd ? hierEnd : authorityEnd;
-            authority = Optional.of(authority(at + 2, authorityEnd));
+            Iri.Authority read = authority(at + 2, authorityEnd);
+            if (read == null) {
+                return null;
+            }
+            authority = Optional.of(read);
             at = authorityEnd;
         }
         String path = path(at, hierEnd, scheme.isPresent(), authority.isPresent());
+        if (path == null) {
+            return null;
+        }
 
         Optional<String> query = Optional.empty();
         if (queryAt >= 0) {
-            characters(queryAt + 1, afterQuery, ":@/?", true, "the query");
+            if (!characters(queryAt + 1, afterQuery, ":@/?", true, "the query")) {
+                return null;
+            }
             query = Optional.of(text.substring(queryAt + 1, afterQuery));
         }
         Optional<String> fragment = Optional.empty();
         if (fragmentAt >= 0) {
-            characters(fragmentAt + 1, end, ":@/?", false, "the fragment");
+            if (!characters(fragmentAt + 1, end, ":@/?", false, "the fragment")) {
+                return null;
+            }
             fragment = Optional.of(text.substring(fragmentAt + 1));
         }
         return new Iri(text, scheme, authority, path, query, fragment);
@@ -84,7 +113,9 @@ final class IriGrammar {
         int hostFrom = from;
         int at = text.indexOf('@', from);
         if (at >= 0 && at < to) {
-            characters(from, at, ":", false, "the userinfo");
+            if (!characters(from, at, ":", false, "the userinfo")) {
+                return null;
+            }
             userinfo = Optional.of(text.substring(from, at));
             hostFrom = at + 1;
         }
@@ -93,12 +124,17 @@ final class IriGrammar {
         if (hostFrom < to && text.charAt(hostFrom) == '[') {
             int close = text.indexOf(']', hostFrom);
             if (close < 0 || close >= to) {
-                throw fail("has an IP literal opened at index " + hostFrom + " and never closed", hostFrom);
+                return refuse(Reason.UNCLOSED_IP_LITERAL, hostFrom, "has an IP literal opened at index " + hostFrom
+                        + " and never closed");
             }
             host = ipLiteral(hostFrom + 1, close);
+            if (host == null) {
+                return null;
+            }
             hostTo = close + 1;
             if (hostTo < to && text.charAt(hostTo) != ':') {
-                throw fail(at(hostTo) + ", where only a port may follow an IP literal", hostTo);
+                return refuse(Reason.AFTER_IP_LITERAL, hostTo, at(hostTo) + ", where only a port may follow an IP "
+                        + "literal");
             }
         } else {
             int colon = text.indexOf(':', hostFrom);
@@ -106,12 +142,15 @@ final class IriGrammar {
             host = isIpv4(hostFrom, hostTo)
                     ? new Iri.Host(Iri.Host.Kind.IPV4, text.substring(hostFrom, hostTo))
                     : registeredName(hostFrom, hostTo);
+            if (host == null) {
+                return null;
+            }
         }
         Optional<String> port = Optional.empty();
         if (hostTo < to) {
             for (int i = hostTo + 1; i < to; i++) {
                 if (!isDigit(text.charAt(i))) {
-                    throw fail(at(i) + " in the port, which is digits only", i);
+                    return refuse(Reason.PORT, i, at(i) + " in the port, which is digits only");
                 }
             }
             port = Optional.of(text.substring(hostTo + 1, to));
@@ -120,8 +159,8 @@ final class IriGrammar {
     }
 
     private Iri.Host registeredName(int from, int to) {
-        characters(from, to, "", false, "the host");
-        return new Iri.Host(Iri.Host.Kind.REG_NAME, text.substring(from, to));
+        return characters(from, to, "", false, "the host")
+                ? new Iri.Host(Iri.Host.Kind.REG_NAME, text.substring(from, to)) : null;
     }
 
     /** {@code IPv6address / IPvFuture} between the brackets, which stay US-ASCII under either grammar. */
@@ -139,12 +178,14 @@ final class IriGrammar {
                 tail = isUnreserved(c) || SUB_DELIMS.indexOf(c) >= 0 || c == ':';
             }
             if (!tail) {
-                throw fail("has '[" + literal + "]', which is not an IPvFuture literal (RFC 3986 §3.2.2)", from);
+                return refuse(Reason.IP_FUTURE, from, "has '[" + literal + "]', which is not an IPvFuture literal "
+                        + "(RFC 3986 §3.2.2)");
             }
             return new Iri.Host(Iri.Host.Kind.IP_FUTURE, literal);
         }
         if (!InternetAddress.isIpv6(literal)) {
-            throw fail("has '[" + literal + "]', which is not an IPv6 address (RFC 3986 §3.2.2)", from);
+            return refuse(Reason.IPV6_ADDRESS, from, "has '[" + literal + "]', which is not an IPv6 address (RFC 3986 "
+                    + "§3.2.2)");
         }
         return new Iri.Host(Iri.Host.Kind.IPV6, literal);
     }
@@ -160,42 +201,49 @@ final class IriGrammar {
             firstSegmentEnd = firstSegmentEnd < 0 || firstSegmentEnd > to ? to : firstSegmentEnd;
             int colon = text.indexOf(':', from);
             if (colon >= 0 && colon < firstSegmentEnd) {
-                throw fail("has ':' at index " + colon + " in its first segment, which a relative reference may not "
-                        + "hold (RFC 3986 §4.2) and a scheme may not precede", colon);
+                return refuse(Reason.COLON_IN_FIRST_SEGMENT, colon, "has ':' at index " + colon + " in its first "
+                        + "segment, which a relative reference may not hold (RFC 3986 §4.2) and a scheme may not "
+                        + "precede");
             }
         }
-        characters(from, to, ":@/", false, "the path");
-        return text.substring(from, to);
+        return characters(from, to, ":@/", false, "the path") ? text.substring(from, to) : null;
     }
 
     /**
      * Every character of {@code [from, to)} is unreserved, a sub-delimiter, one of {@code extra}, or a whole {@code
      * pct-encoded} triplet -- with {@code ucschar} beside unreserved under the IRI grammar, and {@code iprivate}
-     * where {@code privateUse} says the component is the query.
+     * where {@code privateUse} says the component is the query. False where one is not, the refusal kept.
      */
-    private void characters(int from, int to, String extra, boolean privateUse, String component) {
+    private boolean characters(int from, int to, String extra, boolean privateUse, String component) {
         for (int i = from; i < to; ) {
             int c = text.codePointAt(i);
             if (c == '%') {
                 if (i + 2 >= to || !isHex(text.charAt(i + 1)) || !isHex(text.charAt(i + 2))) {
-                    throw fail("has a '%' at index " + i + " not followed by two hex digits", i);
+                    refuse(Reason.PERCENT_ENCODING, i, "has a '%' at index " + i + " not followed by two hex digits");
+                    return false;
                 }
                 i += 3;
                 continue;
             }
             if (c < 0x80) {
                 if (!isUnreserved((char) c) && SUB_DELIMS.indexOf(c) < 0 && extra.indexOf(c) < 0) {
-                    throw fail(at(i) + ", which " + (iri ? "an IRI" : "a URI") + " may not hold in " + component, i);
+                    refuse(Reason.CHARACTER, i, at(i) + ", which " + (iri ? "an IRI" : "a URI") + " may not hold in "
+                            + component);
+                    return false;
                 }
-            } else if (!iri) {
-                throw fail("has U+" + hex(c) + " at index " + i + ", beyond the US-ASCII of a URI (RFC 3986 §2)", i);
             } else if (!isUcschar(c) && !(privateUse && isIprivate(c))) {
-                throw fail("has U+" + hex(c) + " at index " + i + (isIprivate(c)
-                        ? ", a private-use character RFC 3987 admits only in the query"
-                        : ", which RFC 3987 admits nowhere in an IRI"), i);
+                if (isIprivate(c)) {
+                    refuse(Reason.PRIVATE_USE, i, "has U+" + hex(c) + " at index " + i + ", a private-use character "
+                            + "RFC 3987 admits only in the query");
+                } else {
+                    refuse(Reason.NOT_UCSCHAR, i, "has U+" + hex(c) + " at index " + i + ", which RFC 3987 admits "
+                            + "nowhere in an IRI");
+                }
+                return false;
             }
             i += Character.charCount(c);
         }
+        return true;
     }
 
     /** RFC 3986's {@code IPv4address}, by {@link InternetAddress}'s grammar, which the IPv4 family shares. */
@@ -245,7 +293,16 @@ final class IriGrammar {
         return "has '" + Character.toString(text.codePointAt(i)) + "' at index " + i;
     }
 
-    private IriSyntaxException fail(String reason, int index) {
-        return new IriSyntaxException(reason, text, index);
+    /** Keeps the refusal, and answers null for the step that made it to return. */
+    private <T> T refuse(Reason reason, int index, String detail) {
+        this.refused = reason;
+        this.refusedAt = index;
+        this.detail = detail;
+        return null;
+    }
+
+    /** The refusal {@link #reference()} kept, as the exception the throwing form raises. */
+    IriSyntaxException refusal() {
+        return new IriSyntaxException(refused, refusedAt, detail, text);
     }
 }
