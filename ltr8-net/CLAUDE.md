@@ -20,16 +20,20 @@ diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto 
   make, data never throws and answers with the refusing value, and `null` or an index out of bounds throws at entry
   (`IdnaInvalidInputTest`).
 - Never delegate to `java.net.URI` (RFC 2396, no non-ASCII host) or `InetAddress`'s literal parsing (leading
-  zeros, short forms, bare integers). A JDK type holds a value, never judges text.
+  zeros, short forms, bare integers). A JDK type holds a value, never judges text: `Iri.toJavaUri` converts a
+  value already read, one method for both grammars, and `URI`'s refusal is a `JavaUriConversionException`, never
+  a syntax one. `JavaUriConversionTest` holds it to `LegacyJavaUri`, the conversion per grammar it replaced.
 - Every format refuses one way, a `…SyntaxException` with a `reason()` code and an `index()` that every port of the
   library agrees on, and a value outside a parser's options is a `…ConstraintException`, another type. A host's and
   a reference's exception also carry `detail()`, the sentence naming the label and the fix, which engines show and
   which is not the contract. The non-throwing forms (`tryParse…`, `is…`, `isValid`, `violation`) never catch: the
   judgement answers a refusal as a value -- `AddressGrammar`'s and `MacAddress`'s scanners a packed `long`,
   `HostName.judge` and `Host`'s a `HostRefusal`, `IriGrammar` null with the refusal kept -- and only the throwing form
-  builds an exception from it. `AddressScannerEquivalenceTest` holds the scanners to a regex-and-split oracle of the
-  same RFC productions; `HostEquivalenceTest` and `IriEquivalenceTest` hold the host and reference judgements to
-  `LegacyHostName` and `LegacyIriGrammar`, a throwing implementation of each kept as the oracle, message for message.
+  builds an exception from it. `Iri.tryToJavaUri` is the one that catches, since `java.net.URI` answers only by
+  throwing; it builds no exception of its own. `AddressScannerEquivalenceTest` holds the scanners to a
+  regex-and-split oracle of the same RFC productions; `HostEquivalenceTest` and `IriEquivalenceTest` hold the host
+  and reference judgements to `LegacyHostName` and `LegacyIriGrammar`, a throwing implementation of each kept as the
+  oracle, message for message.
 - One grammar per form: `Iri`'s IP literals read through `InternetAddress`.
 - Text is a `CharSequence`. The octet formats (addresses, networks, EUI-48) read it by `charAt` within
   `[from, to)` and never call `toString()`, `subSequence()`, `indexOf` or `substring` on it short of building a

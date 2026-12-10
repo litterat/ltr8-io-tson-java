@@ -1,6 +1,8 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomParseException;
+import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.atom.AtomValidationException;
 import org.junit.jupiter.api.Test;
 import io.ltr8.net.Iri;
@@ -46,6 +48,22 @@ class UriParserTest {
         assertTrue(refused.getMessage().contains("java.net.URI cannot hold it"), refused.getMessage());
         assertEquals(asUri, asUri.boundTo(URI.class).orElseThrow());
         assertEquals("https://", UriParser.UNCONSTRAINED.boundTo(String.class).orElseThrow().read("https://"));
+    }
+
+    @Test
+    void aValueJavaUriCannotHoldIsATypeMismatchWithItsReason() {
+        AtomType<?> asUri = UriParser.UNCONSTRAINED.boundTo(URI.class).orElseThrow();
+        for (String[] row : new String[][] {
+                {"https://", "Expected authority"},
+                {"a:", "Expected scheme-specific part"},
+                {"http://[v7.abc]/", "Malformed IPv6 address"}}) {
+            IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> asUri.read(row[0]));
+            assertEquals("java.net.URI cannot hold it (" + row[1] + ")", refused.getMessage());
+            AtomRefusal refusal = AtomRefusal.of(refused, row[0], URI.class);
+            assertEquals(Diagnostic.Code.TYPE_MISMATCH, refusal.code());
+            assertEquals("cannot bind '" + row[0] + "' to URI: java.net.URI cannot hold it (" + row[1] + ")",
+                    refusal.message());
+        }
     }
 
     @Test

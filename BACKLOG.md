@@ -528,11 +528,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   a successful parse costs in heap, and no README says: a table per parser of what is allocated beyond the value
   returned, and what a refusal costs on the throwing and the non-throwing forms, each row held by a measurement as
   the allocation harness holds this repository's readers.
-- [ ] **An `Iri` becomes a `java.net.URI` in the library (#1263).** `UriParser.javaUri` and `IriParser.javaUri`
-  (`tson-atom`) hold how RFC 3986 and RFC 3987 differ from what `java.net.URI` admits, which another engine would
-  rebuild: the conversion moves to `ltr8-net` as a function over the value, with a typed refusal where `URI` cannot
-  hold it. A parse returns one value, and another form is a conversion, offered only where the host has its own type
-  for the same thing.
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 

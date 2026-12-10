@@ -8,8 +8,6 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.IriType;
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 /**
@@ -22,10 +20,8 @@ import java.util.Optional;
  * and are not checked.
  *
  * <p><b>The value is the {@link Iri}</b> -- the text as written, split into its components. {@code java.net.URI} is
- * a binding target: it admits characters beyond US-ASCII except those {@link Character#isSpaceChar} names, and
- * {@code ucschar} includes a handful of those (U+00A0, U+2000-U+200A, U+3000 and their kin), so a bound {@code URI}
- * holds them percent-encoded and its {@link URI#toString()} is otherwise the text read. A value RFC 2396 cannot
- * hold at all is refused at a {@code URI} component as a binding failure, as {@link UriParser}'s is.
+ * a binding target, holding the value as {@link Iri#toJavaUri} converts it, and a value RFC 2396 cannot hold is
+ * refused at a {@code URI} component as a binding failure, as {@link UriParser}'s is.
  */
 public final class IriParser implements AtomTypeParser<Iri> {
 
@@ -84,37 +80,12 @@ public final class IriParser implements AtomTypeParser<Iri> {
             return Optional.of(this);
         }
         if (target == URI.class) {
-            return Optional.of(new JavaUriAtom(this, IriParser::javaUri));
+            return Optional.of(new JavaUriAtom(this));
         }
         if (AtomTypeParser.isTextTarget(target)) {
             return asWrittenText();
         }
         return Optional.empty();
-    }
-
-    /** {@code value} as a {@code java.net.URI}, its space-like {@code ucschar}s percent-encoded; see the class doc. */
-    static URI javaUri(Iri value) {
-        try {
-            return new URI(encodeSpaces(value.text()));
-        } catch (URISyntaxException e) {
-            throw new IllegalArgumentException("java.net.URI cannot hold it (" + e.getReason() + ")", e);
-        }
-    }
-
-    /** The text with each character {@link Character#isSpaceChar} names, beyond US-ASCII, percent-encoded as UTF-8. */
-    private static String encodeSpaces(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
-            int c = text.codePointAt(i);
-            if (c <= 0x7F || !Character.isSpaceChar(c)) {
-                out.appendCodePoint(c);
-                continue;
-            }
-            for (byte b : new String(Character.toChars(c)).getBytes(StandardCharsets.UTF_8)) {
-                out.append('%').append(String.format("%02X", b & 0xFF));
-            }
-        }
-        return out.toString();
     }
 
     @Override

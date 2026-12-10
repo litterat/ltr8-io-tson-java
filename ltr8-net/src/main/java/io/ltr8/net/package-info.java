@@ -2,9 +2,9 @@
  * Native recognizers for the text forms of network identifiers, each to its RFC and none delegated to the JDK.
  *
  * <ul>
- *   <li>{@link io.ltr8.net.Iri} -- RFC 3986 URI-references and RFC 3987 IRI-references, and
- *       {@link io.ltr8.net.IriReferenceParser}, which may require a scheme, admit only some schemes or refuse a
- *       fragment.</li>
+ *   <li>{@link io.ltr8.net.Iri} -- RFC 3986 URI-references and RFC 3987 IRI-references, to the JDK's {@code
+ *       java.net.URI} where it can hold one, and {@link io.ltr8.net.IriReferenceParser}, which may require a scheme,
+ *       admit only some schemes or refuse a fragment.</li>
  *   <li>{@link io.ltr8.net.InternetAddress} -- RFC 3986's IPv4 and RFC 4291's IPv6 text forms, to the JDK's
  *       {@code Inet4Address} and {@code Inet6Address} and back, and {@link io.ltr8.net.InternetAddressParser}, which
  *       admits only the addresses within or outside the networks it is given.</li>

@@ -1,6 +1,9 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomParseException;
+import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.schema.net.IriType;
@@ -74,6 +77,22 @@ class IriParserTest {
         assertNotEquals(value, IriParser.UNCONSTRAINED.read("https://example.com/a%E3%80%80b"));
         assertEquals(URI.create("https://example.com/a%E3%80%80b"),
                 IriParser.UNCONSTRAINED.boundTo(URI.class).orElseThrow().read("https://example.com/a\u3000b"));
+    }
+
+    @Test
+    void anIriJavaUriCannotHoldIsATypeMismatchWithItsReason() {
+        AtomType<?> asUri = IriParser.UNCONSTRAINED.boundTo(URI.class).orElseThrow();
+        for (String[] row : new String[][] {
+                {"https://", "Expected authority"},
+                {"a:", "Expected scheme-specific part"},
+                {"http://[v7.abc]/　é", "Malformed IPv6 address"}}) {
+            IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> asUri.read(row[0]));
+            assertEquals("java.net.URI cannot hold it (" + row[1] + ")", refused.getMessage());
+            AtomRefusal refusal = AtomRefusal.of(refused, row[0], URI.class);
+            assertEquals(Diagnostic.Code.TYPE_MISMATCH, refusal.code());
+            assertEquals("cannot bind '" + row[0] + "' to URI: java.net.URI cannot hold it (" + row[1] + ")",
+                    refusal.message());
+        }
     }
 
     /** An IRI's lengths count code points too, as the {@code text_type} facets it composes say. */
