@@ -23,8 +23,7 @@ class TimeParserTest {
 
     @Test
     void acceptsLowercaseZ() {
-        // RFC 3339 explicitly allows lowercase 'z' -- OffsetTime.parse already gets this right
-        // natively, confirmed empirically.
+        // RFC 3339 §5.6 allows lowercase 'z'.
         assertEquals(OffsetTime.parse("10:15:30Z"), TimeParser.UNCONSTRAINED.read(token("10:15:30z")));
     }
 
@@ -117,6 +116,13 @@ class TimeParserTest {
     void writeRoundTripsThroughRead() {
         assertEquals("10:15:30+01:00",
                 TimeParser.UNCONSTRAINED.write(TimeParser.UNCONSTRAINED.read(token("10:15:30+01:00"))));
+    }
+
+    /** An offset beyond the host's ±18:00 is read to the time of day in UTC, and written back at {@code Z}. */
+    @Test
+    void anOffsetBeyondEighteenHoursIsReadAndWrittenAtUtc() {
+        assertEquals("01:30:15Z", TimeParser.UNCONSTRAINED.write(TimeParser.UNCONSTRAINED.read("21:30:15+20:00")));
+        assertEquals("01:29:30Z", TimeParser.UNCONSTRAINED.write(TimeParser.UNCONSTRAINED.read("01:30:30-23:59")));
     }
 
     /**

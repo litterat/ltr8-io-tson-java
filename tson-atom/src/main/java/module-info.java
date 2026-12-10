@@ -37,4 +37,5 @@ module io.ltr8.tson.atom {
     requires transitive io.ltr8.tson.base;
     requires io.ltr8.iregex;
     requires io.ltr8.uuid;
+    requires io.ltr8.datetime;
 }

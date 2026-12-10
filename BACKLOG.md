@@ -541,11 +541,12 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   pattern `EmailParser` (`tson-atom`) matches. Whether EUI-48, an IEEE format, stays is part of the scope statement,
   and with it whether it has a value type where `MacAddress` returns six octets.
 
-- [ ] **`ltr8-datetime` holds the date and time formats.** RFC 3339's date, time and timestamp, and the two spans
-  cut from its Appendix A `duration` production, a clock duration and a calendar period. The grammars are
-  `tson-atom`'s `DateParser`, `TimeParser`, `DateTimeParser`, `DurationParser`, `PeriodParser` and
-  `FractionalSeconds`, which read into `java.time` types; the library's own value comes first (the ruling above),
-  and the atom facets (bounds, precision) stay in `tson-atom`.
+- [ ] **`ltr8-datetime` takes the duration and the period.** It reads RFC 3339's `full-date`, `full-time` and
+  `date-time`; the two spans cut from its Appendix A `duration` production are still `tson-atom`'s `DurationParser`
+  and `PeriodParser`, which read into `java.time` and judge their bounds, `fraction_digits` and `multiple_of` there.
+  They move as the three formats did: scanners of the library's own to `java.time.Duration` and `java.time.Period`,
+  a configurable parser per span taking the facets, and the split XML Schema makes between `dayTimeDuration` and
+  `yearMonthDuration`, which is the line `temporal.tn` draws between `duration` and `period`.
 
 - [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
   parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
@@ -636,6 +637,19 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the seam already exists and is write-direction-agnostic (`Diagnostic` carries a data path and both
   positions; nothing about `void report(Diagnostic)` assumes reading), so this is a matter of threading a
   receiver through the emitter, not designing a second error model.
+- [ ] **Three atoms write a host value as text their own `read` refuses, or reads as another value.** A `write`
+  spells what `read` reads back to an equal value, and refuses with a `WriteException` what the form cannot spell,
+  as the date, time and datetime atoms do through `ltr8-datetime`'s `text`.
+    - `JavaUriAtom`, a `!uri` bound to `java.net.URI`, writes `URI.toString()`, which keeps what RFC 3986 refuses:
+      `new URI("http", "example.com", "/\u00e9", null)` is written with the `é` unencoded, refused as beyond US-ASCII,
+      and `URI.create("http://[fe80::1%eth0]/")` keeps a zone ID with no RFC 3986 syntax.
+    - `DurationParser.write`: `Duration.ofSeconds(Long.MAX_VALUE, 999_999_999)` is written as text `read` refuses
+      as longer than the widest magnitude, and `Duration.ofSeconds(Long.MIN_VALUE)` throws `ArithmeticException`
+      from `abs()`.
+    - `PeriodParser.write` drops days: `Period.ofDays(3)` is written `P0M`, read back as `P0D`. And
+      `Period.of(Integer.MAX_VALUE, Integer.MAX_VALUE, 0)` is written `P2326440617Y7M`, which `read` refuses with
+      the JDK's `BigInteger out of int range`.
+  The duration and the period take theirs when they move to `ltr8-datetime`.
 
 ## Documentation
 

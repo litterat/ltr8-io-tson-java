@@ -24,8 +24,7 @@ class DateTimeParserTest {
 
     @Test
     void acceptsLowercaseTAndZ() {
-        // RFC 3339 explicitly allows lowercase 't'/'z' -- OffsetDateTime.parse already gets this
-        // right natively, confirmed empirically.
+        // RFC 3339 §5.6 allows lowercase 't' and 'z'.
         assertEquals(OffsetDateTime.parse("2025-03-13T10:15:30Z"),
                 DateTimeParser.UNCONSTRAINED.read(token("2025-03-13t10:15:30z")));
     }
@@ -101,6 +100,13 @@ class DateTimeParserTest {
                 Optional.empty(), Optional.of(OffsetDateTime.parse("2025-01-01T00:00:00Z")), Optional.empty()));
         assertThrows(AtomValidationException.class, () -> type.read("2025-01-01T01:00:00+01:00"));
         assertEquals(OffsetDateTime.parse("2025-01-01T00:59:59+01:00"), type.read("2025-01-01T00:59:59+01:00"));
+    }
+
+    /** An offset beyond the host's ±18:00 is read to the same instant at UTC, and written back at {@code Z}. */
+    @Test
+    void anOffsetBeyondEighteenHoursIsReadAndWrittenAtUtc() {
+        assertEquals("2026-01-01T00:00:15Z",
+                DateTimeParser.UNCONSTRAINED.write(DateTimeParser.UNCONSTRAINED.read("2026-01-01T20:00:15+20:00")));
     }
 
     @Test

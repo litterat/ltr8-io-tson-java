@@ -3,13 +3,13 @@ name: tson-java
 description: Read, validate, write and bind TSON (`.tn`) documents with the `io.ltr8:tson` Java library, and run its
   `tson` command line. Use this skill whenever Java code imports `io.ltr8.tson`, `io.ltr8.tson.compiler`,
   `io.ltr8.tson.tree`, `io.ltr8.tson.base`, `io.ltr8.tson.json`, `io.ltr8.bind`, `io.ltr8.net`, `io.ltr8.http`,
-  `io.ltr8.iregex` or `io.ltr8.unicode.identifier`; whenever names like `Tson`, `Json`, `ProcessorConfig`, `TsonTreeReader`,
-  `TsonObjectReader`, `TsonValue`, `Diagnostic`, `ReadException`, `SchemaSource`, `TsonCompiledSchema` or
-  `TsonBundledSchemas` appear; whenever work happens inside the `ltr8-io-tson-java` repository; and whenever someone
-  wants to check, compile or hash `.tn` files (or validate `.json` against a TSON schema) from a shell, a script, a
-  Gradle task or a CI job — `tson validate`, a pre-commit hook, a lint step — whatever language the surrounding
-  project is written in. For authoring TSON *data* documents use the tson-data skill; for *schema* documents use
-  tson-schema. This skill is the Java implementation and its CLI, not the notation.
+  `io.ltr8.datetime`, `io.ltr8.iregex` or `io.ltr8.unicode.identifier`; whenever names like `Tson`, `Json`,
+  `ProcessorConfig`, `TsonTreeReader`, `TsonObjectReader`, `TsonValue`, `Diagnostic`, `ReadException`, `SchemaSource`,
+  `TsonCompiledSchema` or `TsonBundledSchemas` appear; whenever work happens inside the `ltr8-io-tson-java` repository;
+  and whenever someone wants to check, compile or hash `.tn` files (or validate `.json` against a TSON schema) from a
+  shell, a script, a Gradle task or a CI job — `tson validate`, a pre-commit hook, a lint step — whatever language the
+  surrounding project is written in. For authoring TSON *data* documents use the tson-data skill; for *schema* documents
+  use tson-schema. This skill is the Java implementation and its CLI, not the notation.
 ---
 
 # `io.ltr8:tson` — the Java implementation
@@ -21,7 +21,7 @@ only). It implements both spec parts — Class 1
 (the text data format) and Class 2 (the schema layer) — passes the shared conformance suite, and carries a
 JSON encoding of the same data model ([TSON-JSON], Part 3, drafted in the repository).
 
-Fifteen JPMS modules, all published together as `io.ltr8:<module>`:
+Sixteen JPMS modules, all published together as `io.ltr8:<module>`:
 
 | Module           | Java module name          | What it is                                                     |
 | ---------------- | ------------------------- | -------------------------------------------------------------- |
@@ -37,6 +37,7 @@ Fifteen JPMS modules, all published together as `io.ltr8:<module>`:
 | `ltr8-net`       | `io.ltr8.net`             | network text formats to their RFCs — `Iri` (RFC 3986/3987), IP addresses, CIDR, EUI-48, IDNA2008 host names and `Idna` (RFC 5892, RFC 5893, Punycode) (no TSON dependency) |
 | `ltr8-http`      | `io.ltr8.http`            | the values an HTTP field carries — `MediaType` (RFC 6838, RFC 9110 parameters), and `MediaTypeParser`, which admits only the types and suffixes given and, where told, no parameters (no TSON dependency) |
 | `ltr8-uuid`      | `io.ltr8.uuid`            | RFC 9562 UUIDs over `java.util.UUID` — `Uuids`: strict parsing of the RFC's one text form, variant, version, the timestamp (Unix milliseconds, the RFC's field, or an `Instant`), octets, octet order, and `UuidParser`, which admits only the variants and versions given; no generation (no TSON dependency) |
+| `ltr8-datetime`  | `io.ltr8.datetime`        | RFC 3339's `full-date`, `full-time` and `date-time` read strictly to `LocalDate`, `OffsetTime`, `OffsetDateTime` — `Dates`, `Times`, `DateTimes`, and `DateParser`, `TimeParser`, `DateTimeParser`, which take bounds and `fractionDigits`; a leap second refused (no TSON dependency) |
 | `ltr8-unicode-identifier` | `io.ltr8.unicode.identifier` | Unicode identifier mechanisms — XID, normalization, UAX #31 profiles, UTS #39: a library of its own, `io.ltr8:ltr8-unicode-identifier` from Maven Central, not built here |
 | `tson-json`      | `io.ltr8.tson.json`       | the JSON encoding: `Json`, its readers and writers, `JsonValue` — no dependency on `tson-compiler` |
 | `tson-cli`       | `io.ltr8.tson.cli`        | the `tson` command (`validate`, `compile`, `policy`, `hash`, …) |

@@ -199,6 +199,9 @@ RuntimeException
 │                                  .iri(), .reason() (the JDK's words), .getCause() its URISyntaxException
 ├── UuidSyntaxException, UuidConstraintException
 │                                  io.ltr8.uuid (IllegalArgumentException) — .reason() and .index(); .constraint(), .uuid()
+├── DateTimeSyntaxException, DateConstraintException, TimeConstraintException, DateTimeConstraintException
+│                                  io.ltr8.datetime — .reason(), .index(), .detail(); .constraint(), the value refused
+├── DateTimeTextException          io.ltr8.datetime — a value text cannot spell; .reason() (YEAR, OFFSET_SECONDS), .value()
 ├── MediaTypeSyntaxException, MediaTypeConstraintException
 │                                  io.ltr8.http (IllegalArgumentException) — .reason(), .index(), .text(), .detail();
 │                                  .constraint(), .mediaType()

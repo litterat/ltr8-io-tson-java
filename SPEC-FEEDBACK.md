@@ -214,3 +214,30 @@ admits entries for which that clause names no subtype.
 
 **Suggested resolution.** `net.media_type_type`'s `@doc` and §5.5 say that an entry of `types` and of `suffixes`
 is an RFC 6838 `restricted-name`, that a suffix holds no `+`, and that any other entry is a resolver error.
+
+## 8. [TSON-DATA] §5.4: "preserves the offset as written" cannot hold in every host
+
+§5.4: a `!datetime` is the instant and a `!time` the time of day in UTC, "the offset RFC 3339 makes mandatory is a
+*spelling*", `-00:00` "is the same instant as `Z`", and then: "This notation preserves the offset as written;
+equality, ordering and bounds compare the instant". The admitted form is RFC 3339's without second 60, so an offset
+runs to 23:59 either side and `-00:00` is distinct text from `+00:00`.
+
+The sentence does not say who preserves the offset, or what a processor does whose host type cannot. Two cases:
+
+- an offset beyond 18:00, which `java.time.ZoneOffset` does not hold: `10:00:00+20:00`;
+- `-00:00`, where a host's offset has one zero.
+
+Read as an obligation on a processor, the sentence makes the first a value a Java processor cannot read, and the
+host decides what the format admits. Read as a statement about the notation, it obliges nothing.
+
+**What is running.** Every offset RFC 3339 admits is read. The offset is kept as written where the host's type
+holds it; otherwise the value is read at UTC, the same instant: `10:00:00+20:00` is `14:00:00Z` and `-00:00` is
+`Z`, and each is written back so. Bounds judge the instant in either case.
+
+**The interpretation chosen.** The sentence is about the notation: the text carries an offset, which the value does
+not. A host limit is never a reason to refuse a token the grammar admits, the offset being a spelling and the value
+exact without it.
+
+**Suggested resolution.** §5.4 says that a processor reads every offset the form admits; that it SHOULD keep the
+offset as written when it re-emits a value, and where its host cannot, emits the same instant at `Z`; and that no
+processor refuses a token for an offset its host does not hold.

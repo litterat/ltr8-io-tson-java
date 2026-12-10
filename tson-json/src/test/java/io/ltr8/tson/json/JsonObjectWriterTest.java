@@ -14,6 +14,9 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.OffsetTime;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +66,9 @@ class JsonObjectWriterTest {
     public record Contents(UUID id, LocalDate on, URI where, byte[] payload) {
     }
 
+    public record Moments(OffsetTime at, OffsetDateTime when) {
+    }
+
     public record Annotated(String name, Annotations annotations) {
     }
 
@@ -108,6 +114,14 @@ class JsonObjectWriterTest {
             Person ada = new Person("Ada", 36);
             assertEquals("{\"name\":\"Ada\",\"age\":36}", WRITER.toJson(ada));
             assertEquals(ada, roundTrip(ada, Person.class));
+        }
+
+        @Test
+        void writes_a_time_and_a_datetime_through_the_atoms_text_with_whole_seconds_spelled() {
+            Moments moments = new Moments(OffsetTime.of(10, 15, 0, 500_000_000, ZoneOffset.UTC),
+                    OffsetDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneOffset.ofHours(-8)));
+            assertEquals("{\"at\":\"10:15:00.5Z\",\"when\":\"2026-01-01T00:00:00-08:00\"}", WRITER.toJson(moments));
+            assertEquals(moments, roundTrip(moments, Moments.class));
         }
 
         @Test
