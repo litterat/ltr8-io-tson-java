@@ -4,7 +4,6 @@ import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
 import io.ltr8.http.MediaType;
-import io.ltr8.http.MediaTypeSyntaxException;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -15,8 +14,8 @@ import java.util.Optional;
 
 /**
  * net.tn's {@code net.media_type_type} constructor: a media type (RFC 6838) and its parameters (RFC 9110 §8.3.1). Pure
- * constraint value -- {@code tson-atom}'s {@code MediaTypeParser} holds one and does the reading, through
- * {@code io.ltr8.http.MediaType}.
+ * constraint value -- {@code tson-atom}'s {@code MediaTypeParser} holds one and does the reading, through an
+ * {@link io.ltr8.http.MediaTypeParser} whose options the facets are.
  *
  * <p>The facets: {@code allow_parameters} admits parameters (false by default); {@code types} lists the top-level
  * types admitted; {@code suffixes} lists RFC 6839 structured suffixes, a suffix admitting a subtype ending
@@ -77,19 +76,20 @@ public record MediaTypeType(TypeChain chain,
     /**
      * {@inheritDoc}
      *
-     * <p>Every entry of {@code types} and {@code suffixes} must be an RFC 6838 name, and neither may be empty: an
-     * empty list admits no media type at all.
+     * <p>Every entry of {@code types} and {@code suffixes} must be an RFC 6838 {@code restricted-name}
+     * ({@link MediaType#isRestrictedName}), a suffix holding no {@code +}, and neither list may be empty: an empty
+     * list admits no media type at all. These are the rules {@link io.ltr8.http.MediaTypeParser.Builder#build}
+     * refuses an option by, so a coherent body always builds its reader's parser.
      */
     @Override
     public List<String> coherenceCheck() {
         List<String> violations = new ArrayList<>();
-        check(violations, "types", types, name -> name + "/x");
-        check(violations, "suffixes", suffixes, name -> "x/x+" + name);
+        check(violations, "types", types);
+        check(violations, "suffixes", suffixes);
         return List.copyOf(violations);
     }
 
-    private static void check(List<String> out, String facet, Optional<List<String>> names,
-                              java.util.function.UnaryOperator<String> asMediaType) {
+    private static void check(List<String> out, String facet, Optional<List<String>> names) {
         if (names.isEmpty()) {
             return;
         }
@@ -97,12 +97,9 @@ public record MediaTypeType(TypeChain chain,
             out.add(facet + " is empty, so no media type is admitted");
         }
         for (String name : names.get()) {
-            try {
-                MediaType.parse(asMediaType.apply(name));
-                if (name.indexOf('+') >= 0 && facet.equals("suffixes")) {
-                    out.add("suffixes holds '" + name + "', and a suffix is the text after a subtype's last '+'");
-                }
-            } catch (MediaTypeSyntaxException e) {
+            if (facet.equals("suffixes") && name.indexOf('+') >= 0) {
+                out.add("suffixes holds '" + name + "', and a suffix is the text after a subtype's last '+'");
+            } else if (!MediaType.isRestrictedName(name)) {
                 out.add(facet + " holds '" + name + "', which is not an RFC 6838 name");
             }
         }

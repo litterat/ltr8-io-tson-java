@@ -1,5 +1,6 @@
 package io.ltr8.http;
 
+import io.ltr8.http.MediaTypeSyntaxException.Reason;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
@@ -26,10 +27,16 @@ import java.util.TreeMap;
  * by name with each value a token where it is one and a quoted-string otherwise, joined by {@code ;} with no
  * whitespace.
  *
+ * <p>{@link #tryParse} and {@link #isValid} answer the judgement {@link #parse} makes, building no exception;
+ * {@link #parser()} builds a {@link MediaTypeParser}, which may also refuse a media type its options do not admit.
+ *
  * <p>Text is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not copied, and
  * any other sequence once. It must not change during a call, and nothing retains it after the call returns.
  */
 public final class MediaType {
+
+    /** RFC 6838 §4.2's longest {@code restricted-name}. */
+    private static final int MAX_NAME = 127;
 
     private final String type;
     private final String subtype;
@@ -41,15 +48,40 @@ public final class MediaType {
         this.parameters = Collections.unmodifiableMap(parameters);
     }
 
-    /** The media type {@code text} spells. */
+    /**
+     * The media type {@code text} spells.
+     *
+     * @throws MediaTypeSyntaxException if it is not a media type
+     * @throws NullPointerException if {@code text} is null
+     */
     public static MediaType parse(CharSequence text) {
-        return read(Objects.requireNonNull(text, "text").toString());
+        String written = Objects.requireNonNull(text, "text").toString();
+        Object judged = judge(written);
+        if (judged instanceof MediaTypeRefusal refusal) {
+            throw refusal.exception(written);
+        }
+        return (MediaType) judged;
     }
 
-    private static MediaType read(String text) {
+    public static Optional<MediaType> tryParse(CharSequence text) {
+        return judge(Objects.requireNonNull(text, "text").toString()) instanceof MediaType type ? Optional.of(type)
+                : Optional.empty();
+    }
+
+    public static boolean isValid(CharSequence text) {
+        return judge(Objects.requireNonNull(text, "text").toString()) instanceof MediaType;
+    }
+
+    /** A builder of a parser of media types that may refuse parameters, or a type or suffix not listed. */
+    public static MediaTypeParser.Builder parser() {
+        return new MediaTypeParser.Builder();
+    }
+
+    /** The media type {@code text} spells, or the {@link MediaTypeRefusal} of it: the one judgement every form shares. */
+    static Object judge(String text) {
         int slash = text.indexOf('/');
         if (slash < 0) {
-            throw new MediaTypeSyntaxException("has no '/', and a media type is a type and a subtype", text);
+            return new MediaTypeRefusal(Reason.NO_SLASH, -1, "has no '/', and a media type is a type and a subtype");
         }
         int end = slash + 1;
         while (end < text.length() && text.charAt(end) != ';' && text.charAt(end) != ' '
@@ -59,32 +91,41 @@ public final class MediaType {
         String type = text.substring(0, slash);
         String subtype = text.substring(slash + 1, end);
         if (type.equals("*") || subtype.equals("*")) {
-            throw new MediaTypeSyntaxException("is a media range, Accept's pattern over media types, and not a "
-                    + "media type", text);
+            return new MediaTypeRefusal(Reason.MEDIA_RANGE, type.equals("*") ? 0 : slash + 1, "is a media range, "
+                    + "Accept's pattern over media types, and not a media type");
         }
-        requireRestrictedName(text, "type", type);
-        requireRestrictedName(text, "subtype", subtype);
+        MediaTypeRefusal refusal = nameRefusal("type", type, 0, Reason.TYPE_LENGTH, Reason.TYPE_CHARACTER);
+        if (refusal == null) {
+            refusal = nameRefusal("subtype", subtype, slash + 1, Reason.SUBTYPE_LENGTH, Reason.SUBTYPE_CHARACTER);
+        }
+        if (refusal != null) {
+            return refusal;
+        }
         Map<String, String> parameters = new TreeMap<>();
         int i = end;
         while (i < text.length()) {
+            int whitespace = i;
             i = skipWhitespace(text, i);
             if (i == text.length()) {
-                throw new MediaTypeSyntaxException("ends in whitespace", text);
+                return new MediaTypeRefusal(Reason.TRAILING_WHITESPACE, whitespace, "ends in whitespace");
             }
             if (text.charAt(i) != ';') {
-                throw new MediaTypeSyntaxException("has '" + text.charAt(i) + "' where ';' or the end belongs", text);
+                return new MediaTypeRefusal(Reason.SEPARATOR, i, "has '" + text.charAt(i) + "' where ';' or the end "
+                        + "belongs");
             }
             i = skipWhitespace(text, i + 1);
             if (i == text.length() || text.charAt(i) == ';') {
                 continue;
             }
+            int nameStart = i;
             int nameEnd = i;
             while (nameEnd < text.length() && isTchar(text.charAt(nameEnd))) {
                 nameEnd++;
             }
             String name = text.substring(i, nameEnd).toLowerCase(Locale.ROOT);
             if (name.isEmpty() || nameEnd == text.length() || text.charAt(nameEnd) != '=') {
-                throw new MediaTypeSyntaxException("has a parameter that is not a token name, '=', and a value", text);
+                return new MediaTypeRefusal(Reason.PARAMETER_NAME, nameEnd, "has a parameter that is not a token "
+                        + "name, '=', and a value");
             }
             int valueStart = nameEnd + 1;
             String value;
@@ -93,7 +134,8 @@ public final class MediaType {
                 int j = valueStart + 1;
                 while (true) {
                     if (j >= text.length()) {
-                        throw new MediaTypeSyntaxException("has a quoted parameter value with no closing '\"'", text);
+                        return new MediaTypeRefusal(Reason.UNCLOSED_QUOTE, valueStart, "has a quoted parameter value "
+                                + "with no closing '\"'");
                     }
                     char c = text.charAt(j);
                     if (c == '"') {
@@ -101,15 +143,16 @@ public final class MediaType {
                     }
                     if (c == '\\') {
                         if (j + 1 >= text.length() || !isQuotedPairChar(text.charAt(j + 1))) {
-                            throw new MediaTypeSyntaxException("has a '\\' escaping nothing it may escape", text);
+                            return new MediaTypeRefusal(Reason.QUOTED_PAIR, j, "has a '\\' escaping nothing it may "
+                                    + "escape");
                         }
                         quoted.append(text.charAt(j + 1));
                         j += 2;
                         continue;
                     }
                     if (!isQdtext(c)) {
-                        throw new MediaTypeSyntaxException(("holds U+%04X in a quoted parameter value, where it "
-                                + "may not stand").formatted((int) c), text);
+                        return new MediaTypeRefusal(Reason.QUOTED_CHARACTER, j, ("holds U+%04X in a quoted parameter "
+                                + "value, where it may not stand").formatted((int) c));
                     }
                     quoted.append(c);
                     j++;
@@ -122,7 +165,8 @@ public final class MediaType {
                     valueEnd++;
                 }
                 if (valueEnd == valueStart) {
-                    throw new MediaTypeSyntaxException("has the parameter '" + name + "' with no value", text);
+                    return new MediaTypeRefusal(Reason.NO_VALUE, valueStart, "has the parameter '" + name + "' with "
+                            + "no value");
                 }
                 value = text.substring(valueStart, valueEnd);
                 i = valueEnd;
@@ -131,8 +175,8 @@ public final class MediaType {
                 value = value.toLowerCase(Locale.ROOT);
             }
             if (parameters.putIfAbsent(name, value) != null) {
-                throw new MediaTypeSyntaxException("has the parameter '" + name + "' twice, and parameters are a "
-                        + "map", text);
+                return new MediaTypeRefusal(Reason.DUPLICATE_PARAMETER, nameStart, "has the parameter '" + name
+                        + "' twice, and parameters are a map");
             }
         }
         return new MediaType(type.toLowerCase(Locale.ROOT), subtype.toLowerCase(Locale.ROOT), parameters);
@@ -194,22 +238,49 @@ public final class MediaType {
         return text.toString();
     }
 
-    private static void requireRestrictedName(String text, String part, String name) {
-        if (name.isEmpty() || name.length() > 127) {
-            throw new MediaTypeSyntaxException("has a " + part + " of " + name.length() + " characters, and a "
-                    + part + " is 1 to 127 (RFC 6838 §4.2)", text);
+    /**
+     * Whether {@code name} is RFC 6838 §4.2's {@code restricted-name}: 1 to 127 characters, the first an ASCII letter
+     * or digit and each other a letter, a digit or one of {@code ! # $ & - ^ _ . +}. A type and a subtype are each
+     * one, and so is a structured syntax suffix, which {@link MediaTypeParser.Builder#suffixes} also requires to hold
+     * no {@code +}.
+     *
+     * @throws NullPointerException if {@code name} is null
+     */
+    public static boolean isRestrictedName(CharSequence name) {
+        int length = name.length();
+        if (length < 1 || length > MAX_NAME || !isAlphaNum(name.charAt(0))) {
+            return false;
+        }
+        for (int i = 1; i < length; i++) {
+            if (!isRestrictedNameChar(name.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The refusal of {@code name}, the {@code part} of the text beginning at {@code at}, or null where it is one. */
+    private static MediaTypeRefusal nameRefusal(String part, String name, int at, Reason length, Reason character) {
+        if (name.isEmpty() || name.length() > MAX_NAME) {
+            return new MediaTypeRefusal(length, at, "has a " + part + " of " + name.length() + " characters, and a "
+                    + part + " is 1 to 127 (RFC 6838 §4.2)");
         }
         if (!isAlphaNum(name.charAt(0))) {
-            throw new MediaTypeSyntaxException("has a " + part + " beginning with '" + name.charAt(0) + "', and a "
-                    + part + " begins with a letter or digit (RFC 6838 §4.2)", text);
+            return new MediaTypeRefusal(character, at, "has a " + part + " beginning with '" + name.charAt(0) + "', "
+                    + "and a " + part + " begins with a letter or digit (RFC 6838 §4.2)");
         }
         for (int i = 1; i < name.length(); i++) {
             char c = name.charAt(i);
-            if (!(isAlphaNum(c) || "!#$&-^_.+".indexOf(c) >= 0)) {
-                throw new MediaTypeSyntaxException(("has U+%04X in its " + part + ", and a " + part + " is letters, "
-                        + "digits and ! # $ & - ^ _ . + (RFC 6838 §4.2)").formatted((int) c), text);
+            if (!isRestrictedNameChar(c)) {
+                return new MediaTypeRefusal(character, at + i, ("has U+%04X in its " + part + ", and a " + part
+                        + " is letters, digits and ! # $ & - ^ _ . + (RFC 6838 §4.2)").formatted((int) c));
             }
         }
+        return null;
+    }
+
+    private static boolean isRestrictedNameChar(char c) {
+        return isAlphaNum(c) || "!#$&-^_.+".indexOf(c) >= 0;
     }
 
     private static int skipWhitespace(String text, int i) {

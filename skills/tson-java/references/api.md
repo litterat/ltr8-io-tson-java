@@ -928,10 +928,32 @@ label already in NFC.
 ```java
 public final class MediaType {                       // what !media_type reads to; RFC 6838, RFC 9110 parameters
     public static MediaType parse(CharSequence text); // or MediaTypeSyntaxException; a media range is refused
+    public static Optional<MediaType> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
+    public static MediaTypeParser.Builder parser();
+    public static boolean isRestrictedName(CharSequence name);   // RFC 6838 §4.2: 1-127, first a letter or digit
     public String type();  public String subtype();  public Optional<String> suffix();
     public Map<String, String> parameters();         // names lowercase and sorted; charset's value folded
 }                                                    // equal by value; toString() is the canonical text
+public final class MediaTypeParser {                 // immutable; names compared without case
+    public static final MediaTypeParser ANY;         // no option set: parameters allowed, any type, any suffix
+    public MediaType parse(CharSequence text);       // or MediaTypeSyntaxException, MediaTypeConstraintException
+    public Optional<MediaType> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
+    public Optional<MediaTypeConstraintException.Constraint> violation(MediaType mediaType);
+    // PARAMETERS, TYPE, SUFFIX, judged in that order; a suffix admits ...+suffix and the subtype that is the suffix
+    public boolean allowParameters();  public List<String> types();  public List<String> suffixes();
+    // Builder: allowParameters(boolean), types(...), suffixes(...), build() -- IllegalArgumentException naming the
+    // option for a suffix holding '+', or a name that is not an RFC 6838 restricted-name
+}
+
+// Each an IllegalArgumentException; reason()/index() and constraint() are the same in every port, the message is not.
+public final class MediaTypeSyntaxException { Reason reason(); int index(); String text(); String detail(); }
+// NO_SLASH, MEDIA_RANGE, TYPE_LENGTH, TYPE_CHARACTER, SUBTYPE_LENGTH, SUBTYPE_CHARACTER, TRAILING_WHITESPACE,
+// SEPARATOR, PARAMETER_NAME, UNCLOSED_QUOTE, QUOTED_PAIR, QUOTED_CHARACTER, NO_VALUE, DUPLICATE_PARAMETER
+public final class MediaTypeConstraintException { Constraint constraint(); MediaType mediaType(); }
 ```
+
+`!media_type` reads through a `MediaTypeParser`, its `allow_parameters`, `types` and `suffixes` facets the parser's
+options; a schema's facet entries are judged at load by the rules `build()` refuses by.
 
 ## `io.ltr8.uuid` (module `ltr8-uuid`)
 

@@ -189,3 +189,28 @@ where `version` may only be set once. Under §7.4 a member of `versions` lies in
 a `variants` without `ietf` admits nothing. `!uuid ^ { version: 4 }` is written `!uuid ^ { versions: [4] }`.
 
 The variant is named for the body that defines it and not `rfc9562`, so that the name outlives the RFC's number.
+
+## 7. §5.5: what an entry of `media_type`'s `types` and `suffixes` must be is not said
+
+`net.media_type_type`'s `types` and `suffixes` are each `[text]`. Its `@doc` says "`types` lists the top-level types
+admitted" and "`suffixes` lists RFC 6839 structured suffixes: a suffix admits a subtype ending `+` and the suffix,
+and the subtype that is the suffix itself", and §5.5 adds nothing. Neither says which texts are entries, and three
+kinds of text separate the readings:
+
+- `""`, which no name is, though a subtype may end in `+` (`application/ld+`);
+- `-json`, which may follow a `+` and is no subtype, a restricted name beginning with a letter or a digit;
+- a text of 126 or 127 characters, which is a subtype and follows no `+`, a subtype being at most 127.
+
+A processor that judges an entry by building a media type from it and reading that (`x/x+` and the suffix) accepts
+the first two, refuses the third, and accepts `json;a=b`, taking the `;` for a parameter's separator.
+
+**What is running.** An entry of `types` or of `suffixes` is an RFC 6838 §4.2 `restricted-name`, and a suffix holds
+no `+`; any other is a resolver error at schema load. So `""`, `-json` and `json;a=b` are refused and a suffix of
+127 characters is accepted.
+
+**The interpretation chosen.** The `@doc`'s second clause decides it: a suffix admits the subtype that is the
+suffix itself, so a suffix is a possible subtype, which is a restricted name. Reading it as "what may follow a `+`"
+admits entries for which that clause names no subtype.
+
+**Suggested resolution.** `net.media_type_type`'s `@doc` and §5.5 say that an entry of `types` and of `suffixes`
+is an RFC 6838 `restricted-name`, that a suffix holds no `+`, and that any other entry is a resolver error.
