@@ -90,7 +90,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |
 | `tson-tree` | `TsonValue` data tree model; depends on nothing |
-| `ltr8-net` | Network text formats (`io.ltr8.net`: URIs/IRIs, IP addresses, CIDR, EUI-48, IDNA2008 host names), each to its RFC; depends on `ltr8-unicode-identifier` |
+| `ltr8-net` | Network text formats (`io.ltr8.net`: URIs/IRIs, IP addresses, CIDR, EUI-48/64, IDNA2008 host names, mailboxes), each to its RFC; depends on `ltr8-unicode-identifier` |
 | `ltr8-http` | The values an HTTP field carries (`io.ltr8.http`), of which it holds the media type; depends on nothing |
 | `ltr8-uuid` | UUIDs to RFC 9562 (`io.ltr8.uuid`): a copy of the library's own repository, held until it is published |
 | `ltr8-datetime` | RFC 3339's date, time and date-time (`io.ltr8.datetime`) to `java.time`'s values, with bounds; depends on nothing |

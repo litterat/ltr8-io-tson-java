@@ -241,3 +241,30 @@ exact without it.
 **Suggested resolution.** §5.4 says that a processor reads every offset the form admits; that it SHOULD keep the
 offset as written when it re-emits a value, and where its host cannot, emits the same instant at `Z`; and that no
 processor refuses a token for an offset its host does not hold.
+
+## 9. [TSON-DATA] §5.5: the `dot-atom "@" dot-atom` core of `!email` admits comments, which the prose rejects
+
+§5.5's table gives `!email` as "RFC 5322 `addr-spec`, restricted to the `dot-atom "@" dot-atom` core", and the prose
+below it says quoted local parts, domain literals "and comments" are rejected. RFC 5322 §3.2.3 defines
+`dot-atom = [CFWS] dot-atom-text [CFWS]`, and `CFWS` is comments and folding white space. Read by the production it
+names, the core admits `a(note)@example.com` and `a@example.com ` with its trailing space; the prose rejects the
+first and says nothing of the second.
+
+Three more things the section does not say:
+
+- whether the obsolete forms of RFC 5322 §4.4 (`obs-local-part`, `obs-domain`), which a conformant receiver "MUST"
+  accept, are rejected: `a. b@example.com`;
+- whether the domain is judged as a host name, as RFC 5322 §3.4.1 interprets a `dot-atom` domain, or as `atext`
+  alone: `a@-example.com`, `a@ex!ample.com` and `a@192.0.2.1` are each `dot-atom-text` and none is a host name;
+- whether RFC 5321's length limits apply (a 64-octet local part, a 255-octet domain).
+
+**What is running.** `dot-atom-text "@" dot-atom-text`, in US-ASCII: no comment, no white space anywhere, no
+obsolete form. The domain is `atext` atoms and is not judged as a host name, and no length limit applies beyond
+`email_type`'s own facets.
+
+**The interpretation chosen.** The prose states the intent, an interchange scalar with no comments, and
+`dot-atom-text` is the production that says it; `dot-atom` in the table is taken as naming that.
+
+**Suggested resolution.** §5.5 names `dot-atom-text "@" dot-atom-text`, says that white space and the obsolete
+forms are rejected with comments, and says whether the domain is a host name (RFC 1123, and RFC 5321 §4.1.2's
+`Domain`) or any `dot-atom-text`.

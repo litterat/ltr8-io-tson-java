@@ -541,10 +541,13 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 
 - [ ] **`ltr8-net` becomes `ltr8-internet`.** The module and its package (`io.ltr8.net`) take the name, and what it
   holds is the names and addresses of an internet endpoint: IP addresses and CIDR networks, host names under
-  IDNA2008, URIs and IRIs. A mailbox joins: RFC 5321's `Mailbox` with RFC 6531's internationalised form, and a
-  ruling on how much of RFC 5322 beside it (display names, comments, the obsolete forms), replacing the `addr-spec`
-  pattern `EmailParser` (`tson-atom`) matches. Whether EUI-48, an IEEE format, stays is part of the scope statement,
-  and with it whether it has a value type where `MacAddress` returns six octets.
+  IDNA2008, URIs and IRIs. Whether EUI-48, an IEEE format, stays is part of the scope statement, and with it whether
+  it has a value type where `MacAddress` returns six octets.
+
+- [ ] **Which of a mailbox's differences from the standards `ltr8-net` closes awaits a ruling.** `Mailbox` reads
+  `dot-atom-text "@" dot-atom-text`, and `ltr8-net/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
+  RFC 5322 and RFC 6531. `EmailParser` (`tson-atom`) reads `email` through it, which [TSON-DATA] §5.5 restricts to
+  the `dot-atom "@" dot-atom` core.
 
 - [ ] **`ltr8-datetime` takes the duration and the period.** It reads RFC 3339's `full-date`, `full-time` and
   `date-time`; the two spans cut from its Appendix A `duration` production are still `tson-atom`'s `DurationParser`

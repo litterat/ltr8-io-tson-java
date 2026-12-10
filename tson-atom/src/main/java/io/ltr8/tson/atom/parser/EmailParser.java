@@ -3,11 +3,11 @@ package io.ltr8.tson.atom.parser;
 import java.util.Optional;
 
 import io.ltr8.iregex.IRegex;
+import io.ltr8.net.Mailbox;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.schema.net.EmailType;
-import java.util.regex.Pattern;
 
 /**
  * Parses and validates against net.tn's {@code net.email_type} constructor (net.tn's {@code email}, pinned to
@@ -18,16 +18,8 @@ import java.util.regex.Pattern;
  * <p><b>A §5.5 built-in</b>, carried in the same "Network Types" group as {@code uuid}, {@code ipv4},
  * {@code ipv6}, {@code cidr4}, {@code cidr6} and {@code mac}, and given the identical shape by net.tn.
  *
- * <p><b>The format check is a documented subset of RFC 5322, not the whole grammar.</b> Accepted is the
- * {@code dot-atom "@" dot-atom} core: one or more dot-separated atoms of RFC 5322's {@code atext} on each
- * side, no leading, trailing or doubled dot. Deliberately <em>not</em> accepted, though RFC 5322's
- * {@code addr-spec} admits them: a quoted-string local part ({@code "a b"@example.com}), a domain literal
- * ({@code user@[192.0.2.1]}), and comments or folding whitespace anywhere ({@code user(note)@example.com}).
- * Those forms are legal, essentially unused in the data-interchange setting TSON targets, and accepting
- * them would mean admitting addresses containing spaces and parentheses into a field most consumers treat
- * as a simple token. The narrower rule rejects some valid RFC 5322 addresses; that is the trade, and it is
- * §5.5's own scoping of the pin, not a narrowing of it: the RFC 5322 reference is restricted there to the
- * {@code dot-atom "@" dot-atom} core, naming the same three exclusions.
+ * <p>The shape is {@link Mailbox}'s ({@code ltr8-net}), which states what it reads and refuses: §5.5 restricts
+ * the RFC 5322 pin to the {@code dot-atom "@" dot-atom} core. The facets, which judge the text, are this class's.
  *
  * <p>Host type is {@link String}: an address IS-A piece of text (it composes {@code text_type}), so like
  * {@link RegexParser} it hands back the text itself rather than a parsed structure, which also lets it bind
@@ -41,20 +33,11 @@ public record EmailParser(EmailType constraints) implements AtomTypeParser<Strin
     /** {@code email => !net.email_type {}} -- the unconstrained address, net.tn's own {@code email}. */
     public static final EmailParser UNCONSTRAINED = new EmailParser(EmailType.UNCONSTRAINED);
 
-    /**
-     * RFC 5322's {@code dot-atom "@" dot-atom}. {@code atext} is the RFC's own printable set minus the
-     * specials; the {@code (?:\.atom)*} shape is what forbids a leading, trailing or doubled dot without a
-     * second pass.
-     */
-    private static final String ATEXT = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+";
-    private static final Pattern ADDR_SPEC = Pattern.compile(
-            ATEXT + "(?:\\." + ATEXT + ")*@" + ATEXT + "(?:\\." + ATEXT + ")*");
-
     @Override
     public String read(String written) {
         String text = constraints.normalization().apply(written);
         String subject = TextParser.subject(written, text, constraints.normalization());
-        if (!ADDR_SPEC.matcher(text).matches()) {
+        if (!Mailbox.isValid(text)) {
             throw new AtomParseException(subject + " is not a valid email address -- expected RFC 5322's "
                     + "dot-atom form, local@domain (quoted local parts, domain literals and comments are not "
                     + "accepted; see EmailParser)", "an RFC 5322 dot-atom address");

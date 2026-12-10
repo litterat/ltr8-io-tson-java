@@ -191,7 +191,8 @@ RuntimeException
 ├── LexException                   (unexported lexer package) malformed UTF-8, non-NFC unquoted token, …
 ├── IRegexSyntaxException         io.ltr8.iregex
 ├── InternetAddressSyntaxException, CidrSyntaxException, MacAddressSyntaxException, HostSyntaxException,
-│   IriSyntaxException             io.ltr8.net (IllegalArgumentException) — .reason() code, .index(); the host's and
+│   IriSyntaxException, MailboxSyntaxException
+│                                  io.ltr8.net (IllegalArgumentException) — .reason() code, .index(); the host's and
 │                                  the reference's also .text() and .detail(), the sentence for people
 ├── InternetAddressConstraintException, CidrConstraintException, HostNameConstraintException, IriConstraintException
 │                                  io.ltr8.net — .constraint(), the value refused

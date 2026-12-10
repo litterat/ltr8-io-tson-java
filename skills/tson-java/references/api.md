@@ -890,6 +890,15 @@ public final class MacAddress {                      // functions, not a value; 
     // each also ranged: parseEui48(CharSequence text, int from, int to), ...; one width never reads the other
 }
 
+public final class Mailbox {                         // RFC 5322 dot-atom-text "@" dot-atom-text, US-ASCII only
+    public static Mailbox parse(CharSequence text);  // or MailboxSyntaxException; email reads to the text, not this
+    public static Optional<Mailbox> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
+    // each also ranged: parse(CharSequence text, int from, int to), ...; isValid allocates nothing
+    public String localPart();  public String domain();   // as written; equal exactly when the texts are
+}
+public final class MailboxSyntaxException { Reason reason(); int index(); }
+// MISSING_AT, SECOND_AT, EMPTY_LOCAL_PART, EMPTY_DOMAIN, EMPTY_ATOM, CHARACTER -- the first fault from the left
+
 public sealed interface Host permits HostName, Host.Address {   // what !host reads to
     String text();                                   // canonical: U-labels, dotted-quad, RFC 5952 unbracketed
     static Host parse(CharSequence text);            // a name, IPv4, or IPv6 bare or in brackets; or HostSyntaxException
