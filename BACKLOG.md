@@ -538,10 +538,9 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
   the README's figure in the same change.
 - [ ] **`ltr8-number` judges a value (#1290).** Value constraints in `NumberGrammar`'s builder (bounds, exclusive
-  bounds, `multipleOf`, width), with `validate` reporting incoherent options, as #1287 does for the UUID; and
-  `NumberNarrowing`'s refusal of an integral reading for a decimal becomes an option, today's behaviour being its
-  consumer's setting. Later, `tson-json`'s lexer, which scans a number inline, reads through `NumberGrammar.JSON`, if
-  measurement shows no cost.
+  bounds, `multipleOf`, width), `build()` refusing incoherent options; and `NumberNarrowing`'s refusal of an integral
+  reading for a decimal becomes an option, today's behaviour being its consumer's setting. Later, `tson-json`'s
+  lexer, which scans a number inline, reads through `NumberGrammar.JSON`.
 - [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
   language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
 
