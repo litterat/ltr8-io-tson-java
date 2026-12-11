@@ -98,7 +98,7 @@ subprojects {
     }
 
     // A library's hub (../ltr8-bytes, and so on) holds the vectors every port of it must answer, and its HubVectorsTest
-    // reads them through the reader all six share, hub-vectors/. The hub is found, and declared an input, as the TSON
+    // reads them through the reader they all share, hub-vectors/. The hub is found, and declared an input, as the TSON
     // corpus is above; the settings that name it are passed through so the daemon sees them change.
     if (name.startsWith("ltr8-") && name != "ltr8-bind") {
         val hub = name
