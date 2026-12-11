@@ -103,8 +103,8 @@ would make the base depend on the vocabulary, while a copy per reader is how two
 about one token — a target that cannot represent a family's value being a bind problem on one path and a
 type mismatch on the other, with nothing saying which is right. Four readers go
 through it — `AtomTypeReader`, `TypeTagCheck`, `DataClassObjectReader` and the JSON stack's
-`JsonAtoms` — and `AtomTypeException` is sealed to exactly its three subtypes (a parse error, a validation
-error, a limit refusal), so the switch is exhaustive rather than a guess. Per-field schema positions are a separate matter
+`JsonAtoms` — and `AtomTypeException` is sealed to exactly its two subtypes (a parse error, a validation
+error), so the switch is exhaustive rather than a guess. Per-field schema positions are a separate matter
 (`design/reader-naming-and-schema-location.md`). (Message synthesis from code + params
 is not a gap but a decision — see below.)
 

@@ -13,14 +13,16 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every verdict of {@link LegacySpanReads} is this library's: a text it accepted is accepted with an equal value, and
- * a text it refused is refused for a reason of the same kind -- its regular expression's refusal for one of the form,
- * its check for a component for {@link Reason#EMPTY}, its digit count for {@link Reason#FRACTION_LENGTH}, its
- * ceiling for {@link Reason#MAGNITUDE}, and the {@code int} its months were narrowed to for
- * {@link Reason#MONTHS_RANGE}. Every value accepted is also written by {@code text}, and read back to an equal value.
+ * Every verdict of {@link LegacySpanReads} but one ({@code bareT}) is this library's: a text it accepted is
+ * accepted with an equal value, and a text it refused is refused for a reason of the same kind -- its regular
+ * expression's refusal for one of the form, its check for a component for {@link Reason#EMPTY}, its digit count for
+ * {@link Reason#FRACTION_LENGTH}, its ceiling for {@link Reason#MAGNITUDE}, and the {@code int} its months were
+ * narrowed to for {@link Reason#MONTHS_RANGE}. Every value accepted is also written by {@code text}, and read back
+ * to an equal value.
  */
 class SpanEquivalenceTest {
 
@@ -29,6 +31,7 @@ class SpanEquivalenceTest {
     private static final Map<Refusal, Set<Reason>> KIND = Map.of(Refusal.SHAPE, FORM, Refusal.NO_COMPONENT,
             EnumSet.of(Reason.EMPTY), Refusal.PRECISION, EnumSet.of(Reason.FRACTION_LENGTH), Refusal.CEILING,
             EnumSet.of(Reason.MAGNITUDE), Refusal.INT_RANGE, EnumSet.of(Reason.MONTHS_RANGE));
+    private static final Pattern BARE_T = Pattern.compile("-?P\\d+DT");
 
     static final String[] TABLE = {"P", "PT", "-P", "-PT", "", "-", "--P1D", "+P1D", "P1D", "P0D", "-P0D", "PT0S",
         "-PT0S", "P1W", "-P3W", "P1W2D", "P1WT1H", "P1W1W", "PT1W", "P1DT", "-P1DT", "P1DT1H", "P1DT1H1M1S", "P1DT1S",
@@ -51,7 +54,7 @@ class SpanEquivalenceTest {
         for (String text : TABLE) {
             accepted += agree(text);
         }
-        assertEquals(37, accepted);
+        assertEquals(35, accepted);
     }
 
     @Test
@@ -144,13 +147,26 @@ class SpanEquivalenceTest {
 
     /** How many of the two spans accepted the text. */
     static int agree(String text) {
-        int accepted = agree(text, LegacySpanReads::duration, Durations::parse, Durations::tryParse,
-                Durations::isValid) + agree(text, LegacySpanReads::period, Periods::parse, Periods::tryParse,
-                Periods::isValid);
+        int accepted = (BARE_T.matcher(text).matches() ? bareT(text) : agree(text, LegacySpanReads::duration,
+                Durations::parse, Durations::tryParse, Durations::isValid)) + agree(text, LegacySpanReads::period,
+                Periods::parse, Periods::tryParse, Periods::isValid);
         Durations.tryParse(text).ifPresent(duration -> assertEquals(duration, Durations.parse(Durations.text(
                 duration)), text));
         Periods.tryParse(text).ifPresent(period -> assertEquals(period, Periods.parse(Periods.text(period)), text));
         return accepted;
+    }
+
+    /**
+     * The oracle's one verdict this library does not keep: it reads a {@code T} with nothing after it, which RFC 3339
+     * Appendix A's {@code dur-time} refuses, so the library ends the form there, whatever the day's magnitude.
+     */
+    private static int bareT(String text) {
+        SpanSyntaxException thrown = refusal(text, Durations::parse);
+        assertEquals(Reason.END, thrown.reason(), thrown::getMessage);
+        assertEquals(text.length(), thrown.index(), thrown::getMessage);
+        assertFalse(Durations.isValid(text), text);
+        assertTrue(Durations.tryParse(text).isEmpty(), text);
+        return 0;
     }
 
     private static <T> int agree(String text, Function<String, T> legacy, Function<String, T> parse,

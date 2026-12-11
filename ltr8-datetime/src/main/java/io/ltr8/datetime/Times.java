@@ -15,13 +15,13 @@ import java.util.Optional;
  * of day the text names in UTC: {@code 21:30:00+20:00} is {@code 01:30:00Z}. The time of day in UTC is the same
  * either way, and it is what {@link TimeParser}'s bounds compare.
  *
- * <p>Two of the times RFC 3339 admits are refused, because no {@code java.time} value holds them, each with a
- * reason of its own so that the refusal is never mistaken for one of the form:
+ * <p>Two of the times RFC 3339 admits are refused, being outside this library's range, each with a reason of its
+ * own so that the refusal is never mistaken for one of the form:
  *
  * <ul>
- *   <li><b>A leap second</b>, second {@code 60} ({@link DateTimeSyntaxException.Reason#LEAP_SECOND}).
- *       {@link java.time.LocalTime} has no 61st second, and {@code java.time}'s time-scale smooths a leap second
- *       away rather than naming it, so the value could only be another time.</li>
+ *   <li><b>A leap second</b>, second {@code 60} ({@link DateTimeSyntaxException.Reason#LEAP_SECOND}). A time of day
+ *       here lies on {@code [00:00:00, 24:00:00)}, which a 61st second is not on, so the value could only be another
+ *       time; {@link java.time.LocalTime} holds the same range.</li>
  *   <li><b>A fraction of more than nine digits</b> ({@link DateTimeSyntaxException.Reason#FRACTION_LENGTH}), finer
  *       than a nanosecond, whatever the digits are: refused rather than rounded.</li>
  * </ul>

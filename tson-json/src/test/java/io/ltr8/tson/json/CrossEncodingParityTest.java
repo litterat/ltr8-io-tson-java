@@ -559,16 +559,16 @@ class CrossEncodingParityTest {
     }
 
     /**
-     * A period of more months than this processor holds is one limit refusal in both, at its field, in the same words
-     * ([TSON-DATA] §9.1, SPEC-FEEDBACK.md #11); the range is an {@code int}'s, so the most negative period is read.
+     * A period outside its range is one validation error in both, at its field, in the same words ([TSON-DATA] §5.4,
+     * SPEC-FEEDBACK.md #11); the range is a signed 32-bit number of months, so the most negative period is read.
      */
     @Test
-    void aPeriodPastTheMonthsThisProcessorHoldsIsRefusedInBoth() {
+    void aPeriodOutsideItsRangeIsRejectedInBoth() {
         sameRule("span", "{ p: P2147483648M }", """
                 {"p": "P2147483648M"}""");
         sameRule("span", "{ p: P178956971Y }", """
                 {"p": "P178956971Y"}""");
-        assertEquals(List.of(new Verdict(Diagnostic.Code.LIMIT_EXCEEDED, "/p")), json("span", """
+        assertEquals(List.of(new Verdict(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, "/p")), json("span", """
                 {"p": "P2147483648M"}"""));
         bothAccept("span", "{ p: -P2147483648M }", """
                 {"p": "-P2147483648M"}""");

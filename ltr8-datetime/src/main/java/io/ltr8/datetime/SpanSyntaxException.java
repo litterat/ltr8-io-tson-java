@@ -78,9 +78,8 @@ public final class SpanSyntaxException extends IllegalArgumentException {
         MAGNITUDE,
 
         /**
-         * A period whose number of months lies outside {@code -2147483648} to {@code 2147483647}, the range of an
-         * {@code int}, which {@link java.time.Period#ofMonths} takes. The index is the first digit of the component
-         * that takes the sum of the components past it.
+         * A period whose number of months lies outside {@code -2147483648} to {@code 2147483647}, a signed 32-bit
+         * number. The index is the first digit of the component that takes the sum of the components past it.
          */
         MONTHS_RANGE
     }

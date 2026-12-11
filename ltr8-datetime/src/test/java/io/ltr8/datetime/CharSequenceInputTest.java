@@ -103,7 +103,7 @@ class CharSequenceInputTest {
         }
     }
 
-    private static final List<String> SPANS_ACCEPTED = List.of("PT0S", "-P3W", "P1DT1H30M0.5S", "PT1H30S", "P1DT",
+    private static final List<String> SPANS_ACCEPTED = List.of("PT0S", "-P3W", "P1DT1H30M0.5S", "PT1H30S", "P1DT1S",
             "PT9223372036.854775807S", "P1Y6M", "-P0M", "-P2147483648M");
 
     static Stream<String> spanTexts() {
