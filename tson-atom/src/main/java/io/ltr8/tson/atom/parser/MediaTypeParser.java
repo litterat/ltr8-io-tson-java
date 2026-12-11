@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.http.HeldMediaTypes;
 import io.ltr8.http.MediaType;
 import io.ltr8.http.MediaTypeConstraintException.Constraint;
 import io.ltr8.http.MediaTypeReader;
@@ -23,7 +24,8 @@ import java.util.Optional;
  * <p>The text and the facets are judged by an {@link io.ltr8.http.MediaTypeParser} built once from
  * {@link #constraints()}. Its refusals are bound to it as a function that throws this vocabulary's own exceptions in
  * this class's words, quoting a facet's list as the schema wrote it, so a refused read builds one exception and not
- * the library's as well.
+ * the library's as well. Its value function is {@link HeldMediaTypes#COMMON}, so a common media type is read to the
+ * instance held, which differs from the one built only in identity.
  *
  * <p>A {@code String} target receives the canonical text, so a list declared {@code List<String>} compares by
  * value.
@@ -42,7 +44,7 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
     /** @throws IllegalStateException if a list is empty or holds a name that is none, which coherence refuses */
     public MediaTypeParser(MediaTypeType constraints) {
         this.constraints = constraints;
-        this.reader = parserOf(constraints).reader(MediaType::of, new Refusal(constraints));
+        this.reader = parserOf(constraints).reader(HeldMediaTypes.COMMON, new Refusal(constraints));
     }
 
     public MediaTypeType constraints() {

@@ -76,15 +76,64 @@ MediaType type = json.parse(text, MediaType::of, (t, from, to, reason, index) ->
     throw new BadRequest("not a media type: it " + MediaTypeSyntaxException.detail(t, from, to, reason, index));
 });
 
-// An interned value: the instance held, where the text names it.
-MediaTypeValue<MediaType> interned = (t, from, to, slash, subtypeEnd) -> subtypeEnd == to
-        && t.subSequence(from, to).toString().equalsIgnoreCase("application/json") ? JSON
-        : MediaType.of(t, from, to, slash, subtypeEnd);
-
 // Bound once: an immutable reader, safe to share where its functions are.
 MediaTypeReader<MediaType> reader = json.reader(MediaType::of, MediaTypeRefusal.throwing());
 MediaType read = reader.read(buffer, from, to);
 ```
+
+## Held media types
+
+A library reading the same few media types over and over need not build each one again. `HeldMediaTypes` is a
+`MediaTypeValue<MediaType>` that holds a fixed set of media types: where the media type a text spells is equal to one
+it holds, it returns that instance, compared in place and allocating nothing, and otherwise it builds the value as
+`parse` does.
+
+```java
+MediaType type = HeldMediaTypes.COMMON.parse("Application/JSON");       // the instance held, nothing allocated
+HeldMediaTypes.COMMON.parse(buffer, from, to);                           // the same, over a range
+HeldMediaTypes.COMMON.parse("application/hal+json");                     // held by none: what parse returns
+
+// Through a configured parser, per call or bound once, it is a value function like any other.
+MediaTypeReader<MediaType> reader = json.reader(HeldMediaTypes.COMMON, MediaTypeRefusal.throwing());
+
+// The caller's own set, built once.
+HeldMediaTypes mine = HeldMediaTypes.holding(MediaType.parse("application/vnd.example+json"),
+        MediaType.parse("text/plain;format=flowed;charset=utf-8"));
+```
+
+**What matches.** A text matches a held media type exactly where `equals` would say so of the value `parse` builds
+from it: the type, subtype and parameter names without case, the parameters as a map whatever their order, spacing
+and empty separators, a quoted value as its token, and `charset`'s value without case. So
+`text/plain; Charset="UTF-8"` returns the held `text/plain;charset=utf-8`, and `text/plain;format=flowed` does not.
+A text with parameters can match, because `charset=utf-8` is the parameter HTTP's `Content-Type` most often carries,
+and building a media type for `text/html; charset=utf-8` on every response is the cost this exists to remove. The
+instance returned is equal to what `parse` returns, with the same `toString()`, components and hash, in every
+respect but identity, since a media type holds no trace of how it was spelled.
+
+**What is held.** `HeldMediaTypes.COMMON` holds the media types HTTP APIs and web servers exchange most, each
+registered with [IANA](https://www.iana.org/assignments/media-types/) but for `text/event-stream`, which the HTML
+standard defines and the registry does not list, and the `charset=utf-8` form of the three that servers commonly
+send with it:
+
+`application/atom+xml`, `application/cbor`, `application/x-www-form-urlencoded`, `application/gzip`,
+`application/json`, `application/json;charset=utf-8`, `application/ld+json`, `application/octet-stream`,
+`application/pdf`, `application/problem+json`, `application/problem+xml`, `application/protobuf`,
+`application/xhtml+xml`, `application/xml`, `application/yaml`, `application/zip`, `font/woff2`, `image/avif`,
+`image/gif`, `image/jpeg`, `image/png`, `image/svg+xml`, `image/webp`, `multipart/form-data`, `multipart/mixed`,
+`multipart/related`, `text/css`, `text/csv`, `text/event-stream`, `text/html`, `text/html;charset=utf-8`,
+`text/javascript`, `text/markdown`, `text/plain`, `text/plain;charset=utf-8`, `text/xml`.
+
+A media type in wide use that IANA does not register, `application/x-ndjson` or `application/rss+xml`, is not
+held; `holding` takes it.
+
+A body's `multipart/form-data` carries its own `boundary`, so it matches nothing held and is built; the bare one held
+is the value a caller names. `holding` takes the caller's own set, of any media types with up to 64 parameters; of
+two equal, the first is held, and `mediaTypes()` lists them in the order given.
+
+`HeldMediaTypes.parse` reads a held text without the parser's judgement: a match is a media type by construction,
+its type and subtype equal to names held and its parameters read by RFC 9110's grammar, and a text that matches
+none goes to the parser. Given to a parser as a value function, it is called after the judgement, as any value
+function is, so a configured parser's options are judged first.
 
 ## What a parse allocates
 
@@ -120,6 +169,16 @@ capture nothing.
 | `MediaType::of`, `MediaTypeRefusal.throwing()` | the `MediaType`, nothing beyond | 2,928 | 3,400 |
 | a value function returning a held `MediaType`, a refusal returning a held sentinel | 0 | 0; 320 for `text/plain;a=1;A=2` | 0 |
 
+`HeldMediaTypes.COMMON`, through its own `parse` (whole, ranged and over a `StringBuilder`) and as the value function
+of `MediaTypeParser.ANY`, of the configured parser and of a reader bound to either:
+
+| Input | On success |
+|---|---|
+| a media type held, in any spelling: `application/json`, `Application/Problem+JSON`, `Text/HTML; Charset="UTF-8"` | 0 |
+| a media type held by none: `application/hal+json`, `text/html;charset=iso-8859-1` | the `MediaType` (208, 344), nothing beyond |
+
+A refusal costs what `parse`'s does.
+
 The text is read by index, judged in place, and copied only into the strings of the value built, so a whole text, a
 range `[from, to)` and a `CharSequence` that is not a `String` cost the same. Text already in lowercase and unquoted
 allocates nothing beyond the value; folding and unquoting build new strings. A media type with a second parameter
@@ -132,3 +191,30 @@ others. So each figure is the most a call allocates.
 
 `MediaTypeParseAllocationTest` holds every figure, asserting zero where it is zero and otherwise a ceiling a quarter
 above it. `./gradlew :ltr8-http:parseAllocation` runs it, and `test` runs it.
+
+## Speed
+
+`HeldMediaTypes.parse` finds the slash and the end of the subtype in one pass, hashing the name without case, and
+compares the held candidates in place; a text that matches none is then parsed, so it pays for that pass as well.
+Given to a parser as a value function, it is called after the parser's own scan and judgement, so a match saves only
+the building of the value, and a miss costs little more than the parse.
+
+Nanoseconds a call, each form in its own JVM, median of 7 timed runs in each of two JVMs, over a range of a larger
+`String`, JDK 25.0.2, Apple M3 Max, JIT warmed. Beside them is the table a caller would otherwise write: a
+`HashMap<String, MediaType>` of the same media types keyed on their canonical text, `get` of the range's substring,
+and `MediaType.parse` of it where that is null.
+
+| Text | `MediaTypeParser.ANY.parse` with `MediaType::of` | `HeldMediaTypes.COMMON.parse` | `ANY.reader(COMMON, throwing()).read` | `HashMap`, then `parse` |
+|---|---|---|---|---|
+| `application/json` | 52 | 24 | 37 | 12 |
+| `Application/JSON` | 66 | 21 | 40 | 71 |
+| `text/plain;charset=utf-8` | 99 | 30 | 60 | 11 |
+| `text/plain; charset=UTF-8` | 101 | 31 | 62 | 108 |
+| `application/hal+json`, held by none | 70 | 105 | 81 | 83 |
+| `text/html;charset=iso-8859-1`, held by none | 108 | 145 | 142 | 124 |
+
+A match is two to three times quicker than `parse`, in every spelling. A text held by none costs 20 to 40 ns more
+than `parse` through `HeldMediaTypes.parse`, which is the pass that found no match; through a reader, 10 ns more for
+a text with no parameters and some 35 ns for one with a parameter whose subtype is held with other parameters. The
+`HashMap` is quicker on the canonical spelling, even though each lookup allocates its substring, and slower than
+`parse` on any other, which it does not hold: it compares text, and a media type's equality is not the text's.

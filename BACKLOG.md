@@ -512,9 +512,6 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **The media type's ready-made value function (#1268).** The caller's value and refusal functions reach every
-  format; `ltr8-http`'s `MediaTypeValue` still lacks the one that holds the common media types and returns the held
-  instance where the text matches one.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
   point allocates, and the figures show allocations a parse could avoid: in `ltr8-http`, `MediaType` folding and
   unquoting (248). A fix lowers the test's ceiling and the README's figure in the same change. An internationalized

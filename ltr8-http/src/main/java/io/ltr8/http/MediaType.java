@@ -349,7 +349,7 @@ public final class MediaType {
         return isAlphaNum(c) || "!#$&-^_.+".indexOf(c) >= 0;
     }
 
-    private static int skipWhitespace(CharSequence text, int i, int to) {
+    static int skipWhitespace(CharSequence text, int i, int to) {
         while (i < to && (text.charAt(i) == ' ' || text.charAt(i) == '\t')) {
             i++;
         }
@@ -366,12 +366,12 @@ public final class MediaType {
     }
 
     /** RFC 9110 §5.6.4's {@code qdtext}, without {@code obs-text}: nothing beyond US-ASCII. */
-    private static boolean isQdtext(char c) {
+    static boolean isQdtext(char c) {
         return c == '\t' || c == ' ' || c == 0x21 || (c >= 0x23 && c <= 0x5B) || (c >= 0x5D && c <= 0x7E);
     }
 
     /** What a {@code quoted-pair} may escape: HTAB, SP and VCHAR. */
-    private static boolean isQuotedPairChar(char c) {
+    static boolean isQuotedPairChar(char c) {
         return c == '\t' || (c >= 0x20 && c <= 0x7E);
     }
 }

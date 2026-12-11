@@ -65,7 +65,7 @@ class CallerFunctionsTest {
      * The tables' texts, and a fuzz: each with characters changed, inserted or removed. Each test loops over them,
      * so that the fuzz is not counted as hundreds of tests.
      */
-    private static final List<String> TEXTS = texts();
+    static final List<String> TEXTS = texts();
 
     private static List<String> texts() {
         List<String> seeds = new ArrayList<>(ConfigurableParserTest.MEDIA_TYPES);
