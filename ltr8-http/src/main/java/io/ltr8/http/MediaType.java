@@ -50,6 +50,12 @@ public final class MediaType {
                 + "media type's: " + MediaTypeSyntaxException.detail(text, from, to, reason, index));
     };
 
+    /** The parameters of every media type with none: never written to, so one map serves them all. */
+    private static final Map<String, String> NO_PARAMETERS = Collections.unmodifiableMap(new TreeMap<>());
+
+    /** The one parameter name whose value folds, held so that a parse that reads it copies nothing for the name. */
+    private static final String CHARSET = "charset";
+
     private final String type;
     private final String subtype;
     private final Map<String, String> parameters;
@@ -57,7 +63,7 @@ public final class MediaType {
     private MediaType(String type, String subtype, Map<String, String> parameters) {
         this.type = type;
         this.subtype = subtype;
-        this.parameters = Collections.unmodifiableMap(parameters);
+        this.parameters = parameters.isEmpty() ? NO_PARAMETERS : Collections.unmodifiableMap(parameters);
     }
 
     /**
@@ -101,9 +107,10 @@ public final class MediaType {
             throw new IllegalArgumentException("'" + text.subSequence(from, to) + "' has no type over [" + from + ", "
                     + slash + ") and subtype over [" + (slash + 1) + ", " + subtypeEnd + ")");
         }
-        Map<String, String> parameters = new TreeMap<>();
+        Map<String, String> parameters = hasParameters(text, subtypeEnd, to) ? new TreeMap<>() : null;
         parameters(text, from, to, subtypeEnd, parameters, NOT_COMPONENTS);
-        return new MediaType(fold(text, from, slash), fold(text, slash + 1, subtypeEnd), parameters);
+        return new MediaType(fold(text, from, slash), fold(text, slash + 1, subtypeEnd),
+                parameters == null ? NO_PARAMETERS : parameters);
     }
 
     /** The top-level type, lowercase: {@code text} in {@code text/html}. */
@@ -261,11 +268,9 @@ public final class MediaType {
             }
             int valueStart = nameEnd + 1;
             int valueEnd;
-            StringBuilder quoted = null;
-            if (valueStart < to && text.charAt(valueStart) == '"') {
-                if (into != null) {
-                    quoted = new StringBuilder();
-                }
+            boolean quoted = valueStart < to && text.charAt(valueStart) == '"';
+            boolean escaped = false;
+            if (quoted) {
                 int j = valueStart + 1;
                 while (true) {
                     if (j >= to) {
@@ -279,17 +284,12 @@ public final class MediaType {
                         if (j + 1 >= to || !isQuotedPairChar(text.charAt(j + 1))) {
                             return refusal.syntax(text, from, to, Reason.QUOTED_PAIR, j);
                         }
-                        if (quoted != null) {
-                            quoted.append(text.charAt(j + 1));
-                        }
+                        escaped = true;
                         j += 2;
                         continue;
                     }
                     if (!isQdtext(c)) {
                         return refusal.syntax(text, from, to, Reason.QUOTED_CHARACTER, j);
-                    }
-                    if (quoted != null) {
-                        quoted.append(c);
                     }
                     j++;
                 }
@@ -303,10 +303,12 @@ public final class MediaType {
             i = valueEnd;
             boolean repeated;
             if (into != null) {
-                String name = fold(text, nameStart, nameEnd);
-                String value = quoted != null ? quoted.toString() : text.subSequence(valueStart, valueEnd).toString();
-                repeated = into.putIfAbsent(name, name.equals("charset") ? value.toLowerCase(Locale.ROOT) : value)
-                        != null;
+                boolean charset = MediaTypeParser.isFolded(text, nameStart, nameEnd, CHARSET);
+                String value = !quoted ? text.subSequence(valueStart, valueEnd).toString()
+                        : escaped ? unescaped(text, valueStart + 1, valueEnd - 1)
+                        : text.subSequence(valueStart + 1, valueEnd - 1).toString();
+                repeated = into.putIfAbsent(charset ? CHARSET : fold(text, nameStart, nameEnd),
+                        charset ? value.toLowerCase(Locale.ROOT) : value) != null;
             } else if (first < 0) {
                 first = nameStart;
                 repeated = false;
@@ -324,9 +326,23 @@ public final class MediaType {
         return (T) PASSED;
     }
 
-    /** The text over {@code [from, to)} in lowercase: a name, which is ASCII. */
+    /**
+     * The text over {@code [from, to)} in lowercase: a name, which is ASCII. A name with a capital is copied twice, and
+     * the copy {@code toLowerCase} folds is dropped: folding in an array instead drops less, and was measured to make
+     * a parse of {@code Application/JSON} half as slow again.
+     */
     static String fold(CharSequence text, int from, int to) {
         return text.subSequence(from, to).toString().toLowerCase(Locale.ROOT);
+    }
+
+    /** The {@code quoted-string} content over {@code [from, to)} with each {@code quoted-pair}'s backslash dropped. */
+    private static String unescaped(CharSequence text, int from, int to) {
+        char[] built = new char[to - from];
+        int length = 0;
+        for (int i = from; i < to; i++) {
+            built[length++] = text.charAt(i) == '\\' ? text.charAt(++i) : text.charAt(i);
+        }
+        return new String(built, 0, length);
     }
 
     /** Where the run of token characters beginning at {@code i} ends. */

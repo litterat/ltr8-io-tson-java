@@ -138,24 +138,26 @@ function is, so a configured parser's options are judged first.
 ## What a parse allocates
 
 Bytes allocated per call, for the input named. **Beyond the value** is what a successful call allocates and drops:
-its bytes less the bytes of building the same value directly, over fresh copies of the same strings. A `tryParse`'s
-`Optional` (16 bytes) is counted beyond the value. For a form that returns a `boolean`, the figure is everything it
-allocates. A thrown refusal is the exception, its message and its stack trace, most of it the stack trace, which
-grows with the caller's stack: these were measured with the parse called from a frame 93 deep.
+its bytes less the bytes of building the same value directly, over fresh copies of the same strings and with the
+empty map and the name `charset` that every value shares. A `tryParse`'s `Optional` (16 bytes) is counted beyond the
+value. For a form that returns a `boolean`, the figure is everything it allocates. A thrown refusal is the exception,
+its message and its stack trace, most of it the stack trace, which grows with the caller's stack: these were measured
+with the parse called from a frame 93 deep.
 
 | Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
 |---|---|---|---|---|
-| `MediaType.parse` of `text/html;charset=utf-8` | `MediaType` (336) | 0 | 2,928, `text/html;charset` | |
-| `MediaType.parse` of `application/json` | `MediaType` (208) | 0 | | |
-| `MediaType.parse` of `Text/HTML; Charset="UTF-8"` | `MediaType` (336) | 248: the strings read before folding, and the quoted value's `StringBuilder` | | |
-| `MediaType.parse` of a `StringBuilder` holding `text/html;charset=utf-8` | `MediaType` (336) | 0 | | |
+| `MediaType.parse` of `text/html;charset=utf-8` | `MediaType` (288) | 0 | 2,928, `text/html;charset` | |
+| `MediaType.parse` of `application/json` | `MediaType` (128) | 0 | | |
+| `MediaType.parse` of `text/html;charset="utf-8"` | `MediaType` (288) | 0 | | |
+| `MediaType.parse` of `Text/HTML; Charset="UTF-8"` | `MediaType` (288) | 144: `Text`, `HTML` and `UTF-8` as read, each copied before it is folded | | |
+| `MediaType.parse` of a `StringBuilder` holding `text/html;charset=utf-8` | `MediaType` (288) | 0 | | |
 | `MediaType.tryParse` | `Optional<MediaType>` | 16: the `Optional` | | 0 |
 | `MediaType.isValid` | `boolean` | 0 | | 0 |
 | `MediaType.isValid` of `text/plain;a=1;b=2` | `boolean` | 304: the names read, held to find a repeat | | 320, `text/plain;a=1;A=2` |
-| `MediaTypeParser.ANY.parse` | `MediaType` (336) | 0 | 2,928 | |
+| `MediaTypeParser.ANY.parse` | `MediaType` (288) | 0 | 2,928 | |
 | `MediaTypeParser.ANY.tryParse` | `Optional<MediaType>` | 16 | | 0 |
 | `MediaTypeParser.ANY.isValid` | `boolean` | 0 | | 0 |
-| no parameters, `types("application")`, `suffixes("json")`: `.parse` of `application/ld+json` | `MediaType` (208) | 0 | 2,928, `text/html;charset`; 3,400, `application/xml`, a `MediaTypeConstraintException` | |
+| no parameters, `types("application")`, `suffixes("json")`: `.parse` of `application/ld+json` | `MediaType` (128) | 0 | 2,928, `text/html;charset`; 3,400, `application/xml`, a `MediaTypeConstraintException` | |
 | the same parser, `.tryParse` | `Optional<MediaType>` | 16 | | 0 |
 | the same parser, `.isValid` | `boolean` | 0 | | 0 |
 
@@ -175,14 +177,18 @@ of `MediaTypeParser.ANY`, of the configured parser and of a reader bound to eith
 | Input | On success |
 |---|---|
 | a media type held, in any spelling: `application/json`, `Application/Problem+JSON`, `Text/HTML; Charset="UTF-8"` | 0 |
-| a media type held by none: `application/hal+json`, `text/html;charset=iso-8859-1` | the `MediaType` (208, 344), nothing beyond |
+| a media type held by none: `application/hal+json`, `text/html;charset=iso-8859-1` | the `MediaType` (128, 296), nothing beyond |
 
 A refusal costs what `parse`'s does.
 
 The text is read by index, judged in place, and copied only into the strings of the value built, so a whole text, a
-range `[from, to)` and a `CharSequence` that is not a `String` cost the same. Text already in lowercase and unquoted
-allocates nothing beyond the value; folding and unquoting build new strings. A media type with a second parameter
-holds the names read so far, folded, so that a repeat is found without reading the parameters again.
+range `[from, to)` and a `CharSequence` that is not a `String` cost the same. Text already in lowercase, quoted or
+not, allocates nothing beyond the value. A type, a subtype, a parameter name other than `charset` or a `charset`
+value with a capital in it is copied, then folded into the string kept by `String.toLowerCase`: folding it in an
+array instead drops less, and makes the parse slower. A quoted value with a `quoted-pair` is built in an array the
+string is copied from. A media type with no parameters holds the one empty map every such value shares, and the name
+`charset` is one string in any spelling, so a parse builds neither. A media type with a second parameter holds the
+names read so far, folded, so that a repeat is found without reading the parameters again.
 
 Measured on JDK 25.0.2 (Oracle HotSpot, 64-bit, arm64), with compressed oops and class pointers and without compact
 object headers, **in the interpreter** (`-Xint`). The interpreter allocates exactly what the bytecode does, the same
@@ -210,11 +216,11 @@ and `MediaType.parse` of it where that is null.
 | `Application/JSON` | 66 | 21 | 40 | 71 |
 | `text/plain;charset=utf-8` | 99 | 30 | 60 | 11 |
 | `text/plain; charset=UTF-8` | 101 | 31 | 62 | 108 |
-| `application/hal+json`, held by none | 70 | 105 | 81 | 83 |
-| `text/html;charset=iso-8859-1`, held by none | 108 | 145 | 142 | 124 |
+| `application/hal+json`, held by none | 70 | 82 | 81 | 83 |
+| `text/html;charset=iso-8859-1`, held by none | 102 | 128 | 128 | 124 |
 
-A match is two to three times quicker than `parse`, in every spelling. A text held by none costs 20 to 40 ns more
+A match is two to three times quicker than `parse`, in every spelling. A text held by none costs 10 to 25 ns more
 than `parse` through `HeldMediaTypes.parse`, which is the pass that found no match; through a reader, 10 ns more for
-a text with no parameters and some 35 ns for one with a parameter whose subtype is held with other parameters. The
+a text with no parameters and some 25 ns for one with a parameter whose subtype is held with other parameters. The
 `HashMap` is quicker on the canonical spelling, even though each lookup allocates its substring, and slower than
 `parse` on any other, which it does not hold: it compares text, and a media type's equality is not the text's.
