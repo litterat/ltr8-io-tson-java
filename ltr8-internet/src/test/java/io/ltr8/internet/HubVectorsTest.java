@@ -40,7 +40,9 @@ class HubVectorsTest {
     private static final List<String> MAILBOX = List.of("MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART",
             "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER", "LOCAL_PART_TOO_LONG", "DOMAIN", "DOMAIN_TOO_LONG");
     private static final Set<String> UNINDEXED = Set.of("NAME_TOO_LONG", "LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG");
-    private static final Set<String> NETWORK_OPTIONS =
+    private static final Set<String> NETWORK_OPTIONS = Set.of("min_prefix", "max_prefix", "within", "excluding");
+    /** The network parser's constraints: its options, and the rule of zero host bits it holds every network to. */
+    private static final Set<String> NETWORK_CONSTRAINTS =
             Set.of("zero_host_bits", "min_prefix", "max_prefix", "within", "excluding");
     private static final Set<String> REFERENCE_OPTIONS = Set.of("schemes", "allow_relative", "allow_fragment");
     private static final Map<String, String> CONSTRAINTS = Map.of("WITHIN", "within", "EXCLUDING", "excluding",
@@ -62,8 +64,10 @@ class HubVectorsTest {
         Map<String, Format> formats = new HashMap<>();
         formats.put("ipv4", format(listed, ADDRESS, listed));
         formats.put("ipv6", format(listed, ipv6, listed));
-        formats.put("cidr4", format(NETWORK_OPTIONS, cidr, NETWORK_OPTIONS));
-        formats.put("cidr6", format(NETWORK_OPTIONS, cidr, NETWORK_OPTIONS));
+        formats.put("cidr4", format(Set.of(), cidr, Set.of()));
+        formats.put("cidr6", format(Set.of(), cidr, Set.of()));
+        formats.put("cidr4-network", format(NETWORK_OPTIONS, cidr, NETWORK_CONSTRAINTS));
+        formats.put("cidr6-network", format(NETWORK_OPTIONS, cidr, NETWORK_CONSTRAINTS));
         formats.put("eui48", format(Set.of(), List.of("DIGIT", "SEPARATOR", "LENGTH"), Set.of()));
         formats.put("eui64", format(Set.of(), List.of("DIGIT", "SEPARATOR", "LENGTH"), Set.of()));
         formats.put("host-name", format(Set.of("allow_idn"), HOST_NAME, Set.of("allow_idn")));
@@ -245,7 +249,7 @@ class HubVectorsTest {
     private static Reader reader(Case c, String text, String buffer, int from, int to) {
         return switch (c.format()) {
             case "ipv4", "ipv6" -> address(c, text, buffer, from, to);
-            case "cidr4", "cidr6" -> network(c, text, buffer, from, to);
+            case "cidr4", "cidr6", "cidr4-network", "cidr6-network" -> network(c, text, buffer, from, to);
             case "eui48", "eui64" -> eui(c, text, buffer, from, to);
             case "host-name" -> hostName(c, text);
             case "host" -> new Reader(List.of(new Raising("Host.parse", () -> Host.parse(text), 0)),
@@ -299,17 +303,13 @@ class HubVectorsTest {
 
     @SuppressWarnings({"unchecked", "rawtypes"}) // as address(): a network of the other family is build()'s to refuse
     private static Reader network(Case c, String text, String buffer, int from, int to) {
-        boolean four = c.format().equals("cidr4");
+        boolean four = c.format().startsWith("cidr4");
         Function<Object, Object> value = v -> {
             CidrNetwork n = (CidrNetwork) v;
             return Map.of("address", hex(n.prefix()), "prefix_length", BigInteger.valueOf(n.prefixLength()));
         };
         Function<Object, String> writer = v -> ((CidrNetwork) v).text();
-        if (!Boolean.TRUE.equals(c.option("zero_host_bits"))) {
-            if (c.options() != null && c.options().size() > (c.option("zero_host_bits") != null ? 1 : 0)) {
-                throw new UnsupportedOperationException("the module's network parser judges host bits always, "
-                        + "and the case gives options without zero_host_bits");
-            }
+        if (!c.format().endsWith("-network")) {
             if (four) {
                 return new Reader(List.of(new Raising("CidrInet4Network.parse", () -> CidrInet4Network.parse(text), 0),
                         new Raising("CidrInet4Network.parse(from, to)", () -> CidrInet4Network.parse(buffer, from, to),
@@ -344,7 +344,7 @@ class HubVectorsTest {
             builder.excluding(networks(c.option("excluding")));
         }
         CidrNetworkParser<CidrNetwork> parser = builder.build();
-        boolean plain = c.options().size() == 1;
+        boolean plain = c.options() == null;
         CidrNetworkParser<?> standard = four ? CidrNetworkParser.IPV4 : CidrNetworkParser.IPV6;
         List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0),
                 new Raising("parser.parse(from, to)", () -> parser.parse(buffer, from, to), from)));

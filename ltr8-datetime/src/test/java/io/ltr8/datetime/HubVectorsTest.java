@@ -36,8 +36,8 @@ import org.junit.jupiter.api.TestFactory;
  * The hub's conformance suite ({@code ltr8-datetime/conformance/cases/}). A case of a read format is judged through
  * each entry point of its parser and, where it sets no option, of its facade: the value function, which receives the
  * fields as written, and the {@code java.time} value; whole and over a range; as text and as UTF-8 octets. An accepted
- * case's {@code written} is {@code writeText} of the fields read. A case of a {@code -text} format is a host value
- * written by {@code text}.
+ * case's {@code written} is {@code writeText} of the fields read. A case of a {@code value} is a host value written
+ * by {@code text}.
  */
 class HubVectorsTest {
 
@@ -58,16 +58,20 @@ class HubVectorsTest {
         Set<String> step = with(fraction, "multiple_of");
         Set<String> periodOptions = with(BOUNDS, "multiple_of");
         return Map.of(
-                "date", new Format(BOUNDS, dateTime, BOUNDS),
-                "time", new Format(fraction, dateTime, fraction),
-                "date-time", new Format(fraction, dateTime, fraction),
+                "date", new Format(BOUNDS, writes(dateTime, "YEAR"), BOUNDS),
+                "time", new Format(fraction, writes(dateTime, "OFFSET_SECONDS"), fraction),
+                "date-time", new Format(fraction, writes(dateTime, "YEAR", "OFFSET_SECONDS"), fraction),
                 "duration", new Format(step, span, step),
-                "period", new Format(periodOptions, span, periodOptions),
-                "date-text", new Format(Set.of(), Map.of("YEAR", false), Set.of()),
-                "time-text", new Format(Set.of(), Map.of("OFFSET_SECONDS", false), Set.of()),
-                "date-time-text", new Format(Set.of(), Map.of("YEAR", false, "OFFSET_SECONDS", false), Set.of()),
-                "duration-text", new Format(Set.of(), Map.of("MAGNITUDE", false), Set.of()),
-                "period-text", new Format(Set.of(), Map.of("DAYS", false, "MONTHS_RANGE", false), Set.of()));
+                "period", new Format(periodOptions, span, periodOptions));
+    }
+
+    /** {@code reasons} with those only a writer gives. */
+    private static Map<String, Boolean> writes(Map<String, Boolean> reasons, String... written) {
+        Map<String, Boolean> map = new HashMap<>(reasons);
+        for (String reason : written) {
+            map.put(reason, false);
+        }
+        return map;
     }
 
     private static Map<String, Boolean> indexed(Enum<?>[] reasons, boolean index) {
@@ -90,7 +94,7 @@ class HubVectorsTest {
     }
 
     private static List<String> judge(Case c) {
-        if (c.format().endsWith("-text")) {
+        if (c.value() != null) {
             return written(c);
         }
         List<Reads> readers = new ArrayList<>();
@@ -608,16 +612,23 @@ class HubVectorsTest {
         return new String(destination, at, end - at, StandardCharsets.US_ASCII);
     }
 
-    /** A {@code -text} case: the host value its fields make, written by {@code text}. */
+    /**
+     * A case of a {@code value}: the host value its fields make, written by {@code text}, the writer that meets a
+     * value wider than its form. A period's months past an {@code int} are years and months, as a {@code Period}
+     * holds them.
+     */
     private static List<String> written(Case c) {
         Map<String, Object> f = fields(c.value());
         Object value = switch (c.format()) {
-            case "date-text" -> date(f);
-            case "time-text" -> OffsetTime.of(clock(f), ZoneOffset.ofTotalSeconds(field(f, "offset_seconds")));
-            case "date-time-text" -> OffsetDateTime.of(date(f), clock(f),
+            case "date" -> date(f);
+            case "time" -> OffsetTime.of(clock(f), ZoneOffset.ofTotalSeconds(field(f, "offset_seconds")));
+            case "date-time" -> OffsetDateTime.of(date(f), clock(f),
                     ZoneOffset.ofTotalSeconds(field(f, "offset_seconds")));
-            case "duration-text" -> Duration.ofSeconds(HubSuite.longValue(f.get("seconds")), field(f, "nano"));
-            case "period-text" -> Period.of(field(f, "years"), field(f, "months"), field(f, "days"));
+            case "duration" -> Duration.ofSeconds(HubSuite.longValue(f.get("seconds")), field(f, "nano"));
+            case "period" -> {
+                long months = HubSuite.longValue(f.get("months"));
+                yield Period.of(Math.toIntExact(months / 12), (int) (months % 12), 0);
+            }
             default -> throw new IllegalStateException(c.format());
         };
         String text;
