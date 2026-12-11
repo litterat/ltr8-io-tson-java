@@ -26,18 +26,19 @@ public final class HeldMediaTypes implements MediaTypeValue<MediaType> {
     private static final int MAX_PARAMETERS = Long.SIZE;
 
     /**
-     * The media types an HTTP or serialization library meets constantly: those Spring Framework's
-     * {@code MediaType} names as constants, but for the media range {@code *}{@code /*}, and the
-     * {@code charset=utf-8} form of {@code application/json}, {@code text/html} and {@code text/plain}.
+     * The media types HTTP APIs and web servers exchange most, each registered with IANA but for
+     * {@code text/event-stream}, which the HTML standard defines, and the {@code charset=utf-8} form of
+     * {@code application/json}, {@code text/html} and {@code text/plain}.
      */
     public static final HeldMediaTypes COMMON = holding(List.of("application/atom+xml", "application/cbor",
-            "application/x-www-form-urlencoded", "application/graphql-response+json", "application/json",
-            "application/json;charset=utf-8", "application/jsonl", "application/x-ndjson", "application/octet-stream",
-            "application/pdf", "application/problem+json", "application/problem+xml", "application/x-protobuf",
-            "application/rss+xml", "application/xhtml+xml", "application/xml", "application/yaml", "image/gif",
-            "image/jpeg", "image/png", "multipart/form-data", "multipart/mixed", "multipart/related",
-            "text/event-stream", "text/html", "text/html;charset=utf-8", "text/markdown", "text/plain",
-            "text/plain;charset=utf-8", "text/xml").stream().map(MediaType::parse).toList());
+            "application/x-www-form-urlencoded", "application/gzip", "application/json",
+            "application/json;charset=utf-8", "application/ld+json", "application/octet-stream", "application/pdf",
+            "application/problem+json", "application/problem+xml", "application/protobuf", "application/xhtml+xml",
+            "application/xml", "application/yaml", "application/zip", "font/woff2", "image/avif", "image/gif",
+            "image/jpeg", "image/png", "image/svg+xml", "image/webp", "multipart/form-data", "multipart/mixed",
+            "multipart/related", "text/css", "text/csv", "text/event-stream", "text/html", "text/html;charset=utf-8",
+            "text/javascript", "text/markdown", "text/plain", "text/plain;charset=utf-8", "text/xml").stream()
+            .map(MediaType::parse).toList());
 
     private final Set<MediaType> mediaTypes;
     /** Open addressing by the folded {@code type/subtype}, at most half full, so that a probe ends at a null. */

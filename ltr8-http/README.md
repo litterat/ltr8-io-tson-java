@@ -91,7 +91,7 @@ it holds, it returns that instance, compared in place and allocating nothing, an
 ```java
 MediaType type = HeldMediaTypes.COMMON.parse("Application/JSON");       // the instance held, nothing allocated
 HeldMediaTypes.COMMON.parse(buffer, from, to);                           // the same, over a range
-HeldMediaTypes.COMMON.parse("application/ld+json");                      // held by none: what parse returns
+HeldMediaTypes.COMMON.parse("application/hal+json");                     // held by none: what parse returns
 
 // Through a configured parser, per call or bound once, it is a value function like any other.
 MediaTypeReader<MediaType> reader = json.reader(HeldMediaTypes.COMMON, MediaTypeRefusal.throwing());
@@ -110,16 +110,21 @@ and building a media type for `text/html; charset=utf-8` on every response is th
 instance returned is equal to what `parse` returns, with the same `toString()`, components and hash, in every
 respect but identity, since a media type holds no trace of how it was spelled.
 
-**What is held.** `HeldMediaTypes.COMMON` holds the media types Spring Framework's `MediaType` names as constants,
-but for the media range `*/*`, and the `charset=utf-8` form of the three that servers commonly send with it:
+**What is held.** `HeldMediaTypes.COMMON` holds the media types HTTP APIs and web servers exchange most, each
+registered with [IANA](https://www.iana.org/assignments/media-types/) but for `text/event-stream`, which the HTML
+standard defines and the registry does not list, and the `charset=utf-8` form of the three that servers commonly
+send with it:
 
-`application/atom+xml`, `application/cbor`, `application/x-www-form-urlencoded`,
-`application/graphql-response+json`, `application/json`, `application/json;charset=utf-8`, `application/jsonl`,
-`application/x-ndjson`, `application/octet-stream`, `application/pdf`, `application/problem+json`,
-`application/problem+xml`, `application/x-protobuf`, `application/rss+xml`, `application/xhtml+xml`,
-`application/xml`, `application/yaml`, `image/gif`, `image/jpeg`, `image/png`, `multipart/form-data`,
-`multipart/mixed`, `multipart/related`, `text/event-stream`, `text/html`, `text/html;charset=utf-8`,
-`text/markdown`, `text/plain`, `text/plain;charset=utf-8`, `text/xml`.
+`application/atom+xml`, `application/cbor`, `application/x-www-form-urlencoded`, `application/gzip`,
+`application/json`, `application/json;charset=utf-8`, `application/ld+json`, `application/octet-stream`,
+`application/pdf`, `application/problem+json`, `application/problem+xml`, `application/protobuf`,
+`application/xhtml+xml`, `application/xml`, `application/yaml`, `application/zip`, `font/woff2`, `image/avif`,
+`image/gif`, `image/jpeg`, `image/png`, `image/svg+xml`, `image/webp`, `multipart/form-data`, `multipart/mixed`,
+`multipart/related`, `text/css`, `text/csv`, `text/event-stream`, `text/html`, `text/html;charset=utf-8`,
+`text/javascript`, `text/markdown`, `text/plain`, `text/plain;charset=utf-8`, `text/xml`.
+
+A media type in wide use that IANA does not register, `application/x-ndjson` or `application/rss+xml`, is not
+held; `holding` takes it.
 
 A body's `multipart/form-data` carries its own `boundary`, so it matches nothing held and is built; the bare one held
 is the value a caller names. `holding` takes the caller's own set, of any media types with up to 64 parameters; of
@@ -170,7 +175,7 @@ of `MediaTypeParser.ANY`, of the configured parser and of a reader bound to eith
 | Input | On success |
 |---|---|
 | a media type held, in any spelling: `application/json`, `Application/Problem+JSON`, `Text/HTML; Charset="UTF-8"` | 0 |
-| a media type held by none: `application/ld+json`, `text/html;charset=iso-8859-1` | the `MediaType` (208, 344), nothing beyond |
+| a media type held by none: `application/hal+json`, `text/html;charset=iso-8859-1` | the `MediaType` (208, 344), nothing beyond |
 
 A refusal costs what `parse`'s does.
 
@@ -205,11 +210,11 @@ and `MediaType.parse` of it where that is null.
 | `Application/JSON` | 66 | 21 | 40 | 71 |
 | `text/plain;charset=utf-8` | 99 | 30 | 60 | 11 |
 | `text/plain; charset=UTF-8` | 101 | 31 | 62 | 108 |
-| `application/ld+json`, held by none | 68 | 90 | 72 | 75 |
+| `application/hal+json`, held by none | 70 | 105 | 81 | 83 |
 | `text/html;charset=iso-8859-1`, held by none | 108 | 145 | 142 | 124 |
 
 A match is two to three times quicker than `parse`, in every spelling. A text held by none costs 20 to 40 ns more
-than `parse` through `HeldMediaTypes.parse`, which is the pass that found no match; through a reader, 5 ns more for
+than `parse` through `HeldMediaTypes.parse`, which is the pass that found no match; through a reader, 10 ns more for
 a text with no parameters and some 35 ns for one with a parameter whose subtype is held with other parameters. The
 `HashMap` is quicker on the canonical spelling, even though each lookup allocates its substring, and slower than
 `parse` on any other, which it does not hold: it compares text, and a media type's equality is not the text's.

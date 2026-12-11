@@ -41,6 +41,8 @@ class MediaTypeParseAllocationTest {
     private static final MediaTypeParser JSON_ONLY = MediaType.parser().allowParameters(false).types("application")
             .suffixes("json").build();
     private static final String LD_JSON = "application/ld+json";
+    private static final String HAL_JSON = "application/hal+json";
+    private static final String HAL_JSON_IN_BUFFER = "type=" + HAL_JSON + ";";
     private static final String XML = "application/xml";
     private static final String TWO = "text/plain;a=1;b=2";
     private static final String REPEATED = "text/plain;a=1;A=2";
@@ -285,15 +287,15 @@ class MediaTypeParseAllocationTest {
         ledger.none("holding(multipart/form-data;boundary=AbC).parse",
                 () -> sink = BOUNDARY.parse("multipart/form-data; Boundary=\"AbC\""));
 
-        Runnable ldJson = () -> sink = ldJson();
-        ledger.noneBeyond("COMMON.parse \"" + LD_JSON + "\", held by none", () -> sink = common.parse(LD_JSON),
-                ldJson);
-        ledger.noneBeyond("COMMON.parse ranged \"" + LD_JSON + "\", held by none",
-                () -> sink = common.parse(LD_JSON_IN_BUFFER, FROM, TO), ldJson);
+        Runnable halJson = () -> sink = mediaType(HAL_JSON.substring(0, 11), HAL_JSON.substring(12), new TreeMap<>());
+        ledger.noneBeyond("COMMON.parse \"" + HAL_JSON + "\", held by none", () -> sink = common.parse(HAL_JSON),
+                halJson);
+        ledger.noneBeyond("COMMON.parse ranged \"" + HAL_JSON + "\", held by none",
+                () -> sink = common.parse(HAL_JSON_IN_BUFFER, FROM, HAL_JSON_IN_BUFFER.length() - 1), halJson);
         ledger.noneBeyond("COMMON.parse \"" + LATIN1 + "\", held by none", () -> sink = common.parse(LATIN1),
                 () -> sink = latin1());
-        ledger.noneBeyond("ANY reader bound to COMMON .read \"" + LD_JSON + "\", held by none",
-                () -> sink = COMMON_READER.read(LD_JSON), ldJson);
+        ledger.noneBeyond("ANY reader bound to COMMON .read \"" + HAL_JSON + "\", held by none",
+                () -> sink = COMMON_READER.read(HAL_JSON), halJson);
         ledger.throwsAtMost("COMMON.parse refused \"" + REFUSED + "\"", MediaTypeSyntaxException.class,
                 () -> sink = common.parse(REFUSED), 3660);
     }

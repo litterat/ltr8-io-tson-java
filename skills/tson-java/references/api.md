@@ -1056,7 +1056,7 @@ public interface MediaTypeRefusal<T> {               // functional on syntax; re
 }
 public final class MediaTypeReader<T> { T read(CharSequence text); MediaTypeParser parser(); }  // immutable
 public final class HeldMediaTypes implements MediaTypeValue<MediaType> {  // returns the instance held on a match
-    public static final HeldMediaTypes COMMON;       // Spring's MediaType constants but */*, and three charset=utf-8
+    public static final HeldMediaTypes COMMON;       // IANA-registered types APIs and servers exchange most
     public static HeldMediaTypes holding(Collection<MediaType> mediaTypes);  // and (MediaType...); the first of equals
     public MediaType parse(CharSequence text);       // MediaType.parse, the held instance where the value equals one
     public MediaType parse(CharSequence text, int from, int to);

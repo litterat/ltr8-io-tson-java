@@ -57,7 +57,7 @@ class HeldMediaTypesTest {
 
     @Test
     void everyCommonMediaTypeInEverySpellingIsTheInstanceHeld() {
-        assertEquals(30, HeldMediaTypes.COMMON.mediaTypes().size());
+        assertEquals(36, HeldMediaTypes.COMMON.mediaTypes().size());
         for (MediaType held : HeldMediaTypes.COMMON.mediaTypes()) {
             for (String text : spellings(held.toString())) {
                 MediaType parsed = MediaType.parse(text);
@@ -176,7 +176,7 @@ class HeldMediaTypesTest {
         assertSame(problem, reader.read("Application/Problem+JSON"));
         assertSame(problem, JSON_ONLY.parse("{application/problem+json}", 1, 25, HeldMediaTypes.COMMON,
                 MediaTypeRefusal.throwing()));
-        assertEquals(MediaType.parse("application/ld+json"), reader.read("application/ld+json"));
+        assertEquals(MediaType.parse("application/hal+json"), reader.read("application/hal+json"));
         assertThrows(MediaTypeConstraintException.class, () -> reader.read("application/xml"));
         assertThrows(MediaTypeSyntaxException.class, () -> HeldMediaTypes.COMMON.parse("application/*"));
     }
