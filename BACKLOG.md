@@ -530,8 +530,12 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   constrained `tryParse` building it to refuse it, and a non-throwing `Iri` refusal building the components read
   before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
   the README's figure in the same change.
-- [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
-  language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
+- [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
+  hub's (`ltr8-bytes`, and so on): a language-neutral corpus of text, verdict, reason and index, with the scope
+  statement beside it, as `ltr8-io-tson-test-suite` is for TSON. The hub creates them once this repository and the
+  TypeScript one each build the library; both test against them and align on what differs, and only then does the
+  code move to the library's own repositories. The tables this module's tests hold (text, verdict, reason, index) are
+  what a hub's corpus is seeded from.
 
 - [ ] **Which of a mailbox's differences from the standards `ltr8-internet` closes awaits a ruling.** `Mailbox` reads
   `dot-atom-text "@" dot-atom-text`, and `ltr8-internet/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
