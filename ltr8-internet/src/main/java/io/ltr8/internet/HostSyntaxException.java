@@ -18,7 +18,8 @@ import java.util.Optional;
  * {@code LABEL_HYPHEN}, {@code LEADING_COMBINING_MARK}, {@code CHARACTER_NOT_PERMITTED}. {@link Host} judges
  * {@code ZONE_IDENTIFIER}, {@code NOT_IPV6} and {@code NOT_IPV4} before any of these.
  *
- * <p>An index counts UTF-16 units. ASCII letters are folded before a label is judged, which moves no index.
+ * <p>An index counts UTF-16 units into the sequence given, and from its start where a range of it was read; read
+ * from octets, it counts octets. ASCII letters are folded before a label is judged, which moves no index.
  */
 public final class HostSyntaxException extends IllegalArgumentException {
 
@@ -126,6 +127,45 @@ public final class HostSyntaxException extends IllegalArgumentException {
     private final String text;
     private final String detail;
     private final transient Idna.Violation idnaViolation;
+
+    /**
+     * What is wrong with {@code text} over {@code [from, to)}, which a parse refused with {@code reason} at
+     * {@code index}, as {@link #detail()} words it: for a refusal function, which is handed the reason and the index
+     * alone. A sequence a reader of octets handed it is read as those octets.
+     *
+     * @throws IllegalArgumentException if a host or host name parse does not refuse the text so
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} or {@code reason} is null
+     */
+    public static String detail(CharSequence text, int from, int to, Reason reason, int index) {
+        Object source = Octets.source(text);
+        return judgement(source, from, to, reason, index).detail(Octets.string(source, from, to));
+    }
+
+    /** The exception a parse throws for the refusal of {@code text} over {@code [from, to)}. */
+    static HostSyntaxException of(CharSequence text, int from, int to, Reason reason, int index) {
+        Object source = Octets.source(text);
+        HostJudgement judgement = judgement(source, from, to, reason, index);
+        String written = Octets.string(source, from, to);
+        return new HostSyntaxException(reason, index, judgement.detail(written), judgement.idnaViolation(), written);
+    }
+
+    /** The refusal worded, by the judgement that makes it: {@link Host}'s for its own reasons, else the name's. */
+    private static HostJudgement judgement(Object source, int from, int to, Reason reason, int index) {
+        Octets.checkRange(source, from, to);
+        HostJudgement judgement;
+        if (reason == Reason.ZONE_IDENTIFIER || reason == Reason.NOT_IPV6 || reason == Reason.NOT_IPV4) {
+            judgement = HostGrammar.read(source, from, to, null, HostJudgement.WORDS);
+        } else {
+            HostJudgement[] words = new HostJudgement[1];
+            judgement = HostName.judgeAny(source, from, to, words) >= 0 ? words[0] : null;
+        }
+        if (judgement == null || judgement.reason() != reason || judgement.index() != index) {
+            throw new IllegalArgumentException(AddressGrammar.quote(Octets.string(source, from, to)) + " is not "
+                    + "refused as " + reason + " at index " + index);
+        }
+        return judgement;
+    }
 
     HostSyntaxException(Reason reason, int index, String detail, Idna.Violation idnaViolation, String text) {
         super("'" + text + "' " + detail);

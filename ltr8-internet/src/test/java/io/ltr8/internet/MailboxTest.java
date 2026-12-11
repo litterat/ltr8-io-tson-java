@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.internet.MailboxSyntaxException.Reason;
 import java.lang.reflect.Constructor;
+import java.nio.charset.StandardCharsets;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -18,20 +19,34 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** A mailbox's refusals, each the first fault from the left, and its value. */
+/** A mailbox's refusals, in the judging order, its value, and what each option widens. */
 class MailboxTest {
 
+    private static final MailboxParser DOT_ATOM = Mailbox.parser().allowDotAtomDomain(true).build();
+    private static final MailboxParser INTERNATIONALIZED = Mailbox.parser().allowInternationalized(true).build();
+    private static final MailboxParser BOTH = Mailbox.parser().allowDotAtomDomain(true).allowInternationalized(true)
+            .build();
+
     private static void refuses(String text, Reason reason, int index) {
+        refuses(MailboxParser.SMTP, text, reason, index);
         MailboxSyntaxException thrown = assertThrows(MailboxSyntaxException.class, () -> Mailbox.parse(text));
         assertEquals(List.of(reason, index), List.of(thrown.reason(), thrown.index()), text);
         assertFalse(Mailbox.isValid(text), text);
         assertTrue(Mailbox.tryParse(text).isEmpty(), text);
+    }
+
+    private static void refuses(MailboxParser parser, String text, Reason reason, int index) {
+        MailboxSyntaxException thrown = assertThrows(MailboxSyntaxException.class, () -> parser.parse(text));
+        assertEquals(List.of(reason, index), List.of(thrown.reason(), thrown.index()), text);
+        assertFalse(parser.isValid(text), text);
+        assertTrue(parser.tryParse(text).isEmpty(), text);
         String buffer = "<<" + text + ">>";
         MailboxSyntaxException ranged = assertThrows(MailboxSyntaxException.class,
-                () -> Mailbox.parse(buffer, 2, 2 + text.length()));
-        assertEquals(List.of(reason, index + 2), List.of(ranged.reason(), ranged.index()), buffer);
-        assertFalse(Mailbox.isValid(buffer, 2, 2 + text.length()), buffer);
-        assertTrue(Mailbox.tryParse(buffer, 2, 2 + text.length()).isEmpty(), buffer);
+                () -> parser.parse(buffer, 2, 2 + text.length()));
+        assertEquals(List.of(reason, index < 0 ? index : index + 2), List.of(ranged.reason(), ranged.index()),
+                buffer);
+        assertFalse(parser.isValid(buffer, 2, 2 + text.length()), buffer);
+        assertTrue(parser.tryParse(buffer, 2, 2 + text.length()).isEmpty(), buffer);
     }
 
     @Test
@@ -53,19 +68,40 @@ class MailboxTest {
                 () -> refuses(".a@b", Reason.EMPTY_ATOM, 0),
                 () -> refuses("a..b@c", Reason.EMPTY_ATOM, 2),
                 () -> refuses("a.@b", Reason.EMPTY_ATOM, 2),
-                () -> refuses("a@.b", Reason.EMPTY_ATOM, 2),
-                () -> refuses("a@b..c", Reason.EMPTY_ATOM, 4),
-                () -> refuses("a@b.", Reason.EMPTY_ATOM, 4),
-                () -> refuses("a@b.c.", Reason.EMPTY_ATOM, 6),
+                () -> refuses("a@.b", Reason.DOMAIN, 2),
+                () -> refuses("a@b..c", Reason.DOMAIN, 4),
+                () -> refuses("a@b.", Reason.DOMAIN, 3),
+                () -> refuses("a@b.c.", Reason.DOMAIN, 5),
                 () -> refuses("a b@c", Reason.CHARACTER, 1),
                 () -> refuses("\"a b\"@example.com", Reason.CHARACTER, 0),
-                () -> refuses("a@[192.0.2.1]", Reason.CHARACTER, 2),
+                () -> refuses("a@[192.0.2.1]", Reason.DOMAIN, 2),
                 () -> refuses("a(note)@b", Reason.CHARACTER, 1),
-                () -> refuses("a@b\n", Reason.CHARACTER, 3),
+                () -> refuses("a@b\n", Reason.DOMAIN, 3),
                 () -> refuses("j\u00F6rg@example.com", Reason.CHARACTER, 1),
                 () -> refuses("a\uD83D\uDE00@b", Reason.CHARACTER, 1),
                 () -> refuses("a@b\uDE00", Reason.CHARACTER, 3),
-                () -> refuses("a\uFF20b", Reason.CHARACTER, 1));
+                () -> refuses("a@b\u00FCcher.example", Reason.CHARACTER, 3),
+                () -> refuses("a\uFF20b", Reason.CHARACTER, 1),
+                () -> refuses("a".repeat(65) + "@b", Reason.LOCAL_PART_TOO_LONG, -1),
+                () -> refuses("a@-example.com", Reason.DOMAIN, 2),
+                () -> refuses("a@#.com", Reason.DOMAIN, 2),
+                () -> refuses("a@192.0.2.1", Reason.DOMAIN, 10),
+                () -> refuses("a@" + "b".repeat(64) + ".com", Reason.DOMAIN, 2),
+                () -> refuses("a@" + ("b".repeat(63) + ".").repeat(3) + "b".repeat(62), Reason.DOMAIN_TOO_LONG, -1));
+    }
+
+    /** The judging order: the length of the local part before an empty domain, a second {@code @} before either. */
+    @Test
+    void theJudgingOrder() {
+        assertAll(
+                () -> refuses("a".repeat(65) + "@", Reason.LOCAL_PART_TOO_LONG, -1),
+                () -> refuses("a@b@#", Reason.SECOND_AT, 3),
+                () -> refuses("a@#\u00E9@", Reason.SECOND_AT, 4),
+                () -> refuses("a@#\u00E9", Reason.CHARACTER, 3),
+                () -> refuses("a@b\u00E9#", Reason.CHARACTER, 3),
+                () -> refuses(INTERNATIONALIZED, "a@-b\u00FCcher.example", Reason.DOMAIN, 2),
+                () -> refuses(DOT_ATOM, "a@b@#", Reason.SECOND_AT, 3),
+                () -> refuses(DOT_ATOM, "a@#\u00E9", Reason.CHARACTER, 3));
     }
 
     @Test
@@ -75,12 +111,13 @@ class MailboxTest {
                 () -> refuses("a b@@", Reason.CHARACTER, 1),
                 () -> refuses("a@b@.c ", Reason.SECOND_AT, 3),
                 () -> refuses("a.@", Reason.EMPTY_ATOM, 2),
-                () -> refuses("a@b. ", Reason.CHARACTER, 4));
+                () -> refuses(DOT_ATOM, "a@b. ", Reason.CHARACTER, 4),
+                () -> refuses("a@b. ", Reason.DOMAIN, 4));
     }
 
     @Test
     void theThreeFormsAgree() {
-        for (String text : List.of("ada@example.com", "x@y", "a!#$%&'*+/=?^_`{|}~-@a!#$%&'*+/=?^_`{|}~-",
+        for (String text : List.of("ada@example.com", "x@y", "a!#$%&'*+/=?^_`{|}~-@example.com",
                 "a.b.c@d.e.f", "UPPER@EXAMPLE.COM")) {
             Mailbox parsed = Mailbox.parse(text);
             assertEquals(parsed, Mailbox.tryParse(text).orElseThrow(), text);
@@ -134,38 +171,88 @@ class MailboxTest {
         MailboxSyntaxException thrown = assertThrows(MailboxSyntaxException.class,
                 () -> Mailbox.parse("[a..b@c]", 1, 7));
         assertEquals("not a mailbox: expected an atom at index 3 in \"a..b@c\"", thrown.getMessage());
+        assertEquals("not a mailbox: expected a local part of at most 64 octets in \"" + "a".repeat(40) + "...\"",
+                assertThrows(MailboxSyntaxException.class, () -> Mailbox.parse("a".repeat(65) + "@b")).getMessage());
     }
 
-    /** The README's examples of where a mailbox differs from the standards, each read or refused as it says. */
+    /** The README's examples of where a mailbox differs from the standards, under each option. */
     @Test
     void theDifferencesTheReadmeListsHold() {
-        for (String read : List.of("a@-example.com", "a@example-.com", "a@_dmarc.example.com", "a@ex!ample.com",
-                "a@#.com", "a".repeat(65) + "@example.com", "a@" + "b".repeat(253) + ".cd",
-                "a".repeat(64) + "@" + "b".repeat(186) + ".com", "a@localhost", "a@192.0.2.1",
-                "a@" + "b".repeat(64) + ".com")) {
-            assertTrue(Mailbox.isValid(read), read);
+        String longDomain = "b".repeat(253) + ".cd";
+        String longLocal = "a".repeat(65) + "@example.com";
+        for (String text : List.of("a@-example.com", "a@example-.com", "a@_dmarc.example.com", "a@ex!ample.com",
+                "a@#.com", "a@192.0.2.1", "a@" + "b".repeat(64) + ".com", "a@" + longDomain, longLocal)) {
+            assertFalse(Mailbox.isValid(text), text);
+            assertTrue(DOT_ATOM.isValid(text), text);
         }
-        assertEquals(256, ("b".repeat(253) + ".cd").length());
-        assertEquals(255, ("a".repeat(64) + "@" + "b".repeat(186) + ".com").length());
+        for (String text : List.of("a@localhost", "a@xn--bcher-kva.example",
+                "a".repeat(64) + "@" + ("b".repeat(63) + ".").repeat(3) + "b".repeat(61))) {
+            assertTrue(Mailbox.isValid(text), text);
+            assertTrue(DOT_ATOM.isValid(text), text);
+        }
+        assertEquals(256, longDomain.length());
         assertNotEquals(Mailbox.parse("ada@Example.COM"), Mailbox.parse("ada@example.com"));
-        for (String refused : List.of("a@[192.0.2.1]", "a@[IPv6:2001:db8::1]", "\"a b\"@example.com",
+        for (String text : List.of("j\u00F6rg@example.com", "\u7528\u6237@example.com", "a@b\u00FCcher.example",
+                "\u7528\u6237@\u4F8B\u3048.\u30C6\u30B9\u30C8")) {
+            assertFalse(Mailbox.isValid(text), text);
+            assertFalse(DOT_ATOM.isValid(text), text);
+            assertTrue(INTERNATIONALIZED.isValid(text), text);
+            assertTrue(BOTH.isValid(text), text);
+        }
+        assertFalse(INTERNATIONALIZED.isValid("\u00E9@-b\u00FCcher.example"));
+        assertTrue(BOTH.isValid("\u00E9@-b\u00FCcher.example"));
+        assertFalse(INTERNATIONALIZED.isValid("\u00E9".repeat(33) + "@example.com"));
+        assertTrue(INTERNATIONALIZED.isValid("\u00E9".repeat(32) + "@example.com"));
+        for (String text : List.of("a@[192.0.2.1]", "a@[IPv6:2001:db8::1]", "\"a b\"@example.com",
                 "\"a\\\"b\"@example.com", "a(note)@example.com", "a@example.com (note)", "a@example.com ",
-                "a. b@example.com", "\"a\".b@example.com", "a@example .com", "j\u00F6rg@example.com",
-                "\u7528\u6237@example.com", "a@b\u00FCcher.example")) {
-            assertFalse(Mailbox.isValid(refused), refused);
+                "a. b@example.com", "\"a\".b@example.com", "a@example .com", "a\uD800@example.com")) {
+            for (MailboxParser parser : List.of(MailboxParser.SMTP, DOT_ATOM, INTERNATIONALIZED, BOTH)) {
+                assertFalse(parser.isValid(text), text);
+            }
         }
-        for (String domain : List.of("-example.com", "example-.com", "_dmarc.example.com", "ex!ample.com", "#.com",
-                "192.0.2.1", "b".repeat(64) + ".com")) {
-            assertFalse(HostName.isValid(domain), domain);
-        }
+    }
+
+    @Test
+    void theOptionsAreAsBuilt() {
+        assertFalse(MailboxParser.SMTP.allowDotAtomDomain());
+        assertFalse(MailboxParser.SMTP.allowInternationalized());
+        assertTrue(BOTH.allowDotAtomDomain());
+        assertTrue(BOTH.allowInternationalized());
+    }
+
+    @Test
+    void octetsAreReadAsUtf8AndIndexesCountOctets() {
+        byte[] text = "<\u7528\u6237@\u4F8B\u3048.\u30C6\u30B9\u30C8>".getBytes(StandardCharsets.UTF_8);
+        Mailbox mailbox = INTERNATIONALIZED.parse(text, 1, text.length - 1, Mailbox.value(),
+                MailboxRefusal.throwing());
+        assertEquals("\u7528\u6237", mailbox.localPart());
+        assertEquals("\u4F8B\u3048.\u30C6\u30B9\u30C8", mailbox.domain());
+        assertEquals(7, (int) INTERNATIONALIZED.parse(text, 1, text.length - 1, (t, from, to, at) -> at,
+                (t, from, to, reason, index) -> -1));
+        assertEquals(List.of(Reason.CHARACTER, 1), MailboxParser.SMTP.parse(text, 1, text.length - 1,
+                (t, from, to, at) -> List.of(), (t, from, to, reason, index) -> List.of(reason, index)));
+        byte[] illFormed = {'a', (byte) 0xC0, (byte) 0x80, '@', 'b'};
+        assertEquals(List.of(Reason.CHARACTER, 1), BOTH.parse(illFormed, 0, illFormed.length,
+                (t, from, to, at) -> List.of(), (t, from, to, reason, index) -> List.of(reason, index)));
+        MailboxSyntaxException thrown = assertThrows(MailboxSyntaxException.class, () -> MailboxParser.SMTP.parse(
+                text, 1, text.length - 1, Mailbox.value(), MailboxRefusal.throwing()));
+        assertTrue(thrown.getMessage().endsWith("at index 1 in \"\\u7528\\u6237@\\u4F8B\\u3048.\\u30C6\\u30B9\\u30C8\""),
+                thrown.getMessage());
+    }
+
+    @Test
+    void theValueFunctionCalledDirectlyJudgesItsRange() {
+        assertEquals("a@b", Mailbox.value().of("a@b", 0, 3, 1).toString());
+        assertThrows(IllegalArgumentException.class, () -> Mailbox.value().of("a@b", 0, 3, 2));
+        assertThrows(IllegalArgumentException.class, () -> Mailbox.value().of("a b@c", 0, 5, 3));
     }
 
     @Test
     void theSurfaceIsExactlyTheSettled() {
         assertEquals(Set.of("static parse(CharSequence)", "static parse(CharSequence,int,int)",
                 "static tryParse(CharSequence)", "static tryParse(CharSequence,int,int)", "static isValid(CharSequence)",
-                "static isValid(CharSequence,int,int)", "localPart()", "domain()", "toString()", "equals(Object)",
-                "hashCode()"), publicMethods(Mailbox.class));
+                "static isValid(CharSequence,int,int)", "static parser()", "static value()", "localPart()", "domain()",
+                "toString()", "equals(Object)", "hashCode()"), publicMethods(Mailbox.class));
         assertTrue(Modifier.isFinal(Mailbox.class.getModifiers()));
         for (Constructor<?> constructor : Mailbox.class.getDeclaredConstructors()) {
             assertTrue(Modifier.isPrivate(constructor.getModifiers()), constructor::toString);
@@ -176,8 +263,9 @@ class MailboxTest {
         for (Constructor<?> constructor : MailboxSyntaxException.class.getDeclaredConstructors()) {
             assertFalse(Modifier.isPublic(constructor.getModifiers()), constructor::toString);
         }
-        assertEquals(List.of("MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART", "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER"),
-                Arrays.stream(Reason.values()).map(Enum::name).toList());
+        assertEquals(List.of("MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART", "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER",
+                "LOCAL_PART_TOO_LONG", "DOMAIN", "DOMAIN_TOO_LONG"), Arrays.stream(Reason.values()).map(Enum::name)
+                .toList());
     }
 
     private static Set<String> publicMethods(Class<?> type) {

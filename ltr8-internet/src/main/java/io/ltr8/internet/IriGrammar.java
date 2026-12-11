@@ -1,11 +1,11 @@
 package io.ltr8.internet;
 
+import io.ltr8.internet.IriConstraintException.Constraint;
 import io.ltr8.internet.IriSyntaxException.Reason;
-import java.util.Optional;
 
 /**
- * RFC 3986 Appendix A's {@code URI-reference}, and RFC 3987 §2.2's {@code IRI-reference} where {@link #iri} is set,
- * recognised in one left-to-right pass.
+ * RFC 3986 Appendix A's {@code URI-reference}, and RFC 3987 §2.2's {@code IRI-reference} under the IRI grammar,
+ * recognised in one left-to-right pass over a range of a {@link CharSequence} or of octets read as UTF-8.
  *
  * <p>The grammar needs no backtracking once the delimiters are found, because RFC 3986 chose them so: a scheme is
  * the leading run of scheme characters exactly when a {@code :} ends it ({@code path-noscheme} forbids a {@code :}
@@ -16,227 +16,302 @@ import java.util.Optional;
  * and the two host forms with structure, IPv6 and IPv4, which are {@link InternetAddress}'s grammars: an IP
  * literal and an address are one production wherever they appear.
  *
- * <p>A refusal is a value: {@link #reference()} answers null and keeps the reason and index, and only
- * {@link #refusal()} builds the exception and its sentence from them, so the forms that do not throw build neither.
- * Each step answers null or false where it refused, and its caller returns at once.
+ * <p>The read keeps each component's boundaries as it finds them and hands them to the value function, so nothing is
+ * built for a reference the caller does not build. A refusal is its reason and index; the component a
+ * {@link Reason#CHARACTER} refusal stands in is recovered by reading the text again, given {@link #WORDS}, which only
+ * a refusal worded for a person does. The delimiters are ASCII, which no octet of a UTF-8 sequence beyond ASCII is,
+ * so octets are read as the text they encode with every index counting octets.
  */
 final class IriGrammar {
 
+    /** The refusal that asks a read for its refusal packed with the component, boxed, and null for a reference. */
+    static final Object WORDS = new Object();
+
     private static final String SUB_DELIMS = "!$&'()*+,;=";
 
-    private final String text;
-    private final boolean iri;
-    private Reason refused;
-    private int refusedAt;
-    /** The component a {@link Reason#CHARACTER} refusal stands in. */
-    private String refusedIn;
+    private static final String[] COMPONENTS = {"the userinfo", "the host", "the path", "the query", "the fragment"};
+    private static final int USERINFO = 0;
+    private static final int HOST = 1;
+    private static final int PATH = 2;
+    private static final int QUERY = 3;
+    private static final int FRAGMENT = 4;
 
-    IriGrammar(String text, boolean iri) {
-        this.text = text;
-        this.iri = iri;
-    }
+    /**
+     * The ASCII each component admits as itself -- unreserved, a sub-delimiter, or one of the component's own -- as
+     * the bits of two words, characters 0 to 63 and 64 to 127, so the scan tests a character once.
+     */
+    private static final long[] ADMITTED_LOW = new long[5];
+    private static final long[] ADMITTED_HIGH = new long[5];
 
-    /** The reference the text is, or null where the grammar refuses it, {@link #refusal()} then saying why. */
-    Iri reference() {
-        if (!iri) {
-            // RFC 3986 §2: a URI is US-ASCII throughout, so one character beyond it is said first, wherever it is.
-            for (int i = 0; i < text.length(); i++) {
-                if (text.charAt(i) > 0x7F) {
-                    return refuse(Reason.NON_ASCII, i);
+    static {
+        String[] own = {":", "", ":@/", ":@/?", ":@/?"};
+        for (int component = 0; component < own.length; component++) {
+            for (char c = 0; c < 0x80; c++) {
+                if (isUnreserved(c) || SUB_DELIMS.indexOf(c) >= 0 || own[component].indexOf(c) >= 0) {
+                    if (c < 64) {
+                        ADMITTED_LOW[component] |= 1L << c;
+                    } else {
+                        ADMITTED_HIGH[component] |= 1L << c;
+                    }
                 }
             }
         }
-        int end = text.length();
-        int fragmentAt = text.indexOf('#');
-        int afterQuery = fragmentAt < 0 ? end : fragmentAt;
-        int queryAt = text.indexOf('?');
-        if (queryAt > afterQuery) {
-            queryAt = -1;
+    }
+
+    /** Read once: {@code values()} copies the array on every call. */
+    private static final Reason[] REASONS = Reason.values();
+    private static final Iri.Host.Kind[] KINDS = Iri.Host.Kind.values();
+
+    private static final long ACCEPTED = -1L;
+
+    private static final AddressGrammar.Ipv6Reading IPV6 = new AddressGrammar.Ipv6Reading() {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> T admit(Object text, int from, int to, long high, long low, int prefixLength, Object value,
+                Object refusal) {
+            return (T) Boolean.TRUE;
         }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> T refuse(Object text, int from, int to, int prefixLength, Object value, Object refusal) {
+            return (T) Boolean.FALSE;
+        }
+    };
+
+    private IriGrammar() {
+    }
+
+    /**
+     * The read behind every form: what {@code value} makes of the reference {@code text} is over {@code [from, to)}
+     * under {@code parser}'s grammar, if its options admit it, and otherwise what {@code refusal} answers -- an
+     * {@link Answer}'s answer, or a call of an {@link IriRefusal}. {@link Iri#NEW} is built here.
+     */
+    @SuppressWarnings("unchecked")
+    static <T> T read(Object text, int from, int to, IriReferenceParser parser, Object value, Object refusal) {
+        Octets.checkRange(text, from, to);
+        boolean iri = parser.grammar() == Iri.Grammar.IRI;
+        int fragmentAt = HostName.indexOf(text, '#', from, to);
+        int afterQuery = fragmentAt < 0 ? to : fragmentAt;
+        int queryAt = HostName.indexOf(text, '?', from, afterQuery);
         int hierEnd = queryAt >= 0 ? queryAt : afterQuery;
 
-        int schemeEnd = schemeEnd(hierEnd);
-        Optional<String> scheme = schemeEnd < 0 ? Optional.empty() : Optional.of(text.substring(0, schemeEnd));
-        int at = schemeEnd < 0 ? 0 : schemeEnd + 1;
+        int schemeEnd = schemeEnd(text, from, hierEnd);
+        int at = schemeEnd < 0 ? from : schemeEnd + 1;
 
-        Optional<Iri.Authority> authority = Optional.empty();
-        if (text.startsWith("//", at)) {
-            int authorityEnd = text.indexOf('/', at + 2);
-            authorityEnd = authorityEnd < 0 || authorityEnd > hierEnd ? hierEnd : authorityEnd;
-            Iri.Authority read = authority(at + 2, authorityEnd);
-            if (read == null) {
-                return null;
+        int userinfoEnd = -1;
+        int hostFrom = -1;
+        int hostTo = -1;
+        int portAt = -1;
+        Iri.Host.Kind kind = null;
+        if (at + 2 <= to && Octets.at(text, at) == '/' && Octets.at(text, at + 1) == '/') {
+            int authorityFrom = at + 2;
+            int authorityEnd = HostName.indexOf(text, '/', authorityFrom, hierEnd);
+            if (authorityEnd < 0) {
+                authorityEnd = hierEnd;
             }
-            authority = Optional.of(read);
+            int hostStart = authorityFrom;
+            int atSign = HostName.indexOf(text, '@', authorityFrom, authorityEnd);
+            if (atSign >= 0) {
+                long refused = characters(text, authorityFrom, atSign, iri, USERINFO);
+                if (refused != ACCEPTED) {
+                    return refuse(text, from, to, iri, refusal, refused);
+                }
+                userinfoEnd = atSign;
+                hostStart = atSign + 1;
+            }
+            int hostEnd;
+            if (hostStart < authorityEnd && Octets.at(text, hostStart) == '[') {
+                int close = HostName.indexOf(text, ']', hostStart, authorityEnd);
+                if (close < 0) {
+                    return refuse(text, from, to, iri, refusal, refusal(Reason.UNCLOSED_IP_LITERAL, hostStart, 0));
+                }
+                long literal = ipLiteral(text, hostStart + 1, close);
+                if (literal >= 0) {
+                    return refuse(text, from, to, iri, refusal, literal);
+                }
+                kind = KINDS[(int) -literal - 1];
+                hostFrom = hostStart + 1;
+                hostTo = close;
+                hostEnd = close + 1;
+                if (hostEnd < authorityEnd && Octets.at(text, hostEnd) != ':') {
+                    return refuse(text, from, to, iri, refusal, refusal(Reason.AFTER_IP_LITERAL, hostEnd, 0));
+                }
+            } else {
+                int colon = HostName.indexOf(text, ':', hostStart, authorityEnd);
+                hostEnd = colon >= 0 ? colon : authorityEnd;
+                if (AddressGrammar.admitIpv4(text, hostStart, hostEnd) >= 0) {
+                    kind = Iri.Host.Kind.IPV4;
+                } else {
+                    long refused = characters(text, hostStart, hostEnd, iri, HOST);
+                    if (refused != ACCEPTED) {
+                        return refuse(text, from, to, iri, refusal, refused);
+                    }
+                    kind = Iri.Host.Kind.REG_NAME;
+                }
+                hostFrom = hostStart;
+                hostTo = hostEnd;
+            }
+            if (hostEnd < authorityEnd) {
+                portAt = hostEnd;
+                for (int i = hostEnd + 1; i < authorityEnd; i++) {
+                    if (!isDigit(Octets.at(text, i))) {
+                        return refuse(text, from, to, iri, refusal, refusal(Reason.PORT, i, 0));
+                    }
+                }
+            }
             at = authorityEnd;
         }
-        String path = path(at, hierEnd, scheme.isPresent(), authority.isPresent());
-        if (path == null) {
+        int pathFrom = at;
+        if (schemeEnd < 0 && hostFrom < 0) {
+            int firstSegmentEnd = HostName.indexOf(text, '/', pathFrom, hierEnd);
+            int colon = HostName.indexOf(text, ':', pathFrom, firstSegmentEnd < 0 ? hierEnd : firstSegmentEnd);
+            if (colon >= 0) {
+                return refuse(text, from, to, iri, refusal, refusal(Reason.COLON_IN_FIRST_SEGMENT, colon, 0));
+            }
+        }
+        long refused = characters(text, pathFrom, hierEnd, iri, PATH);
+        if (refused == ACCEPTED && queryAt >= 0) {
+            refused = characters(text, queryAt + 1, afterQuery, iri, QUERY);
+        }
+        if (refused == ACCEPTED && fragmentAt >= 0) {
+            refused = characters(text, fragmentAt + 1, to, iri, FRAGMENT);
+        }
+        if (refused != ACCEPTED) {
+            return refuse(text, from, to, iri, refusal, refused);
+        }
+        if (refusal == WORDS) {
             return null;
         }
+        Constraint broken = parser.judge(text, from, schemeEnd, fragmentAt >= 0);
+        if (broken != null) {
+            return refusal instanceof Answer<?> answer ? (T) answer.answer()
+                    : ((IriRefusal<T>) refusal).constraint(Octets.of(text), from, to, broken, schemeEnd);
+        }
+        return value == Iri.NEW
+                ? (T) Iri.build(text, from, to, schemeEnd, userinfoEnd, hostFrom, hostTo, kind, portAt, pathFrom,
+                        queryAt, fragmentAt)
+                : ((IriValue<T>) value).of(Octets.of(text), from, to, schemeEnd, userinfoEnd, hostFrom, hostTo, kind,
+                        portAt, pathFrom, queryAt, fragmentAt);
+    }
 
-        Optional<String> query = Optional.empty();
-        if (queryAt >= 0) {
-            if (!characters(queryAt + 1, afterQuery, ":@/?", true, "the query")) {
-                return null;
+    @SuppressWarnings("unchecked")
+    private static <T> T refuse(Object text, int from, int to, boolean iri, Object refusal, long refused) {
+        if (!iri) {
+            // RFC 3986 §2: a URI is US-ASCII throughout, so one character beyond it is said first, wherever it is.
+            // Every check of the scan refuses one, so a reference the scan admits needs no pass looking for it.
+            for (int i = from; i < to; i++) {
+                if (Octets.at(text, i) > 0x7F) {
+                    refused = refusal(Reason.NON_ASCII, i, 0);
+                    break;
+                }
             }
-            query = Optional.of(text.substring(queryAt + 1, afterQuery));
         }
-        Optional<String> fragment = Optional.empty();
-        if (fragmentAt >= 0) {
-            if (!characters(fragmentAt + 1, end, ":@/?", false, "the fragment")) {
-                return null;
-            }
-            fragment = Optional.of(text.substring(fragmentAt + 1));
+        if (refusal == WORDS) {
+            return (T) Long.valueOf(refused);
         }
-        return new Iri(text, scheme, authority, path, query, fragment);
+        return refusal instanceof Answer<?> answer ? (T) answer.answer() : ((IriRefusal<T>) refusal).syntax(
+                Octets.of(text), from, to, REASONS[reason(refused)], index(refused));
+    }
+
+    /** A refusal: the component a {@link Reason#CHARACTER} stands in above the reason above the index. */
+    private static long refusal(Reason reason, int index, int component) {
+        return (long) component << 40 | (long) reason.ordinal() << 32 | index & 0xFFFFFFFFL;
+    }
+
+    private static int reason(long refusal) {
+        return (int) (refusal >>> 32) & 0xFF;
+    }
+
+    private static int index(long refusal) {
+        return (int) refusal;
     }
 
     /**
      * The index of the {@code :} ending a scheme, or {@code -1} where the text has none: {@code ALPHA *( ALPHA /
      * DIGIT / "+" / "-" / "." )} and then {@code :}, before anything that ends the hierarchical part.
      */
-    private int schemeEnd(int limit) {
-        if (limit == 0 || !isAlpha(text.charAt(0))) {
+    private static int schemeEnd(Object text, int from, int limit) {
+        if (limit == from || !isAlpha(Octets.at(text, from))) {
             return -1;
         }
-        int i = 1;
-        while (i < limit && isSchemeChar(text.charAt(i))) {
+        int i = from + 1;
+        while (i < limit && isSchemeChar(Octets.at(text, i))) {
             i++;
         }
-        return i < limit && text.charAt(i) == ':' ? i : -1;
+        return i < limit && Octets.at(text, i) == ':' ? i : -1;
     }
 
-    /** {@code [ userinfo "@" ] host [ ":" port ]} over {@code [from, to)}. */
-    private Iri.Authority authority(int from, int to) {
-        Optional<String> userinfo = Optional.empty();
-        int hostFrom = from;
-        int at = text.indexOf('@', from);
-        if (at >= 0 && at < to) {
-            if (!characters(from, at, ":", false, "the userinfo")) {
-                return null;
+    /**
+     * {@code IPv6address / IPvFuture} between the brackets, which stay US-ASCII under either grammar: the refusal,
+     * or the {@link Iri.Host.Kind} read, as its ordinal plus one negated.
+     */
+    private static long ipLiteral(Object text, int from, int to) {
+        if (from < to && (Octets.at(text, from) | 0x20) == 'v') {
+            int dot = HostName.indexOf(text, '.', from, to);
+            boolean version = dot > from + 1;
+            for (int i = from + 1; version && i < dot; i++) {
+                version = isHex(Octets.at(text, i));
             }
-            userinfo = Optional.of(text.substring(from, at));
-            hostFrom = at + 1;
-        }
-        Iri.Host host;
-        int hostTo;
-        if (hostFrom < to && text.charAt(hostFrom) == '[') {
-            int close = text.indexOf(']', hostFrom);
-            if (close < 0 || close >= to) {
-                return refuse(Reason.UNCLOSED_IP_LITERAL, hostFrom);
-            }
-            host = ipLiteral(hostFrom + 1, close);
-            if (host == null) {
-                return null;
-            }
-            hostTo = close + 1;
-            if (hostTo < to && text.charAt(hostTo) != ':') {
-                return refuse(Reason.AFTER_IP_LITERAL, hostTo);
-            }
-        } else {
-            int colon = text.indexOf(':', hostFrom);
-            hostTo = colon >= 0 && colon < to ? colon : to;
-            host = isIpv4(hostFrom, hostTo)
-                    ? new Iri.Host(Iri.Host.Kind.IPV4, text.substring(hostFrom, hostTo))
-                    : registeredName(hostFrom, hostTo);
-            if (host == null) {
-                return null;
-            }
-        }
-        Optional<String> port = Optional.empty();
-        if (hostTo < to) {
-            for (int i = hostTo + 1; i < to; i++) {
-                if (!isDigit(text.charAt(i))) {
-                    return refuse(Reason.PORT, i);
-                }
-            }
-            port = Optional.of(text.substring(hostTo + 1, to));
-        }
-        return new Iri.Authority(userinfo, host, port);
-    }
-
-    private Iri.Host registeredName(int from, int to) {
-        return characters(from, to, "", false, "the host")
-                ? new Iri.Host(Iri.Host.Kind.REG_NAME, text.substring(from, to)) : null;
-    }
-
-    /** {@code IPv6address / IPvFuture} between the brackets, which stay US-ASCII under either grammar. */
-    private Iri.Host ipLiteral(int from, int to) {
-        String literal = text.substring(from, to);
-        if (!literal.isEmpty() && (literal.charAt(0) == 'v' || literal.charAt(0) == 'V')) {
-            int dot = literal.indexOf('.');
-            boolean version = dot > 1;
-            for (int i = 1; version && i < dot; i++) {
-                version = isHex(literal.charAt(i));
-            }
-            boolean tail = version && dot + 1 < literal.length();
-            for (int i = dot + 1; tail && i < literal.length(); i++) {
-                char c = literal.charAt(i);
+            boolean tail = version && dot + 1 < to;
+            for (int i = dot + 1; tail && i < to; i++) {
+                char c = Octets.at(text, i);
                 tail = isUnreserved(c) || SUB_DELIMS.indexOf(c) >= 0 || c == ':';
             }
-            if (!tail) {
-                return refuse(Reason.IP_FUTURE, from);
-            }
-            return new Iri.Host(Iri.Host.Kind.IP_FUTURE, literal);
+            return tail ? -Iri.Host.Kind.IP_FUTURE.ordinal() - 1L : refusal(Reason.IP_FUTURE, from, 0);
         }
-        if (!InternetAddress.isIpv6(literal)) {
-            return refuse(Reason.IPV6_ADDRESS, from);
-        }
-        return new Iri.Host(Iri.Host.Kind.IPV6, literal);
+        return AddressGrammar.<Boolean>admitIpv6(text, from, to, to, -1, IPV6, null, null)
+                ? -Iri.Host.Kind.IPV6.ordinal() - 1L : refusal(Reason.IPV6_ADDRESS, from, 0);
     }
 
     /**
-     * The path over {@code [from, to)}, by the production its context selects: {@code path-abempty} after an
-     * authority, and otherwise absolute, rootless or empty -- with {@code path-noscheme}'s rule that a relative
-     * reference's first segment holds no {@code :}, which is what keeps it from reading as a scheme.
+     * Every character of {@code [from, to)} is unreserved, a sub-delimiter, one of the {@code component}'s own, or a
+     * whole {@code pct-encoded} triplet -- with {@code ucschar} beside unreserved under the IRI grammar, and
+     * {@code iprivate} in the query: {@link #ACCEPTED}, or the refusal. Under the URI grammar a character beyond ASCII
+     * is refused, which {@link #refuse} words. Octets that are not well-formed UTF-8 are no {@code ucschar}.
      */
-    private String path(int from, int to, boolean hasScheme, boolean hasAuthority) {
-        if (!hasScheme && !hasAuthority) {
-            int firstSegmentEnd = text.indexOf('/', from);
-            firstSegmentEnd = firstSegmentEnd < 0 || firstSegmentEnd > to ? to : firstSegmentEnd;
-            int colon = text.indexOf(':', from);
-            if (colon >= 0 && colon < firstSegmentEnd) {
-                return refuse(Reason.COLON_IN_FIRST_SEGMENT, colon);
-            }
-        }
-        return characters(from, to, ":@/", false, "the path") ? text.substring(from, to) : null;
-    }
-
-    /**
-     * Every character of {@code [from, to)} is unreserved, a sub-delimiter, one of {@code extra}, or a whole {@code
-     * pct-encoded} triplet -- with {@code ucschar} beside unreserved under the IRI grammar, and {@code iprivate}
-     * where {@code privateUse} says the component is the query. False where one is not, the refusal kept.
-     */
-    private boolean characters(int from, int to, String extra, boolean privateUse, String component) {
+    private static long characters(Object text, int from, int to, boolean iri, int component) {
+        long low = ADMITTED_LOW[component];
+        long high = ADMITTED_HIGH[component];
         for (int i = from; i < to; ) {
-            int c = text.codePointAt(i);
+            char c = Octets.at(text, i);
             if (c == '%') {
-                if (i + 2 >= to || !isHex(text.charAt(i + 1)) || !isHex(text.charAt(i + 2))) {
-                    refuse(Reason.PERCENT_ENCODING, i);
-                    return false;
+                if (i + 2 >= to || !isHex(Octets.at(text, i + 1)) || !isHex(Octets.at(text, i + 2))) {
+                    return refusal(Reason.PERCENT_ENCODING, i, 0);
                 }
                 i += 3;
                 continue;
             }
             if (c < 0x80) {
-                if (!isUnreserved((char) c) && SUB_DELIMS.indexOf(c) < 0 && extra.indexOf(c) < 0) {
-                    refusedIn = component;
-                    refuse(Reason.CHARACTER, i);
-                    return false;
+                if (((c < 64 ? low : high) >>> c & 1L) == 0) {
+                    return refusal(Reason.CHARACTER, i, component);
                 }
-            } else if (!isUcschar(c) && !(privateUse && isIprivate(c))) {
-                refuse(isIprivate(c) ? Reason.PRIVATE_USE : Reason.NOT_UCSCHAR, i);
-                return false;
+                i++;
+                continue;
             }
-            i += Character.charCount(c);
+            if (!iri) {
+                return refusal(Reason.NON_ASCII, i, 0);
+            }
+            int codePoint = codePoint(text, i, to);
+            if (!isUcschar(codePoint) && !(component == QUERY && isIprivate(codePoint))) {
+                return refusal(isIprivate(codePoint) ? Reason.PRIVATE_USE : Reason.NOT_UCSCHAR, i, 0);
+            }
+            i += text instanceof byte[] ? Octets.length(codePoint) : Character.charCount(codePoint);
         }
-        return true;
+        return ACCEPTED;
     }
 
-    /** RFC 3986's {@code IPv4address}, by {@link InternetAddress}'s grammar, which the IPv4 family shares. */
-    private boolean isIpv4(int from, int to) {
-        return AddressGrammar.ipv4(text, from, to, null, 0) == AddressGrammar.ACCEPTED;
+    /** The code point at {@code index}, within {@code to}: a lone surrogate as itself, and ill-formed octets as -1. */
+    private static int codePoint(Object text, int index, int to) {
+        if (text instanceof byte[] octets) {
+            return Octets.codePoint(octets, index, to);
+        }
+        CharSequence sequence = (CharSequence) text;
+        char c = sequence.charAt(index);
+        if (Character.isHighSurrogate(c) && index + 1 < to && Character.isLowSurrogate(sequence.charAt(index + 1))) {
+            return Character.toCodePoint(c, sequence.charAt(index + 1));
+        }
+        return c;
     }
 
     /** RFC 3987 §2.2's {@code ucschar}: the BMP's letters and marks, then each supplementary plane but the last two. */
@@ -273,48 +348,55 @@ final class IriGrammar {
         return isDigit(c) || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F';
     }
 
-    private static String hex(int c) {
-        return String.format("%04X", c);
-    }
-
-    private String at(int i) {
-        return "has '" + Character.toString(text.codePointAt(i)) + "' at index " + i;
-    }
-
-    /** Keeps the refusal, and answers null for the step that made it to return. */
-    private <T> T refuse(Reason reason, int index) {
-        this.refused = reason;
-        this.refusedAt = index;
-        return null;
-    }
-
-    /** The refusal {@link #reference()} kept, as the exception the throwing form raises. */
-    IriSyntaxException refusal() {
-        return new IriSyntaxException(refused, refusedAt, detail(), text);
-    }
-
-    /** The refusal's sentence, every part of which the text and the index recover. */
-    private String detail() {
-        int i = refusedAt;
-        return switch (refused) {
-            case NON_ASCII -> "has U+" + hex(text.codePointAt(i)) + " at index " + i + ", beyond the US-ASCII of a URI "
-                    + "(RFC 3986 §2)";
-            case CHARACTER -> at(i) + ", which " + (iri ? "an IRI" : "a URI") + " may not hold in " + refusedIn;
+    /**
+     * What is wrong with {@code text} over {@code [from, to)}, which {@code grammar} refuses with {@code reason} at
+     * {@code index}: the sentence {@link IriSyntaxException#detail()} holds, every part of which the text and the
+     * index recover.
+     *
+     * @throws IllegalArgumentException if the grammar does not refuse the text so
+     */
+    static String detail(Object text, int from, int to, Iri.Grammar grammar, Reason reason, int index) {
+        Object refused = read(text, from, to, grammar == Iri.Grammar.IRI ? IriReferenceParser.IRI_REFERENCE
+                : IriReferenceParser.URI_REFERENCE, null, WORDS);
+        if (!(refused instanceof Long packed) || REASONS[reason(packed)] != reason || index(packed) != index) {
+            throw new IllegalArgumentException(AddressGrammar.quote(Octets.string(text, from, to)) + " is not "
+                    + "refused as " + reason + " at index " + index + " under the " + grammar + " grammar");
+        }
+        int i = index;
+        return switch (reason) {
+            case NON_ASCII -> "has U+" + hex(codePointAt(text, i, to)) + " at index " + i + ", beyond the US-ASCII of "
+                    + "a URI (RFC 3986 §2)";
+            case CHARACTER -> at(text, i, to) + ", which " + (grammar == Iri.Grammar.IRI ? "an IRI" : "a URI")
+                    + " may not hold in " + COMPONENTS[(int) (packed >>> 40)];
             case PERCENT_ENCODING -> "has a '%' at index " + i + " not followed by two hex digits";
-            case PRIVATE_USE -> "has U+" + hex(text.codePointAt(i)) + " at index " + i + ", a private-use character "
-                    + "RFC 3987 admits only in the query";
-            case NOT_UCSCHAR -> "has U+" + hex(text.codePointAt(i)) + " at index " + i + ", which RFC 3987 admits "
+            case PRIVATE_USE -> "has U+" + hex(codePointAt(text, i, to)) + " at index " + i + ", a private-use "
+                    + "character RFC 3987 admits only in the query";
+            case NOT_UCSCHAR -> "has U+" + hex(codePointAt(text, i, to)) + " at index " + i + ", which RFC 3987 admits "
                     + "nowhere in an IRI";
             case UNCLOSED_IP_LITERAL -> "has an IP literal opened at index " + i + " and never closed";
-            case AFTER_IP_LITERAL -> at(i) + ", where only a port may follow an IP literal";
+            case AFTER_IP_LITERAL -> at(text, i, to) + ", where only a port may follow an IP literal";
             // An IP literal is refused at its first character, and runs to the first ']' after its '['.
-            case IPV6_ADDRESS -> "has '[" + text.substring(i, text.indexOf(']', i)) + "]', which is not an IPv6 "
-                    + "address (RFC 3986 §3.2.2)";
-            case IP_FUTURE -> "has '[" + text.substring(i, text.indexOf(']', i)) + "]', which is not an IPvFuture "
-                    + "literal (RFC 3986 §3.2.2)";
-            case PORT -> at(i) + " in the port, which is digits only";
+            case IPV6_ADDRESS -> "has '[" + Octets.string(text, i, HostName.indexOf(text, ']', i, to)) + "]', which "
+                    + "is not an IPv6 address (RFC 3986 §3.2.2)";
+            case IP_FUTURE -> "has '[" + Octets.string(text, i, HostName.indexOf(text, ']', i, to)) + "]', which is "
+                    + "not an IPvFuture literal (RFC 3986 §3.2.2)";
+            case PORT -> at(text, i, to) + " in the port, which is digits only";
             case COLON_IN_FIRST_SEGMENT -> "has ':' at index " + i + " in its first segment, which a relative "
                     + "reference may not hold (RFC 3986 §4.2) and a scheme may not precede";
         };
+    }
+
+    /** The code point at {@code index} as a refusal names it: ill-formed octets as U+FFFD. */
+    private static int codePointAt(Object text, int index, int to) {
+        int codePoint = codePoint(text, index, to);
+        return codePoint < 0 ? 0xFFFD : codePoint;
+    }
+
+    private static String at(Object text, int i, int to) {
+        return "has '" + Character.toString(codePointAt(text, i, to)) + "' at index " + i;
+    }
+
+    private static String hex(int c) {
+        return String.format("%04X", c);
     }
 }

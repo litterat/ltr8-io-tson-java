@@ -1,10 +1,8 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.Iri;
-import io.ltr8.internet.IriConstraintException;
+import io.ltr8.internet.IriReader;
 import io.ltr8.internet.IriReferenceParser;
-import io.ltr8.internet.IriSyntaxException;
-import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.IriType;
 import java.net.URI;
@@ -42,10 +40,12 @@ public final class IriParser implements AtomTypeParser<Iri> {
 
     private final IriType constraints;
     private final IriReferenceParser parser;
+    private final IriReader<Iri> reader;
 
     public IriParser(IriType constraints) {
         this.constraints = constraints;
         this.parser = UriParser.parser(Iri.iriParser(), constraints.uriFacets());
+        this.reader = ReferenceRefusal.bound(parser, constraints.uriFacets(), Iri.Grammar.IRI);
     }
 
     public IriType constraints() {
@@ -55,16 +55,9 @@ public final class IriParser implements AtomTypeParser<Iri> {
     @Override
     public Iri read(String written) {
         String text = constraints.normalization().apply(written);
-        String subject = TextParser.subject(written, text, constraints.normalization());
-        Iri value;
-        try {
-            value = parser.parse(text);
-        } catch (IriSyntaxException e) {
-            throw new AtomParseException(subject + " is not a valid IRI (RFC 3987): it " + e.detail(), "an IRI");
-        } catch (IriConstraintException e) {
-            throw UriParser.refusal(e, constraints.uriFacets(), subject, "an RFC 3987 IRI");
-        }
-        UriParser.checkTextFacets(constraints.uriFacets(), text, subject);
+        Iri value = ReferenceRefusal.read(reader, parser, constraints.uriFacets(), Iri.Grammar.IRI, written, text);
+        UriParser.checkTextFacets(constraints.uriFacets(), text, TextParser.subject(written, text,
+                constraints.normalization()));
         return value;
     }
 
