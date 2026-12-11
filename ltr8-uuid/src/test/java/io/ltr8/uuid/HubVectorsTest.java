@@ -52,7 +52,7 @@ class HubVectorsTest {
 
     @TestFactory
     List<DynamicTest> everyCaseOfTheHubsSuiteHolds() {
-        List<DynamicTest> tests = new ArrayList<>(HubSuite.tests("ltr8-uuid", FORMATS, this::judge));
+        List<DynamicTest> tests = new ArrayList<>(HubSuite.tests("ltr8-uuid", FORMATS, Set.of(), this::judge));
         tests.add(dynamicTest("the order of the UUIDs the suite accepts", this::order));
         return tests;
     }
