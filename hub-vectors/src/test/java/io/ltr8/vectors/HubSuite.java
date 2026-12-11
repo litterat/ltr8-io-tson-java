@@ -51,7 +51,11 @@ public final class HubSuite {
     private HubSuite() {
     }
 
-    /** What a hub's README lists for a format, which a case naming anything else breaches. */
+    /**
+     * What a hub's README lists for a format, which a case naming anything else breaches: each reason, read or
+     * written, with whether it names an index where a text is read; and the constraints, those that are no option
+     * being rules of the format's parser.
+     */
     public record Format(Set<String> options, Map<String, Boolean> reasons, Set<String> constraints) {
     }
 
@@ -360,7 +364,7 @@ public final class HubSuite {
             }
         }
         Refusal refused = object.containsKey("refused") ? refusal(object.get("refused"), format, options,
-                where + ": its refused", faults) : null;
+                object.containsKey("value"), where + ": its refused", faults) : null;
         if (refused != null && refused.options() != subjects.isEmpty()) {
             faults.add(where + ": options are refused exactly in a case of no input, octets or value");
         }
@@ -373,8 +377,8 @@ public final class HubSuite {
                 object.get("value"), refused, object.get("accepted"), written);
     }
 
-    private static Refusal refusal(Object value, Format format, Map<String, Object> options, String where,
-                                   List<String> faults) {
+    private static Refusal refusal(Object value, Format format, Map<String, Object> options, boolean written,
+                                   String where, List<String> faults) {
         if (!(value instanceof Map<?, ?> object)) {
             faults.add(where + " is " + kind(value) + ", not an object");
             return null;
@@ -386,6 +390,8 @@ public final class HubSuite {
                 faults.add(where + ": its format has no reason \"" + reason + "\"");
                 return null;
             }
+            // A value has no position, so a writer's refusal names none whatever the reason names when read.
+            indexed &= !written;
             Object index = object.get("index");
             if (indexed != (index != null) || object.size() != (indexed ? 2 : 1)) {
                 faults.add(where + ": the reason " + reason + " names " + (indexed ? "an index" : "no index")
@@ -399,8 +405,12 @@ public final class HubSuite {
             return new Refusal(reason, index == null ? null : ((BigInteger) index).intValueExact(), null, false);
         }
         if (object.get("constraint") instanceof String constraint && object.size() == 1) {
-            if (!format.constraints().contains(constraint) || options == null || !options.containsKey(constraint)) {
-                faults.add(where + ": the constraint \"" + constraint + "\" is not one of the case's options");
+            // A constraint that is no option of the format is a rule its parser holds every value to.
+            boolean option = format.options().contains(constraint);
+            if (!format.constraints().contains(constraint)
+                    || option && (options == null || !options.containsKey(constraint))) {
+                faults.add(where + ": the constraint \"" + constraint + "\" is neither one of the case's options nor"
+                        + " a rule of its format");
                 return null;
             }
             return new Refusal(null, null, constraint, false);
