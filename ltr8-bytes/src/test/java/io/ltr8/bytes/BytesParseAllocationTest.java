@@ -15,10 +15,15 @@ import org.junit.jupiter.params.provider.EnumSource;
  *
  * <p>A base64 or base64url {@code String} or {@code StringBuilder} that {@link JdkBase64} decodes is copied for it, so
  * its {@code parse} and {@code tryParse} cost that copy, in proportion to the text, and their refusals the JDK's
- * exception, which a {@code tryParse} catches. Every other read is in place, and costs the same for a {@code String},
- * another {@link CharSequence} and a range of a larger buffer. {@code isValid} always scans. Each is measured.
+ * exception, which a {@code tryParse} catches. Octets the JDK decodes are read in place where they are a whole array
+ * written from index 0, and otherwise decoded into the JDK's own array and copied across. Every other read is in
+ * place, and costs the same for a {@code String}, another {@link CharSequence}, octets and a range of a larger
+ * buffer. {@code isValid} always scans. Each is measured.
  */
 class BytesParseAllocationTest {
+
+    /** Keeps an index a call returns, unboxed, so that a box is not counted as the call's. */
+    private static volatile int isink;
 
     /** A SHA-256 digest's 32 octets. */
     private static final byte[] OCTETS = octets(32);
@@ -84,7 +89,64 @@ class BytesParseAllocationTest {
                 () -> sink = sixteen.parse(text), 4_530);
         ledger.none("length(16) parser .tryParse refused", () -> sink = sixteen.tryParse(text));
         ledger.none("length(16) parser .isValid refused", () -> sink = sixteen.isValid(text));
-        ledger.atMost("length(16) parser .violation", () -> sink = sixteen.violation(OCTETS), 20);
+        ledger.none("length(16) parser .violation", () -> sink = sixteen.violation(OCTETS));
+
+        // Into the caller's array: the text is counted, then read into it, with the library's refusal and with a
+        // caller's that answers -1, which captures nothing.
+        byte[] destination = new byte[OCTETS.length + 3];
+        byte[] asciiBuffer = buffer.getBytes(StandardCharsets.ISO_8859_1);
+        byte[] asciiRefused = refused.getBytes(StandardCharsets.ISO_8859_1);
+        byte[] asciiWrongLength = wrongLength.getBytes(StandardCharsets.ISO_8859_1);
+        ledger.none("count", () -> sink = encoding.count(buffer, from, to));
+        ledger.none("count, octets", () -> sink = encoding.count(asciiBuffer, from, to));
+        intoArray(ledger, copied, "parse into an array", () -> isink = encoding.parse(text, 0, text.length(),
+                destination, 0, BytesRefusal.throwing()), 80);
+        intoArray(ledger, copied, "parse into an array, ranged, from offset 3", () -> isink = encoding.parse(buffer,
+                from, to, destination, 3, BytesRefusal.throwing()), 250);
+        intoArray(ledger, copied, "parse into an array, a StringBuilder", () -> isink = encoding.parse(builder, 0,
+                text.length(), destination, 0, BytesRefusal.throwing()), 190);
+        ledger.none("parse into an array, a CharBuffer", () -> isink = encoding.parse(chars, 0, text.length(),
+                destination, 0, BytesRefusal.throwing()));
+        ledger.atMost("parse into an array refused, a character, the caller's refusal", () -> isink = encoding.parse(
+                refused, 0, refused.length(), destination, 0, Answer.REFUSED), copied ? 4_790 : 0);
+        ledger.none("parse into an array refused, the length, the caller's refusal", () -> isink = encoding.parse(
+                wrongLength, 0, wrongLength.length(), destination, 0, Answer.REFUSED));
+        ledger.none("length(16) parser, into an array, refused, the caller's refusal", () -> isink = sixteen.parse(
+                text, 0, text.length(), destination, 0, Answer.REFUSED));
+        ledger.throwsAtMost("parse into an array refused, a character, throwing", BytesSyntaxException.class,
+                () -> isink = encoding.parse(refused, 0, refused.length(), destination, 0, BytesRefusal.throwing()),
+                copied ? 9_940 : 4_930);
+
+        // Octets, read in place: below the length the JDK decodes them from, which a SHA-256 digest is.
+        ledger.noneBeyond("parse octets", () -> sink = encoding.parse(ascii, 0, ascii.length), octets);
+        ledger.noneBeyond("parse octets, ranged", () -> sink = encoding.parse(asciiBuffer, from, to), octets);
+        ledger.beyondAtMost("tryParse octets, ranged", () -> sink = encoding.tryParse(asciiBuffer, from, to), octets,
+                20);
+        ledger.none("isValid octets, ranged", () -> sink = encoding.isValid(asciiBuffer, from, to));
+        ledger.none("parse octets into an array, ranged, from offset 3", () -> isink = encoding.parse(asciiBuffer,
+                from, to, destination, 3, BytesRefusal.throwing()));
+        ledger.atMost("parse octets into an array refused, a character, the caller's refusal",
+                () -> isink = encoding.parse(asciiRefused, 0, asciiRefused.length, destination, 0, Answer.REFUSED),
+                20);
+        ledger.atMost("parse octets into an array refused, the length, the caller's refusal",
+                () -> isink = encoding.parse(asciiWrongLength, 0, asciiWrongLength.length, destination, 0,
+                        Answer.REFUSED), 20);
+        ledger.none("tryParse octets refused, the length", () -> sink = encoding.tryParse(asciiWrongLength, 0,
+                asciiWrongLength.length));
+        ledger.atMost("tryParse octets refused, a character", () -> sink = encoding.tryParse(asciiRefused, 0,
+                asciiRefused.length), 60);
+        ledger.none("isValid octets refused, a character", () -> sink = encoding.isValid(asciiRefused, 0,
+                asciiRefused.length));
+        ledger.throwsAtMost("parse octets refused, a character", BytesSyntaxException.class,
+                () -> sink = encoding.parse(asciiRefused, 0, asciiRefused.length), 4_950);
+
+        // The text written into the caller's array: base64's of 24 octets or more by the JDK's encoder, which
+        // writes into the array only from its start and only all of an array of octets.
+        byte[] textDestination = new byte[ascii.length + 3];
+        ledger.none("writeText, the whole array from 0", () -> isink = encoding.writeText(OCTETS, 0, OCTETS.length,
+                textDestination, 0));
+        ledger.atMost("writeText, 30 octets of the 32 from offset 3", () -> isink = encoding.writeText(OCTETS, 1, 31,
+                textDestination, 3), copied ? 210 : 0);
 
         // Base16's HexFormat builds its String on the array it writes; the others' String copies it, and base64's
         // encoder is given a copy of a part of the array.
@@ -123,6 +185,59 @@ class BytesParseAllocationTest {
                 () -> sink = encoding.parse(refused), 12_830);
         ledger.atMost("tryParse refused, a character at the end", () -> sink = encoding.tryParse(refused), 7_740);
         ledger.none("isValid refused, a character at the end", () -> sink = encoding.isValid(refused));
+
+        // From the length the JDK decodes octets from: in place where they are the whole array and the octets are
+        // written from index 0, and otherwise into the JDK's own array, which a parse returns and a parse into the
+        // caller's array copies across.
+        byte[] ascii = text.getBytes(StandardCharsets.ISO_8859_1);
+        byte[] asciiBuffer = buffer.getBytes(StandardCharsets.ISO_8859_1);
+        byte[] asciiRefused = refused.getBytes(StandardCharsets.ISO_8859_1);
+        byte[] destination = new byte[kibibyte.length + 3];
+        ledger.noneBeyond("parse octets", () -> sink = encoding.parse(ascii, 0, ascii.length), octets);
+        ledger.beyondAtMost("parse octets, ranged", () -> sink = encoding.parse(asciiBuffer, from, to), octets,
+                140);
+        ledger.none("parse octets into an array", () -> isink = encoding.parse(ascii, 0, ascii.length, destination,
+                0, BytesRefusal.throwing()));
+        ledger.atMost("parse octets into an array, ranged, from offset 3", () -> isink = encoding.parse(asciiBuffer,
+                from, to, destination, 3, BytesRefusal.throwing()), 1_440);
+        ledger.atMost("parse octets into an array refused, a character at the end, the caller's refusal",
+                () -> isink = encoding.parse(asciiRefused, 0, asciiRefused.length, destination, 0, Answer.REFUSED),
+                4_730);
+        ledger.atMost("parse into an array, from offset 3", () -> isink = encoding.parse(text, 0, text.length(),
+                destination, 3, BytesRefusal.throwing()), 3_030);
+        byte[] textDestination = new byte[ascii.length + 3];
+        ledger.none("writeText, the whole array from 0", () -> isink = encoding.writeText(kibibyte, 0,
+                kibibyte.length, textDestination, 0));
+        ledger.atMost("writeText, the whole array from offset 3", () -> isink = encoding.writeText(kibibyte, 0,
+                kibibyte.length, textDestination, 3), 1_870);
+    }
+
+    /** Answers every refusal -1, and captures nothing, so that a refusal it answers is the parse's alone. */
+    private static final class Answer implements BytesRefusal {
+
+        static final Answer REFUSED = new Answer();
+
+        @Override
+        public int syntax(CharSequence text, int from, int to, BytesEncoding encoding,
+                BytesSyntaxException.Reason reason, int index) {
+            return -1;
+        }
+
+        @Override
+        public int constraint(CharSequence text, int from, int to, BytesConstraintException.Constraint constraint,
+                int count, long limit) {
+            return -1;
+        }
+    }
+
+    /** A read into the caller's array, which allocates nothing but the copy the JDK's decoder takes. */
+    private static void intoArray(AllocationProbe.Ledger ledger, boolean copied, String entry, Runnable call,
+            long ceiling) {
+        if (copied) {
+            ledger.atMost(entry, call, ceiling);
+        } else {
+            ledger.none(entry, call);
+        }
     }
 
     private static void beyond(AllocationProbe.Ledger ledger, boolean copied, String entry, Runnable call,

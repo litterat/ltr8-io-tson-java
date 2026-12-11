@@ -18,7 +18,8 @@
  * character beyond the last whole octet are ignored, so {@code TR==} reads as the octet {@code TQ==} names. Base16 has
  * no such bits.
  *
- * <p><b>The octets are the caller's.</b> Every array returned is new and every array given is read and not kept, so
- * neither side changes the other's later.
+ * <p><b>The octets are the caller's.</b> Every array returned is new and every array given is not kept, so neither
+ * side changes the other's later; an array given to be written into is written from the offset given and no further
+ * than the octets or text written.
  */
 package io.ltr8.bytes;

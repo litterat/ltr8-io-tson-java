@@ -810,6 +810,9 @@ public record CidrInet4Network(byte[] prefix, int prefixLength) implements CidrN
     public static CidrInet4Network parse(CharSequence text);    // or CidrSyntaxException; host bits not judged
     public static Optional<CidrInet4Network> tryParse(CharSequence text);
     public static boolean isWellFormed(CharSequence text);      // each also ranged: (text, from, to)
+    public static CidrInet4Network of(int address, int prefixLength);  // CidrInet6Network.of(long high, long low, int)
+    public static int writeText(int address, int prefixLength, byte[] out, int at);  // the end; IPv4's also into a
+                                                     // StringBuilder: (address, prefixLength, StringBuilder)
     public static CidrNetworkParser.Builder<CidrInet4Network> parser();
     public boolean contains(Inet4Address address);
 }
@@ -822,8 +825,34 @@ public final class InternetAddress {                 // functions, not a value
     // each of the six also ranged: parseIpv4(CharSequence text, int from, int to), ...
     public static String text(Inet4Address address);    // dotted-quad
     public static String text(Inet6Address address);    // RFC 5952
+    public static Inet4Address inet4Address(int address);           // from the bits a value function receives
+    public static Inet6Address inet6Address(long high, long low);   // an IPv4-mapped one an Inet6Address too
+    public static int writeIpv4(int address, byte[] out, int at);   // the end; IndexOutOfBounds before writing
+    public static int writeIpv6(long high, long low, byte[] out, int at);  // RFC 5952
+    public static void writeIpv4(int address, StringBuilder out);   // IPv6 has none: append text(), as fast
     public static InternetAddressParser.Builder<Inet4Address, CidrInet4Network> ipv4Parser();  // ipv6Parser() alike
 }
+
+// The caller's functions: the value from the numbers, and a refusal answered as arguments, never an exception.
+@FunctionalInterface public interface Inet4AddressValue<T> { T of(int address); }   // network order
+@FunctionalInterface public interface Inet6AddressValue<T> { T of(long high, long low); }
+@FunctionalInterface public interface Inet4AddressRefusal<T> {     // Inet6AddressRefusal alike, (long high, long low)
+    T syntax(CharSequence text, int from, int to, InternetAddressSyntaxException.Reason reason, int index);
+    default T constraint(CharSequence text, int from, int to, InternetAddressConstraintException.Constraint c,
+            int address);                            // throws as throwing() does unless overridden
+    static <T> Inet4AddressRefusal<T> throwing();    // the library's own exceptions, as parse throws them
+}
+// CidrInet4NetworkValue<T> { T of(int address, int prefixLength); }, CidrInet6NetworkValue (long, long, int), and
+// CidrInet4NetworkRefusal / CidrInet6NetworkRefusal with CidrSyntaxException.Reason and the prefix length, alike.
+@FunctionalInterface public interface MacAddressValue<T> { T of(long address); }   // the low 48 or 64 bits
+@FunctionalInterface public interface MacAddressRefusal<T> {
+    T syntax(CharSequence text, int from, int to, int bits, MacAddressSyntaxException.Reason reason, int index);
+    static <T> MacAddressRefusal<T> throwing();
+}
+// Bound once, immutable: T read(CharSequence text); also (text, from, to) and (byte[] text, int from, int to).
+public final class InternetAddressReader<T> { … InternetAddressParser<?, ?> parser(); }
+public final class CidrNetworkReader<T> { … CidrNetworkParser<?> parser(); }
+public final class MacAddressReader<T> { … }
 
 // The configurable parsers: immutable, thread-safe; parse throws the syntax exception, or the constraint one
 // when the text is of the format and an option refuses it. tryParse/isValid answer either refusal without one.
@@ -848,6 +877,10 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
     A parse(CharSequence text);  Optional<A> tryParse(CharSequence text);  boolean isValid(CharSequence text);
     // each also ranged: A parse(CharSequence text, int from, int to), ...
     Optional<InternetAddressConstraintException.Constraint> violation(A address);   // WITHIN, EXCLUDING
+    <T> T parse(CharSequence text, Inet4AddressValue<T> value, Inet4AddressRefusal<T> refusal);  // Inet6… alike
+    // also (text, from, to, value, refusal) and (byte[] text, from, to, value, refusal), read in place; a function of
+    // the other family is an IllegalArgumentException
+    <T> InternetAddressReader<T> reader(Inet4AddressValue<T> value, Inet4AddressRefusal<T> refusal);  // Inet6… alike
     List<N> within();  List<N> excluding();
     // Builder: within(List<N>), excluding(List<N>), build()
 }
@@ -857,6 +890,8 @@ public final class CidrNetworkParser<N extends CidrNetwork> {   // host bits are
     // each also ranged: N parse(CharSequence text, int from, int to), ...
     Optional<CidrConstraintException.Constraint> violation(N network);
     // HOST_BITS, MIN_PREFIX, MAX_PREFIX, WITHIN (subnet of one), EXCLUDING (overlaps one), judged in that order
+    <T> T parse(CharSequence text, CidrInet4NetworkValue<T> value, CidrInet4NetworkRefusal<T> refusal);  // as above
+    <T> CidrNetworkReader<T> reader(CidrInet4NetworkValue<T> value, CidrInet4NetworkRefusal<T> refusal);
     OptionalInt minPrefix();  OptionalInt maxPrefix();  List<N> within();  List<N> excluding();
     // Builder: minPrefix(int), maxPrefix(int), within(List<N>), excluding(List<N>), build() -- IllegalArgumentException
     // naming the option for a bound outside 0 to the family's width or minPrefix above maxPrefix
@@ -889,6 +924,11 @@ public final class MacAddress {                      // functions, not a value; 
     public static Optional<byte[]> tryParseEui48(CharSequence text);  public static boolean isEui48(CharSequence text);
     public static byte[] parseEui64(CharSequence text);    // eight octets; tryParseEui64, isEui64 alike
     // each also ranged: parseEui48(CharSequence text, int from, int to), ...; one width never reads the other
+    public static <T> T parseEui48(CharSequence text, MacAddressValue<T> value, MacAddressRefusal<T> refusal);
+    // also (text, from, to, value, refusal) and (byte[] text, from, to, value, refusal); parseEui64 alike
+    public static <T> MacAddressReader<T> eui48Reader(MacAddressValue<T> value, MacAddressRefusal<T> refusal);
+    public static int writeEui48(long address, byte[] out, int at);  // RFC 9542 §1.1: 00-00-5E-00-53-01, the end
+    // writeEui64 alike; no StringBuilder form: HexFormat's is faster
 }
 
 public final class Mailbox {                         // RFC 5322 dot-atom-text "@" dot-atom-text, US-ASCII only
@@ -930,7 +970,8 @@ public final class Idna {                            // IDNA2008's mechanisms ov
 `Iri` is the value the four URI atoms read to. `InternetAddress` is strict where `java.net.InetAddress` is not
 (no `0177.0.0.1`, no BSD short forms) and builds the JDK's value from the octets it read; `!ipv4`/`!ipv6` read
 through it, their `within`/`excluding` facets the options of an `InternetAddressParser`, and `!cidr4`/`!cidr6`'s
-facets those of a `CidrNetworkParser`, `!hostname`'s `allow_idn` that of a `HostNameParser`, and the URI and IRI
+facets those of a `CidrNetworkParser`, each through a reader bound to the refusal of `tson-atom`'s own exceptions,
+as `!mac` reads through a `MacAddressReader`, `!hostname`'s `allow_idn` that of a `HostNameParser`, and the URI and IRI
 atoms' `schemes`, `allow_relative` and `allow_fragment` those of an `IriReferenceParser`. `Idna` is the mechanisms
 `HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a
 label already in NFC.
@@ -1111,18 +1152,39 @@ public enum BytesEncoding {                          // BASE64, BASE64URL, BASE3
     public String text(byte[] octets);               // padded; base32 upper case, base16 lower case
     public BytesParser.Builder parser();             // length, minLength, maxLength (octets, long), build()
     // each text form has a ranged (text, from, to) twin, and text a ranged (octets, from, to) twin
+    public int count(CharSequence text, int from, int to);  // octets a valid text holds, or -1; also over byte[]
+    public int parse(CharSequence text, int from, int to, byte[] destination, int offset, BytesRefusal refusal);
+                                                     // offset + count, or the refusal's answer; also over byte[]
+    public byte[] parse(byte[] text, int from, int to);  // ASCII octets in place; also tryParse, isValid
+    public long textLength(int count);               // the characters count octets are written in
+    public int writeText(byte[] octets, int from, int to, byte[] destination, int offset);  // offset + textLength
 }
 public final class BytesParser {                     // immutable
     public static final BytesParser BASE64, BASE64URL, BASE32, BASE16;   // no option set
     public byte[] parse(CharSequence text);          // or BytesSyntaxException, BytesConstraintException
     public Optional<BytesConstraintException.Constraint> violation(byte[] octets);  // MIN_LENGTH, MAX_LENGTH, LENGTH
+    // the encoding's reads, the options judged: parse into an array with a refusal, and over byte[]
+}
+@FunctionalInterface
+public interface BytesRefusal {                      // returns the parse's result or throws; not judged again
+    int syntax(CharSequence text, int from, int to, BytesEncoding encoding, BytesSyntaxException.Reason reason,
+            int index);
+    default int decoder(CharSequence text, int from, int to, BytesEncoding encoding,
+            IllegalArgumentException refused);       // java.util.Base64's refusal; syntax(DECODER, -1) by default
+    default int constraint(CharSequence text, int from, int to, BytesConstraintException.Constraint constraint,
+            int count, long limit);                  // throws BytesConstraintException unless overridden
+    static BytesRefusal throwing();                  // the library's exceptions, as parse throws them
 }
 ```
 
 Padding is required, nothing follows it, and no character outside the alphabet is read: no whitespace, no line break.
 Base32 is upper case only; base16 is either case. Non-canonical trailing bits (RFC 4648 §3.5) are accepted. The octet
-count is known from the text's length and padding, so a length option refuses before an octet is decoded. `!bytes`
-and every `binary.bytes_type` read and write through these, the facets the options.
+count is known from the text's length and padding, so a length option refuses before an octet is decoded. A parse
+into the caller's array judges the length, then the options, then the room, before it writes an octet; with a refusal
+that captures nothing, a refusal of text it scans allocates nothing (over octets, the 16-byte view it is handed).
+There is no value function: the octets are the caller's array. `!bytes` and every `binary.bytes_type` read through a
+parse into an array with the refusal of `tson-atom`'s own exceptions, and write through `text`, the facets the
+options.
 
 ## `io.ltr8.number` (module `ltr8-number`)
 

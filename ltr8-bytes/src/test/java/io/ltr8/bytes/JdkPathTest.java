@@ -96,22 +96,46 @@ class JdkPathTest {
 
     /**
      * {@link JdkBase64} decodes where the scanner accepts, and to the same octets, over a whole {@code String}, a range
-     * of one and a range of a {@code StringBuilder}, at every length, the threshold aside.
+     * of one and a range of a {@code StringBuilder}, and over the octets of each, whole and ranged, into an array from
+     * its start and from an offset, at every length, the thresholds aside.
      */
     private static void assertSameDecode(BytesEncoding encoding, String text) {
-        if (Rfc4648.count(encoding, text, 0, text.length()) < 0) {
+        int count = Rfc4648.count(encoding, text, 0, text.length());
+        if (count < 0) {
             return;
         }
-        byte[] scanned = Rfc4648.decode(encoding, text, 0, text.length(), Rfc4648.count(encoding, text, 0,
-                text.length()), false);
-        String hex = scanned == null ? null : HexFormat.of().formatHex(scanned);
+        byte[] scanned = new byte[count];
+        String hex = Rfc4648.scan(encoding, text, 0, text.length(), scanned, 0) == Rfc4648.ADMITTED
+                ? HexFormat.of().formatHex(scanned) : null;
+        assertEquals(hex != null, Rfc4648.admits(encoding, ascii(text), 0, text.length(), null, 0), text);
         String buffer = "é=" + text + "=A";
         for (CharSequence sequence : List.<CharSequence>of(text, buffer, new StringBuilder(buffer))) {
             int from = sequence == text ? 0 : 2;
-            byte[] decoded = JdkBase64.decode(encoding, sequence, from, from + text.length(), false);
-            assertEquals(hex, decoded == null ? null : HexFormat.of().formatHex(decoded),
-                    () -> encoding + " " + sequence.getClass().getSimpleName() + " \"" + text + "\"");
+            for (int offset : new int[] {0, 3}) {
+                byte[] decoded = new byte[offset + count];
+                IllegalArgumentException refused = JdkBase64.decode(encoding, sequence, from, from + text.length(),
+                        decoded, offset);
+                assertEquals(hex, refused != null ? null
+                        : HexFormat.of().formatHex(decoded, offset, decoded.length),
+                        () -> encoding + " " + sequence.getClass().getSimpleName() + " \"" + text + "\"");
+                byte[] octets = ascii(sequence.toString());
+                byte[] fromOctets = new byte[offset + count];
+                refused = JdkBase64.decode(encoding, octets, from, from + text.length(), fromOctets, offset);
+                assertEquals(hex, refused != null ? null
+                        : HexFormat.of().formatHex(fromOctets, offset, fromOctets.length),
+                        () -> encoding + " octets \"" + text + "\"");
+            }
         }
+    }
+
+    /** An octet for each character: one beyond U+00FF is {@code ?}, which no alphabet holds either. */
+    private static byte[] ascii(String text) {
+        byte[] octets = new byte[text.length()];
+        for (int i = 0; i < octets.length; i++) {
+            char c = text.charAt(i);
+            octets[i] = (byte) (c > 0xFF ? '?' : c);
+        }
+        return octets;
     }
 
     /** Each kind of sequence, whole and ranged, reads as the old read, through every entry point. */

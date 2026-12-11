@@ -513,20 +513,19 @@ Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-ident
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
 - [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
-  `UuidRefusal` and `UuidReader` and `ltr8-http`'s `MediaTypeValue`, `MediaTypeRefusal` and `MediaTypeReader` are the
-  pattern: per call and bound once, `parse` their caller, zero allocated for functions that capture nothing. The
-  media type still lacks the ready-made value function that holds the common media types and returns the held
-  instance where the text matches one. Then the rest, each given what the issue lists for it (EUI-48 and EUI-64 a
-  `long`, IPv4 an `int`, IPv6 two `long`s with the zone's range and a CIDR's prefix length, the IRI and host name as
-  ranges, bytes decoded into the caller's array), its `tson-atom` parser moved to
-  a bound reader, and its allocation rows asserting zero.
+  `UuidRefusal` and `UuidReader`, `ltr8-http`'s `MediaTypeValue`, `MediaTypeRefusal` and `MediaTypeReader`, and
+  `ltr8-internet`'s addresses, networks and EUIs are the pattern: per call and bound once, `parse` their caller, zero
+  allocated for functions that capture nothing. The media type still lacks the ready-made value function that holds
+  the common media types and returns the held instance where the text matches one. Then the rest, each given what
+  the issue lists for it (the IRI and host name as ranges), its `tson-atom` parser moved to a bound reader, and its
+  allocation rows asserting zero.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
   point allocates, and the figures show allocations a parse could avoid. A non-throwing `HostName` refusal builds
   its detail where the refusal is found (4,784 bytes for `BÜCHER.example`, a `String.format` per IDNA2008 refusal
   among them), left because deferring it threads the parts of a dozen sentences through the judgement; and a name
   not already in its one form is still judged label by label, through substrings and two lists. Waiting on #1268,
   after which they build nothing by construction: `HostName.isValid` and `Host.isValid` building the value (24),
-  `Iri.isValid`, `IriReferenceParser.isValid` and `CidrNetworkParser.isValid` building the value to answer, a
+  `Iri.isValid` and `IriReferenceParser.isValid` building the value to answer, a
   constrained `tryParse` building it to refuse it, and a non-throwing `Iri` refusal building the components read
   before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
   the README's figure in the same change.

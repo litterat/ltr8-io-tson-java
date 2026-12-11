@@ -9,13 +9,29 @@ import java.util.Objects;
  * builds one from the packed reason and index.
  *
  * <p>A scan reads left to right and refuses at the first character that cannot continue a valid value. It writes
- * octets into {@code out} as it goes, or nothing where {@code out} is {@code null}.
+ * octets into {@code out} as it goes, or nothing where {@code out} is {@code null}. The scans are the judges of why a
+ * text is refused. A parse reads through the {@code admit} readers instead, which take a {@link CharSequence} or a
+ * {@code byte[]}, read in one pass to numbers and only admit; a text they do not admit goes to the scan for its
+ * reason, and {@code AdmitOracleTest} holds the two to one language and one value.
  */
 final class AddressGrammar {
 
     static final long ACCEPTED = -1L;
 
     private static final int PREFIX_DIGITS = 3;
+
+    /** Read once: {@code values()} copies the array on every call. */
+    private static final CidrSyntaxException.Reason[] CIDR_REASONS = CidrSyntaxException.Reason.values();
+
+    /** The value of each hexadecimal digit of ASCII, by its code; -1 for every other character. */
+    private static final byte[] NIBBLES = new byte[128];
+
+    static {
+        java.util.Arrays.fill(NIBBLES, (byte) -1);
+        for (char c = 0; c < 128; c++) {
+            NIBBLES[c] = (byte) hex(c);
+        }
+    }
 
     private AddressGrammar() {
     }
@@ -194,63 +210,227 @@ final class AddressGrammar {
     }
 
     /**
-     * A network's text over {@code [from, to)}: exactly one {@code /}, then the prefix length after it, then the
-     * address before it. The prefix length is judged before the address so that a prefix longer than the family's
-     * width is reported as that whatever the address holds. The prefix length on success, or a
-     * {@link CidrSyntaxException} refusal, negative, that {@link #cidrReason}, {@link #addressReason} and
-     * {@link #index} read.
+     * RFC 3986's {@code IPv4address} over {@code [from, to)}, read in one pass that only admits: the address as an
+     * unsigned 32-bit number, the first octet most significant, or {@link #NOT_ADMITTED}. It admits exactly what
+     * {@link #ipv4(CharSequence, int, int, byte[], int)} accepts, which alone says why a text is refused.
      */
-    static long cidr(CharSequence text, int from, int to, AddressFamily family, byte[] out) {
-        int slash = slash(text, from, to);
-        if (slash == to) {
-            return cidrRefusal(CidrSyntaxException.Reason.SLASH, -1, to);
+    static long admitIpv4(Object text, int from, int to) {
+        if (to - from < 7 || to - from > 15) {
+            return NOT_ADMITTED;
         }
-        int second = slash(text, slash + 1, to);
-        if (second < to) {
-            return cidrRefusal(CidrSyntaxException.Reason.SLASH, -1, second);
-        }
-        int start = slash + 1;
-        if (start == to) {
-            return cidrRefusal(CidrSyntaxException.Reason.PREFIX_LENGTH, -1, to);
-        }
-        int prefixLength = 0;
-        for (int i = start; i < to; i++) {
-            int d = digit(text.charAt(i));
-            if (d < 0 || i - start == PREFIX_DIGITS || (i > start && prefixLength == 0)) {
-                return cidrRefusal(CidrSyntaxException.Reason.PREFIX_LENGTH, -1, i);
+        long address = 0;
+        int pos = from;
+        for (int octet = 0; octet < 4; octet++) {
+            if (octet > 0) {
+                if (pos == to || Octets.at(text, pos) != '.') {
+                    return NOT_ADMITTED;
+                }
+                pos++;
             }
-            prefixLength = prefixLength * 10 + d;
+            int value = pos < to ? digit(Octets.at(text, pos)) : -1;
+            if (value < 0) {
+                return NOT_ADMITTED;
+            }
+            pos++;
+            int d;
+            if (pos < to && (d = digit(Octets.at(text, pos))) >= 0) {
+                if (value == 0) {
+                    return NOT_ADMITTED;
+                }
+                value = value * 10 + d;
+                pos++;
+                if (pos < to && (d = digit(Octets.at(text, pos))) >= 0) {
+                    value = value * 10 + d;
+                    pos++;
+                    if (value > 255) {
+                        return NOT_ADMITTED;
+                    }
+                }
+            }
+            address = address << 8 | value;
         }
-        if (prefixLength > family.bits()) {
-            return cidrRefusal(CidrSyntaxException.Reason.PREFIX_ABOVE_WIDTH, -1, start);
-        }
-        long address = family.scan(text, from, slash, out);
-        if (address != ACCEPTED) {
-            return cidrRefusal(CidrSyntaxException.Reason.ADDRESS, reason(address), index(address));
-        }
-        return prefixLength;
+        return pos == to ? address : NOT_ADMITTED;
     }
 
+    /**
+     * RFC 4291 §2.2's text forms over {@code [from, end)}, read in one pass that only admits, handing the address's
+     * two halves, the first eight octets and the last eight, each the first most significant, to
+     * {@link Ipv6Reading#admit}, and anything it does not admit to {@link Ipv6Reading#refuse}. It admits exactly what
+     * {@link #ipv6(CharSequence, int, int, byte[])} accepts, which alone says why a text is refused. {@code to},
+     * {@code prefixLength}, {@code value} and {@code refusal} are the caller's, passed through.
+     */
+    static <T> T admitIpv6(Object text, int from, int end, int to, int prefixLength, Ipv6Reading reading,
+            Object value, Object refusal) {
+        long high = 0;
+        long low = 0;
+        int groups = 0; // groups read, a dotted quad counting two
+        int compressedAt = -1; // the groups before the `::`
+        int pos = from;
+        if (end - from < 2) {
+            return reading.refuse(text, from, to, prefixLength, value, refusal);
+        }
+        if (Octets.at(text, pos) == ':') {
+            if (Octets.at(text, pos + 1) != ':') {
+                return reading.refuse(text, from, to, prefixLength, value, refusal);
+            }
+            compressedAt = 0;
+            pos += 2;
+        }
+        while (pos < end) {
+            if (groups >= (compressedAt < 0 ? 8 : 7)) {
+                return reading.refuse(text, from, to, prefixLength, value, refusal);
+            }
+            int start = pos;
+            int group = 0;
+            int h;
+            while (pos < end && pos - start < 5 && (h = nibble(Octets.at(text, pos))) >= 0) {
+                group = group << 4 | h;
+                pos++;
+            }
+            if (pos == start || pos - start > 4) {
+                return reading.refuse(text, from, to, prefixLength, value, refusal);
+            }
+            if (pos < end && Octets.at(text, pos) == '.') {
+                long quad = (compressedAt < 0 ? groups == 6 : groups <= 5) ? admitIpv4(text, start, end)
+                        : NOT_ADMITTED;
+                if (quad < 0) {
+                    return reading.refuse(text, from, to, prefixLength, value, refusal);
+                }
+                high = high << 32 | low >>> 32;
+                low = low << 32 | quad;
+                groups += 2;
+                break;
+            }
+            high = high << 16 | low >>> 48;
+            low = low << 16 | group;
+            groups++;
+            if (pos == end) {
+                break;
+            }
+            if (Octets.at(text, pos) != ':' || ++pos == end) {
+                return reading.refuse(text, from, to, prefixLength, value, refusal);
+            }
+            if (Octets.at(text, pos) == ':') {
+                if (compressedAt >= 0) {
+                    return reading.refuse(text, from, to, prefixLength, value, refusal);
+                }
+                compressedAt = groups;
+                pos++;
+            }
+        }
+        if (compressedAt < 0) {
+            return groups == 8 ? reading.admit(text, from, to, high, low, prefixLength, value, refusal)
+                    : reading.refuse(text, from, to, prefixLength, value, refusal);
+        }
+        if (groups == 8) {
+            return reading.refuse(text, from, to, prefixLength, value, refusal);
+        }
+        // The groups after the `::` stay where they were read, at the bottom; those before move up past the zeros.
+        int afterBits = 16 * (groups - compressedAt);
+        long afterHigh = afterBits > 64 ? high & (1L << (afterBits - 64)) - 1 : 0;
+        long afterLow = afterBits >= 64 ? low : low & (1L << afterBits) - 1;
+        long beforeHigh = high ^ afterHigh;
+        long beforeLow = low ^ afterLow;
+        int gap = 16 * (8 - groups);
+        if (gap >= 64) {
+            beforeHigh = gap == 128 ? 0 : beforeLow << (gap - 64);
+            beforeLow = 0;
+        } else {
+            beforeHigh = beforeHigh << gap | beforeLow >>> (64 - gap);
+            beforeLow <<= gap;
+        }
+        return reading.admit(text, from, to, beforeHigh | afterHigh, beforeLow | afterLow, prefixLength, value,
+                refusal);
+    }
+
+    /** What {@link #admitIpv4} and {@link #admitPrefixLength} answer for text they do not admit. */
+    static final long NOT_ADMITTED = -1L;
+
     /** The index of the first {@code /} in {@code [from, to)}, or {@code to}. */
-    static int slash(CharSequence text, int from, int to) {
+    static int slash(Object text, int from, int to) {
         int i = from;
-        while (i < to && text.charAt(i) != '/') {
+        while (i < to && Octets.at(text, i) != '/') {
             i++;
         }
         return i;
     }
 
-    private static long cidrRefusal(CidrSyntaxException.Reason reason, int addressReason, int index) {
-        return Long.MIN_VALUE | (long) (addressReason + 1) << 40 | (long) reason.ordinal() << 32 | index;
+    /**
+     * The prefix length over {@code [from, to)}, one to three digits without a leading zero and at most {@code bits},
+     * or {@link #NOT_ADMITTED}: what {@link #cidr} accepts after the {@code /}.
+     */
+    static int admitPrefixLength(Object text, int from, int to, int bits) {
+        if (to - from < 1 || to - from > PREFIX_DIGITS) {
+            return (int) NOT_ADMITTED;
+        }
+        int prefixLength = 0;
+        for (int i = from; i < to; i++) {
+            int d = digit(Octets.at(text, i));
+            if (d < 0 || i > from && prefixLength == 0) {
+                return (int) NOT_ADMITTED;
+            }
+            prefixLength = prefixLength * 10 + d;
+        }
+        return prefixLength <= bits ? prefixLength : (int) NOT_ADMITTED;
+    }
+
+    /**
+     * What {@link #admitIpv6} hands the outcome of its read to, with the arguments its caller passed through: the
+     * reading that called it, so that an address's two halves reach it without a holder being built for them.
+     */
+    interface Ipv6Reading {
+
+        <T> T admit(Object text, int from, int to, long high, long low, int prefixLength, Object value,
+                Object refusal);
+
+        /** The text is not admitted: the judge, {@link #ipv6(CharSequence, int, int, byte[])}, says why. */
+        <T> T refuse(Object text, int from, int to, int prefixLength, Object value, Object refusal);
+    }
+
+    /**
+     * A network's text over {@code [from, to)}: exactly one {@code /}, then the prefix length after it, then the
+     * address before it. The prefix length is judged before the address so that a prefix longer than the family's
+     * width is reported as that whatever the address holds. The prefix length on success, or a
+     * {@link CidrSyntaxException} refusal, negative, that {@link #cidrReason} and {@link #index} read: the one judge
+     * of why a network is refused, and the reading {@link CidrNetworkParser} is proved against.
+     */
+    static long cidr(CharSequence text, int from, int to, AddressFamily family) {
+        int slash = slash(text, from, to);
+        if (slash == to) {
+            return cidrRefusal(CidrSyntaxException.Reason.SLASH, to);
+        }
+        int second = slash(text, slash + 1, to);
+        if (second < to) {
+            return cidrRefusal(CidrSyntaxException.Reason.SLASH, second);
+        }
+        int start = slash + 1;
+        if (start == to) {
+            return cidrRefusal(CidrSyntaxException.Reason.PREFIX_LENGTH, to);
+        }
+        int prefixLength = 0;
+        for (int i = start; i < to; i++) {
+            int d = digit(text.charAt(i));
+            if (d < 0 || i - start == PREFIX_DIGITS || (i > start && prefixLength == 0)) {
+                return cidrRefusal(CidrSyntaxException.Reason.PREFIX_LENGTH, i);
+            }
+            prefixLength = prefixLength * 10 + d;
+        }
+        if (prefixLength > family.bits()) {
+            return cidrRefusal(CidrSyntaxException.Reason.PREFIX_ABOVE_WIDTH, start);
+        }
+        long address = family.scan(text, from, slash, null);
+        if (address != ACCEPTED) {
+            return cidrRefusal(CidrSyntaxException.Reason.ADDRESS, index(address));
+        }
+        return prefixLength;
+    }
+
+    private static long cidrRefusal(CidrSyntaxException.Reason reason, int index) {
+        return Long.MIN_VALUE | (long) reason.ordinal() << 32 | index;
     }
 
     static CidrSyntaxException.Reason cidrReason(long refusal) {
-        return CidrSyntaxException.Reason.values()[(int) (refusal >>> 32) & 0xFF];
-    }
-
-    /** The address's own refusal under {@link CidrSyntaxException.Reason#ADDRESS}, or -1. */
-    static int addressReason(long refusal) {
-        return ((int) (refusal >>> 40) & 0xFF) - 1;
+        return CIDR_REASONS[(int) (refusal >>> 32) & 0xFF];
     }
 
     private static long refusal(Reason reason, int index) {
@@ -260,6 +440,11 @@ final class AddressGrammar {
     /** ASCII alone: {@link Character#digit} takes the digits of every script. */
     private static int digit(char c) {
         return c >= '0' && c <= '9' ? c - '0' : -1;
+    }
+
+    /** {@link #hex} through a table, for the readers: past U+007F, {@code 0x7F - c} is negative and fills every bit. */
+    private static int nibble(char c) {
+        return NIBBLES[c & 0x7F] | (0x7F - c) >> 31;
     }
 
     private static int hex(char c) {
