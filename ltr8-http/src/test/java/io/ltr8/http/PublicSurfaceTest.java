@@ -45,8 +45,8 @@ class PublicSurfaceTest {
         }
         assertEquals(Set.of("MediaType", "MediaTypeSyntaxException", "MediaTypeSyntaxException$Reason",
                 "MediaTypeParser", "MediaTypeParser$Builder", "MediaTypeConstraintException",
-                "MediaTypeConstraintException$Constraint", "MediaTypeValue", "MediaTypeRefusal", "MediaTypeReader"),
-                exported);
+                "MediaTypeConstraintException$Constraint", "MediaTypeValue", "MediaTypeRefusal", "MediaTypeReader",
+                "HeldMediaTypes"), exported);
     }
 
     @Test
@@ -81,9 +81,18 @@ class PublicSurfaceTest {
     }
 
     @Test
+    void theHeldMediaTypesAreAValueFunctionWithItsParse() {
+        assertEquals(Set.of("field COMMON", "holding(Collection)", "holding(MediaType[])", "mediaTypes()",
+                "parse(CharSequence)", "parse(CharSequence,int,int)", "of(CharSequence,int,int,int,int)"),
+                publicMembers(HeldMediaTypes.class));
+        assertEquals(List.of(MediaTypeValue.class), List.of(HeldMediaTypes.class.getInterfaces()));
+    }
+
+    @Test
     void nothingIsMadeOutsideThePackage() {
         for (Class<?> type : List.of(MediaType.class, MediaTypeParser.class, MediaTypeParser.Builder.class,
-                MediaTypeSyntaxException.class, MediaTypeConstraintException.class, MediaTypeReader.class)) {
+                MediaTypeSyntaxException.class, MediaTypeConstraintException.class, MediaTypeReader.class,
+                HeldMediaTypes.class)) {
             for (Constructor<?> constructor : type.getDeclaredConstructors()) {
                 assertFalse(Modifier.isPublic(constructor.getModifiers()) || Modifier.isProtected(
                         constructor.getModifiers()), constructor::toString);
@@ -137,7 +146,8 @@ class PublicSurfaceTest {
     @Test
     void thePublicClassesAreFinal() {
         for (Class<?> type : List.of(MediaType.class, MediaTypeParser.class, MediaTypeParser.Builder.class,
-                MediaTypeSyntaxException.class, MediaTypeConstraintException.class, MediaTypeReader.class)) {
+                MediaTypeSyntaxException.class, MediaTypeConstraintException.class, MediaTypeReader.class,
+                HeldMediaTypes.class)) {
             assertTrue(Modifier.isFinal(type.getModifiers()), type::toString);
         }
     }

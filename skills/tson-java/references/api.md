@@ -1011,6 +1011,13 @@ public interface MediaTypeRefusal<T> {               // functional on syntax; re
     static <T> MediaTypeRefusal<T> throwing();       // the library's exceptions, as parse throws them
 }
 public final class MediaTypeReader<T> { T read(CharSequence text); MediaTypeParser parser(); }  // immutable
+public final class HeldMediaTypes implements MediaTypeValue<MediaType> {  // returns the instance held on a match
+    public static final HeldMediaTypes COMMON;       // Spring's MediaType constants but */*, and three charset=utf-8
+    public static HeldMediaTypes holding(Collection<MediaType> mediaTypes);  // and (MediaType...); the first of equals
+    public MediaType parse(CharSequence text);       // MediaType.parse, the held instance where the value equals one
+    public MediaType parse(CharSequence text, int from, int to);
+    public Set<MediaType> mediaTypes();              // a match is equality: case, spacing, quoting, order ignored
+}
 
 // Each an IllegalArgumentException; reason()/index() and constraint() are the same in every port, the message is not.
 public final class MediaTypeSyntaxException { Reason reason(); int index(); String text(); String detail(); }
@@ -1020,10 +1027,11 @@ public final class MediaTypeSyntaxException { Reason reason(); int index(); Stri
 public final class MediaTypeConstraintException { Constraint constraint(); MediaType mediaType(); }
 ```
 
-`!media_type` reads through a `MediaTypeReader` bound to the refusal of `tson-atom`'s own exceptions, its
-`allow_parameters`, `types` and `suffixes` facets the options of a `MediaTypeParser`; a schema's facet entries are
-judged at load by the rules `build()` refuses by. With functions that capture nothing and return values they hold, a
-parse allocates nothing on success or refusal, short of a second parameter.
+`!media_type` reads through a `MediaTypeReader` bound to `HeldMediaTypes.COMMON` and the refusal of `tson-atom`'s
+own exceptions, its `allow_parameters`, `types` and `suffixes` facets the options of a `MediaTypeParser`; a schema's
+facet entries are judged at load by the rules `build()` refuses by. With functions that capture nothing and return
+values they hold, `HeldMediaTypes` among them, a parse allocates nothing on success or refusal, short of a second
+parameter.
 
 ## `io.ltr8.uuid` (module `ltr8-uuid`)
 

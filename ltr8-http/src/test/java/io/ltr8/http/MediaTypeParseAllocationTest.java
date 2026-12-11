@@ -93,6 +93,7 @@ class MediaTypeParseAllocationTest {
         assertEquals(MediaType.parse(HTML_SPELLED), html());
         assertEquals(MediaType.parse(JSON), json());
         assertEquals(MediaType.parse(LD_JSON), ldJson());
+        assertEquals(MediaType.parse(LATIN1), latin1());
     }
 
     private static MediaType mediaType(String type, String subtype, Map<String, String> parameters) {
@@ -237,5 +238,63 @@ class MediaTypeParseAllocationTest {
                 () -> sink = THROWING_READER.read(REFUSED), 3660);
         ledger.throwsAtMost("bound reader .read constraint refused, throwing()", MediaTypeConstraintException.class,
                 () -> sink = THROWING_READER.read(XML), 4250);
+    }
+
+    private static final String JSON_IN_BUFFER = "type=" + JSON + ";";
+    private static final int JSON_TO = JSON_IN_BUFFER.length() - 1;
+    private static final StringBuilder JSON_BUILDER = new StringBuilder(JSON);
+    private static final String PROBLEM = "Application/Problem+JSON";
+    private static final String LATIN1 = "text/html;charset=iso-8859-1";
+    private static final HeldMediaTypes BOUNDARY = HeldMediaTypes.holding(MediaType.parse(
+            "multipart/form-data;boundary=AbC"));
+    private static final MediaTypeReader<MediaType> COMMON_READER = MediaTypeParser.ANY.reader(HeldMediaTypes.COMMON,
+            MediaTypeRefusal.throwing());
+    private static final MediaTypeReader<MediaType> COMMON_JSON_READER = JSON_ONLY.reader(HeldMediaTypes.COMMON,
+            MediaTypeRefusal.throwing());
+
+    /** {@code text/html;charset=iso-8859-1}, from the substrings the parse takes. */
+    private static MediaType latin1() {
+        Map<String, String> parameters = new TreeMap<>();
+        parameters.put(LATIN1.substring(10, 17), LATIN1.substring(18));
+        return mediaType(LATIN1.substring(0, 4), LATIN1.substring(5, 9), parameters);
+    }
+
+    /**
+     * {@link HeldMediaTypes}: a text equal to a media type held allocates nothing, in any spelling and through any
+     * form; one equal to none allocates the value {@code parse} builds and nothing else.
+     */
+    @Test
+    void heldMediaTypes() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("Media type, held");
+        MediaTypeRefusal<MediaType> throwing = MediaTypeRefusal.throwing();
+        HeldMediaTypes common = HeldMediaTypes.COMMON;
+
+        ledger.none("COMMON.parse \"" + JSON + "\"", () -> sink = common.parse(JSON));
+        ledger.none("COMMON.parse \"" + PROBLEM + "\"", () -> sink = common.parse(PROBLEM));
+        ledger.none("COMMON.parse \"" + HTML_SPELLED + "\"", () -> sink = common.parse(HTML_SPELLED));
+        ledger.none("COMMON.parse ranged", () -> sink = common.parse(JSON_IN_BUFFER, FROM, JSON_TO));
+        ledger.none("COMMON.parse StringBuilder", () -> sink = common.parse(JSON_BUILDER));
+        ledger.none("MediaTypeParser.ANY.parse, COMMON",
+                () -> sink = MediaTypeParser.ANY.parse(HTML_SPELLED, common, throwing));
+        ledger.none("MediaTypeParser.ANY.parse ranged, COMMON",
+                () -> sink = MediaTypeParser.ANY.parse(JSON_IN_BUFFER, FROM, JSON_TO, common, throwing));
+        ledger.none("ANY reader bound to COMMON .read", () -> sink = COMMON_READER.read(JSON));
+        ledger.none("ANY reader bound to COMMON .read StringBuilder", () -> sink = COMMON_READER.read(JSON_BUILDER));
+        ledger.none("no parameters, types(application), suffixes(json) reader bound to COMMON .read \"" + PROBLEM
+                + "\"", () -> sink = COMMON_JSON_READER.read(PROBLEM));
+        ledger.none("holding(multipart/form-data;boundary=AbC).parse",
+                () -> sink = BOUNDARY.parse("multipart/form-data; Boundary=\"AbC\""));
+
+        Runnable ldJson = () -> sink = ldJson();
+        ledger.noneBeyond("COMMON.parse \"" + LD_JSON + "\", held by none", () -> sink = common.parse(LD_JSON),
+                ldJson);
+        ledger.noneBeyond("COMMON.parse ranged \"" + LD_JSON + "\", held by none",
+                () -> sink = common.parse(LD_JSON_IN_BUFFER, FROM, TO), ldJson);
+        ledger.noneBeyond("COMMON.parse \"" + LATIN1 + "\", held by none", () -> sink = common.parse(LATIN1),
+                () -> sink = latin1());
+        ledger.noneBeyond("ANY reader bound to COMMON .read \"" + LD_JSON + "\", held by none",
+                () -> sink = COMMON_READER.read(LD_JSON), ldJson);
+        ledger.throwsAtMost("COMMON.parse refused \"" + REFUSED + "\"", MediaTypeSyntaxException.class,
+                () -> sink = common.parse(REFUSED), 3660);
     }
 }

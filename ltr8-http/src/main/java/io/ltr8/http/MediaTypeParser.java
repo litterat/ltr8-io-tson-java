@@ -212,7 +212,7 @@ public final class MediaTypeParser {
     }
 
     /** Whether the name over {@code [from, to)}, which is ASCII, is {@code folded} without case. */
-    private static boolean isFolded(CharSequence text, int from, int to, String folded) {
+    static boolean isFolded(CharSequence text, int from, int to, String folded) {
         if (to - from != folded.length()) {
             return false;
         }
