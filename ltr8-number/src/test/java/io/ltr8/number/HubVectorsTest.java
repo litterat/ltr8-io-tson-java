@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -26,11 +27,6 @@ import org.junit.jupiter.api.TestFactory;
  * The hub's conformance suite ({@code ltr8-number/conformance/cases/}), every case judged through each entry point of
  * {@link NumberGrammar}, {@link NumberParser} and {@link NumberForms#floatToken}: whole, as a {@code String} and as a
  * {@code CharBuffer}, and over a range of a larger text, raising and answering quietly.
- *
- * <p>The library reads no {@code hex-float} to a value and no {@code binary32}: a hex float is asked of
- * {@link NumberGrammar#isHexFloat} for its verdict and of {@link Double#parseDouble} for its bits, and a binary32 of
- * {@link Float#parseFloat} alone, which reads texts the grammar refuses and no separator, radix prefix or special
- * value of the grammar's. Neither gives a refusal's reason or index, so a refusal of either is held to its verdict.
  */
 class HubVectorsTest {
 
@@ -114,18 +110,22 @@ class HubVectorsTest {
                     new Read("parseComplex(String, from, to)", () -> grammar.parseComplex(buffer, from, to), from)),
                     List.of(grammar.tryParseComplex(text), grammar.tryParseComplex(buffer, from, to)),
                     List.of(grammar.isComplex(text), grammar.isComplex(buffer, from, to)));
-            case "hex-float" -> {
-                boolean accepts = c.accepted() != null;
-                same("isHexFloat(String)", grammar.isHexFloat(text), accepts, differences);
-                same("isHexFloat(CharBuffer)", grammar.isHexFloat(CharBuffer.wrap(text)), accepts, differences);
-                same("isHexFloat(String, from, to)", grammar.isHexFloat(buffer, from, to), accepts, differences);
-                if (accepts) {
-                    bits("Double.parseDouble", c, () -> String.format("%016x",
-                            Double.doubleToLongBits(Double.parseDouble(text.replace("_", "")))), differences);
-                }
-            }
-            case "binary32" -> bits("Float.parseFloat", c,
-                    () -> String.format("%08x", Float.floatToIntBits(Float.parseFloat(text))), differences);
+            case "hex-float" -> grammarReads(c, differences, HubVectorsTest::binary64Bits, List.of(
+                    new Read("parseHexFloat(String)", () -> grammar.parseHexFloat(text), 0),
+                    new Read("parseHexFloat(CharBuffer)", () -> grammar.parseHexFloat(CharBuffer.wrap(text)), 0),
+                    new Read("parseHexFloat(String, from, to)", () -> grammar.parseHexFloat(buffer, from, to), from),
+                    new Read("parseHexFloat(String, from, to, refusal)",
+                            () -> grammar.parseHexFloat(buffer, from, to, recorder()), from)),
+                    List.of(boxed(grammar.tryParseHexFloat(text)), boxed(grammar.tryParseHexFloat(buffer, from, to))),
+                    List.of(grammar.isHexFloat(text), grammar.isHexFloat(CharBuffer.wrap(text)),
+                            grammar.isHexFloat(buffer, from, to)));
+            case "binary32" -> grammarReads(c, differences, HubVectorsTest::binary32Bits, List.of(
+                    new Read("parseBinary32(String)", () -> grammar.parseBinary32(text), 0),
+                    new Read("parseBinary32(CharBuffer)", () -> grammar.parseBinary32(CharBuffer.wrap(text)), 0),
+                    new Read("parseBinary32(String, from, to)", () -> grammar.parseBinary32(buffer, from, to), from),
+                    new Read("parseBinary32(String, from, to, refusal)",
+                            () -> grammar.parseBinary32(buffer, from, to, recorder()), from)),
+                    List.of(), List.of());
             case "scan" -> {
                 scan(c, "scan(String)", grammar.scan(text, 0, text.length()), 0, differences);
                 scan(c, "scan(CharBuffer, from, to)", grammar.scan(CharBuffer.wrap(buffer), from, to), from,
@@ -136,25 +136,16 @@ class HubVectorsTest {
         return differences;
     }
 
-    /**
-     * A read of bits by the host, which raises no refusal of the library's: where the case refuses, only its verdict is
-     * asked.
-     */
-    private static void bits(String name, Case c, Supplier<String> read, List<String> differences) {
-        String answered;
-        try {
-            answered = read.get();
-        } catch (NumberFormatException e) {
-            if (c.accepted() != null) {
-                differences.add(name + " refused, expected " + answer(c));
-            }
-            return;
-        }
-        if (c.accepted() == null) {
-            differences.add(name + " read " + answered + ", expected " + answer(c));
-        } else if (!answered.equals(c.accepted())) {
-            differences.add(HubSuite.differs(name + " read", c.accepted(), answered));
-        }
+    private static Object binary64Bits(Object value) {
+        return String.format("%016x", Double.doubleToRawLongBits((Double) value));
+    }
+
+    private static Object binary32Bits(Object value) {
+        return String.format("%08x", Float.floatToRawIntBits((Float) value));
+    }
+
+    private static Optional<Double> boxed(OptionalDouble value) {
+        return value.isPresent() ? Optional.of(value.getAsDouble()) : Optional.empty();
     }
 
     private static boolean on(Case c, String option) {

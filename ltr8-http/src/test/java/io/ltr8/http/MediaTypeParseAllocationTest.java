@@ -36,6 +36,7 @@ class MediaTypeParseAllocationTest {
     private static final String HTML = "text/html;charset=utf-8";
     private static final StringBuilder HTML_BUILDER = new StringBuilder(HTML);
     private static final String HTML_SPELLED = "Text/HTML; Charset=\"UTF-8\"";
+    private static final String HTML_QUOTED = "text/html;charset=\"utf-8\"";
     private static final String JSON = "application/json";
     private static final String REFUSED = "text/html;charset";
     private static final MediaTypeParser JSON_ONLY = MediaType.parser().allowParameters(false).types("application")
@@ -93,6 +94,7 @@ class MediaTypeParseAllocationTest {
     static void eachValueIsBuiltAsTheParseBuildsIt() {
         assertEquals(MediaType.parse(HTML), html());
         assertEquals(MediaType.parse(HTML_SPELLED), html());
+        assertEquals(MediaType.parse(HTML_QUOTED), html());
         assertEquals(MediaType.parse(JSON), json());
         assertEquals(MediaType.parse(LD_JSON), ldJson());
         assertEquals(MediaType.parse(LATIN1), latin1());
@@ -106,19 +108,19 @@ class MediaTypeParseAllocationTest {
         }
     }
 
-    /** {@code text/html;charset=utf-8}, from the substrings the parse takes. */
+    /** {@code text/html;charset=utf-8}, from the substrings the parse takes and the name it holds. */
     private static MediaType html() {
         Map<String, String> parameters = new TreeMap<>();
-        parameters.put(HTML.substring(10, 17), HTML.substring(18));
+        parameters.put("charset", HTML.substring(18));
         return mediaType(HTML.substring(0, 4), HTML.substring(5, 9), parameters);
     }
 
     private static MediaType json() {
-        return mediaType(JSON.substring(0, 11), JSON.substring(12), new TreeMap<>());
+        return mediaType(JSON.substring(0, 11), JSON.substring(12), Map.of());
     }
 
     private static MediaType ldJson() {
-        return mediaType(LD_JSON.substring(0, 11), LD_JSON.substring(12), new TreeMap<>());
+        return mediaType(LD_JSON.substring(0, 11), LD_JSON.substring(12), Map.of());
     }
 
     private static boolean isLdJson(CharSequence text, int from, int to) {
@@ -139,8 +141,9 @@ class MediaTypeParseAllocationTest {
         Runnable html = () -> sink = html();
         ledger.noneBeyond("MediaType.parse \"" + HTML + "\"", () -> sink = MediaType.parse(HTML), html);
         ledger.noneBeyond("MediaType.parse StringBuilder", () -> sink = MediaType.parse(HTML_BUILDER), html);
+        ledger.noneBeyond("MediaType.parse \"" + HTML_QUOTED + "\"", () -> sink = MediaType.parse(HTML_QUOTED), html);
         ledger.beyondAtMost("MediaType.parse \"" + HTML_SPELLED + "\"", () -> sink = MediaType.parse(HTML_SPELLED),
-                html, 312);
+                html, 180);
         ledger.noneBeyond("MediaType.parse \"" + JSON + "\"", () -> sink = MediaType.parse(JSON),
                 () -> sink = json());
         ledger.throwsAtMost("MediaType.parse refused \"" + REFUSED + "\"", MediaTypeSyntaxException.class,
@@ -254,10 +257,10 @@ class MediaTypeParseAllocationTest {
     private static final MediaTypeReader<MediaType> COMMON_JSON_READER = JSON_ONLY.reader(HeldMediaTypes.COMMON,
             MediaTypeRefusal.throwing());
 
-    /** {@code text/html;charset=iso-8859-1}, from the substrings the parse takes. */
+    /** {@code text/html;charset=iso-8859-1}, from the substrings the parse takes and the name it holds. */
     private static MediaType latin1() {
         Map<String, String> parameters = new TreeMap<>();
-        parameters.put(LATIN1.substring(10, 17), LATIN1.substring(18));
+        parameters.put("charset", LATIN1.substring(18));
         return mediaType(LATIN1.substring(0, 4), LATIN1.substring(5, 9), parameters);
     }
 
@@ -287,7 +290,7 @@ class MediaTypeParseAllocationTest {
         ledger.none("holding(multipart/form-data;boundary=AbC).parse",
                 () -> sink = BOUNDARY.parse("multipart/form-data; Boundary=\"AbC\""));
 
-        Runnable halJson = () -> sink = mediaType(HAL_JSON.substring(0, 11), HAL_JSON.substring(12), new TreeMap<>());
+        Runnable halJson = () -> sink = mediaType(HAL_JSON.substring(0, 11), HAL_JSON.substring(12), Map.of());
         ledger.noneBeyond("COMMON.parse \"" + HAL_JSON + "\", held by none", () -> sink = common.parse(HAL_JSON),
                 halJson);
         ledger.noneBeyond("COMMON.parse ranged \"" + HAL_JSON + "\", held by none",

@@ -512,10 +512,6 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
-  point allocates, and the figures show allocations a parse could avoid: in `ltr8-http`, `MediaType` folding and
-  unquoting (248). A fix lowers the test's ceiling and the README's figure in the same change. An internationalized
-  host name's cost is `ltr8-internet/README.md`'s, for after the library is exported.
 - [ ] **A library message quotes a refused text whole and unescaped.** A message that quotes the text it refuses
   bounds it, so a megabyte refused does not become a megabyte message, and escapes each character of General_Category
   Cc, Cf, Zl, Zp and Cs, so that no control, format or lone surrogate reaches a log as written. The Hangul fillers
