@@ -17,8 +17,8 @@ import java.util.Optional;
  *
  * <p>Against RFC 3339's {@code duration} that is wider by the sign, and narrower by the cut, which drops the day
  * {@code dur-month} may carry ({@code P1M15D}) and the time part of {@code dur-date}; it is {@code yearMonthDuration}'s
- * form. Its range is narrower than either form's: the number of months lies within an {@code int},
- * {@code -2147483648} to {@code 2147483647}, which {@link Period#ofMonths} takes, and a text naming more is refused
+ * form. Its range is narrower than either form's: this library's range is a signed 32-bit number of months,
+ * {@code -2147483648} to {@code 2147483647}, which every common host holds, and a text naming more is refused
  * ({@link SpanSyntaxException.Reason#MONTHS_RANGE}).
  *
  * <p>Every function refuses a null argument with a {@link NullPointerException} naming it. Text is any

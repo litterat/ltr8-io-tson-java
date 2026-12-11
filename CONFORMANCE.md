@@ -65,8 +65,9 @@ parse error, as hour 25 is ([TSON-DATA] §5.4).
 
 **An offset beyond ±18:00 is read at UTC.** RFC 3339's `time-numoffset` runs to ±23:59, and every such offset is
 accepted, but `java.time.ZoneOffset` holds ±18:00 at most: where it cannot hold the offset as written, the value is
-the same instant at `Z`, so `21:30:00+20:00` is read, and written back, as `01:30:00Z`. Within ±18:00 the offset is
-kept as written, except that `-00:00` is `Z`, `ZoneOffset` having one zero.
+the same instant at `Z`, so `21:30:00+20:00` is read, and written back, as `01:30:00Z`: an equal value in another
+spelling ([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md) #8). Within ±18:00 the offset is kept as written, except that `-00:00`
+is `Z`, `ZoneOffset` having one zero.
 
 **A date, a time or a datetime is written as RFC 3339 text that reads back to the same value**: the seconds always,
 a fraction in the fewest digits that state it (`12:00:00.500` is written `12:00:00.5`) and none for a whole second,
@@ -116,13 +117,15 @@ three rules and gives `!duration` and `!period` a row each. A canonical write em
 `PnW` and `PnD` are reading conveniences the way `0x50` is for an integer — the value is a count of seconds
 and carries no memory of how it was spelled.
 
-**A `!period` is read to -2147483648 to 2147483647 months, and one outside is refused, not judged.** [TSON-DATA] §5.4
-states no range for a period, so the range is this processor's: `java.time.Period`'s `int` of months, fixed rather
-than configurable, which §9.1 requires be documented. `P2147483648M` and `P178956971Y` are reported as
-`LIMIT_EXCEEDED`, a refusal and no verdict, with the range as the diagnostic's `expected`; the range is two's
-complement, so `-P2147483648M` is read. A schema stating such a period, as a bound or a default, is refused the same
-way. A `!duration` past its stated magnitude is a validation error, as §5.4 requires ([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md)
-#11).
+**A `!duration` has a component after every `T`.** RFC 3339 Appendix A's `dur-time` is `"T" (dur-hour / dur-minute /
+dur-second)`, so `P1DT` is a parse error, as `PT` is. `PT1H30S`, hours and seconds with no minutes, is read
+([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md) #10).
+
+**A `!period` is -2147483648 to 2147483647 months, and one outside is a validation error**, as a `!duration` past its
+magnitude is ([TSON-DATA] §5.4): `P2147483648M` and `P178956971Y` are `ATOM_CONSTRAINT_VIOLATION`, with the range as
+the diagnostic's `expected`. The range is a signed 32-bit number of months, so `-P2147483648M` is read. A schema
+stating such a period, as a bound or a default, is a schema error. §5.4 states the duration's range and not yet the
+period's ([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md) #11).
 
 **`toTson`'s round trip is intentionally lossy in a few specific, documented ways.** It's a debugging
 tool, not a guaranteed-lossless serializer: a `!typeName` type-ref is only re-emitted where a value

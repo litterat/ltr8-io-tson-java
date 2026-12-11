@@ -47,7 +47,7 @@ class HubVectorsTest {
 
     @TestFactory
     List<DynamicTest> everyCaseOfTheHubsSuiteHolds() {
-        return HubSuite.tests("ltr8-bytes", FORMATS, HubVectorsTest::judge);
+        return HubSuite.tests("ltr8-bytes", FORMATS, Set.of(), HubVectorsTest::judge);
     }
 
     private static List<String> judge(Case c) {

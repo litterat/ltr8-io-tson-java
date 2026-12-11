@@ -88,6 +88,10 @@ final class SpanGrammar {
                 return any ? refusal(Reason.DESIGNATOR, i, T) : refusal(Reason.DIGIT, i, DIGIT_OR_T);
             }
             i++;
+            // RFC 3339's dur-time puts a component after every T; PT, with none at all, is EMPTY.
+            if (i == to && any) {
+                return refusal(Reason.END, i, DIGIT);
+            }
             int passed = 0;
             while (i < to) {
                 if (!isDigit(Input.charAt(text, i))) {

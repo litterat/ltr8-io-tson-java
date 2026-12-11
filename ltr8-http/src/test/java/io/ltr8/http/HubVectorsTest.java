@@ -42,7 +42,7 @@ class HubVectorsTest {
 
     @TestFactory
     List<DynamicTest> everyCaseOfTheHubsSuiteHolds() {
-        return HubSuite.tests("ltr8-http", FORMATS, HubVectorsTest::judge);
+        return HubSuite.tests("ltr8-http", FORMATS, Set.of(), HubVectorsTest::judge);
     }
 
     private static List<String> judge(Case c) {

@@ -220,27 +220,18 @@ is an RFC 6838 `restricted-name`, that a suffix holds no `+`, and that any other
 §5.4: a `!datetime` is the instant and a `!time` the time of day in UTC, "the offset RFC 3339 makes mandatory is a
 *spelling*", `-00:00` "is the same instant as `Z`", and then: "This notation preserves the offset as written;
 equality, ordering and bounds compare the instant". The admitted form is RFC 3339's without second 60, so an offset
-runs to 23:59 either side and `-00:00` is distinct text from `+00:00`.
-
-The sentence does not say who preserves the offset, or what a processor does whose host type cannot. Two cases:
-
-- an offset beyond 18:00, which `java.time.ZoneOffset` does not hold: `10:00:00+20:00`;
-- `-00:00`, where a host's offset has one zero.
-
-Read as an obligation on a processor, the sentence makes the first a value a Java processor cannot read, and the
-host decides what the format admits. Read as a statement about the notation, it obliges nothing.
+runs to 23:59 either side and `-00:00` is distinct text from `+00:00`. Read as an obligation on a processor, the
+sentence makes an offset a host cannot hold a value that host cannot read: `10:00:00+20:00`, which
+`java.time.ZoneOffset` does not hold, and `-00:00`, where a host's offset has one zero.
 
 **What is running.** Every offset RFC 3339 admits is read. The offset is kept as written where the host's type
 holds it; otherwise the value is read at UTC, the same instant: `10:00:00+20:00` is `14:00:00Z` and `-00:00` is
 `Z`, and each is written back so. Bounds judge the instant in either case.
 
-**The interpretation chosen.** The sentence is about the notation: the text carries an offset, which the value does
-not. A host limit is never a reason to refuse a token the grammar admits, the offset being a spelling and the value
-exact without it.
-
-**Suggested resolution.** §5.4 says that a processor reads every offset the form admits; that it SHOULD keep the
-offset as written when it re-emits a value, and where its host cannot, emits the same instant at `Z`; and that no
-processor refuses a token for an offset its host does not hold.
+**Suggested resolution: ruled by the spec's author, awaiting the text.** A host can mutate a value and write a
+different but equal one, so §5.4's "preserves the offset as written" gives way to: a processor may write an equal
+value in another spelling. A processor reads every offset the form admits and refuses no token for an offset its host
+does not hold; what it writes back is the same instant, its offset as written or another.
 
 ## 9. [TSON-DATA] §5.5: the `dot-atom "@" dot-atom` core of `!email` admits comments, which the prose rejects
 
@@ -269,7 +260,7 @@ obsolete form. The domain is `atext` atoms and is not judged as a host name, and
 forms are rejected with comments, and says whether the domain is a host name (RFC 1123, and RFC 5321 §4.1.2's
 `Domain`) or any `dot-atom-text`.
 
-## 10. [TSON-DATA] §5.4, §5.5: the two statements of a `duration`'s form disagree on `P1DT` and `PT1H30S`
+## 10. [TSON-DATA] §5.4, §5.5: the two statements of a `duration`'s form disagree on `PT1H30S` and are silent on `P1DT`
 
 §5.4's table pins the form by RFC 3339's productions: "RFC 3339 Appendix A `dur-date` / `dur-time` / `dur-week`,
 with no `Y` or month-`M` component; an optional leading `-`; a fraction on the seconds component only".
@@ -277,52 +268,46 @@ with no `Y` or month-`M` component; an optional leading `-`; a fraction on the s
 omitted, at least one present and in order".
 
 RFC 3339 Appendix A has `dur-time = "T" (dur-hour / dur-minute / dur-second)`, `dur-hour = 1*DIGIT "H" [dur-minute]`
-and `dur-minute = 1*DIGIT "M" [dur-second]`. Two texts fall between the statements:
+and `dur-minute = 1*DIGIT "M" [dur-second]`. `PT1H30S`, hours and seconds with no minutes, falls between the
+statements: the productions refuse it, a `dur-hour` being followed by a `dur-minute` or nothing, and "any of D, H, M,
+S omitted" admits it. `P1DT`, a `T` with no time component, the productions refuse and the statement by components
+does not: "at least one present" is met by its `D`.
 
-- `P1DT`, a `T` with no time component. The productions refuse it; "at least one present" is met by its `D`, and
-  neither statement says a `T` is followed by a component.
-- `PT1H30S`, hours and seconds with no minutes. The productions refuse it, a `dur-hour` being followed by a
-  `dur-minute` or nothing; "any of D, H, M, S omitted" admits it.
+**What is running.** `PT1H30S` is read, as an hour and thirty seconds. `P1DT` is a parse error, as RFC 3339's
+`dur-time` and XML Schema 1.1 Part 2's production [13] both make it, at the end of the text where a digit belongs.
 
-**What is running.** Both are read: `P1DT` as one day, `PT1H30S` as an hour and thirty seconds.
-
-**The interpretation chosen.** The statement by components is taken as the rule, being the one `temporal.tn`
-carries and the one that says what a writer may omit. Read that way `PT1H30S` is intended, and `P1DT` is admitted
-only because the statement is silent.
+**The interpretation chosen.** The statement by components is taken as the rule for which components may be
+omitted, being the one `temporal.tn` carries and the one that says what a writer may omit, so `PT1H30S` is intended.
+A `T` with nothing after it is no time part in either source the form is drawn from, and nothing in the statement
+by components says it is one.
 
 **Suggested resolution.** §5.4 states the form once, by components, and says that a `T` is followed by at least one
 of `H`, `M` and `S`; the table cites RFC 3339's `duration` as the form it is drawn from and no longer as its
-productions. `P1DT` is then an error, which changes what is running.
+productions. That is what is running.
 
-## 11. [TSON-DATA] §5.4, §9.1: a `period` has no stated range, and §9.1 no row for a value a host cannot hold
+## 11. [TSON-DATA] §5.4: a `period` has no stated range
 
 §5.4 makes a `!period` "a signed integer number of months" and states no range, and `temporal.tn` marks `period`
 `@atom.bounded:false`. A `!duration` it does bound: "a `!duration`'s magnitude does not exceed 2⁶³ − 1 nanoseconds
 ... a processor MUST be able to represent every value in that range and MUST reject one outside it whether or not its
 own representation could hold it — a range that depends on which implementation read the document is not a range."
-The same reason applies to a period, and the section does not apply it.
+The same reason applies to a period, and the section does not apply it, so whether `!period P2147483648M` is a value
+every processor reads or one every processor rejects is not said.
 
-So a period's range is whatever the reading host holds. `!period P2147483648M` is a period by every rule of the spec,
-and a processor whose months are a 32-bit integer cannot hold it. §9.1 is where a processor declines a document under
-its own bounds, and its table has no row for a value a host type cannot hold, so whether such a period is a
-refusal, a validation error or a value every processor must read is not said.
+**What is running.** A period's range is fixed at a signed 32-bit number of months, -2147483648 to 2147483647, and a
+period outside it is rejected as a duration past its magnitude is: a validation error (`ATOM_CONSTRAINT_VIOLATION`)
+at the value's position, with the range as the diagnostic's `expected` (`>= -P2147483648M and <= P2147483647M`).
+The range is two's complement, so it is lopsided by one: `-P2147483648M` is read and `P2147483648M` is not. The same
+period stated in a schema, as a facet or a field's default, is a schema error.
 
-**What is running.** A period whose months are outside -2147483648 to 2147483647 is a limit refusal:
-`LIMIT_EXCEEDED`, §8.1's refused outcome and no verdict, at the value's position, with the range enforced as the
-diagnostic's `expected` (`>= -P2147483648M and <= P2147483647M`). The range is the host's `int`, two's complement,
-so it is lopsided by one: `-P2147483648M` is read and `P2147483648M` is not. The same period stated in a schema, as
-a facet or a field's default, is refused with the same code. The range is documented as §9.1 requires of a limit that
-is not configurable. A `!duration` outside its range stays a validation error, as §5.4 requires.
+**The interpretation chosen.** Ruled by the spec's author: the range is fixed and every implementation holds it,
+which is the duration's case exactly, so §5.4's rule for the duration's range is applied to the period's.
 
-**The interpretation chosen.** The spec admits the value and a processor with a wider host type reads it, so
-declining it is this processor's limit and not a finding about the document; reporting it as invalid would be the
-validity error §9.1 forbids a refusal to be.
-
-**Suggested resolution.** §5.4 states a period's range as a magnitude, as it does a duration's, for the same reason:
-a magnitude of 2³¹ − 1 months (about 178 million years) is held by every common host, keeps negation closed, and
-makes a period outside it a validation error every processor repeats. `temporal.tn` then marks `period`
-`@atom.bounded:true`, and a period needs no row in §9.1. That changes what is running at one value, `-P2147483648M`,
-which becomes an error.
+**Suggested resolution.** §5.4 states the period's range beside the duration's, with the same MUST: every processor
+represents every value in it and rejects one outside it whether or not its own representation could hold it.
+`temporal.tn` then marks `period` `@atom.bounded:true`. If the range is stated as a magnitude, 2³¹ − 1 months, as the
+duration's is, negation stays closed and `-P2147483648M` becomes an error, which changes what is running at that one
+value.
 
 ## 12. [TSON-DATA] §5.5: an `!email` domain that is no host name is read, and no mail system delivers to one
 
@@ -349,3 +334,27 @@ texts above are refused as `DOMAIN`, and a domain over 253 octets as `DOMAIN_TOO
 §4.1.2's `Domain`, and its local part at most 64 octets (RFC 5321 §4.5.3.1.1); `EmailParser` then reads through the
 library's default, and the five texts above become errors. Whether an internationalised address (RFC 6531) is an
 `!email` is a separate question, and `ltr8-internet`'s `allowInternationalized` option would answer it.
+
+## 13. §5.7: an exact `length` has no facet kind, and two families read it two ways
+
+§5.7 gives every facet a kind that says how a refinement may move it, and names `min_length` among the ordered
+bounds. `length`, which `unicode.text_type` and `binary.bytes_type` both carry, is named by no kind. An exact length
+is a floor and a ceiling at once, so it is either an ordered bound on both sides, judged over the effective range
+(the array vectors' "each written facet moving by its kind over effective values"), or a settable-once facet. The two
+agree on re-setting it, `!d ^ { length: 16 }` over `length: 32`, which either refuses. They disagree on a range bound
+written over it: `!pair ^ { max_length: 5 }` over `pair => … { length: 2 }` moves the effective ceiling outward under
+the first reading, and under the second leaves `length` alone and writes a ceiling no value reaches.
+
+**What is running.** Both readings, by family. `text`'s `length` folds into the effective range, so a refined
+`length` must lie inside it and a refined `max_length` above an inherited `length` is refused ("max_length 5 is above
+the source's own 2"). `bytes`' `length` is settable once ("an exact length is not re-settable"), and a refined
+`max_length: 5` over `length: 2` is admitted. A `length` inside an inherited range, `!r ^ { length: 3 }` over
+`min_length: 2  max_length: 4`, is admitted by both.
+
+**The interpretation chosen.** None for the kind; the families were built apart, and the corpus pins only what both
+readings agree on.
+
+**Suggested resolution.** §5.7 names `length` an ordered bound on both sides, judged over the effective range: a
+refined `length` lies inside the source's range, and a refined `min_length` or `max_length` moves inward of an
+inherited `length`. That is `text`'s reading; `bytes` then refuses `max_length: 5` over `length: 2`, which changes
+what is running.

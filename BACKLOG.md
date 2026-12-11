@@ -612,6 +612,11 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 ## Miscellaneous
 
+- [ ] **`bytes` and `text` refine an exact `length` by two rules** ([TSON-SCHEMA] §5.7, `SPEC-FEEDBACK.md` #13).
+  `TextType.constraintsCheck` folds `length` into the effective range, so `!pair ^ { max_length: 5 }` over
+  `length: 2` is refused; `BytesType.constraintsCheck` treats it as settable once and admits it. Once #13 is
+  settled, give the two one rule, with a `class2/schema/invalid` vector; `BytesType.coherenceCheck`'s Javadoc also
+  says the family carries no `length`, which it does.
 - [ ] **Three `ltr8-internet` tests say their sources hold no character beyond ASCII, and all three do.** The
   class comments of `IdnaDerivationTest`, `BidiRuleTest` and `PunycodeTest`
   (`ltr8-internet/src/test/java/io/ltr8/internet/`) say every such character is an escape; each holds literal
@@ -678,15 +683,6 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `bound.doubleValue()`, so `!float32 ^ { max: 1.0 }` accepts a written `1.00000001`, which rounds to `1.0`. Compare
   the written decimal with the exact `number` bound, with a `class2/validate` vector at a bound's edge and a
   `CrossEncodingParityTest` case.
-
-- [ ] **`P1DT` is read as a duration** ([TSON-DATA] §5.4, [TSON-SCHEMA] §5.5). A `T` with no time component after it
-  is admitted: `!duration P1DT` reads as one day, in a class 1 and a class 2 document. §5.4 pins the form as "RFC 3339
-  Appendix A `dur-date` / `dur-time` / `dur-week`, with no `Y` or month-`M` component; an optional leading `-`; a
-  fraction on the seconds component only", and RFC 3339's `dur-time = "T" (dur-hour / dur-minute / dur-second)` puts
-  a component after every `T`; `temporal.tn` and §5.5 restate the form as "any of D, H, M, S omitted, at least one
-  present and in order", which says nothing of a `T` standing empty. `ltr8-datetime`'s `Durations` keeps the verdict
-  and says so. Once the spec settles whether a `T` may stand empty (`SPEC-FEEDBACK.md` #10), refusing it changes a
-  verdict: refuse it in `Durations`, with a `class1` invalid vector and a `class2/validate` one.
 
 - [ ] **No test pins [TSON-SCHEMA] §5.9 rule 8.** A subtracted construction whose head is a constructor
   (`my_record => record - { groups }`) resolves with an empty chain, so it is no constructor, and `!my_record {

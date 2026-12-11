@@ -3,7 +3,6 @@ package io.ltr8.tson.atom.parser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import io.ltr8.tson.atom.AtomLimitException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
@@ -79,7 +78,7 @@ class SpanDiagnosticTest {
     @Test
     void aDurationNotOfTheFormIsWordedByItsShape() {
         for (String text : new String[] {"", "-", "1D", "pt1h", "P1Y", "P1M", "P1W2D", "PT1.5H", "PT0,5S", "P1DT1",
-            "PT1S1H", "PT0.1234567890", " PT1S", "P1H", "PTT1H", "+PT1S", "--PT1S", "P１D"}) {
+            "P1DT", "-P0DT", "P400000DT", "PT1S1H", "PT0.1234567890", " PT1S", "P1H", "PTT1H", "+PT1S", "--PT1S", "P１D"}) {
             refused(DurationParser.UNCONSTRAINED, text, "'" + text + "'" + DURATION_SHAPE, "a duration",
                     AtomParseException.class);
         }
@@ -146,16 +145,16 @@ class SpanDiagnosticTest {
         }
     }
 
-    /** Beyond the months an {@code int} holds, which no rule of [TSON-DATA] §5.4 refuses: a limit, lopsided by one. */
+    /** Outside a signed 32-bit number of months, a value rule as a duration's magnitude is, lopsided by one. */
     @Test
-    void aPeriodPastAnIntOfMonthsIsALimitRefusal() {
+    void aPeriodOutsideItsRangeIsAValidationError() {
         assertEquals(Period.ofMonths(Integer.MIN_VALUE).normalized(), PeriodParser.UNCONSTRAINED.read("-P2147483648M"));
         assertEquals(Period.ofMonths(Integer.MAX_VALUE).normalized(), PeriodParser.UNCONSTRAINED.read("P2147483647M"));
         for (String text : new String[] {"P2147483648M", "-P2147483649M", "P178956971Y", "P9999999999999999999999Y"}) {
             refused(PeriodParser.UNCONSTRAINED, text, "'" + text + "' is a period of a number of months outside "
-                    + "-2147483648 to 2147483647, the months this processor holds a period to -- a limit of this "
-                    + "processor's and no verdict on the document: one that holds more reads it (§9.1)",
-                    ">= -P2147483648M and <= P2147483647M", AtomLimitException.class);
+                    + "-2147483648 to 2147483647, the range a period carries -- a span this long is a quantity in a "
+                    + "unit a schema names (§5.4)", ">= -P2147483648M and <= P2147483647M",
+                    AtomValidationException.class);
         }
     }
 
