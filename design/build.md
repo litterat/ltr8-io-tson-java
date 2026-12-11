@@ -35,7 +35,15 @@ No system Gradle — always use the wrapper:
 ./gradlew :tson:allocationReport  # the allocation harness alone, numbers on stdout
 ./gradlew :tson-base:test         # the shared vocabulary: diagnostics, policies, identity, schema sources
 ./gradlew :tson-json:test         # the JSON encoding's own stack
+./gradlew :ltr8-bytes:test --tests "io.ltr8.bytes.HubVectorsTest"  # a library's hub vectors; needs the hub
 ```
+
+**A library is held to its hub's vectors.** Each `ltr8-*` library but `ltr8-bind` has a `HubVectorsTest` that reads
+the stated cases of its hub (`../ltr8-bytes/conformance/cases/`, and so on) through the reader in `hub-vectors/`,
+which the root build adds to each of their test sources rather than making a module, so that no library depends on
+another to be tested. The hub is read from its working tree, not pinned: until a library moves out, its vectors and
+its code change together. `ltr8.hub.<name>`, `LTR8_HUB_<NAME>` or `LTR8_HUBS` names another place. An absent hub
+aborts through `Assumptions` and reads green, as the TSON corpus does, unless `LTR8_REQUIRE_HUB_VECTORS` is set.
 
 **Allocation is measured, not assumed** (`AllocationHarnessTest`, `tson/src/test/.../perf/`, with
 `JsonAllocationHarnessTest` the JSON stack's own; `AllocationProbe` is shared from

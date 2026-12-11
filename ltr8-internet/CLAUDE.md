@@ -3,12 +3,13 @@
 Native recognizers for the text forms of network identifiers, each to its RFC: `Iri` (RFC 3986 URIs, RFC 3987 IRIs),
 `InternetAddress` (IPv4, IPv6), the `CidrNetwork` pair (CIDR prefixes), `MacAddress` (EUI-48, EUI-64), `HostName` (IDNA2008
 host names), `Idna` (IDNA2008's mechanisms over a label: RFC 5892's derived property, RFC 5893's Bidi rule, RFC 3492's
-Punycode), `Host` (a host name or an address) and `Mailbox` (RFC 5322's `addr-spec` as `dot-atom-text`). Depends only on
-`ltr8-unicode-identifier`, for NFC, the Unicode properties the IDNA derivation reads and the runtime Unicode version,
-and knows nothing of TSON, so it carries no `Tson` prefix and is usable on its own, as `io.ltr8.bind` is. A type here
+Punycode), `Host` (a host name or an address) and `Mailbox` (RFC 5321's mailbox, which `MailboxParser`'s options widen
+to RFC 5322's `dot-atom` `addr-spec` and RFC 6531). Depends only on `ltr8-unicode-identifier`, for NFC, the Unicode
+properties the IDNA derivation reads and the runtime Unicode version, and knows nothing of TSON, so it carries no
+`Tson` prefix and is usable on its own, as `io.ltr8.bind` is. A type here
 parses to a value or refuses the text. What narrows a format is an option of its configurable parser
-(`InternetAddressParser`, `CidrNetworkParser`, `HostNameParser`, `IriReferenceParser`), never rebuilt by an engine;
-diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto those options.
+(`InternetAddressParser`, `CidrNetworkParser`, `HostNameParser`, `IriReferenceParser`, `MailboxParser`), never
+rebuilt by an engine; diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto those options.
 
 - `Iri` rewrites nothing: no resolution, normalisation, case folding or percent-decoding; callers compare as written.
   A value type is equal by its value instead -- `HostName` by name in either label form and `Host.Address` by octets.
@@ -29,10 +30,12 @@ diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto 
 - Every format refuses one way, a `…SyntaxException` with a `reason()` code and an `index()` that every port of the
   library agrees on, and a value outside a parser's options is a `…ConstraintException`, another type. A host's and
   a reference's exception also carry `detail()`, the sentence naming the label and the fix, which engines show and
-  which is not the contract. The non-throwing forms (`tryParse…`, `is…`, `isValid`, `violation`) never catch: the
-  judgement answers a refusal as a value -- `AddressGrammar`'s and `MacAddress`'s scanners a packed `long`,
-  `HostName.judge` and `Host`'s a `HostRefusal`, `IriGrammar` null with the refusal kept -- and only the throwing form
-  builds an exception from it. `Iri.tryToJavaUri` is the one that catches, since `java.net.URI` answers only by
+  which is not the contract. The non-throwing forms (`tryParse…`, `is…`, `isValid`, `violation`) never catch: every
+  judgement answers a refusal as a packed `long` of reason and index, and only the throwing form builds an exception
+  from it. A host's and a reference's sentence is built by reading the text again (`HostSyntaxException.detail`,
+  `IriSyntaxException.detail`), since a refusal function is handed the reason and index alone; the judgement builds
+  its words only when asked for them (`HostJudgement.WORDS`, `IriGrammar.WORDS`), and a read that is not asked
+  allocates nothing for a refusal. `Iri.tryToJavaUri` is the one that catches, since `java.net.URI` answers only by
   throwing; it builds no exception of its own. `AddressScannerEquivalenceTest` holds the scanners to a
   regex-and-split oracle of the same RFC productions; `HostEquivalenceTest` and `IriEquivalenceTest` hold the host
   and reference judgements to `LegacyHostName` and `LegacyIriGrammar`, a throwing implementation of each kept as the
@@ -43,12 +46,23 @@ diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto 
   either and `AdmitOracleTest` fails: the two must admit exactly the same texts, and the scanner accepting what the
   reader refused is an `IllegalStateException`. Options are judged on the numbers (`Networks`), never on a built value.
 - One grammar per form: `Iri`'s IP literals read through `InternetAddress`.
-- Text is a `CharSequence`. The octet formats (addresses, networks, EUIs) read it by `charAt` within
-  `[from, to)` and never call `toString()`, `subSequence()`, `indexOf` or `substring` on it short of building a
-  refusal, and a refusal's index is into the caller's sequence; the unranged form is the ranged one over
-  `[0, length)`. `CharSequenceInputTest` holds both with a sequence that throws on a copy or an out-of-range read.
-  `HostName`, `Host` and `Iri` take one `toString()` at entry and work on that `String`.
-- `Mailbox` reads exactly the language of the pattern it replaced, `LegacyMailboxPattern`, which
-  `MailboxEquivalenceTest` holds it to; widening or narrowing it is a ruling on a difference the README lists, never
-  a fix. Its scanner answers the `@`'s index or a refusal with the sign bit set, reads by `charAt` within the range
-  as the octet formats do, and a parse copies the range once, into the value (`MailboxCharSequenceTest`).
+- Text is a `CharSequence` or a range of a `byte[]` read as UTF-8 (`Octets`). Every format reads it by `charAt`
+  within `[from, to)` and never calls `toString()`, `subSequence()`, `indexOf` or `substring` on it short of building
+  a value or a refusal, and a refusal's index is into the caller's sequence, in octets for octets; the unranged form
+  is the ranged one over `[0, length)`. The one exception is a host-name label beyond ASCII or an A-label, decoded to
+  a `String` for IDNA2008. `CharSequenceInputTest` holds it with a sequence that throws on a copy or an out-of-range
+  read.
+- A hot read is sized for the JIT, which inlines a hot callee only under 325 bytes of bytecode: `MailboxParser.scan`
+  keeps the host-name domain apart, and `Octets.string` the octets' decoding, and a `String` is searched by its own
+  `indexOf` (`HostName.indexOf`, `plainLdh`). Time a change to one with each row in its own JVM against `main`'s
+  classes, a `parse` as well as an `isValid`: the gap between them is the build.
+- A parse given the library's own value function (`HostName.value()`, `Mailbox.value()`, `Iri.NEW`) recognises it
+  by identity and builds the value it has judged. `HostName.value()` and `Mailbox.value()` called directly judge their
+  range again, since a caller can hand them anything, so an equal lambda in their place judges twice; `Iri.of` trusts
+  its boundaries, as the record's constructor does.
+- A mailbox's language is the owner's ruling, never a fix: by default RFC 5321's, its domain `HostName`'s to judge
+  and nothing else's, so a mailbox and a host name never disagree on a domain. `allowDotAtomDomain` is the pattern the
+  default replaced, `LegacyMailboxPattern`, which `MailboxEquivalenceTest` holds it to; `allowInternationalized`
+  widens `atext` and lets the domain hold U-labels. The judging order and the reasons match the `ltr8-internet` hub's
+  mailbox cases. Its scanner answers the `@`'s index or a refusal with the sign bit set, and a parse copies the range
+  once, into the value (`MailboxCharSequenceTest`).

@@ -781,11 +781,10 @@ TSON pins its `regex` atom to I-Regexp, so this owns those semantics rather than
 
 Network text formats, each recognised natively to its RFC — no TSON dependency, usable on its own. `tson-base`
 requires it transitively, so every TSON consumer can name these. Text is a `CharSequence`, which must not change
-during a call and is not retained. The formats whose value is octets (addresses, networks, EUI-48 and EUI-64) read
-it in place, copying nothing unless they refuse it, and each of their entry points, the two octet parsers' included,
-has a ranged form `(CharSequence text, int from, int to)` over `[from, to)`: an `IndexOutOfBoundsException` for a
-range outside the text, and a refusal's `index()` into `text`, not the range. A host name, a host and a reference
-take one `toString()`, which a `String` is already.
+during a call and is not retained. Every format reads it in place, copying nothing short of the value or a refusal,
+and every entry point but `Host`'s and `Iri`'s statics has a ranged form `(CharSequence text, int from, int to)` over
+`[from, to)`: an `IndexOutOfBoundsException` for a range outside the text, and a refusal's `index()` into `text`, not
+the range. The function forms also read a range of a `byte[]` as UTF-8, every index then counting octets.
 
 ```java
 public record Iri(String text, Optional<String> scheme, Optional<Authority> authority, String path,
@@ -795,6 +794,8 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
     public static Optional<Iri> tryParse(CharSequence text, Grammar grammar);
     public static boolean isValid(CharSequence text, Grammar grammar);
     public static IriReferenceParser.Builder uriParser();     // iriParser() alike: the grammar is the entry point
+    public static Iri of(CharSequence text, int from, int to, int schemeEnd, int userinfoEnd, int hostFrom,
+            int hostTo, Host.Kind hostKind, int portAt, int pathFrom, int queryAt, int fragmentAt);  // an IriValue
     public boolean isRelative();                     // no scheme
     public URI toJavaUri();                          // or JavaUriConversionException where RFC 2396 cannot hold it
     public Optional<URI> tryToJavaUri();             // either grammar; space-like ucschars percent-encoded
@@ -849,16 +850,47 @@ public final class InternetAddress {                 // functions, not a value
     T syntax(CharSequence text, int from, int to, int bits, MacAddressSyntaxException.Reason reason, int index);
     static <T> MacAddressRefusal<T> throwing();
 }
+// The names': the value from the boundaries in the text (-1 where absent), never a built object.
+@FunctionalInterface public interface HostNameValue<T> { T of(CharSequence text, int from, int to, boolean idn); }
+public interface HostValue<T> {                      // a host's three: name as HostNameValue, ipv4(int), ipv6(long, long)
+    static <T> HostValue<T> of(HostNameValue<? extends T> name, Inet4AddressValue<? extends T> ipv4,
+            Inet6AddressValue<? extends T> ipv6);
+}
+@FunctionalInterface public interface IriValue<T> {  // an IP literal's host without its brackets; kind null, no authority
+    T of(CharSequence text, int from, int to, int schemeEnd, int userinfoEnd, int hostFrom, int hostTo,
+            Iri.Host.Kind hostKind, int portAt, int pathFrom, int queryAt, int fragmentAt);
+}
+@FunctionalInterface public interface MailboxValue<T> { T of(CharSequence text, int from, int to, int at); }
+@FunctionalInterface public interface HostRefusal<T> {   // HostNameRefusal adds constraint(text, from, to, Constraint)
+    T syntax(CharSequence text, int from, int to, HostSyntaxException.Reason reason, int index);
+    static <T> HostRefusal<T> throwing();
+}
+@FunctionalInterface public interface IriRefusal<T> {
+    T syntax(CharSequence text, int from, int to, IriSyntaxException.Reason reason, int index);
+    default T constraint(CharSequence text, int from, int to, IriConstraintException.Constraint c, int schemeEnd);
+    static <T> IriRefusal<T> throwing(Iri.Grammar grammar);   // the grammar words the refusal
+}
+@FunctionalInterface public interface MailboxRefusal<T> {     // options only widen: no constraint
+    T syntax(CharSequence text, int from, int to, MailboxSyntaxException.Reason reason, int index);  // index -1: none
+    static <T> MailboxRefusal<T> throwing();
+}
+// HostSyntaxException.detail(text, from, to, reason, index) and IriSyntaxException.detail(text, from, to, grammar,
+// reason, index) word a refusal a function was handed as the exception's detail() would.
+// HostName.value() and Mailbox.value() build the library's value; a parse given one does not judge twice.
+
 // Bound once, immutable: T read(CharSequence text); also (text, from, to) and (byte[] text, int from, int to).
 public final class InternetAddressReader<T> { … InternetAddressParser<?, ?> parser(); }
 public final class CidrNetworkReader<T> { … CidrNetworkParser<?> parser(); }
 public final class MacAddressReader<T> { … }
+public final class HostNameReader<T> { … HostNameParser parser(); }   // IriReader, MailboxReader alike; HostReader
+                                                     // (from Host.reader(HostValue, HostRefusal)) has no parser()
 
 // The configurable parsers: immutable, thread-safe; parse throws the syntax exception, or the constraint one
 // when the text is of the format and an option refuses it. tryParse/isValid answer either refusal without one.
 public final class IriReferenceParser {
     public static final IriReferenceParser URI_REFERENCE;      // no option set; IRI_REFERENCE alike
     Iri parse(CharSequence text);  Optional<Iri> tryParse(CharSequence text);  boolean isValid(CharSequence text);
+    // each also ranged; and <T> T parse(text, IriValue<T>, IriRefusal<T>), ranged, of a byte[]; reader(value, refusal)
     Optional<IriConstraintException.Constraint> violation(Iri value);   // RELATIVE, SCHEME, FRAGMENT, in that order
     Iri.Grammar grammar();  List<String> schemes();  boolean allowRelative();  boolean allowFragment();
     // Builder: schemes(Collection<String>) -- empty admits every scheme, compared without ASCII case, and a
@@ -868,6 +900,7 @@ public final class HostNameParser {
     public static final HostNameParser ANY;                     // no option set
     HostName parse(CharSequence text);  Optional<HostName> tryParse(CharSequence text);
     boolean isValid(CharSequence text);
+    // each also ranged; <T> T parse(text, HostNameValue<T>, HostNameRefusal<T>), ranged, of a byte[]; reader(…)
     Optional<HostNameConstraintException.Constraint> violation(HostName name);   // IDN
     boolean allowIdn();
     // Builder: allowIdn(boolean), true by default, build()
@@ -931,25 +964,34 @@ public final class MacAddress {                      // functions, not a value; 
     // writeEui64 alike; no StringBuilder form: HexFormat's is faster
 }
 
-public final class Mailbox {                         // RFC 5322 dot-atom-text "@" dot-atom-text, US-ASCII only
-    public static Mailbox parse(CharSequence text);  // or MailboxSyntaxException; email reads to the text, not this
+public final class Mailbox {                         // RFC 5321: dot-atom-text local part of <= 64 octets, "@",
+    public static Mailbox parse(CharSequence text);  // a HostName domain in ASCII; or MailboxSyntaxException
     public static Optional<Mailbox> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
     // each also ranged: parse(CharSequence text, int from, int to), ...; isValid allocates nothing
+    public static MailboxParser.Builder parser();  public static MailboxValue<Mailbox> value();
     public String localPart();  public String domain();   // as written; equal exactly when the texts are
 }
+public final class MailboxParser {                   // the forms of HostNameParser; email reads with the first option
+    public static final MailboxParser SMTP;           // no option set: Mailbox's own
+    boolean allowDotAtomDomain();                    // the domain any dot-atom-text, no length limit (RFC 5322)
+    boolean allowInternationalized();                // atext also UTF8-non-ascii, U-labels in a host-name domain
+}
 public final class MailboxSyntaxException { Reason reason(); int index(); }
-// MISSING_AT, SECOND_AT, EMPTY_LOCAL_PART, EMPTY_DOMAIN, EMPTY_ATOM, CHARACTER -- the first fault from the left
+// MISSING_AT, SECOND_AT, EMPTY_LOCAL_PART, EMPTY_DOMAIN, EMPTY_ATOM, CHARACTER, LOCAL_PART_TOO_LONG (index -1),
+// DOMAIN (where HostName refuses it), DOMAIN_TOO_LONG (index -1); quoted parts, literals, comments always refused
 
 public sealed interface Host permits HostName, Host.Address {   // what !host reads to
     String text();                                   // canonical: U-labels, dotted-quad, RFC 5952 unbracketed
     static Host parse(CharSequence text);            // a name, IPv4, or IPv6 bare or in brackets; or HostSyntaxException
     static Optional<Host> tryParse(CharSequence text);  static boolean isValid(CharSequence text);
+    static <T> T parse(CharSequence text, HostValue<T> value, HostRefusal<T> refusal);  // ranged, byte[]; reader(…)
     record Address(InetAddress address) implements Host { }   // equal by family and octets
 }
 public final class HostName implements Host {        // what !hostname reads to; IDNA2008, nothing mapped
     public static HostName parse(CharSequence text); // either label form, ASCII case folded; or HostSyntaxException
     public static Optional<HostName> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
-    public static HostNameParser.Builder parser();
+    public static HostNameParser.Builder parser();  public static HostNameValue<HostName> value();
+    // parse, tryParse, isValid each also ranged
     public String unicode();  public String ascii();  public boolean isIdn();   // equal by name
 }
 public final class Idna {                            // IDNA2008's mechanisms over one label, the JDK's Unicode version
@@ -972,7 +1014,9 @@ public final class Idna {                            // IDNA2008's mechanisms ov
 through it, their `within`/`excluding` facets the options of an `InternetAddressParser`, and `!cidr4`/`!cidr6`'s
 facets those of a `CidrNetworkParser`, each through a reader bound to the refusal of `tson-atom`'s own exceptions,
 as `!mac` reads through a `MacAddressReader`, `!hostname`'s `allow_idn` that of a `HostNameParser`, and the URI and IRI
-atoms' `schemes`, `allow_relative` and `allow_fragment` those of an `IriReferenceParser`. `Idna` is the mechanisms
+atoms' `schemes`, `allow_relative` and `allow_fragment` those of an `IriReferenceParser`, each read through a bound
+reader too, and `!host` through a `HostReader`. `!email` keeps [TSON-DATA] §5.5's `dot-atom "@" dot-atom` through a
+`MailboxParser` with `allowDotAtomDomain`, so its domain is not judged as a host name. `Idna` is the mechanisms
 `HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a
 label already in NFC.
 

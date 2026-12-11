@@ -183,7 +183,9 @@ public enum BytesEncoding {
     /**
      * The number of octets the text over {@code [from, to)} holds if it is of this encoding, known from its length
      * and its padding alone, so that an array can be sized before the text is read; -1 where those already refuse
-     * it. A text counted may still be refused when it is read.
+     * it. A text counted may still be refused when it is read. Its length is taken in UTF-16 units, the same as in
+     * code points for any text of the encoding: a text where the two differ holds a surrogate pair, and is refused
+     * whatever it counts.
      *
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      * @throws NullPointerException if {@code text} is null

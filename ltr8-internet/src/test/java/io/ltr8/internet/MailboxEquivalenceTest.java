@@ -12,13 +12,16 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link Mailbox} accepts exactly the language of {@link LegacyMailboxPattern}: a hand table of the edges, every
+ * A mailbox parser with {@code allowDotAtomDomain} accepts exactly the language of {@link LegacyMailboxPattern},
+ * RFC 5322's {@code dot-atom-text "@" dot-atom-text}: a hand table of the edges, every
  * UTF-16 unit on each side of the {@code @}, every string up to length six over an alphabet of the characters that
  * decide the shape, and a million seeded fuzzed strings: mailboxes with up to two fragments inserted or replaced, and
  * runs of fragments weighted toward {@code @} and {@code .}. Every form agrees, and an accepted text splits at its one
  * {@code @}.
  */
 class MailboxEquivalenceTest {
+
+    private static final MailboxParser DOT_ATOM = Mailbox.parser().allowDotAtomDomain(true).build();
 
     private static final String ATEXT = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
             + "!#$%&'*+-/=?^_`{|}~";
@@ -162,8 +165,8 @@ class MailboxEquivalenceTest {
         small.start();
         small.join();
         assertTrue(oracle[0] instanceof StackOverflowError && oracle[1] instanceof StackOverflowError);
-        assertEquals("y.", Mailbox.parse(accepted).domain().substring(0, 2));
-        MailboxSyntaxException thrown = assertThrows(MailboxSyntaxException.class, () -> Mailbox.parse(refused));
+        assertEquals("y.", DOT_ATOM.parse(accepted).domain().substring(0, 2));
+        MailboxSyntaxException thrown = assertThrows(MailboxSyntaxException.class, () -> DOT_ATOM.parse(refused));
         assertEquals(List.of(MailboxSyntaxException.Reason.EMPTY_ATOM, 20_000),
                 List.of(thrown.reason(), thrown.index()));
     }
@@ -173,24 +176,24 @@ class MailboxEquivalenceTest {
     void aTrailingLineTerminatorIsACharacterToBoth() {
         for (String text : List.of("a@b\n", "a@b\r\n", "a@b\r", "a@b\u0085", "a@b\u2028")) {
             assertFalse(LegacyMailboxPattern.matches(text), text);
-            assertFalse(Mailbox.isValid(text), text);
+            assertFalse(DOT_ATOM.isValid(text), text);
         }
     }
 
     private static boolean agree(String text) {
         boolean expected = LegacyMailboxPattern.matches(text);
-        assertEquals(expected, Mailbox.isValid(text), () -> "isValid " + escaped(text));
-        Optional<Mailbox> tried = Mailbox.tryParse(text);
+        assertEquals(expected, DOT_ATOM.isValid(text), () -> "isValid " + escaped(text));
+        Optional<Mailbox> tried = DOT_ATOM.tryParse(text);
         assertEquals(expected, tried.isPresent(), () -> "tryParse " + escaped(text));
         if (expected) {
-            Mailbox mailbox = Mailbox.parse(text);
+            Mailbox mailbox = DOT_ATOM.parse(text);
             int at = text.indexOf('@');
             assertEquals(List.of(text, text.substring(0, at), text.substring(at + 1)),
                     List.of(mailbox.toString(), mailbox.localPart(), mailbox.domain()), () -> escaped(text));
             assertEquals(mailbox, tried.orElseThrow());
         } else {
             try {
-                Mailbox.parse(text);
+                DOT_ATOM.parse(text);
                 throw new AssertionError("parse accepted " + escaped(text));
             } catch (MailboxSyntaxException refused) {
                 assertTrue(refused.index() >= 0 && refused.index() <= text.length(), () -> escaped(text));

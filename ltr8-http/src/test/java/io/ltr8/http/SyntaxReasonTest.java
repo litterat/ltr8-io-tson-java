@@ -25,6 +25,7 @@ class SyntaxReasonTest {
     }
 
     private static final String LONG = "x".repeat(128);
+    private static final String PAIR = "\uD835\uDC00";
 
     static final List<Refused> REFUSED = List.of(
             new Refused("texthtml", Reason.NO_SLASH, -1),
@@ -40,6 +41,14 @@ class SyntaxReasonTest {
             new Refused("text/", Reason.SUBTYPE_LENGTH, 5),
             new Refused("text/;a=b", Reason.SUBTYPE_LENGTH, 5),
             new Refused("text/" + LONG, Reason.SUBTYPE_LENGTH, 5),
+            // A name's length counts code points: 127 of them here, the last a surrogate pair.
+            new Refused("x".repeat(126) + PAIR + "/html", Reason.TYPE_CHARACTER, 126),
+            new Refused("text/" + "y".repeat(126) + PAIR, Reason.SUBTYPE_CHARACTER, 131),
+            new Refused(PAIR.repeat(127) + "/html", Reason.TYPE_CHARACTER, 0),
+            new Refused("text/" + PAIR.repeat(127), Reason.SUBTYPE_CHARACTER, 5),
+            new Refused("x".repeat(127) + PAIR + "/html", Reason.TYPE_LENGTH, 0),
+            new Refused(PAIR.repeat(128) + "/html", Reason.TYPE_LENGTH, 0),
+            new Refused("text/" + PAIR.repeat(128), Reason.SUBTYPE_LENGTH, 5),
             new Refused("text/.html", Reason.SUBTYPE_CHARACTER, 5),
             new Refused("text/hétml", Reason.SUBTYPE_CHARACTER, 6),
             new Refused("text/a/b", Reason.SUBTYPE_CHARACTER, 6),
@@ -98,6 +107,16 @@ class SyntaxReasonTest {
         assertEquals("text", assertThrows(NullPointerException.class, () -> MediaType.parse(null)).getMessage());
         assertEquals("text", assertThrows(NullPointerException.class, () -> MediaType.tryParse(null)).getMessage());
         assertEquals("text", assertThrows(NullPointerException.class, () -> MediaType.isValid(null)).getMessage());
+    }
+
+    @Test
+    void theDetailCountsANamesCodePoints() {
+        assertEquals("has a type of 128 characters, and a type is 1 to 127 (RFC 6838 §4.2)",
+                assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse(PAIR.repeat(128) + "/html"))
+                        .detail());
+        assertEquals("has a subtype of 128 characters, and a subtype is 1 to 127 (RFC 6838 §4.2)",
+                assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse("text/" + PAIR + "y".repeat(127)))
+                        .detail());
     }
 
     /** The sentences are for reading and may change; these pin that a refusal carries the one {@code parse} words. */

@@ -512,32 +512,14 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **The caller's value and refusal functions reach the other formats (#1268).** `ltr8-uuid`'s `UuidValue`,
-  `UuidRefusal` and `UuidReader`, `ltr8-http`'s `MediaTypeValue`, `MediaTypeRefusal` and `MediaTypeReader`, and
-  `ltr8-internet`'s addresses, networks and EUIs are the pattern: per call and bound once, `parse` their caller, zero
-  allocated for functions that capture nothing. Then the rest, each given what the issue lists for it (the IRI and
-  host name as ranges), its `tson-atom` parser moved to a bound reader, and its allocation rows asserting zero.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
-  point allocates, and the figures show allocations a parse could avoid. A non-throwing `HostName` refusal builds
-  its detail where the refusal is found (4,784 bytes for `BÜCHER.example`, a `String.format` per IDNA2008 refusal
-  among them), left because deferring it threads the parts of a dozen sentences through the judgement; and a name
-  not already in its one form is still judged label by label, through substrings and two lists. Waiting on #1268,
-  after which they build nothing by construction: `HostName.isValid` and `Host.isValid` building the value (24),
-  `Iri.isValid` and `IriReferenceParser.isValid` building the value to answer, a
-  constrained `tryParse` building it to refuse it, and a non-throwing `Iri` refusal building the components read
-  before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
-  the README's figure in the same change.
+  point allocates, and the figures show allocations a parse could avoid: in `ltr8-http`, `MediaType` folding and
+  unquoting (248). A fix lowers the test's ceiling and the README's figure in the same change. An internationalized
+  host name's cost is `ltr8-internet/README.md`'s, for after the library is exported.
 - [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
-  hub's (`ltr8-bytes`, and so on): a language-neutral corpus of text, verdict, reason and index, with the scope
-  statement beside it, as `ltr8-io-tson-test-suite` is for TSON. The hub creates them once this repository and the
-  TypeScript one each build the library; both test against them and align on what differs, and only then does the
-  code move to the library's own repositories. The tables this module's tests hold (text, verdict, reason, index) are
-  what a hub's corpus is seeded from.
-
-- [ ] **Which of a mailbox's differences from the standards `ltr8-internet` closes awaits a ruling.** `Mailbox` reads
-  `dot-atom-text "@" dot-atom-text`, and `ltr8-internet/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
-  RFC 5322 and RFC 6531. `EmailParser` (`tson-atom`) reads `email` through it, which [TSON-DATA] §5.5 restricts to
-  the `dot-atom "@" dot-atom` core.
+  hub's (`../ltr8-bytes/conformance/cases/`, and so on), and each library's `HubVectorsTest` reads them
+  (`design/build.md`). What remains before a library moves: the TypeScript implementation reads the same vectors and
+  the two align. CI has no hub beside it and skips them; it reads them once a library is in its own repository.
 
 - [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
   parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub

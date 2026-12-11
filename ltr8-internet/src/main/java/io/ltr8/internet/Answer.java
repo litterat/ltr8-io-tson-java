@@ -9,7 +9,8 @@ import java.util.Optional;
  * read given one returns it without asking the judge why, since the answer is the same whatever the reason.
  */
 record Answer<T>(T answer) implements Inet4AddressRefusal<T>, Inet6AddressRefusal<T>, CidrInet4NetworkRefusal<T>,
-        CidrInet6NetworkRefusal<T>, MacAddressRefusal<T> {
+        CidrInet6NetworkRefusal<T>, MacAddressRefusal<T>, HostNameRefusal<T>,
+        IriRefusal<T>, MailboxRefusal<T> {
 
     static final Answer<Optional<?>> EMPTY = new Answer<>(Optional.empty());
     static final Answer<Boolean> REFUSED = new Answer<>(Boolean.FALSE);
@@ -54,6 +55,32 @@ record Answer<T>(T answer) implements Inet4AddressRefusal<T>, Inet6AddressRefusa
     @Override
     public T syntax(CharSequence text, int from, int to, int bits, MacAddressSyntaxException.Reason reason,
             int index) {
+        return answer;
+    }
+
+    @Override
+    public T syntax(CharSequence text, int from, int to, HostSyntaxException.Reason reason, int index) {
+        return answer;
+    }
+
+    @Override
+    public T constraint(CharSequence text, int from, int to, HostNameConstraintException.Constraint constraint) {
+        return answer;
+    }
+
+    @Override
+    public T syntax(CharSequence text, int from, int to, IriSyntaxException.Reason reason, int index) {
+        return answer;
+    }
+
+    @Override
+    public T constraint(CharSequence text, int from, int to, IriConstraintException.Constraint constraint,
+            int schemeEnd) {
+        return answer;
+    }
+
+    @Override
+    public T syntax(CharSequence text, int from, int to, MailboxSyntaxException.Reason reason, int index) {
         return answer;
     }
 }
