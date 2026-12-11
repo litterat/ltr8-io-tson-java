@@ -411,16 +411,21 @@ class HubVectorsTest {
     }
 
     private static Reader mailbox(Case c, String text, String buffer, int from, int to) {
-        if (c.options() != null) {
-            throw new UnsupportedOperationException("the module's Mailbox takes no options: domain_dot_atom and "
-                    + "internationalized are the owner's ruling, not yet implemented");
+        MailboxParser parser = c.options() == null ? MailboxParser.SMTP : Mailbox.parser()
+                .allowDotAtomDomain(Boolean.TRUE.equals(c.option("domain_dot_atom")))
+                .allowInternationalized(Boolean.TRUE.equals(c.option("internationalized"))).build();
+        List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0),
+                new Raising("parser.parse(from, to)", () -> parser.parse(buffer, from, to), from)));
+        List<Quiet> quiet = new ArrayList<>(List.of(new Quiet("parser.tryParse", () -> parser.tryParse(text)),
+                new Quiet("parser.tryParse(from, to)", () -> parser.tryParse(buffer, from, to))));
+        List<Test> tests = new ArrayList<>(List.of(new Test("parser.isValid", () -> parser.isValid(text)),
+                new Test("parser.isValid(from, to)", () -> parser.isValid(buffer, from, to))));
+        if (c.options() == null) {
+            raising.add(new Raising("Mailbox.parse", () -> Mailbox.parse(text), 0));
+            quiet.add(new Quiet("Mailbox.tryParse", () -> Mailbox.tryParse(text)));
+            tests.add(new Test("Mailbox.isValid", () -> Mailbox.isValid(text)));
         }
-        return new Reader(List.of(new Raising("Mailbox.parse", () -> Mailbox.parse(text), 0),
-                new Raising("Mailbox.parse(from, to)", () -> Mailbox.parse(buffer, from, to), from)),
-                List.of(new Quiet("Mailbox.tryParse", () -> Mailbox.tryParse(text)),
-                        new Quiet("Mailbox.tryParse(from, to)", () -> Mailbox.tryParse(buffer, from, to))),
-                List.of(new Test("Mailbox.isValid", () -> Mailbox.isValid(text)),
-                        new Test("Mailbox.isValid(from, to)", () -> Mailbox.isValid(buffer, from, to))),
+        return new Reader(raising, quiet, tests,
                 v -> Map.of("domain", ((Mailbox) v).domain(), "local_part", ((Mailbox) v).localPart()), null, null);
     }
 
