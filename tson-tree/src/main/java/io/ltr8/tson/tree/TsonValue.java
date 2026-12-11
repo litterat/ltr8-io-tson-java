@@ -1,5 +1,9 @@
 package io.ltr8.tson.tree;
 
+import io.ltr8.jsonpointer.JsonPointer;
+import io.ltr8.jsonpointer.JsonPointerRefusal;
+import io.ltr8.jsonpointer.JsonPointerSyntaxException;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
@@ -18,8 +22,8 @@ import java.util.stream.Stream;
  * tree ({@code ast.CoreValue}): a node carries typed leaf values and query ergonomics the parse tree
  * deliberately doesn't, and drops lexical detail (token quoting) the parse tree keeps.
  *
- * <p><b>Navigation never throws.</b> {@link #get}/{@link #at} return {@link TsonMissing} for an absent
- * field/index, so a deep {@code node.at("/orders/3/total").asBigDecimal()} chain is null-safe. "Absent"
+ * <p><b>Navigation never throws for what the tree lacks.</b> {@link #get}/{@link #at} return {@link TsonMissing}
+ * for an absent field/index, so a deep {@code node.at("/orders/3/total").asBigDecimal()} chain is null-safe. "Absent"
  * (a position that was written but holds no value -- the {@code _} sentinel, {@link TsonVoid}) and
  * "missing" (no such node in the tree at all, {@link TsonMissing})
  * are distinct kinds. A lenient chain still says <em>where</em> it
@@ -86,7 +90,7 @@ public sealed interface TsonValue
      */
     default Optional<String> missingPath() { return Optional.empty(); }
 
-    // --- navigation (never throws; TsonMissing when not applicable or absent) ---
+    // --- navigation (TsonMissing when not applicable or absent) ---
 
     /** The field/entry named {@code name} (record/map), or a {@link TsonMissing} pointing at that step. */
     default TsonValue get(String name) { return TsonMissing.atField(name); }
@@ -103,53 +107,18 @@ public sealed interface TsonValue
     /**
      * RFC 6901 JSON Pointer navigation from this node: {@code ""} is this node itself, {@code "/a/b"} steps
      * into fields/indices, and any absent step yields {@link TsonMissing} (so the whole chain is null-safe).
-     * A token that parses as an integer indexes an array/tuple; anything else names a field/entry.
+     * Against an array/tuple a token names an element only as §4's array index, {@code 0} or digits not led by
+     * {@code 0}; any other token, {@code -} included, names nothing there.
      *
      * <p>The missing returned for a failed chain carries the pointer <b>up to and including the step that
-     * failed</b>, not the whole pointer asked for -- {@code at("/a/b/c")} over a tree with no {@code b}
-     * reports {@code "/a/b"}. Walking stops there: the remaining tokens have nothing left to step into, and
-     * their outcome would say nothing about the document.
+     * failed</b>, as written, not the whole pointer asked for -- {@code at("/a/b/c")} over a tree with no
+     * {@code b} reports {@code "/a/b"}. Walking stops there: the remaining tokens have nothing left to step into,
+     * and their outcome would say nothing about the document. On a missing node {@code at} returns that node.
      *
-     * @throws IllegalArgumentException if {@code pointer} is non-empty and doesn't start with {@code '/'}
+     * @throws JsonPointerSyntaxException if {@code pointer} is not an RFC 6901 pointer, whatever the tree holds
      */
     default TsonValue at(String pointer) {
-        if (pointer.isEmpty()) {
-            return this;
-        }
-        if (pointer.charAt(0) != '/') {
-            throw new IllegalArgumentException("a non-empty JSON Pointer must start with '/': \"" + pointer + "\"");
-        }
-        if (isMissing()) {
-            return this; // already records where navigation failed; a later step can only be less informative
-        }
-        TsonValue current = this;
-        int from = 1;
-        while (from <= pointer.length()) {
-            int slash = pointer.indexOf('/', from);
-            int end = slash < 0 ? pointer.length() : slash;
-            // RFC 6901 unescape: ~1 -> / first, then ~0 -> ~ (order matters, so ~01 decodes to ~1, not /).
-            String token = pointer.substring(from, end).replace("~1", "/").replace("~0", "~");
-            current = current.step(token);
-            if (current.isMissing()) {
-                // The step's own one-token path is relative to its receiver; re-anchor it to this node. The
-                // source text is already escaped, so the prefix needs no re-escaping.
-                return new TsonMissing(pointer.substring(0, end));
-            }
-            from = end + 1;
-        }
-        return current;
-    }
-
-    /** One pointer step: an integer token indexes an array/tuple, anything else names a field/entry. */
-    private TsonValue step(String token) {
-        if (isArray() || isTuple()) {
-            try {
-                return get(Integer.parseInt(token));
-            } catch (NumberFormatException e) {
-                return TsonMissing.atField(token);
-            }
-        }
-        return get(token);
+        return JsonPointer.parse(pointer, this, new PointerWalk(pointer), JsonPointerRefusal.throwing());
     }
 
     // --- value (empty for a non-atom / TsonMissing; TsonAtom overrides as) ---

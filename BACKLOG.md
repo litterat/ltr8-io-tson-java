@@ -618,11 +618,6 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 ## Miscellaneous
 
-- [ ] **`TsonValue.at` reads pointers RFC 6901 refuses, and whether it should is to be decided.** `at("/a~2")` reads
-  the field `a~2` and `at("/~")` the field `~`, where RFC 6901 §3 admits `~` only as `~0` or `~1`; a pointer with no
-  leading `/` is refused. Its Javadoc calls it RFC 6901 navigation. Decide whether `at` refuses what RFC 6901 refuses
-  (as `ltr8-jsonpointer` does) or is a lookup of its own that says so, and test both texts either way.
-
 - [ ] **`bytes` and `text` refine an exact `length` by two rules** ([TSON-SCHEMA] §5.7, `SPEC-FEEDBACK.md` #13).
   `TextType.constraintsCheck` folds `length` into the effective range, so `!pair ^ { max_length: 5 }` over
   `length: 2` is refused; `BytesType.constraintsCheck` treats it as settable once and admits it. Once #13 is

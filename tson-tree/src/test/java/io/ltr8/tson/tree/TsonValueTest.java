@@ -1,5 +1,6 @@
 package io.ltr8.tson.tree;
 
+import io.ltr8.jsonpointer.JsonPointerSyntaxException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -83,7 +84,34 @@ class TsonValueTest {
         assertEquals(Optional.of("London"), person.at("/address/city").asString());
         assertTrue(person.at("/skills/99").isMissing());
         assertTrue(person.at("/no/such/path").isMissing());
-        assertThrows(IllegalArgumentException.class, () -> person.at("name"));
+    }
+
+    @Test
+    void atRefusesTextRfc6901Refuses() {
+        TsonRecord person = sample();
+        assertThrows(JsonPointerSyntaxException.class, () -> person.at("name"));
+        assertThrows(JsonPointerSyntaxException.class, () -> person.at("/a~2"));
+        assertThrows(JsonPointerSyntaxException.class, () -> person.at("/~"));
+        assertThrows(JsonPointerSyntaxException.class, () -> person.at("/a~"));
+        // judged whole, before the walk: a step that fails first does not spare the token after it
+        assertThrows(JsonPointerSyntaxException.class, () -> person.at("/nope/a~2"));
+        assertThrows(JsonPointerSyntaxException.class, () -> person.at("/nope").at("/a~2"));
+    }
+
+    @Test
+    void anArrayIndexIsOnlyZeroOrDigitsNotLedByZero() {
+        TsonRecord person = sample();
+        assertEquals(Optional.of("a"), person.at("/skills/0").asString());
+        assertEquals(Optional.of("/skills/01"), person.at("/skills/01").missingPath());
+        assertEquals(Optional.of("/skills/+1"), person.at("/skills/+1").missingPath());
+        assertEquals(Optional.of("/skills/-"), person.at("/skills/-").missingPath());
+        assertEquals(Optional.of("/skills/-1"), person.at("/skills/-1").missingPath());
+        assertEquals(Optional.of("/skills/2147483648"), person.at("/skills/2147483648").missingPath());
+        assertEquals(Optional.of("/skills/99999999999999999999"),
+                person.at("/skills/99999999999999999999").missingPath());
+        TsonTuple tuple = TsonTuple.of(TsonAtom.of("x"), TsonAtom.of("y"));
+        assertEquals(Optional.of("y"), tuple.at("/1").asString());
+        assertTrue(tuple.at("/01").isMissing());
     }
 
     @Test
@@ -100,6 +128,10 @@ class TsonValueTest {
         // the first failure sticks: stepping on past it neither extends nor replaces the pointer
         TsonValue missing = person.at("/nope");
         assertEquals(Optional.of("/nope"), missing.get("deeper").get(0).at("/further").missingPath());
+        // the prefix is the pointer as written, its escapes kept
+        assertEquals(Optional.of("/a~1b~0c"), person.at("/a~1b~0c/x").missingPath());
+        assertEquals(Optional.of("/address/~01"), person.at("/address/~01/x").missingPath());
+        assertEquals(Optional.of("/address/"), person.at("/address//x").missingPath());
         // a present node has no missing path, whichever kind it is
         assertEquals(Optional.empty(), person.at("/name").missingPath());
         assertEquals(Optional.empty(), TsonVoid.instance().missingPath());
@@ -122,10 +154,14 @@ class TsonValueTest {
         fields.put("a/b", TsonAtom.of("slash"));
         fields.put("m~n", TsonAtom.of("tilde"));
         fields.put("~1", TsonAtom.of("literal-tilde-one"));
+        fields.put("~", TsonAtom.of("tilde-alone"));
+        fields.put("/", TsonAtom.of("slash-alone"));
         TsonRecord node = TsonRecord.of(fields);
         assertEquals(Optional.of("slash"), node.at("/a~1b").asString());
         assertEquals(Optional.of("tilde"), node.at("/m~0n").asString());
         assertEquals(Optional.of("literal-tilde-one"), node.at("/~01").asString());
+        assertEquals(Optional.of("tilde-alone"), node.at("/~0").asString());
+        assertEquals(Optional.of("slash-alone"), node.at("/~1").asString());
     }
 
     @Test

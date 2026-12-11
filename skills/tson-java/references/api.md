@@ -565,7 +565,7 @@ public sealed interface TsonValue
 
     default TsonValue get(String name);              // never throws
     default TsonValue get(int index);
-    default TsonValue at(String pointer);            // RFC 6901; "" is this node
+    default TsonValue at(String pointer);            // RFC 6901; "" is this node; malformed: JsonPointerSyntaxException
     default Map<String, TsonValue> fields();
     default List<TsonValue> elements();
 
