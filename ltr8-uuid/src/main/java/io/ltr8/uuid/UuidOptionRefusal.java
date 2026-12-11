@@ -37,6 +37,9 @@ public interface UuidOptionRefusal {
     /** What is wrong with an option. */
     enum Violation {
 
+        /** The option is set to an empty list, which admits no UUID. */
+        EMPTY,
+
         /** A value the option holds is not one a UUID can have: a version outside 0 to 15. */
         OUT_OF_RANGE,
 

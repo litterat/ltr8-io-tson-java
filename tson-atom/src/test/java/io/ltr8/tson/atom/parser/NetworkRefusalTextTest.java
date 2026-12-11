@@ -48,14 +48,14 @@ class NetworkRefusalTextTest {
 
     private static Cidr4Parser cidr4(Long min, Long max, List<CidrInet4Network> within,
             List<CidrInet4Network> excluding) {
-        return new Cidr4Parser(new Cidr4Type("s", Optional.ofNullable(min), Optional.ofNullable(max), within,
-                excluding));
+        return new Cidr4Parser(new Cidr4Type("s", Optional.ofNullable(min), Optional.ofNullable(max),
+                within.isEmpty() ? Optional.empty() : Optional.of(within), excluding));
     }
 
     private static Cidr6Parser cidr6(Long min, Long max, List<CidrInet6Network> within,
             List<CidrInet6Network> excluding) {
-        return new Cidr6Parser(new Cidr6Type("s", Optional.ofNullable(min), Optional.ofNullable(max), within,
-                excluding));
+        return new Cidr6Parser(new Cidr6Type("s", Optional.ofNullable(min), Optional.ofNullable(max),
+                within.isEmpty() ? Optional.empty() : Optional.of(within), excluding));
     }
 
     @Test
@@ -72,19 +72,20 @@ class NetworkRefusalTextTest {
 
     @Test
     void anIpv4AddressOutsideItsNetworksIsAValidationError() {
-        Ipv4Parser parser = Ipv4Parser.of(new Ipv4Type("s", v4("10.0.0.0/8", "192.168.0.0/16"), v4("10.1.0.0/16")));
+        Ipv4Parser parser = Ipv4Parser.of(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8", "192.168.0.0/16")),
+                v4("10.1.0.0/16")));
         refuses(AtomValidationException.class, "'172.16.0.1' lies inside none of this type's permitted networks",
                 "an address within one of 2 permitted networks", () -> parser.read("172.16.0.1"));
         refuses(AtomValidationException.class, "'10.1.2.3' lies inside a network this type excludes",
                 "an address outside every excluded network", () -> parser.read("10.1.2.3"));
-        Ipv4Parser one = Ipv4Parser.of(new Ipv4Type("s", v4("10.0.0.0/8"), v4("172.16.0.0/12")));
+        Ipv4Parser one = Ipv4Parser.of(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8")), v4("172.16.0.0/12")));
         refuses(AtomValidationException.class, "'172.16.0.1' lies inside none of this type's permitted networks",
                 "an address within one of 1 permitted network", () -> one.read("172.16.0.1"));
     }
 
     @Test
     void anIpv6AddressOutsideItsNetworksIsAValidationError() {
-        Ipv6Parser parser = Ipv6Parser.of(new Ipv6Type("s", v6("2001:db8::/32"), v6("2001:db8:1::/48")));
+        Ipv6Parser parser = Ipv6Parser.of(new Ipv6Type("s", Optional.of(v6("2001:db8::/32")), v6("2001:db8:1::/48")));
         refuses(AtomValidationException.class, "'fe80::1' lies inside none of this type's permitted networks",
                 "an address within one of 1 permitted network", () -> parser.read("fe80::1"));
         refuses(AtomValidationException.class, "'2001:db8:1::5' lies inside a network this type excludes",
@@ -111,11 +112,14 @@ class NetworkRefusalTextTest {
                 ">= 0 and <= 128", () -> Cidr6Parser.UNCONSTRAINED.read("::/129"));
     }
 
-    /** The family range is judged before the address, and a second {@code /} before either. */
+    /** An over-long prefix on what is no address is no network at all, so the token is a parse error. */
     @Test
-    void theFamilyRangeOutranksAMalformedAddress() {
-        refuses(AtomValidationException.class, "'10.0.0/999' has prefix length 999, outside the family range 0-32",
-                ">= 0 and <= 32", () -> Cidr4Parser.UNCONSTRAINED.read("10.0.0/999"));
+    void aMalformedAddressOutranksTheFamilyRange() {
+        refuses(AtomParseException.class, "'10.0.0/999' is not a valid IPv4 network -- expected RFC 4632's CIDR "
+                        + "notation, an address followed by '/' and a prefix length of 0-32, with zero host bits "
+                        + "beyond the prefix (§5.5)", "an IPv4 network in CIDR notation",
+                () -> Cidr4Parser.UNCONSTRAINED.read("10.0.0/999"));
+        assertThrows(AtomParseException.class, () -> Cidr6Parser.UNCONSTRAINED.read("zz::/200"));
         assertThrows(AtomParseException.class, () -> Cidr4Parser.UNCONSTRAINED.read("10.0.0.0/8/999"));
         assertThrows(AtomParseException.class, () -> Cidr4Parser.UNCONSTRAINED.read("10.0.0/1000"));
     }
@@ -173,7 +177,7 @@ class NetworkRefusalTextTest {
 
     @Test
     void anAddressBreakingBothListsIsRefusedByWithinFirst() {
-        Ipv4Parser parser = Ipv4Parser.of(new Ipv4Type("s", v4("192.168.0.0/16"), v4("10.0.0.0/8")));
+        Ipv4Parser parser = Ipv4Parser.of(new Ipv4Type("s", Optional.of(v4("192.168.0.0/16")), v4("10.0.0.0/8")));
         assertEquals("an address within one of 1 permitted network",
                 assertThrows(AtomValidationException.class, () -> parser.read("10.0.0.1")).expected());
     }

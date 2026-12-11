@@ -204,9 +204,11 @@ does narrow, such as a media type that must parse, is a type of its own.
   `ltr8-internet`'s parser options (`InternetAddressParser`, `CidrNetworkParser`), each family asking its own question
   of the same arithmetic: an address must fall inside some permitted network and outside every excluded one; a
   network must be a subnet of a permitted one and must not overlap an excluded one, since a block partly inside an
-  exclusion is partly excluded. The four parsers build the library's parser once from their facet record and word
-  its refusals (`NetworkRefusal`); a refusal's class is §5.5's, so the library's `PREFIX_ABOVE_WIDTH`, filed with
-  the text's syntax, is a validation error here.
+  exclusion is partly excluded. `within` is absent or a non-empty list: absent admits the whole space, and an empty
+  one is refused at schema load, so the bodies hold it as an `Optional` and never read an empty list as either. The
+  four parsers build the library's parser once from their facet record and word its refusals (`NetworkRefusal`); a
+  refusal's class is §5.5's, so the library's `PREFIX_ABOVE_WIDTH`, filed with the text's syntax, is a validation
+  error here only where the text before the slash is an address of the family, and a parse error otherwise.
 - **`uri`/`uri_reference` (`net.uri_type`, RFC 3986) and `iri`/`iri_reference` (`net.iri_type`, RFC 3987) share one
   recognizer, `ltr8-internet`'s `Iri`**, under its URI or IRI grammar, and read to the `Iri` itself: the text as written,
   split into its components. `java.net.URI` (RFC 2396) is a binding target, never the judge — `JavaUriAtom` holds a

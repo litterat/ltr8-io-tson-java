@@ -13,7 +13,7 @@ import java.util.Optional;
  * from {@link InternetAddress#ipv4Parser()} or {@link InternetAddress#ipv6Parser()}. Immutable, and safe to share
  * between threads.
  *
- * <p>An address must lie inside at least one {@code within} network where that list is not empty, and inside none
+ * <p>An address must lie inside at least one {@code within} network where that list is set, and inside none
  * of the {@code excluding} networks, which carve holes out of {@code within}. {@code within} is judged first.
  *
  * <p>The caller decides what a parse builds: {@code parse(text, value, refusal)} takes the function that makes the
@@ -60,7 +60,7 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
 
     private InternetAddressParser(Builder<A, N> builder) {
         this.family = builder.family;
-        this.within = builder.within;
+        this.within = builder.within == null ? List.of() : builder.within;
         this.excluding = builder.excluding;
         this.withinNetworks = new Networks(family, within);
         this.excludingNetworks = new Networks(family, excluding);
@@ -237,6 +237,7 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
         return Optional.ofNullable(judge(Networks.high(octets), Networks.low(octets)));
     }
 
+    /** The networks given for {@code within}; empty where it is unset, no parser holding an empty list. */
     public List<N> within() {
         return within;
     }
@@ -327,7 +328,9 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
     }
 
     /**
-     * The options of an {@link InternetAddressParser}, each unset until given; a list given twice is the second.
+     * The options of an {@link InternetAddressParser}, each unset until given; a list given twice is the second. A
+     * list is the set it holds: an empty {@code within} admits no address and is refused, and an empty
+     * {@code excluding} excludes none.
      *
      * @param <A> the family's address type
      * @param <N> the family's network type
@@ -335,14 +338,15 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
     public static final class Builder<A extends InetAddress, N extends CidrNetwork> {
 
         private final AddressFamily family;
-        private List<N> within = List.of();
+        /** Null where unset. */
+        private List<N> within;
         private List<N> excluding = List.of();
 
         Builder(AddressFamily family) {
             this.family = family;
         }
 
-        /** The networks an address must lie inside one of; empty, the default, admits every address. */
+        /** The networks an address must lie inside one of; unset, every address is admitted. */
         public Builder<A, N> within(List<N> networks) {
             within = List.copyOf(networks);
             return this;
@@ -357,10 +361,11 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
         /**
          * The parser of these options.
          *
-         * @throws IllegalArgumentException naming the option, where a list holds a network of the other family
+         * @throws IllegalArgumentException naming the option, where {@code within} is empty or a list holds a network
+         *         of the other family
          */
         public InternetAddressParser<A, N> build() {
-            CidrNetworkParser.checkFamily(family, "within", within);
+            CidrNetworkParser.checkWithin(family, within);
             CidrNetworkParser.checkFamily(family, "excluding", excluding);
             return new InternetAddressParser<>(this);
         }

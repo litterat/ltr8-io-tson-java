@@ -45,11 +45,13 @@ A configured parser reads as `MediaType.parse` does and judges what it read agai
 MediaTypeParser json = MediaType.parser().allowParameters(false).types("application").suffixes("json").build();
 json.parse("application/ld+json");                                       // a MediaType
 json.tryParse("application/xml");                                        // Optional.empty(): no json suffix
-json.parse("text/html");                                                 // MediaTypeConstraintException: TYPE
-json.violation(MediaType.parse("application/json;q=1"));                 // Optional[PARAMETERS]
+json.parse("text/html");                                                 // MediaTypeConstraintException: TYPES
+json.violation(MediaType.parse("application/json;q=1"));                 // Optional[ALLOW_PARAMETERS]
 ```
 
-`MediaTypeParser.ANY` is the parser with no option set. A parser is immutable and safe to share between threads.
+`MediaTypeParser.ANY` is the parser with no option set. A list is the set it holds: an unset `types` or `suffixes`
+admits every media type, and an empty one admits none, so `build()` refuses it. A parser is immutable and safe to
+share between threads.
 
 ## The caller's functions
 

@@ -1,7 +1,9 @@
 package io.ltr8.number;
 
+import java.math.BigInteger;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 
 /**
  * A number grammar: five switches over one ABNF, each off by default, and the entry points that read a text in full
@@ -48,7 +50,8 @@ import java.util.Optional;
  * every switch off, {@code number} is RFC 8259 §6's.
  *
  * <p>{@code parse}, {@code tryParse} and {@code isValid} read {@code number}; the {@code Rational}, {@code Complex}
- * and {@code HexFloat} entry points each read their own production, which {@code number} never matches. Every entry
+ * and {@code HexFloat} entry points each read their own production, which {@code number} never matches, and
+ * {@code parseBinary32} reads {@code number / hex-float}. Every entry
  * point but {@link #scan} reads the whole text or range: a text that stops short of the end is no match, which is what
  * makes {@code 3e} no number rather than a broken float. A {@code parse} refuses with the first character no text of
  * the production continues with, or the end where the text stops short ({@link NumberSyntaxException}).
@@ -218,10 +221,7 @@ public final class NumberGrammar {
         return refusal(Rule.COMPLEX, text, begin, end) == NumberScanner.MATCH;
     }
 
-    /**
-     * Whether {@code text} is a {@code hex-float}. It has no form of its own: {@link Double#parseDouble} and
-     * {@link Float#parseFloat} read one exactly.
-     */
+    /** Whether {@code text} is a {@code hex-float}. */
     public boolean isHexFloat(CharSequence text) {
         return isHexFloat(text, 0, length(text));
     }
@@ -229,6 +229,111 @@ public final class NumberGrammar {
     /** Whether {@code [begin, end)} of {@code text} is a {@code hex-float}. */
     public boolean isHexFloat(CharSequence text, int begin, int end) {
         return refusal(Rule.HEX_FLOAT, text, begin, end) == NumberScanner.MATCH;
+    }
+
+    /**
+     * The {@code double} nearest the value the {@code hex-float} {@code text} names, rounded once. A value past the
+     * largest finite {@code double} is an infinity and one below the smallest is a zero, each of the text's sign: a
+     * {@code hex-float} is never refused for its range.
+     *
+     * @throws NumberSyntaxException if it is none, with {@link NumberSyntaxException.Reason#CHARACTER} or
+     *         {@link NumberSyntaxException.Reason#END}
+     */
+    public double parseHexFloat(CharSequence text) {
+        return parseHexFloat(text, 0, length(text), NumberRefusal.throwing());
+    }
+
+    /**
+     * As {@link #parseHexFloat(CharSequence)}, of {@code [begin, end)} of {@code text}.
+     *
+     * @throws NumberSyntaxException if it is no {@code hex-float}
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public double parseHexFloat(CharSequence text, int begin, int end) {
+        return parseHexFloat(text, begin, end, NumberRefusal.throwing());
+    }
+
+    /**
+     * As {@link #parseHexFloat(CharSequence)}, of {@code [begin, end)} of {@code text}, and otherwise what
+     * {@code refusal} answers; its {@code constraint} is never called.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public double parseHexFloat(CharSequence text, int begin, int end, NumberRefusal<Double> refusal) {
+        Objects.requireNonNull(refusal, "refusal");
+        int refused = refusal(Rule.HEX_FLOAT, text, begin, end);
+        // The host's reading is laxer than the grammar (a suffix, a space, an upper-case prefix), so it is given only
+        // a text the grammar has taken.
+        return refused == NumberScanner.MATCH ? Double.parseDouble(NumberParser.string(text, begin, end, separators))
+                : refusal.syntax(text, begin, end, reason(refused, end), refused);
+    }
+
+    /** The {@code double} the {@code hex-float} {@code text} names, as {@link #parseHexFloat} reads it, or empty. */
+    public OptionalDouble tryParseHexFloat(CharSequence text) {
+        return tryParseHexFloat(text, 0, length(text));
+    }
+
+    /** As {@link #tryParseHexFloat(CharSequence)}, of {@code [begin, end)} of {@code text}. */
+    public OptionalDouble tryParseHexFloat(CharSequence text, int begin, int end) {
+        return refusal(Rule.HEX_FLOAT, text, begin, end) == NumberScanner.MATCH
+                ? OptionalDouble.of(Double.parseDouble(NumberParser.string(text, begin, end, separators)))
+                : OptionalDouble.empty();
+    }
+
+    /**
+     * The {@code float} nearest the value {@code text} names, a {@code number} or a {@code hex-float}, rounded once
+     * from that exact value and never through a {@code double}. A special value reads as what it says, a minus sign
+     * is kept on a zero, a value past the largest finite {@code float} is an infinity and one below the smallest is a
+     * zero, each of the text's sign.
+     *
+     * @throws NumberSyntaxException if it is neither, at the end of the longer prefix either production begins with
+     */
+    public float parseBinary32(CharSequence text) {
+        return parseBinary32(text, 0, length(text), NumberRefusal.throwing());
+    }
+
+    /**
+     * As {@link #parseBinary32(CharSequence)}, of {@code [begin, end)} of {@code text}.
+     *
+     * @throws NumberSyntaxException if it is neither a {@code number} nor a {@code hex-float}
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public float parseBinary32(CharSequence text, int begin, int end) {
+        return parseBinary32(text, begin, end, NumberRefusal.throwing());
+    }
+
+    /**
+     * As {@link #parseBinary32(CharSequence)}, of {@code [begin, end)} of {@code text}, and otherwise what
+     * {@code refusal} answers; its {@code constraint} is never called.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public float parseBinary32(CharSequence text, int begin, int end, NumberRefusal<Float> refusal) {
+        Objects.requireNonNull(refusal, "refusal");
+        int asNumber = refusal(Rule.NUMBER, text, begin, end);
+        if (asNumber != NumberScanner.MATCH) {
+            int asHexFloat = refusal(Rule.HEX_FLOAT, text, begin, end);
+            if (asHexFloat != NumberScanner.MATCH) {
+                int refused = Math.max(asNumber, asHexFloat);
+                return refusal.syntax(text, begin, end, reason(refused, end), refused);
+            }
+        }
+        boolean negative = text.charAt(begin) == '-';
+        int s = negative || text.charAt(begin) == '+' ? begin + 1 : begin;
+        if (text.charAt(s) == '.' && !NumberScanner.isDigit(text.charAt(s + 1), 10)) {
+            return text.charAt(s + 1) == 'n' ? Float.NaN : negative ? Float.NEGATIVE_INFINITY : Float.POSITIVE_INFINITY;
+        }
+        int radix = asNumber == NumberScanner.MATCH && radixPrefixes ? NumberScanner.radixPrefix(text, s, end) : 0;
+        if (radix == 0) {
+            // Float.parseFloat rounds a decimal or a hexadecimal text once, to the float nearest its exact value.
+            return Float.parseFloat(NumberParser.string(text, begin, end, separators));
+        }
+        float magnitude = new BigInteger(NumberParser.string(text, s + 2, end, separators), radix).floatValue();
+        return negative ? -magnitude : magnitude;
+    }
+
+    private static NumberSyntaxException.Reason reason(int index, int end) {
+        return index == end ? NumberSyntaxException.Reason.END : NumberSyntaxException.Reason.CHARACTER;
     }
 
     private enum Rule { NUMBER, RATIONAL, COMPLEX, HEX_FLOAT }
@@ -252,8 +357,7 @@ public final class NumberGrammar {
     private void refuseUnless(Rule rule, CharSequence text, int begin, int end) {
         int index = refusal(rule, text, begin, end);
         if (index != NumberScanner.MATCH) {
-            NumberRefusal.throwing().syntax(text, begin, end, index == end
-                    ? NumberSyntaxException.Reason.END : NumberSyntaxException.Reason.CHARACTER, index);
+            NumberRefusal.throwing().syntax(text, begin, end, reason(index, end), index);
         }
     }
 

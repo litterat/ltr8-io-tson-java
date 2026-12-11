@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.TokenValue;
@@ -34,7 +36,13 @@ public record PendingTypeReader(String entry) implements TsonTypeReader<Object> 
         if (!(event instanceof TokenEvent token)) {
             throw new IllegalStateException("'" + entry + "': a held value is a bare token, found " + event);
         }
-        return ValueParser.INSTANCE.read(new TokenValue(token.text(), token.form()));
+        try {
+            return ValueParser.INSTANCE.read(new TokenValue(token.text(), token.form()));
+        } catch (AtomValidationException e) {
+            AtomRefusal refusal = AtomRefusal.of(e, token.text(), Object.class);
+            ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());
+            return null;
+        }
     }
 
     /** The signal that a schema document's read reached {@code entry}, a declaration its readers do not hold. */

@@ -121,18 +121,19 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
             case NO_SLASH -> "has no '/', and a media type is a type and a subtype";
             case MEDIA_RANGE -> "is a media range, Accept's pattern over media types, and not a media type";
             case TYPE_LENGTH -> length("type", Character.codePointCount(text, from, MediaType.slash(text, from, to)));
-            case TYPE_CHARACTER -> character("type", text.charAt(index), index == from);
+            case TYPE_CHARACTER -> character("type", codePoint(text, index, to), index == from);
             case SUBTYPE_LENGTH -> length("subtype",
                     Character.codePointCount(text, index, MediaType.subtypeEnd(text, index, to)));
-            case SUBTYPE_CHARACTER -> character("subtype", text.charAt(index),
+            case SUBTYPE_CHARACTER -> character("subtype", codePoint(text, index, to),
                     index == MediaType.slash(text, from, to) + 1);
             case TRAILING_WHITESPACE -> "ends in whitespace";
-            case SEPARATOR -> "has '" + text.charAt(index) + "' where ';' or the end belongs";
+            case SEPARATOR -> "has '" + Character.toString(codePoint(text, index, to)) + "' where ';' or the end "
+                    + "belongs";
             case PARAMETER_NAME -> "has a parameter that is not a token name, '=', and a value";
             case UNCLOSED_QUOTE -> "has a quoted parameter value with no closing '\"'";
             case QUOTED_PAIR -> "has a '\\' escaping nothing it may escape";
             case QUOTED_CHARACTER -> "holds U+%04X in a quoted parameter value, where it may not stand"
-                    .formatted((int) text.charAt(index));
+                    .formatted(codePoint(text, index, to));
             case NO_VALUE -> "has the parameter '" + MediaType.fold(text, MediaType.tokenStart(text, from, index - 1),
                     index - 1) + "' with no value";
             case DUPLICATE_PARAMETER -> "has the parameter '" + MediaType.fold(text, index,
@@ -144,11 +145,18 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
         return "has a " + part + " of " + length + " characters, and a " + part + " is 1 to 127 (RFC 6838 §4.2)";
     }
 
-    private static String character(String part, char c, boolean first) {
-        return first ? "has a " + part + " beginning with '" + c + "', and a " + part + " begins with a letter or "
-                + "digit (RFC 6838 §4.2)"
+    private static String character(String part, int c, boolean first) {
+        return first ? "has a " + part + " beginning with '" + Character.toString(c) + "', and a " + part
+                + " begins with a letter or digit (RFC 6838 §4.2)"
                 : ("has U+%04X in its " + part + ", and a " + part + " is letters, digits and ! # $ & - ^ _ . + (RFC "
-                        + "6838 §4.2)").formatted((int) c);
+                        + "6838 §4.2)").formatted(c);
+    }
+
+    /** The character at {@code index}, a surrogate pair within the range named as the one code point it is. */
+    private static int codePoint(CharSequence text, int index, int to) {
+        char c = text.charAt(index);
+        return Character.isHighSurrogate(c) && index + 1 < to && Character.isLowSurrogate(text.charAt(index + 1))
+                ? Character.toCodePoint(c, text.charAt(index + 1)) : c;
     }
 
     /** Why the text was refused. */

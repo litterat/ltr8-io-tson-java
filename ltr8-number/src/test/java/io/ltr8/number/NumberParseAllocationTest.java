@@ -1,6 +1,7 @@
 package io.ltr8.number;
 
 import static io.ltr8.number.AllocationProbe.doubleSink;
+import static io.ltr8.number.AllocationProbe.floatSink;
 import static io.ltr8.number.AllocationProbe.longSink;
 import static io.ltr8.number.AllocationProbe.sink;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -151,6 +152,40 @@ class NumberParseAllocationTest {
                 () -> sink = new BigDecimal(DECIMAL));
         ledger.beyondAtMost("parseBigDecimal \"" + DECIMAL + "\", multipleOf 1e-7",
                 () -> sink = FRACTION_STEPPED.parseBigDecimal(DECIMAL), () -> sink = new BigDecimal(DECIMAL), 340);
+    }
+
+    private static final String HEX_FLOAT = "-0x1.91eb851eb851fp1";
+    private static final String HEX_BUFFER = "[" + HEX_FLOAT + "]";
+    private static final Float HELD_FLOAT = Float.NaN;
+    private static final NumberRefusal<Float> FLOAT_SENTINEL = (text, begin, end, reason, index) -> HELD_FLOAT;
+    private static final NumberGrammar ALL_ON = NumberGrammar.builder().allowPlusSign(true).allowLeadingPoint(true)
+            .allowSeparators(true).allowRadixPrefixes(true).allowSpecialValues(true).build();
+
+    /** The host's readings of a hexadecimal text, which the library calls once the grammar has taken the text. */
+    @Test
+    void hexFloatAndBinary32() {
+        AllocationProbe.Ledger ledger = new AllocationProbe.Ledger("hex-float and binary32");
+        ledger.atMost("parseHexFloat \"" + HEX_FLOAT + "\"", () -> doubleSink = NumberGrammar.JSON.parseHexFloat(
+                HEX_FLOAT), 40);
+        ledger.atMost("parseHexFloat ranged", () -> doubleSink = NumberGrammar.JSON.parseHexFloat(HEX_BUFFER, 1,
+                HEX_BUFFER.length() - 1, NumberRefusal.throwing()), 110);
+        ledger.none("parseHexFloat refused, a held sentinel", () -> doubleSink = NumberGrammar.JSON.parseHexFloat(
+                REFUSED, 0, REFUSED.length(), DOUBLE_SENTINEL));
+        ledger.none("tryParseHexFloat refused", () -> sink = NumberGrammar.JSON.tryParseHexFloat(REFUSED));
+        ledger.atMost("Double.parseDouble \"" + HEX_FLOAT + "\", for comparison",
+                () -> doubleSink = Double.parseDouble(HEX_FLOAT), 40);
+        ledger.atMost("parseBinary32 \"" + DECIMAL + "\"", () -> floatSink = NumberGrammar.JSON.parseBinary32(DECIMAL),
+                380);
+        ledger.atMost("parseBinary32 ranged", () -> floatSink = NumberGrammar.JSON.parseBinary32(BUFFER,
+                DECIMAL_BEGIN, DECIMAL_END, NumberRefusal.throwing()), 450);
+        ledger.atMost("parseBinary32 \"" + HEX_FLOAT + "\"", () -> floatSink = NumberGrammar.JSON.parseBinary32(
+                HEX_FLOAT), 40);
+        ledger.atMost("parseBinary32 \"0x7fff_ffff\", radix prefixes", () -> floatSink = ALL_ON.parseBinary32(
+                "0x7fff_ffff"), 340);
+        ledger.none("parseBinary32 refused, a held sentinel", () -> floatSink = NumberGrammar.JSON.parseBinary32(
+                REFUSED, 0, REFUSED.length(), FLOAT_SENTINEL));
+        ledger.atMost("Float.parseFloat \"" + DECIMAL + "\", for comparison",
+                () -> floatSink = Float.parseFloat(DECIMAL), 380);
     }
 
     @Test

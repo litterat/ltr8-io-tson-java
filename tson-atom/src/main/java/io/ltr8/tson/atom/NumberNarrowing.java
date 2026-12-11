@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom;
 
+import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
 
 import java.math.BigDecimal;
@@ -20,7 +21,47 @@ import java.math.BigInteger;
  */
 public final class NumberNarrowing {
 
+    /**
+     * What a number must be for this processor to hold its exact value: a decimal's scale is an {@code int}, as
+     * {@link BigDecimal} holds one. A number past it is refused as a value that does not fit its host class is, and
+     * not as a limit: a processor with a wider value reads the document.
+     */
+    public static final String HELD = "a number whose decimal scale lies in -2147483648 to 2147483647, the exact "
+            + "values this processor holds";
+
     private NumberNarrowing() {
+    }
+
+    /**
+     * The exact value of {@code form}, which {@code text} spells.
+     *
+     * @throws AtomValidationException where this processor cannot hold it ({@link #HELD})
+     */
+    public static BigDecimal exact(NumberForm.FloatForm form, String text) {
+        try {
+            return NumberForms.toBigDecimal(form);
+        } catch (ArithmeticException e) {
+            throw unheld(text);
+        }
+    }
+
+    /**
+     * The exact value of {@code literal}, a number {@link BigDecimal#BigDecimal(String)} reads, such as RFC 8259's.
+     *
+     * @throws AtomValidationException where this processor cannot hold it ({@link #HELD})
+     */
+    public static BigDecimal exact(String literal) {
+        try {
+            return new BigDecimal(literal);
+        } catch (NumberFormatException e) {
+            throw unheld(literal);
+        }
+    }
+
+    /** The refusal of {@code text}, a number whose exact value this processor cannot hold ({@link #HELD}). */
+    public static AtomValidationException unheld(String text) {
+        return new AtomValidationException("'" + text + "' is a number whose exact value this processor cannot "
+                + "hold: its decimal scale lies outside -2147483648 to 2147483647", HELD);
     }
 
     public static Object narrowIntegral(BigInteger value, Class<?> target) {

@@ -59,18 +59,23 @@ timeOrdered.parse("017f22e2-79b0-7cc3-98c4-dc0c0c07398f");                // a U
 timeOrdered.tryParse("919108f7-52d1-4320-9bac-f847db4148a8");             // Optional.empty(): version 4
 ```
 
-`UuidParser.ANY` is the parser with no option set. A parser is immutable and safe to share between threads.
+`UuidParser.ANY` is the parser with no option set. An option set is the set it holds: an unset `variants` or
+`versions` admits every UUID, and an empty one admits none, so no parser is built with it. A refusal names the option
+that refused: `variants` first, then `versions`, which refuses a UUID of a variant other than `IETF`, that variant
+alone having a version. A parser is immutable and safe to share between threads.
 
 Options no parser can be built with are judged without building: `validate` calls the caller's `UuidOptionRefusal`
 once for each violation, with the option, what is wrong with it, the other option where two conflict, and the
-version out of range, so the caller words its own refusal from the values it set. Every violation is reported, a
-version outside 0 to 15 first, in the order given, then `versions` with `variants` that lack `IETF`. `build()` is
+version out of range, so the caller words its own refusal from the values it set. Every violation is reported: an
+empty `variants`, then an empty `versions`, then a version outside 0 to 15, in the order given, then `versions` with
+`variants` that lack `IETF`. `build()` is
 `validate` with a refusal that throws `IllegalArgumentException` at the first.
 
 ```java
 List<String> wrong = new ArrayList<>();
 Uuids.parser().variants(UuidVariant.NCS_COMPATIBLE).versions(4, 16).validate((option, violation, other, value) ->
         wrong.add(switch (violation) {
+            case EMPTY -> option + " admits nothing";
             case OUT_OF_RANGE -> "no UUID has version " + value;
             case CONFLICT -> option + " conflicts with " + other;
         }));

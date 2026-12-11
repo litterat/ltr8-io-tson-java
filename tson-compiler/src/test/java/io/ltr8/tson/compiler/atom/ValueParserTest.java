@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler.atom;
 
+import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import org.junit.jupiter.api.Test;
@@ -8,6 +10,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ValueParserTest {
@@ -41,6 +44,12 @@ class ValueParserTest {
     @Test
     void readsFloatsAsBigDecimal() {
         assertEquals(new BigDecimal("0.5"), ValueParser.INSTANCE.read(unquoted(".5")));
+    }
+
+    @Test
+    void aNumberThisProcessorCannotHoldIsAConstraintViolationStatingTheRange() {
+        assertEquals(NumberNarrowing.HELD, assertThrows(AtomValidationException.class,
+                () -> ValueParser.INSTANCE.read(unquoted("1e9007199254740993"))).expected());
     }
 
     @Test

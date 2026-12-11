@@ -74,6 +74,22 @@ class TsonReadTest {
         assertEquals(5, asLong(node.get("n")));
     }
 
+    /**
+     * A number whose exact value this processor cannot hold is refused where nothing types it, and where only its tag
+     * does, as a value its host class cannot hold is: one diagnostic, never an exception escaping the read.
+     */
+    @Test
+    void aSchemalessNumberThisProcessorCannotHoldIsAConstraintViolation() {
+        for (String document : List.of("1e9007199254740993", "{ n: 1e2147483649 }", "[1.5e-2147483648]",
+                "!number 1e2147483649", "!complex 1e2147483649+1i")) {
+            List<Diagnostic> problems = new java.util.ArrayList<>();
+            Tson.standard().treeReader().withDiagnostics(problems::add).read(document);
+            assertEquals(List.of(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION),
+                    problems.stream().map(Diagnostic::code).toList(), document);
+            assertTrue(problems.getFirst().expected().contains("2147483647"), problems::toString);
+        }
+    }
+
     @Test
     void aBadValueThrowsFailFast() {
         ReadException thrown = assertThrows(ReadException.class, () -> tsonWithPoint().treeReader().read("""

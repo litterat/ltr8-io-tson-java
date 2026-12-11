@@ -187,7 +187,7 @@ class CallerFunctionsTest {
         MediaTypeRefusal<MediaType> nothing = new Sentinel<>(null);
         assertNull(JSON_ONLY.parse("text/html", MediaType::of, nothing));
         assertNull(JSON_ONLY.reader(MediaType::of, nothing).read("{text/html}", 1, 10));
-        assertEquals(Optional.of(Constraint.TYPE), JSON_ONLY.violation(html), "what was returned was refused");
+        assertEquals(Optional.of(Constraint.TYPES), JSON_ONLY.violation(html), "what was returned was refused");
     }
 
     @Test

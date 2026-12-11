@@ -1,6 +1,8 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.TokenValue;
@@ -45,6 +47,12 @@ record UnclosedApplicationReader(String field, ApplyBody application) implements
         if (!(event instanceof TokenEvent token)) {
             throw new IllegalStateException("field '" + field + "': a held value is a bare token, found " + event);
         }
-        return ValueParser.INSTANCE.read(new TokenValue(token.text(), token.form()));
+        try {
+            return ValueParser.INSTANCE.read(new TokenValue(token.text(), token.form()));
+        } catch (AtomValidationException e) {
+            AtomRefusal refusal = AtomRefusal.of(e, token.text(), Object.class);
+            ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());
+            return null;
+        }
     }
 }

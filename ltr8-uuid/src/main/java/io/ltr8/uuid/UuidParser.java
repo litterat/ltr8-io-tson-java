@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,8 +33,8 @@ import java.util.UUID;
  * Immutable, and safe to share between threads.
  *
  * <p>A UUID is judged in the order {@link Constraint} declares: its variant must be one of {@code variants} where
- * that list is not empty, and, where {@code versions} is not empty, of the {@link UuidVariant#IETF} variant, the only
- * one in which a UUID has a version; then its version must be one of {@code versions}. So a {@code versions}
+ * that list is set, and, where {@code versions} is set, of the {@link UuidVariant#IETF} variant, the only one in which
+ * a UUID has a version; then its version must be one of {@code versions}. So a {@code versions}
  * constraint refuses a UUID of any other variant whether or not {@code variants} is set, {@link Uuids#NIL} and
  * {@link Uuids#MAX} among them.
  *
@@ -79,11 +80,11 @@ public final class UuidParser {
 
     /** From a builder {@link Builder#validate} has found nothing wrong with, so every version fits an {@code int}. */
     private UuidParser(Builder builder) {
-        this.variants = builder.variants;
-        this.versions = builder.versions.stream().map(Math::toIntExact).toList();
+        this.variants = builder.variants == null ? List.of() : builder.variants;
+        this.versions = builder.versions == null ? List.of()
+                : builder.versions.stream().map(Math::toIntExact).toList();
         this.versionBits = bits(versions.stream().mapToInt(Integer::intValue).toArray());
-        this.variantBits = versionBits != 0 ? 1 << UuidVariant.IETF.ordinal()
-                : bits(variants.stream().mapToInt(UuidVariant::ordinal).toArray());
+        this.variantBits = bits(variants.stream().mapToInt(UuidVariant::ordinal).toArray());
     }
 
     private static int bits(int[] values) {
@@ -217,10 +218,12 @@ public final class UuidParser {
         return Optional.ofNullable(judge(uuid.getMostSignificantBits(), uuid.getLeastSignificantBits()));
     }
 
+    /** The variants admitted, as given; empty where every variant is, no parser holding an empty list. */
     public List<UuidVariant> variants() {
         return variants;
     }
 
+    /** The versions admitted, as given; empty where every version is, no parser holding an empty list. */
     public List<Integer> versions() {
         return versions;
     }
@@ -357,10 +360,16 @@ public final class UuidParser {
 
     /** Judged on the two halves, so that a UUID the options refuse is never made to be judged. */
     private Constraint judge(long most, long least) {
-        if (variantBits != 0 && (variantBits & 1 << Uuids.variant(least).ordinal()) == 0) {
-            return Constraint.VARIANT;
+        UuidVariant variant = Uuids.variant(least);
+        if (variantBits != 0 && (variantBits & 1 << variant.ordinal()) == 0) {
+            return Constraint.VARIANTS;
         }
-        return versionBits != 0 && (versionBits & 1 << (int) (most >>> 12 & 0xF)) == 0 ? Constraint.VERSION : null;
+        if (versionBits == 0) {
+            return null;
+        }
+        // A UUID of another variant has no version, so versions refuses it whatever its version bits hold.
+        return variant == UuidVariant.IETF && (versionBits & 1 << (int) (most >>> 12 & 0xF)) != 0
+                ? null : Constraint.VERSIONS;
     }
 
     /** The answer of {@code tryParse} and {@code isValid} to every refusal, a constant, so that none allocates. */
@@ -411,28 +420,32 @@ public final class UuidParser {
         }
     }
 
-    /** The options of a {@link UuidParser}, each unset until given; an option given twice is the second. */
+    /**
+     * The options of a {@link UuidParser}, each unset until given; an option given twice is the second. A list is
+     * the set it holds, so an empty one admits no UUID and is refused, where an unset one admits every UUID.
+     */
     public static final class Builder {
 
-        private List<UuidVariant> variants = List.of();
-        private List<Long> versions = List.of();
+        /** Each null where unset. */
+        private List<UuidVariant> variants;
+        private List<Long> versions;
 
         Builder() {
         }
 
-        /** The variants admitted; empty, the default, admits every variant. */
+        /** The variants admitted; unset, every variant is. */
         public Builder variants(Collection<UuidVariant> variants) {
             this.variants = List.copyOf(variants);
             return this;
         }
 
-        /** The variants admitted; none, the default, admits every variant. */
+        /** The variants admitted, as {@link #variants(Collection)} takes them. */
         public Builder variants(UuidVariant... variants) {
             return variants(Arrays.asList(variants));
         }
 
         /**
-         * The versions admitted, each 0 to 15; empty, the default, admits every version. Set, it admits only the
+         * The versions admitted, each 0 to 15; unset, every version is. Set, it admits only the
          * {@link UuidVariant#IETF} variant, the only one in which a UUID has a version.
          */
         public Builder versions(Collection<Integer> versions) {
@@ -450,8 +463,9 @@ public final class UuidParser {
         }
 
         /**
-         * Judges the options set so far and calls {@code refusal} once for each violation, in this order: each value
-         * of {@code versions} outside 0 to 15, in the order given, as {@code VERSIONS} {@code OUT_OF_RANGE} with that
+         * Judges the options set so far and calls {@code refusal} once for each violation, in this order:
+         * {@code variants}, then {@code versions}, set to an empty list, as {@code EMPTY}; each value of
+         * {@code versions} outside 0 to 15, in the order given, as {@code VERSIONS} {@code OUT_OF_RANGE} with that
          * value; then {@code versions} set while {@code variants} is set without {@link UuidVariant#IETF}, as
          * {@code VERSIONS} {@code CONFLICT} with {@code VARIANTS}. Options a parser can be built with call it not at
          * all. It builds nothing and throws nothing of its own: what {@code refusal} throws ends it.
@@ -460,12 +474,22 @@ public final class UuidParser {
          */
         public void validate(UuidOptionRefusal refusal) {
             Objects.requireNonNull(refusal, "refusal");
+            if (variants != null && variants.isEmpty()) {
+                refusal.refuse(Option.VARIANTS, Violation.EMPTY, null, 0);
+            }
+            if (versions == null) {
+                return;
+            }
+            if (versions.isEmpty()) {
+                refusal.refuse(Option.VERSIONS, Violation.EMPTY, null, 0);
+            }
             for (long version : versions) {
                 if (version < 0 || version >= VERSIONS) {
                     refusal.refuse(Option.VERSIONS, Violation.OUT_OF_RANGE, null, version);
                 }
             }
-            if (!versions.isEmpty() && !variants.isEmpty() && !variants.contains(UuidVariant.IETF)) {
+            if (!versions.isEmpty() && variants != null && !variants.isEmpty()
+                    && !variants.contains(UuidVariant.IETF)) {
                 refusal.refuse(Option.VERSIONS, Violation.CONFLICT, Option.VARIANTS, 0);
             }
         }
@@ -473,8 +497,9 @@ public final class UuidParser {
         /**
          * The parser of these options: {@link #validate} with a refusal that throws at the first violation.
          *
-         * @throws IllegalArgumentException naming the option, where {@code versions} holds a value outside 0 to 15,
-         *         or is set while {@code variants} is set without {@link UuidVariant#IETF}, which would admit nothing
+         * @throws IllegalArgumentException naming the option, where {@code variants} or {@code versions} is empty,
+         *         {@code versions} holds a value outside 0 to 15, or is set while {@code variants} is set without
+         *         {@link UuidVariant#IETF}: each would admit nothing
          */
         public UuidParser build() {
             validate(this::refuse);
@@ -483,6 +508,7 @@ public final class UuidParser {
 
         private void refuse(Option option, Violation violation, Option other, long value) {
             throw new IllegalArgumentException(switch (violation) {
+                case EMPTY -> option.name().toLowerCase(Locale.ROOT) + " is empty, so the parser would admit nothing";
                 case OUT_OF_RANGE -> "versions holds " + value + ", outside 0-15, the versions a UUID can have";
                 case CONFLICT -> "versions is set and variants " + variants + " does not hold IETF, the only "
                         + "variant in which a UUID has a version, so the parser would admit nothing";

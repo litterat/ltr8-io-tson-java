@@ -26,7 +26,7 @@ class Cidr6ParserTest {
     private static Cidr6Parser withPrefixBounds(Integer min, Integer max) {
         return new Cidr6Parser(new Cidr6Type("https://www.rfc-editor.org/rfc/rfc4291",
                 Optional.ofNullable(min).map(Integer::longValue), Optional.ofNullable(max).map(Integer::longValue),
-                List.of(), List.of()));
+                Optional.empty(), List.of()));
     }
 
     @ParameterizedTest
@@ -48,6 +48,13 @@ class Cidr6ParserTest {
         assertEquals("2001:db8::/32", Cidr6Parser.UNCONSTRAINED.write(CidrInet6Network.parse("2001:db8::/32")));
     }
 
+    @Test
+    void writesTheAddressOfAnUncompressedTextInRfc5952Form() {
+        Cidr6Parser parser = Cidr6Parser.UNCONSTRAINED;
+        assertEquals("2001:db8::/32",
+                parser.write(parser.read(token("2001:0DB8:0000:0000:0000:0000:0000:0000/32"))));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "2001:db8::",            // no prefix at all
@@ -60,6 +67,8 @@ class Cidr6ParserTest {
             "2001:db8:::/32",        // Ipv6Parser's own grammar still applies
             "fe80::1%eth0/64",       // zone identifiers are excluded from the contract
             "10.0.0.0/8",            // an IPv4 network, not this family
+            "zz::/200",              // an over-long prefix on what is no address
+            "10.0.0.0/129",
             ""})
     void rejectsMalformedNetworksAsParseErrors(String text) {
         assertThrows(AtomParseException.class, () -> Cidr6Parser.UNCONSTRAINED.read(token(text)));

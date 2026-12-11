@@ -512,6 +512,12 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
+- [ ] **A library message quotes a refused text whole and unescaped.** A message that quotes the text it refuses
+  bounds it, so a megabyte refused does not become a megabyte message, and escapes each character of General_Category
+  Cc, Cf, Zl, Zp and Cs, so that no control, format or lone surrogate reaches a log as written. The Hangul fillers
+  (Lo, though invisible) and every other character beyond ASCII stay as written. One rule for every `ltr8-*`
+  library's `*SyntaxException` and `*ConstraintException`, with a test per library of a long text and of each
+  category.
 - [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
   hub's (`../ltr8-bytes/conformance/cases/`, and so on), and each library's `HubVectorsTest` reads them
   (`design/build.md`). What remains before a library moves: the TypeScript implementation reads the same vectors and
@@ -611,6 +617,11 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   only consumer-facing prose; `design/` is internal.
 
 ## Miscellaneous
+
+- [ ] **`TsonValue.at` reads pointers RFC 6901 refuses, and whether it should is to be decided.** `at("/a~2")` reads
+  the field `a~2` and `at("/~")` the field `~`, where RFC 6901 §3 admits `~` only as `~0` or `~1`; a pointer with no
+  leading `/` is refused. Its Javadoc calls it RFC 6901 navigation. Decide whether `at` refuses what RFC 6901 refuses
+  (as `ltr8-jsonpointer` does) or is a lookup of its own that says so, and test both texts either way.
 
 - [ ] **`bytes` and `text` refine an exact `length` by two rules** ([TSON-SCHEMA] §5.7, `SPEC-FEEDBACK.md` #13).
   `TextType.constraintsCheck` folds `length` into the effective range, so `!pair ^ { max_length: 5 }` over

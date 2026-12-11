@@ -890,17 +890,19 @@ public final class IriReferenceParser {
     public static final IriReferenceParser URI_REFERENCE;      // no option set; IRI_REFERENCE alike
     Iri parse(CharSequence text);  Optional<Iri> tryParse(CharSequence text);  boolean isValid(CharSequence text);
     // each also ranged; and <T> T parse(text, IriValue<T>, IriRefusal<T>), ranged, of a byte[]; reader(value, refusal)
-    Optional<IriConstraintException.Constraint> violation(Iri value);   // RELATIVE, SCHEME, FRAGMENT, in that order
+    Optional<IriConstraintException.Constraint> violation(Iri value);
+    // ALLOW_RELATIVE, SCHEMES, ALLOW_FRAGMENT, in that order
     Iri.Grammar grammar();  List<String> schemes();  boolean allowRelative();  boolean allowFragment();
-    // Builder: schemes(Collection<String>) -- empty admits every scheme, compared without ASCII case, and a
-    // reference with no scheme is outside a list -- allowRelative(boolean), allowFragment(boolean), build()
+    // Builder: schemes(Collection<String>) -- unset admits every scheme, empty none (build() refuses it), compared
+    // without ASCII case, and a reference with no scheme is outside a list -- allowRelative(boolean),
+    // allowFragment(boolean), build()
 }
 public final class HostNameParser {
     public static final HostNameParser ANY;                     // no option set
     HostName parse(CharSequence text);  Optional<HostName> tryParse(CharSequence text);
     boolean isValid(CharSequence text);
     // each also ranged; <T> T parse(text, HostNameValue<T>, HostNameRefusal<T>), ranged, of a byte[]; reader(…)
-    Optional<HostNameConstraintException.Constraint> violation(HostName name);   // IDN
+    Optional<HostNameConstraintException.Constraint> violation(HostName name);   // ALLOW_IDN
     boolean allowIdn();
     // Builder: allowIdn(boolean), true by default, build()
 }
@@ -914,19 +916,20 @@ public final class InternetAddressParser<A extends InetAddress, N extends CidrNe
     // the other family is an IllegalArgumentException
     <T> InternetAddressReader<T> reader(Inet4AddressValue<T> value, Inet4AddressRefusal<T> refusal);  // Inet6… alike
     List<N> within();  List<N> excluding();
-    // Builder: within(List<N>), excluding(List<N>), build()
+    // Builder: within(List<N>), excluding(List<N>), build() -- an empty within admits nothing and is refused,
+    // an empty excluding excludes nothing
 }
 public final class CidrNetworkParser<N extends CidrNetwork> {   // host bits are always judged
     public static final CidrNetworkParser<CidrInet4Network> IPV4;                      // no option set; IPV6 alike
     N parse(CharSequence text);  Optional<N> tryParse(CharSequence text);  boolean isValid(CharSequence text);
     // each also ranged: N parse(CharSequence text, int from, int to), ...
     Optional<CidrConstraintException.Constraint> violation(N network);
-    // HOST_BITS, MIN_PREFIX, MAX_PREFIX, WITHIN (subnet of one), EXCLUDING (overlaps one), judged in that order
+    // ZERO_HOST_BITS, MIN_PREFIX, MAX_PREFIX, WITHIN (subnet of one), EXCLUDING (overlaps one), judged in that order
     <T> T parse(CharSequence text, CidrInet4NetworkValue<T> value, CidrInet4NetworkRefusal<T> refusal);  // as above
     <T> CidrNetworkReader<T> reader(CidrInet4NetworkValue<T> value, CidrInet4NetworkRefusal<T> refusal);
     OptionalInt minPrefix();  OptionalInt maxPrefix();  List<N> within();  List<N> excluding();
     // Builder: minPrefix(int), maxPrefix(int), within(List<N>), excluding(List<N>), build() -- IllegalArgumentException
-    // naming the option for a bound outside 0 to the family's width or minPrefix above maxPrefix
+    // naming the option for a bound outside 0 to the family's width, minPrefix above maxPrefix, or an empty within
 }
 
 // Each an IllegalArgumentException; reason()/index() and constraint() are the same in every port, the message is not.
@@ -1040,10 +1043,11 @@ public final class MediaTypeParser {                 // immutable; names compare
     public Optional<MediaTypeConstraintException.Constraint> violation(MediaType mediaType);
     public <T> T parse(CharSequence text, MediaTypeValue<T> value, MediaTypeRefusal<T> refusal);  // the caller builds
     public <T> MediaTypeReader<T> reader(MediaTypeValue<T> value, MediaTypeRefusal<T> refusal);  // the two bound once
-    // PARAMETERS, TYPE, SUFFIX, judged in that order; a suffix admits ...+suffix and the subtype that is the suffix
+    // ALLOW_PARAMETERS, TYPES, SUFFIXES, judged in that order; a suffix admits ...+suffix and the subtype that is
+    // the suffix
     public boolean allowParameters();  public List<String> types();  public List<String> suffixes();
     // Builder: allowParameters(boolean), types(...), suffixes(...), build() -- IllegalArgumentException naming the
-    // option for a suffix holding '+', or a name that is not an RFC 6838 restricted-name
+    // option for an empty types or suffixes, a suffix holding '+', or a name that is not an RFC 6838 restricted-name
 }
 public interface MediaTypeValue<T> {                 // type [from, slash), subtype [slash + 1, subtypeEnd)
     T of(CharSequence text, int from, int to, int slash, int subtypeEnd);   // MediaType::of is one
@@ -1100,7 +1104,7 @@ public final class UuidParser {                      // immutable; versions set 
     public static final UuidParser ANY;              // no option set
     public UUID parse(CharSequence text);            // or UuidSyntaxException, UuidConstraintException
     public Optional<UUID> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
-    public Optional<UuidConstraintException.Constraint> violation(UUID uuid);  // VARIANT, then VERSION
+    public Optional<UuidConstraintException.Constraint> violation(UUID uuid);  // VARIANTS, then VERSIONS
     public <T> T parse(CharSequence text, UuidValue<T> value, UuidRefusal<T> refusal);  // the caller builds
     public <T> UuidReader<T> reader(UuidValue<T> value, UuidRefusal<T> refusal);       // the two bound once
     // parse, tryParse, isValid and parse(text, from, to, value, refusal) also over (byte[] text, int from, int to)
@@ -1121,7 +1125,7 @@ public static final class UuidParser.Builder {
     void validate(UuidOptionRefusal refusal);        // once per violation, every one; builds nothing
     UuidParser build();                              // validate, throwing IllegalArgumentException at the first
 }
-public interface UuidOptionRefusal {                 // Option VARIANTS, VERSIONS; Violation OUT_OF_RANGE, CONFLICT
+public interface UuidOptionRefusal {        // Option VARIANTS, VERSIONS; Violation EMPTY, OUT_OF_RANGE, CONFLICT
     void refuse(Option option, Violation violation, Option other, long value);  // other: CONFLICT; value: the version
 }
 ```
@@ -1249,6 +1253,9 @@ public final class NumberGrammar {                   // immutable; the whole tex
     public RationalForm parseRational(...);  tryParseRational(...);  isRational(...);   // [sign] numerator "/" den.
     public ComplexForm parseComplex(...);  tryParseComplex(...);  isComplex(...);
     public boolean isHexFloat(CharSequence text[, int begin, int end]);   // C99's hex floating constant, p required
+    public double parseHexFloat(CharSequence text[, int begin, int end[, NumberRefusal<Double>]]);  // tryParseHexFloat
+    public float parseBinary32(CharSequence text[, int begin, int end[, NumberRefusal<Float>]]);   // number / hex-float
+    // each rounded once from the exact value; past the range an infinity, below it a zero; CHARACTER or END only
     public int scan(CharSequence text, int begin, int end);   // a tokenizer's: where the number opening the range
                                                        // ends, or ~index of the character refusing it
     public static final class Builder {                // allowPlusSign, allowLeadingPoint, allowSeparators,

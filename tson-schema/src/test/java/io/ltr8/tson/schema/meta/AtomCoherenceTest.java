@@ -109,7 +109,7 @@ class AtomCoherenceTest {
         assertCoherent(IntegerType.ofMin(BigInteger.ONE));
         assertCoherent(IntegerType.ofMax(BigInteger.valueOf(-1)));
         assertCoherent(new TextType(some(1), NONE, NONE, Optional.empty()));
-        assertCoherent(new Cidr4Type("s", some(8), NONE, List.of(), List.of()));
+        assertCoherent(new Cidr4Type("s", some(8), NONE, Optional.empty(), List.of()));
     }
 
     // ── Length families ──────────────────────────────────────────────────────
@@ -422,18 +422,18 @@ class AtomCoherenceTest {
      */
     @Test
     void cidr4RejectsAPrefixOutsideTheFamilyRangeAndOutOfOrder() {
-        Cidr4Type both = new Cidr4Type("s", some(40), some(8), List.of(), List.of());
+        Cidr4Type both = new Cidr4Type("s", some(40), some(8), Optional.empty(), List.of());
         assertViolation(both, "min_prefix 40 is outside the family range 0-32");
         assertViolation(both, "min_prefix 40 is above max_prefix 8");
-        assertViolation(new Cidr4Type("s", NONE, some(-1), List.of(), List.of()), "outside the family range 0-32");
-        assertCoherent(new Cidr4Type("s", some(8), some(32), List.of(), List.of()));
+        assertViolation(new Cidr4Type("s", NONE, some(-1), Optional.empty(), List.of()), "outside the family range 0-32");
+        assertCoherent(new Cidr4Type("s", some(8), some(32), Optional.empty(), List.of()));
     }
 
     /** The IPv6 twin, over the 128 bits its own {@code @doc} names -- where a /40 is perfectly ordinary. */
     @Test
     void cidr6UsesItsOwnWiderFamilyRange() {
-        assertCoherent(new Cidr6Type("s", some(40), some(64), List.of(), List.of()));
-        assertViolation(new Cidr6Type("s", NONE, some(129), List.of(), List.of()),
+        assertCoherent(new Cidr6Type("s", some(40), some(64), Optional.empty(), List.of()));
+        assertViolation(new Cidr6Type("s", NONE, some(129), Optional.empty(), List.of()),
                 "max_prefix 129 is outside the family range 0-128");
     }
 
@@ -459,7 +459,7 @@ class AtomCoherenceTest {
     void selectorOnlyFamiliesHaveNothingToContradict() {
         assertCoherent(new ComplexType(ComplexType.Component.FLOAT64));
         assertCoherent(new MacType("s"));
-        assertCoherent(new Ipv4Type("s", v4("10.0.0.0/8"), v4("10.1.0.0/16")));
+        assertCoherent(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8")), v4("10.1.0.0/16")));
         assertCoherent(new EnumBody(List.of("A", "B")));
     }
 
@@ -472,16 +472,16 @@ class AtomCoherenceTest {
      */
     @Test
     void anExclusionCoveringItsOwnWithinEntryAdmitsNothing() {
-        assertViolation(new Ipv4Type("s", v4("10.0.0.0/8"), v4("10.0.0.0/8")),
+        assertViolation(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8")), v4("10.0.0.0/8")),
                 "excluding covers every network within permits");
-        assertViolation(new Cidr4Type("s", NONE, NONE, v4("10.0.0.0/8"), v4("10.0.0.0/8")),
+        assertViolation(new Cidr4Type("s", NONE, NONE, Optional.of(v4("10.0.0.0/8")), v4("10.0.0.0/8")),
                 "excluding covers every network within permits");
     }
 
     /** A wider exclusion covers it too -- containment, not equality, is what empties the pair. */
     @Test
     void anExclusionWiderThanItsWithinEntryAdmitsNothing() {
-        assertViolation(new Ipv4Type("s", v4("10.1.0.0/16"), v4("10.0.0.0/8")),
+        assertViolation(new Ipv4Type("s", Optional.of(v4("10.1.0.0/16")), v4("10.0.0.0/8")),
                 "excluding covers every network within permits");
     }
 
@@ -492,38 +492,50 @@ class AtomCoherenceTest {
      */
     @Test
     void exclusionsThatTileAWithinEntryBetweenThemAdmitNothing() {
-        assertViolation(new Ipv4Type("s", v4("10.0.0.0/8"), v4("10.0.0.0/9", "10.128.0.0/9")),
+        assertViolation(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8")), v4("10.0.0.0/9", "10.128.0.0/9")),
                 "excluding covers every network within permits");
     }
 
     /** One tile short, and the type is inhabited again -- the rule is cover, not "several exclusions". */
     @Test
     void exclusionsThatLeaveOneTileUncoveredAreCoherent() {
-        assertCoherent(new Ipv4Type("s", v4("10.0.0.0/8"), v4("10.0.0.0/9")));
+        assertCoherent(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8")), v4("10.0.0.0/9")));
         // A /10, a /10 and a /9 do tile a /8, so this pair leaves exactly the third quarter and no more.
-        assertCoherent(new Ipv4Type("s", v4("10.0.0.0/8"), v4("10.0.0.0/10", "10.128.0.0/9")));
+        assertCoherent(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8")), v4("10.0.0.0/10", "10.128.0.0/9")));
     }
 
     /** Cover has to be reached in every {@code within} entry: one uncovered entry inhabits the type. */
     @Test
     void aSecondWithinEntryTheExclusionsDoNotReachIsCoherent() {
-        assertCoherent(new Ipv4Type("s", v4("10.0.0.0/8", "192.168.0.0/16"), v4("10.0.0.0/8")));
+        assertCoherent(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8", "192.168.0.0/16")), v4("10.0.0.0/8")));
     }
 
     /** No {@code within} is the whole address space, so excluding it wholesale still empties the body. */
     @Test
     void excludingTheWholeSpaceWithNoWithinAdmitsNothing() {
-        assertViolation(new Ipv4Type("s", List.of(), v4("0.0.0.0/0")),
+        assertViolation(new Ipv4Type("s", Optional.empty(), v4("0.0.0.0/0")),
                 "excluding covers every network within permits");
-        assertCoherent(new Ipv4Type("s", List.of(), v4("10.0.0.0/8")));
+        assertCoherent(new Ipv4Type("s", Optional.empty(), v4("10.0.0.0/8")));
+    }
+
+    /** A list is the set it holds: an empty {@code within} admits nothing, and an empty {@code excluding} is none. */
+    @Test
+    void anEmptyWithinAdmitsNothingAndAnEmptyExcludingExcludesNothing() {
+        assertViolation(new Ipv4Type("s", Optional.of(List.of()), List.of()), "within is empty, so no address");
+        assertViolation(new Ipv6Type("s", Optional.of(List.of()), List.of()), "within is empty, so no address");
+        assertViolation(new Cidr4Type("s", NONE, NONE, Optional.of(List.of()), List.of()),
+                "within is empty, so no network");
+        assertViolation(new Cidr6Type("s", NONE, NONE, Optional.of(List.of()), List.of()),
+                "within is empty, so no network");
+        assertCoherent(new Ipv4Type("s", Optional.empty(), List.of()));
     }
 
     /** The same walk over sixteen octets. */
     @Test
     void theV6FamiliesUseTheSameArithmetic() {
-        assertViolation(new Ipv6Type("s", v6("2001:db8::/32"), v6("2001:db8::/32")),
+        assertViolation(new Ipv6Type("s", Optional.of(v6("2001:db8::/32")), v6("2001:db8::/32")),
                 "excluding covers every network within permits");
-        assertCoherent(new Ipv6Type("s", v6("2001:db8::/32"), v6("2001:db8:1::/48")));
+        assertCoherent(new Ipv6Type("s", Optional.of(v6("2001:db8::/32")), v6("2001:db8:1::/48")));
     }
 
     /**
@@ -536,16 +548,16 @@ class AtomCoherenceTest {
      */
     @Test
     void aSurvivingBlockTooSmallForMaxPrefixAdmitsNoNetwork() {
-        assertViolation(new Cidr4Type("s", NONE, some(24), v4("10.0.0.0/24"), v4("10.0.0.5/32")),
+        assertViolation(new Cidr4Type("s", NONE, some(24), Optional.of(v4("10.0.0.0/24")), v4("10.0.0.5/32")),
                 "the largest block they leave is a /25, and max_prefix is 24");
         // Lift the ceiling to the surviving block's own length and the same body is inhabited.
-        assertCoherent(new Cidr4Type("s", NONE, some(32), v4("10.0.0.0/24"), v4("10.0.0.5/32")));
+        assertCoherent(new Cidr4Type("s", NONE, some(32), Optional.of(v4("10.0.0.0/24")), v4("10.0.0.5/32")));
     }
 
     /** And the address family is not troubled by it: an uncovered address is a value there. */
     @Test
     void theAddressFamilyAdmitsWhatTheNetworkFamilyRefuses() {
-        assertCoherent(new Ipv4Type("s", v4("10.0.0.0/24"), v4("10.0.0.5/32")));
+        assertCoherent(new Ipv4Type("s", Optional.of(v4("10.0.0.0/24")), v4("10.0.0.5/32")));
     }
 
     /**
@@ -555,7 +567,7 @@ class AtomCoherenceTest {
     @Test
     void anUnreadableFacetIsReportedOnceByTheCheckThatOwnsIt() {
         List<String> inverted =
-                new Cidr4Type("s", some(24), some(8), v4("10.0.0.0/8"), v4("10.0.0.0/8")).coherenceCheck();
+                new Cidr4Type("s", some(24), some(8), Optional.of(v4("10.0.0.0/8")), v4("10.0.0.0/8")).coherenceCheck();
         assertEquals(1, inverted.size(), () -> "one cause, one message: " + inverted);
     }
 

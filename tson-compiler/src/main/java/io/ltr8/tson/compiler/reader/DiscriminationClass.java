@@ -2,7 +2,8 @@ package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
-import io.ltr8.tson.compiler.atom.ValueParser;
+import io.ltr8.tson.compiler.base.BaseTypeResolver;
+import io.ltr8.tson.compiler.base.BaseValue;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Atom;
@@ -48,8 +49,6 @@ import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.tson.schema.meta.VoidType;
 
-import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -77,7 +76,7 @@ public enum DiscriminationClass {
 
     BOOLEAN, NUMBER, STRING, BRACE, BRACKET;
 
-    /** The three §4 scalar classes -- what {@link #ofValue} can produce, and what untagged token recovery handles. */
+    /** The three §4 scalar classes -- what {@link #ofToken} can produce, and what untagged token recovery handles. */
     public boolean scalar() {
         return this != BRACE && this != BRACKET;
     }
@@ -174,7 +173,7 @@ public enum DiscriminationClass {
         DiscriminationClass common = null;
         for (String member : enumBody.members()) {
             DiscriminationClass memberClass =
-                    ofValue(ValueParser.INSTANCE.read(new TokenValue(member, TokenForm.UNQUOTED)));
+                    ofToken(new TokenValue(member, TokenForm.UNQUOTED));
             if (common == null) {
                 common = memberClass;
             } else if (common != memberClass) {
@@ -184,14 +183,13 @@ public enum DiscriminationClass {
         return Optional.ofNullable(common);
     }
 
-    /** The base-type class of a §4-resolved host value (as {@link ValueParser} produces). Always scalar. */
-    static DiscriminationClass ofValue(Object hostValue) {
-        return switch (hostValue) {
-            case Boolean ignored -> BOOLEAN;
-            case BigInteger ignored -> NUMBER;
-            case BigDecimal ignored -> NUMBER;
-            case Double ignored -> NUMBER;
-            default -> STRING;
+    /** The base-type class of {@code token}, which needs its §4 resolution and never its value. */
+    static DiscriminationClass ofToken(TokenValue token) {
+        return switch (BaseTypeResolver.resolve(token)) {
+            case BaseValue.BooleanValue ignored -> BOOLEAN;
+            case BaseValue.NumberValue ignored -> NUMBER;
+            case BaseValue.StringValue ignored -> STRING;
+            case BaseValue.VoidValue ignored -> throw new IllegalStateException("base resolution produced absence");
         };
     }
 }

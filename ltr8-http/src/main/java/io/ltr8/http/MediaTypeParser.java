@@ -48,8 +48,8 @@ public final class MediaTypeParser {
 
     private MediaTypeParser(Builder builder) {
         this.allowParameters = builder.allowParameters;
-        this.types = builder.types;
-        this.suffixes = builder.suffixes;
+        this.types = builder.types == null ? List.of() : builder.types;
+        this.suffixes = builder.suffixes == null ? List.of() : builder.suffixes;
         this.foldedTypes = types.stream().map(name -> name.toLowerCase(Locale.ROOT)).toArray(String[]::new);
         this.foldedSuffixes = suffixes.stream().map(name -> name.toLowerCase(Locale.ROOT)).toArray(String[]::new);
     }
@@ -124,12 +124,12 @@ public final class MediaTypeParser {
         return allowParameters;
     }
 
-    /** The top-level types admitted, as given; empty where every type is. */
+    /** The top-level types admitted, as given; empty where every type is, no parser holding an empty list. */
     public List<String> types() {
         return types;
     }
 
-    /** The structured syntax suffixes admitted, as given; empty where every subtype is. */
+    /** The structured syntax suffixes admitted, as given; empty where every subtype is, as {@link #types()}. */
     public List<String> suffixes() {
         return suffixes;
     }
@@ -183,10 +183,10 @@ public final class MediaTypeParser {
     private Constraint judge(boolean parameters, CharSequence type, int typeFrom, int typeTo, CharSequence subtype,
             int subtypeFrom, int subtypeTo) {
         if (!allowParameters && parameters) {
-            return Constraint.PARAMETERS;
+            return Constraint.ALLOW_PARAMETERS;
         }
         if (foldedTypes.length > 0 && !isOneOf(type, typeFrom, typeTo, foldedTypes)) {
-            return Constraint.TYPE;
+            return Constraint.TYPES;
         }
         if (foldedSuffixes.length == 0) {
             return null;
@@ -199,7 +199,7 @@ public final class MediaTypeParser {
                 return null;
             }
         }
-        return Constraint.SUFFIX;
+        return Constraint.SUFFIXES;
     }
 
     private static boolean isOneOf(CharSequence text, int from, int to, String[] folded) {
@@ -239,12 +239,17 @@ public final class MediaTypeParser {
         }
     }
 
-    /** The options of a {@link MediaTypeParser}, each at its default until given; one given twice is the second. */
+    /**
+     * The options of a {@link MediaTypeParser}, each at its default until given; one given twice is the second. A
+     * list is the set it holds, so an empty one admits no media type and is refused, where an unset one admits every
+     * media type.
+     */
     public static final class Builder {
 
         private boolean allowParameters = true;
-        private List<String> types = List.of();
-        private List<String> suffixes = List.of();
+        /** Each null where unset. */
+        private List<String> types;
+        private List<String> suffixes;
 
         Builder() {
         }
@@ -256,8 +261,8 @@ public final class MediaTypeParser {
         }
 
         /**
-         * The top-level types admitted, each an RFC 6838 {@code restricted-name}, compared without case; empty, the
-         * default, admits every type.
+         * The top-level types admitted, each an RFC 6838 {@code restricted-name}, compared without case; unset, every
+         * type is.
          */
         public Builder types(Collection<String> types) {
             this.types = List.copyOf(types);
@@ -271,7 +276,7 @@ public final class MediaTypeParser {
 
         /**
          * The RFC 6839 structured syntax suffixes admitted, each an RFC 6838 {@code restricted-name} without a
-         * {@code +}, compared without case; empty, the default, admits every subtype. A suffix admits a subtype that
+         * {@code +}, compared without case; unset, every subtype is. A suffix admits a subtype that
          * ends {@code +} and the suffix, and the subtype that is the suffix itself: {@code json} admits
          * {@code application/ld+json} and {@code application/json}.
          */
@@ -288,16 +293,19 @@ public final class MediaTypeParser {
         /**
          * The parser of these options.
          *
-         * @throws IllegalArgumentException naming the option, where {@code suffixes} holds a {@code +}, or
-         *         {@code types} or {@code suffixes} a name that is not an RFC 6838 {@code restricted-name}
+         * @throws IllegalArgumentException naming the option, where {@code types} or {@code suffixes} is empty,
+         *         {@code suffixes} holds a {@code +}, or {@code types} or {@code suffixes} a name that is not an RFC 6838
+         *         {@code restricted-name}
          */
         public MediaTypeParser build() {
-            for (String type : types) {
+            refuseEmpty("types", types);
+            refuseEmpty("suffixes", suffixes);
+            for (String type : types == null ? List.<String>of() : types) {
                 if (!MediaType.isRestrictedName(type)) {
                     throw new IllegalArgumentException("types holds '" + type + "', which is not an RFC 6838 name");
                 }
             }
-            for (String suffix : suffixes) {
+            for (String suffix : suffixes == null ? List.<String>of() : suffixes) {
                 if (suffix.indexOf('+') >= 0) {
                     throw new IllegalArgumentException("suffixes holds '" + suffix + "', and a suffix is the text "
                             + "after a subtype's last '+'");
@@ -308,6 +316,12 @@ public final class MediaTypeParser {
                 }
             }
             return new MediaTypeParser(this);
+        }
+
+        private static void refuseEmpty(String option, List<String> names) {
+            if (names != null && names.isEmpty()) {
+                throw new IllegalArgumentException(option + " is empty, so the parser would admit nothing");
+            }
         }
     }
 }

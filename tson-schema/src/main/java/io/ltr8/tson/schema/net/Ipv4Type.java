@@ -10,6 +10,7 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.internet.CidrInet4Network;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * net.tn's {@code net.ipv4_type} constructor (IPv4 address constraint vocabulary, RFC 3986's {@code
@@ -18,23 +19,23 @@ import java.util.List;
  *
  * <p>Same shape as {@link Cidr4Type} minus {@code min_prefix}/{@code max_prefix} (an address, not a
  * network, has no prefix length) -- see {@link Cidr4Type}'s own Javadoc for why {@code spec} is a
- * flat {@link String} rather than a {@link java.net.URI} and why {@code within}/{@code excluding} are
- * bare lists with a defensive compact constructor.
+ * flat {@link String} rather than a {@link java.net.URI} and why {@code within} is an {@link Optional} and
+ * {@code excluding} a bare list.
  */
 @Typename(name = "net.ipv4_type")
 public record Ipv4Type(TypeChain chain,
-        String spec, List<CidrInet4Network> within, List<CidrInet4Network> excluding) implements Atom {
+        String spec, Optional<List<CidrInet4Network>> within, List<CidrInet4Network> excluding) implements Atom {
 
     @Record
 
     public Ipv4Type {
         chain = TypeChain.orEmpty(chain);
-        within = within != null ? List.copyOf(within) : List.of();
+        within = within != null ? within.map(List::copyOf) : Optional.empty();
         excluding = excluding != null ? List.copyOf(excluding) : List.of();
     }
 
     /** This body with an empty IS-A chain -- a value no resolver has placed in one. */
-    public Ipv4Type(String spec, List<CidrInet4Network> within, List<CidrInet4Network> excluding) {
+    public Ipv4Type(String spec, Optional<List<CidrInet4Network>> within, List<CidrInet4Network> excluding) {
         this(TypeChain.EMPTY, spec, within, excluding);
     }
 
@@ -45,7 +46,7 @@ public record Ipv4Type(TypeChain chain,
 
     /** {@code ipv4 => !net.ipv4_type {}} -- the unconstrained IPv4 address, net.tn's own {@code !ipv4}. */
     public static final Ipv4Type UNCONSTRAINED =
-            new Ipv4Type("https://www.rfc-editor.org/rfc/rfc3986", List.of(), List.of());
+            new Ipv4Type("https://www.rfc-editor.org/rfc/rfc3986", Optional.empty(), List.of());
 
     /**
      * {@inheritDoc}
@@ -68,7 +69,8 @@ public record Ipv4Type(TypeChain chain,
             return java.util.List.of("refines an ipv4 with " + refined.getClass().getSimpleName());
         }
         java.util.List<String> violations = new java.util.ArrayList<>();
-        AtomNarrowing.checkSubset(violations, "within", within, other.within);
+        AtomNarrowing.checkSubset(violations, "within", within.orElse(List.of()),
+                other.within.orElse(List.of()));
         AtomNarrowing.checkSuperset(violations, "excluding", excluding, other.excluding);
         return java.util.List.copyOf(violations);
     }

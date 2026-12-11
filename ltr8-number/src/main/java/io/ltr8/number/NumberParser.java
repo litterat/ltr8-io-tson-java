@@ -413,7 +413,11 @@ public final class NumberParser {
     }
 
     private boolean separated(CharSequence text, int begin, int end) {
-        return grammar.separators && (text instanceof String s ? s.indexOf('_', begin, end) >= 0
+        return separated(text, begin, end, grammar.separators);
+    }
+
+    private static boolean separated(CharSequence text, int begin, int end, boolean separators) {
+        return separators && (text instanceof String s ? s.indexOf('_', begin, end) >= 0
                 : indexOf(text, begin, end, '_') < end);
     }
 
@@ -422,7 +426,12 @@ public final class NumberParser {
      * {@link BigInteger#BigInteger(String)} take, copied only where it must be.
      */
     private String string(CharSequence text, int begin, int end) {
-        if (!separated(text, begin, end)) {
+        return string(text, begin, end, grammar.separators);
+    }
+
+    /** As {@link #string(CharSequence, int, int)}, under a grammar whose separators switch is {@code separators}. */
+    static String string(CharSequence text, int begin, int end, boolean separators) {
+        if (!separated(text, begin, end, separators)) {
             if (text instanceof String s) {
                 return begin == 0 && end == s.length() ? s : s.substring(begin, end);
             }

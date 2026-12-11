@@ -31,14 +31,14 @@ public final class UuidConstraintException extends IllegalArgumentException {
     /** The option that refused the UUID, in the order a parser judges them. */
     public enum Constraint {
 
-        /**
-         * The UUID's {@link Uuids#variant} is not one {@code variants} admits, or {@code versions} is set and the
-         * variant is not {@link UuidVariant#IETF}, the only one in which a UUID has a version.
-         */
-        VARIANT,
+        /** The UUID's {@link Uuids#variant} is not one {@code variants} admits. */
+        VARIANTS,
 
-        /** The UUID is of the {@link UuidVariant#IETF} variant, and its {@link Uuids#version} is not one admitted. */
-        VERSION
+        /**
+         * The UUID's {@link Uuids#version} is not one {@code versions} admits, or it has none, being of a variant other
+         * than {@link UuidVariant#IETF}.
+         */
+        VERSIONS
     }
 
     private final Constraint constraint;
@@ -46,8 +46,9 @@ public final class UuidConstraintException extends IllegalArgumentException {
 
     UuidConstraintException(Constraint constraint, UUID uuid) {
         super(uuid + switch (constraint) {
-            case VARIANT -> " is of the variant " + Uuids.variant(uuid) + ", which is not admitted";
-            case VERSION -> " is version " + uuid.version() + ", which is not admitted";
+            case VARIANTS -> " is of the variant " + Uuids.variant(uuid) + ", which is not admitted";
+            case VERSIONS -> Uuids.version(uuid).isPresent() ? " is version " + uuid.version() + ", which is not admitted"
+                    : " is of the variant " + Uuids.variant(uuid) + ", which has no version";
         });
         this.constraint = constraint;
         this.uuid = uuid;

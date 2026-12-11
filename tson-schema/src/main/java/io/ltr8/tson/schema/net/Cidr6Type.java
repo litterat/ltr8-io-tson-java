@@ -18,7 +18,7 @@ import java.util.Optional;
  * {@link Cidr4Type}'s exact IPv6 counterpart, same shape, different RFC citation and prefix-length
  * family range (0-128 instead of 0-32). See {@link Cidr4Type}'s own
  * Javadoc for why {@code spec} is a flat {@link String} rather than a {@link java.net.URI} and why
- * {@code within}/{@code excluding} are bare lists with a defensive compact constructor, and
+ * {@code within} is an {@link Optional} and {@code excluding} a bare list, and
  * for both of this family's rules. {@code tson-compiler}'s {@code Cidr6Parser} holds one of these and does
  * the actual reading/writing.
  */
@@ -26,19 +26,19 @@ import java.util.Optional;
 public record Cidr6Type(TypeChain chain,
         String spec, @Field("min_prefix") Optional<Long> minPrefix,
                          @Field("max_prefix") Optional<Long> maxPrefix,
-                         List<CidrInet6Network> within, List<CidrInet6Network> excluding) implements Atom {
+                         Optional<List<CidrInet6Network>> within, List<CidrInet6Network> excluding) implements Atom {
 
     @Record
 
     public Cidr6Type {
         chain = TypeChain.orEmpty(chain);
-        within = within != null ? List.copyOf(within) : List.of();
+        within = within != null ? within.map(List::copyOf) : Optional.empty();
         excluding = excluding != null ? List.copyOf(excluding) : List.of();
     }
 
     /** This body with an empty IS-A chain -- a value no resolver has placed in one. */
-    public Cidr6Type(String spec, Optional<Long> minPrefix, Optional<Long> maxPrefix, List<CidrInet6Network> within,
-            List<CidrInet6Network> excluding) {
+    public Cidr6Type(String spec, Optional<Long> minPrefix, Optional<Long> maxPrefix,
+            Optional<List<CidrInet6Network>> within, List<CidrInet6Network> excluding) {
         this(TypeChain.EMPTY, spec, minPrefix, maxPrefix, within, excluding);
     }
 
@@ -49,7 +49,7 @@ public record Cidr6Type(TypeChain chain,
 
     /** {@code cidr6 => !net.cidr6_type {}} -- the unconstrained IPv6 network, net.tn's own {@code !cidr6}. */
     public static final Cidr6Type UNCONSTRAINED = new Cidr6Type(
-            "https://www.rfc-editor.org/rfc/rfc4291", Optional.empty(), Optional.empty(), List.of(), List.of());
+            "https://www.rfc-editor.org/rfc/rfc4291", Optional.empty(), Optional.empty(), Optional.empty(), List.of());
 
     /** {@inheritDoc} <p>The IPv6 twin of {@link Cidr4Type#constraintsCheck}, including its by-entry comparison of both list facets. */
     @Override
@@ -60,7 +60,7 @@ public record Cidr6Type(TypeChain chain,
         List<String> violations = new ArrayList<>();
         AtomNarrowing.checkAtLeast(violations, "min_prefix", minPrefix, other.minPrefix);
         AtomNarrowing.checkAtMost(violations, "max_prefix", maxPrefix, other.maxPrefix);
-        AtomNarrowing.checkSubset(violations, "within", within, other.within);
+        AtomNarrowing.checkSubset(violations, "within", within.orElse(List.of()), other.within.orElse(List.of()));
         AtomNarrowing.checkSuperset(violations, "excluding", excluding, other.excluding);
         return List.copyOf(violations);
     }

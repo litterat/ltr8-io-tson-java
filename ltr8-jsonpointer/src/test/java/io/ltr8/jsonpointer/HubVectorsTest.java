@@ -20,7 +20,8 @@ import org.junit.jupiter.api.TestFactory;
  * The hub's conformance suite ({@code ltr8-jsonpointer/conformance/cases/}), every case judged through each entry point
  * of {@link JsonPointer}: the text and the fragment, whole and over a range, as a {@code String} and as a
  * {@code StringBuilder}, their octets over a range of a {@code byte[]}, the caller's functions per call and bound in a
- * reader, every writer over the value read and over the value made from its tokens, and the array-index functions.
+ * reader, every writer over the value read and over the value made from its tokens, the questions the hub's README asks
+ * of every accepted case, and the array-index functions.
  */
 class HubVectorsTest {
 
@@ -60,6 +61,10 @@ class HubVectorsTest {
         boolean fragment = c.format().equals("fragment");
         if (c.value() != null) {
             List<String> tokens = strings(c.value());
+            if (c.refused() != null) {
+                refusedTokens(tokens, c, differences);
+                return differences;
+            }
             made(tokens, differences);
             for (JsonPointer pointer : List.of(JsonPointer.of(tokens.toArray(String[]::new)), JsonPointer.of(tokens),
                     built(tokens))) {
@@ -82,13 +87,66 @@ class HubVectorsTest {
         if (c.accepted() != null) {
             List<String> tokens = strings(c.accepted());
             made(tokens, differences);
+            JsonPointer of = JsonPointer.of(tokens);
             if (c.input() != null) {
                 JsonPointer read = fragment ? JsonPointer.parseFragment(c.input()) : JsonPointer.parse(c.input());
                 written(fragment, read, c.written(), differences);
+                derived(fragment, read, c.written(), differences);
+                if (!read.equals(of)) {
+                    differences.add((fragment ? "parseFragment" : "parse") + " read a pointer not equal to"
+                            + " JsonPointer.of(" + show(tokens) + ")");
+                }
             }
-            written(fragment, JsonPointer.of(tokens), c.written(), differences);
+            written(fragment, of, c.written(), differences);
+            derived(fragment, of, c.written(), differences);
         }
         return differences;
+    }
+
+    /**
+     * The README's questions of an accepted pointer whose text or fragment is {@code written}: its parent's is that text
+     * up to its last {@code /}, which no token writes, and the parent's child with the last token is the pointer.
+     */
+    private static void derived(boolean fragment, JsonPointer pointer, String written, List<String> differences) {
+        if (!JsonPointer.EMPTY.text().isEmpty() || !JsonPointer.EMPTY.fragment().isEmpty()
+                || !JsonPointer.of().text().isEmpty() || !JsonPointer.of(List.of()).equals(JsonPointer.EMPTY)) {
+            differences.add("the pointer of no tokens is not the empty text");
+        }
+        List<String> tokens = pointer.tokens();
+        if (tokens.isEmpty()) {
+            return;
+        }
+        String what = show(tokens);
+        JsonPointer parent = pointer.parent();
+        String expected = written.substring(0, written.lastIndexOf('/'));
+        same("the parent of " + what + ": " + (fragment ? "fragment()" : "text()"), expected,
+                fragment ? parent.fragment() : parent.text(), differences);
+        JsonPointer child = parent.child(tokens.getLast());
+        if (!child.equals(pointer) || !child.text().equals(pointer.text())) {
+            differences.add("the parent of " + what + " given its last token as a child is " + show(child.tokens()));
+        }
+    }
+
+    /**
+     * A value whose token holds a lone surrogate, of which no pointer is made: each way of making one refuses. A writer's
+     * refusal is held to the verdict alone, the case's reason being its name for why, so the refusal is the port's own
+     * {@code IllegalArgumentException} and carries no reason as data.
+     */
+    private static void refusedTokens(List<String> tokens, Case c, List<String> differences) {
+        List<Map.Entry<String, Supplier<JsonPointer>>> makers = List.of(
+                Map.entry("JsonPointer.of(String...)", () -> JsonPointer.of(tokens.toArray(String[]::new))),
+                Map.entry("JsonPointer.of(List)", () -> JsonPointer.of(tokens)),
+                Map.entry("EMPTY.child(...)", () -> built(tokens)));
+        for (Map.Entry<String, Supplier<JsonPointer>> maker : makers) {
+            try {
+                JsonPointer made = maker.getValue().get();
+                differences.add(maker.getKey() + " made " + show(made.tokens()) + ", expected " + expected(c));
+            } catch (IllegalArgumentException e) {
+                // Refused, which is the whole of what the case asks of a writer.
+            } catch (RuntimeException e) {
+                differences.add(maker.getKey() + " raised " + e + ", expected " + expected(c));
+            }
+        }
     }
 
     /** The text as a {@code String} and a {@code StringBuilder}, whole and over a range of a larger text. */

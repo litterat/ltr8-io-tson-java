@@ -14,7 +14,7 @@ public final class CidrConstraintException extends IllegalArgumentException {
     public enum Constraint {
 
         /** A bit past the prefix is set, so the value is an address inside a network rather than the network. */
-        HOST_BITS,
+        ZERO_HOST_BITS,
 
         /** The prefix length is below {@code minPrefix}. */
         MIN_PREFIX,
@@ -34,7 +34,7 @@ public final class CidrConstraintException extends IllegalArgumentException {
 
     CidrConstraintException(Constraint constraint, CidrNetwork network, CharSequence text, int from, int to) {
         super(AddressGrammar.quote(text, from, to) + switch (constraint) {
-            case HOST_BITS -> " has a bit set past its prefix";
+            case ZERO_HOST_BITS -> " has a bit set past its prefix";
             case MIN_PREFIX -> " has a prefix length below the minimum";
             case MAX_PREFIX -> " has a prefix length above the maximum";
             case WITHIN -> " is a subnet of none of the networks it must lie within";

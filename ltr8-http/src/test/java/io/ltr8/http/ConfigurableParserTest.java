@@ -52,9 +52,9 @@ class ConfigurableParserTest {
 
     @Test
     void eachParserAdmitsAndRefusesAsWritten() {
-        Constraint p = Constraint.PARAMETERS;
-        Constraint t = Constraint.TYPE;
-        Constraint s = Constraint.SUFFIX;
+        Constraint p = Constraint.ALLOW_PARAMETERS;
+        Constraint t = Constraint.TYPES;
+        Constraint s = Constraint.SUFFIXES;
         judges(MediaTypeParser.ANY, null, null, null, null, null, null, null, null, null, null, null);
         judges(NO_PARAMETERS, null, p, null, null, null, null, null, null, null, p, null);
         judges(TEXT_OR_IMAGE, null, null, null, t, t, t, t, t, t, t, null);
@@ -73,9 +73,9 @@ class ConfigurableParserTest {
 
     @Test
     void theOptionsAreJudgedParametersThenTypeThenSuffix() {
-        assertEquals(Optional.of(Constraint.PARAMETERS), ALL.violation(MediaType.parse("text/plain;a=b")));
-        assertEquals(Optional.of(Constraint.TYPE), ALL.violation(MediaType.parse("text/plain")));
-        assertEquals(Optional.of(Constraint.SUFFIX), ALL.violation(MediaType.parse("application/plain")));
+        assertEquals(Optional.of(Constraint.ALLOW_PARAMETERS), ALL.violation(MediaType.parse("text/plain;a=b")));
+        assertEquals(Optional.of(Constraint.TYPES), ALL.violation(MediaType.parse("text/plain")));
+        assertEquals(Optional.of(Constraint.SUFFIXES), ALL.violation(MediaType.parse("application/plain")));
         assertEquals(Optional.empty(), ALL.violation(MediaType.parse("application/xml")));
     }
 
@@ -124,7 +124,7 @@ class ConfigurableParserTest {
     void aRefusalCarriesTheConstraintAndTheMediaType() {
         MediaTypeConstraintException e = assertThrows(MediaTypeConstraintException.class,
                 () -> ALL.parse("Application/LD+YAML"));
-        assertEquals(Constraint.SUFFIX, e.constraint());
+        assertEquals(Constraint.SUFFIXES, e.constraint());
         assertEquals(MediaType.parse("application/ld+yaml"), e.mediaType());
         assertEquals("'application/ld+yaml' has the subtype 'ld+yaml', which neither is nor ends with an admitted "
                 + "suffix", e.getMessage());
@@ -144,11 +144,13 @@ class ConfigurableParserTest {
     }
 
     @Test
-    void anEmptyListAdmitsEveryMediaType() {
-        MediaTypeParser parser = MediaType.parser().types(List.of()).suffixes().build();
-        for (String text : MEDIA_TYPES) {
-            assertTrue(parser.isValid(text), text);
-        }
+    void anEmptyListAdmitsNoMediaTypeAndBuildsNoParser() {
+        assertEquals("types is empty, so the parser would admit nothing", assertThrows(IllegalArgumentException.class,
+                () -> MediaType.parser().types(List.of()).build()).getMessage());
+        assertEquals("suffixes is empty, so the parser would admit nothing",
+                assertThrows(IllegalArgumentException.class, () -> MediaType.parser().suffixes().build())
+                        .getMessage());
+        assertThrows(IllegalArgumentException.class, () -> MediaType.parser().types().suffixes("json").build());
     }
 
     @Test

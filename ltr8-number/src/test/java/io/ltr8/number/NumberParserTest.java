@@ -149,7 +149,7 @@ class NumberParserTest {
         BigDecimal value;
         try {
             value = NumberForms.toBigDecimal(f);
-        } catch (NumberFormatException scaleBeyondAnInt) {
+        } catch (ArithmeticException scaleBeyondAnInt) {
             value = null;
         }
         if (value == null) {

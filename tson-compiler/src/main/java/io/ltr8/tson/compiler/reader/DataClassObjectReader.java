@@ -28,6 +28,7 @@ import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.HostAtoms;
+import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.compiler.base.AtomBinder;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
@@ -265,7 +266,7 @@ public final class DataClassObjectReader {
         TsonEvent e = ctx.peek();
         if (e instanceof VoidEvent) {
             ctx.next();
-            return bindBaseValue(ctx, new BaseValue.VoidValue(), dataClass.dataClass());
+            return bindBaseValue(ctx, new BaseValue.VoidValue(), "_", dataClass.dataClass());
         }
         if (!(e instanceof TokenEvent token)) {
             ctx.report(Diagnostic.Code.TYPE_MISMATCH, "expected a token for " + dataClass.typeClass()
@@ -302,7 +303,7 @@ public final class DataClassObjectReader {
 
         // Nothing types this position after all: no family produces the target class, so §4's resolution is
         // what the token gets -- `char`, `Object`, and any host type the vocabulary does not name.
-        return bindBaseValue(ctx, BaseTypeResolver.resolve(tokenValue), dataClass.dataClass());
+        return bindBaseValue(ctx, BaseTypeResolver.resolve(tokenValue), token.text(), dataClass.dataClass());
     }
 
     /** §2.5's repeat, reported wherever the field was noticed to be one. */
@@ -314,11 +315,15 @@ public final class DataClassObjectReader {
                 "each field stated once", "'" + name + "' stated again");
     }
 
-    private Object bindBaseValue(TsonReadContext ctx, BaseValue value, Class<?> target) {
+    private Object bindBaseValue(TsonReadContext ctx, BaseValue value, String text, Class<?> target) {
         try {
             return AtomBinder.bind(value, target);
         } catch (DataBindException e) {
             ctx.report(Diagnostic.Code.TYPE_MISMATCH, e.getMessage(), "a value bindable to " + target, String.valueOf(value));
+            return null;
+        } catch (ArithmeticException e) {
+            AtomRefusal refusal = AtomRefusal.of(NumberNarrowing.unheld(text), text, target);
+            ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());
             return null;
         }
     }

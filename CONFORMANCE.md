@@ -127,6 +127,14 @@ the diagnostic's `expected`. The range is a signed 32-bit number of months, so `
 stating such a period, as a bound or a default, is a schema error. §5.4 states the duration's range and not yet the
 period's ([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md) #11).
 
+**A number whose exact value this processor cannot hold is a validation error.** Its decimal is `BigDecimal`, whose
+scale is 32 bits, so `1e9007199254740993`, `1e2147483649` and `1.5e-2147483648`, each well within the literal-length
+limit, name values it cannot hold. Each is `ATOM_CONSTRAINT_VIOLATION`, with the scales it holds as the `expected`, as
+a value that does not fit its bound host class is: schemaless, bound to a class, at `!number` and `!complex`, in TSON
+text and in JSON. A `float32` or `float64` position reads it as its rounding. The JSON tree, which holds a number's
+text and not its value, reads it, and `JsonNumber.toBigDecimal` throws for it. §4.3 states no verdict
+([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md) #16).
+
 **`toTson`'s round trip is intentionally lossy in a few specific, documented ways.** It's a debugging
 tool, not a guaranteed-lossless serializer: a `!typeName` type-ref is only re-emitted where a value
 wouldn't read back correctly without one (the built-in vocabulary's JDK-backed host types); anything

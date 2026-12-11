@@ -170,14 +170,20 @@ public final class AtomCoherence {
      *
      * @param noun what the family's values are, for the message: an address, or a network
      */
-    public static void checkAdmitsAValue(List<String> out, String noun, List<? extends CidrNetwork> within,
-            List<? extends CidrNetwork> excluding, int familyBits) {
+    public static void checkAdmitsAValue(List<String> out, String noun,
+            Optional<? extends List<? extends CidrNetwork>> within, List<? extends CidrNetwork> excluding,
+            int familyBits) {
         checkAdmitsAValue(out, noun, within, excluding, Optional.empty(), Optional.empty(), familyBits);
     }
 
-    /** {@link #checkAdmitsAValue(List, String, List, List, int)} for a family that also bounds the prefix length. */
-    public static void checkAdmitsAValue(List<String> out, String noun, List<? extends CidrNetwork> within,
-            List<? extends CidrNetwork> excluding, Optional<Long> minPrefix, Optional<Long> maxPrefix, int familyBits) {
+    /** {@link #checkAdmitsAValue(List, String, Optional, List, int)} for a family that also bounds the prefix length. */
+    public static void checkAdmitsAValue(List<String> out, String noun,
+            Optional<? extends List<? extends CidrNetwork>> within, List<? extends CidrNetwork> excluding,
+            Optional<Long> minPrefix, Optional<Long> maxPrefix, int familyBits) {
+        if (within.isPresent() && within.get().isEmpty()) {
+            out.add("within is empty, so no " + noun + " is admitted");
+            return;
+        }
         long floorBound = minPrefix.orElse(0L);
         long ceilingBound = maxPrefix.orElse((long) familyBits);
         if (floorBound < 0 || ceilingBound > familyBits || floorBound > ceilingBound) {
@@ -185,11 +191,9 @@ public final class AtomCoherence {
         }
         int floor = (int) floorBound;
         int ceiling = (int) ceilingBound;
-        List<CidrNetwork> permitted = List.copyOf(within);
+        List<CidrNetwork> permitted = within.isPresent() ? List.copyOf(within.get())
+                : List.of(CidrNetwork.all(familyBits));
         List<CidrNetwork> excluded = List.copyOf(excluding);
-        if (permitted.isEmpty()) {
-            permitted = List.of(CidrNetwork.all(familyBits)); // no `within` permits everything
-        }
         // The shortest surviving block is the most permissive one, so it is the only one worth testing: any
         // value has to sit inside some survivor, and a longer survivor bounds the prefix length harder.
         int shortest = -1;

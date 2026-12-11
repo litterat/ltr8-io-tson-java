@@ -67,8 +67,11 @@ final class Punycode {
             delta += (m - n) * (handled + 1);
             n = m;
             for (int cp : input) {
-                if (cp < n && ++delta == 0) {
-                    return null;
+                if (cp < n) {
+                    if (delta == Integer.MAX_VALUE) {
+                        return null;
+                    }
+                    delta++;
                 }
                 if (cp == n) {
                     int q = delta;

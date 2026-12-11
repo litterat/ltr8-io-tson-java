@@ -78,6 +78,17 @@ class PunycodeTest {
         assertEquals("xn--bcher-u9a", Idna.encodePunycode("xn--b\u00FCcher").orElseThrow());
     }
 
+    /**
+     * RFC 3492 \u00A76.3 fails where an increment of delta passes maxint, here 2^31 - 1: 1,999 basic code points ahead
+     * of one that brings delta to 2^31 - 1,647 before they are counted, and one code point less, which stays within.
+     */
+    @Test
+    void anEncodingWhoseDeltaPassesMaxintFails() {
+        String basic = "a".repeat(1999);
+        assertEquals(basic + "-ts06146o", Idna.encodePunycode(basic + Character.toString(0x1062CC)).orElseThrow());
+        assertTrue(Idna.encodePunycode(basic + Character.toString(0x1062CD)).isEmpty());
+    }
+
     @Test
     void notPunycodeDecodesToNull() {
         assertTrue(Idna.decodePunycode("bcher-kv!").isEmpty());

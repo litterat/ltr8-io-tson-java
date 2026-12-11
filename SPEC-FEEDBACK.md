@@ -358,3 +358,58 @@ readings agree on.
 refined `length` lies inside the source's range, and a refined `min_length` or `max_length` moves inward of an
 inherited `length`. That is `text`'s reading; `bytes` then refuses `max_length: 5` over `length: 2`, which changes
 what is running.
+
+## 14. §5.5: an empty `within`, `types` or `suffixes` list is not said to admit nothing
+
+`net.ipv4_type`, `ipv6_type`, `cidr4_type` and `cidr6_type` declare `within?: [cidr4]` (or `[cidr6]`), and the
+`@doc` admits an address that "lies inside at least one `within` network, where any is given".
+`net.media_type_type` declares `types?: [text]` and `suffixes?: [text]`. None says what an empty list is: read
+literally, `within: []` gives no network, so "where any is given" makes it no restriction at all, while "inside at
+least one" makes it admit nothing. `uri`'s `schemes` has no such gap: `net.scheme_set` is `min_items: 1`.
+
+**What is running.** An empty `within`, `types` or `suffixes` is a resolver error at schema load
+(`!ipv4 ^ { within: [] }`, `!net.media_type_type { types: [] }`), as an empty `schemes` already is. An empty
+`excluding` excludes nothing, and a list never written leaves its option unrestricted. The `ltr8-*` libraries
+behind these atoms refuse an empty admitting list when a parser is built. Vectors:
+`class2/schema/invalid/an-empty-*`, `class2/schema/valid/an-empty-excluding-list-excludes-nothing`.
+
+**The interpretation chosen.** Ruled by the spec's author: a list that admits is the set it holds, so an empty one
+admits no value, and a type that admits none is no type an author means to write.
+
+**Suggested resolution.** `net.tn` declares the three as `[cidr4; 1..]`, `[cidr6; 1..]` and `[text; 1..]`, as
+`scheme_set` does, and the `@doc`'s "where any is given" becomes "where the list is given".
+
+## 15. [TSON-DATA] §5.5: a `cidr4` or `cidr6` value's text is not stated
+
+§5.5 states the text a `!host` or an `!ipv6` is written as, and not a network's: whether
+`!cidr6 "2001:0DB8:0000:0000:0000:0000:0000:0000/32"` is written back as read or in RFC 5952's form is not said.
+
+**What is running.** A network is written with its address in canonical form, a dotted quad or RFC 5952's form,
+and its prefix in decimal, whatever spelling was read: the text above is written `2001:db8::/32`. Vector:
+`class1/vocabulary/valid/cidr6-uncompressed-written-in-rfc-5952-form`.
+
+**The interpretation chosen.** Ruled by the spec's author: the network's address is an address, so it is written as
+an address is.
+
+**Suggested resolution.** §5.5 states that a `cidr4` or `cidr6` is written with its address as an `ipv4` or `ipv6`
+is, and its prefix length in decimal with no leading zero.
+
+## 16. [TSON-DATA] §4.3: a number whose exact value a processor cannot hold has no stated verdict
+
+§4.3 makes numeric values arbitrary precision and leaves their host mapping to the implementation, and §9.1 bounds a
+literal's length. A literal well inside that length can name a value no host's exact decimal holds:
+`1e9007199254740993` is 18 characters, and its scale is past the 32-bit scale of `java.math.BigDecimal` and of most
+hosts' decimals. Nothing says whether such a document is read, refused, or refused as what.
+
+**What is running.** A number whose exact value this processor cannot hold, a decimal whose scale lies outside
+-2147483648 to 2147483647 (`1e9007199254740993`, `1e2147483649`, `1.5e-2147483648`), is refused as a value that does
+not fit its host class is: `ATOM_CONSTRAINT_VIOLATION` at its position, the range as the `expected`. That holds where
+nothing types it (a schemaless tree read), where a class does (a bind read), under an exact atom (`!number`,
+`!complex`) and in both encodings. An approximate position (`float32`, `float64`) reads it as its rounding, an
+infinity or a zero, and an integral one refuses its form first.
+
+**The interpretation chosen.** Ruled by the spec's author: the refusal is a verdict on a value this processor cannot
+represent, as an out-of-range value at a bound host class is, and not a limit, which a policy could raise.
+
+**Suggested resolution.** §4.3 says that a processor rejects a number whose value it cannot hold exactly, as a
+verdict on the value and not as a limit, and §9.1 says that a literal within its length bound may still be one.
