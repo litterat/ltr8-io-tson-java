@@ -117,7 +117,7 @@ class IriFromJavaUriTest {
     void theRefusalNamesTheUriAndTheGrammar() {
         IriConversionException refused = assertThrows(IriConversionException.class,
                 () -> Iri.fromJavaUri(URI.create("http://example.com/é"), Iri.Grammar.URI));
-        assertEquals("\"http://example.com/\\u00E9\" is not a URI (RFC 3986): it has U+00E9 at index 19, beyond the "
+        assertEquals("\"http://example.com/\u00E9\" is not a URI (RFC 3986): it has U+00E9 at index 19, beyond the "
                 + "US-ASCII of a URI (RFC 3986 §2)", refused.getMessage());
         assertEquals(19, refused.getCause().index());
     }

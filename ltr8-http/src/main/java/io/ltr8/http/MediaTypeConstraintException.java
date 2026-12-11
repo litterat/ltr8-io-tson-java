@@ -28,10 +28,10 @@ public final class MediaTypeConstraintException extends IllegalArgumentException
     private final transient MediaType mediaType;
 
     MediaTypeConstraintException(Constraint constraint, MediaType mediaType) {
-        super("'" + mediaType + "' " + switch (constraint) {
+        super(Quoting.quote(mediaType.toString()) + " " + switch (constraint) {
             case ALLOW_PARAMETERS -> "carries parameters, which are not admitted";
-            case TYPES -> "has the type '" + mediaType.type() + "', which is not admitted";
-            case SUFFIXES -> "has the subtype '" + mediaType.subtype() + "', which neither is nor ends with an "
+            case TYPES -> "has the type " + Quoting.quote(mediaType.type()) + ", which is not admitted";
+            case SUFFIXES -> "has the subtype " + Quoting.quote(mediaType.subtype()) + ", which neither is nor ends with an "
                     + "admitted suffix";
         });
         this.constraint = constraint;

@@ -33,9 +33,6 @@ public final class JsonPointerSyntaxException extends IllegalArgumentException {
 
     private static final long serialVersionUID = 1L;
 
-    /** The characters of the text a message quotes at most; past that, the index alone shows what is wrong. */
-    private static final int QUOTED = 40;
-
     /** What was wrong with the text, with the index each reports. */
     public enum Reason {
 
@@ -93,7 +90,7 @@ public final class JsonPointerSyntaxException extends IllegalArgumentException {
     }
 
     private static String message(Reason reason, int index, CharSequence text, int from, int to) {
-        String quoted = " in \"" + quote(text, from, to) + "\"";
+        String quoted = " in " + Quoting.quote(text, from, to);
         return switch (reason) {
             case CHARACTER -> "expected a character of a URI fragment at index " + index + quoted;
             case PERCENT -> "expected two hexadecimal digits after '%' at index " + index + quoted;
@@ -101,26 +98,5 @@ public final class JsonPointerSyntaxException extends IllegalArgumentException {
             case START -> "expected '/' at index " + index + quoted;
             case ESCAPE -> "expected '0' or '1' after '~' at index " + index + quoted;
         };
-    }
-
-    /**
-     * The first {@link #QUOTED} characters of {@code [from, to)}, each outside printable ASCII escaped, so that no
-     * text can break, forge or reorder a line of a log the message is written to.
-     */
-    private static String quote(CharSequence text, int from, int to) {
-        int end = to - from > QUOTED ? from + QUOTED : to;
-        StringBuilder out = new StringBuilder(end - from + 3);
-        for (int i = from; i < end; i++) {
-            char c = text.charAt(i);
-            if (c >= 0x20 && c <= 0x7E && c != '"' && c != '\\') {
-                out.append(c);
-            } else {
-                out.append(String.format("\\u%04X", (int) c));
-            }
-        }
-        if (end < to) {
-            out.append("...");
-        }
-        return out.toString();
     }
 }

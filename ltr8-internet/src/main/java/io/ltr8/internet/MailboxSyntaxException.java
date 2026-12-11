@@ -79,7 +79,7 @@ public final class MailboxSyntaxException extends IllegalArgumentException {
             case LOCAL_PART_TOO_LONG -> "expected a local part of at most 64 octets";
             case DOMAIN -> "expected a host name as the domain";
             case DOMAIN_TOO_LONG -> "expected a domain of at most 253 octets";
-        } + (index < 0 ? "" : " at index " + index) + " in " + AddressGrammar.quote(text));
+        } + (index < 0 ? "" : " at index " + index) + " in " + Quoting.quote(text));
         this.reason = reason;
         this.index = index;
     }

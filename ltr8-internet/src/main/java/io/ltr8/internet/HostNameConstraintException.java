@@ -21,7 +21,7 @@ public final class HostNameConstraintException extends IllegalArgumentException 
     private final transient HostName hostName;
 
     HostNameConstraintException(Constraint constraint, HostName hostName, String text) {
-        super(AddressGrammar.quote(text) + " is an internationalized host name, and only ASCII labels are admitted");
+        super(Quoting.quote(text) + " is an internationalized host name, and only ASCII labels are admitted");
         this.constraint = constraint;
         this.hostName = hostName;
     }

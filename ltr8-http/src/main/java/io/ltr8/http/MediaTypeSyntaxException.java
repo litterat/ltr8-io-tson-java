@@ -104,7 +104,7 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
     }
 
     private MediaTypeSyntaxException(Reason reason, int index, String text, String detail) {
-        super("'" + text + "' " + detail);
+        super(Quoting.quote(text) + " " + detail);
         this.reason = reason;
         this.index = index;
         this.text = text;
@@ -127,17 +127,17 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
             case SUBTYPE_CHARACTER -> character("subtype", codePoint(text, index, to),
                     index == MediaType.slash(text, from, to) + 1);
             case TRAILING_WHITESPACE -> "ends in whitespace";
-            case SEPARATOR -> "has '" + Character.toString(codePoint(text, index, to)) + "' where ';' or the end "
-                    + "belongs";
+            case SEPARATOR -> "has " + Quoting.quote(Character.toString(codePoint(text, index, to))) + " where ';' or the "
+                    + "end belongs";
             case PARAMETER_NAME -> "has a parameter that is not a token name, '=', and a value";
             case UNCLOSED_QUOTE -> "has a quoted parameter value with no closing '\"'";
             case QUOTED_PAIR -> "has a '\\' escaping nothing it may escape";
             case QUOTED_CHARACTER -> "holds U+%04X in a quoted parameter value, where it may not stand"
                     .formatted(codePoint(text, index, to));
-            case NO_VALUE -> "has the parameter '" + MediaType.fold(text, MediaType.tokenStart(text, from, index - 1),
-                    index - 1) + "' with no value";
-            case DUPLICATE_PARAMETER -> "has the parameter '" + MediaType.fold(text, index,
-                    MediaType.tokenEnd(text, index, to)) + "' twice, and parameters are a map";
+            case NO_VALUE -> "has the parameter " + Quoting.quote(MediaType.fold(text,
+                    MediaType.tokenStart(text, from, index - 1), index - 1)) + " with no value";
+            case DUPLICATE_PARAMETER -> "has the parameter " + Quoting.quote(MediaType.fold(text, index,
+                    MediaType.tokenEnd(text, index, to))) + " twice, and parameters are a map";
         };
     }
 
@@ -146,7 +146,7 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
     }
 
     private static String character(String part, int c, boolean first) {
-        return first ? "has a " + part + " beginning with '" + Character.toString(c) + "', and a " + part
+        return first ? "has a " + part + " beginning with " + Quoting.quote(Character.toString(c)) + ", and a " + part
                 + " begins with a letter or digit (RFC 6838 §4.2)"
                 : ("has U+%04X in its " + part + ", and a " + part + " is letters, digits and ! # $ & - ^ _ . + (RFC "
                         + "6838 §4.2)").formatted(c);

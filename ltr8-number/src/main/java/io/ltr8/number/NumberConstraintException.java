@@ -32,7 +32,7 @@ public final class NumberConstraintException extends IllegalArgumentException {
     private final Constraint constraint;
 
     NumberConstraintException(Constraint constraint, CharSequence text, int begin, int end) {
-        super("\"" + NumberSyntaxException.quote(text, begin, end) + "\" " + switch (constraint) {
+        super(Quoting.quote(text, begin, end) + " " + switch (constraint) {
             case MIN -> "is less than min";
             case EXCLUSIVE_MIN -> "is not greater than exclusiveMin";
             case MAX -> "is greater than max";

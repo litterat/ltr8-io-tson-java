@@ -20,7 +20,7 @@ public final class JavaUriConversionException extends IllegalArgumentException {
     private final transient Iri iri;
 
     JavaUriConversionException(Iri iri, URISyntaxException cause) {
-        super(AddressGrammar.quote(iri.text()) + " cannot be held by java.net.URI: " + cause.getReason(), cause);
+        super(Quoting.quote(iri.text()) + " cannot be held by java.net.URI: " + cause.getReason(), cause);
         this.iri = iri;
     }
 

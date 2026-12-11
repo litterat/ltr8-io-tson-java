@@ -130,12 +130,14 @@ final class LegacyIriGrammar {
                 tail = isUnreserved(c) || SUB_DELIMS.indexOf(c) >= 0 || c == ':';
             }
             if (!tail) {
-                throw fail("has '[" + literal + "]', which is not an IPvFuture literal (RFC 3986 §3.2.2)", from);
+                throw fail("has " + Quoting.quote("[" + literal + "]") + ", which is not an IPvFuture literal "
+                        + "(RFC 3986 §3.2.2)", from);
             }
             return new Iri.Host(Iri.Host.Kind.IP_FUTURE, literal);
         }
         if (!InternetAddress.isIpv6(literal)) {
-            throw fail("has '[" + literal + "]', which is not an IPv6 address (RFC 3986 §3.2.2)", from);
+            throw fail("has " + Quoting.quote("[" + literal + "]") + ", which is not an IPv6 address "
+                    + "(RFC 3986 §3.2.2)", from);
         }
         return new Iri.Host(Iri.Host.Kind.IPV6, literal);
     }
@@ -233,7 +235,7 @@ final class LegacyIriGrammar {
     }
 
     private String at(int i) {
-        return "has '" + Character.toString(text.codePointAt(i)) + "' at index " + i;
+        return "has " + Quoting.quote(Character.toString(text.codePointAt(i))) + " at index " + i;
     }
 
     private Refused fail(String reason, int index) {
@@ -248,7 +250,7 @@ final class LegacyIriGrammar {
         final int index;
 
         Refused(String reason, String text, int index) {
-            super("'" + text + "' " + reason);
+            super(Quoting.quote(text) + " " + reason);
             this.index = index;
         }
     }

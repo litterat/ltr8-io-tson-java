@@ -89,7 +89,7 @@ public final class SpanSyntaxException extends IllegalArgumentException {
     private final String detail;
 
     SpanSyntaxException(Reason reason, int index, String detail, CharSequence text, int from, int to) {
-        super("\"" + DateTimeSyntaxException.quote(text, from, to) + "\" " + detail);
+        super(Quoting.quote(text, from, to) + " " + detail);
         this.reason = reason;
         this.index = index;
         this.detail = detail;

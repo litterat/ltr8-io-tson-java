@@ -86,7 +86,7 @@ class SyntaxReasonTest {
                     r.text());
             assertEquals(r.reason() + " " + r.index(), e.reason() + " " + e.index(), r.text());
             assertEquals(r.text(), e.text());
-            assertEquals("'" + r.text() + "' " + e.detail(), e.getMessage());
+            assertEquals(Quoting.quote(r.text()) + " " + e.detail(), e.getMessage());
         }));
     }
 
@@ -125,13 +125,13 @@ class SyntaxReasonTest {
         assertEquals("has U+1F600 in its subtype, and a subtype is letters, digits and ! # $ & - ^ _ . + (RFC 6838 "
                 + "§4.2)", assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse("text/a" + emoji))
                 .detail());
-        assertEquals("has a type beginning with '" + emoji + "', and a type begins with a letter or digit (RFC 6838 "
+        assertEquals("has a type beginning with \"" + emoji + "\", and a type begins with a letter or digit (RFC 6838 "
                 + "§4.2)", assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse(emoji + "/html"))
                 .detail());
         assertEquals("holds U+1F600 in a quoted parameter value, where it may not stand",
                 assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse("text/html;a=\"" + emoji + "\""))
                         .detail());
-        assertEquals("has '" + emoji + "' where ';' or the end belongs",
+        assertEquals("has \"" + emoji + "\" where ';' or the end belongs",
                 assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse("text/html " + emoji)).detail());
     }
 
@@ -142,17 +142,17 @@ class SyntaxReasonTest {
                         "has no '/', and a media type is a type and a subtype",
                         "is a media range, Accept's pattern over media types, and not a media type",
                         "has a subtype of 0 characters, and a subtype is 1 to 127 (RFC 6838 §4.2)",
-                        "has a type beginning with '-', and a type begins with a letter or digit (RFC 6838 §4.2)",
+                        "has a type beginning with \"-\", and a type begins with a letter or digit (RFC 6838 §4.2)",
                         "has U+00E9 in its subtype, and a subtype is letters, digits and ! # $ & - ^ _ . + (RFC 6838 "
                                 + "§4.2)",
                         "ends in whitespace",
-                        "has 'm' where ';' or the end belongs",
+                        "has \"m\" where ';' or the end belongs",
                         "has a parameter that is not a token name, '=', and a value",
                         "has a quoted parameter value with no closing '\"'",
                         "has a '\\' escaping nothing it may escape",
                         "holds U+0001 in a quoted parameter value, where it may not stand",
-                        "has the parameter 'charset' with no value",
-                        "has the parameter 'a' twice, and parameters are a map"),
+                        "has the parameter \"charset\" with no value",
+                        "has the parameter \"a\" twice, and parameters are a map"),
                 Set.of("texthtml", "text/*", "text/", "-text/html", "text/hétml", "text/html ", "text/ht ml",
                         "text/html;charset", "text/html;title=\"open", "text/html;a=\"x\\",
                         "text/html;a=\"\u0001\"", "text/html;charset=", "text/plain;a=1;A=2").stream()

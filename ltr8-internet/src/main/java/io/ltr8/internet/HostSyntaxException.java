@@ -161,14 +161,14 @@ public final class HostSyntaxException extends IllegalArgumentException {
             judgement = HostName.judgeAny(source, from, to, words) >= 0 ? words[0] : null;
         }
         if (judgement == null || judgement.reason() != reason || judgement.index() != index) {
-            throw new IllegalArgumentException(AddressGrammar.quote(Octets.string(source, from, to)) + " is not "
+            throw new IllegalArgumentException(Quoting.quote(Octets.string(source, from, to)) + " is not "
                     + "refused as " + reason + " at index " + index);
         }
         return judgement;
     }
 
     HostSyntaxException(Reason reason, int index, String detail, Idna.Violation idnaViolation, String text) {
-        super("'" + text + "' " + detail);
+        super(Quoting.quote(text) + " " + detail);
         this.reason = reason;
         this.index = index;
         this.text = text;
@@ -193,7 +193,7 @@ public final class HostSyntaxException extends IllegalArgumentException {
 
     /**
      * What is wrong, for a person, as a predicate on the text that names the label and, where there is one, what to
-     * write instead: {@code "ends with a dot, and a host name carries no trailing dot -- write 'example.com'"}. Its
+     * write instead: {@code ends with a dot, and a host name carries no trailing dot -- write "example.com"}. Its
      * words may change; it is not the contract and not a format to parse.
      */
     public String detail() {

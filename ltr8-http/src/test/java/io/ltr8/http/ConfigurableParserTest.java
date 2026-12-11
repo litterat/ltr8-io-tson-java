@@ -126,11 +126,11 @@ class ConfigurableParserTest {
                 () -> ALL.parse("Application/LD+YAML"));
         assertEquals(Constraint.SUFFIXES, e.constraint());
         assertEquals(MediaType.parse("application/ld+yaml"), e.mediaType());
-        assertEquals("'application/ld+yaml' has the subtype 'ld+yaml', which neither is nor ends with an admitted "
+        assertEquals("\"application/ld+yaml\" has the subtype \"ld+yaml\", which neither is nor ends with an admitted "
                 + "suffix", e.getMessage());
-        assertEquals("'text/plain;a=b' carries parameters, which are not admitted",
+        assertEquals("\"text/plain;a=b\" carries parameters, which are not admitted",
                 assertThrows(MediaTypeConstraintException.class, () -> ALL.parse("text/plain; A=b")).getMessage());
-        assertEquals("'text/plain' has the type 'text', which is not admitted",
+        assertEquals("\"text/plain\" has the type \"text\", which is not admitted",
                 assertThrows(MediaTypeConstraintException.class, () -> ALL.parse("Text/Plain")).getMessage());
     }
 

@@ -97,7 +97,7 @@ class NetSchemaTest {
     void uppercaseBeyondAsciiIsRefusedWithItsFix() {
         List<Diagnostic> problems = validate("!site { name: \"BÜCHER.example\" }");
         assertEquals(1, problems.size(), problems.toString());
-        assertTrue(problems.getFirst().message().contains("write '" + BUCHER + "'"), problems.toString());
+        assertTrue(problems.getFirst().message().contains("write \"" + BUCHER + "\""), problems.toString());
     }
 
     /** {@code allow_idn: false} refuses the name in either spelling: it is a constraint, not a grammar. */

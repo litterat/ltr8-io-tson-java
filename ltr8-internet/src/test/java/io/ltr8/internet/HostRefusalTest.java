@@ -83,7 +83,7 @@ class HostRefusalTest {
                     List.of(thrown.reason(), thrown.index(), thrown.idnaViolation().map(Idna.Violation::rule)),
                     refusal.text());
             assertEquals(refusal.text(), thrown.text());
-            assertEquals("'" + refusal.text() + "' " + thrown.detail(), thrown.getMessage());
+            assertEquals(Quoting.quote(refusal.text()) + " " + thrown.detail(), thrown.getMessage());
         }));
     }
 

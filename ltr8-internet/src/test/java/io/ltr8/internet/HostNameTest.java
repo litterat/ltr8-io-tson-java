@@ -62,7 +62,7 @@ class HostNameTest {
     void uppercaseBeyondAsciiIsRefusedWithItsFix() {
         String message = refused("BÜCHER.example");
         assertTrue(message.contains("uppercase U+00DC"), message);
-        assertTrue(message.contains("write '" + BUCHER + "'"), message);
+        assertTrue(message.contains("write \"" + BUCHER + "\""), message);
     }
 
     @Test
@@ -74,12 +74,12 @@ class HostNameTest {
     void aDecomposedULabelIsRefusedWithItsComposedForm() {
         String message = refused("bücher.example");
         assertTrue(message.contains("Normalization Form C"), message);
-        assertTrue(message.contains("write '" + BUCHER + "'"), message);
+        assertTrue(message.contains("write \"" + BUCHER + "\""), message);
     }
 
     @Test
     void theBoundaries() {
-        assertTrue(refused("example.com.").contains("write 'example.com'"));
+        assertTrue(refused("example.com.").contains("write \"example.com\""));
         assertTrue(refused("b%C3%BCcher.example").contains("percent-encoded"));
         assertTrue(refused("192.0.2.1").contains("IPv4 address"));
         assertTrue(refused("_dmarc.example.com").contains("'_'"));
