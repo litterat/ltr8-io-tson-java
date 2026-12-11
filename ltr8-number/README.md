@@ -110,17 +110,24 @@ boolean isOne = grammar.isValid(buffer, begin, end);           // a range of a l
 RationalForm half = grammar.parseRational("1/2");              // and tryParseRational, isRational
 ComplexForm z = grammar.parseComplex("3+4i");                  // and tryParseComplex, isComplex
 boolean hex = grammar.isHexFloat("0x1.8p3");                   // Double.parseDouble reads one exactly
+int end = grammar.scan(buffer, begin, buffer.length());        // where the number opening the range ends
 ```
 
 Each takes any `CharSequence`, whole or as a range `[begin, end)`, and reads it in place, by index. It must not change
 during a call, and nothing retains it after the call returns.
 
+`scan` is for a tokenizer reading a number out of a larger text. It returns the index after the number, where the
+next character, or the end, continues no number; or, where the text stops being a number first, `~index` (a negative
+value) at the first character no number continues with. It commits as `parse` does: in `[1.x]` it refuses at `x`
+rather than ending at `1`, and in `[1-2]` it ends at `-`.
+
 ## What it refuses
 
-Every entry point reads the whole text or range, and a text the grammar does not match in full is no number, never a
-prefix. So, under every grammar, `007`, `5.`, `1_`, `1__0`, `0X1F`, `+.nan`, `.NaN`, `3e`, `1/0`, `1/05` and `3 4i` are
-refused. `tryParse` returns `Optional.empty()` and `isValid` `false`; `parse` throws a `NumberSyntaxException` with a
-reason and an index into the caller's sequence. Every character before the index is as the grammar requires.
+Every entry point but `scan` reads the whole text or range, and a text the grammar does not match in full is no number,
+never a prefix. So, under every grammar, `007`, `5.`, `1_`, `1__0`, `0X1F`, `+.nan`, `.NaN`, `3e`, `1/0`, `1/05` and
+`3 4i` are refused. `tryParse` returns `Optional.empty()` and `isValid` `false`; `parse` throws a
+`NumberSyntaxException` with a reason and an index into the caller's sequence. Every character before the index is as
+the grammar requires.
 
 | Reason | What is wrong | Index |
 |---|---|---|
@@ -251,6 +258,7 @@ each is measured.
 | `parseBigDecimal`, `-122.4194155`, under bounds | `BigDecimal` (40) | 40, as without them | | |
 | `parseBigDecimal`, `-122.4194155`, under a `multipleOf` of `1e-7` | `BigDecimal` (40) | 312: the 40, and the unscaled value and its remainder | | |
 | `NumberGrammar.isValid`, whole or ranged | `boolean` | 0 | | 0 |
+| `NumberGrammar.scan` | `int` | 0 | | 0 |
 | `NumberGrammar.tryParse` | `Optional<NumberForm>` | 176: the form, its strings and the `Optional` | | 0 |
 | `NumberGrammar.parse` | `NumberForm` | 160 | 3,032 | |
 

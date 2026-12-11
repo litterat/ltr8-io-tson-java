@@ -1,7 +1,6 @@
 package io.ltr8.datetime;
 
 import java.time.LocalDate;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -13,8 +12,9 @@ import java.util.Optional;
  *
  * <p>Every function refuses a null argument with a {@link NullPointerException} naming it. Text is any
  * {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included, unless it
- * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. The sequence must not
- * change during a call, and nothing retains it after the call returns.
+ * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. Text held as ASCII or
+ * UTF-8 octets is read in place from a range of a {@code byte[]}. The sequence or array must not change during a
+ * call, and nothing retains it after the call returns.
  */
 public final class Dates {
 
@@ -30,7 +30,7 @@ public final class Dates {
      * @throws NullPointerException if {@code text} is null
      */
     public static LocalDate parse(CharSequence text) {
-        return parse(text, 0, Objects.requireNonNull(text, "text").length());
+        return DateParser.ANY.parse(text);
     }
 
     /**
@@ -42,12 +42,33 @@ public final class Dates {
      * @throws NullPointerException if {@code text} is null
      */
     public static LocalDate parse(CharSequence text, int from, int to) {
-        return DateTimeGrammar.date(text, from, to, true);
+        return DateParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * What {@code value} makes of the date {@code text} names, and otherwise what {@code refusal} answers:
+     * {@link DateParser#parse(CharSequence, DateValue, DateRefusal)} of {@link DateParser#ANY}, which refuses only
+     * text that is not a date.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, DateValue<T> value, DateRefusal<T> refusal) {
+        return DateParser.ANY.parse(text, value, refusal);
+    }
+
+    /**
+     * {@link #parse(CharSequence, DateValue, DateRefusal)} of the text {@code text} holds over {@code [from, to)}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, int from, int to, DateValue<T> value, DateRefusal<T> refusal) {
+        return DateParser.ANY.parse(text, from, to, value, refusal);
     }
 
     /** The date {@code text} names, or empty where {@link #parse(CharSequence)} would refuse it. */
     public static Optional<LocalDate> tryParse(CharSequence text) {
-        return tryParse(text, 0, Objects.requireNonNull(text, "text").length());
+        return DateParser.ANY.tryParse(text);
     }
 
     /**
@@ -57,12 +78,12 @@ public final class Dates {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static Optional<LocalDate> tryParse(CharSequence text, int from, int to) {
-        return Optional.ofNullable(DateTimeGrammar.date(text, from, to, false));
+        return DateParser.ANY.tryParse(text, from, to);
     }
 
     /** Whether {@link #parse(CharSequence)} would return a date. */
     public static boolean isValid(CharSequence text) {
-        return isValid(text, 0, Objects.requireNonNull(text, "text").length());
+        return DateParser.ANY.isValid(text);
     }
 
     /**
@@ -71,7 +92,34 @@ public final class Dates {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static boolean isValid(CharSequence text, int from, int to) {
-        return DateTimeGrammar.date(text, from, to, false) != null;
+        return DateParser.ANY.isValid(text, from, to);
+    }
+
+    /**
+     * Reads a date from the octets of {@code text} over {@code [from, to)}, as ASCII or UTF-8:
+     * {@link DateParser#parse(byte[], int, int)} of {@link DateParser#ANY}.
+     *
+     * @throws DateTimeSyntaxException if the text is not of the form, or names a day its month does not have
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static LocalDate parse(byte[] text, int from, int to) {
+        return DateParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * {@link DateParser#parse(byte[], int, int, DateValue, DateRefusal)} of {@link DateParser#ANY}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(byte[] text, int from, int to, DateValue<T> value, DateRefusal<T> refusal) {
+        return DateParser.ANY.parse(text, from, to, value, refusal);
+    }
+
+    /** Whether {@link #parse(byte[], int, int)} would return a date. */
+    public static boolean isValid(byte[] text, int from, int to) {
+        return DateParser.ANY.isValid(text, from, to);
     }
 
     /**
@@ -82,6 +130,21 @@ public final class Dates {
      */
     public static String text(LocalDate date) {
         return DateTimeText.date(date);
+    }
+
+    /**
+     * Writes the text of the date {@code year}-{@code month}-{@code day} into {@code destination} from
+     * {@code offset}: 10 ASCII octets, as {@link #text} writes a date.
+     *
+     * @return the index after the last octet written, {@code offset + 10}
+     * @throws IllegalArgumentException if a field is outside the range a read gives it: a year outside {@code 0} to
+     *         {@code 9999}, a month outside {@code 1} to {@code 12}, or a day its month does not have
+     * @throws IndexOutOfBoundsException if {@code destination} holds fewer than 10 octets from {@code offset}, before
+     *         anything is written
+     * @throws NullPointerException if {@code destination} is null
+     */
+    public static int writeText(int year, int month, int day, byte[] destination, int offset) {
+        return DateTimeText.writeDate(year, month, day, destination, offset);
     }
 
     /**

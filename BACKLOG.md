@@ -518,9 +518,8 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   allocated for functions that capture nothing. The media type still lacks the ready-made value function that holds
   the common media types and returns the held instance where the text matches one. An IPv6 address's functions carry
   no zone's range, since no form admits a zone; admitting one (RFC 4007 §11 or RFC 6874) awaits a ruling. Then the
-  rest, each given what the issue lists for it (the date and time fields as `int`s, the IRI and host name as ranges,
-  bytes decoded into the caller's array), its `tson-atom` parser moved to a bound reader, and its allocation rows
-  asserting zero.
+  rest, each given what the issue lists for it (the IRI and host name as ranges, bytes decoded into the caller's
+  array), its `tson-atom` parser moved to a bound reader, and its allocation rows asserting zero.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
   point allocates, and the figures show allocations a parse could avoid. A non-throwing `HostName` refusal builds
   its detail where the refusal is found (4,784 bytes for `BÜCHER.example`, a `String.format` per IDNA2008 refusal
@@ -531,10 +530,12 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   constrained `tryParse` building it to refuse it, and a non-throwing `Iri` refusal building the components read
   before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
   the README's figure in the same change.
-- [ ] **`tson-json`'s lexer reads its numbers through `ltr8-number` (#1290).** The lexer scans a number inline;
-  it reads through `NumberGrammar.JSON` instead.
-- [ ] **Where a library's vectors live, awaiting a ruling.** The behaviour six implementations agree on is a
-  language-neutral corpus per library, as `ltr8-io-tson-test-suite` is for TSON, with the scope statement beside it.
+- [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
+  hub's (`ltr8-bytes`, and so on): a language-neutral corpus of text, verdict, reason and index, with the scope
+  statement beside it, as `ltr8-io-tson-test-suite` is for TSON. The hub creates them once this repository and the
+  TypeScript one each build the library; both test against them and align on what differs, and only then does the
+  code move to the library's own repositories. The tables this module's tests hold (text, verdict, reason, index) are
+  what a hub's corpus is seeded from.
 
 - [ ] **Which of a mailbox's differences from the standards `ltr8-internet` closes awaits a ruling.** `Mailbox` reads
   `dot-atom-text "@" dot-atom-text`, and `ltr8-internet/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
