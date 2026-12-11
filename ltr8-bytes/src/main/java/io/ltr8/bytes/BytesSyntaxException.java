@@ -29,8 +29,8 @@ public final class BytesSyntaxException extends IllegalArgumentException {
     public enum Reason {
 
         /**
-         * The text's length is not a whole number of its encoding's quanta: 4 characters in base64 and base64url, 8 in
-         * base32, 2 in base16. The index is -1.
+         * The text's length, counted in code points, is not a whole number of its encoding's quanta: 4 characters in
+         * base64 and base64url, 8 in base32, 2 in base16. The index is -1.
          */
         LENGTH,
 
@@ -96,7 +96,7 @@ public final class BytesSyntaxException extends IllegalArgumentException {
         String quoted = " in \"" + quote(text, from, to) + "\"";
         return switch (reason) {
             case LENGTH -> "expected " + encoding.label + " in a multiple of " + encoding.quantum + " characters, found "
-                    + (to - from) + quoted;
+                    + Character.codePointCount(text, from, to) + quoted;
             case CHARACTER -> "expected a " + encoding.label + " character at index " + index + quoted;
             case PADDING -> "padding that cannot end " + encoding.label + " at index " + index + quoted;
             case TRAILING -> "expected the end of the " + encoding.label + " after its padding, found more at index "

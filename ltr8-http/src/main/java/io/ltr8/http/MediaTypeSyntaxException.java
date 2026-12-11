@@ -30,8 +30,8 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
         MEDIA_RANGE,
 
         /**
-         * The type, the text before the {@code /}, is empty or longer than RFC 6838 §4.2's 127 characters; the index
-         * is 0.
+         * The type, the text before the {@code /}, is empty or longer than RFC 6838 §4.2's 127 characters, counted in
+         * code points; the index is 0.
          */
         TYPE_LENGTH,
 
@@ -44,7 +44,7 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
 
         /**
          * The subtype, from the {@code /} to the first {@code ;}, space, tab or the end, is empty or longer than 127
-         * characters; the index is where the subtype begins, after the {@code /}.
+         * characters, counted in code points; the index is where the subtype begins, after the {@code /}.
          */
         SUBTYPE_LENGTH,
 
@@ -120,9 +120,10 @@ public final class MediaTypeSyntaxException extends IllegalArgumentException {
         return switch (reason) {
             case NO_SLASH -> "has no '/', and a media type is a type and a subtype";
             case MEDIA_RANGE -> "is a media range, Accept's pattern over media types, and not a media type";
-            case TYPE_LENGTH -> length("type", MediaType.slash(text, from, to) - from);
+            case TYPE_LENGTH -> length("type", Character.codePointCount(text, from, MediaType.slash(text, from, to)));
             case TYPE_CHARACTER -> character("type", text.charAt(index), index == from);
-            case SUBTYPE_LENGTH -> length("subtype", MediaType.subtypeEnd(text, index, to) - index);
+            case SUBTYPE_LENGTH -> length("subtype",
+                    Character.codePointCount(text, index, MediaType.subtypeEnd(text, index, to)));
             case SUBTYPE_CHARACTER -> character("subtype", text.charAt(index),
                     index == MediaType.slash(text, from, to) + 1);
             case TRAILING_WHITESPACE -> "ends in whitespace";

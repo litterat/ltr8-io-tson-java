@@ -38,7 +38,10 @@ class ReasonTest {
                 Arguments.of(BASE64, "TW\nF", CHARACTER, 2),
                 Arguments.of(BASE64, "-_==", CHARACTER, 0),
                 Arguments.of(BASE64, "TWé=", CHARACTER, 2),
-                Arguments.of(BASE64, "TW😀", CHARACTER, 2),
+                // A length counts code points, and an index UTF-16 units: each pair is one character of four.
+                Arguments.of(BASE64, "TW😀", LENGTH, -1),
+                Arguments.of(BASE64, "T😀Fu", CHARACTER, 1),
+                Arguments.of(BASE64, "=A😀", LENGTH, -1),
                 Arguments.of(BASE64, "TWE=$$$$", TRAILING, 4),
                 Arguments.of(BASE64, "====", PADDING, 0),
                 Arguments.of(BASE64, "TWFu====", PADDING, 4),
@@ -65,13 +68,17 @@ class ReasonTest {
                 Arguments.of(BASE32, "MY======MZXW6YTB", CHARACTER, 2),
                 Arguments.of(BASE32, "MZXW6YT1", CHARACTER, 7),
                 Arguments.of(BASE32, "MZXW6YTÉ", CHARACTER, 7),
+                Arguments.of(BASE32, "MZXW6Y😀", LENGTH, -1),
+                Arguments.of(BASE32, "MZXW6YT😀", CHARACTER, 7),
                 Arguments.of(BASE16, "abc", LENGTH, -1),
                 Arguments.of(BASE16, "zz", CHARACTER, 0),
                 Arguments.of(BASE16, "az", CHARACTER, 1),
                 Arguments.of(BASE16, "ab==", CHARACTER, 2),
                 Arguments.of(BASE16, "ab cd", LENGTH, -1),
                 Arguments.of(BASE16, "ab c", CHARACTER, 2),
-                Arguments.of(BASE16, "０１", CHARACTER, 0));
+                Arguments.of(BASE16, "０１", CHARACTER, 0),
+                Arguments.of(BASE16, "4d61😀", LENGTH, -1),
+                Arguments.of(BASE16, "4😀", CHARACTER, 1));
     }
 
     @ParameterizedTest
@@ -147,6 +154,21 @@ class ReasonTest {
         assertEquals(IllegalArgumentException.class, refused.getCause().getClass());
     }
 
+    /**
+     * A text whose count an option refuses, and a base64 text the JDK would judge, are judged first for their length
+     * in code points where the scanner reads them.
+     */
+    @Test
+    void theLengthIsCountedInCodePointsOnEveryPathToTheScanner() {
+        BytesParser exact = BASE16.parser().length(9).build();
+        assertRefused(LENGTH, -1, () -> exact.parse("4d61😀"));
+        assertRefused(CHARACTER, 1, () -> exact.parse("4😀"));
+        String long64 = "A".repeat(JdkBase64.SHORTEST - 2) + "😀";
+        assertRefused(DECODER, -1, () -> BASE64.parse(long64));
+        assertRefused(LENGTH, -1, () -> BASE64.parse(CharBuffer.wrap(long64)));
+        assertRefused(CHARACTER, JdkBase64.SHORTEST - 1, () -> BASE64.parse("A".repeat(JdkBase64.SHORTEST - 1) + "😀"));
+    }
+
     private static void assertRefused(Reason reason, int index, Executable parse) {
         BytesSyntaxException refused = assertThrows(BytesSyntaxException.class, parse);
         assertEquals(reason, refused.reason());
@@ -167,6 +189,8 @@ class ReasonTest {
                 + "...\": Illegal base64 character 24", refused.getMessage());
         assertEquals("expected base32 in a multiple of 8 characters, found 3 in \"MY=\"",
                 assertThrows(BytesSyntaxException.class, () -> BASE32.parse("MY=")).getMessage());
+        assertEquals("expected base16 in a multiple of 2 characters, found 5 in \"4d61\\uD83D\\uDE00\"",
+                assertThrows(BytesSyntaxException.class, () -> BASE16.parse("4d61😀")).getMessage());
         assertEquals("padding that cannot end base32 at index 6 in \"MZXW6Y==\"",
                 assertThrows(BytesSyntaxException.class, () -> BASE32.parse("MZXW6Y==")).getMessage());
         assertEquals("expected the end of the base64url after its padding, found more at index 4 in \"-_==-_-_\"",
