@@ -101,7 +101,7 @@ What it reads differs from each standard that defines a mailbox, as follows.
 
 Each format reads three ways: a throwing `parse`, a `tryParse` answering an `Optional`, and a test answering a
 `boolean`. The addresses, networks, EUIs and mailboxes also read a range `[from, to)` of a larger `CharSequence`, in
-place.
+place, and the addresses, networks and EUIs a range of a `byte[]` through the caller's functions (below).
 
 ```java
 Inet4Address address = InternetAddress.parseIpv4("192.0.2.1");          // InternetAddressSyntaxException if not
@@ -114,7 +114,21 @@ Iri reference = Iri.parse("https://example.com/a?q=1", Iri.Grammar.URI);
 URI legacy = reference.toJavaUri();                                       // for an API that takes a java.net.URI
 Iri back = Iri.fromJavaUri(legacy, Iri.Grammar.URI);                      // and from one: toJavaUri() is equal again
 byte[] eui64 = MacAddress.parseEui64("02-00-5E-10-00-00-00-01");          // eight octets
+
+int end = InternetAddress.writeIpv6(high, low, out, at);                  // RFC 5952's text, as octets at `at`
+InternetAddress.writeIpv4(address, builder);                              // appended, no String made
+end = CidrInet4Network.writeText(address, 24, out, end);                  // "192.0.2.0/24"
+end = MacAddress.writeEui48(0x00005E005301L, out, end);                   // "00-00-5E-00-53-01"
 ```
+
+An address, a network and an EUI are written from their numbers, as the caller's functions receive them (below), so
+a caller holding them builds no value and no `String` to write one: an IPv6 address in RFC 5952's form, as `text`
+writes it, and an EUI in RFC 9542 §1.1's notation, uppercase and hyphen-separated. Each writer into a `byte[]` returns
+the index after what it wrote, and refuses an array too short from the offset with an `IndexOutOfBoundsException`
+before writing anything. An IPv4 address and network are also appended to a `StringBuilder`, which grows; an IPv6
+address or network and an EUI are not, since appending a `String` made whole (`text`, or the JDK's
+`HexFormat.ofDelimiter("-").withUpperCase().formatHex`) is as fast as a builder taking them a character at a time
+(below).
 
 `toJavaUri()` gives a `java.net.URI` for an API that takes one, percent-encoding the few space-like characters an
 IRI may hold and `URI` refuses, and throws a `JavaUriConversionException` for a reference `URI` cannot hold
@@ -146,6 +160,88 @@ HostNameParser ascii = HostName.parser().allowIdn(false).build();
 `IriReferenceParser.URI_REFERENCE` and `IRI_REFERENCE` are the parsers with no option set. A parser is immutable and
 safe to share between threads.
 
+## The caller's functions
+
+The library scans and judges; the caller can decide what is built. An address parser's `parse(text, value, refusal)`
+takes an `Inet4AddressValue<T>`, which makes the result from the address's 32 bits as an `int`, or an
+`Inet6AddressValue<T>`, from its two 64-bit halves, and the family's refusal, which answers text that is not an
+address (with the reason and the index `InternetAddressSyntaxException` would carry) or an address the options refuse
+(with the constraint and the address's numbers). A network's functions receive the address's numbers and the prefix
+length, and an EUI's the address as a `long`, its refusal also the width, 48 or 64. Each receives the text and the
+range given, so a function that captures nothing serves every call. A refusal returns the result or throws; what it
+returns is not judged again. The options are judged on the numbers before the value function is called, so a refused
+address or network is never built. `parse(text)` is this form with the value's factory
+(`InternetAddress::inet4Address`, `CidrInet6Network::of`) and the family's `throwing()`; `tryParse`, `isValid` and
+`violation` take no function and state what the options admit. A function of the other family is refused with an
+`IllegalArgumentException`, by a reader when it is bound.
+
+```java
+// The caller's own exception: one exception per refusal, not two.
+Inet4AddressRefusal<Integer> mine = new Inet4AddressRefusal<>() {
+    public Integer syntax(CharSequence text, int from, int to, InternetAddressSyntaxException.Reason reason,
+            int index) {
+        throw new BadRequest("not an IPv4 address at " + index);
+    }
+    public Integer constraint(CharSequence text, int from, int to,
+            InternetAddressConstraintException.Constraint constraint, int address) {
+        throw new BadRequest("not an internal address");
+    }
+};
+int bits = internal.parse(text, address -> address, mine);
+
+// Bound once, and read from octets in place: an immutable reader, safe to share where its functions are.
+InternetAddressReader<Integer> reader = internal.reader(address -> address, mine);
+int read = reader.read(utf8, from, to);
+MacAddressReader<Long> eui = MacAddress.eui48Reader(address -> address, MacAddressRefusal.throwing());
+```
+
+Each `throwing()` throws the format's syntax and constraint exceptions exactly as `parse` does. `constraint` throws
+the same unless it is overridden, so where the parser has no option set, and refuses no value, the refusal is a lambda
+of `syntax` alone. Over octets the refusal is handed them as a `CharSequence` whose every character is the octet of
+its value, made only for a refusal and only for the caller's own function.
+
+No form here admits an IPv6 address's zone (`fe80::1%eth0`), so the functions carry none.
+
+## Speed
+
+An address, a network and an EUI are read in one pass that admits only well-formed text and yields its numbers: IPv4
+digit by digit, IPv6 group by group through a table of ASCII's hexadecimal digits, an EUI by the separator at each
+third position and the same table. Anything that pass does not admit goes to the scanner, one character at a time,
+which alone names a refusal's reason and index. `parseIpv6`, which builds the JDK's `Inet6Address` from octets, is
+the one form that runs the scanner first, writing the octets as it goes. The JDK's own readers are not used, since
+their verdicts are not the RFCs': `Inet4Address.ofLiteral` takes `0177.0.0.1` (as 177.0.0.1), `1.2.3` and
+`3221225985`; `Inet6Address.ofLiteral` takes `[::1]`, `::00001`, `::0177.0.0.1` and `fe80::1%1`, and answers
+`::ffff:192.0.2.1` with an `Inet4Address`; `HexFormat` reads one separator it is told and no other.
+
+Nanoseconds a call, median of 7 timed runs in each of two JVMs, cycling through 1,024 distinct texts, JDK 25.0.2,
+Apple M3 Max, JIT warmed, with the JDK's own call beside each where it has one:
+
+| | IPv4 | IPv6 | The JDK's |
+|---|---|---|---|
+| `InternetAddress.parseIpv4` / `parseIpv6` | 16 | 58 | `ofLiteral`: 15 / 69 |
+| `tryParseIpv4` / `tryParseIpv6` | 16 | 61 | |
+| `isIpv4` / `isIpv6` | 17 | 46 | |
+| a reader's `.read`, a `String` / UTF-8 octets | 18 / 25 | 45 / 40 | |
+| `writeIpv4` / `writeIpv6` into a `byte[]` | 10 | 30 | |
+| `writeIpv4` into a `StringBuilder` | 16 | | `append(text(address))`: 23 |
+| `text` | 18 | 52 | `getHostAddress`: 11 / 78 |
+| `CidrInet4Network.parse` / `CidrInet6Network.parse` | 21 | 39 | |
+| `isWellFormed` | 21 | 40 | |
+| a network reader's `.read`, a `String` / UTF-8 octets | 23 / 18 | 43 / 37 | |
+| `writeText` into a `byte[]` | 10 | 31 | |
+| `CidrInet4Network.writeText` into a `StringBuilder` | 20 | | `append(network.text())`: 30 / 43 |
+
+| | EUI-48 | EUI-64 | The JDK's |
+|---|---|---|---|
+| `MacAddress.parseEui48` / `parseEui64` | 11 | 14 | `HexFormat.ofDelimiter` the text's separator, `parseHex`: 23 |
+| `isEui48` / `isEui64` | 11 | 15 | |
+| a reader's `.read`, a `String` / UTF-8 octets | 12 / 10 | 14 | |
+| `writeEui48` into a `byte[]` | 7.8 | | `HexFormat.formatHex` into a `StringBuilder`: 10 |
+
+`getHostAddress` writes an IPv6 address's eight groups uncompressed, not RFC 5952's form. An IPv6 address or network
+and an EUI have no `StringBuilder` writer: appending the `String` written whole is as fast as a builder taking the
+text a character at a time.
+
 ## What a parse allocates
 
 Bytes allocated per call, for the input named. **Beyond the value** is what a successful call allocates and drops:
@@ -176,15 +272,18 @@ IPv4 `192.0.2.1`, refused `192.0.2.256`; IPv6 `2001:db8::1`, refused `2001:db8::
 
 | Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
 |---|---|---|---|---|
-| `InternetAddress.parseIpv4` / `parseIpv6` | `Inet4Address` (56) / `Inet6Address` (120) | 24 / 32: the octet array the JDK's factory takes | 3,208 / 3,232 | |
-| `InternetAddress.tryParseIpv4` / `tryParseIpv6` | `Optional` of the address | 40 / 48 | | 24 / 32: the octet array |
+| `InternetAddress.parseIpv4` / `parseIpv6` | `Inet4Address` (56) / `Inet6Address` (120) | 24 / 32: the octet array the JDK's factory takes | 3,184 / 3,184 | |
+| `InternetAddress.tryParseIpv4` / `tryParseIpv6` | `Optional` of the address | 40 / 48 | | 0 |
 | `InternetAddress.isIpv4` / `isIpv6` | `boolean` | 0 | | 0 |
-| `InternetAddressParser.IPV4` / `IPV6` `.parse` | the address | 24 / 32: the octet array | 3,208 / 3,232 | |
-| `InternetAddressParser.IPV4` / `IPV6` `.tryParse` | `Optional` of the address | 40 / 48 | | 24 / 32 |
+| `InternetAddressParser.IPV4` / `IPV6` `.parse` | the address | 24 / 32: the octet array | 3,184 / 3,184 | |
+| `InternetAddressParser.IPV4` / `IPV6` `.tryParse` | `Optional` of the address | 40 / 48 | | 0 |
 | `InternetAddressParser.IPV4` / `IPV6` `.isValid` | `boolean` | 0 | | 0 |
-| a parser with `within` and `excluding` set, `.parse` | the address | 24 / 32: the octet array | 3,112 / 3,176, `198.51.100.1` / `2001:db9::1` outside `within` | |
-| the same parser, `.tryParse` | `Optional` of the address | 40 / 48 | | 24 / 32 |
-| the same parser, `.isValid` | `boolean` | 24 / 32: the octet array, judged against the lists | | 24 / 32 |
+| a parser with `within` and `excluding` set, `.parse` | the address | 24 / 32: the octet array | 3,112 / 3,208, `198.51.100.1` / `2001:db9::1` outside `within` | |
+| the same parser, `.tryParse` | `Optional` of the address | 40 / 48 | | 0 |
+| the same parser, `.isValid` | `boolean` | 0 | | 0 |
+| the same parser, `.parse(text, value, refusal)` with functions that build nothing | what they return | 0 | | 0, refused as text or by an option |
+| the same, of a `byte[]`, or its bound reader's `.read` | what they return | 0 | | 16 for text refused: the octets' view the refusal is handed |
+| `InternetAddress.writeIpv4` / `writeIpv6`, into a `byte[]`; `writeIpv4` into a `StringBuilder` with room | the end / nothing | 0 | | |
 
 ### CIDR networks
 
@@ -192,15 +291,18 @@ IPv4 `192.0.2.0/24`, refused `192.0.2.0/33`; IPv6 `2001:db8::/32`, refused `2001
 
 | Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
 |---|---|---|---|---|
-| `CidrInet4Network.parse` / `CidrInet6Network.parse` | `CidrInet4Network` (48) / `CidrInet6Network` (56) | 24 / 32: the prefix octets, which the record's constructor copies | 3,144 / 3,160 | |
-| `CidrInet4Network.tryParse` / `CidrInet6Network.tryParse` | `Optional` of the network | 40 / 48 | | 24 / 32: the prefix octets |
+| `CidrInet4Network.parse` / `CidrInet6Network.parse` | `CidrInet4Network` (48) / `CidrInet6Network` (56) | 24 / 32: the prefix octets, which the record's constructor copies | 3,088 / 3,096 | |
+| `CidrInet4Network.tryParse` / `CidrInet6Network.tryParse` | `Optional` of the network | 40 / 48 | | 0 |
 | `CidrInet4Network.isWellFormed` / `CidrInet6Network.isWellFormed` | `boolean` | 0 | | 0 |
-| `CidrNetworkParser.IPV4` / `IPV6` `.parse` | the network | 24 / 32: the prefix octets | 3,144 / 3,160 | |
-| `CidrNetworkParser.IPV4` / `IPV6` `.tryParse` | `Optional` of the network | 40 / 48 | | 24 / 32 |
-| `CidrNetworkParser.IPV4` / `IPV6` `.isValid` | `boolean` | 72 / 88: the network is built to be judged | | 24 / 32 |
+| `CidrNetworkParser.IPV4` / `IPV6` `.parse` | the network | 24 / 32: the prefix octets | 3,088 / 3,096 | |
+| `CidrNetworkParser.IPV4` / `IPV6` `.tryParse` | `Optional` of the network | 40 / 48 | | 0 |
+| `CidrNetworkParser.IPV4` / `IPV6` `.isValid` | `boolean` | 0 | | 0 |
 | a parser with `minPrefix`, `maxPrefix`, `within` and `excluding` set, `.parse` of `10.2.0.0/16` / `2001:db8:1::/48` | the network | 24 / 32: the prefix octets | 3,072 / 3,112, `10.1.2.0/24` / `2001:db8:ffff::/56` excluded | |
-| the same parser, `.tryParse` | `Optional` of the network | 40 / 48 | | 72 / 88: the network, built to be judged |
-| the same parser, `.isValid` | `boolean` | 72 / 88 | | 72 / 88 |
+| the same parser, `.tryParse` | `Optional` of the network | 40 / 48 | | 0 |
+| the same parser, `.isValid` | `boolean` | 0 | | 0 |
+| the same parser, `.parse(text, value, refusal)` with functions that build nothing | what they return | 0 | | 0, refused as text or by an option |
+| its bound reader's `.read` of a `byte[]` | what they return | 0 | | |
+| `CidrInet4Network.writeText` / `CidrInet6Network.writeText`, into a `byte[]`; IPv4's into a `StringBuilder` with room | the end / nothing | 0 | | |
 
 ### EUI-48 and EUI-64
 
@@ -209,9 +311,11 @@ EUI-48 `00:00:5e:00:53:01`, refused `00:00:5e:00:53:0g`; EUI-64 `02:00:5e:10:00:
 
 | Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
 |---|---|---|---|---|
-| `MacAddress.parseEui48` / `parseEui64` | `byte[]` (24 / 24) | 0 | 3,112 / 3,136 | |
-| `MacAddress.tryParseEui48` / `tryParseEui64` | `Optional<byte[]>` | 16: the `Optional` | | 24 / 24: the octet array |
+| `MacAddress.parseEui48` / `parseEui64` | `byte[]` (24 / 24) | 0 | 3,088 / 3,112 | |
+| `MacAddress.tryParseEui48` / `tryParseEui64` | `Optional<byte[]>` | 16: the `Optional` | | 0 |
 | `MacAddress.isEui48` / `isEui64` | `boolean` | 0 | | 0 |
+| `MacAddress.parseEui48(text, value, refusal)` / `parseEui64` with functions that build nothing, of text or a `byte[]`, or a bound reader's `.read` | what they return | 0 | | 0 |
+| `MacAddress.writeEui48` / `writeEui64`, into a `byte[]` | the end | 0 | | |
 
 ### Mailbox
 

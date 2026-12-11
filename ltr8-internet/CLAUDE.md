@@ -37,6 +37,11 @@ diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto 
   regex-and-split oracle of the same RFC productions; `HostEquivalenceTest` and `IriEquivalenceTest` hold the host
   and reference judgements to `LegacyHostName` and `LegacyIriGrammar`, a throwing implementation of each kept as the
   oracle, message for message.
+- An address, a network and an EUI are read twice over: an admit-only reader (`AddressGrammar.admitIpv4`,
+  `admitIpv6`, `MacAddress.read`) that takes a `CharSequence` or a `byte[]` and yields numbers, and the scanner, the
+  one judge of a refusal's reason and index, run only on what the reader did not admit. Change the language of
+  either and `AdmitOracleTest` fails: the two must admit exactly the same texts, and the scanner accepting what the
+  reader refused is an `IllegalStateException`. Options are judged on the numbers (`Networks`), never on a built value.
 - One grammar per form: `Iri`'s IP literals read through `InternetAddress`.
 - Text is a `CharSequence`. The octet formats (addresses, networks, EUIs) read it by `charAt` within
   `[from, to)` and never call `toString()`, `subSequence()`, `indexOf` or `substring` on it short of building a

@@ -34,6 +34,17 @@ public record CidrInet6Network(byte[] prefix, int prefixLength) implements CidrN
     }
 
     /**
+     * The network whose address's halves are {@code high} and {@code low} and whose prefix length is
+     * {@code prefixLength}, as {@link CidrInet6NetworkValue#of} receives them, so that {@code CidrInet6Network::of} is
+     * that function.
+     *
+     * @throws IllegalArgumentException if {@code prefixLength} is outside 0-128
+     */
+    public static CidrInet6Network of(long high, long low, int prefixLength) {
+        return new CidrInet6Network(Networks.octets(high, low, 16), prefixLength);
+    }
+
+    /**
      * The network {@code text} names, its host bits unjudged: {@link #hostBitsAreZero} is that question.
      *
      * @throws CidrSyntaxException if the text is not an IPv6 address, a {@code /} and a prefix length of 0-128
@@ -51,7 +62,7 @@ public record CidrInet6Network(byte[] prefix, int prefixLength) implements CidrN
      * @throws NullPointerException if {@code text} is null
      */
     public static CidrInet6Network parse(CharSequence text, int from, int to) {
-        return (CidrInet6Network) AddressFamily.IPV6.network(text, from, to);
+        return CidrNetworkParser.WELL_FORMED_IPV6.parse(text, from, to);
     }
 
     public static Optional<CidrInet6Network> tryParse(CharSequence text) {
@@ -59,7 +70,7 @@ public record CidrInet6Network(byte[] prefix, int prefixLength) implements CidrN
     }
 
     public static Optional<CidrInet6Network> tryParse(CharSequence text, int from, int to) {
-        return Optional.ofNullable((CidrInet6Network) AddressFamily.IPV6.tryNetwork(text, from, to));
+        return CidrNetworkParser.WELL_FORMED_IPV6.tryParse(text, from, to);
     }
 
     /** Whether {@link #parse} would return a network. */
@@ -69,7 +80,36 @@ public record CidrInet6Network(byte[] prefix, int prefixLength) implements CidrN
 
     /** Whether {@link #parse(CharSequence, int, int)} would return a network. */
     public static boolean isWellFormed(CharSequence text, int from, int to) {
-        return AddressFamily.IPV6.isNetwork(text, from, to);
+        return CidrNetworkParser.WELL_FORMED_IPV6.isValid(text, from, to);
+    }
+
+    /**
+     * Writes the network whose address's halves are {@code high} and {@code low} and whose prefix length is
+     * {@code prefixLength}, as {@link CidrInet6NetworkValue#of} receives them, into {@code destination} from
+     * {@code offset}: the text {@link #text()} gives, in ASCII octets, its bits past the prefix as given. There is no
+     * {@code StringBuilder} form: appending {@link #text()} is no slower, as {@link InternetAddress} says of an address.
+     *
+     * @return the index after the last octet written
+     * @throws IllegalArgumentException if {@code prefixLength} is outside 0-128
+     * @throws IndexOutOfBoundsException if {@code destination} has too few octets from {@code offset} for the text,
+     *         before anything is written
+     * @throws NullPointerException if {@code destination} is null
+     */
+    public static int writeText(long high, long low, int prefixLength, byte[] destination, int offset) {
+        checkPrefixLength(prefixLength);
+        Objects.requireNonNull(destination, "destination");
+        if (offset < 0 || destination.length - offset < InternetAddress.IPV6_LONGEST + 4) {
+            Objects.checkFromIndexSize(offset, InternetAddress.ipv6Length(high, low) + 1
+                    + (prefixLength < 10 ? 1 : prefixLength < 100 ? 2 : 3), destination.length);
+        }
+        return InternetAddress.writePrefixLength(prefixLength, destination,
+                InternetAddress.writeIpv6(high, low, (Object) destination, offset));
+    }
+
+    private static void checkPrefixLength(int prefixLength) {
+        if (prefixLength < 0 || prefixLength > FAMILY_BITS) {
+            throw new IllegalArgumentException("prefix length " + prefixLength + " is outside 0-" + FAMILY_BITS);
+        }
     }
 
     /** A builder of a parser of IPv6 networks, which judges host bits and the options it is given. */

@@ -1,8 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.CidrConstraintException;
+import io.ltr8.internet.CidrInet4NetworkRefusal;
 import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.CidrNetworkParser;
+import io.ltr8.internet.CidrNetworkReader;
 import io.ltr8.internet.CidrSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
@@ -27,13 +29,15 @@ public final class Cidr4Parser implements AtomTypeParser<CidrInet4Network> {
     public static final Cidr4Parser UNCONSTRAINED = new Cidr4Parser(Cidr4Type.UNCONSTRAINED);
 
     private final Cidr4Type constraints;
-    private final CidrNetworkParser<CidrInet4Network> parser;
+    private final CidrNetworkReader<CidrInet4Network> reader;
 
     /** @throws IllegalStateException if a prefix bound lies outside 0-32 or above the other, which coherence refuses */
     public Cidr4Parser(Cidr4Type constraints) {
         this.constraints = constraints;
-        this.parser = NetworkRefusal.build(CidrInet4Network.parser().within(constraints.within())
+        CidrNetworkParser<CidrInet4Network> parser = NetworkRefusal.build(CidrInet4Network.parser()
+                .within(constraints.within())
                 .excluding(constraints.excluding()), constraints.minPrefix(), constraints.maxPrefix());
+        this.reader = parser.reader(CidrInet4Network::of, new Refusal(parser));
     }
 
     public Cidr4Type constraints() {
@@ -42,16 +46,7 @@ public final class Cidr4Parser implements AtomTypeParser<CidrInet4Network> {
 
     @Override
     public CidrInet4Network read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (CidrSyntaxException e) {
-            throw NetworkRefusal.syntax(text, e, CidrInet4Network.FAMILY_BITS, new AtomParseException("'" + text
-                    + "' is not a valid IPv4 network -- expected RFC 4632's CIDR notation, an address followed by "
-                    + "'/' and a prefix length of 0-32, with zero host bits beyond the prefix (§5.5)",
-                    "an IPv4 network in CIDR notation"));
-        } catch (CidrConstraintException e) {
-            throw NetworkRefusal.network(text, e.network(), e.constraint(), parser);
-        }
+        return reader.read(text);
     }
 
     @Override
@@ -82,5 +77,28 @@ public final class Cidr4Parser implements AtomTypeParser<CidrInet4Network> {
     @Override
     public String toString() {
         return "Cidr4Parser[constraints=" + constraints + "]";
+    }
+
+    /** Each refusal as this vocabulary's diagnostic, the one exception a refused text builds. */
+    private record Refusal(CidrNetworkParser<CidrInet4Network> parser)
+            implements CidrInet4NetworkRefusal<CidrInet4Network> {
+
+        @Override
+        public CidrInet4Network syntax(CharSequence text, int from, int to, CidrSyntaxException.Reason reason,
+                int index) {
+            if (reason == CidrSyntaxException.Reason.PREFIX_ABOVE_WIDTH) {
+                throw NetworkRefusal.prefixAboveWidth(text.toString(), index, CidrInet4Network.FAMILY_BITS);
+            }
+            throw new AtomParseException("'" + text
+                    + "' is not a valid IPv4 network -- expected RFC 4632's CIDR notation, an address followed by "
+                    + "'/' and a prefix length of 0-32, with zero host bits beyond the prefix (§5.5)",
+                    "an IPv4 network in CIDR notation");
+        }
+
+        @Override
+        public CidrInet4Network constraint(CharSequence text, int from, int to,
+                CidrConstraintException.Constraint constraint, int address, int prefixLength) {
+            throw NetworkRefusal.network(text.toString(), prefixLength, constraint, parser);
+        }
     }
 }

@@ -39,21 +39,6 @@ enum AddressFamily {
         return scan(text, from, to, out) == AddressGrammar.ACCEPTED ? out : null;
     }
 
-    byte[] octets(CharSequence text, int from, int to) {
-        AddressGrammar.checkRange(text, from, to);
-        byte[] out = new byte[octets];
-        long refusal = scan(text, from, to, out);
-        if (refusal != AddressGrammar.ACCEPTED) {
-            throw new InternetAddressSyntaxException(this, refusal, text, from, to);
-        }
-        return out;
-    }
-
-    boolean matches(CharSequence text, int from, int to) {
-        AddressGrammar.checkRange(text, from, to);
-        return scan(text, from, to, null) == AddressGrammar.ACCEPTED;
-    }
-
     /**
      * The JDK's value for {@code octets}, which parses nothing and looks nothing up. An IPv6 address goes through
      * {@code Inet6Address.getByAddress(null, octets, -1)}: {@code InetAddress.getByAddress(byte[])} returns an
@@ -66,32 +51,5 @@ enum AddressFamily {
         } catch (UnknownHostException e) {
             throw new IllegalStateException(e); // thrown only for an array of the wrong length
         }
-    }
-
-    /**
-     * The network {@code text} names over {@code [from, to)}, host bits unjudged; refused by
-     * {@link CidrSyntaxException}.
-     */
-    CidrNetwork network(CharSequence text, int from, int to) {
-        AddressGrammar.checkRange(text, from, to);
-        byte[] prefix = new byte[octets];
-        long scanned = AddressGrammar.cidr(text, from, to, this, prefix);
-        if (scanned < 0) {
-            throw new CidrSyntaxException(this, scanned, text, from, to);
-        }
-        return CidrNetwork.of(prefix, (int) scanned);
-    }
-
-    /** The network {@code text} names over {@code [from, to)}, or {@code null}. */
-    CidrNetwork tryNetwork(CharSequence text, int from, int to) {
-        AddressGrammar.checkRange(text, from, to);
-        byte[] prefix = new byte[octets];
-        long scanned = AddressGrammar.cidr(text, from, to, this, prefix);
-        return scanned < 0 ? null : CidrNetwork.of(prefix, (int) scanned);
-    }
-
-    boolean isNetwork(CharSequence text, int from, int to) {
-        AddressGrammar.checkRange(text, from, to);
-        return AddressGrammar.cidr(text, from, to, this, null) >= 0;
     }
 }

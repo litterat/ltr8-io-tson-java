@@ -42,12 +42,11 @@ public final class CidrSyntaxException extends IllegalArgumentException {
     private final Reason reason;
     private final int index;
 
-    CidrSyntaxException(AddressFamily family, long refusal, CharSequence text, int from, int to) {
-        this(family, AddressGrammar.cidrReason(refusal), AddressGrammar.index(refusal), text, from, to,
-                AddressGrammar.cidrReason(refusal) != Reason.ADDRESS ? null
-                        : new InternetAddressSyntaxException(family,
-                                InternetAddressSyntaxException.Reason.values()[AddressGrammar.addressReason(refusal)],
-                                AddressGrammar.index(refusal), text, from, AddressGrammar.slash(text, from, to)));
+    /** The address's own refusal, the cause of {@link Reason#ADDRESS}, is read again from the text before the slash. */
+    CidrSyntaxException(AddressFamily family, Reason reason, int index, CharSequence text, int from, int to) {
+        this(family, reason, index, text, from, to, reason != Reason.ADDRESS ? null
+                : new InternetAddressSyntaxException(family, family.scan(text, from,
+                        AddressGrammar.slash(text, from, to), null), text, from, AddressGrammar.slash(text, from, to)));
     }
 
     private CidrSyntaxException(AddressFamily family, Reason reason, int index, CharSequence text, int from, int to,
