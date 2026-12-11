@@ -152,7 +152,8 @@ class EquivalenceTest {
                                 : new BytesSyntaxException(encoding, e.reason(), e.index() - from, text, 0,
                                         text.length()), text);
                     }
-                    assertEquals(legacy, ranged, () -> encoding + " ranged " + escaped(buffer));
+                    LegacyBytesCodec.assertSameOutcome(legacy, ranged, text,
+                            () -> encoding + " ranged " + escaped(buffer));
                 }
             }
         }
@@ -177,7 +178,8 @@ class EquivalenceTest {
     }
 
     private static void assertSameRead(BytesEncoding encoding, String text) {
-        assertEquals(legacy(encoding, text), library(encoding, text), () -> encoding + " " + escaped(text));
+        LegacyBytesCodec.assertSameOutcome(legacy(encoding, text), library(encoding, text), text,
+                () -> encoding + " " + escaped(text));
     }
 
     /** The octets as hex, or the refusal's words, so that two reads compare whole. */

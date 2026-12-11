@@ -294,10 +294,16 @@ public final class BytesParser {
             return -1;
         }
         Octets octets = new Octets(text);
-        return refused(octets, from, to, refusal, Rfc4648.scan(encoding, octets, from, to, null, 0));
+        return report(octets, from, to, refusal, Rfc4648.scan(encoding, octets, from, to, null, 0));
     }
 
+    /** A text's refusal, its length judged in code points, where a reason is asked for. */
     private int refused(CharSequence text, int from, int to, BytesRefusal refusal, long scanned) {
+        return refusal == NONE ? -1
+                : report(text, from, to, refusal, Rfc4648.inCodePoints(encoding, text, from, to, scanned));
+    }
+
+    private int report(CharSequence text, int from, int to, BytesRefusal refusal, long scanned) {
         if (scanned == Rfc4648.ADMITTED) {
             throw new IllegalStateException("a text the scanner admits was refused as " + encoding.label);
         }

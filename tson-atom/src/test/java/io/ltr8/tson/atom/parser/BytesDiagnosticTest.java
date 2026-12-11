@@ -33,8 +33,9 @@ class BytesDiagnosticTest {
         syntax(BASE64, "TWé=", "'TWé=" + rfc + "Illegal base64 character -17", "a base64 encoding");
         syntax(BASE64, "TW\u0000=", "'TW\u0000=" + rfc + "Illegal base64 character 0", "a base64 encoding");
         syntax(BASE64, "TW中=", "'TW中=" + rfc + "Illegal base64 character 3f", "a base64 encoding");
-        syntax(BASE64, "TW😀", "'TW😀" + rfc + "Illegal base64 character 3f",
-                "a base64 encoding");
+        syntax(BASE64, "TW😀", "'TW😀' is not a valid base64 encoding -- length must be a multiple of 4 once "
+                + "padded (RFC 4648, §5.3)", "a base64 encoding");
+        syntax(BASE64, "T😀Fu", "'T😀Fu" + rfc + "Illegal base64 character 3f", "a base64 encoding");
         syntax(BASE64, "====", "'====" + rfc + "Input byte array has wrong 4-byte ending unit", "a base64 encoding");
         syntax(BASE64, "TWFu====", "'TWFu====" + rfc + "Input byte array has wrong 4-byte ending unit",
                 "a base64 encoding");
@@ -69,7 +70,7 @@ class BytesDiagnosticTest {
                     "a base64 encoding");
             syntax(BASE64, data + "TW中=", "'" + data + "TW中=" + rfc + "Illegal base64 character 3f",
                     "a base64 encoding");
-            syntax(BASE64, data + "TW😀", "'" + data + "TW😀" + rfc + "Illegal base64 character 3f",
+            syntax(BASE64, data + "😀😀😀😀", "'" + data + "😀😀😀😀" + rfc + "Illegal base64 character 3f",
                     "a base64 encoding");
             syntax(BASE64, data + "TW=A", "'" + data + "TW=A" + rfc + "Input byte array has wrong 4-byte ending unit",
                     "a base64 encoding");
@@ -108,7 +109,9 @@ class BytesDiagnosticTest {
                 + "(RFC 4648 §6)", "a base32 encoding");
         syntax(BASE32, "Mé======", "'Mé======' is not a valid base32 encoding -- 'é' is not in the "
                 + "base32 alphabet (RFC 4648 §6)", "a base32 encoding");
-        syntax(BASE32, "😀MZXW6Y", "'😀MZXW6Y' is not a valid base32 encoding -- '\uD83D' is not "
+        syntax(BASE32, "😀MZXW6Y", "'😀MZXW6Y' is not a valid base32 encoding -- length must be a multiple of 8 "
+                + "once padded (RFC 4648 §6, §5.3)", "a base32 encoding");
+        syntax(BASE32, "😀MZXW6YT", "'😀MZXW6YT' is not a valid base32 encoding -- '\uD83D' is not "
                 + "in the base32 alphabet (RFC 4648 §6)", "a base32 encoding");
     }
 
@@ -119,7 +122,8 @@ class BytesDiagnosticTest {
                 "a hex encoding");
         syntax(HEX, "aé", "'aé' is not valid hex (RFC 4648 §8, §5.3): not a hexadecimal digit: "
                 + "\"é\" = 233", "a hex encoding");
-        syntax(HEX, "😀", "'😀' is not valid hex (RFC 4648 §8, §5.3): not a hexadecimal digit: "
+        syntax(HEX, "😀", "'😀' is not valid hex (RFC 4648 §8, §5.3): string length not even: 1", "a hex encoding");
+        syntax(HEX, "a😀", "'a😀' is not valid hex (RFC 4648 §8, §5.3): not a hexadecimal digit: "
                 + "\"\uD83D\" = 55357", "a hex encoding");
         syntax(HEX, "ab==", "'ab==' is not valid hex (RFC 4648 §8, §5.3): not a hexadecimal digit: \"=\" = 61",
                 "a hex encoding");

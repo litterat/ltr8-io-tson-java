@@ -149,13 +149,13 @@ class JdkPathTest {
         String buffer = "x=" + text + "==";
         int from = 2;
         int to = from + text.length();
-        assertEquals(expected, outcome(encoding, text, 0, () -> encoding.parse(text)), text);
-        assertEquals(expected, outcome(encoding, text, from, () -> encoding.parse(buffer, from, to)), text);
-        assertEquals(expected, outcome(encoding, text, 0, () -> encoding.parse(new StringBuilder(text))), text);
-        assertEquals(expected, outcome(encoding, text, from,
-                () -> encoding.parse(new StringBuilder(buffer), from, to)), text);
-        assertEquals(expected, outcome(encoding, text, from,
-                () -> encoding.parse(CharBuffer.wrap(buffer), from, to)), text);
+        for (String read : List.of(outcome(encoding, text, 0, () -> encoding.parse(text)),
+                outcome(encoding, text, from, () -> encoding.parse(buffer, from, to)),
+                outcome(encoding, text, 0, () -> encoding.parse(new StringBuilder(text))),
+                outcome(encoding, text, from, () -> encoding.parse(new StringBuilder(buffer), from, to)),
+                outcome(encoding, text, from, () -> encoding.parse(CharBuffer.wrap(buffer), from, to)))) {
+            LegacyBytesCodec.assertSameOutcome(expected, read, text, () -> text);
+        }
         boolean admitted = !expected.startsWith("refused: ");
         assertEquals(admitted, encoding.isValid(buffer, from, to), text);
         assertEquals(admitted ? expected : null, encoding.tryParse(buffer, from, to).map(HexFormat.of()::formatHex)

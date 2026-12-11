@@ -175,11 +175,18 @@ public final class MediaType {
     }
 
     private static boolean isRestrictedName(CharSequence text, int from, int to) {
-        return isNameLength(to - from) && nameCharacterRefused(text, from, to) < 0;
+        return isNameLength(text, from, to) && nameCharacterRefused(text, from, to) < 0;
     }
 
-    static boolean isNameLength(int length) {
-        return length >= 1 && length <= MAX_NAME;
+    /**
+     * Whether the name over {@code [from, to)} is 1 to 127 code points long. Code points are counted only past 127
+     * UTF-16 units, where a name of ASCII alone is already too long, and to twice that, beyond which no name is short
+     * enough however many surrogate pairs it holds.
+     */
+    static boolean isNameLength(CharSequence text, int from, int to) {
+        int length = to - from;
+        return length >= 1 && (length <= MAX_NAME
+                || length <= 2 * MAX_NAME && Character.codePointCount(text, from, to) <= MAX_NAME);
     }
 
     /** The first character of the name over {@code [from, to)}, not empty, that may not stand where it does, or -1. */

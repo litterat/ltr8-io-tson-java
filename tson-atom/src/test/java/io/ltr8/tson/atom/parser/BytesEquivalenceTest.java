@@ -30,7 +30,7 @@ class BytesEquivalenceTest {
                         : LegacyBytesRead.write(type.encoding(), randomOctets(random));
                 String text = random.nextInt(4) != 0 || drawn.isEmpty() ? drawn : changed(random, drawn);
                 String expected = outcome(() -> LegacyBytesRead.read(type, text));
-                assertEquals(expected, outcome(() -> parser.read(text)), type + " " + text);
+                assertSameOutcome(expected, outcome(() -> parser.read(text)), type, text);
             }
             byte[] octets = randomOctets(random);
             assertEquals(LegacyBytesRead.write(type.encoding(), octets), parser.write(octets));
@@ -60,9 +60,26 @@ class BytesEquivalenceTest {
                 }
                 String text = random.nextInt(4) != 0 || drawn.isEmpty() ? drawn : changed(random, drawn);
                 String expected = outcome(() -> LegacyBytesRead.read(type, text));
-                assertEquals(expected, outcome(() -> parser.read(text)), type + " " + text);
+                assertSameOutcome(expected, outcome(() -> parser.read(text)), type, text);
             }
         }
+    }
+
+    /**
+     * The old parser counted a length in UTF-16 units, and the library counts code points, so a text holding a
+     * surrogate pair, refused by both as no encoding, may be refused in other words.
+     */
+    private static void assertSameOutcome(String expected, String actual, BytesType type, String text) {
+        if (text.codePointCount(0, text.length()) == text.length()) {
+            assertEquals(expected, actual, type + " " + text);
+        } else {
+            assertEquals(unworded(expected), unworded(actual), type + " " + text);
+        }
+    }
+
+    private static String unworded(String outcome) {
+        int colon = outcome.indexOf(": ");
+        return colon < 0 ? outcome : outcome.substring(0, colon) + outcome.substring(outcome.lastIndexOf(" / "));
     }
 
     private interface Read {

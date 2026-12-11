@@ -118,18 +118,41 @@ final class Rfc4648 {
 
     /**
      * Whether the text over {@code [from, to)} is of {@code encoding}: {@link #ADMITTED}, its octets written to
-     * {@code octets} from {@code at} where that is not null, or the refusal. The one judge of why a text is refused.
+     * {@code octets} from {@code at} where that is not null, or the refusal, which {@link #inCodePoints} judges again
+     * before it is given. With that, the one judge of why a text is refused.
      */
     static long scan(BytesEncoding encoding, CharSequence text, int from, int to, byte[] octets, int at) {
         if ((to - from) % encoding.quantum != 0) {
             return refusal(Reason.LENGTH, -1);
         }
+        return characters(encoding, text, from, to, octets, at);
+    }
+
+    private static long characters(BytesEncoding encoding, CharSequence text, int from, int to, byte[] octets,
+            int at) {
         return switch (encoding) {
             case BASE64 -> base64(BASE64_VALUES, text, from, to, octets, at);
             case BASE64URL -> base64(BASE64URL_VALUES, text, from, to, octets, at);
             case BASE32 -> base32(text, from, to, octets, at);
             case BASE16 -> base16(text, from, to, octets, at);
         };
+    }
+
+    /**
+     * The refusal {@link #scan} answered, judged again with the length in code points, which a refusal states. A
+     * scan judges the length in UTF-16 units, so that a text of ASCII costs nothing more and a verdict alone is
+     * never counted: the two units differ only where the text holds a surrogate pair, which is refused in either.
+     * Before the first character beyond ASCII the scanner answers the same in either unit, so only the length need
+     * be judged again; the pair, outside every alphabet, ends the scan where the length in UTF-16 units is wrong.
+     */
+    static long inCodePoints(BytesEncoding encoding, CharSequence text, int from, int to, long scanned) {
+        boolean whole = (to - from) % encoding.quantum == 0;
+        // A String counts its own code points without reading a text of Latin-1 alone, the usual refused text.
+        int count = text instanceof String s ? s.codePointCount(from, to) : Character.codePointCount(text, from, to);
+        if (whole == (count % encoding.quantum == 0)) {
+            return scanned;
+        }
+        return whole ? refusal(Reason.LENGTH, -1) : characters(encoding, text, from, to, null, 0);
     }
 
     /**

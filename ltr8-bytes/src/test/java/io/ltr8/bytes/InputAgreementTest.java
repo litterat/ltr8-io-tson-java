@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.ltr8.bytes.BytesConstraintException.Constraint;
 import io.ltr8.bytes.BytesSyntaxException.Reason;
 import java.nio.CharBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -88,12 +89,18 @@ class InputAgreementTest {
         int count = encoding.count(text, 0, text.length());
         if (admitted) {
             assertEquals(scanned.octets.length() / 2, count, text);
-        } else if (scanned.reason == Reason.LENGTH || scanned.reason == Reason.PADDING
-                && encoding == BytesEncoding.BASE32) {
+        } else if ((scanned.reason == Reason.LENGTH || scanned.reason == Reason.PADDING
+                && encoding == BytesEncoding.BASE32) && text.codePointCount(0, text.length()) == text.length()) {
+            // The count sizes an array, so counts UTF-16 units; a text holding a surrogate pair is refused anyway.
             assertEquals(-1, count, text);
         }
         byte[] octets = octets(text);
         assertEquals(count, encoding.count(octets, 0, octets.length), text);
+        // A length of octets counts octets, so octets standing for a text holding a surrogate pair are judged as the
+        // text they spell, one character for each octet.
+        String spelled = new String(octets, StandardCharsets.ISO_8859_1);
+        Outcome scannedOctets = text.codePointCount(0, text.length()) == text.length() ? scanned
+                : outcome(() -> parser.parse(CharBuffer.wrap(spelled)));
         boolean worded = text.chars().allMatch(c -> c <= 0xFF);
 
         for (int offset : new int[] {0, 3}) {
@@ -121,7 +128,7 @@ class InputAgreementTest {
             for (byte[] array : List.of(octets, bufferOctets)) {
                 int at = array.length == text.length() ? 0 : from;
                 int end = at + text.length();
-                Outcome expected = jdkIndexed(expected(scanned, asString, decodedAsOctets).shifted(at), at);
+                Outcome expected = jdkIndexed(expected(scannedOctets, asString, decodedAsOctets).shifted(at), at);
                 Outcome parsed = outcome(() -> parser.parse(array, at, end));
                 assertEquals(worded ? expected : expected.unworded(), worded ? parsed : parsed.unworded(), text);
                 Outcome written = into(parser, offset, count,

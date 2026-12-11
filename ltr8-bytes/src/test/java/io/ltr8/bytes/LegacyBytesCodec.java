@@ -1,7 +1,11 @@
 package io.ltr8.bytes;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.function.Supplier;
 
 /**
  * The read and write paths this library replaced, kept as the oracle its verdicts are tested against: a length check,
@@ -29,6 +33,19 @@ final class LegacyBytesCodec {
     static final String LENGTH = "length";
 
     private LegacyBytesCodec() {
+    }
+
+    /**
+     * That the library read {@code text} as the old read did, {@code expected} and {@code actual} each the octets as
+     * hex or {@code "refused: "} and the words. The old read counted a length in UTF-16 units, where the library
+     * counts code points, so a text holding a surrogate pair, refused by both, may be refused for another reason.
+     */
+    static void assertSameOutcome(String expected, String actual, String text, Supplier<String> message) {
+        if (text.codePointCount(0, text.length()) == text.length()) {
+            assertEquals(expected, actual, message);
+        } else {
+            assertTrue(expected.startsWith("refused: ") && actual.startsWith("refused: "), message);
+        }
     }
 
     static byte[] decode(BytesEncoding encoding, String text) {
