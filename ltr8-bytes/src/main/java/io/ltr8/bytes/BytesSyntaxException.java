@@ -6,8 +6,8 @@ package io.ltr8.bytes;
  * the message is for reading, and may change.
  *
  * <p><b>A long base64 or base64url text is refused for {@link Reason#DECODER}</b>, with no index, where its length
- * is right: a {@code parse} of one held in a {@code String} or a {@code StringBuilder} is decoded by
- * {@link java.util.Base64}, which names no reason any port can give. No caller should rely on the index there; the
+ * is right: a {@code parse} of one held in a {@code String}, a {@code StringBuilder} or a {@code byte[]} is decoded
+ * by {@link java.util.Base64}, which names no reason any port can give. No caller should rely on the index there; the
  * other reasons are given where this library scans the text itself.
  *
  * <p><b>The order a text is judged in</b>, which decides the reason where text breaks two rules, is its encoding's,

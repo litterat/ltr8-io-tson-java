@@ -26,7 +26,9 @@ class PublicSurfaceTest {
 
     private static final Set<String> READS = Set.of("parse(CharSequence)", "parse(CharSequence,int,int)",
             "tryParse(CharSequence)", "tryParse(CharSequence,int,int)", "isValid(CharSequence)",
-            "isValid(CharSequence,int,int)");
+            "isValid(CharSequence,int,int)", "parse(CharSequence,int,int,byte[],int,BytesRefusal)",
+            "parse(byte[],int,int)", "tryParse(byte[],int,int)", "isValid(byte[],int,int)",
+            "parse(byte[],int,int,byte[],int,BytesRefusal)");
 
     @Test
     void theOnlyPublicTypesAreTheSettled() throws Exception {
@@ -46,15 +48,25 @@ class PublicSurfaceTest {
             }
         }
         assertEquals(Set.of("BytesEncoding", "BytesParser", "BytesParser$Builder", "BytesSyntaxException",
-                "BytesSyntaxException$Reason", "BytesConstraintException", "BytesConstraintException$Constraint"),
-                exported);
+                "BytesSyntaxException$Reason", "BytesConstraintException", "BytesConstraintException$Constraint",
+                "BytesRefusal"), exported);
     }
 
     @Test
     void theEncodingHasExactlyTheSettledMembers() {
         assertEquals(union(READS, "field BASE64", "field BASE64URL", "field BASE32", "field BASE16", "text(byte[])",
-                "text(byte[],int,int)", "parser()", "values()", "valueOf(String)"),
+                "text(byte[],int,int)", "count(CharSequence,int,int)", "count(byte[],int,int)", "textLength(int)",
+                "writeText(byte[],int,int,byte[],int)", "parser()", "values()", "valueOf(String)"),
                 publicMembers(BytesEncoding.class));
+    }
+
+    @Test
+    void theRefusalIsFunctionalOnItsSyntaxMethod() {
+        assertEquals(Set.of("syntax(CharSequence,int,int,BytesEncoding,Reason,int)",
+                "decoder(CharSequence,int,int,BytesEncoding,IllegalArgumentException)",
+                "constraint(CharSequence,int,int,Constraint,int,long)", "throwing()"),
+                publicMembers(BytesRefusal.class));
+        assertTrue(BytesRefusal.class.isAnnotationPresent(FunctionalInterface.class));
     }
 
     @Test

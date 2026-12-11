@@ -184,14 +184,16 @@ module has a real `module-info.java`; module names mirror each module's root exp
   type never decides a verdict. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s
   terms.
 - **`ltr8-bytes`** — **only** `io.ltr8.bytes`: RFC 4648's base64, base64url, base32 and base16, read from a
-  `CharSequence` to a `byte[]` and written back (`BytesEncoding`), and `BytesParser`, which takes `length`,
-  `minLength` and `maxLength` over octets, its `build()` refusing what `tson-schema`'s coherence refuses. Every host
-  library decides padding, case, whitespace and trailing bits differently, and `java.util.Base64` takes text without
-  its padding, so the decision is its own: the length is judged before `java.util.Base64`, which decodes a long base64
-  text many times faster than a scan, sees it, and a refusal is a scanner's reason code and index any port can give.
+  `CharSequence` or ASCII octets to a `byte[]`, the caller's included, and written back (`BytesEncoding`), and
+  `BytesParser`, which takes `length`, `minLength` and `maxLength` over octets, its `build()` refusing what
+  `tson-schema`'s coherence refuses. Every host library decides padding, case, whitespace and trailing bits
+  differently, and `java.util.Base64` takes text without its padding, so the decision is its own: the length is judged
+  before `java.util.Base64`, which decodes a long base64 text many times faster than a scan, sees it, and a refusal is
+  a scanner's reason code and index any port can give.
   The octet count is known from the text's length and padding, so a length facet is judged before an octet is
   decoded. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms, and words
-  base64's and hex's refusals in the JDK's words, built from the reason and the index or taken from the cause.
+  base64's and hex's refusals in the JDK's words, in the refusal function it hands the library, built from the
+  reason and the index or taken from the JDK's own exception.
 - **`ltr8-number`** — **only** `io.ltr8.number`: a number's text read in full against a grammar of five switches
   (`NumberGrammar`, hand-written in `NumberScanner`, one method per ABNF rule), decomposed into its components as
   written (`NumberForm`, `RationalForm`, `ComplexForm`), read to an exact `BigInteger` or `BigDecimal`

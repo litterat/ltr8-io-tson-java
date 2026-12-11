@@ -130,7 +130,7 @@ class CharSequenceInputTest {
             assertThrows(IndexOutOfBoundsException.class, () -> encoding.isValid("TWFu", 0, 5));
             assertThrows(IndexOutOfBoundsException.class, () -> BytesParser.BASE64.isValid("TWFu", 2, 1));
             assertEquals("text", assertThrows(NullPointerException.class,
-                    () -> encoding.parse(null, 0, 0)).getMessage());
+                    () -> encoding.parse((CharSequence) null, 0, 0)).getMessage());
             assertEquals("text", assertThrows(NullPointerException.class,
                     () -> encoding.isValid(null)).getMessage());
             assertEquals("text", assertThrows(NullPointerException.class,

@@ -1152,18 +1152,39 @@ public enum BytesEncoding {                          // BASE64, BASE64URL, BASE3
     public String text(byte[] octets);               // padded; base32 upper case, base16 lower case
     public BytesParser.Builder parser();             // length, minLength, maxLength (octets, long), build()
     // each text form has a ranged (text, from, to) twin, and text a ranged (octets, from, to) twin
+    public int count(CharSequence text, int from, int to);  // octets a valid text holds, or -1; also over byte[]
+    public int parse(CharSequence text, int from, int to, byte[] destination, int offset, BytesRefusal refusal);
+                                                     // offset + count, or the refusal's answer; also over byte[]
+    public byte[] parse(byte[] text, int from, int to);  // ASCII octets in place; also tryParse, isValid
+    public long textLength(int count);               // the characters count octets are written in
+    public int writeText(byte[] octets, int from, int to, byte[] destination, int offset);  // offset + textLength
 }
 public final class BytesParser {                     // immutable
     public static final BytesParser BASE64, BASE64URL, BASE32, BASE16;   // no option set
     public byte[] parse(CharSequence text);          // or BytesSyntaxException, BytesConstraintException
     public Optional<BytesConstraintException.Constraint> violation(byte[] octets);  // MIN_LENGTH, MAX_LENGTH, LENGTH
+    // the encoding's reads, the options judged: parse into an array with a refusal, and over byte[]
+}
+@FunctionalInterface
+public interface BytesRefusal {                      // returns the parse's result or throws; not judged again
+    int syntax(CharSequence text, int from, int to, BytesEncoding encoding, BytesSyntaxException.Reason reason,
+            int index);
+    default int decoder(CharSequence text, int from, int to, BytesEncoding encoding,
+            IllegalArgumentException refused);       // java.util.Base64's refusal; syntax(DECODER, -1) by default
+    default int constraint(CharSequence text, int from, int to, BytesConstraintException.Constraint constraint,
+            int count, long limit);                  // throws BytesConstraintException unless overridden
+    static BytesRefusal throwing();                  // the library's exceptions, as parse throws them
 }
 ```
 
 Padding is required, nothing follows it, and no character outside the alphabet is read: no whitespace, no line break.
 Base32 is upper case only; base16 is either case. Non-canonical trailing bits (RFC 4648 §3.5) are accepted. The octet
-count is known from the text's length and padding, so a length option refuses before an octet is decoded. `!bytes`
-and every `binary.bytes_type` read and write through these, the facets the options.
+count is known from the text's length and padding, so a length option refuses before an octet is decoded. A parse
+into the caller's array judges the length, then the options, then the room, before it writes an octet; with a refusal
+that captures nothing, a refusal of text it scans allocates nothing (over octets, the 16-byte view it is handed).
+There is no value function: the octets are the caller's array. `!bytes` and every `binary.bytes_type` read through a
+parse into an array with the refusal of `tson-atom`'s own exceptions, and write through `text`, the facets the
+options.
 
 ## `io.ltr8.number` (module `ltr8-number`)
 
