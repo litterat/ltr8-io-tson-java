@@ -525,9 +525,7 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
 - [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
   hub's (`../ltr8-bytes/conformance/cases/`, and so on), and each library's `HubVectorsTest` reads them
   (`design/build.md`). What remains before a library moves: the TypeScript implementation reads the same vectors and
-  the two align; the owner rules on each hub's `conformance/disputed/` cases (the unit a length counts, in
-  `ltr8-bytes` and `ltr8-http`); and `ltr8-internet`'s mailbox cases pass once `Mailbox` takes the ruled SMTP default
-  and its two options.
+  the two align. CI has no hub beside it and skips them; it reads them once a library is in its own repository.
 
 - [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
   parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
