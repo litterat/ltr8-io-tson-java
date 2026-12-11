@@ -97,6 +97,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `ltr8-datetime` | RFC 3339's date, time, date-time and duration, cut into a duration and a period (`io.ltr8.datetime`), to `java.time`'s values, with bounds; depends on nothing |
 | `ltr8-bytes` | RFC 4648's base64, base64url, base32 and base16 (`io.ltr8.bytes`) to octets and back, with lengths; depends on nothing |
 | `ltr8-number` | A number's text read in full to its forms and exact value (`io.ltr8.number`), and `Rational` and `Complex`; depends on nothing |
+| `ltr8-jsonpointer` | RFC 6901's JSON Pointer (`io.ltr8.jsonpointer`) read to its tokens and written back, as text and as a URI fragment; depends on nothing, and nothing here uses it |
 | `tson-compiler` | The engine: lexer, grammars, resolver, linker, compiler, readers, writers, facades |
 | `tson` | The front door: `Tson` |
 | `tson-json` | The JSON encoding, a separate stack with no dependency on `tson-compiler` |
