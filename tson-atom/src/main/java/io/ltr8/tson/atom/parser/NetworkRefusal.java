@@ -5,8 +5,6 @@ import io.ltr8.internet.CidrNetwork;
 import io.ltr8.internet.CidrNetworkParser;
 import io.ltr8.internet.CidrSyntaxException;
 import io.ltr8.internet.InternetAddressConstraintException;
-import io.ltr8.tson.atom.AtomParseException;
-import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.atom.AtomValidationException;
 import java.util.List;
 import java.util.Optional;
@@ -51,19 +49,14 @@ final class NetworkRefusal {
         };
     }
 
-    /** {@code malformed} unless the prefix length is well-formed and longer than the family's address. */
-    static AtomTypeException syntax(String text, CidrSyntaxException refused, int familyBits,
-            AtomParseException malformed) {
-        if (refused.reason() != CidrSyntaxException.Reason.PREFIX_ABOVE_WIDTH) {
-            return malformed;
-        }
-        return new AtomValidationException("'" + text + "' has prefix length " + text.substring(refused.index())
+    /** A prefix length well-formed and longer than the family's address, which starts at {@code index}. */
+    static AtomValidationException prefixAboveWidth(String text, int index, int familyBits) {
+        return new AtomValidationException("'" + text + "' has prefix length " + text.substring(index)
                 + ", outside the family range 0-" + familyBits, ">= 0 and <= " + familyBits);
     }
 
-    static AtomValidationException network(String text, CidrNetwork value, CidrConstraintException.Constraint broken,
+    static AtomValidationException network(String text, int prefixLength, CidrConstraintException.Constraint broken,
             CidrNetworkParser<?> parser) {
-        int prefixLength = value.prefixLength();
         return switch (broken) {
             case HOST_BITS -> new AtomValidationException("'" + text + "' has nonzero host bits under prefix length "
                     + prefixLength + " -- the value is a network, so every bit beyond the prefix must be zero",

@@ -1,8 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.CidrConstraintException;
+import io.ltr8.internet.CidrInet6NetworkRefusal;
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.internet.CidrNetworkParser;
+import io.ltr8.internet.CidrNetworkReader;
 import io.ltr8.internet.CidrSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
@@ -27,13 +29,15 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
     public static final Cidr6Parser UNCONSTRAINED = new Cidr6Parser(Cidr6Type.UNCONSTRAINED);
 
     private final Cidr6Type constraints;
-    private final CidrNetworkParser<CidrInet6Network> parser;
+    private final CidrNetworkReader<CidrInet6Network> reader;
 
     /** @throws IllegalStateException if a prefix bound lies outside 0-128 or above the other, which coherence refuses */
     public Cidr6Parser(Cidr6Type constraints) {
         this.constraints = constraints;
-        this.parser = NetworkRefusal.build(CidrInet6Network.parser().within(constraints.within())
+        CidrNetworkParser<CidrInet6Network> parser = NetworkRefusal.build(CidrInet6Network.parser()
+                .within(constraints.within())
                 .excluding(constraints.excluding()), constraints.minPrefix(), constraints.maxPrefix());
+        this.reader = parser.reader(CidrInet6Network::of, new Refusal(parser));
     }
 
     public Cidr6Type constraints() {
@@ -42,16 +46,7 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
 
     @Override
     public CidrInet6Network read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (CidrSyntaxException e) {
-            throw NetworkRefusal.syntax(text, e, CidrInet6Network.FAMILY_BITS, new AtomParseException("'" + text
-                    + "' is not a valid IPv6 network -- expected RFC 4632's CIDR notation, an address followed by "
-                    + "'/' and a prefix length of 0-128, with zero host bits beyond the prefix (§5.5)",
-                    "an IPv6 network in CIDR notation"));
-        } catch (CidrConstraintException e) {
-            throw NetworkRefusal.network(text, e.network(), e.constraint(), parser);
-        }
+        return reader.read(text);
     }
 
     @Override
@@ -82,5 +77,28 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
     @Override
     public String toString() {
         return "Cidr6Parser[constraints=" + constraints + "]";
+    }
+
+    /** Each refusal as this vocabulary's diagnostic, the one exception a refused text builds. */
+    private record Refusal(CidrNetworkParser<CidrInet6Network> parser)
+            implements CidrInet6NetworkRefusal<CidrInet6Network> {
+
+        @Override
+        public CidrInet6Network syntax(CharSequence text, int from, int to, CidrSyntaxException.Reason reason,
+                int index) {
+            if (reason == CidrSyntaxException.Reason.PREFIX_ABOVE_WIDTH) {
+                throw NetworkRefusal.prefixAboveWidth(text.toString(), index, CidrInet6Network.FAMILY_BITS);
+            }
+            throw new AtomParseException("'" + text
+                    + "' is not a valid IPv6 network -- expected RFC 4632's CIDR notation, an address followed by "
+                    + "'/' and a prefix length of 0-128, with zero host bits beyond the prefix (§5.5)",
+                    "an IPv6 network in CIDR notation");
+        }
+
+        @Override
+        public CidrInet6Network constraint(CharSequence text, int from, int to,
+                CidrConstraintException.Constraint constraint, long high, long low, int prefixLength) {
+            throw NetworkRefusal.network(text.toString(), prefixLength, constraint, parser);
+        }
     }
 }

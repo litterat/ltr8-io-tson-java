@@ -2,8 +2,10 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.internet.InternetAddress;
+import io.ltr8.internet.Inet6AddressRefusal;
 import io.ltr8.internet.InternetAddressConstraintException;
 import io.ltr8.internet.InternetAddressParser;
+import io.ltr8.internet.InternetAddressReader;
 import io.ltr8.internet.InternetAddressSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
@@ -30,12 +32,13 @@ public final class Ipv6Parser implements AtomTypeParser<Inet6Address> {
 
     private final List<CidrInet6Network> within;
     private final List<CidrInet6Network> excluding;
-    private final InternetAddressParser<Inet6Address, CidrInet6Network> parser;
+    private final InternetAddressReader<Inet6Address> reader;
 
     private Ipv6Parser(List<CidrInet6Network> within, List<CidrInet6Network> excluding) {
         this.within = within;
         this.excluding = excluding;
-        this.parser = InternetAddress.ipv6Parser().within(within).excluding(excluding).build();
+        this.reader = InternetAddress.ipv6Parser().within(within).excluding(excluding).build()
+                .reader(InternetAddress::inet6Address, new Refusal(within));
     }
 
     /** The parser {@code constraints} asks for: its lists are networks already, read by {@code cidr6}. */
@@ -45,15 +48,7 @@ public final class Ipv6Parser implements AtomTypeParser<Inet6Address> {
 
     @Override
     public Inet6Address read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (InternetAddressSyntaxException e) {
-            throw new AtomParseException(
-                    "'" + text + "' is not a valid IPv6 address -- expected RFC 4291 §2.2's text representation (§5.5)",
-                    "an IPv6 address");
-        } catch (InternetAddressConstraintException e) {
-            throw NetworkRefusal.address(text, e.constraint(), within);
-        }
+        return reader.read(text);
     }
 
     @Override
@@ -84,5 +79,23 @@ public final class Ipv6Parser implements AtomTypeParser<Inet6Address> {
     @Override
     public String toString() {
         return "Ipv6Parser[within=" + within + ", excluding=" + excluding + "]";
+    }
+
+    /** Each refusal as this vocabulary's diagnostic, the one exception a refused text builds. */
+    private record Refusal(List<CidrInet6Network> within) implements Inet6AddressRefusal<Inet6Address> {
+
+        @Override
+        public Inet6Address syntax(CharSequence text, int from, int to, InternetAddressSyntaxException.Reason reason,
+                int index) {
+            throw new AtomParseException(
+                    "'" + text + "' is not a valid IPv6 address -- expected RFC 4291 §2.2's text representation (§5.5)",
+                    "an IPv6 address");
+        }
+
+        @Override
+        public Inet6Address constraint(CharSequence text, int from, int to,
+                InternetAddressConstraintException.Constraint constraint, long high, long low) {
+            throw NetworkRefusal.address(text.toString(), constraint, within);
+        }
     }
 }

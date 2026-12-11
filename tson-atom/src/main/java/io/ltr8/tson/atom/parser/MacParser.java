@@ -1,6 +1,7 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.MacAddress;
+import io.ltr8.internet.MacAddressReader;
 import java.util.Optional;
 
 import io.ltr8.tson.atom.AtomParseException;
@@ -36,13 +37,17 @@ public record MacParser(MacType constraints) implements AtomTypeParser<String> {
     /** {@code mac => !net.mac_type {}} -- the unconstrained MAC address, §5.5's {@code !mac}. */
     public static final MacParser UNCONSTRAINED = new MacParser(MacType.UNCONSTRAINED);
 
+    /** The address's number is not kept: the value is the text as written. */
+    private static final MacAddressReader<Boolean> READER = MacAddress.eui48Reader(address -> Boolean.TRUE,
+            (text, from, to, bits, reason, index) -> {
+                throw new AtomParseException("'" + text + "' is not a valid MAC address -- expected RFC 9542's "
+                        + "EUI-48 form, six hex octets separated consistently by ':' or by '-' (§5.5)",
+                        "an EUI-48 MAC address");
+            });
+
     @Override
     public String read(String text) {
-        if (!MacAddress.isEui48(text)) {
-            throw new AtomParseException("'" + text + "' is not a valid MAC address -- expected RFC 9542's EUI-48 "
-                    + "form, six hex octets separated consistently by ':' or by '-' (§5.5)",
-                    "an EUI-48 MAC address");
-        }
+        READER.read(text);
         return text;
     }
 
