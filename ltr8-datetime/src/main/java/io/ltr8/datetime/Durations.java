@@ -14,21 +14,21 @@ import java.util.Optional;
  * component here: {@code P1M} is a month and a period's, a minute being {@code PT1M}. What is read is an optional
  * {@code -}, then {@code P}, then either a week, {@code nW}, standing alone as in RFC 3339's ABNF, or an optional
  * day, {@code nD}, and an optional time part, {@code T} with {@code nH}, {@code nM} and {@code nS} in that order,
- * any of them omitted. Each {@code n} is one or more of {@code 0} to {@code 9}; the seconds alone may carry a
- * fraction of one to nine digits after a {@code .}.
+ * any of them omitted, a {@code T} being followed by at least one. Each {@code n} is one or more of {@code 0} to
+ * {@code 9}; the seconds alone may carry a fraction of one to nine digits after a {@code .}.
  *
- * <p>Against RFC 3339's {@code duration} that is wider by the sign, the fraction, a time component omitted between
- * two others ({@code PT1H30S}, as {@link Duration#toString()} writes it), and a {@code T} with nothing after it
- * ({@code P1DT}, which RFC 3339's {@code dur-time} refuses); and narrower by the cut, by the nine digits of the
- * fraction, and by the magnitude. Against {@code dayTimeDuration} it is wider by the week and by {@code P1DT}, and
- * narrower by the nine digits and the magnitude.
+ * <p>Against RFC 3339's {@code duration} that is wider by the sign, the fraction and a time component omitted
+ * between two others ({@code PT1H30S}, as {@link Duration#toString()} writes it); and narrower by the cut, by the
+ * nine digits of the fraction, and by the magnitude. Against {@code dayTimeDuration} it is wider by the week, and
+ * narrower by the nine digits and the magnitude. {@code P1DT}, a {@code T} with nothing after it, is refused as
+ * RFC 3339's {@code dur-time} and XML Schema's production [13] refuse it ({@link SpanSyntaxException.Reason#END}).
  *
  * <p><b>The magnitude is at most 2<sup>63</sup> - 1 nanoseconds</b>, about 292 years, either side of zero, and a
- * text naming a longer span is refused ({@link SpanSyntaxException.Reason#MAGNITUDE}), though {@link Duration} would
- * hold it: a signed 64-bit count of nanoseconds is the narrowest duration of the common hosts, and a range that
- * depends on which host read the text is not a range. Stated as a magnitude, so that negating a duration read is
- * one that reads. A fraction finer than a nanosecond is refused whatever its digits
- * ({@link SpanSyntaxException.Reason#FRACTION_LENGTH}), not rounded.
+ * text naming a longer span is refused ({@link SpanSyntaxException.Reason#MAGNITUDE}): that is this library's range,
+ * a signed 64-bit count of nanoseconds, which every common host holds, and a range that depends on which host read
+ * the text is not a range. Stated as a magnitude, so that negating a duration read is one that reads. A fraction
+ * finer than a nanosecond is refused whatever its digits ({@link SpanSyntaxException.Reason#FRACTION_LENGTH}), not
+ * rounded.
  *
  * <p>Every function refuses a null argument with a {@link NullPointerException} naming it. Text is any
  * {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included, unless it

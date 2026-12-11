@@ -89,15 +89,15 @@ class AtomRefusalTest {
         assertEquals("a value that fits byte", refusal.expected());
     }
 
-    /** A value the family admits and this processor cannot hold is a limit refusal, and no verdict. */
+    /** A period outside its range is a verdict, as a duration past its magnitude is: the range is the spec's. */
     @Test
-    void a_value_past_what_this_processor_holds_is_a_limit_refusal() {
+    void a_period_outside_its_range_is_a_constraint_violation() {
         AtomType<?> period = BuiltinTypeVocabulary.lookup("period").orElseThrow();
         RuntimeException failure = assertThrows(RuntimeException.class, () -> period.read("P2147483648M"));
 
         AtomRefusal refusal = AtomRefusal.of(failure, "P2147483648M", Object.class);
-        assertEquals(Diagnostic.Code.LIMIT_EXCEEDED, refusal.code());
-        assertTrue(refusal.code().isRefusal() && !refusal.code().verdict());
+        assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, refusal.code());
+        assertTrue(refusal.code().verdict());
         assertEquals(">= -P2147483648M and <= P2147483647M", refusal.expected());
         assertEquals("P2147483648M", refusal.actual());
     }

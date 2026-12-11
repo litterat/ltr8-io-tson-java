@@ -43,8 +43,9 @@ class HubVectorsTest {
 
     private static final Set<String> BOUNDS = Set.of("min", "exclusive_min", "max", "exclusive_max");
     private static final Map<String, Format> FORMATS = formats();
-    /** The most offset a {@code ZoneOffset} holds; a read past it is the instant at UTC. */
-    private static final int MOST_OFFSET = 18 * 3600;
+    /** The most offset, in minutes, a {@code ZoneOffset} holds; a read past it is the instant at UTC. */
+    private static final int MOST_OFFSET = 18 * 60;
+    private static final BigInteger NANOS = BigInteger.valueOf(1_000_000_000);
 
     // Text about a range, so that a refusal's index is seen to count from the start of the caller's buffer, and a
     // read that ran past the range would meet a digit.
@@ -59,8 +60,8 @@ class HubVectorsTest {
         Set<String> periodOptions = with(BOUNDS, "multiple_of");
         return Map.of(
                 "date", new Format(BOUNDS, writes(dateTime, "YEAR"), BOUNDS),
-                "time", new Format(fraction, writes(dateTime, "OFFSET_SECONDS"), fraction),
-                "date-time", new Format(fraction, writes(dateTime, "YEAR", "OFFSET_SECONDS"), fraction),
+                "time", new Format(fraction, dateTime, fraction),
+                "date-time", new Format(fraction, writes(dateTime, "YEAR"), fraction),
                 "duration", new Format(step, span, step),
                 "period", new Format(periodOptions, span, periodOptions));
     }
@@ -90,7 +91,7 @@ class HubVectorsTest {
 
     @TestFactory
     List<DynamicTest> everyCaseOfTheHubsSuiteHolds() {
-        return HubSuite.tests("ltr8-datetime", FORMATS, HubVectorsTest::judge);
+        return HubSuite.tests("ltr8-datetime", FORMATS, Set.of(), HubVectorsTest::judge);
     }
 
     private static List<String> judge(Case c) {
@@ -456,12 +457,19 @@ class HubVectorsTest {
 
     private static final DateValue<Object> DATE = (year, month, day) -> map("year", year, "month", month, "day", day);
     private static final TimeValue<Object> TIME = (hour, minute, second, nano, offsetSeconds, unknownOffset) -> map(
-            "hour", hour, "minute", minute, "second", second, "nano", nano, "offset_seconds", offsetSeconds,
-            "unknown_offset", unknownOffset);
+            "hour", hour, "minute", minute, "second", second, "nanosecond", nano, "offset_minutes",
+            minutes(offsetSeconds), "unknown_offset", unknownOffset);
     private static final DateTimeValue<Object> DATE_TIME = (year, month, day, hour, minute, second, nano,
             offsetSeconds, unknownOffset) -> map("year", year, "month", month, "day", day, "hour", hour, "minute",
-            minute, "second", second, "nano", nano, "offset_seconds", offsetSeconds, "unknown_offset", unknownOffset);
-    private static final DurationValue<Object> DURATION = (seconds, nano) -> map("seconds", seconds, "nano", nano);
+            minute, "second", second, "nanosecond", nano, "offset_minutes", minutes(offsetSeconds), "unknown_offset",
+            unknownOffset);
+    private static final DurationValue<Object> DURATION = (seconds, nano) -> map("nanoseconds",
+            BigInteger.valueOf(seconds).multiply(NANOS).add(BigInteger.valueOf(nano)).toString());
+
+    /** The offset in the suite's minutes, or, where it has seconds, a value no case holds, so that it differs. */
+    private static Object minutes(int offsetSeconds) {
+        return offsetSeconds % 60 == 0 ? offsetSeconds / 60 : offsetSeconds + " seconds";
+    }
     private static final PeriodValue<Object> PERIOD = months -> map("months", months);
 
     private static final DateRefusal<Object> DATE_REFUSAL = new DateRefusal<>() {
@@ -553,17 +561,17 @@ class HubVectorsTest {
             case "date" -> date(f);
             case "time" -> {
                 LocalTime local = clock(f);
-                int offset = field(f, "offset_seconds");
-                yield Math.abs(offset) <= MOST_OFFSET ? OffsetTime.of(local, ZoneOffset.ofTotalSeconds(offset))
-                        : OffsetTime.of(local.minusSeconds(offset), ZoneOffset.UTC);
+                int offset = field(f, "offset_minutes");
+                yield Math.abs(offset) <= MOST_OFFSET ? OffsetTime.of(local, offset(f))
+                        : OffsetTime.of(local.minusMinutes(offset), ZoneOffset.UTC);
             }
             case "date-time" -> {
                 LocalDateTime local = LocalDateTime.of(date(f), clock(f));
-                int offset = field(f, "offset_seconds");
-                yield Math.abs(offset) <= MOST_OFFSET ? OffsetDateTime.of(local, ZoneOffset.ofTotalSeconds(offset))
-                        : OffsetDateTime.of(local.minusSeconds(offset), ZoneOffset.UTC);
+                int offset = field(f, "offset_minutes");
+                yield Math.abs(offset) <= MOST_OFFSET ? OffsetDateTime.of(local, offset(f))
+                        : OffsetDateTime.of(local.minusMinutes(offset), ZoneOffset.UTC);
             }
-            case "duration" -> Duration.ofSeconds(HubSuite.longValue(f.get("seconds")), field(f, "nano"));
+            case "duration" -> duration(f);
             case "period" -> Period.ofMonths(field(f, "months")).normalized();
             default -> throw new IllegalStateException(format);
         };
@@ -574,13 +582,27 @@ class HubVectorsTest {
     }
 
     private static LocalTime clock(Map<String, Object> f) {
-        return LocalTime.of(field(f, "hour"), field(f, "minute"), field(f, "second"), field(f, "nano"));
+        return LocalTime.of(field(f, "hour"), field(f, "minute"), field(f, "second"), field(f, "nanosecond"));
+    }
+
+    private static ZoneOffset offset(Map<String, Object> f) {
+        return ZoneOffset.ofTotalSeconds(field(f, "offset_minutes") * 60);
+    }
+
+    /** The case's {@code nanoseconds}, split as a {@code Duration} holds it: the nanosecond never negative. */
+    private static Duration duration(Map<String, Object> f) {
+        BigInteger[] split = new BigInteger((String) f.get("nanoseconds")).divideAndRemainder(NANOS);
+        if (split[1].signum() < 0) {
+            split[0] = split[0].subtract(BigInteger.ONE);
+            split[1] = split[1].add(NANOS);
+        }
+        return Duration.ofSeconds(split[0].longValueExact(), split[1].intValueExact());
     }
 
     /** Whether the value read holds the fields as written, so that its text is the text written from them. */
     private static boolean exact(Map<String, Object> f) {
-        return !f.containsKey("offset_seconds") || !Boolean.TRUE.equals(f.get("unknown_offset"))
-                && Math.abs(field(f, "offset_seconds")) <= MOST_OFFSET;
+        return !f.containsKey("offset_minutes") || !Boolean.TRUE.equals(f.get("unknown_offset"))
+                && Math.abs(field(f, "offset_minutes")) <= MOST_OFFSET;
     }
 
     private static String text(Object value) {
@@ -599,13 +621,16 @@ class HubVectorsTest {
         int at = 3;
         int end = switch (format) {
             case "date" -> Dates.writeText(field(f, "year"), field(f, "month"), field(f, "day"), destination, at);
-            case "time" -> Times.writeText(field(f, "hour"), field(f, "minute"), field(f, "second"), field(f, "nano"),
-                    field(f, "offset_seconds"), (Boolean) f.get("unknown_offset"), destination, at);
-            case "date-time" -> DateTimes.writeText(field(f, "year"), field(f, "month"), field(f, "day"),
-                    field(f, "hour"), field(f, "minute"), field(f, "second"), field(f, "nano"),
-                    field(f, "offset_seconds"), (Boolean) f.get("unknown_offset"), destination, at);
-            case "duration" -> Durations.writeText(HubSuite.longValue(f.get("seconds")), field(f, "nano"),
+            case "time" -> Times.writeText(field(f, "hour"), field(f, "minute"), field(f, "second"),
+                    field(f, "nanosecond"), field(f, "offset_minutes") * 60, (Boolean) f.get("unknown_offset"),
                     destination, at);
+            case "date-time" -> DateTimes.writeText(field(f, "year"), field(f, "month"), field(f, "day"),
+                    field(f, "hour"), field(f, "minute"), field(f, "second"), field(f, "nanosecond"),
+                    field(f, "offset_minutes") * 60, (Boolean) f.get("unknown_offset"), destination, at);
+            case "duration" -> {
+                Duration d = duration(f);
+                yield Durations.writeText(d.getSeconds(), d.getNano(), destination, at);
+            }
             case "period" -> Periods.writeText(field(f, "months"), destination, at);
             default -> throw new IllegalStateException(format);
         };
@@ -621,10 +646,9 @@ class HubVectorsTest {
         Map<String, Object> f = fields(c.value());
         Object value = switch (c.format()) {
             case "date" -> date(f);
-            case "time" -> OffsetTime.of(clock(f), ZoneOffset.ofTotalSeconds(field(f, "offset_seconds")));
-            case "date-time" -> OffsetDateTime.of(date(f), clock(f),
-                    ZoneOffset.ofTotalSeconds(field(f, "offset_seconds")));
-            case "duration" -> Duration.ofSeconds(HubSuite.longValue(f.get("seconds")), field(f, "nano"));
+            case "time" -> OffsetTime.of(clock(f), offset(f));
+            case "date-time" -> OffsetDateTime.of(date(f), clock(f), offset(f));
+            case "duration" -> duration(f);
             case "period" -> {
                 long months = HubSuite.longValue(f.get("months"));
                 yield Period.of(Math.toIntExact(months / 12), (int) (months % 12), 0);

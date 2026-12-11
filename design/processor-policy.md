@@ -35,11 +35,8 @@ the wait depth are counted. Current form only; history lives in git.
 - `LIMIT_EXCEEDED` is not a verdict and has its own classifier (`Diagnostic.ofLimitExceeded`), caught ahead of
   `ofBaseSyntaxError`; the CLI still exits 1. A schema-side limit is a `SchemaRefusalException(LIMIT_EXCEEDED)`,
   reported through `TsonDiagnostics.ofSchemaRefusal` beside §8.2's name refusals.
-- A value past what this processor holds is a limit with no `LimitsPolicy` component, its range documented
-  (`CONFORMANCE.md`): a period of more months than an `int` (`SPEC-FEEDBACK.md` #11). The atom refuses it with
-  `AtomLimitException`, which `AtomRefusal` makes `LIMIT_EXCEEDED` at the value's path and position, the range in
-  `expected`; it is not a `LimitExceededException`, the token stream's, which has a position and no path. In a schema
-  it is a `SchemaRefusalException(LIMIT_EXCEEDED)`.
+- A value's fixed range is never a limit: a duration past 2^63 − 1 ns, or a period outside 32 bits of months
+  (`SPEC-FEEDBACK.md` #11), is a validation error every processor repeats ([TSON-DATA] §5.4), not a refusal.
 - Its wire shape is the spec's: `spec/m/policy.tn` (a bundled companion artifact, `TsonBundledSchemas.POLICY_ID`)
   declares `policy.processor` and its parts, every entry a member of its `policy` schema map, and the CLI's
   `diagnostics.tn` imports it rather than restating it. `PolicySchemaTest` holds `policy.restriction_level` to

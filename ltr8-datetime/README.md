@@ -21,10 +21,10 @@ which is required; a date-time is the two joined by `T` or `t`, never a space. A
 the 30th of February, is refused with the rest, by a `DateTimeSyntaxException` that names a reason and the index of
 the first character out of place.
 
-What the host cannot hold is refused, never approximated, each with a reason of its own:
+What lies outside the library's range is refused, never approximated, each with a reason of its own:
 
-- **A leap second**, second `60`: `LocalTime` has no 61st second, and `java.time` smooths a leap second away rather
-  than naming it.
+- **A leap second**, second `60`: a time of day lies on `[00:00:00, 24:00:00)`, which a 61st second is not on.
+  `LocalTime` holds the same range.
 - **A fraction finer than a nanosecond**, more than nine digits, whatever the digits are: refused, not rounded.
 
 **An offset is kept as written to `-18:00` and `+18:00`, the range `ZoneOffset` holds.** RFC 3339 admits any offset
@@ -36,11 +36,13 @@ a caller's own value function is told the offset as written and whether it was `
 number of seconds:
 
 - **A duration** is `dayTimeDuration`'s cut (§3.4.27), a signed number of seconds: `-`, `P`, then a week `nW`
-  standing alone, or a day `nD` and a time part `T` with `nH`, `nM` and `nS` in that order, any of them left out;
-  only the seconds carry a fraction. `P1M` is refused: a minute is `PT1M`, and a month is a period. Its magnitude is
-  at most 2<sup>63</sup> - 1 nanoseconds, about 292 years, though `Duration` holds more.
+  standing alone, or a day `nD` and a time part `T` with `nH`, `nM` and `nS` in that order, any of them left out
+  but a `T` followed by at least one; only the seconds carry a fraction. `P1M` is refused: a minute is `PT1M`, and a
+  month is a period. `P1DT` is refused, as RFC 3339's `dur-time` and XML Schema's production [13] refuse it. Its
+  magnitude is at most 2<sup>63</sup> - 1 nanoseconds, about 292 years: the library's range, whatever the host holds.
 - **A period** is `yearMonthDuration`'s cut (§3.4.26), a signed number of months: `-`, `P`, then `nY`, `nM` or both,
-  with no fraction. Its months lie within an `int`. A week, a day and a time part are refused.
+  with no fraction. Its months lie within 32 bits, `-2147483648` to `2147483647`, the library's range. A week, a day
+  and a time part are refused.
 
 `Durations` and `Periods` state each form exactly against RFC 3339 and XML Schema. A span's refusal is a
 `SpanSyntaxException`, with a reason and an index.
@@ -55,7 +57,7 @@ number of seconds:
 | `OffsetTime` | `10:15:30.25+05:30`; an offset of zero as `Z` | an offset with a seconds component |
 | `OffsetDateTime` | `2026-01-31T10:15:30.25Z` | either of the above |
 | `Duration` | `PT25H30M0.5S`: hours carry the days, so `P3W` is `PT504H`; zero is `PT0S` | a magnitude past 2<sup>63</sup> - 1 ns |
-| `Period` | `P1Y6M`: years carry every twelve months; zero is `P0M` | days, or months outside an `int` |
+| `Period` | `P1Y6M`: years carry every twelve months; zero is `P0M` | days, or months outside 32 bits |
 
 ## Use
 

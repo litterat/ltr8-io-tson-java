@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
  * The read paths of the duration and the period this library replaced, kept as the oracle its verdicts are tested
  * against: a regular expression for the form, a check that a component is present, a count of the fraction's digits,
  * the components summed in {@link BigDecimal} and {@link BigInteger}, and the ceiling, then the facets judged in the
- * engine. Test-only, and never to be fixed: where it is wrong, the library reproduces it under a reason of its own.
+ * engine. Test-only, and never to be fixed: where it is wrong, the library reproduces it under a reason of its own,
+ * save a {@code T} with nothing after it, which the library refuses.
  */
 final class LegacySpanReads {
 

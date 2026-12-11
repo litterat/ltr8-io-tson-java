@@ -187,8 +187,7 @@ RuntimeException
 ├── ContentHashMismatchException  io.ltr8.tson.base — a ?sha256= pin did not match the fetched content
 ├── AtomTypeException              io.ltr8.tson.atom (sealed) — .expected()
 │   ├── AtomParseException         the token is not this atom's grammar (ATOM_FORM_INVALID)
-│   ├── AtomValidationException    it parsed, then failed the atom's constraint (ATOM_CONSTRAINT_VIOLATION)
-│   └── AtomLimitException         a value this processor cannot hold, e.g. a period past an int of months (LIMIT_EXCEEDED)
+│   └── AtomValidationException    it parsed, then failed the atom's constraint or range (ATOM_CONSTRAINT_VIOLATION)
 ├── LexException                   (unexported lexer package) malformed UTF-8, non-NFC unquoted token, …
 ├── IRegexSyntaxException         io.ltr8.iregex
 ├── InternetAddressSyntaxException, CidrSyntaxException, MacAddressSyntaxException, HostSyntaxException,

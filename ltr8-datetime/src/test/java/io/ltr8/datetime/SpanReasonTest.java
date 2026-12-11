@@ -64,6 +64,9 @@ class SpanReasonTest {
                 Arguments.of(Span.DURATION, "PT1H5", Reason.END, 5),
                 Arguments.of(Span.DURATION, "PT0.", Reason.END, 4),
                 Arguments.of(Span.DURATION, "PT0.5", Reason.END, 5),
+                Arguments.of(Span.DURATION, "P1DT", Reason.END, 4),
+                Arguments.of(Span.DURATION, "-P0DT", Reason.END, 5),
+                Arguments.of(Span.DURATION, "P400000DT", Reason.END, 9),
                 Arguments.of(Span.DURATION, "P1W2D", Reason.TRAILING, 3),
                 Arguments.of(Span.DURATION, "P1WT1H", Reason.TRAILING, 3),
                 Arguments.of(Span.DURATION, "PT1S1H", Reason.TRAILING, 4),
@@ -150,6 +153,7 @@ class SpanReasonTest {
         assertEquals("has 10 fractional-second digits, more than the nine of a nanosecond",
                 detail(Span.DURATION, "PT0.0000000000S"));
         assertEquals("ends at index 3, where 'H', 'M', 'S' or '.' belongs", detail(Span.DURATION, "PT1"));
+        assertEquals("ends at index 4, where a digit belongs", detail(Span.DURATION, "P1DT"));
         assertEquals("has no component", detail(Span.PERIOD, "P"));
         assertEquals("\"P2147483648M\" has a number of months outside -2147483648 to 2147483647",
                 assertThrows(SpanSyntaxException.class, () -> Periods.parse("P2147483648M")).getMessage());
@@ -172,7 +176,6 @@ class SpanReasonTest {
         assertEquals(Duration.ofMillis(-1500), Durations.parse("-PT1.5S"));
         assertEquals(Duration.ofNanos(Long.MAX_VALUE), Durations.parse("PT9223372036.854775807S"));
         assertEquals(Duration.ofNanos(-Long.MAX_VALUE), Durations.parse("-PT2562047H47M16.854775807S"));
-        assertEquals(Duration.ofDays(1), Durations.parse("P1DT"));
         assertEquals(Period.ofYears(1), Periods.parse("P12M"));
         assertEquals(Period.of(1, 6, 0), Periods.parse("P18M"));
         assertEquals(Period.of(-1, -6, 0), Periods.parse("-P1Y6M"));

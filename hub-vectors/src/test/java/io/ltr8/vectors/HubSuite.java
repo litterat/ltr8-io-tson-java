@@ -15,6 +15,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -97,7 +98,29 @@ public final class HubSuite {
         List<String> judge(Case c);
     }
 
-    private record SuiteFile(String name, List<String> faults, List<Case> cases) {
+    /**
+     * Raised by a judge that cannot ask a case for want of {@code capability}. It is always a fault of the reader: a
+     * case a declaration marks is skipped before it reaches the judge, so a skip the judge makes is one no declaration
+     * covers.
+     */
+    public static final class Skip extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        private final String capability;
+
+        public Skip(String capability) {
+            super(capability, null, false, false);
+            this.capability = capability;
+        }
+
+        public String capability() {
+            return capability;
+        }
+    }
+
+    private record Marked(Case c, List<String> marks) {
+    }
+
+    private record SuiteFile(String name, List<String> faults, List<Marked> cases) {
     }
 
     private static final class Totals {
@@ -106,39 +129,53 @@ public final class HubSuite {
         int passed;
         int failed;
         int faults;
+        final Map<String, Integer> skipped = new TreeMap<>();
     }
 
     /**
-     * The tests of every file of {@code hub}'s suite, each case judged by {@code judge}, and a last test of the totals.
-     * Aborts, through {@link Assumptions}, where the hub is not found, unless {@link #REQUIRE} is set.
+     * The tests of every file of {@code hub}'s suite, each case judged by {@code judge} but those a capability in
+     * {@code lacks} marks, which are skipped, and a last test of the totals. {@code lacks} is the port's declarations,
+     * which the hub's {@code docs/differences.md} states. Aborts, through {@link Assumptions}, where the hub is not
+     * found, unless {@link #REQUIRE} is set.
      */
-    public static List<DynamicTest> tests(String hub, Map<String, Format> formats, Judge judge) {
+    public static List<DynamicTest> tests(String hub, Map<String, Format> formats, Set<String> lacks, Judge judge) {
         long start = System.nanoTime();
         Path cases = casesDirectory(hub);
         Map<String, String> ids = new HashMap<>();
         Totals totals = new Totals();
         List<DynamicTest> tests = new ArrayList<>();
         List<Path> files = suiteFiles(cases);
-        List<String> irregular = new ArrayList<>();
+        List<String> faults = new ArrayList<>();
+        int irregular = 0;
+        Set<String> marked = new TreeSet<>();
         for (Path path : files) {
             if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
-                irregular.add(path.getFileName() + " is named as a file of the suite and is no regular file");
+                faults.add("fault of the suite: " + path.getFileName()
+                        + " is named as a file of the suite and is no regular file");
+                irregular++;
                 continue;
             }
             SuiteFile file = read(path, formats, ids);
-            tests.add(dynamicTest(file.name(), () -> run(file, judge, totals)));
+            file.cases().forEach(m -> marked.addAll(m.marks()));
+            tests.add(dynamicTest(file.name(), () -> run(file, lacks, judge, totals)));
         }
+        for (String capability : new TreeSet<>(lacks)) {
+            if (!marked.contains(capability)) {
+                faults.add("fault of the reader: the port declares it lacks " + capability
+                        + ", which marks no case of the suite");
+            }
+        }
+        int expected = files.size() - irregular;
         tests.add(dynamicTest(hub + "'s suite", () -> {
             String report = hub + "'s suite at " + cases + ": " + totals.files + " files, "
-                    + counts(totals.run, totals.passed, totals.failed, totals.faults + irregular.size()) + ", in "
-                    + String.format("%.2f", (System.nanoTime() - start) / 1e9) + " s";
+                    + counts(totals.run, totals.passed, totals.skipped, totals.failed, totals.faults + faults.size())
+                    + ", in " + String.format("%.2f", (System.nanoTime() - start) / 1e9) + " s";
             System.out.println(report);
-            int expected = files.size() - irregular.size();
             // A run that filtered out a file's test would otherwise total a part of the suite as the whole.
-            if (totals.files != expected || totals.failed > 0 || totals.faults > 0 || !irregular.isEmpty()
+            if (totals.files != expected || totals.failed > 0 || totals.faults > 0 || !faults.isEmpty()
                     || totals.run == 0) {
                 fail(report + (totals.files != expected ? " of the " + expected + " the suite holds" : "")
-                        + (irregular.isEmpty() ? "" : "\n  fault of the suite: " + String.join("\n  ", irregular))
+                        + (faults.isEmpty() ? "" : "\n  " + String.join("\n  ", faults))
                         + (totals.run == 0 ? "\n  fault of the suite: no case in any file" : ""));
             }
         }));
@@ -200,32 +237,47 @@ public final class HubSuite {
         }
     }
 
-    private static void run(SuiteFile file, Judge judge, Totals totals) {
+    private static void run(SuiteFile file, Set<String> lacks, Judge judge, Totals totals) {
         List<String> failures = new ArrayList<>();
+        List<String> faults = new ArrayList<>();
+        faults.addAll(file.faults().stream().map(fault -> "fault of the suite: " + fault).toList());
+        Map<String, Integer> skipped = new TreeMap<>();
         int passed = 0;
-        for (Case c : file.cases()) {
+        int run = 0;
+        for (Marked m : file.cases()) {
+            List<String> lacked = m.marks().stream().filter(lacks::contains).toList();
+            if (!lacked.isEmpty()) {
+                lacked.forEach(capability -> skipped.merge(capability, 1, Integer::sum));
+                continue;
+            }
+            run++;
             List<String> differences;
             try {
-                differences = judge.judge(c);
+                differences = judge.judge(m.c());
+            } catch (Skip e) {
+                faults.add("fault of the reader: " + m.c().id() + " skipped for want of " + e.capability()
+                        + ", which no declaration of the port marks it for");
+                continue;
             } catch (RuntimeException | StackOverflowError e) {
                 differences = List.of("judging raised " + e);
             }
             if (differences.isEmpty()) {
                 passed++;
             } else {
-                failures.add(c.id() + ": " + String.join("; ", differences));
+                failures.add(m.c().id() + ": " + String.join("; ", differences));
             }
         }
         totals.files++;
-        totals.run += file.cases().size();
+        totals.run += run;
         totals.passed += passed;
         totals.failed += failures.size();
-        totals.faults += file.faults().size();
-        if (!file.faults().isEmpty() || !failures.isEmpty()) {
+        totals.faults += faults.size();
+        skipped.forEach((capability, n) -> totals.skipped.merge(capability, n, Integer::sum));
+        if (!faults.isEmpty() || !failures.isEmpty()) {
             StringBuilder report = new StringBuilder(file.name() + ": "
-                    + counts(file.cases().size(), passed, failures.size(), file.faults().size()));
-            for (String fault : file.faults()) {
-                report.append("\n  fault of the suite: ").append(fault);
+                    + counts(run, passed, skipped, failures.size(), faults.size()));
+            for (String fault : faults) {
+                report.append("\n  ").append(fault);
             }
             for (String failure : failures) {
                 report.append("\n  ").append(failure);
@@ -234,9 +286,10 @@ public final class HubSuite {
         }
     }
 
-    private static String counts(int run, int passed, int failed, int faults) {
-        // A Java string holds a lone surrogate, so the contract's rule skips nothing here.
-        return run + " cases run, " + passed + " passed, 0 skipped, " + failed + " failed, " + faults + " faults";
+    private static String counts(int run, int passed, Map<String, Integer> skipped, int failed, int faults) {
+        int skips = skipped.values().stream().mapToInt(Integer::intValue).sum();
+        return run + " cases run, " + passed + " passed, " + skips + " skipped"
+                + (skipped.isEmpty() ? "" : " " + skipped) + ", " + failed + " failed, " + faults + " faults";
     }
 
     // Reading the shape of a file
@@ -244,7 +297,7 @@ public final class HubSuite {
     private static SuiteFile read(Path path, Map<String, Format> formats, Map<String, String> ids) {
         String name = path.getFileName().toString();
         List<String> faults = new ArrayList<>();
-        List<Case> cases = new ArrayList<>();
+        List<Marked> cases = new ArrayList<>();
         SuiteFile file = new SuiteFile(name, faults, cases);
         byte[] bytes;
         try {
@@ -284,7 +337,7 @@ public final class HubSuite {
             return file;
         }
         for (int i = 0; i < elements.size(); i++) {
-            Case c = readCase(elements.get(i), "cases[" + i + "]", family, name, formats, ids, faults);
+            Marked c = readCase(elements.get(i), "cases[" + i + "]", family, name, formats, ids, faults);
             if (c != null) {
                 cases.add(c);
             }
@@ -303,7 +356,7 @@ public final class HubSuite {
     }
 
     /** The case, or null when it has a fault, which is added to {@code faults} and leaves it unjudged. */
-    private static Case readCase(Object value, String where, String family, String file, Map<String, Format> formats,
+    private static Marked readCase(Object value, String where, String family, String file, Map<String, Format> formats,
                                  Map<String, String> ids, List<String> faults) {
         if (!(value instanceof Map<?, ?> raw)) {
             faults.add(where + " is " + kind(value) + ", not an object");
@@ -373,8 +426,18 @@ public final class HubSuite {
         if (faults.size() > before) {
             return null;
         }
-        return new Case((String) object.get("id"), (String) object.get("format"), options, input, octets,
-                object.get("value"), refused, object.get("accepted"), written);
+        List<String> marks = new ArrayList<>();
+        if (octets != null) {
+            marks.add("octets");
+        }
+        if (object.get("input") instanceof List<?> || object.get("written") instanceof List<?>) {
+            marks.add("lone_surrogates");
+        }
+        if (object.containsKey("value") && refused != null && refused.reason() != null) {
+            marks.add(refused.reason());
+        }
+        return new Marked(new Case((String) object.get("id"), (String) object.get("format"), options, input, octets,
+                object.get("value"), refused, object.get("accepted"), written), List.copyOf(marks));
     }
 
     private static Refusal refusal(Object value, Format format, Map<String, Object> options, boolean written,

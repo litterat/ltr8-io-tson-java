@@ -20,7 +20,6 @@ import io.ltr8.tson.compiler.resolver.IncompleteEntries;
 import io.ltr8.tson.compiler.resolver.KindMembers;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.*;
-import io.ltr8.tson.atom.AtomLimitException;
 import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
@@ -2376,10 +2375,6 @@ public final class TsonSchemaLinker {
         }
         try {
             parser.get().read(value.text());
-        } catch (AtomLimitException e) {
-            throw new SchemaRefusalException(Diagnostic.Code.LIMIT_EXCEEDED, "'" + entryName + "': field '"
-                    + fieldName + "''s " + (field.role() == FieldRole.DEFAULT ? "default" : "fixed value") + " "
-                    + asWritten(value) + " is a value this processor cannot hold -- " + e.getMessage(), e);
         } catch (AtomTypeException e) {
             // The field's two halves are what the author has to reconcile, so both are named, in the order
             // they are written, and the value is echoed as the schema spells it -- quoted if it was quoted,
