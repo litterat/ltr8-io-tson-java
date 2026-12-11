@@ -516,12 +516,9 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   format; `ltr8-http`'s `MediaTypeValue` still lacks the one that holds the common media types and returns the held
   instance where the text matches one.
 - [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
-  point allocates, and the figures show allocations a parse could avoid. A host name with a label beyond ASCII or an
-  A-label is judged through a `String` per label, decoded or encoded for IDNA2008 (1,984 bytes beyond the value for
-  `bücher.example`, and 1,600 to refuse it under `allowIdn(false)` without throwing), where a name of letters, digits
-  and hyphens is judged in place; its value is built by decoding and encoding the labels again. A fix keeps the
-  judgement small enough to inline (`ltr8-internet/CLAUDE.md`). In `ltr8-http`, `MediaType` folding and unquoting
-  (248). A fix lowers the test's ceiling and the README's figure in the same change.
+  point allocates, and the figures show allocations a parse could avoid: in `ltr8-http`, `MediaType` folding and
+  unquoting (248). A fix lowers the test's ceiling and the README's figure in the same change. An internationalized
+  host name's cost is `ltr8-internet/README.md`'s, for after the library is exported.
 - [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
   hub's (`ltr8-bytes`, and so on): a language-neutral corpus of text, verdict, reason and index, with the scope
   statement beside it, as `ltr8-io-tson-test-suite` is for TSON. The hub creates them once this repository and the

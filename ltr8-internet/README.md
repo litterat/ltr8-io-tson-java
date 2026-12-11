@@ -443,3 +443,14 @@ refused `https://例え.jp/パ ス`. Figures are URI / IRI.
 A conversion's value is `new URI` over the text it gives `URI`, so its figure is what the conversion adds to `URI`'s
 own reading: nothing where no character is encoded. A reference `URI` refuses is not measured. The reverse reads the
 text a `URI` read from text holds, so it costs what `Iri.parse` costs.
+
+## After export
+
+Work that waits until the library is in its own repository.
+
+- **An internationalized host name costs more than it need.** A name with a label beyond ASCII or an A-label is
+  judged through a `String` per label, decoded or encoded for IDNA2008 (1,984 bytes beyond the value for
+  `bücher.example`, and 1,600 to refuse it under `allowIdn(false)` without throwing), and its value is built by
+  decoding and encoding the labels again. Most of the time of such a parse, about three fifths, is the IDNA2008
+  derivation asking of each code point whether NFKC case folding changes it; holding that answer per code point is
+  the larger gain. A change keeps the judgement small enough for the JIT to inline (`CLAUDE.md`).
