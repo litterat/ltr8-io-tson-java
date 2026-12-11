@@ -26,6 +26,11 @@ import org.junit.jupiter.api.TestFactory;
  * The hub's conformance suite ({@code ltr8-number/conformance/cases/}), every case judged through each entry point of
  * {@link NumberGrammar}, {@link NumberParser} and {@link NumberForms#floatToken}: whole, as a {@code String} and as a
  * {@code CharBuffer}, and over a range of a larger text, raising and answering quietly.
+ *
+ * <p>The library reads no {@code hex-float} to a value and no {@code binary32}: a hex float is asked of
+ * {@link NumberGrammar#isHexFloat} for its verdict and of {@link Double#parseDouble} for its bits, and a binary32 of
+ * {@link Float#parseFloat} alone, which reads texts the grammar refuses and no separator, radix prefix or special
+ * value of the grammar's. Neither gives a refusal's reason or index, so a refusal of either is held to its verdict.
  */
 class HubVectorsTest {
 
@@ -35,17 +40,18 @@ class HubVectorsTest {
     private static final Map<String, Boolean> SYNTAX = Map.of("CHARACTER", true, "END", true);
     private static final Map<String, Boolean> TYPED = Map.of("CHARACTER", true, "END", true, "DECIMAL", true,
             "SPECIAL_VALUE", true, "RANGE", true);
-    private static final Map<String, Format> FORMATS = Map.of(
-            "number", new Format(SWITCHES, SYNTAX, Set.of()),
-            "scan", new Format(SWITCHES, SYNTAX, Set.of()),
-            "rational", new Format(SWITCHES, SYNTAX, Set.of()),
-            "complex", new Format(SWITCHES, SYNTAX, Set.of()),
-            "hex-float", new Format(SWITCHES, Map.of("SYNTAX", false), Set.of()),
-            "long", typed(true),
-            "big-integer", typed(true),
-            "double", typed(false),
-            "big-decimal", typed(false),
-            "float-token", new Format(Set.of(), Map.of(), Set.of()));
+    private static final Map<String, Format> FORMATS = Map.ofEntries(
+            Map.entry("number", new Format(SWITCHES, SYNTAX, Set.of())),
+            Map.entry("scan", new Format(SWITCHES, SYNTAX, Set.of())),
+            Map.entry("rational", new Format(SWITCHES, SYNTAX, Set.of())),
+            Map.entry("complex", new Format(SWITCHES, SYNTAX, Set.of())),
+            Map.entry("hex-float", new Format(SWITCHES, SYNTAX, Set.of())),
+            Map.entry("binary32", new Format(SWITCHES, SYNTAX, Set.of())),
+            Map.entry("int64", typed(true)),
+            Map.entry("integer", typed(true)),
+            Map.entry("binary64", typed(false)),
+            Map.entry("decimal", typed(false)),
+            Map.entry("binary64-text", new Format(Set.of(), Map.of(), Set.of())));
 
     // Text about a range, so that a refusal's index is seen to count from the start of the caller's buffer, and a
     // read is seen to stop at the range's end: neither is a character any number continues with.
@@ -68,7 +74,7 @@ class HubVectorsTest {
 
     private static List<String> judge(Case c) {
         List<String> differences = new ArrayList<>();
-        if (c.format().equals("float-token")) {
+        if (c.format().equals("binary64-text")) {
             double value = Double.longBitsToDouble(Long.parseUnsignedLong((String) c.value(), 16));
             String written = NumberForms.floatToken(value);
             if (!written.equals(c.written())) {
@@ -113,7 +119,13 @@ class HubVectorsTest {
                 same("isHexFloat(String)", grammar.isHexFloat(text), accepts, differences);
                 same("isHexFloat(CharBuffer)", grammar.isHexFloat(CharBuffer.wrap(text)), accepts, differences);
                 same("isHexFloat(String, from, to)", grammar.isHexFloat(buffer, from, to), accepts, differences);
+                if (accepts) {
+                    bits("Double.parseDouble", c, () -> String.format("%016x",
+                            Double.doubleToLongBits(Double.parseDouble(text.replace("_", "")))), differences);
+                }
             }
+            case "binary32" -> bits("Float.parseFloat", c,
+                    () -> String.format("%08x", Float.floatToIntBits(Float.parseFloat(text))), differences);
             case "scan" -> {
                 scan(c, "scan(String)", grammar.scan(text, 0, text.length()), 0, differences);
                 scan(c, "scan(CharBuffer, from, to)", grammar.scan(CharBuffer.wrap(buffer), from, to), from,
@@ -122,6 +134,27 @@ class HubVectorsTest {
             default -> typedReads(c, grammar, text, buffer, from, to, differences);
         }
         return differences;
+    }
+
+    /**
+     * A read of bits by the host, which raises no refusal of the library's: where the case refuses, only its verdict is
+     * asked.
+     */
+    private static void bits(String name, Case c, Supplier<String> read, List<String> differences) {
+        String answered;
+        try {
+            answered = read.get();
+        } catch (NumberFormatException e) {
+            if (c.accepted() != null) {
+                differences.add(name + " refused, expected " + answer(c));
+            }
+            return;
+        }
+        if (c.accepted() == null) {
+            differences.add(name + " read " + answered + ", expected " + answer(c));
+        } else if (!answered.equals(c.accepted())) {
+            differences.add(HubSuite.differs(name + " read", c.accepted(), answered));
+        }
     }
 
     private static boolean on(Case c, String option) {
@@ -201,21 +234,21 @@ class HubVectorsTest {
             return;
         }
         List<Read> reads = switch (c.format()) {
-            case "long" -> List.of(
+            case "int64" -> List.of(
                     new Read("parseLong(String)", () -> parser.parseLong(text), 0),
                     new Read("parseLong(CharBuffer)", () -> parser.parseLong(CharBuffer.wrap(text)), 0),
                     new Read("parseLong(String, from, to, throwing)",
                             () -> parser.parseLong(buffer, from, to, NumberRefusal.throwing()), from),
                     new Read("parseLong(String, from, to, refusal)",
                             () -> parser.parseLong(buffer, from, to, recorder()), from));
-            case "double" -> List.of(
+            case "binary64" -> List.of(
                     new Read("parseDouble(String)", () -> parser.parseDouble(text), 0),
                     new Read("parseDouble(CharBuffer)", () -> parser.parseDouble(CharBuffer.wrap(text)), 0),
                     new Read("parseDouble(String, from, to, throwing)",
                             () -> parser.parseDouble(buffer, from, to, NumberRefusal.throwing()), from),
                     new Read("parseDouble(String, from, to, refusal)",
                             () -> parser.parseDouble(buffer, from, to, recorder()), from));
-            case "big-integer" -> List.of(
+            case "integer" -> List.of(
                     new Read("parseBigInteger(String)", () -> parser.parseBigInteger(text), 0),
                     new Read("parseBigInteger(CharBuffer)", () -> parser.parseBigInteger(CharBuffer.wrap(text)), 0),
                     new Read("parseBigInteger(String, from, to, throwing)",
@@ -271,7 +304,7 @@ class HubVectorsTest {
                                 List<String> differences) {
         HubSuite.Refusal expected = c.refused();
         String actual = reason != null ? reason + " at " + Case.codePoints(c.input(), index)
-                : "the constraint " + constraintName(constraint);
+                : "the constraint " + constraint.name();
         if (expected == null) {
             differences.add(name + " refused " + actual + ", expected " + answer(c));
         } else if (reason != null) {
@@ -279,7 +312,8 @@ class HubVectorsTest {
                     || !Objects.equals(Case.codePoints(c.input(), index), expected.index())) {
                 differences.add(name + " refused " + actual + ", expected " + answer(c));
             }
-        } else if (!constraintName(constraint).equals(expected.constraint())) {
+        } else if (expected.constraint() == null
+                || !constraint.name().equals(expected.constraint().toUpperCase(Locale.ROOT))) {
             differences.add(name + " refused " + actual + ", expected " + answer(c));
         }
     }
@@ -369,7 +403,7 @@ class HubVectorsTest {
     private static Object typedValue(Object read) {
         return switch (read) {
             case Double d -> String.format("%016x", Double.doubleToLongBits(d));
-            case BigDecimal d -> Map.of("scale", BigInteger.valueOf(d.scale()),
+            case BigDecimal d -> Map.of("exponent", String.valueOf(-(long) d.scale()),
                     "unscaled", d.unscaledValue().toString());
             default -> read.toString();
         };
@@ -377,10 +411,6 @@ class HubVectorsTest {
 
     private static String answer(Case c) {
         return c.accepted() != null ? "the value " + HubSuite.describe(c.accepted()) : HubSuite.expected(c.refused());
-    }
-
-    private static String constraintName(Constraint constraint) {
-        return constraint.name().toLowerCase(Locale.ROOT);
     }
 
     private static void same(String name, boolean answered, boolean expected, List<String> differences) {

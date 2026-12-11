@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -104,7 +105,8 @@ class HubVectorsTest {
         List<String> differences = new ArrayList<>();
         if (c.value() != null) {
             Map<?, ?> value = (Map<?, ?>) c.value();
-            written(half(value, "most"), half(value, "least"), c.written(), differences);
+            UUID uuid = uuidOf(value);
+            written(uuid.getMostSignificantBits(), uuid.getLeastSignificantBits(), c.written(), differences);
             return differences;
         }
         boolean defaults = c.options() == null;
@@ -151,7 +153,7 @@ class HubVectorsTest {
         } else if (c.refused().constraint() != null) {
             UUID uuid = Uuids.parse(c.input() != null ? c.input() : new String(c.octets(), StandardCharsets.UTF_8));
             Optional<Constraint> broken = parser.violation(uuid);
-            if (broken.map(b -> !named(b, uuid, c).equals(c.refused().constraint())).orElse(true)) {
+            if (broken.map(b -> !named(b, c)).orElse(true)) {
                 differences.add(HubSuite.differs("parser.violation", c.refused().constraint(), broken));
             }
         }
@@ -203,9 +205,8 @@ class HubVectorsTest {
                 }
                 return;
             } catch (UuidConstraintException e) {
-                String option = named(e.constraint(), e.uuid(), c);
-                if (c.refused() == null || !option.equals(c.refused().constraint())) {
-                    differences.add(name + " refused the constraint " + option + ", expected " + expected(c));
+                if (!named(e.constraint(), c)) {
+                    differences.add(name + " refused the constraint " + e.constraint() + ", expected " + expected(c));
                 }
                 return;
             } catch (RuntimeException e) {
@@ -260,9 +261,8 @@ class HubVectorsTest {
                 differences.add(name + " refused " + answered + ", expected " + expected(c));
             }
         } else if (got[0] instanceof Constraint constraint) {
-            String option = named(constraint, read, c);
-            if (c.refused() == null || !option.equals(c.refused().constraint())) {
-                differences.add(name + " refused the constraint " + option + ", expected " + expected(c));
+            if (!named(constraint, c)) {
+                differences.add(name + " refused the constraint " + constraint + ", expected " + expected(c));
             }
         } else if (c.accepted() == null) {
             differences.add(name + " accepted " + read + ", expected " + expected(c));
@@ -276,17 +276,10 @@ class HubVectorsTest {
         UUID parse(UuidValue<UUID> value, UuidRefusal<UUID> refusal);
     }
 
-    /**
-     * The option the README names for a constraint the Java module answers: its {@code VARIANT} is the variants
-     * option where that lists not the UUID's variant, and otherwise the versions option, which admits only
-     * {@link UuidVariant#IETF}.
-     */
-    private static String named(Constraint constraint, UUID uuid, Case c) {
-        if (constraint == Constraint.VERSION) {
-            return "versions";
-        }
-        return c.option("variants") instanceof List<?> names && !names.contains(Uuids.variant(uuid).name())
-                ? "variants" : "versions";
+    /** Whether the constraint is the case's: a port names it as its option, in the port's own casing. */
+    private static boolean named(Constraint constraint, Case c) {
+        return c.refused() != null && c.refused().constraint() != null
+                && constraint.name().equals(c.refused().constraint().toUpperCase(Locale.ROOT));
     }
 
     /** Every function over the value read: the variant, version and time, the octets both ways, the text written. */
@@ -316,13 +309,12 @@ class HubVectorsTest {
             differences.add(HubSuite.differs("Uuids.unixMillis", expectedMillis, millis));
         }
         Optional<Instant> instant = Uuids.timestampInstant(uuid);
-        Optional<Instant> expectedInstant = value.get("instant") instanceof Map<?, ?> at
-                ? Optional.of(Instant.ofEpochSecond(HubSuite.longValue(at.get("seconds")),
-                HubSuite.longValue(at.get("nanos")))) : Optional.empty();
+        Optional<Instant> expectedInstant = value.get("instant") instanceof String nanos
+                ? Optional.of(instant(new BigInteger(nanos))) : Optional.empty();
         if (!instant.equals(expectedInstant)) {
             differences.add(HubSuite.differs("Uuids.timestampInstant", expectedInstant, instant));
         }
-        byte[] octets = HexFormat.of().parseHex((String) value.get("most") + value.get("least"));
+        byte[] octets = HexFormat.of().parseHex((String) value.get("octets"));
         if (!Arrays.equals(Uuids.toBytes(uuid), octets)) {
             differences.add(HubSuite.differs("Uuids.toBytes", HexFormat.of().formatHex(octets),
                     HexFormat.of().formatHex(Uuids.toBytes(uuid))));
@@ -358,12 +350,21 @@ class HubVectorsTest {
         return uuidOf((Map<?, ?>) c.accepted()).toString();
     }
 
+    /** The UUID of a value's {@code octets}, read here by the JDK so that the module's own conversion is judged. */
     private static UUID uuidOf(Map<?, ?> value) {
-        return new UUID(half(value, "most"), half(value, "least"));
+        String octets = (String) value.get("octets");
+        return new UUID(Long.parseUnsignedLong(octets.substring(0, 16), 16),
+                Long.parseUnsignedLong(octets.substring(16), 16));
     }
 
-    private static long half(Map<?, ?> value, String name) {
-        return Long.parseUnsignedLong((String) value.get(name), 16);
+    /** The instant of a count of nanoseconds since 1970, which for versions 1 and 6 can be more than a long holds. */
+    private static Instant instant(BigInteger nanos) {
+        BigInteger[] split = nanos.divideAndRemainder(BigInteger.valueOf(1_000_000_000));
+        if (split[1].signum() < 0) {
+            split[0] = split[0].subtract(BigInteger.ONE);
+            split[1] = split[1].add(BigInteger.valueOf(1_000_000_000));
+        }
+        return Instant.ofEpochSecond(split[0].longValueExact(), split[1].longValueExact());
     }
 
     private static String expected(Case c) {

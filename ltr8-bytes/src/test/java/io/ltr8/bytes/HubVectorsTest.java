@@ -5,6 +5,7 @@ import io.ltr8.vectors.HubSuite;
 import io.ltr8.vectors.HubSuite.Case;
 import io.ltr8.vectors.HubSuite.Format;
 import java.nio.CharBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -22,7 +23,11 @@ import org.junit.jupiter.api.TestFactory;
 /**
  * The hub's conformance suite ({@code ltr8-bytes/conformance/cases/}), every case judged through each entry point of
  * {@link BytesEncoding} and {@link BytesParser}: whole and over a range, as a {@code String}, which base64 of 24
- * characters or more hands to {@code java.util.Base64}, and as a {@code CharBuffer}, which the library always scans.
+ * characters or more hands to {@code java.util.Base64}, and as a {@code CharBuffer}, which the library always scans;
+ * through the caller's refusal function; and as octets where the text is ASCII.
+ *
+ * <p>The hub's formats read no octets, so its README says nothing of a length counted in octets; the library's octet
+ * read counts its length in octets, and an ASCII text is the one whose octets and characters are the same count.
  */
 class HubVectorsTest {
 
@@ -95,33 +100,105 @@ class HubVectorsTest {
             reads.add(new Read("encoding.parse(CharBuffer, from, to)", false,
                     () -> encoding.parse(CharBuffer.wrap(buffer), from, to), from));
         }
+        boolean ascii = text.chars().allMatch(ch -> ch < 0x80);
+        byte[] octetBuffer = buffer.getBytes(StandardCharsets.US_ASCII);
+        if (ascii) {
+            reads.add(new Read("parser.parse(byte[], from, to)", true,
+                    () -> parser.parse(octetBuffer, from, to), from));
+        }
         for (Read read : reads) {
             read.judge(c, text, encoding, differences);
+        }
+        refusing("parser.parse(String, from, to, destination, offset, refusal)", c, encoding, text, from,
+                (destination, refusal) -> parser.parse(buffer, from, to, destination, 1, refusal), differences);
+        if (ascii) {
+            refusing("parser.parse(byte[], from, to, destination, offset, refusal)", c, encoding, text, from,
+                    (destination, refusal) -> parser.parse(octetBuffer, from, to, destination, 1, refusal),
+                    differences);
         }
         boolean accepts = c.accepted() != null;
         quiet("parser.tryParse", parser.tryParse(text), accepts, c, differences);
         quiet("parser.tryParse(from, to)", parser.tryParse(buffer, from, to), accepts, c, differences);
         same("parser.isValid", parser.isValid(text), accepts, differences);
         same("parser.isValid(from, to)", parser.isValid(buffer, from, to), accepts, differences);
+        if (ascii) {
+            quiet("parser.tryParse(byte[], from, to)", parser.tryParse(octetBuffer, from, to), accepts, c,
+                    differences);
+            same("parser.isValid(byte[], from, to)", parser.isValid(octetBuffer, from, to), accepts, differences);
+        }
         if (c.options() == null) {
             quiet("encoding.tryParse", encoding.tryParse(text), accepts, c, differences);
             same("encoding.isValid", encoding.isValid(text), accepts, differences);
             same("encoding.isValid(from, to)", encoding.isValid(buffer, from, to), accepts, differences);
         }
         if (accepts) {
-            byte[] octets = HexFormat.of().parseHex((String) c.accepted());
-            if (parser.violation(octets).isPresent()) {
-                differences.add("parser.violation answered " + parser.violation(octets).get());
+            byte[] read = HexFormat.of().parseHex((String) c.accepted());
+            if (parser.violation(read).isPresent()) {
+                differences.add("parser.violation answered " + parser.violation(read).get());
             }
-            written(encoding, octets, c.written(), differences);
+            written(encoding, read, c.written(), differences);
         } else if (c.refused().constraint() != null) {
-            byte[] octets = encoding.parse(text);
-            Optional<BytesConstraintException.Constraint> broken = parser.violation(octets);
-            if (broken.map(b -> !constraintName(b).equals(c.refused().constraint())).orElse(true)) {
+            Optional<BytesConstraintException.Constraint> broken = parser.violation(encoding.parse(text));
+            if (broken.map(b -> !names(b, c.refused().constraint())).orElse(true)) {
                 differences.add(HubSuite.differs("parser.violation", c.refused().constraint(), broken));
             }
         }
         return differences;
+    }
+
+    /** A read into the caller's array that answers a refusal through the caller's function. */
+    @FunctionalInterface
+    private interface Into {
+        int parse(byte[] destination, BytesRefusal refusal);
+    }
+
+    /**
+     * Asks {@code into} with a refusal function that records what it is handed, and holds the record to the case: the
+     * reason and index a syntax refusal names, counted from the start of the caller's text, or the option broken.
+     */
+    private static void refusing(String name, Case c, BytesEncoding encoding, String text, int offset, Into into,
+                                 List<String> differences) {
+        String[] answered = {null};
+        BytesRefusal refusal = new BytesRefusal() {
+            @Override
+            public int syntax(CharSequence buffer, int from, int to, BytesEncoding read, Reason reason,
+                              int index) {
+                answered[0] = reason + (index < 0 ? "" : " at " + Case.codePoints(text, index - offset));
+                return -1;
+            }
+
+            @Override
+            public int constraint(CharSequence buffer, int from, int to, BytesConstraintException.Constraint broken,
+                                  int count, long limit) {
+                answered[0] = "the constraint " + broken.name();
+                return -1;
+            }
+        };
+        byte[] destination = new byte[text.length() + 2];
+        int end;
+        try {
+            end = into.parse(destination, refusal);
+        } catch (RuntimeException e) {
+            differences.add(name + " raised " + e + ", expected " + answer(c));
+            return;
+        }
+        if (c.accepted() != null) {
+            String read = end < 0 ? null : HexFormat.of().formatHex(destination, 1, end);
+            if (answered[0] != null || !c.accepted().equals(read)) {
+                differences.add(name + " answered " + (answered[0] != null ? answered[0] : read) + ", expected "
+                        + answer(c));
+            }
+            return;
+        }
+        HubSuite.Refusal expected = c.refused();
+        String wanted = expected.constraint() != null ? "the constraint " + expected.constraint().toUpperCase(Locale.ROOT)
+                : expected.reason() + (expected.index() == null ? "" : " at " + expected.index());
+        // The README's allowance: a text the JDK's decoder judged is refused for DECODER, naming no position.
+        boolean decoder = Reason.DECODER.name().equals(answered[0]) && encoding.quantum == 4 && text.length() >= 24;
+        if (end != -1 || answered[0] == null || !answered[0].equals(wanted) && !decoder) {
+            differences.add(name + " answered " + (answered[0] != null ? answered[0] : "the end " + end)
+                    + ", expected " + answer(c));
+        }
     }
 
     /** One raising entry point, and whether it may hand the text to {@code java.util.Base64}. */
@@ -135,9 +212,9 @@ class HubVectorsTest {
                 refusal(c, text, encoding, e, differences);
                 return;
             } catch (BytesConstraintException e) {
-                if (c.refused() == null || !constraintName(e.constraint()).equals(c.refused().constraint())) {
-                    differences.add(name + " refused the constraint " + constraintName(e.constraint()) + ", expected "
-                            + answer(c));
+                if (c.refused() == null || c.refused().constraint() == null
+                        || !names(e.constraint(), c.refused().constraint())) {
+                    differences.add(name + " refused the constraint " + e.constraint() + ", expected " + answer(c));
                 }
                 return;
             } catch (RuntimeException e) {
@@ -175,8 +252,9 @@ class HubVectorsTest {
         return c.accepted() != null ? "the octets " + c.accepted() : HubSuite.expected(c.refused());
     }
 
-    private static String constraintName(BytesConstraintException.Constraint constraint) {
-        return constraint.name().toLowerCase(Locale.ROOT);
+    /** Whether the constant names the option: a port names a constraint as its option, in its own casing. */
+    private static boolean names(BytesConstraintException.Constraint constraint, String option) {
+        return constraint.name().equals(option.toUpperCase(Locale.ROOT));
     }
 
     private static void quiet(String name, Optional<byte[]> read, boolean accepts, Case c, List<String> differences) {

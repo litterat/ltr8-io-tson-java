@@ -4,6 +4,7 @@ import io.ltr8.vectors.HubSuite;
 import io.ltr8.vectors.HubSuite.Case;
 import io.ltr8.vectors.HubSuite.Format;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,7 +27,7 @@ import org.junit.jupiter.api.TestFactory;
 /**
  * The hub's conformance suite ({@code ltr8-internet/conformance/cases/}), every case judged through each entry point
  * the module gives its format: the static reads and the configured parser's, whole and, where the format has one,
- * over a range of a larger text.
+ * over a range of a larger text. A constraint is the option's name upper-cased, as the module's constants name it.
  */
 class HubVectorsTest {
 
@@ -45,9 +47,7 @@ class HubVectorsTest {
     private static final Set<String> NETWORK_CONSTRAINTS =
             Set.of("zero_host_bits", "min_prefix", "max_prefix", "within", "excluding");
     private static final Set<String> REFERENCE_OPTIONS = Set.of("schemes", "allow_relative", "allow_fragment");
-    private static final Map<String, String> CONSTRAINTS = Map.of("WITHIN", "within", "EXCLUDING", "excluding",
-            "HOST_BITS", "zero_host_bits", "MIN_PREFIX", "min_prefix", "MAX_PREFIX", "max_prefix", "IDN", "allow_idn",
-            "RELATIVE", "allow_relative", "SCHEME", "schemes", "FRAGMENT", "allow_fragment");
+    private static final List<String> PUNYCODE = List.of("NOT_BASIC", "DIGIT", "TRUNCATED", "OVERFLOW", "CODE_POINT");
     private static final Map<String, Format> FORMATS = formats();
 
     // Text about a range, so that a refusal's index is seen to count from the start of the caller's text.
@@ -72,9 +72,10 @@ class HubVectorsTest {
         formats.put("eui64", format(Set.of(), List.of("DIGIT", "SEPARATOR", "LENGTH"), Set.of()));
         formats.put("host-name", format(Set.of("allow_idn"), HOST_NAME, Set.of("allow_idn")));
         formats.put("host", format(Set.of(), host, Set.of()));
-        formats.put("mailbox", format(Set.of("domain_dot_atom", "internationalized"), MAILBOX, Set.of()));
+        formats.put("mailbox", format(Set.of("allow_dot_atom_domain", "allow_internationalized"), MAILBOX, Set.of()));
         formats.put("uri-reference", format(REFERENCE_OPTIONS, REFERENCE, REFERENCE_OPTIONS));
         formats.put("iri-reference", format(REFERENCE_OPTIONS, REFERENCE, REFERENCE_OPTIONS));
+        formats.put("punycode", format(Set.of(), PUNYCODE, Set.of()));
         return formats;
     }
 
@@ -88,7 +89,24 @@ class HubVectorsTest {
 
     @TestFactory
     List<DynamicTest> everyCaseOfTheHubsSuiteHolds() {
-        return HubSuite.tests("ltr8-internet", FORMATS, Set.of(), HubVectorsTest::judge);
+        return HubSuite.tests("ltr8-internet", FORMATS, HubVectorsTest::otherFamily, Set.of(), HubVectorsTest::judge);
+    }
+
+    /** The hub's capability {@code other_family_network}: an option's network of the other family than the format's. */
+    private static List<String> otherFamily(Case c) {
+        boolean six = c.format().startsWith("ipv6") || c.format().startsWith("cidr6");
+        for (String option : List.of("within", "excluding")) {
+            if (c.option(option) instanceof List<?> networks
+                    && networks.stream().anyMatch(n -> ((String) n).indexOf(':') >= 0 != six)) {
+                return List.of("other_family_network");
+            }
+        }
+        return List.of();
+    }
+
+    /** The constraint a case names, as the module's constants spell it. */
+    private static String constant(String constraint) {
+        return constraint == null ? null : constraint.toUpperCase(Locale.ROOT);
     }
 
     /** The entry points of one case's format, and how its value is seen, written and judged by the options. */
@@ -106,6 +124,9 @@ class HubVectorsTest {
     }
 
     private static List<String> judge(Case c) {
+        if (c.format().equals("punycode")) {
+            return punycode(c);
+        }
         List<String> differences = new ArrayList<>();
         if (c.value() != null) {
             String text = write(c.format(), c.value());
@@ -152,8 +173,8 @@ class HubVectorsTest {
             }
         }
         if (read != null && reader.violation() != null) {
-            Optional<String> broken = reader.violation().apply(read).map(v -> CONSTRAINTS.get(v.name()));
-            String expected = c.refused() == null ? null : c.refused().constraint();
+            Optional<String> broken = reader.violation().apply(read).map(Enum::name);
+            String expected = c.refused() == null ? null : constant(c.refused().constraint());
             if (!Objects.equals(broken.orElse(null), expected)) {
                 differences.add(HubSuite.differs("violation", expected, broken));
             }
@@ -176,7 +197,7 @@ class HubVectorsTest {
         } catch (IllegalArgumentException e) {
             String constraint = constraint(e);
             if (constraint != null) {
-                if (c.refused() == null || !constraint.equals(c.refused().constraint())) {
+                if (c.refused() == null || !constraint.equals(constant(c.refused().constraint()))) {
                     differences.add(name + " refused the constraint " + constraint + ", expected " + answer(c));
                 }
                 // The value a constraint refused is still read, for violation() to judge.
@@ -229,7 +250,7 @@ class HubVectorsTest {
             case IriConstraintException x -> x.constraint();
             default -> null;
         };
-        return broken == null ? null : CONSTRAINTS.get(broken.name());
+        return broken == null ? null : broken.name();
     }
 
     private static Object constrained(RuntimeException e) {
@@ -384,7 +405,7 @@ class HubVectorsTest {
                             new Quiet("tryParseEui48(from, to)", () -> MacAddress.tryParseEui48(buffer, from, to))),
                     List.of(new Test("isEui48", () -> MacAddress.isEui48(text)),
                             new Test("isEui48(from, to)", () -> MacAddress.isEui48(buffer, from, to))),
-                    value, null, null);
+                    value, v -> eui((byte[]) v), null);
         }
         return new Reader(List.of(new Raising("parseEui64", () -> MacAddress.parseEui64(text), 0),
                 new Raising("parseEui64(from, to)", () -> MacAddress.parseEui64(buffer, from, to), from)),
@@ -392,7 +413,46 @@ class HubVectorsTest {
                         new Quiet("tryParseEui64(from, to)", () -> MacAddress.tryParseEui64(buffer, from, to))),
                 List.of(new Test("isEui64", () -> MacAddress.isEui64(text)),
                         new Test("isEui64(from, to)", () -> MacAddress.isEui64(buffer, from, to))),
-                value, null, null);
+                value, v -> eui((byte[]) v), null);
+    }
+
+    /** An EUI as {@code writeEui48} or {@code writeEui64} writes it, by its length; the octets are the address's. */
+    private static String eui(byte[] octets) {
+        long address = new BigInteger(1, octets).longValue();
+        byte[] text = new byte[octets.length * 3 - 1];
+        int end = octets.length == 6 ? MacAddress.writeEui48(address, text, 0) : MacAddress.writeEui64(address, text, 0);
+        return new String(text, 0, end, StandardCharsets.US_ASCII);
+    }
+
+    /**
+     * A {@code punycode} case, asked of the two entry points the module gives Punycode, which answer nothing where they
+     * refuse: so a refusal is held to its verdict alone, and a writer's refusal is the empty answer.
+     */
+    private static List<String> punycode(Case c) {
+        List<String> differences = new ArrayList<>();
+        if (c.value() != null) {
+            Optional<String> written = Idna.encodePunycode((String) c.value());
+            if (c.refused() != null ? written.isPresent() : !written.equals(Optional.of(c.written()))) {
+                differences.add(HubSuite.differs("Idna.encodePunycode", c.refused() != null ? "nothing"
+                        : c.written(), written.orElse(null)));
+            }
+            return differences;
+        }
+        Optional<String> read = Idna.decodePunycode(c.input());
+        if (c.accepted() == null) {
+            if (read.isPresent()) {
+                differences.add("Idna.decodePunycode read " + HubSuite.describe(read.get()) + ", expected "
+                        + answer(c));
+            }
+            return differences;
+        }
+        if (!read.equals(Optional.of(c.accepted()))) {
+            differences.add(HubSuite.differs("Idna.decodePunycode read", c.accepted(), read.orElse(null)));
+        } else if (!Idna.encodePunycode(read.get()).equals(Optional.of(c.written()))) {
+            differences.add(HubSuite.differs("Idna.encodePunycode", c.written(),
+                    Idna.encodePunycode(read.get()).orElse(null)));
+        }
+        return differences;
     }
 
     private static Reader hostName(Case c, String text) {
@@ -412,8 +472,8 @@ class HubVectorsTest {
 
     private static Reader mailbox(Case c, String text, String buffer, int from, int to) {
         MailboxParser parser = c.options() == null ? MailboxParser.SMTP : Mailbox.parser()
-                .allowDotAtomDomain(Boolean.TRUE.equals(c.option("domain_dot_atom")))
-                .allowInternationalized(Boolean.TRUE.equals(c.option("internationalized"))).build();
+                .allowDotAtomDomain(Boolean.TRUE.equals(c.option("allow_dot_atom_domain")))
+                .allowInternationalized(Boolean.TRUE.equals(c.option("allow_internationalized"))).build();
         List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0),
                 new Raising("parser.parse(from, to)", () -> parser.parse(buffer, from, to), from)));
         List<Quiet> quiet = new ArrayList<>(List.of(new Quiet("parser.tryParse", () -> parser.tryParse(text)),
@@ -507,6 +567,7 @@ class HubVectorsTest {
                     yield format.equals("cidr4") ? new CidrInet4Network(prefix, length).text()
                             : new CidrInet6Network(prefix, length).text();
                 }
+                case "eui48", "eui64" -> eui(octets(value));
                 default -> throw new IllegalStateException("the format " + format + " writes no value");
             };
         } catch (UnknownHostException e) {

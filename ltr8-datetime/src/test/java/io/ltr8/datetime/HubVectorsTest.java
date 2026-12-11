@@ -23,7 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -137,7 +136,7 @@ class HubVectorsTest {
         } else if (c.refused().constraint() != null) {
             Object read = facade(c.format()).host().whole(c.input());
             Optional<String> broken = readers.getFirst().violation().apply(read);
-            if (!broken.equals(Optional.of(c.refused().constraint()))) {
+            if (!broken.equals(Optional.of(c.refused().constraint().toUpperCase(Locale.ROOT)))) {
                 differences.add(HubSuite.differs("parser.violation", c.refused().constraint(), broken));
             }
         }
@@ -229,7 +228,7 @@ class HubVectorsTest {
             differences.add(name + " refused " + answered + ", expected " + c.accepted());
         } else if (expected.reason() != null ? !expected.reason().equals(refusal.reason())
                 || units.applyAsInt(expected.index()) != refusal.index() - offset
-                : !Objects.equals(expected.constraint(), refusal.constraint())) {
+                : !expected.constraint().toUpperCase(Locale.ROOT).equals(refusal.constraint())) {
             differences.add(name + " refused " + answered + ", expected " + HubSuite.expected(expected)
                     + (expected.index() == null ? "" : " (" + units.applyAsInt(expected.index()) + " in its units)"));
         }
@@ -449,8 +448,9 @@ class HubVectorsTest {
         return new Refusal(reason.name(), index, null, false);
     }
 
+    /** The constant's name, which a port gives as its option's name in its own casing: the case's, in upper case. */
     private static String name(Enum<?> constraint) {
-        return constraint.name().toLowerCase(Locale.ROOT);
+        return constraint.name();
     }
 
     // The value functions, each answering the fields it receives as the case states them.

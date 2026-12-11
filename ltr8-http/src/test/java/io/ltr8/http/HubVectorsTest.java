@@ -8,6 +8,7 @@ import java.nio.CharBuffer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -26,7 +27,7 @@ class HubVectorsTest {
     private static final Set<String> OPTIONS = Set.of("allow_parameters", "types", "suffixes");
     private static final Map<String, Format> FORMATS = Map.of(
             "media-type", new Format(OPTIONS, reasons(), OPTIONS),
-            "restricted-name", new Format(Set.of(), Map.of("LENGTH", false, "CHARACTER", true), Set.of()));
+            "restricted-name", Format.whether(Set.of()));
 
     // Text about a range, so that a refusal's index is seen to count from the start of the caller's buffer.
     private static final String BEFORE = "a/b;";
@@ -49,39 +50,10 @@ class HubVectorsTest {
         return c.format().equals("restricted-name") ? name(c) : mediaType(c);
     }
 
-    /**
-     * The verdict by {@link MediaType#isRestrictedName}, which answers no reason; the reason and the index by the
-     * name read as a media type's type, which the README states they are, where the name holds nothing that would
-     * end the type sooner or make a media range.
-     */
     private static List<String> name(Case c) {
-        List<String> differences = new ArrayList<>();
-        String text = c.input();
-        boolean accepts = c.accepted() != null;
-        if (MediaType.isRestrictedName(text) != accepts) {
-            differences.add("isRestrictedName answered " + !accepts);
-        }
-        if (text.indexOf('/') >= 0 || text.equals("*")) {
-            return differences;
-        }
-        try {
-            MediaType.parse(text + "/x");
-            if (!accepts) {
-                differences.add("as a type it was accepted, expected " + HubSuite.expected(c.refused()));
-            }
-        } catch (MediaTypeSyntaxException e) {
-            String reason = switch (e.reason()) {
-                case TYPE_LENGTH -> "LENGTH";
-                case TYPE_CHARACTER -> "CHARACTER";
-                default -> e.reason().name();
-            };
-            Integer index = reason.equals("LENGTH") ? null : Case.codePoints(text, e.index());
-            if (accepts || !reason.equals(c.refused().reason()) || !Objects.equals(index, c.refused().index())) {
-                differences.add("as a type it was refused " + reason + (index == null ? "" : " at " + index)
-                        + ", expected " + (accepts ? "a name" : HubSuite.expected(c.refused())));
-            }
-        }
-        return differences;
+        boolean expected = (Boolean) c.accepted();
+        boolean answered = MediaType.isRestrictedName(c.input());
+        return answered == expected ? List.of() : List.of("isRestrictedName answered " + answered);
     }
 
     private static List<String> mediaType(Case c) {
@@ -143,7 +115,7 @@ class HubVectorsTest {
             }
         } else if (c.refused().constraint() != null) {
             Optional<Constraint> broken = parser.violation(MediaType.parse(text));
-            if (broken.map(b -> !option(b).equals(c.refused().constraint())).orElse(true)) {
+            if (broken.map(b -> !named(b, c.refused().constraint())).orElse(true)) {
                 differences.add(HubSuite.differs("parser.violation", c.refused().constraint(), broken));
             }
         }
@@ -167,8 +139,8 @@ class HubVectorsTest {
                 }
                 return;
             } catch (MediaTypeConstraintException e) {
-                if (c.refused() == null || !option(e.constraint()).equals(c.refused().constraint())) {
-                    differences.add(name + " refused the constraint " + option(e.constraint()) + ", expected "
+                if (c.refused() == null || !named(e.constraint(), c.refused().constraint())) {
+                    differences.add(name + " refused the constraint " + e.constraint() + ", expected "
                             + answer(c));
                 }
                 return;
@@ -200,13 +172,9 @@ class HubVectorsTest {
         return c.accepted() != null ? "the media type " + c.written() : HubSuite.expected(c.refused());
     }
 
-    /** The option a constraint names, as the case names it. */
-    private static String option(Constraint constraint) {
-        return switch (constraint) {
-            case PARAMETERS -> "allow_parameters";
-            case TYPE -> "types";
-            case SUFFIX -> "suffixes";
-        };
+    /** Whether the constraint is named as the case's option is, in Java's casing for a constant. */
+    private static boolean named(Constraint constraint, String option) {
+        return constraint.name().equals(option.toUpperCase(Locale.ROOT));
     }
 
     private static List<String> strings(Object value) {

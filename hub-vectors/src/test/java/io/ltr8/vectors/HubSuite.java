@@ -12,11 +12,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
@@ -43,6 +46,12 @@ public final class HubSuite {
     /** Set, as a system property or in the environment, a hub that cannot be found fails rather than aborts. */
     public static final String REQUIRE = "LTR8_REQUIRE_HUB_VECTORS";
 
+    /** The versions of the case format this reader reads. */
+    public static final Set<Integer> READS = Set.of(2);
+
+    private static final Pattern VERSION =
+            Pattern.compile("^The cases are written to version ([0-9]+) of the case format\\.$", Pattern.MULTILINE);
+    private static final String BEGIN = "<!-- common: begin -->";
     private static final Pattern NAME = Pattern.compile("[a-z0-9-]+(\\.[a-z0-9-]+)*");
     private static final Pattern OCTETS = Pattern.compile("([0-9a-f]{2})*");
     private static final BigInteger LARGEST = BigInteger.ONE.shiftLeft(53).subtract(BigInteger.ONE);
@@ -57,7 +66,17 @@ public final class HubSuite {
      * written, with whether it names an index where a text is read; and the constraints, those that are no option
      * being rules of the format's parser.
      */
-    public record Format(Set<String> options, Map<String, Boolean> reasons, Set<String> constraints) {
+    public record Format(Set<String> options, Map<String, Boolean> reasons, Set<String> constraints,
+                         boolean whether) {
+
+        public Format(Set<String> options, Map<String, Boolean> reasons, Set<String> constraints) {
+            this(options, reasons, constraints, false);
+        }
+
+        /** A format that answers only whether a text is of it: {@code accepted} is a boolean, and only options refuse. */
+        public static Format whether(Set<String> options) {
+            return new Format(options, Map.of(), Set.of(), true);
+        }
     }
 
     /** A refusal: exactly one of a reason, with an index or none, a constraint, and the options. */
@@ -66,7 +85,9 @@ public final class HubSuite {
 
     /**
      * A case, every key as the contract reads it. {@code input} is the text, {@code octets} the octets, {@code value}
-     * and {@code accepted} the JSON as read, each null where the case does not hold it.
+     * and {@code accepted} the JSON as read, each null where the case does not hold it. A text within
+     * {@code options}, {@code value} or {@code accepted} that the case writes as its code points is a {@code String}
+     * here, a lone surrogate held as itself.
      */
     public record Case(String id, String format, Map<String, Object> options, String input, byte[] octets,
                        Object value, Refusal refused, Object accepted, String written) {
@@ -76,8 +97,19 @@ public final class HubSuite {
             return options == null ? null : options.get(name);
         }
 
-        /** {@code index}, a UTF-16 index into {@code text}, as the code-point index a case states. */
+        /**
+         * {@code index}, a UTF-16 index into {@code text}, as the code-point index a case states. An index outside the
+         * text or inside a character raises, so that the case fails: it is never read as no index.
+         */
         public static int codePoints(CharSequence text, int index) {
+            if (index < 0 || index > text.length()) {
+                throw new IllegalArgumentException("the index " + index + " is outside a text of " + text.length()
+                        + " UTF-16 units");
+            }
+            if (index > 0 && index < text.length() && Character.isHighSurrogate(text.charAt(index - 1))
+                    && Character.isLowSurrogate(text.charAt(index))) {
+                throw new IllegalArgumentException("the index " + index + " is inside a character");
+            }
             return Character.codePointCount(text, 0, index);
         }
 
@@ -139,8 +171,21 @@ public final class HubSuite {
      * found, unless {@link #REQUIRE} is set.
      */
     public static List<DynamicTest> tests(String hub, Map<String, Format> formats, Set<String> lacks, Judge judge) {
+        return tests(hub, formats, c -> List.of(), lacks, judge);
+    }
+
+    /**
+     * As {@link #tests(String, Map, Set, Judge)}, where {@code marks} answers the capabilities of the hub's own that a
+     * case's content marks, as its README states them.
+     */
+    public static List<DynamicTest> tests(String hub, Map<String, Format> formats, Function<Case, List<String>> marks,
+                                          Set<String> lacks, Judge judge) {
         long start = System.nanoTime();
         Path cases = casesDirectory(hub);
+        String refused = version(cases);
+        if (refused != null) {
+            return List.of(dynamicTest(hub + "'s suite", () -> fail(refused)));
+        }
         Map<String, String> ids = new HashMap<>();
         Totals totals = new Totals();
         List<DynamicTest> tests = new ArrayList<>();
@@ -155,7 +200,7 @@ public final class HubSuite {
                 irregular++;
                 continue;
             }
-            SuiteFile file = read(path, formats, ids);
+            SuiteFile file = read(path, formats, marks, ids);
             file.cases().forEach(m -> marked.addAll(m.marks()));
             tests.add(dynamicTest(file.name(), () -> run(file, lacks, judge, totals)));
         }
@@ -205,6 +250,33 @@ public final class HubSuite {
             Assumptions.abort(missing);
         }
         return cases;
+    }
+
+    /**
+     * Why the suite is refused for the version of the case format its README states, or null where this reader reads
+     * it. The line stands before the contract, so a version quoted within the contract is never read as the suite's.
+     */
+    static String version(Path cases) {
+        String readme;
+        try {
+            readme = Files.readString(cases.resolve("README.md"), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "fault of the suite: " + cases + " holds no README.md stating the version of the case format;"
+                    + " this reader reads version " + reads();
+        }
+        int begin = readme.indexOf(BEGIN);
+        Matcher stated = VERSION.matcher(begin < 0 ? readme : readme.substring(0, begin));
+        if (!stated.find()) {
+            return "fault of the suite: its README states no version of the case format; this reader reads version "
+                    + reads();
+        }
+        int found = Integer.parseInt(stated.group(1));
+        return READS.contains(found) ? null : "fault of the suite: it is written to version " + found
+                + " of the case format; this reader reads version " + reads();
+    }
+
+    private static String reads() {
+        return String.join(", ", new TreeSet<>(READS).stream().map(String::valueOf).toList());
     }
 
     private static String setting(String property, String variable) {
@@ -294,7 +366,8 @@ public final class HubSuite {
 
     // Reading the shape of a file
 
-    private static SuiteFile read(Path path, Map<String, Format> formats, Map<String, String> ids) {
+    private static SuiteFile read(Path path, Map<String, Format> formats, Function<Case, List<String>> marks,
+                                  Map<String, String> ids) {
         String name = path.getFileName().toString();
         List<String> faults = new ArrayList<>();
         List<Marked> cases = new ArrayList<>();
@@ -337,7 +410,7 @@ public final class HubSuite {
             return file;
         }
         for (int i = 0; i < elements.size(); i++) {
-            Marked c = readCase(elements.get(i), "cases[" + i + "]", family, name, formats, ids, faults);
+            Marked c = readCase(elements.get(i), "cases[" + i + "]", family, name, formats, marks, ids, faults);
             if (c != null) {
                 cases.add(c);
             }
@@ -357,7 +430,8 @@ public final class HubSuite {
 
     /** The case, or null when it has a fault, which is added to {@code faults} and leaves it unjudged. */
     private static Marked readCase(Object value, String where, String family, String file, Map<String, Format> formats,
-                                 Map<String, String> ids, List<String> faults) {
+                                   Function<Case, List<String>> hubMarks, Map<String, String> ids,
+                                   List<String> faults) {
         if (!(value instanceof Map<?, ?> raw)) {
             faults.add(where + " is " + kind(value) + ", not an object");
             return null;
@@ -382,9 +456,11 @@ public final class HubSuite {
             faults.add(where + ": its format " + describe(object.get("format")) + " is not the hub's");
             return null;
         }
+        boolean[] codePoints = {false};
         Map<String, Object> options = null;
         if (object.containsKey("options")) {
-            if (object.get("options") instanceof Map<?, ?> given && !given.isEmpty()) {
+            if (texts(object.get("options"), where + ": its options", codePoints, faults) instanceof Map<?, ?> given
+                    && !given.isEmpty()) {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> named = (Map<String, Object>) given;
                 options = named;
@@ -423,21 +499,65 @@ public final class HubSuite {
         }
         String written = object.containsKey("written") ? text(object.get("written"), where + ": its written", faults)
                 : null;
+        Object subject = texts(object.get("value"), where + ": its value", codePoints, faults);
+        Object accepted = texts(object.get("accepted"), where + ": its accepted", codePoints, faults);
+        if (format.whether()) {
+            if (refused != null && !refused.options()) {
+                faults.add(where + ": its format answers whether, and refuses nothing but options");
+            }
+            if (object.containsKey("accepted") && !(accepted instanceof Boolean)) {
+                faults.add(where + ": its format answers whether, and its accepted is no boolean");
+            }
+        }
         if (faults.size() > before) {
             return null;
         }
+        Case c = new Case((String) object.get("id"), (String) object.get("format"), options, input, octets, subject,
+                refused, accepted, written);
         List<String> marks = new ArrayList<>();
         if (octets != null) {
             marks.add("octets");
         }
-        if (object.get("input") instanceof List<?> || object.get("written") instanceof List<?>) {
+        if (codePoints[0] || object.get("input") instanceof List<?> || object.get("written") instanceof List<?>) {
             marks.add("lone_surrogates");
         }
         if (object.containsKey("value") && refused != null && refused.reason() != null) {
             marks.add(refused.reason());
         }
-        return new Marked(new Case((String) object.get("id"), (String) object.get("format"), options, input, octets,
-                object.get("value"), refused, object.get("accepted"), written), List.copyOf(marks));
+        marks.addAll(hubMarks.apply(c));
+        return new Marked(c, List.copyOf(marks));
+    }
+
+    /**
+     * {@code value} with each text it holds written as code points read to a {@code String}, every string and every such
+     * array held to the contract's text. An array of integers one of which is a surrogate is a text, which no shape a
+     * hub gives a value holds otherwise; {@code codePoints[0]} is set where one is found.
+     */
+    private static Object texts(Object value, String where, boolean[] codePoints, List<String> faults) {
+        if (value instanceof String) {
+            return text(value, where, faults);
+        }
+        if (value instanceof List<?> list) {
+            boolean surrogate = !list.isEmpty() && list.stream().allMatch(BigInteger.class::isInstance)
+                    && list.stream().map(BigInteger.class::cast).anyMatch(n -> n.signum() >= 0
+                            && n.compareTo(BigInteger.valueOf(0xD800)) >= 0
+                            && n.compareTo(BigInteger.valueOf(0xDFFF)) <= 0);
+            if (surrogate) {
+                codePoints[0] = true;
+                return text(value, where, faults);
+            }
+            List<Object> out = new ArrayList<>(list.size());
+            for (int i = 0; i < list.size(); i++) {
+                out.add(texts(list.get(i), where + "[" + i + "]", codePoints, faults));
+            }
+            return out;
+        }
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            map.forEach((k, v) -> out.put((String) k, texts(v, where + "." + k, codePoints, faults)));
+            return out;
+        }
+        return value;
     }
 
     private static Refusal refusal(Object value, Format format, Map<String, Object> options, boolean written,
