@@ -13,6 +13,7 @@ history lives in git.
   `ltr8-internet` depends only on `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-internet`,
   `ltr8-http` and `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding`
   names no type of either stack.
+- `ltr8-jsonpointer` is a leaf that no module of this build requires.
 - `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
   depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
@@ -205,6 +206,11 @@ module has a real `module-info.java`; module names mirror each module's root exp
   that an unmatched unquoted token is a string, which forms a numeric atom admits — stays with `tson-atom` and
   `tson-compiler`. It depends on nothing. `tson-atom` and `tson-schema` require it transitively, a public signature
   of each naming its types; `tson-base`, which held the two values, names neither and does not.
+- **`ltr8-jsonpointer`** — **only** `io.ltr8.jsonpointer`: RFC 6901's JSON Pointer as text and tokens, `JsonPointer`,
+  read and written in the pointer's own form and as a URI fragment, with §4's array-index rule over a token. It
+  evaluates nothing and holds no document, so it names no tree of any encoding, `tson-tree` and `tson-json`'s
+  included; a caller evaluating a pointer folds its tokens over its own tree. It depends on nothing, and nothing here
+  requires it: a project of its own, as `ltr8-uuid` is, held here only until it leaves for its own repository.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

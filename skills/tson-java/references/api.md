@@ -1288,6 +1288,45 @@ side refuses a hostile exponent (`1e100000000`) before a `BigInteger` read build
 `Rational` keeps 2/4 as written and compares by value (2/4 equals 1/2); its denominator is positive. `Complex`
 compares by its fields. `!rational` and `!complex` read to these two.
 
+## `io.ltr8.jsonpointer` (module `ltr8-jsonpointer`)
+
+```java
+public final class JsonPointer {                     // immutable, equal by its tokens; README: what it refuses
+    public static final JsonPointer EMPTY;           // no tokens: the whole document
+    public static JsonPointer of(String... tokens);  // also of(List<String>); a lone surrogate refused
+    public static JsonPointer parse(CharSequence text);           // §3's text, or JsonPointerSyntaxException
+    public static JsonPointer parseFragment(CharSequence text);   // §6's URI fragment, without the '#'
+    // each has tryParse…/isValid… twins, a ranged (text, from, to) form, and a (byte[], from, to) form read in place
+    public static <T> T parse(CharSequence text, T start, JsonPointerValue<T> value, JsonPointerRefusal<T> refusal);
+                                                     // a fold over the decoded tokens; also parseFragment's, ranged,
+                                                     // over byte[], and bound once: reader(…), fragmentReader(…)
+    public static boolean isArrayIndex(CharSequence token);  // §4: "0", or digits not led by "0"; also ranged
+    public static long arrayIndex(CharSequence token);       // 0 to 2^53 - 1, else -1; also ranged
+    public static boolean isAfterLast(CharSequence token);   // "-"; also ranged
+    public int size();  public String token(int index);  public List<String> tokens();
+    public JsonPointer parent();  public JsonPointer child(String token);
+    public String text();  public String fragment();          // the fragment with the fewest %-encodings, upper case
+    public int writeText(byte[] destination, int offset);     // UTF-8; textOctets() says how many
+    public int writeFragment(byte[] destination, int offset); // ASCII; fragmentOctets() says how many
+    public void writeText(StringBuilder destination);
+}
+@FunctionalInterface public interface JsonPointerValue<T> {
+    T token(T value, CharSequence token, int from, int to);  // in the caller's text where written as it reads
+}
+@FunctionalInterface public interface JsonPointerRefusal<T> {
+    T syntax(CharSequence text, int from, int to, JsonPointerSyntaxException.Reason reason, int index);
+    static <T> JsonPointerRefusal<T> throwing();
+}
+public final class JsonPointerSyntaxException extends IllegalArgumentException {   // reason(), index()
+    public enum Reason { CHARACTER, PERCENT, ENCODING, START, ESCAPE }   // the fragment's, UTF-8's, the pointer's
+}
+```
+
+A pointer is text and tokens: nothing evaluates one against a document. Escapes are read left to right, so `~01` is
+`~1`. The fragment percent-decodes to UTF-8 first, so `%2F` separates tokens and `%7E30` is `~0`. A refusal is the
+first in text order of the lowest layer that refuses, its index a `char` over a `CharSequence` and an octet over a
+`byte[]`. Relative JSON Pointer and JSON Patch are not implemented, and no TSON module uses the library.
+
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 
 A stack of its own — lexer, event stream, tree, readers, writers, schema-directed readers — with **no
