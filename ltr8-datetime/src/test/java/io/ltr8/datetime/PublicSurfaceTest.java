@@ -25,7 +25,29 @@ class PublicSurfaceTest {
 
     private static final Set<String> STATIC_ENTRY = Set.of("parse(CharSequence)", "parse(CharSequence,int,int)",
             "tryParse(CharSequence)", "tryParse(CharSequence,int,int)", "isValid(CharSequence)",
-            "isValid(CharSequence,int,int)", "parser()");
+            "isValid(CharSequence,int,int)", "parse(byte[],int,int)", "isValid(byte[],int,int)", "parser()");
+    private static final String TIME_FIELDS = "int,int,int,int,int,boolean";
+    private static final String DATE_TIME_FIELDS = "int,int,int," + TIME_FIELDS;
+    private static final List<Class<?>> FORMATTED = List.of(Dates.class, Times.class, DateTimes.class,
+            Durations.class, Periods.class);
+
+    /** The name each format's types share: {@code Date} of {@code DateValue}, {@code DateRefusal} and the rest. */
+    private static String format(Class<?> type) {
+        return type.getSimpleName().substring(0, type.getSimpleName().length() - 1);
+    }
+
+    /** The fields its value function receives, as {@link #publicMembers} names their types. */
+    private static String fields(Class<?> type) {
+        return type == Dates.class ? "int,int,int" : type == Times.class ? TIME_FIELDS
+                : type == DateTimes.class ? DATE_TIME_FIELDS : type == Durations.class ? "long,int" : "int";
+    }
+
+    /** The members a parser and its static entry share, which take a caller's two functions. */
+    private static Set<String> functionForms(Class<?> type) {
+        String functions = format(type) + "Value," + format(type) + "Refusal";
+        return Set.of("parse(CharSequence," + functions + ")", "parse(CharSequence,int,int," + functions + ")",
+                "parse(byte[],int,int," + functions + ")");
+    }
 
     @Test
     void theOnlyPublicTypesAreTheSettled() throws Exception {
@@ -51,15 +73,24 @@ class PublicSurfaceTest {
                 "DateTimeTextException$Reason", "Durations", "Periods", "DurationParser", "DurationParser$Builder",
                 "PeriodParser", "PeriodParser$Builder", "SpanSyntaxException", "SpanSyntaxException$Reason",
                 "DurationConstraintException", "DurationConstraintException$Constraint", "PeriodConstraintException",
-                "PeriodConstraintException$Constraint", "SpanTextException", "SpanTextException$Reason")), exported);
+                "PeriodConstraintException$Constraint", "SpanTextException", "SpanTextException$Reason", "DateValue",
+                "DateRefusal", "DateReader", "TimeValue", "TimeRefusal", "TimeReader", "DateTimeValue",
+                "DateTimeRefusal", "DateTimeReader", "DurationValue", "DurationRefusal", "DurationReader",
+                "PeriodValue", "PeriodRefusal", "PeriodReader")), exported);
     }
 
     @Test
     void theStaticEntriesHaveExactlyTheSettledMembers() {
-        for (Class<?> type : List.of(Dates.class, Times.class, DateTimes.class, Durations.class, Periods.class)) {
+        for (Class<?> type : FORMATTED) {
             String value = type == Dates.class ? "LocalDate" : type == Times.class ? "OffsetTime"
                     : type == DateTimes.class ? "OffsetDateTime" : type == Durations.class ? "Duration" : "Period";
-            assertEquals(union(STATIC_ENTRY, "text(" + value + ")"), publicMembers(type), type::getSimpleName);
+            Set<String> expected = union(STATIC_ENTRY, "text(" + value + ")",
+                    "writeText(" + fields(type) + ",byte[],int)");
+            expected.addAll(functionForms(type));
+            if (type == Times.class || type == DateTimes.class || type == Periods.class) {
+                expected.add("of(" + fields(type) + ")");
+            }
+            assertEquals(expected, publicMembers(type), type::getSimpleName);
             for (Method method : type.getDeclaredMethods()) {
                 assertTrue(Modifier.isStatic(method.getModifiers()), method::toString);
             }
@@ -73,14 +104,17 @@ class PublicSurfaceTest {
     void theParsersHaveExactlyTheSettledMembers() {
         Set<String> common = Set.of("field ANY", "parse(CharSequence)", "parse(CharSequence,int,int)",
                 "tryParse(CharSequence)", "tryParse(CharSequence,int,int)", "isValid(CharSequence)",
-                "isValid(CharSequence,int,int)", "min()", "exclusiveMin()", "max()", "exclusiveMax()");
-        assertEquals(union(common, "violation(LocalDate)"), publicMembers(DateParser.class));
-        assertEquals(union(common, "violation(OffsetTime)", "fractionDigits()"), publicMembers(TimeParser.class));
-        assertEquals(union(common, "violation(OffsetDateTime)", "fractionDigits()"),
+                "isValid(CharSequence,int,int)", "parse(byte[],int,int)", "isValid(byte[],int,int)", "min()",
+                "exclusiveMin()", "max()", "exclusiveMax()");
+        assertEquals(union(parser(common, Dates.class), "violation(LocalDate)"), publicMembers(DateParser.class));
+        assertEquals(union(parser(common, Times.class), "violation(OffsetTime)", "fractionDigits()"),
+                publicMembers(TimeParser.class));
+        assertEquals(union(parser(common, DateTimes.class), "violation(OffsetDateTime)", "fractionDigits()"),
                 publicMembers(DateTimeParser.class));
-        assertEquals(union(common, "violation(Duration)", "fractionDigits()", "multipleOf()"),
+        assertEquals(union(parser(common, Durations.class), "violation(Duration)", "fractionDigits()", "multipleOf()"),
                 publicMembers(DurationParser.class));
-        assertEquals(union(common, "violation(Period)", "multipleOf()"), publicMembers(PeriodParser.class));
+        assertEquals(union(parser(common, Periods.class), "violation(Period)", "multipleOf()"),
+                publicMembers(PeriodParser.class));
         assertEquals(Set.of("min(LocalDate)", "exclusiveMin(LocalDate)", "max(LocalDate)", "exclusiveMax(LocalDate)",
                 "build()"), publicMembers(DateParser.Builder.class));
         assertEquals(Set.of("min(OffsetTime)", "exclusiveMin(OffsetTime)", "max(OffsetTime)",
@@ -92,6 +126,36 @@ class PublicSurfaceTest {
                 "fractionDigits(int)", "multipleOf(Duration)", "build()"), publicMembers(DurationParser.Builder.class));
         assertEquals(Set.of("min(Period)", "exclusiveMin(Period)", "max(Period)", "exclusiveMax(Period)",
                 "multipleOf(Period)", "build()"), publicMembers(PeriodParser.Builder.class));
+    }
+
+    @Test
+    void theCallersFunctionsAndReadersHaveExactlyTheSettledMembers() throws Exception {
+        for (Class<?> type : FORMATTED) {
+            String format = format(type);
+            String parser = format + "Parser";
+            Class<?> value = Class.forName(Dates.class.getPackageName() + "." + format + "Value");
+            Class<?> refusal = Class.forName(Dates.class.getPackageName() + "." + format + "Refusal");
+            Class<?> reader = Class.forName(Dates.class.getPackageName() + "." + format + "Reader");
+            assertEquals(Set.of("of(" + fields(type) + ")"), publicMembers(value), format);
+            assertEquals(Set.of("syntax(CharSequence,int,int,Reason,int)",
+                    "constraint(CharSequence,int,int," + parser + ",Constraint," + fields(type) + ")", "throwing()",
+                    "detail(CharSequence,int,int,Reason,int)"), publicMembers(refusal), format);
+            assertEquals(Set.of("read(CharSequence)", "read(CharSequence,int,int)", "read(byte[],int,int)",
+                    "parser()"), publicMembers(reader), format);
+            assertTrue(value.isInterface() && value.isAnnotationPresent(FunctionalInterface.class), format);
+            assertTrue(refusal.isInterface() && refusal.isAnnotationPresent(FunctionalInterface.class), format);
+            assertTrue(Modifier.isFinal(reader.getModifiers()), format);
+            for (Constructor<?> constructor : reader.getDeclaredConstructors()) {
+                assertFalse(Modifier.isPublic(constructor.getModifiers()), constructor::toString);
+            }
+        }
+    }
+
+    private static Set<String> parser(Set<String> common, Class<?> type) {
+        Set<String> members = new TreeSet<>(common);
+        members.addAll(functionForms(type));
+        members.add("reader(" + format(type) + "Value," + format(type) + "Refusal)");
+        return members;
     }
 
     @Test

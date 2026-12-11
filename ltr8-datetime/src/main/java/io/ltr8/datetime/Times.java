@@ -1,7 +1,7 @@
 package io.ltr8.datetime;
 
 import java.time.OffsetTime;
-import java.util.Objects;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 /**
@@ -27,16 +27,31 @@ import java.util.Optional;
  * </ul>
  *
  * <p>{@code -00:00}, which RFC 3339 §4.3 reserves for a time whose local offset is unknown, is read as
- * {@code +00:00}: {@link java.time.ZoneOffset} has one offset of zero.
+ * {@code +00:00}: {@link java.time.ZoneOffset} has one offset of zero. A caller's {@link TimeValue} is told it was
+ * written.
  *
  * <p>Every function refuses a null argument with a {@link NullPointerException} naming it. Text is any
  * {@link CharSequence}, read in place by index: a parse copies none of it, a {@code String} included, unless it
- * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. The sequence must not
- * change during a call, and nothing retains it after the call returns.
+ * throws a refusal, and every form also takes a range {@code [from, to)} of a larger buffer. Text held as ASCII or
+ * UTF-8 octets is read in place from a range of a {@code byte[]}. The sequence or array must not change during a
+ * call, and nothing retains it after the call returns.
  */
 public final class Times {
 
+    /** The most {@link ZoneOffset} holds; beyond it, to RFC 3339's 23:59, a value is made at UTC. */
+    private static final int MOST_OFFSET_SECONDS = 18 * 3600;
+
     private Times() {
+    }
+
+    /** The offset of {@code offsetSeconds}, or UTC where it is beyond what {@link ZoneOffset} holds. */
+    static ZoneOffset offset(int offsetSeconds) {
+        return beyond(offsetSeconds) ? ZoneOffset.UTC : ZoneOffset.ofTotalSeconds(offsetSeconds);
+    }
+
+    /** Whether {@link #offset} is not the offset of {@code offsetSeconds}, but UTC. */
+    static boolean beyond(int offsetSeconds) {
+        return Math.abs(offsetSeconds) > MOST_OFFSET_SECONDS;
     }
 
     /**
@@ -48,7 +63,7 @@ public final class Times {
      * @throws NullPointerException if {@code text} is null
      */
     public static OffsetTime parse(CharSequence text) {
-        return parse(text, 0, Objects.requireNonNull(text, "text").length());
+        return TimeParser.ANY.parse(text);
     }
 
     /**
@@ -60,12 +75,33 @@ public final class Times {
      * @throws NullPointerException if {@code text} is null
      */
     public static OffsetTime parse(CharSequence text, int from, int to) {
-        return DateTimeGrammar.time(text, from, to, true);
+        return TimeParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * What {@code value} makes of the time {@code text} names, and otherwise what {@code refusal} answers:
+     * {@link TimeParser#parse(CharSequence, TimeValue, TimeRefusal)} of {@link TimeParser#ANY}, which refuses only
+     * text that is not a time.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, TimeValue<T> value, TimeRefusal<T> refusal) {
+        return TimeParser.ANY.parse(text, value, refusal);
+    }
+
+    /**
+     * {@link #parse(CharSequence, TimeValue, TimeRefusal)} of the text {@code text} holds over {@code [from, to)}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(CharSequence text, int from, int to, TimeValue<T> value, TimeRefusal<T> refusal) {
+        return TimeParser.ANY.parse(text, from, to, value, refusal);
     }
 
     /** The time {@code text} names, or empty where {@link #parse(CharSequence)} would refuse it. */
     public static Optional<OffsetTime> tryParse(CharSequence text) {
-        return tryParse(text, 0, Objects.requireNonNull(text, "text").length());
+        return TimeParser.ANY.tryParse(text);
     }
 
     /**
@@ -75,12 +111,12 @@ public final class Times {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static Optional<OffsetTime> tryParse(CharSequence text, int from, int to) {
-        return Optional.ofNullable(DateTimeGrammar.time(text, from, to, false));
+        return TimeParser.ANY.tryParse(text, from, to);
     }
 
     /** Whether {@link #parse(CharSequence)} would return a time. */
     public static boolean isValid(CharSequence text) {
-        return isValid(text, 0, Objects.requireNonNull(text, "text").length());
+        return TimeParser.ANY.isValid(text);
     }
 
     /**
@@ -89,7 +125,46 @@ public final class Times {
      * @throws IndexOutOfBoundsException if the range is not within {@code text}
      */
     public static boolean isValid(CharSequence text, int from, int to) {
-        return DateTimeGrammar.time(text, from, to, false) != null;
+        return TimeParser.ANY.isValid(text, from, to);
+    }
+
+    /**
+     * Reads a time from the octets of {@code text} over {@code [from, to)}, as ASCII or UTF-8:
+     * {@link TimeParser#parse(byte[], int, int)} of {@link TimeParser#ANY}.
+     *
+     * @throws DateTimeSyntaxException if the text is not of the form, or a field is out of its range
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static OffsetTime parse(byte[] text, int from, int to) {
+        return TimeParser.ANY.parse(text, from, to);
+    }
+
+    /**
+     * {@link TimeParser#parse(byte[], int, int, TimeValue, TimeRefusal)} of {@link TimeParser#ANY}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T parse(byte[] text, int from, int to, TimeValue<T> value, TimeRefusal<T> refusal) {
+        return TimeParser.ANY.parse(text, from, to, value, refusal);
+    }
+
+    /** Whether {@link #parse(byte[], int, int)} would return a time. */
+    public static boolean isValid(byte[] text, int from, int to) {
+        return TimeParser.ANY.isValid(text, from, to);
+    }
+
+    /**
+     * The time the fields state, as {@link TimeValue#of} receives them: the {@link TimeValue} {@code parse} uses. An
+     * offset {@link ZoneOffset} holds is kept, and one beyond it gives the same time of day at UTC.
+     *
+     * @throws java.time.DateTimeException if a field is outside its range
+     */
+    public static OffsetTime of(int hour, int minute, int second, int nano, int offsetSeconds,
+            boolean unknownOffset) {
+        OffsetTime time = OffsetTime.of(hour, minute, second, nano, offset(offsetSeconds));
+        return beyond(offsetSeconds) ? time.minusSeconds(offsetSeconds) : time;
     }
 
     /**
@@ -101,6 +176,22 @@ public final class Times {
      */
     public static String text(OffsetTime time) {
         return DateTimeText.time(time);
+    }
+
+    /**
+     * Writes the text of the time the fields state, as {@link TimeValue#of} receives them, into {@code destination}
+     * from {@code offset}: ASCII octets, written as {@link #text} writes a time, and {@code -00:00} where
+     * {@code unknownOffset} is set.
+     *
+     * @return the index after the last octet written
+     * @throws IllegalArgumentException if a field is outside the range a read gives it
+     * @throws IndexOutOfBoundsException if {@code destination} holds too few octets from {@code offset}, before
+     *         anything is written
+     * @throws NullPointerException if {@code destination} is null
+     */
+    public static int writeText(int hour, int minute, int second, int nano, int offsetSeconds, boolean unknownOffset,
+            byte[] destination, int offset) {
+        return DateTimeText.writeTime(hour, minute, second, nano, offsetSeconds, unknownOffset, destination, offset);
     }
 
     /**

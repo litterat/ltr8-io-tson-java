@@ -1,232 +1,295 @@
 package io.ltr8.datetime;
 
 import io.ltr8.datetime.DateTimeSyntaxException.Reason;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.OffsetTime;
-import java.time.ZoneOffset;
-import java.util.Objects;
 
 /**
- * The one scanner behind every form of {@link Dates}, {@link Times} and {@link DateTimes}: where {@code refuse} is
- * false a fault answers null, or {@code REFUSED} within, instead of throwing, so that the non-throwing forms build
- * no exception and catch none. The form is walked first and the fields judged after it, in the order
- * {@link DateTimeSyntaxException} states; a value is built from fields already judged, so {@code java.time} is never
- * asked to refuse one, an offset it cannot hold included.
+ * The one scanner behind every form of {@link Dates}, {@link Times} and {@link DateTimes}, over a
+ * {@link CharSequence} or octets ({@link Input}). A scan answers a {@code long}: not negative where the text is of
+ * the form and every field in range, and otherwise a refusal packed by {@link #refusal}, so that it builds nothing
+ * and a caller's function decides what a refusal is. The form is walked first and the fields judged after it, in the
+ * order {@link DateTimeSyntaxException} states. The fields are read from the text once it is admitted, at the places
+ * the form puts them.
  */
 final class DateTimeGrammar {
-
-    private static final int REFUSED = -1;
 
     /** {@code d} is a digit and any other character itself. */
     private static final String DATE = "dddd-dd-dd";
     private static final String TIME = "dd:dd:dd";
     private static final String OFFSET_FIELDS = "dd:dd";
 
-    private static final String DIGIT = "a digit";
-    private static final String DATE_TIME_SEPARATOR = "'T' or 't'";
-    private static final String AFTER_SECONDS = "'.', 'Z', 'z', '+' or '-'";
-    private static final String AFTER_FRACTION_DIGIT = "a digit, 'Z', 'z', '+' or '-'";
+    /** What belonged where a refusal's index is, by the number a refusal carries; none for a field out of range. */
+    private static final String[] EXPECTED = {null, "a digit", "'-'", "':'", "'T' or 't'",
+        "'.', 'Z', 'z', '+' or '-'", "a digit, 'Z', 'z', '+' or '-'"};
+    private static final int NONE = 0;
+    private static final int DIGIT = 1;
+    private static final int HYPHEN = 2;
+    private static final int COLON = 3;
+    private static final int DATE_TIME_SEPARATOR = 4;
+    private static final int AFTER_SECONDS = 5;
+    private static final int AFTER_FRACTION_DIGIT = 6;
 
-    private static final int NANO_DIGITS = 9;
+    private static final Reason[] REASONS = Reason.values();
+    static final int NANO_DIGITS = 9;
     private static final int FRACTION = TIME.length() + 1;
-    /** The most {@link ZoneOffset} holds; beyond it, to RFC 3339's 23:59, a value is returned at UTC. */
-    private static final int MOST_OFFSET_SECONDS = 18 * 3600;
+    /** Where a date-time's time begins, after its date and {@code T}. */
+    static final int TIME_AT = DATE.length() + 1;
+    /** {@code hh:mm:ssZ}. */
+    private static final int SHORTEST_TIME = TIME.length() + 1;
 
     private DateTimeGrammar() {
     }
 
-    static LocalDate date(CharSequence text, int from, int to, boolean refuse) {
-        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
-        int end = form(text, from, DATE, from, to, refuse);
-        if (end == REFUSED) {
-            return null;
+    /** 0 where {@code [from, to)} is a {@code full-date}. */
+    static long date(Object text, int from, int to) {
+        return to - from == DATE.length() && exactDate(text, from) ? 0 : scanDate(text, from, to);
+    }
+
+    /** The index of the offset where {@code [from, to)} is a {@code full-time}. */
+    static long time(Object text, int from, int to) {
+        int offset = exactTime(text, from, to);
+        return offset >= 0 ? offset : scanTime(text, from, to);
+    }
+
+    /** The index of the offset where {@code [from, to)} is a {@code date-time}. */
+    static long dateTime(Object text, int from, int to) {
+        int at = from + TIME_AT;
+        if (to - at >= SHORTEST_TIME && exactDate(text, from)) {
+            char c = Input.charAt(text, at - 1);
+            int offset = c == 'T' || c == 't' ? exactTime(text, at, to) : -1;
+            if (offset >= 0) {
+                return offset;
+            }
+        }
+        return scanDateTime(text, from, to);
+    }
+
+    /**
+     * Whether the {@code full-date} from {@code at} is of the form with every field in range, read in one pass that
+     * branches on no character: the text most often given. What it does not admit, the scan judges, so that it decides
+     * no refusal.
+     */
+    private static boolean exactDate(Object text, int at) {
+        int y0 = digit(text, at);
+        int y1 = digit(text, at + 1);
+        int y2 = digit(text, at + 2);
+        int y3 = digit(text, at + 3);
+        int m0 = digit(text, at + 5);
+        int m1 = digit(text, at + 6);
+        int d0 = digit(text, at + 8);
+        int d1 = digit(text, at + 9);
+        if ((y0 | y1 | y2 | y3 | m0 | m1 | d0 | d1) < 0 || Input.charAt(text, at + 4) != '-'
+                || Input.charAt(text, at + 7) != '-') {
+            return false;
+        }
+        int month = m0 * 10 + m1;
+        int day = d0 * 10 + d1;
+        return month >= 1 && month <= 12 && day >= 1
+                && day <= lengthOfMonth(((y0 * 10 + y1) * 10 + y2) * 10 + y3, month);
+    }
+
+    /**
+     * The index of the offset of the {@code full-time} from {@code at} to {@code to}, where it is of the form with
+     * every field in range, and otherwise -1, as {@link #exactDate} judges a date: a leap second is the scan's.
+     */
+    private static int exactTime(Object text, int at, int to) {
+        if (to - at < SHORTEST_TIME) {
+            return -1;
+        }
+        int h0 = digit(text, at);
+        int h1 = digit(text, at + 1);
+        int n0 = digit(text, at + 3);
+        int n1 = digit(text, at + 4);
+        int s0 = digit(text, at + 6);
+        int s1 = digit(text, at + 7);
+        if ((h0 | h1 | n0 | n1 | s0 | s1) < 0 || Input.charAt(text, at + 2) != ':' || Input.charAt(text, at + 5) != ':'
+                || h0 * 10 + h1 > 23 || n0 > 5 || s0 > 5) {
+            return -1;
+        }
+        int i = at + TIME.length();
+        char c = Input.charAt(text, i);
+        if (c == '.') {
+            int first = ++i;
+            while (i < to && isDigit(Input.charAt(text, i))) {
+                i++;
+            }
+            if (i == first || i - first > NANO_DIGITS || i == to) {
+                return -1;
+            }
+            c = Input.charAt(text, i);
+        }
+        if (c == 'Z' || c == 'z') {
+            return i + 1 == to ? i : -1;
+        }
+        if ((c == '+' || c == '-') && to - i == 1 + OFFSET_FIELDS.length()) {
+            int oh0 = digit(text, i + 1);
+            int oh1 = digit(text, i + 2);
+            int om0 = digit(text, i + 4);
+            int om1 = digit(text, i + 5);
+            if ((oh0 | oh1 | om0 | om1) >= 0 && Input.charAt(text, i + 3) == ':' && oh0 * 10 + oh1 <= 23 && om0 <= 5) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** The digit at {@code index}, or a negative number where the character is not one: no branch is taken. */
+    private static int digit(Object text, int index) {
+        int digit = Input.charAt(text, index) - '0';
+        return digit | (9 - digit) >> 31;
+    }
+
+    static long scanDate(Object text, int from, int to) {
+        long end = form(text, from, DATE, to);
+        if (end < 0) {
+            return end;
         }
         if (end < to) {
-            return refused(refuse, Reason.TRAILING, end, null, text, from, to);
+            return refusal(Reason.TRAILING, (int) end, NONE);
         }
-        Reason fault = dateFault(text, from);
-        if (fault != null) {
-            return refused(refuse, fault, dateFaultIndex(fault, from), null, text, from, to);
-        }
-        return LocalDate.of(number(text, from, 4), number(text, from + 5, 2), number(text, from + 8, 2));
+        return dateFault(text, from);
     }
 
-    static OffsetTime time(CharSequence text, int from, int to, boolean refuse) {
-        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
-        int offset = timeForm(text, from, from, to, refuse);
-        if (offset == REFUSED) {
-            return null;
+    static long scanTime(Object text, int from, int to) {
+        long offset = timeForm(text, from, to);
+        if (offset < 0) {
+            return offset;
         }
-        if (fractionLength(text, from, offset) > NANO_DIGITS) {
-            return refused(refuse, Reason.FRACTION_LENGTH, from + FRACTION + NANO_DIGITS, null, text, from, to);
+        if (offset - from - FRACTION > NANO_DIGITS) {
+            return refusal(Reason.FRACTION_LENGTH, from + FRACTION + NANO_DIGITS, NONE);
         }
-        Reason fault = timeFault(text, from, offset);
-        if (fault != null) {
-            return refused(refuse, fault, timeFaultIndex(fault, from, offset), null, text, from, to);
-        }
-        int offsetSeconds = offsetSeconds(text, offset);
-        boolean held = Math.abs(offsetSeconds) <= MOST_OFFSET_SECONDS;
-        OffsetTime time = OffsetTime.of(number(text, from, 2), number(text, from + 3, 2), number(text, from + 6, 2),
-                nano(text, from, offset), held ? ZoneOffset.ofTotalSeconds(offsetSeconds) : ZoneOffset.UTC);
-        return held ? time : time.minusSeconds(offsetSeconds);
+        long fault = timeFault(text, from, (int) offset);
+        return fault < 0 ? fault : offset;
     }
 
-    static OffsetDateTime dateTime(CharSequence text, int from, int to, boolean refuse) {
-        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
-        int separator = form(text, from, DATE, from, to, refuse);
-        if (separator == REFUSED) {
-            return null;
+    static long scanDateTime(Object text, int from, int to) {
+        long separator = form(text, from, DATE, to);
+        if (separator < 0) {
+            return separator;
         }
         if (separator == to) {
-            return refused(refuse, Reason.END, separator, DATE_TIME_SEPARATOR, text, from, to);
+            return refusal(Reason.END, to, DATE_TIME_SEPARATOR);
         }
-        char c = text.charAt(separator);
+        char c = Input.charAt(text, (int) separator);
         if (c != 'T' && c != 't') {
-            return refused(refuse, Reason.SEPARATOR, separator, DATE_TIME_SEPARATOR, text, from, to);
+            return refusal(Reason.SEPARATOR, (int) separator, DATE_TIME_SEPARATOR);
         }
-        int at = separator + 1;
-        int offset = timeForm(text, at, from, to, refuse);
-        if (offset == REFUSED) {
-            return null;
+        int at = from + TIME_AT;
+        long offset = timeForm(text, at, to);
+        if (offset < 0) {
+            return offset;
         }
-        if (fractionLength(text, at, offset) > NANO_DIGITS) {
-            return refused(refuse, Reason.FRACTION_LENGTH, at + FRACTION + NANO_DIGITS, null, text, from, to);
+        if (offset - at - FRACTION > NANO_DIGITS) {
+            return refusal(Reason.FRACTION_LENGTH, at + FRACTION + NANO_DIGITS, NONE);
         }
-        Reason fault = dateFault(text, from);
-        if (fault != null) {
-            return refused(refuse, fault, dateFaultIndex(fault, from), null, text, from, to);
+        long fault = dateFault(text, from);
+        if (fault < 0) {
+            return fault;
         }
-        fault = timeFault(text, at, offset);
-        if (fault != null) {
-            return refused(refuse, fault, timeFaultIndex(fault, at, offset), null, text, from, to);
-        }
-        int offsetSeconds = offsetSeconds(text, offset);
-        boolean held = Math.abs(offsetSeconds) <= MOST_OFFSET_SECONDS;
-        OffsetDateTime dateTime = OffsetDateTime.of(number(text, from, 4), number(text, from + 5, 2),
-                number(text, from + 8, 2), number(text, at, 2), number(text, at + 3, 2), number(text, at + 6, 2),
-                nano(text, at, offset), held ? ZoneOffset.ofTotalSeconds(offsetSeconds) : ZoneOffset.UTC);
-        return held ? dateTime : dateTime.minusSeconds(offsetSeconds);
+        fault = timeFault(text, at, (int) offset);
+        return fault < 0 ? fault : offset;
     }
 
     /** The index after {@code form} matched at {@code at}. */
-    private static int form(CharSequence text, int at, String form, int from, int to, boolean refuse) {
+    private static long form(Object text, int at, String form, int to) {
         for (int k = 0; k < form.length(); k++) {
             int i = at + k;
             char f = form.charAt(k);
-            String expected = f == 'd' ? DIGIT : f == '-' ? "'-'" : "':'";
+            int expected = f == 'd' ? DIGIT : f == '-' ? HYPHEN : COLON;
             if (i == to) {
-                return refusedAt(refuse, Reason.END, i, expected, text, from, to);
+                return refusal(Reason.END, i, expected);
             }
-            char c = text.charAt(i);
+            char c = Input.charAt(text, i);
             if (f == 'd' ? !isDigit(c) : c != f) {
-                return refusedAt(refuse, f == 'd' ? Reason.DIGIT : Reason.SEPARATOR, i, expected, text, from, to);
+                return refusal(f == 'd' ? Reason.DIGIT : Reason.SEPARATOR, i, expected);
             }
         }
         return at + form.length();
     }
 
     /** The index of the offset of the {@code full-time} at {@code at}, which runs to {@code to}. */
-    private static int timeForm(CharSequence text, int at, int from, int to, boolean refuse) {
-        int i = form(text, at, TIME, from, to, refuse);
-        if (i == REFUSED) {
-            return REFUSED;
+    private static long timeForm(Object text, int at, int to) {
+        long form = form(text, at, TIME, to);
+        if (form < 0) {
+            return form;
         }
-        String expected = AFTER_SECONDS;
-        if (i < to && text.charAt(i) == '.') {
+        int i = (int) form;
+        int expected = AFTER_SECONDS;
+        if (i < to && Input.charAt(text, i) == '.') {
             i++;
             if (i == to) {
-                return refusedAt(refuse, Reason.END, i, DIGIT, text, from, to);
+                return refusal(Reason.END, i, DIGIT);
             }
-            if (!isDigit(text.charAt(i))) {
-                return refusedAt(refuse, Reason.DIGIT, i, DIGIT, text, from, to);
+            if (!isDigit(Input.charAt(text, i))) {
+                return refusal(Reason.DIGIT, i, DIGIT);
             }
-            while (i < to && isDigit(text.charAt(i))) {
+            while (i < to && isDigit(Input.charAt(text, i))) {
                 i++;
             }
             expected = AFTER_FRACTION_DIGIT;
         }
         int offset = i;
         if (i == to) {
-            return refusedAt(refuse, Reason.END, i, expected, text, from, to);
+            return refusal(Reason.END, i, expected);
         }
-        char c = text.charAt(i);
+        char c = Input.charAt(text, i);
         if (c == 'Z' || c == 'z') {
             i++;
         } else if (c == '+' || c == '-') {
-            i = form(text, i + 1, OFFSET_FIELDS, from, to, refuse);
-            if (i == REFUSED) {
-                return REFUSED;
+            long fields = form(text, i + 1, OFFSET_FIELDS, to);
+            if (fields < 0) {
+                return fields;
             }
+            i = (int) fields;
         } else {
-            return refusedAt(refuse, Reason.OFFSET, i, expected, text, from, to);
+            return refusal(Reason.OFFSET, i, expected);
         }
         if (i < to) {
-            return refusedAt(refuse, Reason.TRAILING, i, null, text, from, to);
+            return refusal(Reason.TRAILING, i, NONE);
         }
         return offset;
     }
 
-    /** The digits of the fraction of the time at {@code at}, none where it has none. */
-    private static int fractionLength(CharSequence text, int at, int offset) {
-        return Math.max(0, offset - at - FRACTION);
-    }
-
-    /** The first of the date's fields at {@code at} out of range, or null where none is. */
-    private static Reason dateFault(CharSequence text, int at) {
+    /** The first of the date's fields at {@code at} out of range, or 0 where none is. */
+    private static long dateFault(Object text, int at) {
         int month = number(text, at + 5, 2);
         if (month < 1 || month > 12) {
-            return Reason.MONTH;
+            return refusal(Reason.MONTH, at + 5, NONE);
         }
         int day = number(text, at + 8, 2);
-        return day < 1 || day > lengthOfMonth(number(text, at, 4), month) ? Reason.DAY : null;
+        return day < 1 || day > lengthOfMonth(number(text, at, 4), month) ? refusal(Reason.DAY, at + 8, NONE) : 0;
     }
 
-    private static int dateFaultIndex(Reason fault, int at) {
-        return fault == Reason.MONTH ? at + 5 : at + 8;
-    }
-
-    /** The first of the time's fields at {@code at}, its offset at {@code offset}, out of range, or null. */
-    private static Reason timeFault(CharSequence text, int at, int offset) {
+    /** The first of the time's fields at {@code at}, its offset at {@code offset}, out of range, or 0. */
+    private static long timeFault(Object text, int at, int offset) {
         if (number(text, at, 2) > 23) {
-            return Reason.HOUR;
+            return refusal(Reason.HOUR, at, NONE);
         }
         if (number(text, at + 3, 2) > 59) {
-            return Reason.MINUTE;
+            return refusal(Reason.MINUTE, at + 3, NONE);
         }
         int second = number(text, at + 6, 2);
         if (second == 60) {
-            return Reason.LEAP_SECOND;
+            return refusal(Reason.LEAP_SECOND, at + 6, NONE);
         }
         if (second > 60) {
-            return Reason.SECOND;
+            return refusal(Reason.SECOND, at + 6, NONE);
         }
-        char sign = text.charAt(offset);
+        char sign = Input.charAt(text, offset);
         if (sign != '+' && sign != '-') {
-            return null;
+            return 0;
         }
-        int hours = number(text, offset + 1, 2);
-        if (hours > 23) {
-            return Reason.OFFSET_HOUR;
+        if (number(text, offset + 1, 2) > 23) {
+            return refusal(Reason.OFFSET_HOUR, offset + 1, NONE);
         }
-        return number(text, offset + 4, 2) > 59 ? Reason.OFFSET_MINUTE : null;
+        return number(text, offset + 4, 2) > 59 ? refusal(Reason.OFFSET_MINUTE, offset + 4, NONE) : 0;
     }
 
-    private static int timeFaultIndex(Reason fault, int at, int offset) {
-        return switch (fault) {
-            case HOUR -> at;
-            case MINUTE -> at + 3;
-            case SECOND, LEAP_SECOND -> at + 6;
-            case OFFSET_HOUR -> offset + 1;
-            default -> offset + 4;
-        };
-    }
-
-    private static int nano(CharSequence text, int at, int offset) {
+    /** The nanoseconds of the fraction of the time at {@code at}, whose offset is at {@code offset}. */
+    static int nano(Object text, int at, int offset) {
         int nano = 0;
         int digits = 0;
         for (int i = at + FRACTION; i < offset; i++, digits++) {
-            nano = nano * 10 + (text.charAt(i) - '0');
+            nano = nano * 10 + (Input.charAt(text, i) - '0');
         }
         for (; digits < NANO_DIGITS; digits++) {
             nano *= 10;
@@ -234,9 +297,9 @@ final class DateTimeGrammar {
         return nano;
     }
 
-    /** East of UTC is positive; {@code -00:00}, RFC 3339 §4.3's unknown offset, is 0 as {@code Z} is. */
-    private static int offsetSeconds(CharSequence text, int offset) {
-        char sign = text.charAt(offset);
+    /** East of UTC is positive; {@code -00:00}, RFC 3339 §4.3's unknown local offset, is 0 as {@code Z} is. */
+    static int offsetSeconds(Object text, int offset) {
+        char sign = Input.charAt(text, offset);
         if (sign == 'Z' || sign == 'z') {
             return 0;
         }
@@ -244,8 +307,13 @@ final class DateTimeGrammar {
         return sign == '-' ? -seconds : seconds;
     }
 
+    /** Whether the offset at {@code offset}, of {@code offsetSeconds}, is {@code -00:00}. */
+    static boolean unknownOffset(Object text, int offset, int offsetSeconds) {
+        return offsetSeconds == 0 && Input.charAt(text, offset) == '-';
+    }
+
     /** The proleptic Gregorian calendar's, as {@link java.time.chrono.IsoChronology}'s. */
-    private static int lengthOfMonth(int year, int month) {
+    static int lengthOfMonth(int year, int month) {
         return switch (month) {
             case 2 -> (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 29 : 28;
             case 4, 6, 9, 11 -> 30;
@@ -253,10 +321,10 @@ final class DateTimeGrammar {
         };
     }
 
-    private static int number(CharSequence text, int at, int digits) {
+    static int number(Object text, int at, int digits) {
         int value = 0;
         for (int i = at; i < at + digits; i++) {
-            value = value * 10 + (text.charAt(i) - '0');
+            value = value * 10 + (Input.charAt(text, i) - '0');
         }
         return value;
     }
@@ -266,21 +334,27 @@ final class DateTimeGrammar {
         return c >= '0' && c <= '9';
     }
 
-    private static <T> T refused(boolean refuse, Reason reason, int index, String expected, CharSequence text,
-            int from, int to) {
-        refusedAt(refuse, reason, index, expected, text, from, to);
-        return null;
+    /** A refusal as a scan answers it: negative, whatever the index. */
+    private static long refusal(Reason reason, int index, int expected) {
+        return ~((long) index << 8 | expected << 5 | reason.ordinal());
     }
 
-    private static int refusedAt(boolean refuse, Reason reason, int index, String expected, CharSequence text,
-            int from, int to) {
-        if (refuse) {
-            throw new DateTimeSyntaxException(reason, index, detail(reason, index, expected, text), text, from, to);
-        }
-        return REFUSED;
+    static Reason reason(long refusal) {
+        return REASONS[(int) (~refusal & 0x1F)];
     }
 
-    private static String detail(Reason reason, int index, String expected, CharSequence text) {
+    static int index(long refusal) {
+        return (int) (~refusal >>> 8);
+    }
+
+    /**
+     * {@link DateTimeSyntaxException#detail()} of a refusal over {@code [from, to)}: what belonged at its index is
+     * found by scanning the text again with {@code scan}, so that a refusal carries no more than its reason and
+     * index.
+     */
+    static String detail(Scan scan, CharSequence text, int from, int to, Reason reason, int index) {
+        long scanned = scan.scan(text, from, to);
+        String expected = scanned < 0 ? EXPECTED[(int) (~scanned >>> 5 & 0x7)] : null;
         return switch (reason) {
             case DIGIT, SEPARATOR, OFFSET -> "has " + shown(text.charAt(index)) + " at index " + index + ", where "
                     + expected + " belongs";
@@ -299,6 +373,12 @@ final class DateTimeGrammar {
             case OFFSET_HOUR -> "has offset hour " + field(text, index, 2) + ", outside 00 to 23";
             case OFFSET_MINUTE -> "has offset minute " + field(text, index, 2) + ", outside 00 to 59";
         };
+    }
+
+    /** {@link #date}, {@link #time} or {@link #dateTime}. */
+    @FunctionalInterface
+    interface Scan {
+        long scan(Object text, int from, int to);
     }
 
     /** Read by index rather than {@code subSequence}, which the sequence given may not answer cheaply. */

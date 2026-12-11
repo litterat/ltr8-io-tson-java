@@ -10,8 +10,8 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * {@link JsonLexer}, which scans a number inline, and {@code ltr8-number}'s {@link NumberGrammar#JSON} agree on which
- * texts are an RFC 8259 number, over the fragment fuzz {@code ltr8-number}'s own tests run against the RFC.
+ * {@link JsonLexer}, which reads a number out of its input, and {@code ltr8-number}'s {@link NumberGrammar#JSON} agree
+ * on which texts are an RFC 8259 number, over the fragment fuzz {@code ltr8-number}'s own tests run against the RFC.
  */
 class JsonNumberAgreementTest {
 

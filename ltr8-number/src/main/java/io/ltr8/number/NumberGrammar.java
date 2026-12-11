@@ -49,9 +49,9 @@ import java.util.Optional;
  *
  * <p>{@code parse}, {@code tryParse} and {@code isValid} read {@code number}; the {@code Rational}, {@code Complex}
  * and {@code HexFloat} entry points each read their own production, which {@code number} never matches. Every entry
- * point reads the whole text or range: a text that stops short of the end is no match, which is what makes {@code 3e}
- * no number rather than a broken float. A {@code parse} refuses with the first character no text of the production
- * continues with, or the end where the text stops short ({@link NumberSyntaxException}).
+ * point but {@link #scan} reads the whole text or range: a text that stops short of the end is no match, which is what
+ * makes {@code 3e} no number rather than a broken float. A {@code parse} refuses with the first character no text of
+ * the production continues with, or the end where the text stops short ({@link NumberSyntaxException}).
  *
  * <p>Text is read in place, by index, from any {@link CharSequence}, whole or as a range {@code [begin, end)}. It must
  * not change during a call, and nothing retains it after the call returns.
@@ -120,6 +120,20 @@ public final class NumberGrammar {
     /** Whether {@code [begin, end)} of {@code text} is a {@code number}. */
     public boolean isValid(CharSequence text, int begin, int end) {
         return refusal(Rule.NUMBER, text, begin, end) == NumberScanner.MATCH;
+    }
+
+    /**
+     * Where the {@code number} that opens {@code [begin, end)} of {@code text} ends, for a tokenizer reading one out of a
+     * larger text: the index after it, whose character, or the end, continues no {@code number}; or {@code ~index},
+     * the bitwise complement, where the text stops being a {@code number} first, at the first character no
+     * {@code number} continues with, {@code end} included. The read commits as {@link #parse} does, so {@code 1.x} is
+     * refused at {@code x}, not read as {@code 1}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     */
+    public int scan(CharSequence text, int begin, int end) {
+        Objects.checkFromToIndex(begin, end, length(text));
+        return NumberScanner.number(text, begin, end, this);
     }
 
     /**

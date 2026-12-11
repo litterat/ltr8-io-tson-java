@@ -1,6 +1,7 @@
 package io.ltr8.datetime;
 
 import io.ltr8.datetime.PeriodConstraintException.Constraint;
+import io.ltr8.datetime.SpanSyntaxException.Reason;
 import java.time.Period;
 import java.util.Comparator;
 import java.util.Objects;
@@ -17,8 +18,15 @@ import java.util.Optional;
  * as {@link Periods#text} refuses it; a period read has none. {@code multipleOf} judges the magnitude, so
  * {@code -P6M} is a multiple of {@code P3M}.
  *
+ * <p>The caller decides what a parse builds: {@link #parse(CharSequence, PeriodValue, PeriodRefusal)} takes the
+ * function that makes the value and the one that answers a refusal, and {@link #reader} binds the two once.
+ * {@link #parse(CharSequence)} is that form with {@link Periods#of} and {@link PeriodRefusal#throwing()}.
+ * {@code tryParse}, {@code isValid} and {@link #violation} consult no caller's function: they state what the options
+ * admit.
+ *
  * <p>Text is read as {@link Periods} reads it: copied only to build a refusal, and taken whole or as a range
- * {@code [from, to)}. It must not change during a call, and nothing retains it after the call returns.
+ * {@code [from, to)}, or a range of octets in a {@code byte[]}. It must not change during a call, and nothing
+ * retains it after the call returns.
  */
 public final class PeriodParser {
 
@@ -27,12 +35,23 @@ public final class PeriodParser {
     /** The parser of every period: no option set. */
     public static final PeriodParser ANY = Periods.parser().build();
 
+    private static final PeriodValue<Period> NEW = Periods::of;
+    private static final PeriodValue<Optional<Period>> PRESENT = months -> Optional.of(Periods.of(months));
+    private static final PeriodRefusal<Optional<Period>> EMPTY = new Answer<>(Optional.empty());
+    private static final PeriodValue<Boolean> ADMITTED = months -> Boolean.TRUE;
+    private static final PeriodRefusal<Boolean> REFUSED = new Answer<>(Boolean.FALSE);
+
     /** Each null where unset. */
     private final Period min;
     private final Period exclusiveMin;
     private final Period max;
     private final Period exclusiveMax;
     private final Period multipleOf;
+    /** Each bound in months, so that a period read is judged on its months. */
+    private final long minMonths;
+    private final long exclusiveMinMonths;
+    private final long maxMonths;
+    private final long exclusiveMaxMonths;
     /** {@code multipleOf} in months, 1 where it is unset. */
     private final long step;
 
@@ -42,6 +61,10 @@ public final class PeriodParser {
         this.max = builder.max;
         this.exclusiveMax = builder.exclusiveMax;
         this.multipleOf = builder.multipleOf;
+        this.minMonths = min == null ? Long.MIN_VALUE : min.toTotalMonths();
+        this.exclusiveMinMonths = exclusiveMin == null ? Long.MIN_VALUE : exclusiveMin.toTotalMonths();
+        this.maxMonths = max == null ? Long.MAX_VALUE : max.toTotalMonths();
+        this.exclusiveMaxMonths = exclusiveMax == null ? Long.MAX_VALUE : exclusiveMax.toTotalMonths();
         this.step = multipleOf == null ? 1 : multipleOf.toTotalMonths();
     }
 
@@ -65,12 +88,43 @@ public final class PeriodParser {
      * @throws NullPointerException if {@code text} is null
      */
     public Period parse(CharSequence text, int from, int to) {
-        Period period = SpanGrammar.period(text, from, to, true);
-        Constraint broken = judge(period);
-        if (broken != null) {
-            throw new PeriodConstraintException(broken, period, limit(broken));
-        }
-        return period;
+        return read(text, from, to, NEW, PeriodRefusal.throwing());
+    }
+
+    /**
+     * What {@code value} makes of the period {@code text} names, if the options admit it, and otherwise what
+     * {@code refusal} answers: {@link #parse(CharSequence)} with the caller deciding what is built. The options are
+     * judged before {@code value} is called, so a refused period is never made, and whatever either function returns
+     * or throws is the parse's.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> T parse(CharSequence text, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        return parse(text, 0, Objects.requireNonNull(text, "text").length(), value, refusal);
+    }
+
+    /**
+     * {@link #parse(CharSequence, PeriodValue, PeriodRefusal)} of the text {@code text} holds over
+     * {@code [from, to)}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> T parse(CharSequence text, int from, int to, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(refusal, "refusal");
+        return read(text, from, to, value, refusal);
+    }
+
+    /**
+     * This parser with {@code value} and {@code refusal} bound to it, for a caller that reads many texts with the
+     * same two functions.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> PeriodReader<T> reader(PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        return new PeriodReader<>(this, value, refusal);
     }
 
     /** The period {@code text} names, or empty where it is not one or an option refuses it. */
@@ -80,8 +134,7 @@ public final class PeriodParser {
 
     /** The period {@code text} names over {@code [from, to)}, or empty where it is not one or is refused. */
     public Optional<Period> tryParse(CharSequence text, int from, int to) {
-        Period period = SpanGrammar.period(text, from, to, false);
-        return period == null || judge(period) != null ? Optional.empty() : Optional.of(period);
+        return read(text, from, to, PRESENT, EMPTY);
     }
 
     /** Whether {@link #parse(CharSequence)} would return a period. */
@@ -91,20 +144,51 @@ public final class PeriodParser {
 
     /** Whether {@link #parse(CharSequence, int, int)} would return a period. */
     public boolean isValid(CharSequence text, int from, int to) {
-        Period period = SpanGrammar.period(text, from, to, false);
-        return period != null && judge(period) == null;
+        return read(text, from, to, ADMITTED, REFUSED);
     }
 
     /**
-     * The first option {@code period}'s months break, or empty where every one admits them.
+     * The period the octets of {@code text} over {@code [from, to)} name, as ASCII or UTF-8, if the options admit
+     * it: {@link #parse(CharSequence, int, int)} of the text they hold, read in place, a refusal's index counting
+     * octets as {@link DateParser#parse(byte[], int, int)}'s does.
      *
-     * @param period a period of years and months alone, as {@link Periods#parse} returns one; not null
-     * @throws IllegalArgumentException if {@code period} has days, which no period read has
-     * @throws NullPointerException if {@code period} is null
+     * @throws SpanSyntaxException if the text is not a period
+     * @throws PeriodConstraintException if it is one and an option refuses it
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public Period parse(byte[] text, int from, int to) {
+        return read(text, from, to, NEW, PeriodRefusal.throwing());
+    }
+
+    /**
+     * {@link #parse(CharSequence, int, int, PeriodValue, PeriodRefusal)} of the octets of {@code text} over
+     * {@code [from, to)}, read as {@link #parse(byte[], int, int)} reads them. A refusal function is handed the octets
+     * as a {@link CharSequence} whose every character is the octet of its value.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> T parse(byte[] text, int from, int to, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(refusal, "refusal");
+        return read(text, from, to, value, refusal);
+    }
+
+    /** Whether {@link #parse(byte[], int, int)} would return a period. */
+    public boolean isValid(byte[] text, int from, int to) {
+        return read(text, from, to, ADMITTED, REFUSED);
+    }
+
+    /**
+     * The first option {@code period} breaks, or empty where every one admits it.
+     *
+     * @throws IllegalArgumentException if it has days, which have no number of months to compare
      */
     public Optional<Constraint> violation(Period period) {
         Options.checkNoDays("period", Objects.requireNonNull(period, "period"));
-        return Optional.ofNullable(judge(period));
+        return Optional.ofNullable(judge(period.toTotalMonths()));
     }
 
     public Optional<Period> min() {
@@ -127,24 +211,52 @@ public final class PeriodParser {
         return Optional.ofNullable(multipleOf);
     }
 
-    private Constraint judge(Period period) {
-        long months = period.toTotalMonths();
-        if (min != null && months < min.toTotalMonths()) {
+    <T> T read(CharSequence text, int from, int to, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
+        return judged(text, from, to, value, refusal);
+    }
+
+    <T> T read(byte[] text, int from, int to, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length);
+        return judged(text, from, to, value, refusal);
+    }
+
+    /**
+     * The one scan and the one judgement behind every form. {@code tryParse} and {@code isValid} pass functions of
+     * the library's own that build no refusal, so that they catch nothing.
+     */
+    private <T> T judged(Object text, int from, int to, PeriodValue<T> value, PeriodRefusal<T> refusal) {
+        long magnitude = SpanGrammar.period(text, from, to);
+        if (magnitude < 0) {
+            return refusal instanceof Answer<T> answer ? answer.answer() : refusal.syntax(Input.sequence(text), from,
+                    to, SpanGrammar.reason(magnitude), SpanGrammar.index(magnitude));
+        }
+        int months = (int) (SpanGrammar.negative(text, from, to) ? -magnitude : magnitude);
+        Constraint broken = judge(months);
+        if (broken == null) {
+            return value.of(months);
+        }
+        return refusal instanceof Answer<T> answer ? answer.answer()
+                : refusal.constraint(Input.sequence(text), from, to, this, broken, months);
+    }
+
+    private Constraint judge(long months) {
+        if (months < minMonths) {
             return Constraint.MIN;
         }
-        if (exclusiveMin != null && months <= exclusiveMin.toTotalMonths()) {
+        if (months <= exclusiveMinMonths) {
             return Constraint.EXCLUSIVE_MIN;
         }
-        if (max != null && months > max.toTotalMonths()) {
+        if (months > maxMonths) {
             return Constraint.MAX;
         }
-        if (exclusiveMax != null && months >= exclusiveMax.toTotalMonths()) {
+        if (months >= exclusiveMaxMonths) {
             return Constraint.EXCLUSIVE_MAX;
         }
         return Math.abs(months) % step != 0 ? Constraint.MULTIPLE_OF : null;
     }
 
-    private Period limit(Constraint constraint) {
+    Period limit(Constraint constraint) {
         return switch (constraint) {
             case MIN -> min;
             case EXCLUSIVE_MIN -> exclusiveMin;
@@ -152,6 +264,21 @@ public final class PeriodParser {
             case EXCLUSIVE_MAX -> exclusiveMax;
             case MULTIPLE_OF -> multipleOf;
         };
+    }
+
+    /** The answer of {@code tryParse} and {@code isValid} to every refusal, a constant, so that none allocates. */
+    private record Answer<T>(T answer) implements PeriodRefusal<T> {
+
+        @Override
+        public T syntax(CharSequence text, int from, int to, Reason reason, int index) {
+            return answer;
+        }
+
+        @Override
+        public T constraint(CharSequence text, int from, int to, PeriodParser parser, Constraint constraint,
+                int months) {
+            return answer;
+        }
     }
 
     /** The options of a {@link PeriodParser}, each unset until given; an option given twice is the second. */

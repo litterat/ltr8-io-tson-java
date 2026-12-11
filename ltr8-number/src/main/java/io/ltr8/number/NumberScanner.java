@@ -13,10 +13,11 @@ import java.util.Optional;
  * {@code NumberScannerEquivalenceTest} holds the grammar as regular expressions, as an oracle, and fuzzes both.
  *
  * <p><b>Each rule commits on the character that opens an optional part</b> ({@code .}, an exponent's {@code e}, a
- * radix prefix, a separator, the middle sign of a complex number) rather than backtracking past it. Every entry point
- * reads the whole text, and none of those characters can follow a complete rule, so a text that would need the
- * backtrack is refused either way; committing is what makes the refusal's index the first character no text of the
- * rule continues with, so every character before it is as the grammar requires.
+ * radix prefix, a separator, the middle sign of a complex number) rather than backtracking past it. A whole-text entry
+ * point would refuse a text that needs the backtrack either way, since none of those characters can follow a complete
+ * rule; committing is what makes the refusal's index the first character no text of the rule continues with, so every
+ * character before it is as the grammar requires. {@link NumberGrammar#scan}, which reads a number out of a larger
+ * text, returns the commit as it stands: {@code 1.x} is refused at {@code x}, not read as {@code 1}.
  *
  * <p>A switch that is off removes its alternative and nothing else: its character is then one no rule continues
  * with, so a text read under two grammars reads to one form.

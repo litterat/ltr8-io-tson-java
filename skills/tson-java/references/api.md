@@ -1048,15 +1048,35 @@ public final class Dates {                           // also Times (OffsetTime),
     public static DateParser.Builder parser();       // min/exclusiveMin, max/exclusiveMax (+ fractionDigits on
                                                      // Times and DateTimes), build()
     // each text form has a ranged (text, from, to) twin
+    public static <T> T parse(CharSequence text, DateValue<T> value, DateRefusal<T> refusal);  // the caller builds
+    public static LocalDate parse(byte[] text, int from, int to);  // ASCII/UTF-8 octets read in place; also the
+                                                     // functions form and isValid(byte[], from, to)
     public static String text(LocalDate date);       // RFC 3339 text parse reads back to an equal value, or
                                                      // DateTimeTextException (YEAR, OFFSET_SECONDS)
+    public static int writeText(int year, int month, int day, byte[] destination, int offset);  // returns the end;
+                                                     // IAE for fields no read gives, IOOBE before writing if short
+}
+public interface DateValue<T> { T of(int year, int month, int day); }
+    // TimeValue: (int hour, int minute, int second, int nano, int offsetSeconds, boolean unknownOffset), the offset
+    // as written to ±23:59, unknownOffset for -00:00; DateTimeValue: the date's then the time's;
+    // DurationValue: (long seconds, int nano) as Duration holds them; PeriodValue: (int months)
+    // Times.of, DateTimes.of and Periods.of are the functions parse uses; LocalDate::of and Duration::ofSeconds
+public interface DateRefusal<T> {                    // also TimeRefusal ... PeriodRefusal; a lambda of syntax
+    T syntax(CharSequence text, int from, int to, DateTimeSyntaxException.Reason reason, int index);
+    default T constraint(CharSequence text, int from, int to, DateParser parser,
+            DateConstraintException.Constraint constraint, int year, int month, int day);  // throws as parse does
+    static <T> DateRefusal<T> throwing();            // what parse uses
+    static String detail(CharSequence text, int from, int to, DateTimeSyntaxException.Reason reason, int index);
 }
 public final class TimeParser {                      // also DateParser, DateTimeParser; immutable
     public static final TimeParser ANY;              // no option set
     public OffsetTime parse(CharSequence text);      // or DateTimeSyntaxException, TimeConstraintException
+    public <T> TimeReader<T> reader(TimeValue<T> value, TimeRefusal<T> refusal);  // read(text), read(text, from,
+                                                     // to), read(byte[], from, to); the parse forms as on Times
     public Optional<TimeConstraintException.Constraint> violation(OffsetTime time);  // FRACTION_DIGITS, then bounds
 }
-public final class Durations {                       // also Periods (Period); the same parse/tryParse/isValid
+public final class Durations {                       // also Periods (Period); the same parse/tryParse/isValid,
+                                                     // functions, byte[] and writeText forms as Dates
     public static Duration parse(CharSequence text); // dayTimeDuration's cut of RFC 3339's duration, or
                                                      // SpanSyntaxException
     public static DurationParser.Builder parser();   // bounds, fractionDigits (Durations only), multipleOf
@@ -1077,9 +1097,10 @@ is kept as written where `ZoneOffset` holds it (±18:00); beyond that the value 
 (`21:30:00+20:00` is `01:30:00Z`). `text` writes the seconds always, a fraction in its fewest digits (`12:00:00.5`)
 and none for a whole second, and an offset of zero as `Z`; it refuses a year outside 0000 to 9999 and an offset with
 seconds. A duration is a number of seconds, its magnitude at most 2^63 - 1 nanoseconds; a period a number of months
-within an `int`, its bounds and step compared on the months. `!date`, `!time`, `!datetime`, `!duration` and
-`!period` read through these parsers, their facets the options, and write through `text`, its refusal a
-`WriteException`.
+within an `int`, its bounds and step compared on the months. With a caller's functions that capture nothing, a parse,
+a refusal and `writeText` allocate nothing; `isValid` builds no value. `!date`, `!time`, `!datetime`, `!duration` and
+`!period` read through readers bound to the refusal of `tson-atom`'s own exceptions, their facets the options, and
+write through `text`, its refusal a `WriteException`.
 
 ## `io.ltr8.bytes` (module `ltr8-bytes`)
 
@@ -1127,7 +1148,7 @@ options.
 ## `io.ltr8.number` (module `ltr8-number`)
 
 ```java
-public final class NumberGrammar {                   // immutable; the whole text or nothing; README states the grammar
+public final class NumberGrammar {                   // immutable; the whole text or nothing but scan; README: grammar
     public static final NumberGrammar JSON;            // RFC 8259 §6's number: every switch off
     public static Builder builder();                   // every switch off until given
     // each over a CharSequence, whole or [begin, end), read in place
@@ -1136,6 +1157,8 @@ public final class NumberGrammar {                   // immutable; the whole tex
     public RationalForm parseRational(...);  tryParseRational(...);  isRational(...);   // [sign] numerator "/" den.
     public ComplexForm parseComplex(...);  tryParseComplex(...);  isComplex(...);
     public boolean isHexFloat(CharSequence text[, int begin, int end]);   // C99's hex floating constant, p required
+    public int scan(CharSequence text, int begin, int end);   // a tokenizer's: where the number opening the range
+                                                       // ends, or ~index of the character refusing it
     public static final class Builder {                // allowPlusSign, allowLeadingPoint, allowSeparators,
         public Builder allowPlusSign(boolean allow); … // allowRadixPrefixes, allowSpecialValues; build()
     }

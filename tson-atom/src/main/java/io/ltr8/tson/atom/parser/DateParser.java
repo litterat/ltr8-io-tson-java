@@ -1,7 +1,9 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.datetime.DateConstraintException;
-import io.ltr8.datetime.DateTimeSyntaxException;
+import io.ltr8.datetime.DateConstraintException.Constraint;
+import io.ltr8.datetime.DateReader;
+import io.ltr8.datetime.DateRefusal;
+import io.ltr8.datetime.DateTimeSyntaxException.Reason;
 import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.datetime.Dates;
 import io.ltr8.tson.atom.AtomType;
@@ -24,19 +26,19 @@ public final class DateParser implements AtomTypeParser<LocalDate> {
     public static final DateParser UNCONSTRAINED = new DateParser(DateType.UNCONSTRAINED);
 
     private final DateType constraints;
-    private final io.ltr8.datetime.DateParser parser;
+    private final DateReader<LocalDate> reader;
 
     /** @throws IllegalStateException if the bounds admit no date, which coherence refuses */
     public DateParser(DateType constraints) {
         this.constraints = constraints;
-        this.parser = TemporalRefusal.build(() -> {
+        this.reader = TemporalRefusal.build(() -> {
             io.ltr8.datetime.DateParser.Builder builder = Dates.parser();
             constraints.min().ifPresent(builder::min);
             constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
             constraints.max().ifPresent(builder::max);
             constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
             return builder.build();
-        });
+        }).reader(LocalDate::of, new Refusal(constraints));
     }
 
     public DateParser(Optional<LocalDate> min, Optional<LocalDate> max) {
@@ -49,13 +51,23 @@ public final class DateParser implements AtomTypeParser<LocalDate> {
 
     @Override
     public LocalDate read(String text) {
-        try {
-            return parser.parse(text);
-        } catch (DateTimeSyntaxException e) {
-            throw TemporalRefusal.syntax(text, e, "date", "full-date", "YYYY-MM-DD");
-        } catch (DateConstraintException e) {
-            throw TemporalRefusal.bound(text, e.constraint().name(), constraints.min(), constraints.exclusiveMin(),
-                    constraints.max(), constraints.exclusiveMax());
+        return reader.read(text);
+    }
+
+    /** Throws this vocabulary's exception in its own words, so a refused read builds one exception. */
+    private record Refusal(DateType constraints) implements DateRefusal<LocalDate> {
+
+        @Override
+        public LocalDate syntax(CharSequence text, int from, int to, Reason reason, int index) {
+            throw TemporalRefusal.syntax(text.toString(), reason, index,
+                    () -> DateRefusal.detail(text, from, to, reason, index), "date", "full-date", "YYYY-MM-DD");
+        }
+
+        @Override
+        public LocalDate constraint(CharSequence text, int from, int to, io.ltr8.datetime.DateParser parser,
+                Constraint constraint, int year, int month, int day) {
+            throw TemporalRefusal.bound(text.toString(), constraint.name(), constraints.min(),
+                    constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
         }
     }
 

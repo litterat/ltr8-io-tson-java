@@ -1,5 +1,6 @@
 package io.ltr8.datetime;
 
+import io.ltr8.datetime.DateTimeSyntaxException.Reason;
 import io.ltr8.datetime.TimeConstraintException.Constraint;
 import java.time.OffsetTime;
 import java.util.Comparator;
@@ -18,8 +19,15 @@ import java.util.OptionalInt;
  * {@link OffsetTime#compareTo}, which breaks a tie on the local time, nor {@link OffsetTime#isBefore}, which does not
  * wrap at midnight, is that order.
  *
+ * <p>The caller decides what a parse builds: {@link #parse(CharSequence, TimeValue, TimeRefusal)} takes the function
+ * that makes the value and the one that answers a refusal, and {@link #reader} binds the two once.
+ * {@link #parse(CharSequence)} is that form with {@link Times#of} and {@link TimeRefusal#throwing()}.
+ * {@code tryParse}, {@code isValid} and {@link #violation} consult no caller's function: they state what the options
+ * admit.
+ *
  * <p>Text is read as {@link Times} reads it: copied only to build a refusal, and taken whole or as a range
- * {@code [from, to)}. It must not change during a call, and nothing retains it after the call returns.
+ * {@code [from, to)}, or a range of octets in a {@code byte[]}. It must not change during a call, and nothing
+ * retains it after the call returns.
  */
 public final class TimeParser {
 
@@ -29,6 +37,14 @@ public final class TimeParser {
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
     private static final long NANOS_PER_DAY = 86_400L * NANOS_PER_SECOND;
 
+    private static final TimeValue<OffsetTime> NEW = Times::of;
+    private static final TimeValue<Optional<OffsetTime>> PRESENT = (hour, minute, second, nano, offsetSeconds,
+            unknownOffset) -> Optional.of(Times.of(hour, minute, second, nano, offsetSeconds, unknownOffset));
+    private static final TimeRefusal<Optional<OffsetTime>> EMPTY = new Answer<>(Optional.empty());
+    private static final TimeValue<Boolean> ADMITTED = (hour, minute, second, nano, offsetSeconds, unknownOffset) ->
+            Boolean.TRUE;
+    private static final TimeRefusal<Boolean> REFUSED = new Answer<>(Boolean.FALSE);
+
     /** Each null where unset. */
     private final OffsetTime min;
     private final OffsetTime exclusiveMin;
@@ -36,6 +52,11 @@ public final class TimeParser {
     private final OffsetTime exclusiveMax;
     private final Integer fractionDigits;
     private final int fractionStep;
+    /** Each bound as {@link #utcNanoOfDay} orders it, so that a time read is judged on its fields. */
+    private final long minUtc;
+    private final long exclusiveMinUtc;
+    private final long maxUtc;
+    private final long exclusiveMaxUtc;
 
     private TimeParser(Builder builder, int fractionStep) {
         this.min = builder.min;
@@ -44,6 +65,10 @@ public final class TimeParser {
         this.exclusiveMax = builder.exclusiveMax;
         this.fractionDigits = builder.fractionDigits;
         this.fractionStep = fractionStep;
+        this.minUtc = min == null ? Long.MIN_VALUE : utcNanoOfDay(min);
+        this.exclusiveMinUtc = exclusiveMin == null ? Long.MIN_VALUE : utcNanoOfDay(exclusiveMin);
+        this.maxUtc = max == null ? Long.MAX_VALUE : utcNanoOfDay(max);
+        this.exclusiveMaxUtc = exclusiveMax == null ? Long.MAX_VALUE : utcNanoOfDay(exclusiveMax);
     }
 
     /**
@@ -66,12 +91,42 @@ public final class TimeParser {
      * @throws NullPointerException if {@code text} is null
      */
     public OffsetTime parse(CharSequence text, int from, int to) {
-        OffsetTime time = DateTimeGrammar.time(text, from, to, true);
-        Constraint broken = judge(time);
-        if (broken != null) {
-            throw new TimeConstraintException(broken, time, limit(broken));
-        }
-        return time;
+        return read(text, from, to, NEW, TimeRefusal.throwing());
+    }
+
+    /**
+     * What {@code value} makes of the time {@code text} names, if the options admit it, and otherwise what
+     * {@code refusal} answers: {@link #parse(CharSequence)} with the caller deciding what is built. The options are
+     * judged before {@code value} is called, so a refused time is never made, and whatever either function returns or
+     * throws is the parse's.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> T parse(CharSequence text, TimeValue<T> value, TimeRefusal<T> refusal) {
+        return parse(text, 0, Objects.requireNonNull(text, "text").length(), value, refusal);
+    }
+
+    /**
+     * {@link #parse(CharSequence, TimeValue, TimeRefusal)} of the text {@code text} holds over {@code [from, to)}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> T parse(CharSequence text, int from, int to, TimeValue<T> value, TimeRefusal<T> refusal) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(refusal, "refusal");
+        return read(text, from, to, value, refusal);
+    }
+
+    /**
+     * This parser with {@code value} and {@code refusal} bound to it, for a caller that reads many texts with the
+     * same two functions.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> TimeReader<T> reader(TimeValue<T> value, TimeRefusal<T> refusal) {
+        return new TimeReader<>(this, value, refusal);
     }
 
     /** The time {@code text} names, or empty where it is not one or an option refuses it. */
@@ -81,8 +136,7 @@ public final class TimeParser {
 
     /** The time {@code text} names over {@code [from, to)}, or empty where it is not one or is refused. */
     public Optional<OffsetTime> tryParse(CharSequence text, int from, int to) {
-        OffsetTime time = DateTimeGrammar.time(text, from, to, false);
-        return time == null || judge(time) != null ? Optional.empty() : Optional.of(time);
+        return read(text, from, to, PRESENT, EMPTY);
     }
 
     /** Whether {@link #parse(CharSequence)} would return a time. */
@@ -92,13 +146,47 @@ public final class TimeParser {
 
     /** Whether {@link #parse(CharSequence, int, int)} would return a time. */
     public boolean isValid(CharSequence text, int from, int to) {
-        OffsetTime time = DateTimeGrammar.time(text, from, to, false);
-        return time != null && judge(time) == null;
+        return read(text, from, to, ADMITTED, REFUSED);
+    }
+
+    /**
+     * The time the octets of {@code text} over {@code [from, to)} name, as ASCII or UTF-8, if the options admit it:
+     * {@link #parse(CharSequence, int, int)} of the text they hold, read in place, a refusal's index counting octets
+     * as {@link DateParser#parse(byte[], int, int)}'s does.
+     *
+     * @throws DateTimeSyntaxException if the text is not a time
+     * @throws TimeConstraintException if it is one and an option refuses it
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public OffsetTime parse(byte[] text, int from, int to) {
+        return read(text, from, to, NEW, TimeRefusal.throwing());
+    }
+
+    /**
+     * {@link #parse(CharSequence, int, int, TimeValue, TimeRefusal)} of the octets of {@code text} over
+     * {@code [from, to)}, read as {@link #parse(byte[], int, int)} reads them. A refusal function is handed the octets
+     * as a {@link CharSequence} whose every character is the octet of its value.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public <T> T parse(byte[] text, int from, int to, TimeValue<T> value, TimeRefusal<T> refusal) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(refusal, "refusal");
+        return read(text, from, to, value, refusal);
+    }
+
+    /** Whether {@link #parse(byte[], int, int)} would return a time. */
+    public boolean isValid(byte[] text, int from, int to) {
+        return read(text, from, to, ADMITTED, REFUSED);
     }
 
     /** The first option {@code time} breaks, or empty where every one admits it. */
     public Optional<Constraint> violation(OffsetTime time) {
-        return Optional.ofNullable(judge(Objects.requireNonNull(time, "time")));
+        Objects.requireNonNull(time, "time");
+        return Optional.ofNullable(judge(time.getNano(), utcNanoOfDay(time)));
     }
 
     public Optional<OffsetTime> min() {
@@ -121,24 +209,58 @@ public final class TimeParser {
         return fractionDigits == null ? OptionalInt.empty() : OptionalInt.of(fractionDigits);
     }
 
-    private Constraint judge(OffsetTime time) {
-        if (time.getNano() % fractionStep != 0) {
-            return Constraint.FRACTION_DIGITS;
-        }
-        long utc = utcNanoOfDay(time);
-        if (min != null && utc < utcNanoOfDay(min)) {
-            return Constraint.MIN;
-        }
-        if (exclusiveMin != null && utc <= utcNanoOfDay(exclusiveMin)) {
-            return Constraint.EXCLUSIVE_MIN;
-        }
-        if (max != null && utc > utcNanoOfDay(max)) {
-            return Constraint.MAX;
-        }
-        return exclusiveMax != null && utc >= utcNanoOfDay(exclusiveMax) ? Constraint.EXCLUSIVE_MAX : null;
+    <T> T read(CharSequence text, int from, int to, TimeValue<T> value, TimeRefusal<T> refusal) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
+        return judged(text, from, to, value, refusal);
     }
 
-    private Object limit(Constraint constraint) {
+    <T> T read(byte[] text, int from, int to, TimeValue<T> value, TimeRefusal<T> refusal) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length);
+        return judged(text, from, to, value, refusal);
+    }
+
+    /**
+     * The one scan and the one judgement behind every form. {@code tryParse} and {@code isValid} pass functions of
+     * the library's own that build no refusal, so that they catch nothing.
+     */
+    private <T> T judged(Object text, int from, int to, TimeValue<T> value, TimeRefusal<T> refusal) {
+        long scanned = DateTimeGrammar.time(text, from, to);
+        if (scanned < 0) {
+            return refusal instanceof Answer<T> answer ? answer.answer() : refusal.syntax(Input.sequence(text), from,
+                    to, DateTimeGrammar.reason(scanned), DateTimeGrammar.index(scanned));
+        }
+        int offset = (int) scanned;
+        int hour = DateTimeGrammar.number(text, from, 2);
+        int minute = DateTimeGrammar.number(text, from + 3, 2);
+        int second = DateTimeGrammar.number(text, from + 6, 2);
+        int nano = DateTimeGrammar.nano(text, from, offset);
+        int offsetSeconds = DateTimeGrammar.offsetSeconds(text, offset);
+        boolean unknownOffset = DateTimeGrammar.unknownOffset(text, offset, offsetSeconds);
+        Constraint broken = judge(nano, utcNanoOfDay(hour, minute, second, nano, offsetSeconds));
+        if (broken == null) {
+            return value.of(hour, minute, second, nano, offsetSeconds, unknownOffset);
+        }
+        return refusal instanceof Answer<T> answer ? answer.answer() : refusal.constraint(Input.sequence(text), from,
+                to, this, broken, hour, minute, second, nano, offsetSeconds, unknownOffset);
+    }
+
+    private Constraint judge(int nano, long utc) {
+        if (nano % fractionStep != 0) {
+            return Constraint.FRACTION_DIGITS;
+        }
+        if (utc < minUtc) {
+            return Constraint.MIN;
+        }
+        if (utc <= exclusiveMinUtc) {
+            return Constraint.EXCLUSIVE_MIN;
+        }
+        if (utc > maxUtc) {
+            return Constraint.MAX;
+        }
+        return utc >= exclusiveMaxUtc ? Constraint.EXCLUSIVE_MAX : null;
+    }
+
+    Object limit(Constraint constraint) {
         return switch (constraint) {
             case FRACTION_DIGITS -> fractionDigits;
             case MIN -> min;
@@ -148,10 +270,30 @@ public final class TimeParser {
         };
     }
 
-    /** The order the bounds compare in, as a key: the time of day in UTC, in nanoseconds from midnight. */
     private static long utcNanoOfDay(OffsetTime time) {
-        return Math.floorMod(time.toLocalTime().toNanoOfDay()
-                - time.getOffset().getTotalSeconds() * NANOS_PER_SECOND, NANOS_PER_DAY);
+        return utcNanoOfDay(time.getHour(), time.getMinute(), time.getSecond(), time.getNano(),
+                time.getOffset().getTotalSeconds());
+    }
+
+    /** The order the bounds compare in: the time of day in UTC, in nanoseconds from midnight. */
+    private static long utcNanoOfDay(int hour, int minute, int second, int nano, int offsetSeconds) {
+        long local = (hour * 3600L + minute * 60L + second) * NANOS_PER_SECOND + nano;
+        return Math.floorMod(local - offsetSeconds * NANOS_PER_SECOND, NANOS_PER_DAY);
+    }
+
+    /** The answer of {@code tryParse} and {@code isValid} to every refusal, a constant, so that none allocates. */
+    private record Answer<T>(T answer) implements TimeRefusal<T> {
+
+        @Override
+        public T syntax(CharSequence text, int from, int to, Reason reason, int index) {
+            return answer;
+        }
+
+        @Override
+        public T constraint(CharSequence text, int from, int to, TimeParser parser, Constraint constraint, int hour,
+                int minute, int second, int nano, int offsetSeconds, boolean unknownOffset) {
+            return answer;
+        }
     }
 
     /** The options of a {@link TimeParser}, each unset until given; an option given twice is the second. */
