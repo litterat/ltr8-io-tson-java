@@ -137,7 +137,7 @@ public final class BytesParser implements AtomTypeParser<byte[]> {
             }, "a base32 encoding");
             case BASE16 -> new AtomParseException("'" + text + "' is not valid hex (RFC 4648 §8, §5.3): " + switch (
                     reason) {
-                case LENGTH -> "string length not even: " + text.length();
+                case LENGTH -> "string length not even: " + text.codePointCount(0, text.length());
                 case CHARACTER -> "not a hexadecimal digit: \"" + text.charAt(index) + "\" = "
                         + (int) text.charAt(index);
                 case PADDING, TRAILING, DECODER -> throw new IllegalStateException("base16 refused for " + reason);

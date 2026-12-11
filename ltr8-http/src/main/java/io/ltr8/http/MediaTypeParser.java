@@ -148,14 +148,14 @@ public final class MediaTypeParser {
         if (isStar(text, from, slash) || isStar(text, slash + 1, subtypeEnd)) {
             return refusal.syntax(text, from, to, Reason.MEDIA_RANGE, isStar(text, from, slash) ? from : slash + 1);
         }
-        if (!MediaType.isNameLength(slash - from)) {
+        if (!MediaType.isNameLength(text, from, slash)) {
             return refusal.syntax(text, from, to, Reason.TYPE_LENGTH, from);
         }
         int refused = MediaType.nameCharacterRefused(text, from, slash);
         if (refused >= 0) {
             return refusal.syntax(text, from, to, Reason.TYPE_CHARACTER, refused);
         }
-        if (!MediaType.isNameLength(subtypeEnd - slash - 1)) {
+        if (!MediaType.isNameLength(text, slash + 1, subtypeEnd)) {
             return refusal.syntax(text, from, to, Reason.SUBTYPE_LENGTH, slash + 1);
         }
         refused = MediaType.nameCharacterRefused(text, slash + 1, subtypeEnd);

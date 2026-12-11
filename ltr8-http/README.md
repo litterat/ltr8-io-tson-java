@@ -11,9 +11,9 @@ with its RFC 9110 parameters, such as `text/html;charset=utf-8`.
 
 ## What it reads, and what it refuses
 
-The type and subtype are RFC 6838 §4.2's `restricted-name`: 1 to 127 characters, the first a letter or digit.
-Parameters are RFC 9110 §8.3.1's: `;` with optional whitespace around it, a token name, `=`, and a token or
-quoted-string value. The value is the type, the subtype and a map of parameters, so every spelling of one is one
+The type and subtype are RFC 6838 §4.2's `restricted-name`: 1 to 127 characters, counted in code points, the first a
+letter or digit. Parameters are RFC 9110 §8.3.1's: `;` with optional whitespace around it, a token name, `=`, and a
+token or quoted-string value. The value is the type, the subtype and a map of parameters, so every spelling of one is one
 value: names compare without ASCII case, a quoted value equals its token form, parameter order carries no meaning,
 and `charset`'s value folds (RFC 9110 §8.3.2). `suffix()` is RFC 6839's structured suffix.
 

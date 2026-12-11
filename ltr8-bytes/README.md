@@ -17,7 +17,7 @@ decides each once, as stated below, and refuses with a reason code, and an index
 
 Every encoding reads its alphabet and nothing else: a space, a tab, a line break, a character beyond ASCII and a
 character of another alphabet are refused, as RFC 4648 §3.3 requires where nothing says otherwise. The length of
-every text is a whole number of the encoding's quanta, and is judged before any character.
+every text, in code points, is a whole number of the encoding's quanta, and is judged before any character.
 
 | Encoding | Alphabet | Quantum | Padding | Case |
 |---|---|---|---|---|
