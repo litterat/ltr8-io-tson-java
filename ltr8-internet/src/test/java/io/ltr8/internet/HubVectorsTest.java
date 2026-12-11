@@ -88,7 +88,7 @@ class HubVectorsTest {
 
     @TestFactory
     List<DynamicTest> everyCaseOfTheHubsSuiteHolds() {
-        return HubSuite.tests("ltr8-internet", FORMATS, HubVectorsTest::judge);
+        return HubSuite.tests("ltr8-internet", FORMATS, Set.of(), HubVectorsTest::judge);
     }
 
     /** The entry points of one case's format, and how its value is seen, written and judged by the options. */
