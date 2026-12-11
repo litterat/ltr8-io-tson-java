@@ -512,10 +512,6 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **A parse allocates what it need not (#1276).** Each library's `*ParseAllocationTest` holds what every entry
-  point allocates, and the figures show allocations a parse could avoid: in `ltr8-http`, `MediaType` folding and
-  unquoting (248). A fix lowers the test's ceiling and the README's figure in the same change. An internationalized
-  host name's cost is `ltr8-internet/README.md`'s, for after the library is exported.
 - [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
   hub's (`../ltr8-bytes/conformance/cases/`, and so on), and each library's `HubVectorsTest` reads them
   (`design/build.md`). What remains before a library moves: the TypeScript implementation reads the same vectors and
