@@ -17,9 +17,9 @@ import java.util.Optional;
  * component is absent when the text has no delimiter for it, and present but empty when it has the delimiter and
  * nothing after it -- {@code a:?} has an empty query and {@code a:} none, which RFC 3986 §5.3 says are different.
  *
- * <p>Text to parse is any {@link CharSequence}, read as the {@code String} it converts to: a {@code String} is not
- * copied, and any other sequence once. It must not change during a call, and only that {@code String}, which the
- * value holds, outlives the call.
+ * <p>Text to parse is any {@link CharSequence}, read in place; {@link IriReferenceParser} also reads a range of one
+ * or of octets. It must not change during a call, and only the value, which holds the text as a {@code String},
+ * outlives the call: a whole {@code String} is held as itself.
  *
  * @param text      the reference as written
  * @param scheme    the scheme, without its {@code :}
@@ -44,6 +44,9 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
 
     private static final String HEX_DIGITS = "0123456789ABCDEF";
 
+    /** The value function of {@link IriReferenceParser#parse(CharSequence)}, which a read builds directly. */
+    static final IriValue<Iri> NEW = Iri::of;
+
     public Iri {
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(scheme, "scheme");
@@ -60,20 +63,49 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
      * @throws NullPointerException if {@code text} or {@code grammar} is null
      */
     public static Iri parse(CharSequence text, Grammar grammar) {
-        IriGrammar reading = reading(text, grammar);
-        Iri value = reading.reference();
-        if (value == null) {
-            throw reading.refusal();
-        }
-        return value;
+        return parser(grammar).parse(text);
     }
 
     public static Optional<Iri> tryParse(CharSequence text, Grammar grammar) {
-        return Optional.ofNullable(reading(text, grammar).reference());
+        return parser(grammar).tryParse(text);
     }
 
+    /** Whether {@link #parse} would return a reference; allocates nothing. */
     public static boolean isValid(CharSequence text, Grammar grammar) {
-        return reading(text, grammar).reference() != null;
+        return parser(grammar).isValid(text);
+    }
+
+    /**
+     * The reference {@code text} is over {@code [from, to)}, split at the boundaries {@link IriValue#of} receives:
+     * the value function a caller hands a parse to build an {@code Iri}. Like the canonical constructor it trusts
+     * what it is given, so the boundaries must be ones a parse found.
+     *
+     * @throws IndexOutOfBoundsException if a component's range is not within {@code text}
+     * @throws NullPointerException if {@code text} is null
+     */
+    public static Iri of(CharSequence text, int from, int to, int schemeEnd, int userinfoEnd, int hostFrom,
+            int hostTo, Host.Kind hostKind, int portAt, int pathFrom, int queryAt, int fragmentAt) {
+        return build(Octets.source(Objects.requireNonNull(text, "text")), from, to, schemeEnd, userinfoEnd, hostFrom,
+                hostTo, hostKind, portAt, pathFrom, queryAt, fragmentAt);
+    }
+
+    static Iri build(Object text, int from, int to, int schemeEnd, int userinfoEnd, int hostFrom, int hostTo,
+            Host.Kind hostKind, int portAt, int pathFrom, int queryAt, int fragmentAt) {
+        int pathEnd = queryAt >= 0 ? queryAt : fragmentAt >= 0 ? fragmentAt : to;
+        Optional<Authority> authority = Optional.empty();
+        if (hostFrom >= 0) {
+            int authorityFrom = (schemeEnd >= 0 ? schemeEnd + 1 : from) + 2;
+            authority = Optional.of(new Authority(
+                    userinfoEnd >= 0 ? Optional.of(Octets.string(text, authorityFrom, userinfoEnd)) : Optional.empty(),
+                    new Host(hostKind, Octets.string(text, hostFrom, hostTo)),
+                    portAt >= 0 ? Optional.of(Octets.string(text, portAt + 1, pathFrom)) : Optional.empty()));
+        }
+        return new Iri(Octets.string(text, from, to),
+                schemeEnd >= 0 ? Optional.of(Octets.string(text, from, schemeEnd)) : Optional.empty(), authority,
+                Octets.string(text, pathFrom, pathEnd),
+                queryAt >= 0 ? Optional.of(Octets.string(text, queryAt + 1, fragmentAt >= 0 ? fragmentAt : to))
+                        : Optional.empty(),
+                fragmentAt >= 0 ? Optional.of(Octets.string(text, fragmentAt + 1, to)) : Optional.empty());
     }
 
     /** A builder of a parser of URI-references (RFC 3986) that may refuse a relative one, a scheme or a fragment. */
@@ -86,9 +118,9 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
         return new IriReferenceParser.Builder(Grammar.IRI);
     }
 
-    private static IriGrammar reading(CharSequence text, Grammar grammar) {
-        return new IriGrammar(Objects.requireNonNull(text, "text").toString(),
-                Objects.requireNonNull(grammar, "grammar") == Grammar.IRI);
+    private static IriReferenceParser parser(Grammar grammar) {
+        return Objects.requireNonNull(grammar, "grammar") == Grammar.IRI ? IriReferenceParser.IRI_REFERENCE
+                : IriReferenceParser.URI_REFERENCE;
     }
 
     /** Whether this is a relative reference (RFC 3986 §4.2): one with no scheme. */
@@ -143,17 +175,16 @@ public record Iri(String text, Optional<String> scheme, Optional<Authority> auth
      * @throws NullPointerException if {@code uri} or {@code grammar} is null
      */
     public static Iri fromJavaUri(URI uri, Grammar grammar) {
-        IriGrammar reading = reading(Objects.requireNonNull(uri, "uri").toString(), grammar);
-        Iri value = reading.reference();
-        if (value == null) {
-            throw new IriConversionException(uri, grammar, reading.refusal());
-        }
-        return value;
+        return parser(grammar).parse(Objects.requireNonNull(uri, "uri").toString(), NEW,
+                (text, from, to, reason, index) -> {
+                    throw new IriConversionException(uri, grammar, IriSyntaxException.of(text, from, to, grammar,
+                            reason, index));
+                });
     }
 
     /** {@link #fromJavaUri}, empty where {@code grammar} does not admit the reference {@code uri} holds. */
     public static Optional<Iri> tryFromJavaUri(URI uri, Grammar grammar) {
-        return Optional.ofNullable(reading(Objects.requireNonNull(uri, "uri").toString(), grammar).reference());
+        return parser(grammar).tryParse(Objects.requireNonNull(uri, "uri").toString());
     }
 
     private static String javaUriText(String text) {

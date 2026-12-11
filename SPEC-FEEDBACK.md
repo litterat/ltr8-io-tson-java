@@ -323,3 +323,29 @@ a magnitude of 2³¹ − 1 months (about 178 million years) is held by every com
 makes a period outside it a validation error every processor repeats. `temporal.tn` then marks `period`
 `@atom.bounded:true`, and a period needs no row in §9.1. That changes what is running at one value, `-P2147483648M`,
 which becomes an error.
+
+## 12. [TSON-DATA] §5.5: an `!email` domain that is no host name is read, and no mail system delivers to one
+
+§5.5 reads an `!email` as RFC 5322's `addr-spec` "restricted to the `dot-atom "@" dot-atom` core", so its domain is
+any `dot-atom-text`: `a@-example.com`, `a@ex!ample.com`, `a@#.com`, `a@192.0.2.1` and a domain with a label of 64
+octets are each an email address. RFC 5322 §3.4.1 interprets that domain as a domain name of RFC 1034, RFC 1035 and
+RFC 1123, and RFC 5321 §4.1.2, which is how mail reaches the address, admits only a `Domain` of letter-digit-hyphen
+labels (or an address literal, which §5.5 already rejects). An `!email` value is a mailbox an interchange document
+names, so text no mail system can deliver to is an error worth reporting; #9 asks whether the domain is a host name,
+and this entry answers it.
+
+**What is running.** `!email` reads `dot-atom-text "@" dot-atom-text`, in US-ASCII, with no length limit beyond
+`email_type`'s own facets, as #9 states: `EmailParser` (`tson-atom`) reads through `ltr8-internet`'s mailbox parser
+with its `allowDotAtomDomain` option set. That option is not the library's default. `ltr8-internet`'s `Mailbox` and
+`MailboxParser.SMTP` read RFC 5321's mailbox: a `dot-atom-text` local part of at most 64 octets, and a domain that is
+a host name as `HostName` reads one (letters, digits and hyphens, no hyphen at a label's ends, a label of at most 63
+octets, a last label that begins with no digit, at most 253 octets), its labels in ASCII. Under the default the five
+texts above are refused as `DOMAIN`, and a domain over 253 octets as `DOMAIN_TOO_LONG`.
+
+**The interpretation chosen.** §5.5 names `dot-atom` and says nothing of the domain's form, so `!email` keeps
+`dot-atom-text` until the spec says otherwise.
+
+**Suggested resolution.** §5.5 requires an `!email`'s domain to be a host name, RFC 1123 §2.1's with RFC 5321
+§4.1.2's `Domain`, and its local part at most 64 octets (RFC 5321 §4.5.3.1.1); `EmailParser` then reads through the
+library's default, and the five texts above become errors. Whether an internationalised address (RFC 6531) is an
+`!email` is a separate question, and `ltr8-internet`'s `allowInternationalized` option would answer it.

@@ -2,9 +2,9 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.IriConstraintException;
+import io.ltr8.internet.IriReader;
 import io.ltr8.internet.IriReferenceParser;
 import io.ltr8.internet.IriSyntaxException;
-import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.base.WriteException;
@@ -49,10 +49,12 @@ public final class UriParser implements AtomTypeParser<Iri> {
 
     private final UriType constraints;
     private final IriReferenceParser parser;
+    private final IriReader<Iri> reader;
 
     public UriParser(UriType constraints) {
         this.constraints = constraints;
         this.parser = parser(Iri.uriParser(), constraints);
+        this.reader = ReferenceRefusal.bound(parser, constraints, Iri.Grammar.URI);
     }
 
     /**
@@ -73,21 +75,8 @@ public final class UriParser implements AtomTypeParser<Iri> {
     @Override
     public Iri read(String written) {
         String text = constraints.normalization().apply(written);
-        String subject = TextParser.subject(written, text, constraints.normalization());
-        Iri value;
-        try {
-            value = parser.parse(text);
-        } catch (IriSyntaxException e) {
-            // A character beyond US-ASCII makes the text an IRI (RFC 3987), which is iri_type's family, so the
-            // refusal points at the other family rather than at the URI grammar; the library says it first.
-            throw new AtomParseException(e.reason() == IriSyntaxException.Reason.NON_ASCII
-                    ? subject + " has U+" + String.format("%04X", text.codePointAt(e.index())) + " at index "
-                            + e.index() + ", beyond the US-ASCII of a URI (RFC 3986 §2); an IRI is written !iri"
-                    : subject + " is not a valid URI (RFC 3986): it " + e.detail(), "a URI");
-        } catch (IriConstraintException e) {
-            throw refusal(e, constraints, subject, "an RFC 3986 URI");
-        }
-        checkTextFacets(constraints, text, subject);
+        Iri value = ReferenceRefusal.read(reader, parser, constraints, Iri.Grammar.URI, written, text);
+        checkTextFacets(constraints, text, TextParser.subject(written, text, constraints.normalization()));
         return value;
     }
 
@@ -153,18 +142,18 @@ public final class UriParser implements AtomTypeParser<Iri> {
     }
 
     /**
-     * {@code refused} worded as {@code uri_type}'s facets -- shared with {@link IriParser}, whose facets are the
-     * same and mean the same. {@code absolute} names the form a withdrawn {@code allow_relative} requires, for
-     * {@code expected}, and {@code subject} the text as read ({@link TextParser#subject}).
+     * {@code refused}, of a reference whose scheme is {@code scheme} or null where it has none, worded as
+     * {@code uri_type}'s facets -- shared with {@link IriParser}, whose facets are the same and mean the same.
+     * {@code absolute} names the form a withdrawn {@code allow_relative} requires, for {@code expected}, and
+     * {@code subject} the text as read ({@link TextParser#subject}).
      */
-    static AtomValidationException refusal(IriConstraintException refused, UriType constraints, String subject,
-            String absolute) {
-        return switch (refused.constraint()) {
+    static AtomValidationException refusal(IriConstraintException.Constraint refused, String scheme,
+            UriType constraints, String subject, String absolute) {
+        return switch (refused) {
             case RELATIVE -> new AtomValidationException(
                     subject + " is a relative reference, and the type requires a scheme", absolute);
             case SCHEME -> {
                 String admitted = "scheme one of (" + String.join(", ", constraints.schemes().orElseThrow()) + ")";
-                String scheme = refused.iri().scheme().orElse(null);
                 yield new AtomValidationException(scheme == null
                         ? subject + " has no scheme, and the type admits " + admitted
                         : subject + " has scheme '" + scheme + "', and the type admits " + admitted,

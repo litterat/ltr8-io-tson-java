@@ -1,5 +1,7 @@
 package io.ltr8.internet;
 
+import java.util.Objects;
+
 /**
  * Thrown when text is not a URI-reference (RFC 3986) or an IRI-reference (RFC 3987) under the grammar asked for.
  * {@link #reason()} and {@link #index()} say what was wrong and where, and are the same in every port of this
@@ -10,7 +12,8 @@ package io.ltr8.internet;
  * -- the authority (userinfo, host, port), the path, the query, the fragment. The delimiters are found first and
  * each component's characters judged over its span, so a refusal in one component is reported whatever follows it.
  *
- * <p>An index counts UTF-16 units into {@link #text()}.
+ * <p>An index counts UTF-16 units into the sequence given, and from its start where a range of it was read; read
+ * from octets, it counts octets.
  */
 public final class IriSyntaxException extends IllegalArgumentException {
 
@@ -78,6 +81,27 @@ public final class IriSyntaxException extends IllegalArgumentException {
     private final int index;
     private final String text;
     private final String detail;
+
+    /**
+     * What is wrong with {@code text} over {@code [from, to)}, which a parse under {@code grammar} refused with
+     * {@code reason} at {@code index}, as {@link #detail()} words it: for a refusal function, which is handed the
+     * reason and the index alone. A sequence a reader of octets handed it is read as those octets.
+     *
+     * @throws IllegalArgumentException if a parse under the grammar does not refuse the text so
+     * @throws IndexOutOfBoundsException if the range is not within {@code text}
+     * @throws NullPointerException if an argument is null
+     */
+    public static String detail(CharSequence text, int from, int to, Iri.Grammar grammar, Reason reason, int index) {
+        return IriGrammar.detail(Octets.source(text), from, to, Objects.requireNonNull(grammar, "grammar"),
+                Objects.requireNonNull(reason, "reason"), index);
+    }
+
+    /** The exception a parse under {@code grammar} throws for the refusal of {@code text} over {@code [from, to)}. */
+    static IriSyntaxException of(CharSequence text, int from, int to, Iri.Grammar grammar, Reason reason, int index) {
+        Object source = Octets.source(text);
+        return new IriSyntaxException(reason, index, IriGrammar.detail(source, from, to, grammar, reason, index),
+                Octets.string(source, from, to));
+    }
 
     IriSyntaxException(Reason reason, int index, String detail, String text) {
         super("'" + text + "' " + detail);
