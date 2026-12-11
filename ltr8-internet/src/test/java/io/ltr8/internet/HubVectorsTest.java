@@ -1,0 +1,519 @@
+package io.ltr8.internet;
+
+import io.ltr8.vectors.HubSuite;
+import io.ltr8.vectors.HubSuite.Case;
+import io.ltr8.vectors.HubSuite.Format;
+import java.math.BigInteger;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
+
+/**
+ * The hub's conformance suite ({@code ltr8-internet/conformance/cases/}), every case judged through each entry point
+ * the module gives its format: the static reads and the configured parser's, whole and, where the format has one,
+ * over a range of a larger text.
+ */
+class HubVectorsTest {
+
+    private static final List<String> ADDRESS =
+            List.of("UNEXPECTED_CHARACTER", "UNEXPECTED_END", "LEADING_ZERO", "OCTET_ABOVE_255", "OCTET_COUNT");
+    private static final List<String> HOST_NAME = List.of("EMPTY", "PERCENT_ENCODED", "TRAILING_DOT", "EMPTY_LABEL",
+            "NOT_AN_A_LABEL", "LABEL_CHARACTER", "LABEL_HYPHEN", "RESERVED_HYPHENS", "NOT_NFC", "LEADING_COMBINING_MARK",
+            "CHARACTER_NOT_PERMITTED", "LABEL_TOO_LONG", "LAST_LABEL_DIGIT", "BIDI_RULE", "NAME_TOO_LONG");
+    private static final List<String> REFERENCE = List.of("NON_ASCII", "CHARACTER", "PERCENT_ENCODING",
+            "PRIVATE_USE", "NOT_UCSCHAR", "UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL", "IPV6_ADDRESS", "IP_FUTURE",
+            "PORT", "COLON_IN_FIRST_SEGMENT");
+    private static final List<String> MAILBOX = List.of("MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART",
+            "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER", "LOCAL_PART_TOO_LONG", "DOMAIN", "DOMAIN_TOO_LONG");
+    private static final Set<String> UNINDEXED = Set.of("NAME_TOO_LONG", "LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG");
+    private static final Set<String> NETWORK_OPTIONS =
+            Set.of("zero_host_bits", "min_prefix", "max_prefix", "within", "excluding");
+    private static final Set<String> REFERENCE_OPTIONS = Set.of("schemes", "allow_relative", "allow_fragment");
+    private static final Map<String, String> CONSTRAINTS = Map.of("WITHIN", "within", "EXCLUDING", "excluding",
+            "HOST_BITS", "zero_host_bits", "MIN_PREFIX", "min_prefix", "MAX_PREFIX", "max_prefix", "IDN", "allow_idn",
+            "RELATIVE", "allow_relative", "SCHEME", "schemes", "FRAGMENT", "allow_fragment");
+    private static final Map<String, Format> FORMATS = formats();
+
+    // Text about a range, so that a refusal's index is seen to count from the start of the caller's text.
+    private static final String BEFORE = "1.2/";
+    private static final String AFTER = "@:]";
+
+    private static Map<String, Format> formats() {
+        List<String> ipv6 = new ArrayList<>(ADDRESS);
+        ipv6.addAll(List.of("GROUP_TOO_LONG", "GROUP_COUNT", "SECOND_COMPRESSION"));
+        List<String> host = new ArrayList<>(HOST_NAME);
+        host.addAll(List.of("ZONE_IDENTIFIER", "NOT_IPV6", "NOT_IPV4"));
+        List<String> cidr = List.of("SLASH", "PREFIX_LENGTH", "PREFIX_ABOVE_WIDTH", "ADDRESS");
+        Set<String> listed = Set.of("within", "excluding");
+        Map<String, Format> formats = new HashMap<>();
+        formats.put("ipv4", format(listed, ADDRESS, listed));
+        formats.put("ipv6", format(listed, ipv6, listed));
+        formats.put("cidr4", format(NETWORK_OPTIONS, cidr, NETWORK_OPTIONS));
+        formats.put("cidr6", format(NETWORK_OPTIONS, cidr, NETWORK_OPTIONS));
+        formats.put("eui48", format(Set.of(), List.of("DIGIT", "SEPARATOR", "LENGTH"), Set.of()));
+        formats.put("eui64", format(Set.of(), List.of("DIGIT", "SEPARATOR", "LENGTH"), Set.of()));
+        formats.put("host-name", format(Set.of("allow_idn"), HOST_NAME, Set.of("allow_idn")));
+        formats.put("host", format(Set.of(), host, Set.of()));
+        formats.put("mailbox", format(Set.of("domain_dot_atom", "internationalized"), MAILBOX, Set.of()));
+        formats.put("uri-reference", format(REFERENCE_OPTIONS, REFERENCE, REFERENCE_OPTIONS));
+        formats.put("iri-reference", format(REFERENCE_OPTIONS, REFERENCE, REFERENCE_OPTIONS));
+        return formats;
+    }
+
+    private static Format format(Set<String> options, List<String> reasons, Set<String> constraints) {
+        Map<String, Boolean> indexed = new HashMap<>();
+        for (String reason : reasons) {
+            indexed.put(reason, !UNINDEXED.contains(reason));
+        }
+        return new Format(options, indexed, constraints);
+    }
+
+    @TestFactory
+    List<DynamicTest> everyCaseOfTheHubsSuiteHolds() {
+        return HubSuite.tests("ltr8-internet", FORMATS, HubVectorsTest::judge);
+    }
+
+    /** The entry points of one case's format, and how its value is seen, written and judged by the options. */
+    private record Reader(List<Raising> raising, List<Quiet> quiet, List<Test> tests, Function<Object, Object> value,
+            Function<Object, String> writer, Function<Object, Optional<? extends Enum<?>>> violation) {
+    }
+
+    private record Raising(String name, Supplier<Object> call, int offset) {
+    }
+
+    private record Quiet(String name, Supplier<Optional<?>> call) {
+    }
+
+    private record Test(String name, Supplier<Boolean> call) {
+    }
+
+    private static List<String> judge(Case c) {
+        List<String> differences = new ArrayList<>();
+        if (c.value() != null) {
+            String text = write(c.format(), c.value());
+            if (!text.equals(c.written())) {
+                differences.add(HubSuite.differs("text", c.written(), text));
+            }
+            return differences;
+        }
+        // A case refusing its options has no text, and its reader is built only to be refused.
+        String text = c.input() == null ? "" : c.input();
+        String buffer = BEFORE + text + AFTER;
+        int from = BEFORE.length();
+        int to = from + text.length();
+        Reader reader;
+        try {
+            reader = reader(c, text, buffer, from, to);
+        } catch (IllegalArgumentException e) {
+            return c.refused() != null && c.refused().options() ? List.of()
+                    : List.of("building the parser was refused: " + e.getMessage());
+        } catch (UnsupportedOperationException e) {
+            return List.of(e.getMessage());
+        }
+        if (c.refused() != null && c.refused().options()) {
+            return List.of("the parser was built, and the case refuses its options");
+        }
+        Object read = null;
+        for (Raising raising : reader.raising()) {
+            Object value = raise(raising, c, text, reader, differences);
+            read = read == null ? value : read;
+        }
+        boolean accepts = c.accepted() != null;
+        for (Quiet quiet : reader.quiet()) {
+            Optional<?> answered = quiet.call().get();
+            if (answered.isPresent() != accepts) {
+                differences.add(quiet.name() + (accepts ? " refused" : " accepted") + ", expected " + answer(c));
+            } else if (accepts && !Objects.equals(reader.value().apply(answered.get()), c.accepted())) {
+                differences.add(HubSuite.differs(quiet.name() + " read", c.accepted(),
+                        reader.value().apply(answered.get())));
+            }
+        }
+        for (Test test : reader.tests()) {
+            if (test.call().get() != accepts) {
+                differences.add(test.name() + " answered " + !accepts);
+            }
+        }
+        if (read != null && reader.violation() != null) {
+            Optional<String> broken = reader.violation().apply(read).map(v -> CONSTRAINTS.get(v.name()));
+            String expected = c.refused() == null ? null : c.refused().constraint();
+            if (!Objects.equals(broken.orElse(null), expected)) {
+                differences.add(HubSuite.differs("violation", expected, broken));
+            }
+        }
+        if (read != null && accepts && reader.writer() != null) {
+            String written = reader.writer().apply(read);
+            if (!written.equals(c.written())) {
+                differences.add(HubSuite.differs("text", c.written(), written));
+            }
+        }
+        return differences;
+    }
+
+    /** The value one raising entry point reads, or null where it refused, each answer held to the case. */
+    private static Object raise(Raising raising, Case c, String text, Reader reader, List<String> differences) {
+        String name = raising.name();
+        Object value;
+        try {
+            value = raising.call().get();
+        } catch (IllegalArgumentException e) {
+            String constraint = constraint(e);
+            if (constraint != null) {
+                if (c.refused() == null || !constraint.equals(c.refused().constraint())) {
+                    differences.add(name + " refused the constraint " + constraint + ", expected " + answer(c));
+                }
+                // The value a constraint refused is still read, for violation() to judge.
+                return constrained(e);
+            }
+            Syntax syntax = syntax(e);
+            if (syntax == null) {
+                differences.add(name + " raised " + e + ", expected " + answer(c));
+                return null;
+            }
+            Integer index = syntax.index() < 0 ? null : Case.codePoints(text, syntax.index() - raising.offset());
+            if (c.refused() == null || !syntax.reason().equals(c.refused().reason())
+                    || !Objects.equals(index, c.refused().index())) {
+                differences.add(name + " refused " + syntax.reason() + (index == null ? "" : " at " + index)
+                        + ", expected " + answer(c));
+            }
+            return null;
+        } catch (RuntimeException e) {
+            differences.add(name + " raised " + e + ", expected " + answer(c));
+            return null;
+        }
+        if (c.accepted() == null) {
+            differences.add(name + " accepted " + reader.value().apply(value) + ", expected " + answer(c));
+        } else if (!Objects.equals(reader.value().apply(value), c.accepted())) {
+            differences.add(HubSuite.differs(name + " read", c.accepted(), reader.value().apply(value)));
+        }
+        return value;
+    }
+
+    private record Syntax(String reason, int index) {
+    }
+
+    private static Syntax syntax(RuntimeException e) {
+        return switch (e) {
+            case InternetAddressSyntaxException x -> new Syntax(x.reason().name(), x.index());
+            case CidrSyntaxException x -> new Syntax(x.reason().name(), x.index());
+            case MacAddressSyntaxException x -> new Syntax(x.reason().name(), x.index());
+            case HostSyntaxException x -> new Syntax(x.reason().name(), x.index());
+            case MailboxSyntaxException x -> new Syntax(x.reason().name(), x.index());
+            case IriSyntaxException x -> new Syntax(x.reason().name(), x.index());
+            default -> null;
+        };
+    }
+
+    private static String constraint(RuntimeException e) {
+        Enum<?> broken = switch (e) {
+            case InternetAddressConstraintException x -> x.constraint();
+            case CidrConstraintException x -> x.constraint();
+            case HostNameConstraintException x -> x.constraint();
+            case IriConstraintException x -> x.constraint();
+            default -> null;
+        };
+        return broken == null ? null : CONSTRAINTS.get(broken.name());
+    }
+
+    private static Object constrained(RuntimeException e) {
+        return switch (e) {
+            case InternetAddressConstraintException x -> x.address();
+            case CidrConstraintException x -> x.network();
+            case HostNameConstraintException x -> x.hostName();
+            case IriConstraintException x -> x.iri();
+            default -> throw new IllegalStateException(e);
+        };
+    }
+
+    private static String answer(Case c) {
+        return c.accepted() != null ? "the value " + c.accepted() : HubSuite.expected(c.refused());
+    }
+
+    private static Reader reader(Case c, String text, String buffer, int from, int to) {
+        return switch (c.format()) {
+            case "ipv4", "ipv6" -> address(c, text, buffer, from, to);
+            case "cidr4", "cidr6" -> network(c, text, buffer, from, to);
+            case "eui48", "eui64" -> eui(c, text, buffer, from, to);
+            case "host-name" -> hostName(c, text);
+            case "host" -> new Reader(List.of(new Raising("Host.parse", () -> Host.parse(text), 0)),
+                    List.of(new Quiet("Host.tryParse", () -> Host.tryParse(text))),
+                    List.of(new Test("Host.isValid", () -> Host.isValid(text))),
+                    HubVectorsTest::hostValue, v -> ((Host) v).text(), null);
+            case "mailbox" -> mailbox(c, text, buffer, from, to);
+            default -> reference(c, text);
+        };
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"}) // a network of the other family is passed, for build() to refuse
+    private static Reader address(Case c, String text, String buffer, int from, int to) {
+        boolean four = c.format().equals("ipv4");
+        InternetAddressParser.Builder builder = four ? InternetAddress.ipv4Parser() : InternetAddress.ipv6Parser();
+        if (c.option("within") != null) {
+            builder.within(networks(c.option("within")));
+        }
+        if (c.option("excluding") != null) {
+            builder.excluding(networks(c.option("excluding")));
+        }
+        InternetAddressParser<InetAddress, ?> parser = builder.build();
+        List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0),
+                new Raising("parser.parse(from, to)", () -> parser.parse(buffer, from, to), from)));
+        List<Quiet> quiet = new ArrayList<>(List.of(new Quiet("parser.tryParse", () -> parser.tryParse(text)),
+                new Quiet("parser.tryParse(from, to)", () -> parser.tryParse(buffer, from, to))));
+        List<Test> tests = new ArrayList<>(List.of(new Test("parser.isValid", () -> parser.isValid(text)),
+                new Test("parser.isValid(from, to)", () -> parser.isValid(buffer, from, to))));
+        if (c.options() == null) {
+            InternetAddressParser<?, ?> plain = four ? InternetAddressParser.IPV4 : InternetAddressParser.IPV6;
+            raising.add(new Raising("IPV" + (four ? 4 : 6) + ".parse", () -> plain.parse(text), 0));
+            if (four) {
+                raising.add(new Raising("parseIpv4", () -> InternetAddress.parseIpv4(text), 0));
+                raising.add(new Raising("parseIpv4(from, to)", () -> InternetAddress.parseIpv4(buffer, from, to), from));
+                quiet.add(new Quiet("tryParseIpv4", () -> InternetAddress.tryParseIpv4(text)));
+                quiet.add(new Quiet("tryParseIpv4(from, to)", () -> InternetAddress.tryParseIpv4(buffer, from, to)));
+                tests.add(new Test("isIpv4", () -> InternetAddress.isIpv4(text)));
+                tests.add(new Test("isIpv4(from, to)", () -> InternetAddress.isIpv4(buffer, from, to)));
+            } else {
+                raising.add(new Raising("parseIpv6", () -> InternetAddress.parseIpv6(text), 0));
+                raising.add(new Raising("parseIpv6(from, to)", () -> InternetAddress.parseIpv6(buffer, from, to), from));
+                quiet.add(new Quiet("tryParseIpv6", () -> InternetAddress.tryParseIpv6(text)));
+                quiet.add(new Quiet("tryParseIpv6(from, to)", () -> InternetAddress.tryParseIpv6(buffer, from, to)));
+                tests.add(new Test("isIpv6", () -> InternetAddress.isIpv6(text)));
+                tests.add(new Test("isIpv6(from, to)", () -> InternetAddress.isIpv6(buffer, from, to)));
+            }
+        }
+        return new Reader(raising, quiet, tests, v -> hex(((InetAddress) v).getAddress()), HubVectorsTest::addressText,
+                v -> parser.violation((InetAddress) v));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"}) // as address(): a network of the other family is build()'s to refuse
+    private static Reader network(Case c, String text, String buffer, int from, int to) {
+        boolean four = c.format().equals("cidr4");
+        Function<Object, Object> value = v -> {
+            CidrNetwork n = (CidrNetwork) v;
+            return Map.of("address", hex(n.prefix()), "prefix_length", BigInteger.valueOf(n.prefixLength()));
+        };
+        Function<Object, String> writer = v -> ((CidrNetwork) v).text();
+        if (!Boolean.TRUE.equals(c.option("zero_host_bits"))) {
+            if (c.options() != null && c.options().size() > (c.option("zero_host_bits") != null ? 1 : 0)) {
+                throw new UnsupportedOperationException("the module's network parser judges host bits always, "
+                        + "and the case gives options without zero_host_bits");
+            }
+            if (four) {
+                return new Reader(List.of(new Raising("CidrInet4Network.parse", () -> CidrInet4Network.parse(text), 0),
+                        new Raising("CidrInet4Network.parse(from, to)", () -> CidrInet4Network.parse(buffer, from, to),
+                                from)),
+                        List.of(new Quiet("tryParse", () -> CidrInet4Network.tryParse(text)),
+                                new Quiet("tryParse(from, to)", () -> CidrInet4Network.tryParse(buffer, from, to))),
+                        List.of(new Test("isWellFormed", () -> CidrInet4Network.isWellFormed(text)),
+                                new Test("isWellFormed(from, to)",
+                                        () -> CidrInet4Network.isWellFormed(buffer, from, to))),
+                        value, writer, null);
+            }
+            return new Reader(List.of(new Raising("CidrInet6Network.parse", () -> CidrInet6Network.parse(text), 0),
+                    new Raising("CidrInet6Network.parse(from, to)", () -> CidrInet6Network.parse(buffer, from, to),
+                            from)),
+                    List.of(new Quiet("tryParse", () -> CidrInet6Network.tryParse(text)),
+                            new Quiet("tryParse(from, to)", () -> CidrInet6Network.tryParse(buffer, from, to))),
+                    List.of(new Test("isWellFormed", () -> CidrInet6Network.isWellFormed(text)),
+                            new Test("isWellFormed(from, to)", () -> CidrInet6Network.isWellFormed(buffer, from, to))),
+                    value, writer, null);
+        }
+        CidrNetworkParser.Builder builder = four ? CidrInet4Network.parser() : CidrInet6Network.parser();
+        if (c.option("min_prefix") != null) {
+            builder.minPrefix(prefixBound(c.option("min_prefix")));
+        }
+        if (c.option("max_prefix") != null) {
+            builder.maxPrefix(prefixBound(c.option("max_prefix")));
+        }
+        if (c.option("within") != null) {
+            builder.within(networks(c.option("within")));
+        }
+        if (c.option("excluding") != null) {
+            builder.excluding(networks(c.option("excluding")));
+        }
+        CidrNetworkParser<CidrNetwork> parser = builder.build();
+        boolean plain = c.options().size() == 1;
+        CidrNetworkParser<?> standard = four ? CidrNetworkParser.IPV4 : CidrNetworkParser.IPV6;
+        List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0),
+                new Raising("parser.parse(from, to)", () -> parser.parse(buffer, from, to), from)));
+        if (plain) {
+            raising.add(new Raising("IPV" + (four ? 4 : 6) + ".parse", () -> standard.parse(text), 0));
+        }
+        return new Reader(raising,
+                List.of(new Quiet("parser.tryParse", () -> parser.tryParse(text)),
+                        new Quiet("parser.tryParse(from, to)", () -> parser.tryParse(buffer, from, to))),
+                List.of(new Test("parser.isValid", () -> parser.isValid(text)),
+                        new Test("parser.isValid(from, to)", () -> parser.isValid(buffer, from, to))),
+                value, writer, v -> parser.violation((CidrNetwork) v));
+    }
+
+    /** A prefix bound the suite gives may be beyond an {@code int}; any such is outside every family's width. */
+    private static int prefixBound(Object bound) {
+        long value = HubSuite.longValue(bound);
+        return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, value));
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static List networks(Object texts) {
+        List<CidrNetwork> networks = new ArrayList<>();
+        for (Object text : (List<?>) texts) {
+            String network = (String) text;
+            networks.add(network.indexOf(':') >= 0 ? CidrInet6Network.parse(network) : CidrInet4Network.parse(network));
+        }
+        return networks;
+    }
+
+    private static Reader eui(Case c, String text, String buffer, int from, int to) {
+        Function<Object, Object> value = v -> hex((byte[]) v);
+        if (c.format().equals("eui48")) {
+            return new Reader(List.of(new Raising("parseEui48", () -> MacAddress.parseEui48(text), 0),
+                    new Raising("parseEui48(from, to)", () -> MacAddress.parseEui48(buffer, from, to), from)),
+                    List.of(new Quiet("tryParseEui48", () -> MacAddress.tryParseEui48(text)),
+                            new Quiet("tryParseEui48(from, to)", () -> MacAddress.tryParseEui48(buffer, from, to))),
+                    List.of(new Test("isEui48", () -> MacAddress.isEui48(text)),
+                            new Test("isEui48(from, to)", () -> MacAddress.isEui48(buffer, from, to))),
+                    value, null, null);
+        }
+        return new Reader(List.of(new Raising("parseEui64", () -> MacAddress.parseEui64(text), 0),
+                new Raising("parseEui64(from, to)", () -> MacAddress.parseEui64(buffer, from, to), from)),
+                List.of(new Quiet("tryParseEui64", () -> MacAddress.tryParseEui64(text)),
+                        new Quiet("tryParseEui64(from, to)", () -> MacAddress.tryParseEui64(buffer, from, to))),
+                List.of(new Test("isEui64", () -> MacAddress.isEui64(text)),
+                        new Test("isEui64(from, to)", () -> MacAddress.isEui64(buffer, from, to))),
+                value, null, null);
+    }
+
+    private static Reader hostName(Case c, String text) {
+        HostNameParser parser = c.option("allow_idn") == null ? HostNameParser.ANY
+                : HostName.parser().allowIdn((Boolean) c.option("allow_idn")).build();
+        List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0)));
+        List<Quiet> quiet = new ArrayList<>(List.of(new Quiet("parser.tryParse", () -> parser.tryParse(text))));
+        List<Test> tests = new ArrayList<>(List.of(new Test("parser.isValid", () -> parser.isValid(text))));
+        if (c.options() == null) {
+            raising.add(new Raising("HostName.parse", () -> HostName.parse(text), 0));
+            quiet.add(new Quiet("HostName.tryParse", () -> HostName.tryParse(text)));
+            tests.add(new Test("HostName.isValid", () -> HostName.isValid(text)));
+        }
+        return new Reader(raising, quiet, tests, v -> nameValue((HostName) v, false), v -> ((HostName) v).text(),
+                v -> parser.violation((HostName) v));
+    }
+
+    private static Reader mailbox(Case c, String text, String buffer, int from, int to) {
+        if (c.options() != null) {
+            throw new UnsupportedOperationException("the module's Mailbox takes no options: domain_dot_atom and "
+                    + "internationalized are the owner's ruling, not yet implemented");
+        }
+        return new Reader(List.of(new Raising("Mailbox.parse", () -> Mailbox.parse(text), 0),
+                new Raising("Mailbox.parse(from, to)", () -> Mailbox.parse(buffer, from, to), from)),
+                List.of(new Quiet("Mailbox.tryParse", () -> Mailbox.tryParse(text)),
+                        new Quiet("Mailbox.tryParse(from, to)", () -> Mailbox.tryParse(buffer, from, to))),
+                List.of(new Test("Mailbox.isValid", () -> Mailbox.isValid(text)),
+                        new Test("Mailbox.isValid(from, to)", () -> Mailbox.isValid(buffer, from, to))),
+                v -> Map.of("domain", ((Mailbox) v).domain(), "local_part", ((Mailbox) v).localPart()), null, null);
+    }
+
+    @SuppressWarnings("unchecked") // the suite's schemes are an array of strings, which the checker holds it to
+    private static Reader reference(Case c, String text) {
+        boolean uri = c.format().equals("uri-reference");
+        Iri.Grammar grammar = uri ? Iri.Grammar.URI : Iri.Grammar.IRI;
+        IriReferenceParser.Builder builder = uri ? Iri.uriParser() : Iri.iriParser();
+        if (c.option("schemes") != null) {
+            builder.schemes((List<String>) c.option("schemes"));
+        }
+        if (c.option("allow_relative") != null) {
+            builder.allowRelative((Boolean) c.option("allow_relative"));
+        }
+        if (c.option("allow_fragment") != null) {
+            builder.allowFragment((Boolean) c.option("allow_fragment"));
+        }
+        IriReferenceParser parser = builder.build();
+        List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0)));
+        List<Quiet> quiet = new ArrayList<>(List.of(new Quiet("parser.tryParse", () -> parser.tryParse(text))));
+        List<Test> tests = new ArrayList<>(List.of(new Test("parser.isValid", () -> parser.isValid(text))));
+        if (c.options() == null) {
+            IriReferenceParser standard = uri ? IriReferenceParser.URI_REFERENCE : IriReferenceParser.IRI_REFERENCE;
+            raising.add(new Raising("Iri.parse", () -> Iri.parse(text, grammar), 0));
+            raising.add(new Raising("standard.parse", () -> standard.parse(text), 0));
+            quiet.add(new Quiet("Iri.tryParse", () -> Iri.tryParse(text, grammar)));
+            tests.add(new Test("Iri.isValid", () -> Iri.isValid(text, grammar)));
+        }
+        return new Reader(raising, quiet, tests, v -> referenceValue((Iri) v), null, v -> parser.violation((Iri) v));
+    }
+
+    private static Object referenceValue(Iri iri) {
+        Map<String, Object> value = new LinkedHashMap<>();
+        iri.scheme().ifPresent(s -> value.put("scheme", s));
+        iri.authority().ifPresent(a -> {
+            a.userinfo().ifPresent(u -> value.put("userinfo", u));
+            value.put("host", a.host().text());
+            value.put("host_kind", a.host().kind().name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'));
+            a.port().ifPresent(p -> value.put("port", p));
+        });
+        value.put("path", iri.path());
+        iri.query().ifPresent(q -> value.put("query", q));
+        iri.fragment().ifPresent(f -> value.put("fragment", f));
+        value.put("relative", iri.isRelative());
+        return value;
+    }
+
+    private static Object hostValue(Object host) {
+        if (host instanceof HostName name) {
+            return nameValue(name, true);
+        }
+        InetAddress address = ((Host.Address) host).address();
+        return Map.of("kind", address instanceof Inet4Address ? "ipv4" : "ipv6", "octets", hex(address.getAddress()));
+    }
+
+    private static Object nameValue(HostName name, boolean kind) {
+        Map<String, Object> value = new HashMap<>(Map.of("ascii", name.ascii(), "unicode", name.unicode()));
+        if (kind) {
+            value.put("kind", "name");
+        }
+        return value;
+    }
+
+    private static String addressText(Object address) {
+        return address instanceof Inet4Address v4 ? InternetAddress.text(v4) : InternetAddress.text((Inet6Address) address);
+    }
+
+    /** The text the format writes for a case's {@code value}. */
+    @SuppressWarnings("unchecked") // a network's value is an object, which the checker holds the suite to
+    private static String write(String format, Object value) {
+        try {
+            return switch (format) {
+                case "ipv4" -> InternetAddress.text((Inet4Address) InetAddress.getByAddress(octets(value)));
+                case "ipv6" -> InternetAddress.text(Inet6Address.getByAddress(null, octets(value), -1));
+                case "cidr4", "cidr6" -> {
+                    Map<String, Object> network = (Map<String, Object>) value;
+                    byte[] prefix = octets(network.get("address"));
+                    int length = HubSuite.integer(network.get("prefix_length"));
+                    yield format.equals("cidr4") ? new CidrInet4Network(prefix, length).text()
+                            : new CidrInet6Network(prefix, length).text();
+                }
+                default -> throw new IllegalStateException("the format " + format + " writes no value");
+            };
+        } catch (UnknownHostException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static byte[] octets(Object hex) {
+        return HexFormat.of().parseHex((String) hex);
+    }
+
+    private static String hex(byte[] octets) {
+        return HexFormat.of().formatHex(octets);
+    }
+}

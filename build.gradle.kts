@@ -96,6 +96,32 @@ subprojects {
         corpus?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("conformanceCorpus") }
     }
 
+    // A library's hub (../ltr8-bytes, and so on) holds the vectors every port of it must answer, and its HubVectorsTest
+    // reads them through the reader all six share, hub-vectors/. The hub is found, and declared an input, as the TSON
+    // corpus is above; the settings that name it are passed through so the daemon sees them change.
+    if (name.startsWith("ltr8-") && name != "ltr8-bind") {
+        val hub = name
+        val key = hub.removePrefix("ltr8-")
+        val variable = "LTR8_HUB_" + key.uppercase().replace('-', '_')
+        configure<SourceSetContainer> {
+            named("test") { java.srcDir(rootProject.file("hub-vectors/src/test/java")) }
+        }
+        tasks.withType<Test> {
+            listOf("LTR8_REQUIRE_HUB_VECTORS", "LTR8_HUBS", variable).forEach { v ->
+                System.getenv(v)?.let { environment(v, it) }
+            }
+            listOf("ltr8.hub.$key", "ltr8.hubs", "ltr8.require.hub.vectors").forEach { p ->
+                System.getProperty(p)?.let { systemProperty(p, it) }
+            }
+            val cases = listOfNotNull(
+                (System.getProperty("ltr8.hub.$key") ?: System.getenv(variable))?.let { file(it) },
+                (System.getProperty("ltr8.hubs") ?: System.getenv("LTR8_HUBS"))?.let { file(it).resolve(hub) },
+                rootProject.file("../$hub")
+            ).map { it.resolve("conformance/cases") }.firstOrNull { it.isDirectory }
+            cases?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("hubVectors") }
+        }
+    }
+
     // Every module publishes, so `./gradlew publishToMavenLocal` puts the whole set in ~/.m2 and another
     // project takes an ordinary `io.ltr8:tson:<version>` dependency instead of an included build. The jars
     // carry real `module-info.class`es, so they work on the module path as well as the class path.

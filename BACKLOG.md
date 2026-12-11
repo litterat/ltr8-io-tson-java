@@ -531,11 +531,11 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   before it (216 / 240). In `ltr8-http`, `MediaType` folding and unquoting (248). A fix lowers the test's ceiling and
   the README's figure in the same change.
 - [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
-  hub's (`ltr8-bytes`, and so on): a language-neutral corpus of text, verdict, reason and index, with the scope
-  statement beside it, as `ltr8-io-tson-test-suite` is for TSON. The hub creates them once this repository and the
-  TypeScript one each build the library; both test against them and align on what differs, and only then does the
-  code move to the library's own repositories. The tables this module's tests hold (text, verdict, reason, index) are
-  what a hub's corpus is seeded from.
+  hub's (`../ltr8-bytes/conformance/cases/`, and so on), and each library's `HubVectorsTest` reads them
+  (`design/build.md`). What remains before a library moves: the TypeScript implementation reads the same vectors and
+  the two align; the owner rules on each hub's `conformance/disputed/` cases (the unit a length counts, in
+  `ltr8-bytes` and `ltr8-http`); and `ltr8-internet`'s mailbox cases pass once `Mailbox` takes the ruled SMTP default
+  and its two options.
 
 - [ ] **Which of a mailbox's differences from the standards `ltr8-internet` closes awaits a ruling.** `Mailbox` reads
   `dot-atom-text "@" dot-atom-text`, and `ltr8-internet/README.md`'s "Mailboxes" lists where that differs from RFC 5321,
