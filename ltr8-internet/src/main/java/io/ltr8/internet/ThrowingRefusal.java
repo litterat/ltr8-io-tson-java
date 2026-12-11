@@ -68,6 +68,44 @@ final class ThrowingRefusal {
         throw new MacAddressSyntaxException(reason, index, bits / 8, text, from, to);
     };
 
+    /** Serves {@link Host} too, whose refusals are a host name's and three of its own, all worded by the reason. */
+    static final HostNameRefusal<Object> HOST_NAME = new HostNameRefusal<>() {
+        @Override
+        public Object syntax(CharSequence text, int from, int to, HostSyntaxException.Reason reason, int index) {
+            throw HostSyntaxException.of(text, from, to, reason, index);
+        }
+
+        @Override
+        public Object constraint(CharSequence text, int from, int to,
+                HostNameConstraintException.Constraint constraint) {
+            throw new HostNameConstraintException(constraint, HostName.NEW.of(text, from, to, true),
+                    Octets.string(Octets.source(text), from, to));
+        }
+    };
+
+    static final IriRefusal<Object> URI = iri(Iri.Grammar.URI);
+    static final IriRefusal<Object> IRI = iri(Iri.Grammar.IRI);
+
+    private static IriRefusal<Object> iri(Iri.Grammar grammar) {
+        return new IriRefusal<>() {
+            @Override
+            public Object syntax(CharSequence text, int from, int to, IriSyntaxException.Reason reason, int index) {
+                throw IriSyntaxException.of(text, from, to, grammar, reason, index);
+            }
+
+            @Override
+            public Object constraint(CharSequence text, int from, int to, IriConstraintException.Constraint constraint,
+                    int schemeEnd) {
+                throw new IriConstraintException(constraint, IriGrammar.read(Octets.source(text), from, to,
+                        IriReferenceParser.IRI_REFERENCE, Iri.NEW, this));
+            }
+        };
+    }
+
+    static final MailboxRefusal<Object> MAILBOX = (text, from, to, reason, index) -> {
+        throw new MailboxSyntaxException(reason, index, Octets.string(Octets.source(text), from, to));
+    };
+
     private ThrowingRefusal() {
     }
 }

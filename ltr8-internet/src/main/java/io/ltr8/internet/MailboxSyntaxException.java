@@ -4,9 +4,12 @@ package io.ltr8.internet;
  * Thrown when text is not a {@link Mailbox}. {@link #reason()} and {@link #index()} say what was wrong and where, and
  * are the same in every port of this library; the message is for reading, and may change.
  *
- * <p>The text is judged from the left and refused at its first fault: a character that cannot continue the mailbox,
- * or the text's end where it cannot end. Where the text ends with no {@code @}, the refusal is {@link
- * Reason#MISSING_AT}, whatever the last character.
+ * <p><b>The order a mailbox is judged in</b>, which decides the reason where text breaks two rules: the local part
+ * from the left up to the first {@code @}, refused at its first fault; then {@link Reason#MISSING_AT},
+ * {@link Reason#LOCAL_PART_TOO_LONG} and {@link Reason#EMPTY_DOMAIN}; then a second {@code @}; then, without
+ * {@code allowInternationalized}, a character beyond US-ASCII in the domain; then the domain as a host name. Under
+ * {@code allowDotAtomDomain} the whole text is read from the left, the domain as the local part is, and the two
+ * length reasons do not arise.
  */
 public final class MailboxSyntaxException extends IllegalArgumentException {
 
@@ -21,7 +24,7 @@ public final class MailboxSyntaxException extends IllegalArgumentException {
          */
         MISSING_AT,
 
-        /** An {@code @} after the first; the index is that {@code @}. */
+        /** An {@code @} after the first; the index is the second. */
         SECOND_AT,
 
         /** The text begins with the {@code @}; the index is that {@code @}. */
@@ -31,22 +34,41 @@ public final class MailboxSyntaxException extends IllegalArgumentException {
         EMPTY_DOMAIN,
 
         /**
-         * A dot that begins a side, follows a dot, or ends a side: an atom with no character. The index is where the
-         * atom's first character belongs, which holds the dot, the {@code @}, or is the text's end.
+         * A dot that begins the local part, follows a dot, or ends the local part -- the domain too under
+         * {@code allowDotAtomDomain}: an atom with no character. The index is where the atom's first character
+         * belongs, which holds the dot, the {@code @}, or is the text's end.
          */
         EMPTY_ATOM,
 
         /**
-         * A character other than {@code atext}, {@code .} or {@code @}, any character beyond US-ASCII among them;
-         * the index is that character, the first unit of a surrogate pair.
+         * A character other than {@code atext}, {@code .} or {@code @} in the local part, or in the domain under
+         * {@code allowDotAtomDomain}; or, without {@code allowInternationalized}, a character beyond US-ASCII in a
+         * host-name domain. Beyond US-ASCII, {@code atext} under that option is any character but a surrogate
+         * standing alone, and octets that are not well-formed UTF-8 are none. The index is that character, the first
+         * unit of a surrogate pair or octet of a sequence.
          */
-        CHARACTER
+        CHARACTER,
+
+        /** The local part is more than 64 octets of UTF-8 (RFC 5321 §4.5.3.1.1); the index is -1. */
+        LOCAL_PART_TOO_LONG,
+
+        /**
+         * The domain is not a host name, as {@link HostName} judges one; the index is where that judgement refuses
+         * it, counted as the mailbox's are.
+         */
+        DOMAIN,
+
+        /**
+         * The domain is a host name of more than 253 octets in its A-label form, beyond RFC 5321 §4.5.3.1.2's 255
+         * with the root; the index is -1.
+         */
+        DOMAIN_TOO_LONG
     }
 
     private final Reason reason;
     private final int index;
 
-    MailboxSyntaxException(Reason reason, int index, CharSequence text, int from, int to) {
+    MailboxSyntaxException(Reason reason, int index, String text) {
         super("not a mailbox: " + switch (reason) {
             case MISSING_AT -> "expected '@'";
             case SECOND_AT -> "expected one '@'";
@@ -54,7 +76,10 @@ public final class MailboxSyntaxException extends IllegalArgumentException {
             case EMPTY_DOMAIN -> "expected a domain after '@'";
             case EMPTY_ATOM -> "expected an atom";
             case CHARACTER -> "expected an atext character, '.' or '@'";
-        } + " at index " + index + " in " + AddressGrammar.quote(text, from, to));
+            case LOCAL_PART_TOO_LONG -> "expected a local part of at most 64 octets";
+            case DOMAIN -> "expected a host name as the domain";
+            case DOMAIN_TOO_LONG -> "expected a domain of at most 253 octets";
+        } + (index < 0 ? "" : " at index " + index) + " in " + AddressGrammar.quote(text));
         this.reason = reason;
         this.index = index;
     }
@@ -65,10 +90,9 @@ public final class MailboxSyntaxException extends IllegalArgumentException {
     }
 
     /**
-     * The index, from 0, the {@link Reason} names. The text is the range read, and the index counts from the start of
-     * the sequence given, so a ranged parse's index is into the caller's own buffer and the text's end is the range's.
-     * Every character of the text before the index is ASCII, so its offset into the text is the same counted in
-     * UTF-16 units, code points or UTF-8 octets.
+     * The index, from 0, the {@link Reason} names, or -1 where it names none. The text is the range read, and the
+     * index counts from the start of the sequence given, so a ranged parse's index is into the caller's own buffer
+     * and the text's end is the range's: in UTF-16 units into a {@code CharSequence}, and in octets into octets.
      */
     public int index() {
         return index;

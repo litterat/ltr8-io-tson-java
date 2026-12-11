@@ -49,7 +49,7 @@ class CharSequenceInputTest {
                 return this;
             }
             return new Outcome(null, refusal, reason, index + by,
-                    message.replace(" at index " + index + " in ", " at index " + (index + by) + " in "),
+                    message.replace("at index " + index, "at index " + (index + by)),
                     cause == null ? null : cause.shifted(by));
         }
     }
@@ -85,6 +85,9 @@ class CharSequenceInputTest {
             "http://ü.example/", "%zz", "http://a:b/", " ", "", "//host/path", "http://[v1.x]/", "http://[::1/",
             "rel/path#frag", "mailto:x@example.com");
 
+    private static final List<String> MAILBOXES = List.of("ada@example.com", "a.b@c", "j\u00F6rg@b\u00FCcher.example",
+            "", "a", "@b", "a@", "a@b@c", "a..b@c", "a@-b.com", "a@#", "a b@c", "a".repeat(65) + "@b");
+
     /** Characters that would continue an address, a network or an EUI if the range were not honoured. */
     private static final List<String[]> PADDING = List.of(new String[] {"", ""}, new String[] {"1", "1"},
             new String[] {"ab:/", "/:5f"}, new String[] {"é.", "0-"}, new String[] {"[", "]"});
@@ -106,6 +109,9 @@ class CharSequenceInputTest {
             .build();
 
     private static final HostNameParser ASCII_NAMES = HostName.parser().allowIdn(false).build();
+
+    private static final MailboxParser WIDEST = Mailbox.parser().allowDotAtomDomain(true).allowInternationalized(true)
+            .build();
 
     /** The entry points of the formats whose value is octets, each with its ranged form. */
     static List<Entry> octetEntries() {
@@ -176,20 +182,21 @@ class CharSequenceInputTest {
         entries.add(new Entry(name + ".isValid", Kind.TEST, texts, isValid, rangedIsValid));
     }
 
-    /** The entry points of the formats whose value is, or is computed from, the text: no ranged form. */
+    /**
+     * The entry points of the formats whose value is, or is computed from, the text, each with its ranged form where
+     * it has one.
+     */
     static List<Entry> textEntries() {
         List<Entry> entries = new ArrayList<>();
-        entries.add(new Entry("HostName.parse", Kind.PARSE, HOSTS, HostName::parse, null));
-        entries.add(new Entry("HostName.tryParse", Kind.TRY, HOSTS, HostName::tryParse, null));
-        entries.add(new Entry("HostName.isValid", Kind.TEST, HOSTS, HostName::isValid, null));
+        addParser(entries, "HostName", HOSTS, HostName::parse, HostName::parse, HostName::tryParse,
+                HostName::tryParse, HostName::isValid, HostName::isValid);
         entries.add(new Entry("Host.parse", Kind.PARSE, HOSTS, Host::parse, null));
         entries.add(new Entry("Host.tryParse", Kind.TRY, HOSTS, Host::tryParse, null));
         entries.add(new Entry("Host.isValid", Kind.TEST, HOSTS, Host::isValid, null));
         for (HostNameParser parser : List.of(HostNameParser.ANY, ASCII_NAMES)) {
-            String name = parser == HostNameParser.ANY ? "HostNameParser.ANY" : "HostNameParser(ascii)";
-            entries.add(new Entry(name + ".parse", Kind.PARSE, HOSTS, parser::parse, null));
-            entries.add(new Entry(name + ".tryParse", Kind.TRY, HOSTS, parser::tryParse, null));
-            entries.add(new Entry(name + ".isValid", Kind.TEST, HOSTS, parser::isValid, null));
+            addParser(entries, parser == HostNameParser.ANY ? "HostNameParser.ANY" : "HostNameParser(ascii)", HOSTS,
+                    parser::parse, parser::parse, parser::tryParse, parser::tryParse, parser::isValid,
+                    parser::isValid);
         }
         for (Iri.Grammar grammar : Iri.Grammar.values()) {
             entries.add(new Entry("Iri.parse " + grammar, Kind.PARSE, REFERENCES, t -> Iri.parse(t, grammar), null));
@@ -200,12 +207,23 @@ class CharSequenceInputTest {
         }
         for (IriReferenceParser parser : List.of(IriReferenceParser.URI_REFERENCE, IriReferenceParser.IRI_REFERENCE,
                 WEB)) {
-            String name = "IriReferenceParser(" + parser.grammar() + ", " + parser.schemes() + ")";
-            entries.add(new Entry(name + ".parse", Kind.PARSE, REFERENCES, parser::parse, null));
-            entries.add(new Entry(name + ".tryParse", Kind.TRY, REFERENCES, parser::tryParse, null));
-            entries.add(new Entry(name + ".isValid", Kind.TEST, REFERENCES, parser::isValid, null));
+            addParser(entries, "IriReferenceParser(" + parser.grammar() + ", " + parser.schemes() + ")", REFERENCES,
+                    parser::parse, parser::parse, parser::tryParse, parser::tryParse, parser::isValid,
+                    parser::isValid);
         }
+        addParser(entries, "Mailbox", MAILBOXES, Mailbox::parse, Mailbox::parse, Mailbox::tryParse,
+                Mailbox::tryParse, Mailbox::isValid, Mailbox::isValid);
+        addParser(entries, "MailboxParser(widest)", MAILBOXES, WIDEST::parse, WIDEST::parse, WIDEST::tryParse,
+                WIDEST::tryParse, WIDEST::isValid, WIDEST::isValid);
         return entries;
+    }
+
+    static Stream<Entry> rangedEntries() {
+        return allEntries().filter(entry -> entry.ranged != null);
+    }
+
+    static Stream<Entry> rangedTests() {
+        return textEntries().stream().filter(entry -> entry.ranged != null && entry.kind == Kind.TEST);
     }
 
     static Stream<Entry> allEntries() {
@@ -226,7 +244,7 @@ class CharSequenceInputTest {
     }
 
     @ParameterizedTest
-    @MethodSource("octetEntries")
+    @MethodSource("rangedEntries")
     void aRangeIsReadAsTheTextItHoldsAndARefusalIndexesTheBuffer(Entry entry) {
         for (String text : entry.texts) {
             Outcome whole = outcome(() -> entry.whole.apply(text));
@@ -259,8 +277,27 @@ class CharSequenceInputTest {
         }
     }
 
+    /**
+     * A test of a name, a reference or a mailbox reads its range in place, and copies nothing where the text is ASCII
+     * and holds no A-label, whose Punycode is decoded to judge it.
+     */
     @ParameterizedTest
-    @MethodSource("octetEntries")
+    @MethodSource("rangedTests")
+    void aTestOfATextFormatCopiesNothingOfAsciiText(Entry entry) {
+        for (String text : entry.texts) {
+            if (!text.chars().allMatch(c -> c < 0x80) || text.toLowerCase(java.util.Locale.ROOT).contains("xn--")) {
+                continue;
+            }
+            Outcome whole = outcome(() -> entry.whole.apply(text));
+            String buffer = "::" + text + "/:";
+            Guarded padded = new Guarded(buffer, 2, 2 + text.length(), false);
+            assertEquals(whole, outcome(() -> entry.ranged.apply(padded, 2, 2 + text.length())),
+                    entry + " over \"" + text + "\" in \"" + buffer + "\"");
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("rangedEntries")
     void anEmptyRangeIsRefusedAsTheEmptyText(Entry entry) {
         Outcome empty = outcome(() -> entry.whole.apply(""));
         for (int at = 0; at <= 3; at++) {
@@ -271,7 +308,7 @@ class CharSequenceInputTest {
     }
 
     @ParameterizedTest
-    @MethodSource("octetEntries")
+    @MethodSource("rangedEntries")
     void aRangeOutsideTheTextIsRefusedAtEntry(Entry entry) {
         assertThrows(IndexOutOfBoundsException.class, () -> entry.ranged.apply("1.2.3.4", 3, 2));
         assertThrows(IndexOutOfBoundsException.class, () -> entry.ranged.apply("1.2.3.4", 0, 8));
@@ -287,7 +324,7 @@ class CharSequenceInputTest {
     }
 
     @ParameterizedTest
-    @MethodSource("octetEntries")
+    @MethodSource("allEntries")
     void everyTableHoldsBothAnAcceptedAndARefusedText(Entry entry) {
         List<Outcome> outcomes = entry.texts.stream().map(text -> outcome(() -> entry.whole.apply(text))).toList();
         assertTrue(outcomes.stream().anyMatch(o -> o.refusal == null && !Boolean.FALSE.equals(o.value)
@@ -335,6 +372,10 @@ class CharSequenceInputTest {
                 index = x.index();
             }
             case IriSyntaxException x -> {
+                reason = x.reason();
+                index = x.index();
+            }
+            case MailboxSyntaxException x -> {
                 reason = x.reason();
                 index = x.index();
             }

@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import io.ltr8.iregex.IRegex;
 import io.ltr8.internet.Mailbox;
+import io.ltr8.internet.MailboxParser;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
@@ -18,8 +19,9 @@ import io.ltr8.tson.schema.net.EmailType;
  * <p><b>A §5.5 built-in</b>, carried in the same "Network Types" group as {@code uuid}, {@code ipv4},
  * {@code ipv6}, {@code cidr4}, {@code cidr6} and {@code mac}, and given the identical shape by net.tn.
  *
- * <p>The shape is {@link Mailbox}'s ({@code ltr8-internet}), which states what it reads and refuses: §5.5 restricts
- * the RFC 5322 pin to the {@code dot-atom "@" dot-atom} core. The facets, which judge the text, are this class's.
+ * <p>The shape is {@link Mailbox}'s ({@code ltr8-internet}), which states what it reads and refuses, with its domain
+ * any {@code dot-atom-text}: §5.5 restricts the RFC 5322 pin to the {@code dot-atom "@" dot-atom} core, and judges
+ * the domain as no host name. The facets, which judge the text, are this class's.
  *
  * <p>Host type is {@link String}: an address IS-A piece of text (it composes {@code text_type}), so like
  * {@link RegexParser} it hands back the text itself rather than a parsed structure, which also lets it bind
@@ -33,11 +35,14 @@ public record EmailParser(EmailType constraints) implements AtomTypeParser<Strin
     /** {@code email => !net.email_type {}} -- the unconstrained address, net.tn's own {@code email}. */
     public static final EmailParser UNCONSTRAINED = new EmailParser(EmailType.UNCONSTRAINED);
 
+    /** §5.5's {@code addr-spec}: RFC 5322's {@code dot-atom-text} on each side, with no length limit. */
+    private static final MailboxParser ADDR_SPEC = Mailbox.parser().allowDotAtomDomain(true).build();
+
     @Override
     public String read(String written) {
         String text = constraints.normalization().apply(written);
         String subject = TextParser.subject(written, text, constraints.normalization());
-        if (!Mailbox.isValid(text)) {
+        if (!ADDR_SPEC.isValid(text)) {
             throw new AtomParseException(subject + " is not a valid email address -- expected RFC 5322's "
                     + "dot-atom form, local@domain (quoted local parts, domain literals and comments are not "
                     + "accepted; see EmailParser)", "an RFC 5322 dot-atom address");

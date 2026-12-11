@@ -1,6 +1,10 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.Host;
+import io.ltr8.internet.HostName;
+import io.ltr8.internet.HostReader;
+import io.ltr8.internet.HostValue;
+import io.ltr8.internet.InternetAddress;
 import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
@@ -22,14 +26,18 @@ public record HostParser(HostType constraints) implements AtomTypeParser<Host> {
     /** {@code host => !net.host_type {}}. */
     public static final HostParser UNCONSTRAINED = new HostParser(HostType.UNCONSTRAINED);
 
+    /** Each refusal as this vocabulary's diagnostic, the one exception a refused text builds. */
+    private static final HostReader<Host> READER = Host.reader(HostValue.of(HostName.value(),
+            address -> new Host.Address(InternetAddress.inet4Address(address)),
+            (high, low) -> new Host.Address(InternetAddress.inet6Address(high, low))),
+            (text, from, to, reason, index) -> {
+                throw new AtomParseException("'" + text + "' is not a host: it " + HostSyntaxException.detail(text,
+                        from, to, reason, index), "a host name, an IPv4 address or an IPv6 address");
+            });
+
     @Override
     public Host read(String text) {
-        try {
-            return Host.parse(text);
-        } catch (HostSyntaxException e) {
-            throw new AtomParseException("'" + text + "' is not a host: it " + e.detail(),
-                    "a host name, an IPv4 address or an IPv6 address");
-        }
+        return READER.read(text);
     }
 
     @Override
