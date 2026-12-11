@@ -12,7 +12,7 @@ import java.util.OptionalInt;
  *
  * <p>A network is judged in the order {@link Constraint} declares: its host bits must be zero, always; its prefix
  * length must lie within {@code minPrefix} and {@code maxPrefix} where they are set; it must be a subnet of at least
- * one {@code within} network where that list is not empty; and it must overlap none of the {@code excluding}
+ * one {@code within} network where that list is set; and it must overlap none of the {@code excluding}
  * networks. Overlap and not containment, so that a network wider than an excluded one cannot carry it in.
  *
  * <p>The caller decides what a parse builds: {@code parse(text, value, refusal)} takes the function that makes the
@@ -68,7 +68,7 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
         this.judged = judged;
         this.minPrefix = builder.minPrefix;
         this.maxPrefix = builder.maxPrefix;
-        this.within = builder.within;
+        this.within = builder.within == null ? List.of() : builder.within;
         this.excluding = builder.excluding;
         this.withinNetworks = new Networks(family, within);
         this.excludingNetworks = new Networks(family, excluding);
@@ -238,6 +238,7 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
         return maxPrefix;
     }
 
+    /** The networks given for {@code within}; empty where it is unset, no parser holding an empty list. */
     public List<N> within() {
         return within;
     }
@@ -308,7 +309,7 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
             return null;
         }
         if (Networks.hasHostBits(high, low, prefixLength, family.bits())) {
-            return Constraint.HOST_BITS;
+            return Constraint.ZERO_HOST_BITS;
         }
         if (minPrefix.isPresent() && prefixLength < minPrefix.getAsInt()) {
             return Constraint.MIN_PREFIX;
@@ -341,6 +342,17 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
         }
     }
 
+    /** {@code within} is null where unset, and empty admits nothing, which no parser is built to do. */
+    static void checkWithin(AddressFamily family, List<? extends CidrNetwork> within) {
+        if (within == null) {
+            return;
+        }
+        if (within.isEmpty()) {
+            throw new IllegalArgumentException("within is empty, so the parser would admit nothing");
+        }
+        checkFamily(family, "within", within);
+    }
+
     static void checkFamily(AddressFamily family, String option, List<? extends CidrNetwork> networks) {
         for (CidrNetwork network : networks) {
             if (!family.networkClass.isInstance(network)) {
@@ -360,7 +372,8 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
         private final AddressFamily family;
         private OptionalInt minPrefix = OptionalInt.empty();
         private OptionalInt maxPrefix = OptionalInt.empty();
-        private List<N> within = List.of();
+        /** Null where unset. */
+        private List<N> within;
         private List<N> excluding = List.of();
 
         Builder(AddressFamily family) {
@@ -379,7 +392,7 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
             return this;
         }
 
-        /** The networks a network must be a subnet of one of; empty, the default, admits every network. */
+        /** The networks a network must be a subnet of one of; unset, every network is admitted. */
         public Builder<N> within(List<N> networks) {
             within = List.copyOf(networks);
             return this;
@@ -395,7 +408,8 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
          * The parser of these options.
          *
          * @throws IllegalArgumentException naming the option, where a prefix bound is outside 0 to the family's
-         *         width, {@code minPrefix} is above {@code maxPrefix}, or a list holds a network of the other family
+         *         width, {@code minPrefix} is above {@code maxPrefix}, {@code within} is empty, or a list holds a
+         *         network of the other family
          */
         public CidrNetworkParser<N> build() {
             checkBound("minPrefix", minPrefix);
@@ -404,7 +418,7 @@ public final class CidrNetworkParser<N extends CidrNetwork> {
                 throw new IllegalArgumentException("minPrefix " + minPrefix.getAsInt() + " is above maxPrefix "
                         + maxPrefix.getAsInt());
             }
-            checkFamily(family, "within", within);
+            checkWithin(family, within);
             checkFamily(family, "excluding", excluding);
             return new CidrNetworkParser<>(this, true);
         }

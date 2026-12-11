@@ -125,7 +125,7 @@ public final class HostNameParser {
 
     /** The first option {@code name} breaks, or empty where every one admits it. */
     public Optional<Constraint> violation(HostName name) {
-        return Optional.ofNullable(!allowIdn && Objects.requireNonNull(name, "name").isIdn() ? Constraint.IDN : null);
+        return Optional.ofNullable(!allowIdn && Objects.requireNonNull(name, "name").isIdn() ? Constraint.ALLOW_IDN : null);
     }
 
     public boolean allowIdn() {
@@ -154,7 +154,7 @@ public final class HostNameParser {
         boolean idn = judged == HostName.IDN;
         if (idn && !allowIdn) {
             return refusal instanceof Answer<?> answer ? (T) answer.answer()
-                    : ((HostNameRefusal<T>) refusal).constraint(Octets.of(text), from, to, Constraint.IDN);
+                    : ((HostNameRefusal<T>) refusal).constraint(Octets.of(text), from, to, Constraint.ALLOW_IDN);
         }
         return value == HostName.NEW ? (T) HostName.build(text, from, to, idn)
                 : ((HostNameValue<T>) value).of(Octets.of(text), from, to, idn);

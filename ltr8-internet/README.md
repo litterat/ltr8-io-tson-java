@@ -169,7 +169,8 @@ HostNameParser ascii = HostName.parser().allowIdn(false).build();
 
 `InternetAddressParser.IPV4` and `IPV6`, `CidrNetworkParser.IPV4` and `IPV6`, `HostNameParser.ANY`,
 `IriReferenceParser.URI_REFERENCE` and `IRI_REFERENCE` and `MailboxParser.SMTP` are the parsers with no option set.
-A parser is immutable and safe to share between threads.
+A list is the set it holds: an unset `within` or `schemes` admits every value, and an empty one admits none, so
+`build()` refuses it; an empty `excluding` excludes nothing. A parser is immutable and safe to share between threads.
 
 ## The caller's functions
 

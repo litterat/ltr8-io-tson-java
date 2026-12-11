@@ -20,10 +20,10 @@ they stand, and the value read from a form is the number's, so equal values read
 ## What it implements
 
 - **`NumberGrammar.JSON`**, every switch off: `parse` reads exactly RFC 8259 §6's `number`.
-- **The hex float** (`isHexFloat`) is C99's hexadecimal floating constant (ISO/IEC 9899:1999 §6.4.4.2), the form
-  IEEE 754-2019 §5.12.3 names for a hexadecimal significand. It differs from C99's in that the prefix is lowercase
-  `0x` only, a point is followed by a digit (`0x1.p0` is refused), there is no suffix (`f`, `l`), and it may open with
-  a sign.
+- **The hex float** (`isHexFloat`, `parseHexFloat`) is C99's hexadecimal floating constant (ISO/IEC 9899:1999
+  §6.4.4.2), the form IEEE 754-2019 §5.12.3 names for a hexadecimal significand. It differs from C99's in that the
+  prefix is lowercase `0x` only, a point is followed by a digit (`0x1.p0` is refused), there is no suffix (`f`, `l`),
+  and it may open with a sign.
 - **The special values** `.nan`, `.inf` and `.infinity` follow YAML 1.2.2's core schema (§10.3.2), except that they
   are lowercase only and `.infinity` is also read. As there, `.nan` is never signed.
 - **Everything else is a switch**, stated below: a leading `+`, a leading point, `_` separators, radix prefixes and
@@ -45,7 +45,8 @@ In ABNF ([RFC 5234](https://www.rfc-editor.org/rfc/rfc5234)), except that a quot
 rather than either case: the radix prefixes and the special values are lowercase only, and `e`/`E` and `p`/`P` are
 each written out. A rule marked with a switch is absent where the switch is off. `number` is what `parse` reads,
 and its four alternatives are pairwise disjoint; `rational`, `hex-float` and `complex` are each read only through
-their own entry points (`parseRational`, `isHexFloat`, `parseComplex`).
+their own entry points (`parseRational`, `isHexFloat` and `parseHexFloat`, `parseComplex`), and `parseBinary32`
+reads `number / hex-float`, under the switches of each.
 
 ```
 number          = special-value / based-integer / float / integer
@@ -109,12 +110,23 @@ Optional<NumberForm> maybe = grammar.tryParse(text);
 boolean isOne = grammar.isValid(buffer, begin, end);           // a range of a larger CharSequence
 RationalForm half = grammar.parseRational("1/2");              // and tryParseRational, isRational
 ComplexForm z = grammar.parseComplex("3+4i");                  // and tryParseComplex, isComplex
-boolean hex = grammar.isHexFloat("0x1.8p3");                   // Double.parseDouble reads one exactly
+boolean hex = grammar.isHexFloat("0x1.8p3");
+double twelve = grammar.parseHexFloat("0x1.8p3");              // and tryParseHexFloat, as an OptionalDouble
+float tenth = grammar.parseBinary32("0.1");                    // a number or a hex float, rounded once
 int end = grammar.scan(buffer, begin, buffer.length());        // where the number opening the range ends
 ```
 
 Each takes any `CharSequence`, whole or as a range `[begin, end)`, and reads it in place, by index. It must not change
 during a call, and nothing retains it after the call returns.
+
+`parseHexFloat` reads a hex float to the `double` nearest its value, and `parseBinary32` a number or a hex float to the
+`float` nearest its value, each rounded once: a binary32 is never read through a `double`, which rounds
+`0x1.000001000000001p0` and `1.0000000596046447753906251` twice and to the wrong `float`. A value past the largest
+finite one is an infinity, one below the smallest a zero, each of the text's sign; neither is refused for its range.
+A special value reads as what it says. Each judges the text by the grammar before the JDK reads it, the JDK taking
+texts the grammar refuses (`0x1p0f`, ` 1`, `1.`). A refusal is `CHARACTER` or `END` at its index, a binary32's at the
+end of the longer prefix either production begins with, and each has a ranged form taking a `NumberRefusal`, whose
+`constraint` it never calls.
 
 `scan` is for a tokenizer reading a number out of a larger text. It returns the index after the number, where the
 next character, or the end, continues no number; or, where the text stops being a number first, `~index` (a negative
@@ -222,7 +234,9 @@ A `long` or `double` read returns its primitive and boxes nothing; it unboxes wh
 
 ## The values
 
-- `NumberForms.toBigInteger` and `toBigDecimal` read an integer, based-integer or float form to its exact value.
+- `NumberForms.toBigInteger` and `toBigDecimal` read an integer, based-integer or float form to its exact value;
+  `toBigDecimal` throws `ArithmeticException` for a value whose scale lies outside an `int`, as `BigDecimal` holds
+  one (`1e2147483649`).
   `floatToken` writes a `float` or `double` back in the grammar with every switch on, the special values as `.nan`,
   `+.inf` and `-.inf`.
 - `Rational` is a numerator and a strictly positive denominator, preserved as written (2/4 stays 2/4) and compared by
@@ -261,6 +275,12 @@ each is measured.
 | `NumberGrammar.scan` | `int` | 0 | | 0 |
 | `NumberGrammar.tryParse` | `Optional<NumberForm>` | 176: the form, its strings and the `Optional` | | 0 |
 | `NumberGrammar.parse` | `NumberForm` | 160 | 3,032 | |
+| `NumberGrammar.parseHexFloat`, `-0x1.91eb851eb851fp1`, a whole `String` | `double` | 24: `Double.parseDouble`'s own | | 0 |
+| the same, a range | `double` | 88: the range as a `String`, and the 24 | | 0 |
+| `NumberGrammar.parseBinary32`, `-122.4194155`, a whole `String` | `float` | 304: `Float.parseFloat`'s own | | 0 |
+| the same, a range | `float` | 360: the range as a `String`, and the 304 | | 0 |
+| `NumberGrammar.parseBinary32`, `-0x1.91eb851eb851fp1` | `float` | 24: `Float.parseFloat`'s own | | |
+| `NumberGrammar.parseBinary32`, `0x7fff_ffff` | `float` | 272: the digits as a `String`, and the `BigInteger` rounded | | |
 
 A `double` read costs what `Double.parseDouble` costs, because it is that call, and a ranged one a `String` of the
 range besides, the JDK reading no other sequence. A conversion of its own could read a short decimal to a `double`

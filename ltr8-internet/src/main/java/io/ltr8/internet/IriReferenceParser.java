@@ -11,7 +11,7 @@ import java.util.Optional;
  * {@link Iri#iriParser()}. Immutable, and safe to share between threads.
  *
  * <p>A reference is judged in the order {@link Constraint} declares: it must have a scheme where
- * {@code allowRelative} is false; its scheme must be one of {@code schemes} where that list is not empty, so a
+ * {@code allowRelative} is false; its scheme must be one of {@code schemes} where that list is set, so a
  * reference with no scheme is outside every list; and it must have no fragment where {@code allowFragment} is false,
  * an empty one included. A scheme is compared without ASCII case, as RFC 3986 §3.1 compares one.
  *
@@ -49,8 +49,8 @@ public final class IriReferenceParser {
 
     private IriReferenceParser(Builder builder) {
         this.grammar = builder.grammar;
-        this.schemes = builder.schemes;
-        this.foldedSchemes = builder.schemes.stream().map(IriReferenceParser::asciiLowercase).toList();
+        this.schemes = builder.schemes == null ? List.of() : builder.schemes;
+        this.foldedSchemes = schemes.stream().map(IriReferenceParser::asciiLowercase).toList();
         this.allowRelative = builder.allowRelative;
         this.allowFragment = builder.allowFragment;
         this.throwing = IriRefusal.throwing(grammar);
@@ -159,7 +159,7 @@ public final class IriReferenceParser {
         return grammar;
     }
 
-    /** The schemes admitted, as given; empty where every scheme is. */
+    /** The schemes admitted, as given; empty where every scheme is, no parser holding an empty list. */
     public List<String> schemes() {
         return schemes;
     }
@@ -175,12 +175,12 @@ public final class IriReferenceParser {
     /** The first option a reference breaks, its scheme {@code [from, schemeEnd)} of {@code text} or absent at -1. */
     Constraint judge(Object text, int from, int schemeEnd, boolean hasFragment) {
         if (!allowRelative && schemeEnd < 0) {
-            return Constraint.RELATIVE;
+            return Constraint.ALLOW_RELATIVE;
         }
         if (!foldedSchemes.isEmpty() && (schemeEnd < 0 || !admitsScheme(text, from, schemeEnd))) {
-            return Constraint.SCHEME;
+            return Constraint.SCHEMES;
         }
-        return !allowFragment && hasFragment ? Constraint.FRAGMENT : null;
+        return !allowFragment && hasFragment ? Constraint.ALLOW_FRAGMENT : null;
     }
 
     private boolean admitsScheme(Object text, int from, int to) {
@@ -222,7 +222,8 @@ public final class IriReferenceParser {
     public static final class Builder {
 
         private final Iri.Grammar grammar;
-        private List<String> schemes = List.of();
+        /** Null where unset. */
+        private List<String> schemes;
         private boolean allowRelative = true;
         private boolean allowFragment = true;
 
@@ -230,7 +231,10 @@ public final class IriReferenceParser {
             this.grammar = grammar;
         }
 
-        /** The schemes a reference must have one of; empty, the default, admits every reference. */
+        /**
+         * The schemes a reference must have one of; unset, every reference is admitted. A list is the set it holds,
+         * so an empty one admits none and is refused.
+         */
         public Builder schemes(Collection<String> schemes) {
             this.schemes = List.copyOf(schemes);
             return this;
@@ -248,8 +252,15 @@ public final class IriReferenceParser {
             return this;
         }
 
-        /** The parser of these options, which no combination of makes incoherent. */
+        /**
+         * The parser of these options.
+         *
+         * @throws IllegalArgumentException where {@code schemes} is empty, which would admit nothing
+         */
         public IriReferenceParser build() {
+            if (schemes != null && schemes.isEmpty()) {
+                throw new IllegalArgumentException("schemes is empty, so the parser would admit nothing");
+            }
             return new IriReferenceParser(this);
         }
     }

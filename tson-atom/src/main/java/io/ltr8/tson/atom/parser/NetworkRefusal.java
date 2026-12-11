@@ -16,7 +16,9 @@ import java.util.Optional;
  * <p>[TSON-DATA] §5.5 sorts them: "A token that does not match the named format is a parse error; a CIDR prefix
  * length outside the address family's range is a validation error, as is an address whose host bits are nonzero
  * under the stated prefix length." So {@link CidrSyntaxException.Reason#PREFIX_ABOVE_WIDTH} is an
- * {@link AtomValidationException} though the library files it with the text's syntax.
+ * {@link AtomValidationException} though the library files it with the text's syntax, where the text before the
+ * slash is an address of the family: the library judges the prefix length first, and over-long on what is no address
+ * ({@code 999.0.0.0/33}) the token matches no network and is a parse error.
  */
 final class NetworkRefusal {
 
@@ -24,17 +26,19 @@ final class NetworkRefusal {
     }
 
     /**
-     * The parser {@code builder} makes, its prefix bounds set from the facets. {@code tson-schema} refuses an
-     * incoherent bound before a parser is built ({@code AtomCoherence}), so a refusal here is an invariant broken.
+     * The parser {@code builder} makes, its {@code within} and prefix bounds set from the facets. {@code tson-schema}
+     * refuses an empty {@code within} and an incoherent bound before a parser is built ({@code AtomCoherence}), so a
+     * refusal here is an invariant broken.
      */
     static <N extends CidrNetwork> CidrNetworkParser<N> build(CidrNetworkParser.Builder<N> builder,
-            Optional<Long> minPrefix, Optional<Long> maxPrefix) {
+            Optional<List<N>> within, Optional<Long> minPrefix, Optional<Long> maxPrefix) {
         try {
+            within.ifPresent(builder::within);
             minPrefix.ifPresent(min -> builder.minPrefix(Math.toIntExact(min)));
             maxPrefix.ifPresent(max -> builder.maxPrefix(Math.toIntExact(max)));
             return builder.build();
         } catch (IllegalArgumentException | ArithmeticException e) {
-            throw new IllegalStateException("a prefix bound reached a reader without its coherence check", e);
+            throw new IllegalStateException("a network option reached a reader without its coherence check", e);
         }
     }
 
@@ -58,7 +62,7 @@ final class NetworkRefusal {
     static AtomValidationException network(String text, int prefixLength, CidrConstraintException.Constraint broken,
             CidrNetworkParser<?> parser) {
         return switch (broken) {
-            case HOST_BITS -> new AtomValidationException("'" + text + "' has nonzero host bits under prefix length "
+            case ZERO_HOST_BITS -> new AtomValidationException("'" + text + "' has nonzero host bits under prefix length "
                     + prefixLength + " -- the value is a network, so every bit beyond the prefix must be zero",
                     "zero host bits beyond the prefix");
             case MIN_PREFIX -> new AtomValidationException("'" + text + "' has prefix length " + prefixLength

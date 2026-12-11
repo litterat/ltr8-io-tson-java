@@ -14,13 +14,13 @@ public final class IriConstraintException extends IllegalArgumentException {
     public enum Constraint {
 
         /** The reference is relative, and {@code allowRelative} is false. */
-        RELATIVE,
+        ALLOW_RELATIVE,
 
         /** The reference has no scheme, or one outside {@code schemes}, a list that is not empty. */
-        SCHEME,
+        SCHEMES,
 
         /** The reference has a fragment, an empty one included, and {@code allowFragment} is false. */
-        FRAGMENT
+        ALLOW_FRAGMENT
     }
 
     private final Constraint constraint;
@@ -28,10 +28,10 @@ public final class IriConstraintException extends IllegalArgumentException {
 
     IriConstraintException(Constraint constraint, Iri iri) {
         super(AddressGrammar.quote(iri.text()) + switch (constraint) {
-            case RELATIVE -> " is a relative reference, and a scheme is required";
-            case SCHEME -> iri.isRelative() ? " has no scheme, and one of a list is required"
+            case ALLOW_RELATIVE -> " is a relative reference, and a scheme is required";
+            case SCHEMES -> iri.isRelative() ? " has no scheme, and one of a list is required"
                     : " has a scheme outside the list admitted";
-            case FRAGMENT -> " has a fragment, which is refused";
+            case ALLOW_FRAGMENT -> " has a fragment, which is refused";
         });
         this.constraint = constraint;
         this.iri = iri;

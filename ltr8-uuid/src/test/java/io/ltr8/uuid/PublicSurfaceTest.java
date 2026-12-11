@@ -106,8 +106,8 @@ class PublicSurfaceTest {
         assertTrue(UuidOptionRefusal.class.isAnnotationPresent(FunctionalInterface.class));
         assertEquals(List.of(UuidOptionRefusal.Option.VARIANTS, UuidOptionRefusal.Option.VERSIONS),
                 List.of(UuidOptionRefusal.Option.values()));
-        assertEquals(List.of(UuidOptionRefusal.Violation.OUT_OF_RANGE, UuidOptionRefusal.Violation.CONFLICT),
-                List.of(UuidOptionRefusal.Violation.values()));
+        assertEquals(List.of(UuidOptionRefusal.Violation.EMPTY, UuidOptionRefusal.Violation.OUT_OF_RANGE,
+                UuidOptionRefusal.Violation.CONFLICT), List.of(UuidOptionRefusal.Violation.values()));
     }
 
     @Test
@@ -164,7 +164,7 @@ class PublicSurfaceTest {
 
     @Test
     void theConstraintsAreTheTwoCodesInJudgingOrder() {
-        assertEquals(List.of(UuidConstraintException.Constraint.VARIANT, UuidConstraintException.Constraint.VERSION),
+        assertEquals(List.of(UuidConstraintException.Constraint.VARIANTS, UuidConstraintException.Constraint.VERSIONS),
                 List.of(UuidConstraintException.Constraint.values()));
     }
 

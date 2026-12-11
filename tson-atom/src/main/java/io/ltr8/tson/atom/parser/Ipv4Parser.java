@@ -26,17 +26,25 @@ public final class Ipv4Parser implements AtomTypeParser<Inet4Address> {
     public static final String TYPENAME = "ipv4";
 
     /** {@code ipv4 => !net.ipv4_type {}} -- the unconstrained IPv4 address, §5.5's {@code !ipv4}. */
-    public static final Ipv4Parser UNCONSTRAINED = new Ipv4Parser(List.of(), List.of());
+    public static final Ipv4Parser UNCONSTRAINED = new Ipv4Parser(Optional.empty(), List.of());
 
-    private final List<CidrInet4Network> within;
+    private final Optional<List<CidrInet4Network>> within;
     private final List<CidrInet4Network> excluding;
     private final InternetAddressReader<Inet4Address> reader;
 
-    private Ipv4Parser(List<CidrInet4Network> within, List<CidrInet4Network> excluding) {
+    /** @throws IllegalStateException if {@code within} is empty, which coherence refuses */
+    private Ipv4Parser(Optional<List<CidrInet4Network>> within, List<CidrInet4Network> excluding) {
         this.within = within;
         this.excluding = excluding;
-        this.reader = InternetAddress.ipv4Parser().within(within).excluding(excluding).build()
-                .reader(InternetAddress::inet4Address, new Refusal(within));
+        InternetAddressParser.Builder<Inet4Address, CidrInet4Network> builder =
+                InternetAddress.ipv4Parser().excluding(excluding);
+        try {
+            within.ifPresent(builder::within);
+            this.reader = builder.build().reader(InternetAddress::inet4Address,
+                    new Refusal(within.orElse(List.of())));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("a network list reached a reader without its coherence check", e);
+        }
     }
 
     /** The parser {@code constraints} asks for: its lists are networks already, read by {@code cidr4}. */

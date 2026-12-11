@@ -32,6 +32,10 @@ public final class AtomBinder {
     private AtomBinder() {
     }
 
+    /**
+     * @throws ArithmeticException where {@code value} is a number whose exact value this processor cannot hold
+     *         ({@link NumberNarrowing#HELD})
+     */
     public static Object bind(BaseValue value, Class<?> target) throws DataBindException {
         return switch (value) {
             case BaseValue.VoidValue ignored -> bindVoid(target);
@@ -74,7 +78,9 @@ public final class AtomBinder {
             return bindIntegral(NumberForms.toBigInteger(form), target);
         }
         if (form instanceof NumberForm.FloatForm floatForm) {
-            return bindDecimal(NumberForms.toBigDecimal(floatForm), target);
+            // A target no decimal reaches refuses this value whatever it is, which outranks a refusal of its size.
+            return bindDecimal(NumberNarrowing.narrowsDecimal(target, false)
+                    ? NumberForms.toBigDecimal(floatForm) : BigDecimal.ZERO, target);
         }
         throw new DataBindException("unrecognised number form: " + form);
     }

@@ -43,6 +43,12 @@ public final class NumberForms {
         return sign.filter(s -> s == NumberForm.Sign.MINUS).isPresent() ? value.negate() : value;
     }
 
+    /**
+     * The exact value of {@code f}.
+     *
+     * @throws ArithmeticException where the value's scale lies outside an {@code int}, as a {@link BigDecimal} holds
+     *         one: {@code 1e2147483649}
+     */
     public static BigDecimal toBigDecimal(NumberForm.FloatForm f) {
         StringBuilder sb = new StringBuilder();
         if (f.sign().filter(s -> s == NumberForm.Sign.MINUS).isPresent()) {
@@ -57,7 +63,13 @@ public final class NumberForms {
             }
             sb.append(exp.digits().replace("_", ""));
         });
-        return new BigDecimal(sb.toString());
+        try {
+            return new BigDecimal(sb.toString());
+        } catch (NumberFormatException e) {
+            // The form is the grammar's, so the one text the JDK refuses is an exponent past an int's scale.
+            throw new ArithmeticException("the value's scale lies outside -2^31 to 2^31 - 1, the scales a "
+                    + "BigDecimal holds");
+        }
     }
 
     /**

@@ -63,17 +63,17 @@ class ConfigurableParserTest {
 
     /** What a developer writes, and the verdict on each UUID: null where it is admitted. */
     static Stream<Arguments> verdicts() {
-        Constraint variant = Constraint.VARIANT;
-        Constraint version = Constraint.VERSION;
+        Constraint variant = Constraint.VARIANTS;
+        Constraint version = Constraint.VERSIONS;
         return Stream.of(
                 arguments("any", UuidParser.ANY, new Constraint[] {null, null, null, null, null, null, null, null,
                         null, null}),
                 arguments("variants(IETF)", IETF, new Constraint[] {variant, variant, null, null, null, null,
                         variant, variant, variant, null}),
-                arguments("versions(1, 6, 7)", TIME_BASED, new Constraint[] {variant, variant, null, version, null,
-                        null, variant, variant, variant, version}),
-                arguments("versions(7)", V7_ONLY, new Constraint[] {variant, variant, version, version, version,
-                        null, variant, variant, variant, version}),
+                arguments("versions(1, 6, 7)", TIME_BASED, new Constraint[] {version, version, null, version, null,
+                        null, version, version, version, version}),
+                arguments("versions(7)", V7_ONLY, new Constraint[] {version, version, version, version, version,
+                        null, version, version, version, version}),
                 arguments("variants(MICROSOFT_COMPATIBLE)", MICROSOFT_ONLY, new Constraint[] {variant, variant,
                         variant, variant, variant, variant, variant, null, variant, variant}));
     }
@@ -102,29 +102,31 @@ class ConfigurableParserTest {
     @Test
     void theVariantIsJudgedBeforeTheVersion() {
         UuidParser parser = Uuids.parser().variants(UuidVariant.IETF, UuidVariant.NCS_COMPATIBLE).versions(7).build();
-        assertEquals(Optional.of(Constraint.VARIANT), parser.violation(Uuids.parse(MICROSOFT)));
-        assertEquals(Optional.of(Constraint.VARIANT), parser.violation(Uuids.parse(NCS)));
-        assertEquals(Optional.of(Constraint.VERSION), parser.violation(Uuids.parse(V4)));
+        assertEquals(Optional.of(Constraint.VARIANTS), parser.violation(Uuids.parse(MICROSOFT)));
+        assertEquals(Optional.of(Constraint.VERSIONS), parser.violation(Uuids.parse(NCS)), "variants admits it");
+        assertEquals(Optional.of(Constraint.VERSIONS), parser.violation(Uuids.parse(V4)));
         assertEquals(Optional.empty(), parser.violation(Uuids.parse(V7)));
     }
 
     @Test
-    void versionsRefuseEveryOtherVariantWhetherOrNotVariantsIsSet() {
+    void versionsIsWhatRefusesEveryOtherVariantWhetherOrNotVariantsIsSet() {
         UuidParser withVariants = Uuids.parser().variants(UuidVariant.values()).versions(4).build();
         for (String text : List.of(NIL, MAX, NCS, MICROSOFT, RESERVED)) {
-            assertEquals(Optional.of(Constraint.VARIANT), V7_ONLY.violation(Uuids.parse(text)), text);
-            assertEquals(Optional.of(Constraint.VARIANT), withVariants.violation(Uuids.parse(text)), text);
+            assertEquals(Optional.of(Constraint.VERSIONS), V7_ONLY.violation(Uuids.parse(text)), text);
+            assertEquals(Optional.of(Constraint.VERSIONS), withVariants.violation(Uuids.parse(text)), text);
         }
         assertTrue(withVariants.isValid(V4));
     }
 
     @Test
-    void anEmptyOptionAdmitsEveryUuid() {
-        UuidParser parser = Uuids.parser().variants(List.of()).versions(List.of()).build();
-        for (String text : UUIDS) {
-            assertTrue(parser.isValid(text), text);
-        }
-        assertTrue(Uuids.parser().versions().build().isValid(NCS));
+    void anEmptyListAdmitsNoUuidAndBuildsNoParser() {
+        assertEquals("variants is empty, so the parser would admit nothing",
+                assertThrows(IllegalArgumentException.class, () -> Uuids.parser().variants(List.of()).build())
+                        .getMessage());
+        assertEquals("versions is empty, so the parser would admit nothing",
+                assertThrows(IllegalArgumentException.class, () -> Uuids.parser().versions().build()).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> Uuids.parser().variants().build());
+        assertThrows(IllegalArgumentException.class, () -> Uuids.parser().versions(List.of()).build());
     }
 
     @Test
@@ -198,12 +200,15 @@ class ConfigurableParserTest {
 
     @Test
     void aRefusalCarriesTheConstraintAndTheUuid() {
-        UuidConstraintException variant = assertThrows(UuidConstraintException.class, () -> V7_ONLY.parse(NIL));
-        assertEquals(Constraint.VARIANT + " " + Uuids.NIL, variant.constraint() + " " + variant.uuid());
+        UuidConstraintException variant = assertThrows(UuidConstraintException.class, () -> IETF.parse(NIL));
+        assertEquals(Constraint.VARIANTS + " " + Uuids.NIL, variant.constraint() + " " + variant.uuid());
         assertEquals(NIL + " is of the variant NCS_COMPATIBLE, which is not admitted", variant.getMessage());
+        UuidConstraintException versionless = assertThrows(UuidConstraintException.class, () -> V7_ONLY.parse(NIL));
+        assertEquals(Constraint.VERSIONS + " " + Uuids.NIL, versionless.constraint() + " " + versionless.uuid());
+        assertEquals(NIL + " is of the variant NCS_COMPATIBLE, which has no version", versionless.getMessage());
         UuidConstraintException version = assertThrows(UuidConstraintException.class,
                 () -> V7_ONLY.parse(V4.toUpperCase()));
-        assertEquals(Constraint.VERSION + " " + Uuids.parse(V4), version.constraint() + " " + version.uuid());
+        assertEquals(Constraint.VERSIONS + " " + Uuids.parse(V4), version.constraint() + " " + version.uuid());
         assertEquals(V4 + " is version 4, which is not admitted", version.getMessage());
         assertTrue(version instanceof IllegalArgumentException);
     }

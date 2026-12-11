@@ -149,7 +149,7 @@ class NumberConstraintsTest {
                 BigDecimal value;
                 try {
                     value = NumberForms.toBigDecimal(form);
-                } catch (NumberFormatException scaleBeyondAnInt) {
+                } catch (ArithmeticException scaleBeyondAnInt) {
                     return Optional.empty();
                 }
                 broken = options.broken(value);

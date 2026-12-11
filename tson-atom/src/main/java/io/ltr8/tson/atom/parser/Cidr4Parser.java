@@ -6,6 +6,7 @@ import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.CidrNetworkParser;
 import io.ltr8.internet.CidrNetworkReader;
 import io.ltr8.internet.CidrSyntaxException;
+import io.ltr8.internet.InternetAddress;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Cidr4Type;
@@ -35,8 +36,8 @@ public final class Cidr4Parser implements AtomTypeParser<CidrInet4Network> {
     public Cidr4Parser(Cidr4Type constraints) {
         this.constraints = constraints;
         CidrNetworkParser<CidrInet4Network> parser = NetworkRefusal.build(CidrInet4Network.parser()
-                .within(constraints.within())
-                .excluding(constraints.excluding()), constraints.minPrefix(), constraints.maxPrefix());
+                .excluding(constraints.excluding()), constraints.within(), constraints.minPrefix(),
+                constraints.maxPrefix());
         this.reader = parser.reader(CidrInet4Network::of, new Refusal(parser));
     }
 
@@ -86,7 +87,8 @@ public final class Cidr4Parser implements AtomTypeParser<CidrInet4Network> {
         @Override
         public CidrInet4Network syntax(CharSequence text, int from, int to, CidrSyntaxException.Reason reason,
                 int index) {
-            if (reason == CidrSyntaxException.Reason.PREFIX_ABOVE_WIDTH) {
+            if (reason == CidrSyntaxException.Reason.PREFIX_ABOVE_WIDTH
+                    && InternetAddress.isIpv4(text, from, index - 1)) {
                 throw NetworkRefusal.prefixAboveWidth(text.toString(), index, CidrInet4Network.FAMILY_BITS);
             }
             throw new AtomParseException("'" + text

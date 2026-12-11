@@ -71,7 +71,7 @@ class FacetNarrowingGapsTest {
     }
 
     private static Ipv4Type ipv4(List<CidrInet4Network> within, List<CidrInet4Network> excluding) {
-        return new Ipv4Type("", within, excluding);
+        return new Ipv4Type("", within.isEmpty() ? Optional.empty() : Optional.of(within), excluding);
     }
 
     /** {@code within} admits only what it names, so a refinement narrows by shrinking it. */
@@ -98,8 +98,8 @@ class FacetNarrowingGapsTest {
     @Test
     void theCidrFamiliesGetTheSameExcludingRule() {
         Cidr4Type source = new Cidr4Type("", Optional.empty(), Optional.empty(),
-                List.of(), v4("10.0.0.0/8"));
-        Cidr4Type dropped = new Cidr4Type("", Optional.empty(), Optional.empty(), List.of(), List.of());
+                Optional.empty(), v4("10.0.0.0/8"));
+        Cidr4Type dropped = new Cidr4Type("", Optional.empty(), Optional.empty(), Optional.empty(), List.of());
         assertFalse(refine(source, dropped).isEmpty());
     }
 

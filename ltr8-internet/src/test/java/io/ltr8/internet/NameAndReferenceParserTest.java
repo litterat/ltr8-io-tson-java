@@ -47,8 +47,8 @@ class NameAndReferenceParserTest {
     @Test
     void allowIdnRefusesAnInternationalizedNameInEitherForm() {
         assertEquals(HostName.parse("example.com"), ASCII_NAMES.parse("Example.COM"));
-        assertEquals(HostNameConstraintException.Constraint.IDN, nameRefused(ASCII_NAMES, "bücher.example"));
-        assertEquals(HostNameConstraintException.Constraint.IDN, nameRefused(ASCII_NAMES, "xn--bcher-kva.example"));
+        assertEquals(HostNameConstraintException.Constraint.ALLOW_IDN, nameRefused(ASCII_NAMES, "bücher.example"));
+        assertEquals(HostNameConstraintException.Constraint.ALLOW_IDN, nameRefused(ASCII_NAMES, "xn--bcher-kva.example"));
         assertEquals(HostSyntaxException.Reason.TRAILING_DOT,
                 assertThrows(HostSyntaxException.class, () -> ASCII_NAMES.parse("example.com.")).reason());
         assertFalse(ASCII_NAMES.allowIdn());
@@ -59,7 +59,7 @@ class NameAndReferenceParserTest {
         HostNameConstraintException thrown = assertThrows(HostNameConstraintException.class,
                 () -> ASCII_NAMES.parse("xn--bcher-kva.example"));
         assertEquals(HostName.parse("bücher.example"), thrown.hostName());
-        assertEquals(Optional.of(HostNameConstraintException.Constraint.IDN),
+        assertEquals(Optional.of(HostNameConstraintException.Constraint.ALLOW_IDN),
                 ASCII_NAMES.violation(HostName.parse("bücher.example")));
         assertEquals(Optional.empty(), ASCII_NAMES.violation(HostName.parse("example.com")));
         assertThrows(NullPointerException.class, () -> ASCII_NAMES.violation(null));
@@ -74,10 +74,10 @@ class NameAndReferenceParserTest {
 
     @Test
     void aReferenceIsJudgedRelativeThenSchemeThenFragment() {
-        assertEquals(IriConstraintException.Constraint.RELATIVE, refRefused(WEB, "foo/bar#x"));
-        assertEquals(IriConstraintException.Constraint.SCHEME, refRefused(WEB, "ftp://example.com/#x"));
-        assertEquals(IriConstraintException.Constraint.FRAGMENT, refRefused(WEB, "https://example.com/#x"));
-        assertEquals(IriConstraintException.Constraint.FRAGMENT, refRefused(WEB, "https://example.com/#"));
+        assertEquals(IriConstraintException.Constraint.ALLOW_RELATIVE, refRefused(WEB, "foo/bar#x"));
+        assertEquals(IriConstraintException.Constraint.SCHEMES, refRefused(WEB, "ftp://example.com/#x"));
+        assertEquals(IriConstraintException.Constraint.ALLOW_FRAGMENT, refRefused(WEB, "https://example.com/#x"));
+        assertEquals(IriConstraintException.Constraint.ALLOW_FRAGMENT, refRefused(WEB, "https://example.com/#"));
         assertEquals(Iri.parse("https://example.com/a?b", Iri.Grammar.URI), WEB.parse("https://example.com/a?b"));
     }
 
@@ -87,8 +87,8 @@ class NameAndReferenceParserTest {
         assertTrue(WEB.isValid("HTTP://example.com/"));
         assertTrue(WEB.isValid("https://example.com/"));
         assertTrue(WEB.isValid("hTtPs://example.com/"));
-        assertEquals(IriConstraintException.Constraint.SCHEME, refRefused(WEB_REFERENCE, "foo/bar"));
-        assertEquals(IriConstraintException.Constraint.SCHEME, refRefused(WEB_REFERENCE, "http://a.example/"));
+        assertEquals(IriConstraintException.Constraint.SCHEMES, refRefused(WEB_REFERENCE, "foo/bar"));
+        assertEquals(IriConstraintException.Constraint.SCHEMES, refRefused(WEB_REFERENCE, "http://a.example/"));
         assertEquals(List.of("http", "HTTPS"), WEB.schemes());
     }
 
@@ -97,7 +97,7 @@ class NameAndReferenceParserTest {
         IriConstraintException thrown = assertThrows(IriConstraintException.class,
                 () -> WEB.parse("ftp://example.com/"));
         assertEquals(Iri.parse("ftp://example.com/", Iri.Grammar.URI), thrown.iri());
-        assertEquals(Optional.of(IriConstraintException.Constraint.RELATIVE),
+        assertEquals(Optional.of(IriConstraintException.Constraint.ALLOW_RELATIVE),
                 WEB.violation(Iri.parse("foo", Iri.Grammar.URI)));
         assertEquals(Optional.empty(), WEB.violation(Iri.parse("http://h/", Iri.Grammar.URI)));
         assertThrows(NullPointerException.class, () -> WEB.violation(null));
@@ -126,11 +126,14 @@ class NameAndReferenceParserTest {
     }
 
     @Test
-    void anOptionGivenTwiceIsTheSecondAndAnEmptyListAdmitsEveryScheme() {
-        IriReferenceParser parser = Iri.uriParser().schemes(List.of("ftp")).schemes(List.of()).allowRelative(false)
-                .allowRelative(true).build();
-        assertEquals(List.of(), parser.schemes());
-        assertTrue(parser.isValid("gopher://h/") && parser.isValid("foo"));
+    void anOptionGivenTwiceIsTheSecondAndAnEmptyListAdmitsNoSchemeAndBuildsNoParser() {
+        IriReferenceParser parser = Iri.uriParser().schemes(List.of("ftp")).schemes(List.of("gopher"))
+                .allowRelative(false).allowRelative(true).build();
+        assertEquals(List.of("gopher"), parser.schemes());
+        assertTrue(parser.isValid("gopher://h/") && !parser.isValid("ftp://h/"));
+        assertEquals(List.of(), Iri.uriParser().build().schemes());
+        assertEquals("schemes is empty, so the parser would admit nothing", assertThrows(
+                IllegalArgumentException.class, () -> Iri.uriParser().schemes(List.of()).build()).getMessage());
         assertThrows(NullPointerException.class, () -> Iri.uriParser().schemes(Arrays.asList("http", null)));
     }
 

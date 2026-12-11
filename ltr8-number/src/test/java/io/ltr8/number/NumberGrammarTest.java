@@ -6,6 +6,7 @@ import static io.ltr8.number.TestGrammars.ALL_ON;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NumberGrammarTest {
@@ -19,6 +20,16 @@ class NumberGrammarTest {
     }
 
     // ── Integers ─────────────────────────────────────────────────────────
+
+    @Test
+    void aValueWhoseScaleABigDecimalCannotHoldIsArithmeticNotAFormError() {
+        for (String text : new String[] {"1e2147483649", "1e9007199254740993", "1.5e-2147483648"}) {
+            NumberForm.FloatForm form = (NumberForm.FloatForm) ALL_ON.tryParse(text).orElseThrow();
+            assertThrows(ArithmeticException.class, () -> NumberForms.toBigDecimal(form), text);
+        }
+        assertEquals(new java.math.BigDecimal("1e2147483647"),
+                NumberForms.toBigDecimal((NumberForm.FloatForm) ALL_ON.tryParse("1e2147483647").orElseThrow()));
+    }
 
     @Test
     void plainInteger() {

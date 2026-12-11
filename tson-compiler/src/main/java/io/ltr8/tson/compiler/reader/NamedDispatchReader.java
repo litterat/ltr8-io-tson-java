@@ -8,7 +8,6 @@ import io.ltr8.tson.compiler.stream.ArrayStart;
 import io.ltr8.tson.compiler.stream.EmptyBraceEvent;
 import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.ast.TokenValue;
-import io.ltr8.tson.compiler.atom.ValueParser;
 import io.ltr8.tson.compiler.stream.MapStart;
 import io.ltr8.tson.compiler.stream.RecordStart;
 import io.ltr8.tson.compiler.stream.TokenEvent;
@@ -150,8 +149,7 @@ final class NamedDispatchReader implements TsonTypeReader<Object> {
      */
     private static DiscriminationClass classOf(TsonEvent event) {
         return switch (event) {
-            case TokenEvent token -> DiscriminationClass.ofValue(
-                    ValueParser.INSTANCE.read(new TokenValue(token.text(), token.form())));
+            case TokenEvent token -> DiscriminationClass.ofToken(new TokenValue(token.text(), token.form()));
             case RecordStart ignored -> DiscriminationClass.BRACE;
             case MapStart ignored -> DiscriminationClass.BRACE;
             case EmptyBraceEvent ignored -> DiscriminationClass.BRACE;

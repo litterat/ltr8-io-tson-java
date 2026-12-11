@@ -27,7 +27,7 @@ class Cidr4ParserTest {
     private static Cidr4Parser withPrefixBounds(Integer min, Integer max) {
         return new Cidr4Parser(new Cidr4Type("https://www.rfc-editor.org/rfc/rfc4632",
                 Optional.ofNullable(min).map(Integer::longValue), Optional.ofNullable(max).map(Integer::longValue),
-                List.of(), List.of()));
+                Optional.empty(), List.of()));
     }
 
     @ParameterizedTest
@@ -59,6 +59,8 @@ class Cidr4ParserTest {
             "10.0.0.0/ 8",
             "10.0.0.0/eight",
             "10.0.0.0/1000",         // longer than any family's prefix, so a shape failure
+            "999.0.0.0/33",          // an over-long prefix on what is no address
+            "10.0.0/33",
             "0177.0.0.0/8",          // Ipv4Parser's leading-zero octet rule still applies
             "10.0.0/8",              // BSD short form
             "2001:db8::/32",         // an IPv6 network, not this family

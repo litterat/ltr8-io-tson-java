@@ -5,8 +5,10 @@ import io.ltr8.tson.base.diagnostics.ConfusableDiagnostics;
 import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.ast.TokenValue;
+import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
+import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.compiler.atom.ValueParser;
 import io.ltr8.unicode.identifier.ConfusableScope;
@@ -238,7 +240,13 @@ public final class SchemalessTreeReader {
                 return new TsonVoid(typeRef, annotations);
             }
         } else {
-            value = ValueParser.INSTANCE.read(tokenValue);
+            try {
+                value = ValueParser.INSTANCE.read(tokenValue);
+            } catch (AtomValidationException e) {
+                AtomRefusal refusal = AtomRefusal.of(e, token.text(), Object.class);
+                ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());
+                return new TsonVoid(typeRef, annotations);
+            }
         }
         return new TsonAtom(value, typeRef, annotations);
     }

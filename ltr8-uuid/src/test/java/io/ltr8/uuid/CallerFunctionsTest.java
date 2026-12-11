@@ -188,7 +188,7 @@ class CallerFunctionsTest {
         UuidRefusal<UUID> nothing = new Sentinel<>(null);
         assertNull(V7_ONLY.parse(V4, UUID::new, nothing));
         assertNull(V7_ONLY.reader(UUID::new, nothing).read("{" + V7 + "}"));
-        assertEquals(Optional.of(Constraint.VARIANT), V7_ONLY.violation(Uuids.NIL), "what was returned was refused");
+        assertEquals(Optional.of(Constraint.VERSIONS), V7_ONLY.violation(Uuids.NIL), "what was returned was refused");
     }
 
     @Test

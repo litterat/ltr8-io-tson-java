@@ -15,13 +15,13 @@ public final class MediaTypeConstraintException extends IllegalArgumentException
     public enum Constraint {
 
         /** The media type has parameters, and {@code allowParameters} is false. */
-        PARAMETERS,
+        ALLOW_PARAMETERS,
 
         /** The media type's type is not one {@code types} lists. */
-        TYPE,
+        TYPES,
 
         /** The media type's subtype neither is nor ends {@code +} and a suffix {@code suffixes} lists. */
-        SUFFIX
+        SUFFIXES
     }
 
     private final Constraint constraint;
@@ -29,9 +29,9 @@ public final class MediaTypeConstraintException extends IllegalArgumentException
 
     MediaTypeConstraintException(Constraint constraint, MediaType mediaType) {
         super("'" + mediaType + "' " + switch (constraint) {
-            case PARAMETERS -> "carries parameters, which are not admitted";
-            case TYPE -> "has the type '" + mediaType.type() + "', which is not admitted";
-            case SUFFIX -> "has the subtype '" + mediaType.subtype() + "', which neither is nor ends with an "
+            case ALLOW_PARAMETERS -> "carries parameters, which are not admitted";
+            case TYPES -> "has the type '" + mediaType.type() + "', which is not admitted";
+            case SUFFIXES -> "has the subtype '" + mediaType.subtype() + "', which neither is nor ends with an "
                     + "admitted suffix";
         });
         this.constraint = constraint;

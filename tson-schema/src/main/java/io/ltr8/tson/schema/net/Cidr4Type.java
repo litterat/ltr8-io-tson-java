@@ -32,31 +32,29 @@ import java.util.Optional;
  * TextType.pattern} is an {@code Optional<String>} rather than a compiled {@code Pattern}. Every atom
  * body in this package citing an external document follows both rules.
  *
- * <p>{@code within}/{@code excluding} are the schema's own {@code [cidr4]?}, an optional array of networks,
- * modeled as a bare, always-present {@code List<CidrInet4Network>} (never {@code Optional<List<T>>}, which {@code
- * ltr8-bind} doesn't support -- the same reason every body's {@code supertypes}/{@code subtypes} are bare lists
- * too), each entry the value {@code cidr4}'s reader produced. Needs a defensive compact constructor -- confirmed
- * empirically, not assumed: a bare {@code List} field left absent from the wire data binds as Java {@code null}
- * ({@code ltr8-bind} has no auto-defaulting for a missing collection field), so the constructor null-coalesces to
- * {@link List#of()}.
+ * <p>{@code within}/{@code excluding} are the schema's own {@code [cidr4]?}, an optional array of networks, each
+ * entry the value {@code cidr4}'s reader produced. {@code within} is an {@link Optional}, since an absent list admits
+ * every network and an empty one none; {@code excluding} is a bare list, absent and empty both excluding nothing.
+ * A bare {@code List} field left absent from the wire data binds as Java {@code null} ({@code ltr8-bind} has no
+ * auto-defaulting for a missing collection field), so the constructor null-coalesces to {@link List#of()}.
  */
 @Typename(name = "net.cidr4_type")
 public record Cidr4Type(TypeChain chain,
         String spec, @Field("min_prefix") Optional<Long> minPrefix,
                          @Field("max_prefix") Optional<Long> maxPrefix,
-                         List<CidrInet4Network> within, List<CidrInet4Network> excluding) implements Atom {
+                         Optional<List<CidrInet4Network>> within, List<CidrInet4Network> excluding) implements Atom {
 
     @Record
 
     public Cidr4Type {
         chain = TypeChain.orEmpty(chain);
-        within = within != null ? List.copyOf(within) : List.of();
+        within = within != null ? within.map(List::copyOf) : Optional.empty();
         excluding = excluding != null ? List.copyOf(excluding) : List.of();
     }
 
     /** This body with an empty IS-A chain -- a value no resolver has placed in one. */
-    public Cidr4Type(String spec, Optional<Long> minPrefix, Optional<Long> maxPrefix, List<CidrInet4Network> within,
-            List<CidrInet4Network> excluding) {
+    public Cidr4Type(String spec, Optional<Long> minPrefix, Optional<Long> maxPrefix,
+            Optional<List<CidrInet4Network>> within, List<CidrInet4Network> excluding) {
         this(TypeChain.EMPTY, spec, minPrefix, maxPrefix, within, excluding);
     }
 
@@ -67,7 +65,7 @@ public record Cidr4Type(TypeChain chain,
 
     /** {@code cidr4 => !net.cidr4_type {}} -- the unconstrained IPv4 network, net.tn's own {@code !cidr4}. */
     public static final Cidr4Type UNCONSTRAINED = new Cidr4Type(
-            "https://www.rfc-editor.org/rfc/rfc4632", Optional.empty(), Optional.empty(), List.of(), List.of());
+            "https://www.rfc-editor.org/rfc/rfc4632", Optional.empty(), Optional.empty(), Optional.empty(), List.of());
 
     /**
      * {@inheritDoc}
@@ -91,7 +89,7 @@ public record Cidr4Type(TypeChain chain,
         List<String> violations = new ArrayList<>();
         AtomNarrowing.checkAtLeast(violations, "min_prefix", minPrefix, other.minPrefix);
         AtomNarrowing.checkAtMost(violations, "max_prefix", maxPrefix, other.maxPrefix);
-        AtomNarrowing.checkSubset(violations, "within", within, other.within);
+        AtomNarrowing.checkSubset(violations, "within", within.orElse(List.of()), other.within.orElse(List.of()));
         AtomNarrowing.checkSuperset(violations, "excluding", excluding, other.excluding);
         return List.copyOf(violations);
     }

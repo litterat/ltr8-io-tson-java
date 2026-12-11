@@ -28,17 +28,25 @@ public final class Ipv6Parser implements AtomTypeParser<Inet6Address> {
     public static final String TYPENAME = "ipv6";
 
     /** {@code ipv6 => !net.ipv6_type {}} -- the unconstrained IPv6 address, §5.5's {@code !ipv6}. */
-    public static final Ipv6Parser UNCONSTRAINED = new Ipv6Parser(List.of(), List.of());
+    public static final Ipv6Parser UNCONSTRAINED = new Ipv6Parser(Optional.empty(), List.of());
 
-    private final List<CidrInet6Network> within;
+    private final Optional<List<CidrInet6Network>> within;
     private final List<CidrInet6Network> excluding;
     private final InternetAddressReader<Inet6Address> reader;
 
-    private Ipv6Parser(List<CidrInet6Network> within, List<CidrInet6Network> excluding) {
+    /** @throws IllegalStateException if {@code within} is empty, which coherence refuses */
+    private Ipv6Parser(Optional<List<CidrInet6Network>> within, List<CidrInet6Network> excluding) {
         this.within = within;
         this.excluding = excluding;
-        this.reader = InternetAddress.ipv6Parser().within(within).excluding(excluding).build()
-                .reader(InternetAddress::inet6Address, new Refusal(within));
+        InternetAddressParser.Builder<Inet6Address, CidrInet6Network> builder =
+                InternetAddress.ipv6Parser().excluding(excluding);
+        try {
+            within.ifPresent(builder::within);
+            this.reader = builder.build().reader(InternetAddress::inet6Address,
+                    new Refusal(within.orElse(List.of())));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("a network list reached a reader without its coherence check", e);
+        }
     }
 
     /** The parser {@code constraints} asks for: its lists are networks already, read by {@code cidr6}. */

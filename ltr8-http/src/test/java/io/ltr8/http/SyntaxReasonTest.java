@@ -119,6 +119,22 @@ class SyntaxReasonTest {
                         .detail());
     }
 
+    @Test
+    void theDetailNamesACharacterByItsCodePointAndQuotesItWhole() {
+        String emoji = "\uD83D\uDE00";
+        assertEquals("has U+1F600 in its subtype, and a subtype is letters, digits and ! # $ & - ^ _ . + (RFC 6838 "
+                + "§4.2)", assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse("text/a" + emoji))
+                .detail());
+        assertEquals("has a type beginning with '" + emoji + "', and a type begins with a letter or digit (RFC 6838 "
+                + "§4.2)", assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse(emoji + "/html"))
+                .detail());
+        assertEquals("holds U+1F600 in a quoted parameter value, where it may not stand",
+                assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse("text/html;a=\"" + emoji + "\""))
+                        .detail());
+        assertEquals("has '" + emoji + "' where ';' or the end belongs",
+                assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse("text/html " + emoji)).detail());
+    }
+
     /** The sentences are for reading and may change; these pin that a refusal carries the one {@code parse} words. */
     @Test
     void theDetailIsAPredicateOnTheText() {

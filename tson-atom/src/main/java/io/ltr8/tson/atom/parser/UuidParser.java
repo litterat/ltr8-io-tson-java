@@ -10,6 +10,7 @@ import io.ltr8.uuid.UuidRefusal;
 import io.ltr8.uuid.UuidSyntaxException.Reason;
 import io.ltr8.uuid.Uuids;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -74,13 +75,10 @@ public final class UuidParser implements AtomTypeParser<UUID> {
         public UUID constraint(CharSequence text, int from, int to, Constraint constraint, long most, long least) {
             CharSequence quoted = text.subSequence(from, to);
             long v = version.orElseThrow();
-            throw switch (constraint) {
-                case VARIANT -> new AtomValidationException(
-                        "'" + quoted + "' is not of RFC 9562's variant and has no version, expected version " + v,
-                        "version " + v);
-                case VERSION -> new AtomValidationException("'" + quoted + "' is version "
-                        + Uuids.version(new UUID(most, least)).getAsInt() + ", expected version " + v, "version " + v);
-            };
+            OptionalInt actual = Uuids.version(new UUID(most, least));
+            throw new AtomValidationException(actual.isEmpty()
+                    ? "'" + quoted + "' is not of RFC 9562's variant and has no version, expected version " + v
+                    : "'" + quoted + "' is version " + actual.getAsInt() + ", expected version " + v, "version " + v);
         }
     }
 

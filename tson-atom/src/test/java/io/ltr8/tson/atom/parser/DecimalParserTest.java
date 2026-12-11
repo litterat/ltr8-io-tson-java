@@ -2,6 +2,7 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.atom.NumberNarrowing;
 import org.junit.jupiter.api.Test;
 import io.ltr8.tson.schema.numeric.DecimalType;
 import java.math.BigDecimal;
@@ -28,6 +29,15 @@ class DecimalParserTest {
     @Test
     void acceptsPlainIntegers() {
         assertEquals(new BigDecimal("42"), DecimalParser.UNCONSTRAINED.read(token("42")));
+    }
+
+    @Test
+    void aNumberThisProcessorCannotHoldIsAConstraintViolationStatingTheRange() {
+        for (String text : List.of("1e9007199254740993", "1e2147483649", "-1.5e-2147483648")) {
+            AtomValidationException e = assertThrows(AtomValidationException.class,
+                    () -> DecimalParser.UNCONSTRAINED.read(token(text)));
+            assertEquals(NumberNarrowing.HELD, e.expected());
+        }
     }
 
     @Test

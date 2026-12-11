@@ -30,6 +30,7 @@ final class AllocationProbe {
     /** The same for a {@code long} or {@code double} read, which a boxing {@link #sink} would charge for the box. */
     static volatile long longSink;
     static volatile double doubleSink;
+    static volatile float floatSink;
 
     private static final int WARM_UP = 200;
     private static final int ITERATIONS = 1_000;

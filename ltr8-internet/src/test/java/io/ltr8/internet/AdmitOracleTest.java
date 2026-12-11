@@ -358,7 +358,7 @@ class AdmitOracleTest {
 
     private static String constraint(CidrNetworkParser<?> parser, CidrNetwork network) {
         if (!network.hostBitsAreZero()) {
-            return "HOST_BITS";
+            return "ZERO_HOST_BITS";
         }
         if (parser.minPrefix().isPresent() && network.prefixLength() < parser.minPrefix().getAsInt()) {
             return "MIN_PREFIX";

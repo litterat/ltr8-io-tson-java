@@ -93,7 +93,7 @@ class ByteInputTest {
             }
         };
         assertEquals(Uuids.MAX, V7_ONLY.reader(UUID::new, recording).read(buffer, 1, 37));
-        assertEquals(List.of(V1 + " " + Constraint.VERSION + " " + v1), calls);
+        assertEquals(List.of(V1 + " " + Constraint.VERSIONS + " " + v1), calls);
         assertEquals(v1, assertThrows(UuidConstraintException.class, () -> V7_ONLY.parse(buffer, 1, 37)).uuid());
     }
 

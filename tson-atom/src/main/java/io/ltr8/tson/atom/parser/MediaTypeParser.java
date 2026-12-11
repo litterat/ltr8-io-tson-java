@@ -53,18 +53,14 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
 
     /**
      * {@code tson-schema} refuses an empty list and a name that is none first ({@code MediaTypeType}'s coherence), so
-     * a refusal here is a bug. An empty list admits nothing there and everything to the library, so it is refused
-     * here rather than passed on to widen.
+     * a refusal here is a bug.
      */
     private static io.ltr8.http.MediaTypeParser parserOf(MediaTypeType constraints) {
-        if (constraints.types().filter(List::isEmpty).isPresent()
-                || constraints.suffixes().filter(List::isEmpty).isPresent()) {
-            throw new IllegalStateException("an empty types or suffixes reached a reader without its coherence check");
-        }
         try {
-            return MediaType.parser().allowParameters(constraints.allowParameters())
-                    .types(constraints.types().orElse(List.of())).suffixes(constraints.suffixes().orElse(List.of()))
-                    .build();
+            io.ltr8.http.MediaTypeParser.Builder builder = MediaType.parser().allowParameters(constraints.allowParameters());
+            constraints.types().ifPresent(builder::types);
+            constraints.suffixes().ifPresent(builder::suffixes);
+            return builder.build();
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("a media type facet reached a reader without its coherence check", e);
         }
@@ -89,15 +85,15 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
                 int subtypeEnd) {
             CharSequence quoted = text.subSequence(from, to);
             throw switch (constraint) {
-                case PARAMETERS -> new AtomValidationException("'" + quoted + "' carries parameters, and this type "
+                case ALLOW_PARAMETERS -> new AtomValidationException("'" + quoted + "' carries parameters, and this type "
                         + "admits a media type without them (allow_parameters: false)",
                         "a media type without parameters");
-                case TYPE -> {
+                case TYPES -> {
                     List<String> types = constraints.types().orElseThrow();
                     yield new AtomValidationException("'" + quoted + "' has the type '" + folded(text, from, slash)
                             + "', which is not one of " + types, "a media type of type " + String.join(", ", types));
                 }
-                case SUFFIX -> {
+                case SUFFIXES -> {
                     List<String> suffixes = constraints.suffixes().orElseThrow();
                     yield new AtomValidationException("'" + quoted + "' has the subtype '"
                             + folded(text, slash + 1, subtypeEnd) + "', which is none of " + suffixes

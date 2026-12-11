@@ -129,8 +129,8 @@ class PublicSurfaceTest {
 
     @Test
     void theConstraintsAreTheThreeCodesInJudgingOrder() {
-        assertEquals(List.of(MediaTypeConstraintException.Constraint.PARAMETERS,
-                MediaTypeConstraintException.Constraint.TYPE, MediaTypeConstraintException.Constraint.SUFFIX),
+        assertEquals(List.of(MediaTypeConstraintException.Constraint.ALLOW_PARAMETERS,
+                MediaTypeConstraintException.Constraint.TYPES, MediaTypeConstraintException.Constraint.SUFFIXES),
                 List.of(MediaTypeConstraintException.Constraint.values()));
     }
 

@@ -32,6 +32,7 @@ import io.ltr8.unicode.identifier.Normalization;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,6 +87,7 @@ class CrossEncodingParityTest {
               before_2026 => !datetime ^ { exclusive_max: "2026-01-01T00:00:00Z" }
               window      => { d?: after_y2k  t?: before_noon  dt?: before_2026 }
               span        => { p: period }
+              exact       => { n: number }
               pair   => [text, int32]
               capped => {
                 value: int32
@@ -574,6 +576,33 @@ class CrossEncodingParityTest {
                 {"p": "-P2147483648M"}""");
         bothAccept("span", "{ p: P2147483647M }", """
                 {"p": "P2147483647M"}""");
+    }
+
+    /** A field bound to the exact value of a number. */
+    public record Exact(BigDecimal n) {
+    }
+
+    /**
+     * A number whose exact value this processor cannot hold, its decimal scale past an {@code int}, is refused as a
+     * value its host class cannot hold is, in both and in the same words, whether a schema or a class types it.
+     */
+    @Test
+    void aNumberThisProcessorCannotHoldIsRejectedInBoth() {
+        for (String number : List.of("1e9007199254740993", "1e2147483649", "1.5e-2147483648")) {
+            sameRule("exact", "{ n: %s }".formatted(number), "{\"n\": %s}".formatted(number));
+            assertEquals(List.of(new Verdict(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, "/n")),
+                    json("exact", "{\"n\": %s}".formatted(number)));
+
+            List<Diagnostic> text = new ArrayList<>();
+            List<Diagnostic> bound = new ArrayList<>();
+            TSON.objectReader().withDiagnostics(text::add).readWithoutSchema("{ n: %s }".formatted(number), Exact.class);
+            JsonObjectReader.standard().withDiagnostics(bound::add)
+                    .read("{\"n\": %s}".formatted(number), Exact.class);
+            assertEquals(List.of(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION), text.stream().map(Diagnostic::code).toList());
+            assertEquals(text.stream().map(Rule::of).toList(), bound.stream().map(Rule::of).toList());
+        }
+        bothAccept("exact", "{ n: 1e2147483647 }", """
+                {"n": 1e2147483647}""");
     }
 
     /**

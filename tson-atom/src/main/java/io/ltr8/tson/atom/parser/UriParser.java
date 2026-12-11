@@ -150,16 +150,16 @@ public final class UriParser implements AtomTypeParser<Iri> {
     static AtomValidationException refusal(IriConstraintException.Constraint refused, String scheme,
             UriType constraints, String subject, String absolute) {
         return switch (refused) {
-            case RELATIVE -> new AtomValidationException(
+            case ALLOW_RELATIVE -> new AtomValidationException(
                     subject + " is a relative reference, and the type requires a scheme", absolute);
-            case SCHEME -> {
+            case SCHEMES -> {
                 String admitted = "scheme one of (" + String.join(", ", constraints.schemes().orElseThrow()) + ")";
                 yield new AtomValidationException(scheme == null
                         ? subject + " has no scheme, and the type admits " + admitted
                         : subject + " has scheme '" + scheme + "', and the type admits " + admitted,
                         admitted);
             }
-            case FRAGMENT -> new AtomValidationException(subject + " has a fragment, which the type refuses",
+            case ALLOW_FRAGMENT -> new AtomValidationException(subject + " has a fragment, which the type refuses",
                     "no fragment");
         };
     }

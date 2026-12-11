@@ -73,7 +73,7 @@ class ConfigurableParserTest {
     }
 
     @Test
-    void anEmptyWithinAdmitsEveryAddress() {
+    void anUnsetWithinAdmitsEveryAddress() {
         InternetAddressParser<Inet4Address, CidrInet4Network> parser =
                 InternetAddress.ipv4Parser().excluding(v4("10.0.0.0/8")).build();
         assertTrue(parser.isValid("203.0.113.1"));
@@ -97,14 +97,14 @@ class ConfigurableParserTest {
     @Test
     void aNetworkIsJudgedInOrder() {
         assertEquals(CidrInet4Network.parse("10.2.0.0/16"), SUBNET_V4.parse("10.2.0.0/16"));
-        assertRefused(SUBNET_V4, "10.2.0.1/16", Constraint.HOST_BITS);
-        assertRefused(SUBNET_V4, "10.0.0.1/8", Constraint.HOST_BITS); // and below minPrefix
+        assertRefused(SUBNET_V4, "10.2.0.1/16", Constraint.ZERO_HOST_BITS);
+        assertRefused(SUBNET_V4, "10.0.0.1/8", Constraint.ZERO_HOST_BITS); // and below minPrefix
         assertRefused(SUBNET_V4, "10.0.0.0/8", Constraint.MIN_PREFIX); // and overlapping 10.1.0.0/16
         assertRefused(SUBNET_V4, "10.2.0.0/25", Constraint.MAX_PREFIX);
         assertRefused(SUBNET_V4, "172.16.0.0/16", Constraint.WITHIN);
         assertRefused(SUBNET_V4, "10.1.0.0/16", Constraint.EXCLUDING);
         assertRefused(SUBNET_V4, "10.1.2.0/24", Constraint.EXCLUDING);
-        assertRefused(SUBNET_V6, "2001:db8::1/32", Constraint.HOST_BITS);
+        assertRefused(SUBNET_V6, "2001:db8::1/32", Constraint.ZERO_HOST_BITS);
         assertRefused(SUBNET_V6, "2001::/16", Constraint.MIN_PREFIX);
         assertRefused(SUBNET_V6, "2001:db8::/96", Constraint.MAX_PREFIX);
         assertRefused(SUBNET_V6, "fe80::/32", Constraint.WITHIN);
@@ -136,13 +136,13 @@ class ConfigurableParserTest {
         assertEquals(List.of(), InternetAddressParser.IPV4.within());
         assertEquals(List.of(), InternetAddressParser.IPV6.excluding());
         assertEquals(OptionalInt.empty(), CidrNetworkParser.IPV6.maxPrefix());
-        assertRefused(CidrNetworkParser.IPV6, "2001:db8::1/32", Constraint.HOST_BITS);
+        assertRefused(CidrNetworkParser.IPV6, "2001:db8::1/32", Constraint.ZERO_HOST_BITS);
     }
 
     @Test
     void hostBitsAreAlwaysJudged() {
         CidrNetworkParser<CidrInet4Network> unconstrained = CidrInet4Network.parser().build();
-        assertRefused(unconstrained, "10.1.0.0/8", Constraint.HOST_BITS);
+        assertRefused(unconstrained, "10.1.0.0/8", Constraint.ZERO_HOST_BITS);
         assertTrue(CidrInet4Network.isWellFormed("10.1.0.0/8"));
         assertEquals(OptionalInt.empty(), unconstrained.minPrefix());
         assertEquals(OptionalInt.empty(), unconstrained.maxPrefix());
@@ -154,7 +154,7 @@ class ConfigurableParserTest {
     @Test
     void violationJudgesANetworkValue() {
         assertEquals(Optional.empty(), SUBNET_V4.violation(CidrInet4Network.parse("10.2.3.0/24")));
-        assertEquals(Optional.of(Constraint.HOST_BITS), SUBNET_V4.violation(CidrInet4Network.parse("10.2.3.1/24")));
+        assertEquals(Optional.of(Constraint.ZERO_HOST_BITS), SUBNET_V4.violation(CidrInet4Network.parse("10.2.3.1/24")));
         assertEquals(Optional.of(Constraint.WITHIN), SUBNET_V6.violation(CidrInet6Network.parse("fd00::/48")));
     }
 
@@ -174,6 +174,16 @@ class ConfigurableParserTest {
         assertBuildRefused("minPrefix", () -> CidrInet4Network.parser().minPrefix(20).maxPrefix(10).build());
         assertEquals(OptionalInt.of(128), CidrInet6Network.parser().minPrefix(0).maxPrefix(128).build().maxPrefix());
         assertEquals(OptionalInt.of(7), CidrInet4Network.parser().minPrefix(7).maxPrefix(7).build().minPrefix());
+    }
+
+    @Test
+    void anEmptyWithinAdmitsNothingAndBuildsNoParserWhereAnEmptyExcludingExcludesNothing() {
+        assertBuildRefused("within is empty", () -> InternetAddress.ipv4Parser().within(List.of()).build());
+        assertBuildRefused("within is empty", () -> InternetAddress.ipv6Parser().within(List.of()).build());
+        assertBuildRefused("within is empty", () -> CidrInet4Network.parser().within(List.of()).build());
+        assertBuildRefused("within is empty", () -> CidrInet6Network.parser().within(List.of()).build());
+        assertTrue(InternetAddress.ipv4Parser().excluding(List.of()).build().isValid("10.0.0.1"));
+        assertTrue(CidrInet6Network.parser().excluding(List.of()).build().isValid("2001:db8::/32"));
     }
 
     @Test

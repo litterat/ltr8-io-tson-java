@@ -6,6 +6,7 @@ import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.HostAtoms;
+import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.stream.JsonEvent;
@@ -156,9 +157,19 @@ public final class JsonAtoms {
             case JsonEvent.StringValue string -> string.value();
             case JsonEvent.BooleanValue bool when target == Object.class -> bool.value();
             // Every digit is kept, the promise §5.3 makes.
-            case JsonEvent.NumberValue value when target == Object.class -> new BigDecimal(value.literal());
+            case JsonEvent.NumberValue value when target == Object.class -> exact(ctx, value.literal());
             default -> mismatch(ctx, describe(leaf), target);
         };
+    }
+
+    private static BigDecimal exact(JsonReadContext ctx, String literal) {
+        try {
+            return NumberNarrowing.exact(literal);
+        } catch (AtomValidationException e) {
+            AtomRefusal refusal = AtomRefusal.of(e, literal, Object.class);
+            ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());
+            return null;
+        }
     }
 
     private static Object character(JsonReadContext ctx, JsonEvent leaf, Class<?> target) {

@@ -88,7 +88,7 @@ public final class HostnameParser implements AtomTypeParser<HostName> {
         public HostName constraint(CharSequence text, int from, int to,
                 HostNameConstraintException.Constraint constraint) {
             throw switch (constraint) {
-                case IDN -> new AtomValidationException("'" + text + "' is an internationalized host name, and this "
+                case ALLOW_IDN -> new AtomValidationException("'" + text + "' is an internationalized host name, and this "
                         + "type admits only names of ASCII labels (allow_idn: false)",
                         "a host name with no internationalized label");
             };

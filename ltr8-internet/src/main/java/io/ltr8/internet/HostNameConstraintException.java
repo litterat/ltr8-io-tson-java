@@ -14,7 +14,7 @@ public final class HostNameConstraintException extends IllegalArgumentException 
     public enum Constraint {
 
         /** The name holds an internationalized label, and {@code allowIdn} is false. */
-        IDN
+        ALLOW_IDN
     }
 
     private final Constraint constraint;

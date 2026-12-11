@@ -6,6 +6,7 @@ import io.ltr8.number.ComplexForm;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
 import io.ltr8.tson.atom.DataNumbers;
+import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.number.Complex;
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -49,9 +50,10 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
         if (complexForm.isPresent()) {
             ComplexForm f = complexForm.get();
             BigDecimal real = f.realMagnitude()
-                    .map(mag -> applySign(f.realSign(), toBigDecimal(reparseMagnitude(mag))))
+                    .map(mag -> applySign(f.realSign(), toBigDecimal(reparseMagnitude(mag), text)))
                     .orElse(BigDecimal.ZERO);
-            BigDecimal imaginary = applySign(f.imaginarySign(), toBigDecimal(reparseMagnitude(f.imaginaryMagnitude())));
+            BigDecimal imaginary = applySign(f.imaginarySign(),
+                    toBigDecimal(reparseMagnitude(f.imaginaryMagnitude()), text));
             return new Complex(real, imaginary);
         }
 
@@ -60,7 +62,7 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
                 .orElseThrow(() -> new AtomParseException("'" + text + "' is not a valid complex number -- "
                         + "only complex, integer, and float forms are accepted (§5.6)",
                         "a complex, integer or float form"));
-        return new Complex(toBigDecimal(form), BigDecimal.ZERO);
+        return new Complex(toBigDecimal(form, text), BigDecimal.ZERO);
     }
 
     /**
@@ -85,10 +87,10 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
                 .orElseThrow(() -> new IllegalStateException("magnitude substring failed to re-parse: " + magnitude));
     }
 
-    private static BigDecimal toBigDecimal(NumberForm form) {
+    private static BigDecimal toBigDecimal(NumberForm form, String text) {
         return (form instanceof NumberForm.IntegerForm intForm)
                 ? new BigDecimal(NumberForms.toBigInteger(intForm))
-                : NumberForms.toBigDecimal((NumberForm.FloatForm) form);
+                : NumberNarrowing.exact((NumberForm.FloatForm) form, text);
     }
 
     private static BigDecimal applySign(Optional<NumberForm.Sign> sign, BigDecimal magnitude) {
