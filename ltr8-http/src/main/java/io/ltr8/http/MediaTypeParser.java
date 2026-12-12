@@ -302,17 +302,18 @@ public final class MediaTypeParser {
             refuseEmpty("suffixes", suffixes);
             for (String type : types == null ? List.<String>of() : types) {
                 if (!MediaType.isRestrictedName(type)) {
-                    throw new IllegalArgumentException("types holds '" + type + "', which is not an RFC 6838 name");
+                    throw new IllegalArgumentException("types holds " + Quoting.quote(type)
+                            + ", which is not an RFC 6838 name");
                 }
             }
             for (String suffix : suffixes == null ? List.<String>of() : suffixes) {
                 if (suffix.indexOf('+') >= 0) {
-                    throw new IllegalArgumentException("suffixes holds '" + suffix + "', and a suffix is the text "
-                            + "after a subtype's last '+'");
+                    throw new IllegalArgumentException("suffixes holds " + Quoting.quote(suffix) + ", and a suffix is the "
+                            + "text after a subtype's last '+'");
                 }
                 if (!MediaType.isRestrictedName(suffix)) {
-                    throw new IllegalArgumentException("suffixes holds '" + suffix + "', which is not an RFC 6838 "
-                            + "name");
+                    throw new IllegalArgumentException("suffixes holds " + Quoting.quote(suffix) + ", which is not an "
+                            + "RFC 6838 name");
                 }
             }
             return new MediaTypeParser(this);

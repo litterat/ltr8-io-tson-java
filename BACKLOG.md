@@ -512,9 +512,6 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **`ltr8-http` quotes raw in its `IllegalArgumentException`s.** `MediaTypeParser`'s builder refusals ("types holds
-  '…'"), `HeldMediaTypes` and `MediaType`'s refusals of a caller's misuse quote the caller's text whole and in single
-  quotes; only the `*SyntaxException` and `*ConstraintException` messages go through `Quoting`. Quote them by it too.
 - [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
   hub's (`../ltr8-bytes/conformance/cases/`, and so on), and each library's `HubVectorsTest` reads them
   (`design/build.md`). What remains before a library moves: the TypeScript implementation reads the same vectors and

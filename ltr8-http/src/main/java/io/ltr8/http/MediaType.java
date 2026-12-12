@@ -46,7 +46,7 @@ public final class MediaType {
 
     /** {@link #of}'s refusal: its arguments are a caller's, which a parse would not have given. */
     private static final MediaTypeRefusal<Object> NOT_COMPONENTS = (text, from, to, reason, index) -> {
-        throw new IllegalArgumentException("the parameters of '" + text.subSequence(from, to) + "' are not a "
+        throw new IllegalArgumentException("the parameters of " + Quoting.quote(text, from, to) + " are not a "
                 + "media type's: " + MediaTypeSyntaxException.detail(text, from, to, reason, index));
     };
 
@@ -104,7 +104,7 @@ public final class MediaType {
         if (slash < from || subtypeEnd <= slash || subtypeEnd > to || text.charAt(slash) != '/'
                 || !isRestrictedName(text, from, slash) || !isRestrictedName(text, slash + 1, subtypeEnd)
                 || subtypeEnd < to && subtypeEnd(text, subtypeEnd, to) != subtypeEnd) {
-            throw new IllegalArgumentException("'" + text.subSequence(from, to) + "' has no type over [" + from + ", "
+            throw new IllegalArgumentException(Quoting.quote(text, from, to) + " has no type over [" + from + ", "
                     + slash + ") and subtype over [" + (slash + 1) + ", " + subtypeEnd + ")");
         }
         Map<String, String> parameters = hasParameters(text, subtypeEnd, to) ? new TreeMap<>() : null;

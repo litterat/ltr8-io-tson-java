@@ -79,25 +79,29 @@ class MediaTypeCoherenceTest {
                         Optional.of(List.of("json", "-x", "a+b"))).coherenceCheck());
     }
 
-    /** A body coherence accepts builds its reader's parser, and one it refuses does not, with the same sentence. */
+    /**
+     * A body coherence accepts builds its reader's parser, and one it refuses does not. The sentences differ: the
+     * library quotes a refused name by its log-safe rule, and coherence words a schema author's name as TSON does.
+     */
     @Test
     void coherenceAgreesWithTheLibraryParser() {
         List<String> names = List.of("json", "text", "vnd.a-b_c", "a+b", "+json", "ld+json", "json;", "json ;", "",
                 "-json", ".json", "_json", "*", "a/b", "a b", "jéson", "x".repeat(126), LONGEST,
                 "x".repeat(128));
         assertAll(names.stream().flatMap(name -> java.util.stream.Stream.of(
-                () -> assertEquals(built(() -> MediaType.parser().types(name).build()), types(name), "types " + name),
-                () -> assertEquals(built(() -> MediaType.parser().suffixes(name).build()), suffixes(name),
+                () -> assertEquals(refused(() -> MediaType.parser().types(name).build()), types(name).size(),
+                        "types " + name),
+                () -> assertEquals(refused(() -> MediaType.parser().suffixes(name).build()), suffixes(name).size(),
                         "suffixes " + name))));
     }
 
-    /** The refusal {@code build} words, as the one violation coherence would report, or none. */
-    private static List<String> built(Runnable build) {
+    /** One where {@code build} refuses, as the one violation coherence would report, or none. */
+    private static int refused(Runnable build) {
         try {
             build.run();
-            return List.of();
+            return 0;
         } catch (IllegalArgumentException e) {
-            return List.of(e.getMessage());
+            return 1;
         }
     }
 }
