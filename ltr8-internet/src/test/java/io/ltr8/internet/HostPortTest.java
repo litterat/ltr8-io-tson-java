@@ -40,8 +40,8 @@ class HostPortTest {
 
     @Test
     void aHostIsEqualAsHostEquatesIt() {
-        assertEquals(HostPort.parse("Bücher.example:80"), HostPort.parse("xn--bcher-kva.example:80"));
-        assertEquals("bücher.example:80", HostPort.parse("xn--bcher-kva.EXAMPLE:80").text());
+        assertEquals(HostPort.parse("B\u00FCcher.example:80"), HostPort.parse("xn--bcher-kva.example:80"));
+        assertEquals("b\u00FCcher.example:80", HostPort.parse("xn--bcher-kva.EXAMPLE:80").text());
         assertEquals(HostPort.parse("[0:0:0:0:0:0:0:1]:5"), HostPort.parse("[::1]:5"));
         assertFalse(HostPort.parse("[::ffff:127.0.0.1]").equals(HostPort.parse("127.0.0.1")));
         assertFalse(HostPort.parse("example.com:80").equals(HostPort.parse("example.com")));
@@ -82,14 +82,14 @@ class HostPortTest {
         assertRefused("example.com: 80", Reason.PORT, 12);
         assertRefused("example.com:+80", Reason.PORT, 12);
         assertRefused("example.com:99999x", Reason.PORT, 17);
-        assertRefused("example.com:٣", Reason.PORT, 12);
+        assertRefused("example.com:\u0663", Reason.PORT, 12);
         assertRefused("[::1]:x", Reason.PORT, 6);
     }
 
     @Test
     void aHostIsRefusedAsHostRefusesIt() {
         for (String text : List.of(":8080", "", "exa mple.com:1", "300.1.1.1:80", "example.com.:80", "[v1.x]:80",
-                "[fe80::1%25eth0]:80", "[]", "[192.0.2.1]", "-a.example", "a_b:x", "[::1%eth0]", "BÜCHER.de")) {
+                "[fe80::1%25eth0]:80", "[]", "[192.0.2.1]", "-a.example", "a_b:x", "[::1%eth0]", "B\u00DCCHER.de")) {
             HostPortSyntaxException e = assertThrows(HostPortSyntaxException.class, () -> HostPort.parse(text), text);
             assertEquals(Reason.HOST, e.reason(), text);
             HostSyntaxException cause = assertInstanceOf(HostSyntaxException.class, e.getCause(), text);
@@ -157,7 +157,7 @@ class HostPortTest {
     void anOptionRefusesAsAConstraintInTheOrderDeclared() {
         HostPortParser ascii = HostPort.parser().allowIdn(false).build();
         assertEquals(Constraint.ALLOW_IDN, assertThrows(HostPortConstraintException.class,
-                () -> ascii.parse("bücher.example:80")).constraint());
+                () -> ascii.parse("b\u00FCcher.example:80")).constraint());
         assertEquals(Constraint.ALLOW_IDN, assertThrows(HostPortConstraintException.class,
                 () -> ascii.parse("xn--bcher-kva.example")).constraint());
         assertEquals(HostPort.parse("example.com:80"), ascii.parse("example.com:80"));
@@ -176,7 +176,7 @@ class HostPortTest {
         assertEquals(Constraint.MAX_PORT, assertThrows(HostPortConstraintException.class,
                 () -> bounded.parse("a.example:3000")).constraint());
         assertEquals(Constraint.ALLOW_IDN, assertThrows(HostPortConstraintException.class,
-                () -> bounded.parse("bücher.example:80")).constraint());
+                () -> bounded.parse("b\u00FCcher.example:80")).constraint());
         assertEquals(OptionalInt.of(1024), bounded.parse("a.example:1024").port());
         assertEquals(OptionalInt.of(2048), bounded.parse("[::1]:2048").port());
         assertEquals(OptionalInt.empty(), bounded.parse("a.example").port());
@@ -237,14 +237,14 @@ class HostPortTest {
         assertNull(parser.parse("<a.example:9x>", 1, 13, value, refusal));
         assertEquals(List.of("a.example:9x PORT 12"), calls);
 
-        byte[] octets = "[bücher.example:8x]".getBytes(StandardCharsets.UTF_8);
+        byte[] octets = "[b\u00FCcher.example:8x]".getBytes(StandardCharsets.UTF_8);
         assertNull(parser.parse(octets, 1, octets.length - 1, value, refusal));
-        assertEquals("bÃ¼cher.example:8x PORT 18", calls.get(1));
-        byte[] good = "bücher.example:80".getBytes(StandardCharsets.UTF_8);
+        assertEquals("b\u00C3\u00BCcher.example:8x PORT 18", calls.get(1));
+        byte[] good = "b\u00FCcher.example:80".getBytes(StandardCharsets.UTF_8);
         HostPortReader<String> reader = parser.reader(value, refusal);
         assertEquals(parser, reader.parser());
-        assertEquals("name bÃ¼cher.example true 80", reader.read(good, 0, good.length));
-        assertEquals(HostPort.parse("bücher.example:80"), parser.parse(good, 0, good.length, HostPort.value(),
+        assertEquals("name b\u00C3\u00BCcher.example true 80", reader.read(good, 0, good.length));
+        assertEquals(HostPort.parse("b\u00FCcher.example:80"), parser.parse(good, 0, good.length, HostPort.value(),
                 HostPortRefusal.throwing()));
 
         HostPortParser bounded = HostPort.parser().minPort(100).build();
@@ -288,9 +288,9 @@ class HostPortTest {
     /** The packed judgement {@code HostPortParser} reads a host by agrees with {@link Host}'s reading. */
     @Test
     void hostGrammarsPackedJudgementIsHostsReading() {
-        for (String text : List.of("example.com", "Bücher.example", "xn--bcher-kva.example", "-bad.com", "",
+        for (String text : List.of("example.com", "B\u00FCcher.example", "xn--bcher-kva.example", "-bad.com", "",
                 "a..b", "example.com.", "1.2.3.4", "[::1]", "::1", "fe80::1%eth0", "300.1.1.1", "[::1", "[]",
-                "[v1.x]", "[::1]x", "BÜCHER.example", "ex%41mple.com", "1.2.3", "a." + "b".repeat(260))) {
+                "[v1.x]", "[::1]x", "B\u00DCCHER.example", "ex%41mple.com", "1.2.3", "a." + "b".repeat(260))) {
             long judged = HostGrammar.judge(text, 0, text.length());
             Optional<Host> host = Host.tryParse(text);
             if (judged >= 0) {

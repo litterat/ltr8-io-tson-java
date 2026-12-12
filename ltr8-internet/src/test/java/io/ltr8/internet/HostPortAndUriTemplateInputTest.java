@@ -52,16 +52,16 @@ class HostPortAndUriTemplateInputTest {
     }
 
     private static final List<String> HOST_PORTS = List.of("example.com:8080", "example.com", "example.com:",
-            "[::1]:443", "[2001:db8::1]", "192.0.2.1:80", "Bücher.example:1", "xn--bcher-kva.example", "",
+            "[::1]:443", "[2001:db8::1]", "192.0.2.1:80", "B\u00FCcher.example:1", "xn--bcher-kva.example", "",
             ":80", "::1", "2001:db8::1:443", "[::1", "[::1]x", "[v1.x]:80", "[fe80::1%25eth0]", "a_b:1",
             "example.com:8a", "example.com:65536", "example.com:0080", "a.example:1:2", "a.example:65535");
 
     private static final List<String> TEMPLATES = List.of("", "/a{b}", "https://example.com{/id*}{?q,r}",
-            "café/{+x:3}", "{#x,y}", "x%20y{.a}", "a b", "{", "{x", "{=x}", "{x:0}", "{x.}", "%2", "}",
+            "caf\u00E9/{+x:3}", "{#x,y}", "x%20y{.a}", "a b", "{", "{x", "{=x}", "{x:0}", "{x.}", "%2", "}",
             "{a,}", "{x*:2}", "\u0085{x}", "{.x}");
 
     private static final List<String[]> PADDING = List.of(new String[] {"", ""}, new String[] {"1", "1"},
-            new String[] {"[", "]"}, new String[] {":", ":"}, new String[] {"{", "}"}, new String[] {"é.", "0-"});
+            new String[] {"[", "]"}, new String[] {":", ":"}, new String[] {"{", "}"}, new String[] {"\u00E9.", "0-"});
 
     private static final HostPortParser BOUNDED = HostPort.parser().allowIdn(false).allowNoPort(false).minPort(80)
             .maxPort(8080).build();
