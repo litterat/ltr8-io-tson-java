@@ -620,19 +620,11 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `length: 2` is refused; `BytesType.constraintsCheck` treats it as settable once and admits it. Once #13 is
   settled, give the two one rule, with a `class2/schema/invalid` vector; `BytesType.coherenceCheck`'s Javadoc also
   says the family carries no `length`, which it does.
-- [ ] **Three `ltr8-internet` tests say their sources hold no character beyond ASCII, and all three do.** The
-  class comments of `IdnaDerivationTest`, `BidiRuleTest` and `PunycodeTest`
-  (`ltr8-internet/src/test/java/io/ltr8/internet/`) say every such character is an escape; each holds literal
-  non-ASCII text, and `IdnaDerivationTest` holds literal U+200C and U+200D, which no reviewer can see. Write them as
-  escapes.
 - [ ] **`tson-atom` quotes the text it refuses whole and unescaped.** A library's message quotes by its own
   `Quoting` rule, bounded and with Cc, Cf, Zl, Zp and Cs escaped, but `tson-atom` wraps it in a subject of its own,
   `"'" + text + "' is not a host name: …"`, and quotes raw the same way across its parsers (`AtomRefusal`,
   `NetworkRefusal`, `ReferenceGrammar` and the `parser` package), so a refused atom still reaches a diagnostic, and a
   log, whole and as written. Quote it by the same rule, with a test of a long text and of each category.
-- [ ] **`HostNameTest` holds a literal U+200D in its source.** Lines 110 and 111
-  (`ltr8-internet/src/test/java/io/ltr8/internet/HostNameTest.java`) each write a ZERO WIDTH JOINER as it is, which no
-  reviewer can see; write it as `\u200D`.
 - [ ] **A bind read does not judge an annotation on an atom, a container or an element** ([TSON-SCHEMA] §6). With
   `feed => { url: text  n: int32  tags: [text] }` bound to a host record, `url: @nosuch:"x" "/"`, `n: @nosuch:"x" 1`,
   `tags: @nosuch:"x" [a]`, `tags: [@nosuch:"x" a]` and `url: @title:{ a: 1 } "/"` all bind, in a data document and in

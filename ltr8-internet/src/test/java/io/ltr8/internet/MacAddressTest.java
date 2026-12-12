@@ -54,7 +54,7 @@ class MacAddressTest {
         assertAll(
                 () -> refuses("nope", Reason.DIGIT, 0),
                 () -> refuses("AA:BB:CC:DD:EE:FG", Reason.DIGIT, 16),
-                () -> refuses("００:00:00:00:00:00", Reason.DIGIT, 0),
+                () -> refuses("\uFF10\uFF10:00:00:00:00:00", Reason.DIGIT, 0),
                 () -> refuses("AA:B:CC:DD:EE:FF", Reason.DIGIT, 4),
                 () -> refuses("AA-BB:CC-DD:EE-FF", Reason.SEPARATOR, 5),
                 () -> refuses("AABBCCDDEEFF", Reason.SEPARATOR, 2),
@@ -63,7 +63,7 @@ class MacAddressTest {
                 () -> refuses("AA:BB:CC:DD:EE", Reason.LENGTH, 14),
                 () -> refuses("AA:BB:CC:DD:EE:F", Reason.LENGTH, 16),
                 () -> refuses("AA:BB:CC:DD:EE:FF:", Reason.LENGTH, 17),
-                () -> refuses("AA:BB:CC:DD:EE:FFé", Reason.LENGTH, 17));
+                () -> refuses("AA:BB:CC:DD:EE:FF\u00E9", Reason.LENGTH, 17));
     }
 
     @Test
@@ -71,7 +71,7 @@ class MacAddressTest {
         assertAll(
                 () -> refuses64("nope", Reason.DIGIT, 0),
                 () -> refuses64("AA:BB:CC:DD:EE:FF:00:1G", Reason.DIGIT, 22),
-                () -> refuses64("００:00:00:00:00:00:00:00", Reason.DIGIT, 0),
+                () -> refuses64("\uFF10\uFF10:00:00:00:00:00:00:00", Reason.DIGIT, 0),
                 () -> refuses64("AA:BB:CC:DD:EE:FF:0:11", Reason.DIGIT, 19),
                 () -> refuses64("AA-BB-CC-DD-EE-FF-00:11", Reason.SEPARATOR, 20),
                 () -> refuses64("AA:BB-CC:DD:EE:FF:00:11", Reason.SEPARATOR, 5),
@@ -81,7 +81,7 @@ class MacAddressTest {
                 () -> refuses64("AA:BB:CC:DD:EE:FF:00", Reason.LENGTH, 20),
                 () -> refuses64("AA:BB:CC:DD:EE:FF:00:1", Reason.LENGTH, 22),
                 () -> refuses64("AA:BB:CC:DD:EE:FF:00:11:", Reason.LENGTH, 23),
-                () -> refuses64("AA:BB:CC:DD:EE:FF:00:11é", Reason.LENGTH, 23));
+                () -> refuses64("AA:BB:CC:DD:EE:FF:00:11\u00E9", Reason.LENGTH, 23));
     }
 
     /** Neither width reads the other: the shorter text ends early, and the longer has a separator past the end. */

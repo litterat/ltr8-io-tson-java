@@ -27,12 +27,12 @@ import org.junit.jupiter.api.Test;
 class AdmitOracleTest {
 
     /** Characters other than ASCII, some with a digit, a separator or a hexadecimal digit in their low bits. */
-    private static final String OTHERS = "°®ºáİıŁĮį‐‑０"
-            + "ａ：٠𝟏é￿";
+    private static final String OTHERS = "\u00B0\u00AE\u00BA\u00E1\u0130\u0131\u0141\u012E\u012F\u2010\u2011\uFF10"
+            + "\uFF41\uFF1A\u0660\uD835\uDFCF\u00E9\uFFFF";
 
     /** Text before the range and after it: characters that would continue a form, and ones not ASCII. */
     private static final List<List<String>> PADDING = List.of(List.of("", ""), List.of("1", "1"),
-            List.of("a:", ":f"), List.of("é", "é"), List.of("[", "/8]"), List.of("-", "-0"));
+            List.of("a:", ":f"), List.of("\u00E9", "\u00E9"), List.of("[", "/8]"), List.of("-", "-0"));
 
     private static final List<InternetAddressParser<?, ?>> V4_PARSERS = List.of(InternetAddressParser.IPV4,
             InternetAddress.ipv4Parser().within(List.of(CidrInet4Network.parse("192.0.2.0/24"),
@@ -202,13 +202,13 @@ class AdmitOracleTest {
                     check.accept(text.substring(0, at) + OTHERS.charAt(i) + text.substring(at + 1));
                 }
                 check.accept(text.substring(0, at) + text.substring(at + 1));
-                for (String inserted : List.of("0", "1", "f", ":", ".", "-", "/", "::", " ", "é")) {
+                for (String inserted : List.of("0", "1", "f", ":", ".", "-", "/", "::", " ", "\u00E9")) {
                     check.accept(text.substring(0, at) + inserted + text.substring(at));
                 }
                 check.accept(text.substring(0, at));
                 check.accept(text.substring(at));
             }
-            for (String extra : List.of("0", ":", ".", "/", "-", " ", "::", "é", "%eth0", "/24")) {
+            for (String extra : List.of("0", ":", ".", "/", "-", " ", "::", "\u00E9", "%eth0", "/24")) {
                 check.accept(text + extra);
                 check.accept(extra + text);
             }

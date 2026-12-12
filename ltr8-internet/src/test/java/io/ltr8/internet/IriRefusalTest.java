@@ -11,21 +11,21 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** Every reason a reference is refused for, with its index. Characters beyond ASCII are escapes. */
+/** Every reason a reference is refused for, with its index. A literal's characters beyond ASCII are escapes. */
 class IriRefusalTest {
 
     private record Refusal(Grammar grammar, String text, Reason reason, int index) {
     }
 
     private static final List<Refusal> REFUSALS = List.of(
-            new Refusal(Grammar.URI, "a bé", Reason.NON_ASCII, 3),
-            new Refusal(Grammar.URI, "aé:x", Reason.NON_ASCII, 1),
-            new Refusal(Grammar.URI, "http://[::1/é", Reason.NON_ASCII, 12),
+            new Refusal(Grammar.URI, "a b\u00E9", Reason.NON_ASCII, 3),
+            new Refusal(Grammar.URI, "a\u00E9:x", Reason.NON_ASCII, 1),
+            new Refusal(Grammar.URI, "http://[::1/\u00E9", Reason.NON_ASCII, 12),
             new Refusal(Grammar.URI, "http://h^/", Reason.CHARACTER, 8),
             new Refusal(Grammar.IRI, "a:b#f#", Reason.CHARACTER, 5),
             new Refusal(Grammar.URI, "a:b/%4", Reason.PERCENT_ENCODING, 4),
-            new Refusal(Grammar.IRI, "http://h/", Reason.PRIVATE_USE, 9),
-            new Refusal(Grammar.IRI, "http://h/﷐", Reason.NOT_UCSCHAR, 9),
+            new Refusal(Grammar.IRI, "http://h/\uE000", Reason.PRIVATE_USE, 9),
+            new Refusal(Grammar.IRI, "http://h/\uFDD0", Reason.NOT_UCSCHAR, 9),
             new Refusal(Grammar.IRI, "http://h/\uD800", Reason.NOT_UCSCHAR, 9),
             new Refusal(Grammar.URI, "http://[::1/", Reason.UNCLOSED_IP_LITERAL, 7),
             new Refusal(Grammar.URI, "http://[::1]x/", Reason.AFTER_IP_LITERAL, 12),
@@ -56,10 +56,10 @@ class IriRefusalTest {
     @Test
     void aUriSaysItsFirstCharacterBeyondAsciiFirst() {
         IriSyntaxException thrown = assertThrows(IriSyntaxException.class,
-                () -> Iri.parse("http://[::1]x/éè", Grammar.URI));
+                () -> Iri.parse("http://[::1]x/\u00E9\u00E8", Grammar.URI));
         assertEquals(List.of(Reason.NON_ASCII, 14), List.of(thrown.reason(), thrown.index()));
         assertEquals(Reason.AFTER_IP_LITERAL, assertThrows(IriSyntaxException.class,
-                () -> Iri.parse("http://[::1]x/éè", Grammar.IRI)).reason());
+                () -> Iri.parse("http://[::1]x/\u00E9\u00E8", Grammar.IRI)).reason());
     }
 
     @Test

@@ -53,7 +53,7 @@ class InternetAddressTest {
         "' 1.2.3.4'   | UNEXPECTED_CHARACTER | 0",
         "::1          | UNEXPECTED_CHARACTER | 0",
         "1.2.3.4/8    | UNEXPECTED_CHARACTER | 7",
-        "1.2.3.٤ | UNEXPECTED_CHARACTER | 6"}, delimiter = '|')
+        "1.2.3.\u0664 | UNEXPECTED_CHARACTER | 6"}, delimiter = '|')
     void refusesTextNotAnIpv4Address(String text, Reason reason, int index) {
         InternetAddressSyntaxException thrown =
                 assertThrows(InternetAddressSyntaxException.class, () -> InternetAddress.parseIpv4(text));

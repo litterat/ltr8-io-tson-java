@@ -16,17 +16,17 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The host name and reference parsers: their options, the order they are judged in, and, with the formats' own
- * entry points, the forms that do not throw. Characters beyond ASCII are escapes.
+ * entry points, the forms that do not throw. A literal's characters beyond ASCII are escapes.
  */
 class NameAndReferenceParserTest {
 
     /** Every text the agreement test runs each entry point over: each kind of refusal and each kind of acceptance. */
-    private static final List<String> TEXTS = List.of("example.com", "Example.COM", "bücher.example",
-            "xn--bcher-kva.example", "BÜCHER.example", "example.com.", "a..b", "", "192.0.2.1", "127.0.0.1",
-            "::1", "[::1]", "[::1", "fe80::1%eth0", "256.0.0.1", "_dmarc.example", "1abc.مثال",
+    private static final List<String> TEXTS = List.of("example.com", "Example.COM", "b\u00FCcher.example",
+            "xn--bcher-kva.example", "BU\u0308CHER.example", "example.com.", "a..b", "", "192.0.2.1", "127.0.0.1",
+            "::1", "[::1]", "[::1", "fe80::1%eth0", "256.0.0.1", "_dmarc.example", "1abc.\u0645\u062B\u0627\u0644",
             "https://example.com/a?b#c", "HTTPS://example.com/", "ftp://example.com/", "foo/bar", "1a:b",
-            "https://example.com/#", "http://a:b/", "https://example.com/café", "http://h/",
-            "http://h/?", "urn:isbn:0451450523", "00-1B-63-84-45-E6", "00:1B:63:84:45:E6", "00-1B:63-84:45-E6",
+            "https://example.com/#", "http://a:b/", "https://example.com/caf\u00E9", "http://h/\uE000",
+            "http://h/?\uE000", "urn:isbn:0451450523", "00-1B-63-84-45-E6", "00:1B:63:84:45:E6", "00-1B:63-84:45-E6",
             "AA:BB:CC:DD:EE", "02-00-5E-10-00-00-00-01", "02:00:5e:10:00:00:00:01", "02-00-5E:10-00-00-00-01");
 
     private static final HostNameParser ASCII_NAMES = HostName.parser().allowIdn(false).build();
@@ -47,7 +47,7 @@ class NameAndReferenceParserTest {
     @Test
     void allowIdnRefusesAnInternationalizedNameInEitherForm() {
         assertEquals(HostName.parse("example.com"), ASCII_NAMES.parse("Example.COM"));
-        assertEquals(HostNameConstraintException.Constraint.ALLOW_IDN, nameRefused(ASCII_NAMES, "bücher.example"));
+        assertEquals(HostNameConstraintException.Constraint.ALLOW_IDN, nameRefused(ASCII_NAMES, "b\u00FCcher.example"));
         assertEquals(HostNameConstraintException.Constraint.ALLOW_IDN, nameRefused(ASCII_NAMES, "xn--bcher-kva.example"));
         assertEquals(HostSyntaxException.Reason.TRAILING_DOT,
                 assertThrows(HostSyntaxException.class, () -> ASCII_NAMES.parse("example.com.")).reason());
@@ -58,9 +58,9 @@ class NameAndReferenceParserTest {
     void aHostNameConstraintCarriesTheNameRefused() {
         HostNameConstraintException thrown = assertThrows(HostNameConstraintException.class,
                 () -> ASCII_NAMES.parse("xn--bcher-kva.example"));
-        assertEquals(HostName.parse("bücher.example"), thrown.hostName());
+        assertEquals(HostName.parse("b\u00FCcher.example"), thrown.hostName());
         assertEquals(Optional.of(HostNameConstraintException.Constraint.ALLOW_IDN),
-                ASCII_NAMES.violation(HostName.parse("bücher.example")));
+                ASCII_NAMES.violation(HostName.parse("b\u00FCcher.example")));
         assertEquals(Optional.empty(), ASCII_NAMES.violation(HostName.parse("example.com")));
         assertThrows(NullPointerException.class, () -> ASCII_NAMES.violation(null));
     }
@@ -68,7 +68,7 @@ class NameAndReferenceParserTest {
     @Test
     void theReadyMadeHostNameParserSetsNoOption() {
         assertTrue(HostNameParser.ANY.allowIdn());
-        assertEquals(HostName.parse("bücher.example"), HostNameParser.ANY.parse("xn--bcher-kva.example"));
+        assertEquals(HostName.parse("b\u00FCcher.example"), HostNameParser.ANY.parse("xn--bcher-kva.example"));
         assertTrue(HostName.parser().allowIdn(false).allowIdn(true).build().allowIdn());
     }
 
@@ -108,9 +108,9 @@ class NameAndReferenceParserTest {
         assertEquals(Iri.Grammar.URI, WEB.grammar());
         assertEquals(Iri.Grammar.IRI, WEB_REFERENCE.grammar());
         assertEquals(IriSyntaxException.Reason.NON_ASCII, assertThrows(IriSyntaxException.class,
-                () -> IriReferenceParser.URI_REFERENCE.parse("https://example.com/café")).reason());
-        assertEquals("https://example.com/café",
-                IriReferenceParser.IRI_REFERENCE.parse("https://example.com/café").text());
+                () -> IriReferenceParser.URI_REFERENCE.parse("https://example.com/caf\u00E9")).reason());
+        assertEquals("https://example.com/caf\u00E9",
+                IriReferenceParser.IRI_REFERENCE.parse("https://example.com/caf\u00E9").text());
     }
 
     @Test

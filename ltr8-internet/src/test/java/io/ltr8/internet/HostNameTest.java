@@ -8,11 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** A host name in either label form, one value per name. Characters beyond ASCII are escapes. */
+/** A host name in either label form, one value per name. A literal's characters beyond ASCII are escapes. */
 class HostNameTest {
 
     /** {@code bücher.example}. */
-    private static final String BUCHER = "bücher.example";
+    private static final String BUCHER = "b\u00FCcher.example";
 
     private static String refused(String text) {
         return assertThrows(HostSyntaxException.class, () -> HostName.parse(text)).getMessage();
@@ -47,32 +47,32 @@ class HostNameTest {
     /** {@code ตัวอย่าง.ไทย}, IANA's Thai test name. */
     @Test
     void aThaiName() {
-        HostName thai = HostName.parse("ตัวอย่าง.ไทย");
+        HostName thai = HostName.parse("\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07.\u0E44\u0E17\u0E22");
         assertTrue(thai.ascii().startsWith("xn--"));
         assertEquals(thai, HostName.parse(thai.ascii()));
     }
 
     @Test
     void anArabicNameMeetsTheBidiRule() {
-        assertTrue(HostName.parse("مثال.example").isIdn());
-        assertTrue(refused("1abc.مثال").contains("Bidi rule"));
+        assertTrue(HostName.parse("\u0645\u062B\u0627\u0644.example").isIdn());
+        assertTrue(refused("1abc.\u0645\u062B\u0627\u0644").contains("Bidi rule"));
     }
 
     @Test
     void uppercaseBeyondAsciiIsRefusedWithItsFix() {
-        String message = refused("BÜCHER.example");
+        String message = refused("B\u00DCCHER.example");
         assertTrue(message.contains("uppercase U+00DC"), message);
         assertTrue(message.contains("write \"" + BUCHER + "\""), message);
     }
 
     @Test
     void aFullwidthSpellingIsRefused() {
-        assertTrue(refused("ｅxample.com").contains("U+FF45"));
+        assertTrue(refused("\uFF45xample.com").contains("U+FF45"));
     }
 
     @Test
     void aDecomposedULabelIsRefusedWithItsComposedForm() {
-        String message = refused("bücher.example");
+        String message = refused("bu\u0308cher.example");
         assertTrue(message.contains("Normalization Form C"), message);
         assertTrue(message.contains("write \"" + BUCHER + "\""), message);
     }
@@ -107,8 +107,8 @@ class HostNameTest {
 
     @Test
     void contextualCharactersFollowTheirRules() {
-        HostName.parse("क्‍ष.example");
-        assertTrue(refused("a‍b.example").contains("contextual rule"));
+        HostName.parse("\u0915\u094D\u200D\u0937.example");
+        assertTrue(refused("a\u200Db.example").contains("contextual rule"));
     }
 
     @Test
