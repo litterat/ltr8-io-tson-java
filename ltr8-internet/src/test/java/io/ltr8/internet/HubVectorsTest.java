@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -48,6 +49,11 @@ class HubVectorsTest {
             Set.of("zero_host_bits", "min_prefix", "max_prefix", "within", "excluding");
     private static final Set<String> REFERENCE_OPTIONS = Set.of("schemes", "allow_relative", "allow_fragment");
     private static final List<String> PUNYCODE = List.of("NOT_BASIC", "DIGIT", "TRUNCATED", "OVERFLOW", "CODE_POINT");
+    private static final List<String> TEMPLATE = List.of("LITERAL", "NOT_UCSCHAR", "PERCENT_ENCODING",
+            "UNCLOSED_EXPRESSION", "RESERVED_OPERATOR", "VARIABLE_NAME", "MODIFIER");
+    private static final List<String> HOST_PORT = List.of("UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL",
+            "UNBRACKETED_IPV6", "HOST", "PORT", "PORT_RANGE");
+    private static final Set<String> HOST_PORT_OPTIONS = Set.of("allow_idn", "allow_no_port", "min_port", "max_port");
     private static final Map<String, Format> FORMATS = formats();
 
     // Text about a range, so that a refusal's index is seen to count from the start of the caller's text.
@@ -76,6 +82,10 @@ class HubVectorsTest {
         formats.put("uri-reference", format(REFERENCE_OPTIONS, REFERENCE, REFERENCE_OPTIONS));
         formats.put("iri-reference", format(REFERENCE_OPTIONS, REFERENCE, REFERENCE_OPTIONS));
         formats.put("punycode", format(Set.of(), PUNYCODE, Set.of()));
+        formats.put("uri-template", format(Set.of("max_level"), TEMPLATE, Set.of("max_level")));
+        formats.put("uri-template-expansion", new Format(Set.of(),
+                Map.of("PREFIX_OF_COMPOSITE", false, "NOT_UNICODE", false), Set.of()));
+        formats.put("host-port", format(HOST_PORT_OPTIONS, HOST_PORT, HOST_PORT_OPTIONS));
         return formats;
     }
 
@@ -126,6 +136,9 @@ class HubVectorsTest {
     private static List<String> judge(Case c) {
         if (c.format().equals("punycode")) {
             return punycode(c);
+        }
+        if (c.format().equals("uri-template-expansion")) {
+            return expansion(c);
         }
         List<String> differences = new ArrayList<>();
         if (c.value() != null) {
@@ -238,6 +251,8 @@ class HubVectorsTest {
             case HostSyntaxException x -> new Syntax(x.reason().name(), x.index());
             case MailboxSyntaxException x -> new Syntax(x.reason().name(), x.index());
             case IriSyntaxException x -> new Syntax(x.reason().name(), x.index());
+            case UriTemplateSyntaxException x -> new Syntax(x.reason().name(), x.index());
+            case HostPortSyntaxException x -> new Syntax(x.reason().name(), x.index());
             default -> null;
         };
     }
@@ -248,6 +263,8 @@ class HubVectorsTest {
             case CidrConstraintException x -> x.constraint();
             case HostNameConstraintException x -> x.constraint();
             case IriConstraintException x -> x.constraint();
+            case UriTemplateConstraintException x -> x.constraint();
+            case HostPortConstraintException x -> x.constraint();
             default -> null;
         };
         return broken == null ? null : broken.name();
@@ -259,6 +276,8 @@ class HubVectorsTest {
             case CidrConstraintException x -> x.network();
             case HostNameConstraintException x -> x.hostName();
             case IriConstraintException x -> x.iri();
+            case UriTemplateConstraintException x -> x.template();
+            case HostPortConstraintException x -> x.hostPort();
             default -> throw new IllegalStateException(e);
         };
     }
@@ -278,6 +297,8 @@ class HubVectorsTest {
                     List.of(new Test("Host.isValid", () -> Host.isValid(text))),
                     HubVectorsTest::hostValue, v -> ((Host) v).text(), null);
             case "mailbox" -> mailbox(c, text, buffer, from, to);
+            case "uri-template" -> template(c, text, buffer, from, to);
+            case "host-port" -> hostPort(c, text, buffer, from, to);
             default -> reference(c, text);
         };
     }
@@ -353,10 +374,10 @@ class HubVectorsTest {
         }
         CidrNetworkParser.Builder builder = four ? CidrInet4Network.parser() : CidrInet6Network.parser();
         if (c.option("min_prefix") != null) {
-            builder.minPrefix(prefixBound(c.option("min_prefix")));
+            builder.minPrefix(bound(c.option("min_prefix")));
         }
         if (c.option("max_prefix") != null) {
-            builder.maxPrefix(prefixBound(c.option("max_prefix")));
+            builder.maxPrefix(bound(c.option("max_prefix")));
         }
         if (c.option("within") != null) {
             builder.within(networks(c.option("within")));
@@ -380,8 +401,8 @@ class HubVectorsTest {
                 value, writer, v -> parser.violation((CidrNetwork) v));
     }
 
-    /** A prefix bound the suite gives may be beyond an {@code int}; any such is outside every family's width. */
-    private static int prefixBound(Object bound) {
+    /** A bound the suite gives may be beyond an {@code int}; any such is outside the range every option admits. */
+    private static int bound(Object bound) {
         long value = HubSuite.longValue(bound);
         return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, value));
     }
@@ -487,6 +508,131 @@ class HubVectorsTest {
         }
         return new Reader(raising, quiet, tests,
                 v -> Map.of("domain", ((Mailbox) v).domain(), "local_part", ((Mailbox) v).localPart()), null, null);
+    }
+
+    private static Reader template(Case c, String text, String buffer, int from, int to) {
+        UriTemplateParser parser = c.option("max_level") == null ? UriTemplateParser.ANY
+                : UriTemplate.parser().maxLevel(bound(c.option("max_level"))).build();
+        List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0),
+                new Raising("parser.parse(from, to)", () -> parser.parse(buffer, from, to), from)));
+        List<Quiet> quiet = new ArrayList<>(List.of(new Quiet("parser.tryParse", () -> parser.tryParse(text)),
+                new Quiet("parser.tryParse(from, to)", () -> parser.tryParse(buffer, from, to))));
+        List<Test> tests = new ArrayList<>(List.of(new Test("parser.isValid", () -> parser.isValid(text)),
+                new Test("parser.isValid(from, to)", () -> parser.isValid(buffer, from, to))));
+        if (c.options() == null) {
+            raising.add(new Raising("UriTemplate.parse", () -> UriTemplate.parse(text), 0));
+            raising.add(new Raising("UriTemplate.parse(from, to)", () -> UriTemplate.parse(buffer, from, to), from));
+            quiet.add(new Quiet("UriTemplate.tryParse", () -> UriTemplate.tryParse(text)));
+            quiet.add(new Quiet("UriTemplate.tryParse(from, to)", () -> UriTemplate.tryParse(buffer, from, to)));
+            tests.add(new Test("UriTemplate.isValid", () -> UriTemplate.isValid(text)));
+            tests.add(new Test("UriTemplate.isValid(from, to)", () -> UriTemplate.isValid(buffer, from, to)));
+        }
+        return new Reader(raising, quiet, tests, v -> Map.of("level", BigInteger.valueOf(((UriTemplate) v).level()),
+                "variables", ((UriTemplate) v).variables()), null, v -> parser.violation((UriTemplate) v));
+    }
+
+    /**
+     * An expansion case: its template read with no option and expanded through each of the module's three expansions
+     * to text. The module's refusal carries its reason, which is held to the case's; its index, into the template, no
+     * case states.
+     */
+    @SuppressWarnings("unchecked") // a case's value is the object the README gives the format, which the checker holds
+    private static List<String> expansion(Case c) {
+        Map<String, Object> value = (Map<String, Object>) c.value();
+        UriTemplate template = UriTemplate.parse((String) value.get("template"));
+        Map<String, UriTemplate.Value> variables = new HashMap<>();
+        ((Map<String, Object>) value.get("variables")).forEach((name, v) -> variables.put(name, variable(v)));
+        List<String> differences = new ArrayList<>();
+        String before = "prefix:";
+        Map<String, Supplier<String>> expansions = new LinkedHashMap<>();
+        expansions.put("expand(Map)", () -> template.expand(variables));
+        expansions.put("expand(Function)", () -> template.expand(variables::get));
+        expansions.put("expand(Function, StringBuilder)", () -> {
+            StringBuilder destination = new StringBuilder(before);
+            try {
+                template.expand(variables::get, destination);
+            } catch (UriTemplateExpansionException e) {
+                if (!destination.toString().equals(before)) {
+                    differences.add("expand(Function, StringBuilder) refused and left " + destination);
+                }
+                throw e;
+            }
+            return destination.substring(before.length());
+        });
+        expansions.forEach((name, expand) -> {
+            String written;
+            try {
+                written = expand.get();
+            } catch (UriTemplateExpansionException e) {
+                if (c.refused() == null || !e.reason().name().equals(c.refused().reason())) {
+                    differences.add(name + " refused " + e.reason() + ", expected " + answer(c));
+                }
+                return;
+            } catch (RuntimeException e) {
+                differences.add(name + " raised " + e + ", expected " + answer(c));
+                return;
+            }
+            if (c.refused() != null) {
+                differences.add(name + " wrote " + HubSuite.describe(written) + ", expected " + answer(c));
+            } else if (!written.equals(c.written())) {
+                differences.add(HubSuite.differs(name, c.written(), written));
+            }
+        });
+        return differences;
+    }
+
+    /** A variable as the README gives it: a text, an array of texts for a list, or of pairs for a map. */
+    private static UriTemplate.Value variable(Object value) {
+        if (value instanceof String text) {
+            return UriTemplate.Value.of(text);
+        }
+        List<?> members = (List<?>) value;
+        if (members.isEmpty() || members.getFirst() instanceof String) {
+            return UriTemplate.Value.of(members.stream().map(String.class::cast).toList());
+        }
+        SequencedMap<String, String> pairs = new LinkedHashMap<>();
+        for (Object pair : members) {
+            List<?> nameAndValue = (List<?>) pair;
+            pairs.put((String) nameAndValue.get(0), (String) nameAndValue.get(1));
+        }
+        return UriTemplate.Value.of(pairs);
+    }
+
+    private static Reader hostPort(Case c, String text, String buffer, int from, int to) {
+        HostPortParser.Builder builder = HostPort.parser();
+        if (c.option("allow_idn") != null) {
+            builder.allowIdn((Boolean) c.option("allow_idn"));
+        }
+        if (c.option("allow_no_port") != null) {
+            builder.allowNoPort((Boolean) c.option("allow_no_port"));
+        }
+        if (c.option("min_port") != null) {
+            builder.minPort(bound(c.option("min_port")));
+        }
+        if (c.option("max_port") != null) {
+            builder.maxPort(bound(c.option("max_port")));
+        }
+        HostPortParser parser = c.options() == null ? HostPortParser.ANY : builder.build();
+        List<Raising> raising = new ArrayList<>(List.of(new Raising("parser.parse", () -> parser.parse(text), 0),
+                new Raising("parser.parse(from, to)", () -> parser.parse(buffer, from, to), from)));
+        List<Quiet> quiet = new ArrayList<>(List.of(new Quiet("parser.tryParse", () -> parser.tryParse(text)),
+                new Quiet("parser.tryParse(from, to)", () -> parser.tryParse(buffer, from, to))));
+        List<Test> tests = new ArrayList<>(List.of(new Test("parser.isValid", () -> parser.isValid(text)),
+                new Test("parser.isValid(from, to)", () -> parser.isValid(buffer, from, to))));
+        if (c.options() == null) {
+            raising.add(new Raising("HostPort.parse", () -> HostPort.parse(text), 0));
+            raising.add(new Raising("HostPort.parse(from, to)", () -> HostPort.parse(buffer, from, to), from));
+            quiet.add(new Quiet("HostPort.tryParse", () -> HostPort.tryParse(text)));
+            quiet.add(new Quiet("HostPort.tryParse(from, to)", () -> HostPort.tryParse(buffer, from, to)));
+            tests.add(new Test("HostPort.isValid", () -> HostPort.isValid(text)));
+            tests.add(new Test("HostPort.isValid(from, to)", () -> HostPort.isValid(buffer, from, to)));
+        }
+        return new Reader(raising, quiet, tests, v -> {
+            HostPort hostPort = (HostPort) v;
+            Map<String, Object> value = new HashMap<>(Map.of("host", hostValue(hostPort.host())));
+            hostPort.port().ifPresent(port -> value.put("port", BigInteger.valueOf(port)));
+            return value;
+        }, v -> ((HostPort) v).text(), v -> parser.violation((HostPort) v));
     }
 
     @SuppressWarnings("unchecked") // the suite's schemes are an array of strings, which the checker holds it to
