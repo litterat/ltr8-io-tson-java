@@ -364,8 +364,8 @@ class JsonBindContainerReadTest {
         Map<String, Class<?>> bindings = new HashMap<>(BINDINGS);
         bindings.put("league", LeagueAsMap.class);
         BindMismatchException e = assertThrows(BindMismatchException.class, () -> compile(bindings));
-        assertTrue(e.getMessage().contains("field 'table' is an ordered map, and Map does not keep insertion order "
-                + "-- declare a SequencedMap"),
+        assertTrue(e.getMessage().contains("field 'table' is an ordered map, and component 'table' binds "
+                + "java.util.Map, which does not keep insertion order -- declare a SequencedMap"),
                 e.getMessage());
     }
 

@@ -1810,4 +1810,323 @@ class CrossEncodingParityTest {
         assertEquals(Optional.of("/o1"), fromTson.getFirst().schemaPointer());
         assertEquals(fromTson, fromJson);
     }
+
+    // ── Agreement: one verdict by schema type, at one moment, in both encodings ──
+
+    private static final String AGREE_ID = "https://example.test/parity-agree-1.tn";
+
+    private static final String AGREE_SCHEMA = """
+            !!id:"https://example.test/parity-agree-1.tn"
+            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2026/40/m/core.tn"
+            !schema {
+              point    => { x: int32  y: int32 }
+              pt       => point
+              order    => { id: text }
+              ranked   => !meta.map { key_type: text  value_type: int32  ordered: true }
+              duo      => [text, int32]
+              page     => <T> { items: [T] }
+              node     => { v: int32  next?: node }
+              a_int    => { f: int32 }
+              a_text   => { f: text }
+              a_vint   => { f: int32? }
+              a_void   => { f?: void }
+              r_int    => { f: [int32] }
+              r_vint   => { f: [int32?] }
+              r_nest   => { f: [[text]] }
+              m_int    => { f: { text => int32 } }
+              m_ord    => { f: ranked }
+              t_in     => { f: [text, int32] }
+              t_vin    => { f: [text, int32?] }
+              c_fixed  => { n: int32  k?: text = "x" }
+              c_rec    => { f: pt }
+              c_inpl   => { f: page<text> }
+              k_tref   => { f: meta.type_ref }
+              k_ref    => { f: meta.ref<order> }
+              d_dep    => { kind: meta.type_ref  v?: kind! }
+            }
+            """;
+
+    public record AgreeInt(int f) {
+    }
+
+    public record AgreeLong(long f) {
+    }
+
+    public record AgreeUuid(java.util.UUID f) {
+    }
+
+    public record AgreeList(List<Integer> f) {
+    }
+
+    public record AgreeAnnotated(io.ltr8.annotation.Annotated<Integer> f) {
+    }
+
+    public record AgreeAnnotatedList(List<io.ltr8.annotation.Annotated<Integer>> f) {
+    }
+
+    public record AgreeAnnotatedValues(Map<String, io.ltr8.annotation.Annotated<Integer>> f) {
+    }
+
+    public record AgreeTypeRef(TypeRef f) {
+    }
+
+    public record AgreeValueRef(io.ltr8.tson.schema.meta.ValueRef<?> f) {
+    }
+
+    public record AgreeTypeExpr(io.ltr8.tson.schema.meta.TypeExpr f) {
+    }
+
+    public record AgreeInts(int[] f) {
+    }
+
+    public record AgreeUuids(List<java.util.UUID> f) {
+    }
+
+    public record AgreeFlat(List<String> f) {
+    }
+
+    public record AgreeMap(Map<String, Integer> f) {
+    }
+
+    public record AgreeIntKeys(Map<Integer, Integer> f) {
+    }
+
+    public record AgreeNamespace(Namespace<String> f) {
+    }
+
+    @io.ltr8.annotation.Tuple
+    public record AgreeTrio(String a, int b, int c) {
+    }
+
+    @io.ltr8.annotation.Tuple
+    public record AgreeDuo(String a, int b) {
+    }
+
+    @io.ltr8.annotation.Tuple
+    public record AgreeUuidDuo(String a, java.util.UUID b) {
+    }
+
+    public record AgreeTrioAt(AgreeTrio f) {
+    }
+
+    public record AgreeDuoAt(AgreeDuo f) {
+    }
+
+    public record AgreeUuidDuoAt(AgreeUuidDuo f) {
+    }
+
+    public record AgreePoint(int x, int y) {
+    }
+
+    public record AgreeOrder(String id) {
+    }
+
+    public record AgreeOrderAt(AgreeOrder f) {
+    }
+
+    public record AgreeRenamed(int m) {
+    }
+
+    public record AgreePage(List<Integer> items) {
+    }
+
+    public record AgreePageAt(AgreePage f) {
+    }
+
+    public record AgreeStringAt(String f) {
+    }
+
+    public record AgreeNode(int v, AgreePoint next) {
+    }
+
+    public record AgreeDependent(TypeRef kind, String v) {
+    }
+
+    /**
+     * Where an encoding gives its verdict on {@code entry} bound to a class: the compile's refusal, or what a read of
+     * a document builds, where one is given.
+     */
+    private record Agreed(String refusal, Object read) {
+    }
+
+    private static DataBindContext agreeBinding(String entry, Class<?> type, Map<String, Class<?>> extra) {
+        Map<String, Class<?>> bound = new java.util.HashMap<>(extra);
+        bound.put(entry, type);
+        return DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bound))
+                .registerAtoms(AtomContext.hostTypes()).build();
+    }
+
+    private static Agreed tsonAgreed(String entry, Class<?> type, Map<String, Class<?>> extra, String body) {
+        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri ->
+                AGREE_SCHEMA)).withDataBindContext(agreeBinding(entry, type, extra)));
+        try {
+            tson.bindRegistry().get(AGREE_ID);
+        } catch (BindMismatchException e) {
+            return new Agreed(e.getMessage(), null);
+        }
+        return new Agreed(null, body == null ? null : tson.objectReader().read("!!import:\"%s\"\n!%s %s"
+                .formatted(AGREE_ID, entry, body), Object.class));
+    }
+
+    private static Agreed jsonAgreed(String entry, Class<?> type, Map<String, Class<?>> extra, String body) {
+        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri ->
+                AGREE_SCHEMA)).withDataBindContext(agreeBinding(entry, type, extra)));
+        tson.resolve(AGREE_SCHEMA);
+        Json json = Json.of(tson.schemaRegistry());
+        try {
+            json.bindRegistry().get(AGREE_ID);
+        } catch (BindMismatchException e) {
+            return new Agreed(e.getMessage(), null);
+        }
+        return new Agreed(null, body == null ? null
+                : json.objectReader().withSchema(AGREE_ID).readAs(body, entry, Object.class));
+    }
+
+    /**
+     * Both encodings give one verdict for {@code entry} bound to {@code type}, at one moment: the compile refuses the
+     * class in one sentence, or both compile and read the document to one value.
+     */
+    private static Agreed sameAgreement(String entry, Class<?> type, Map<String, Class<?>> extra, String tsonBody,
+                                        String jsonBody) {
+        Agreed fromTson = tsonAgreed(entry, type, extra, tsonBody);
+        assertEquals(fromTson, jsonAgreed(entry, type, extra, jsonBody));
+        return fromTson;
+    }
+
+    private static void sameRefusal(String entry, Class<?> type, Map<String, Class<?>> extra, String reason) {
+        Agreed agreed = sameAgreement(entry, type, extra, null, null);
+        assertTrue(agreed.refusal() != null && agreed.refusal().contains(reason), agreed::toString);
+    }
+
+    private static void sameRefusal(String entry, Class<?> type, String reason) {
+        sameRefusal(entry, type, Map.of(), reason);
+    }
+
+    @Test
+    void anAtomIsOneVerdictInBoth() {
+        assertEquals(new AgreeLong(1), sameAgreement("a_int", AgreeLong.class, Map.of(), "{ f: 1 }", "{\"f\": 1}")
+                .read());
+        sameRefusal("a_int", AgreeUuid.class, "field 'f' cannot produce java.util.UUID, which is what component 'f' "
+                + "binds");
+        sameRefusal("a_int", AgreeList.class, "field 'f' is an atom, and component 'f' binds java.util.List "
+                + "structurally -- register it as an atom");
+        sameRefusal("a_vint", AgreeInt.class, "field 'f' is voidable, and component 'f' binds int, which has no null "
+                + "to hold it");
+    }
+
+    /**
+     * An annotated box binds in both, filled empty where the encoding has no annotation channel ([TSON-JSON] §4.3):
+     * at a field, an element and a map's value.
+     */
+    @Test
+    void anAnnotatedBoxBindsInBoth() {
+        io.ltr8.annotation.Annotated<Integer> one = io.ltr8.annotation.Annotated.of(1);
+        assertEquals(new AgreeAnnotated(one), sameAgreement("a_int", AgreeAnnotated.class, Map.of(), "{ f: 1 }",
+                "{\"f\": 1}").read());
+        assertEquals(new AgreeAnnotatedList(List.of(one)), sameAgreement("r_int", AgreeAnnotatedList.class, Map.of(),
+                "{ f: [1] }", "{\"f\": [1]}").read());
+        assertEquals(new AgreeAnnotatedValues(Map.of("a", one)), sameAgreement("m_int", AgreeAnnotatedValues.class,
+                Map.of(), "{ f: { a => 1 } }", "{\"f\": {\"a\": 1}}").read());
+    }
+
+    @Test
+    void anArrayIsOneVerdictInBoth() {
+        sameRefusal("r_vint", AgreeInts.class, "field 'f' admits void elements, and component 'f' binds int[], which "
+                + "has no null to hold one");
+        sameRefusal("r_int", AgreeUuids.class, "field 'f''s element cannot produce java.util.UUID, which is what "
+                + "List's element binds");
+        sameRefusal("r_nest", AgreeFlat.class, "field 'f''s element is an array, and List's element binds "
+                + "java.lang.String");
+    }
+
+    @Test
+    void aMapIsOneVerdictInBoth() {
+        sameRefusal("m_ord", AgreeMap.class, "field 'f' is an ordered map, and component 'f' binds java.util.Map, "
+                + "which does not keep insertion order -- declare a SequencedMap");
+        sameRefusal("m_int", AgreeIntKeys.class, "field 'f''s key cannot produce java.lang.Integer, which is what "
+                + "Map's key binds");
+        sameRefusal("m_int", AgreeNamespace.class, "field 'f' is a map that is no namespace");
+    }
+
+    @Test
+    void aTupleIsOneVerdictInBoth() {
+        sameRefusal("t_in", AgreeTrioAt.class, "field 'f' is a tuple, and component 'f' binds " + AgreeTrio.class
+                .getName() + ": it has 2 positions, and AgreeTrio has 3");
+        sameRefusal("t_vin", AgreeDuoAt.class, "position 1 is voidable, and int has no null to hold a void value");
+        sameRefusal("t_in", AgreeUuidDuoAt.class, "field 'f''s position 1 cannot produce java.util.UUID");
+        sameRefusal("duo", AgreeTrio.class, "'duo' and " + AgreeTrio.class.getName() + " do not agree: it has 2 "
+                + "positions, and AgreeTrio has 3");
+    }
+
+    @Test
+    void aRecordIsOneVerdictInBoth() {
+        sameRefusal("c_fixed", AgreeRenamed.class, "do not agree: no component for field 'n'; component 'm' is filled "
+                + "by no field, so it reaches the constructor as null on every document -- annotate it @Unbound if "
+                + "the class means to own it. Bind the class the schema describes");
+        sameRefusal("c_rec", AgreeOrderAt.class, Map.of("point", AgreePoint.class), "field 'f' binds "
+                + AgreePoint.class.getName() + ", which component 'f' (" + AgreeOrder.class.getName() + ") cannot hold");
+    }
+
+    @Test
+    void aRecordWrittenInPlaceIsOneVerdictInBoth() {
+        sameRefusal("c_inpl", AgreeStringAt.class, "field 'f' is a record written in place, and component 'f' binds "
+                + "java.lang.String, which is not a record class");
+        sameRefusal("c_inpl", AgreePageAt.class, "'page<text>' and " + AgreePage.class.getName() + " do not agree: "
+                + "field 'items''s element cannot produce java.lang.Integer");
+    }
+
+    @Test
+    void aReferenceOrKindSlotIsOneVerdictInBoth() {
+        sameRefusal("k_tref", AgreeValueRef.class, "field 'f' holds a type's name, and component 'f' binds a ValueRef "
+                + "-- declare it TypeRef");
+        sameRefusal("k_ref", AgreeTypeRef.class, "field 'f' holds a value by name (meta.ref<order>), and component "
+                + "'f' holds a TypeRef -- a value is no type");
+        sameRefusal("c_rec", AgreeTypeRef.class, Map.of("point", AgreePoint.class), "field 'f' is not a reference, "
+                + "and component 'f' holds a TypeRef");
+        assertEquals(new AgreeTypeRef(TypeRef.of("int32")), sameAgreement("k_tref", AgreeTypeRef.class, Map.of(),
+                "{ f: int32 }", "{\"f\": \"int32\"}").read());
+    }
+
+    @Test
+    void aDependentFieldIsOneVerdictInBoth() {
+        sameRefusal("d_dep", AgreeDependent.class, "field 'v' is a dependent field, whose type its sibling's value "
+                + "names per instance, and component 'v' holds a String -- declare it Object");
+    }
+
+    /** A field of a record's own type is judged at compile like any record position, in both. */
+    @Test
+    void aRecursivePositionIsOneVerdictInBoth() {
+        sameRefusal("node", AgreeNode.class, Map.of("point", AgreePoint.class), "field 'next' binds "
+                + AgreeNode.class.getName() + ", which component 'next' (" + AgreePoint.class.getName()
+                + ") cannot hold");
+    }
+
+    /**
+     * Where the encodings answer differently and no rule says which is right, the verdict makes no claim and each keeps
+     * its own answer -- pinned here so a ruling has a test to turn into a parity case.
+     */
+    @Test
+    void theDivergencesNoRuleSettlesAreEachEncodingsOwn() {
+        String refused = "is not a reference, and component 'f' holds a TypeRef";
+        assertTrue(tsonAgreed("a_void", AgreeTypeRef.class, Map.of(), "{ }").refusal().contains(refused));
+        assertEquals(new Agreed(null, new AgreeTypeRef(null)), jsonAgreed("a_void", AgreeTypeRef.class, Map.of(),
+                "{}"));
+
+        assertTrue(tsonAgreed("a_text", AgreeTypeRef.class, Map.of(), "{ f: abc }").refusal().contains(refused));
+        assertEquals(new Agreed(null, new AgreeTypeRef(TypeRef.of("abc"))), jsonAgreed("a_text", AgreeTypeRef.class,
+                Map.of(), "{\"f\": \"abc\"}"));
+
+        assertTrue(tsonAgreed("c_rec", AgreeTypeRef.class, Map.of(), null).refusal().contains(refused));
+        assertEquals(new Agreed(null, null), jsonAgreed("c_rec", AgreeTypeRef.class, Map.of(), null));
+
+        assertEquals(new Agreed(null, new AgreeTypeExpr(TypeRef.of("int32"))), tsonAgreed("k_tref",
+                AgreeTypeExpr.class, Map.of(), "{ f: int32 }"));
+        assertTrue(jsonAgreed("k_tref", AgreeTypeExpr.class, Map.of(), null).refusal().contains("field 'f' is an "
+                + "atom, and component 'f' binds io.ltr8.tson.schema.meta.TypeExpr structurally"));
+
+        assertEquals(new Agreed(null, null), tsonAgreed("duo", AgreeUuidDuo.class, Map.of(), null));
+        assertTrue(jsonAgreed("duo", AgreeUuidDuo.class, Map.of(), null).refusal().contains("'duo''s position 1 "
+                + "cannot produce java.util.UUID"));
+    }
 }

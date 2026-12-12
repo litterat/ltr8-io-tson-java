@@ -292,7 +292,8 @@ type**: `Annotated<T>` (`value()`, `annotations()`) at a scalar field, an array 
 `record Person(Annotated<String> name, List<Annotated<Order>> orders)` — nesting as deep as it is written, and
 `AnnotatedMap<K, V>` for a map's keys, an ordinary `Map` whose `getAnnotations(key)` answers beside `get`. An
 `Annotated` box equals and hashes as its value, since annotations are metadata. A position typed `String` still
-binds to a plain `String`.
+binds to a plain `String`. The same class binds under a schema in JSON, whose wire carries no annotations
+([TSON-JSON] §4.3): every carrier and box there is filled empty.
 
 `Annotation.value` is `Object` because its Java form depends on how the document was read: where the
 name resolves to a type in the governing schema it is that type's own bound object, and where it

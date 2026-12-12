@@ -10,8 +10,9 @@
  * is a fact of the linked schema alone, and stays there ({@code TsonSchema.bindingCandidates}).
  *
  * <p>{@code io.ltr8.tson.encoding.plan} is the two stacks' and no consumer's: the implementation their compiles share
- * ({@code BindingTable}), strict for a compile reading data and lenient for the resolution core's, and the refusal of a
- * value entry no class binds ({@code UnboundValues}).
+ * ({@code BindingTable}), strict for a compile reading data and lenient for the resolution core's, whether a host class
+ * can carry what a schema type reads ({@code Agreements}), and the refusal of a value entry no class binds
+ * ({@code UnboundValues}).
  */
 module io.ltr8.tson.encoding {
     exports io.ltr8.tson.encoding;
@@ -19,6 +20,9 @@ module io.ltr8.tson.encoding {
 
     requires transitive io.ltr8.tson.schema;
     requires transitive io.ltr8.bind;
+
+    // Whether an atom reaches a host class is the atom vocabulary's answer (`AtomType.boundTo`), in both encodings.
+    requires io.ltr8.tson.atom;
 
     // A value entry no class binds is held as a tree ([TSON-SCHEMA] §4.1), which a bind compile refuses (`UnboundValues`).
     requires io.ltr8.tson.tree;

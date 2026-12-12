@@ -13,4 +13,12 @@ and a consumer asks it through a compiled schema's `binding(...)`. Read `design/
   resolution core's, holds it as absent. A compiled schema over a checkpoint's table answers no `binding(...)`.
 - A parametric record is never asked of the binder (§5.10).
 - `plan.UnboundValues` is both bind compiles' refusal of a value entry held as a tree; neither stack has its own.
+- `plan.Agreements` is the one verdict on whether a class carries a schema type, by the type past its alias hops,
+  never by a reader. Both stacks' `BindTargets` and record builders ask it per position and throw its reasons at
+  their existing moments. A stack judges for itself only where it answers `NotJudged`: an extern position (JSON
+  judges the landing through `Agreements` over the foreign schema; TSON nothing), a record family (TSON holds the
+  base's class), a labelled choice, and the unruled divergences -- a name holder (`TypeRef`, `ValueRef`,
+  `TypeExpr`) at a void, at an atom whose text reaches it, at an unbound record or at a record whose class it is
+  (TSON refuses, JSON reads); a kind at `TypeExpr` (JSON refuses); a named tuple's positions read as its own entry
+  (JSON judges at compile, TSON at the read). A `Token` component of a field is each encoding's.
 - Names no type of either stack.

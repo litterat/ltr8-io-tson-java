@@ -5,6 +5,8 @@ import io.ltr8.bind.DataClassTuple;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
+import io.ltr8.tson.encoding.plan.Agreement;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
@@ -48,39 +50,35 @@ final class BindTupleBuilder implements TupleBuilder {
             throw new BindMismatchException("'" + name + "' is a tuple, and " + bound.typeClass().getName()
                     + ", which is bound to it, is not tuple-shaped");
         }
-        String displayName = "'" + EntryDisplayName.of(name, context.linked()) + "'";
+        String displayName = EntryDisplayName.of(name, context.linked());
         List<String> mismatches = new ArrayList<>();
-        JsonTypeReader<?> reader = forTarget(natural, tuple, displayName, mismatches);
+        JsonTypeReader<?> reader = natural;
+        if (context.agreements().ofEntry(name, tuple) instanceof Agreement.Disagrees disagrees) {
+            mismatches.addAll(disagrees.reasons());
+        } else {
+            // The verdict leaves a named tuple's positions unjudged, which this encoding judges here and TSON at the
+            // read.
+            reader = forTarget(natural, tuple, "'" + displayName + "'", context.agreements(), mismatches);
+        }
         if (!mismatches.isEmpty()) {
-            throw new BindMismatchException(displayName + " and " + tuple.typeClass().getName() + " do not agree: "
-                    + String.join("; ", mismatches));
+            throw new BindMismatchException(Agreements.tupleRefusal(displayName, tuple.typeClass(), mismatches));
         }
         return reader;
     };
 
     /**
-     * {@code tuple} read again for {@code target}, each position's schema reader bound to the target's element at the
-     * same index -- never the reader {@code tuple} bound it to, a component's class replacing the one bound to the
-     * tuple's name. The target's arity must be the tuple's, and a voidable position cannot reach a primitive element.
+     * {@code tuple} read again for {@code target}, of its arity, each position's schema reader bound to the target's
+     * element at the same index -- never the reader {@code tuple} bound it to, a component's class replacing the one
+     * bound to the tuple's name.
      */
-    static JsonTypeReader<?> forTarget(TupleReader tuple, DataClassTuple target, String what,
+    static JsonTypeReader<?> forTarget(TupleReader tuple, DataClassTuple target, String what, Agreements agreements,
                                        List<String> mismatches) {
         TuplePlan plan = tuple.plan();
-        if (target.elements().length != plan.arity()) {
-            mismatches.add(what + " has " + plan.arity() + " positions, and " + target.typeClass().getSimpleName()
-                    + " has " + target.elements().length);
-            return tuple;
-        }
         JsonTypeReader<?>[] slots = new JsonTypeReader<?>[plan.arity()];
         for (int i = 0; i < slots.length; i++) {
-            Class<?> element = target.elements()[i].dataClass().typeClass();
-            if (plan.voidable()[i] && element.isPrimitive()) {
-                mismatches.add(what + "'s position " + i + " is voidable, and " + element.getName()
-                        + " has no null to hold a void value");
-            }
-            slots[i] = BindTargets.to(plan.schemaSlots()[i], target.elements()[i].dataClass(),
-                    what + "'s position " + i,
-                    target.typeClass().getSimpleName() + "'s element " + i, mismatches);
+            slots[i] = BindTargets.to(plan.schemaSlots()[i], plan.elementTypes()[i], target.elements()[i].dataClass(),
+                    what + "'s position " + i, target.typeClass().getSimpleName() + "'s element " + i, agreements,
+                    mismatches);
         }
         return new TupleReader(plan, slots, new BindTupleBuilder(target));
     }

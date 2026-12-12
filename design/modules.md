@@ -16,7 +16,8 @@ history lives in git.
 - `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
   depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
-  context for an entry itself, so a read's answer and a compiled schema's `binding(...)` cannot differ.
+  context for an entry itself, so a read's answer and a compiled schema's `binding(...)` cannot differ. Whether a
+  class agrees with a schema type is `Agreements`' verdict, by type, which both stacks ask at every position.
 - `Tson`/`Json` prefix only what a consumer names; unexported packages hold bare names.
 - No `opens` directives; an unexported package is genuinely unreachable.
 - A resolver never names a facade (`TsonObjectWriter`) — only the engine beneath it.
@@ -109,12 +110,14 @@ module has a real `module-info.java`; module names mirror each module's root exp
   linked schema binds to, which a compiled schema of either encoding gives (`binding(name)`, `binding(key)`); and
   `io.ltr8.tson.encoding.plan`, exported only to `tson-compiler` and `tson-json`, holding the one implementation
   their compiles share (`BindingTable`), loaded once when a schema compiles for bind mode, strict for a read and
-  lenient for the resolution core. No public front: a view loaded beside the compile could disagree with the one the
-  readers were built from, so the answers live on the compiled schemas. A qualified export is how two modules share
-  an implementation no consumer sees; an unexported package would be unreachable from both. `requires transitive`
-  `tson-schema` and `ltr8-bind`, and is required by `tson-compiler` and `tson-json`, which already required both. It
-  requires `tson-tree`, not transitively, for one fact: a value entry no class binds is held as a tree, which both
-  bind compiles refuse through `plan.UnboundValues`.
+  lenient for the resolution core, and whether a host class can carry what a schema type reads (`Agreements`), the
+  one verdict both stacks build their bind readers from. No public front: a view loaded beside the compile could
+  disagree with the one the readers were built from, so the answers live on the compiled schemas. A qualified export
+  is how two modules share an implementation no consumer sees; an unexported package would be unreachable from
+  both. `requires transitive` `tson-schema` and `ltr8-bind`, and is required by `tson-compiler` and `tson-json`,
+  which already required both. It requires `tson-tree`, not transitively, for one fact: a value entry no class binds
+  is held as a tree, which both bind compiles refuse through `plan.UnboundValues`; and `tson-atom`, which both stacks
+  already required, because whether an atom reaches a class is the vocabulary's answer (`AtomType.boundTo`).
   **Its own module because neither stack can hold it for the other**: `tson-json` does not depend on
   `tson-compiler`, so the join in either stack is that stack's alone, which is how the two encodings came to bind
   the same schema differently. It cannot go lower: it names `ltr8-bind`'s descriptors, which `tson-schema` must not.

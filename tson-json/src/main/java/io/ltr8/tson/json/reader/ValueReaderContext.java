@@ -1,6 +1,7 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.encoding.TsonTypeBinding;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.schema.TsonSchema;
@@ -48,6 +49,11 @@ public record ValueReaderContext(TsonSchema linked, TypeReaderResolver readers,
     /** The binding of entry {@code name}; empty where nothing binds it, or {@code name} is no entry. */
     public Optional<TsonTypeBinding> bindingOf(String name) {
         return loaded(name).get(name);
+    }
+
+    /** Whether a host class can carry what a type of this compile's schema reads, as this compile binds it. */
+    public Agreements agreements() {
+        return loaded("an agreement").agreements();
     }
 
     private BindingTable loaded(String name) {

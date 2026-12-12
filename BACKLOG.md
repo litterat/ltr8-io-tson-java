@@ -467,14 +467,17 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
 
 - [ ] **The encoding-neutral reader parts move into `tson-encoding`, in a package exported to the two stacks
   only** (`io.ltr8.tson.encoding.plan`, `exports … to io.ltr8.tson.compiler, io.ltr8.tson.json`). Which class an
-  entry binds to is there already (`BindingTable`); everything else above the event level is encoding-neutral
-  and exists twice, guarded by `CrossEncodingParityTest` rather than by being one thing. The JSON shape (a plan, one
-  loop per encoding, a builder per mode) is what shares; `tson-compiler`'s base class with hooks shares only by
-  making both stacks extend it. In order of value:
-  - **The bind plan** — field-to-component matching, the FIXED exemption, `@Unbound`, the atom checks and
-    `boundTo`, stated-value conversion, the argument map, and the union and labelled-group cases. The largest
-    duplicated logic and the most correctness-sensitive, and the JSON gaps above close by moving across rather than
-    by being written again.
+  entry binds to is there already (`BindingTable`), and so is whether a class agrees with an atom, a container, a
+  record, a record in place, a reference or kind slot and a dependent field (`Agreements`); everything else above
+  the event level is encoding-neutral and exists twice, guarded by `CrossEncodingParityTest` rather than by being
+  one thing. The JSON shape (a plan, one loop per encoding, a builder per mode) is what shares; `tson-compiler`'s
+  base class with hooks shares only by making both stacks extend it. In order of value:
+  - **The rest of agreement** — an extern position judged at its landing in both (TSON judges none today), a record
+    family against a union with the members fixed at load, and a labelled choice's members, each `NotJudged` by
+    `Agreements` with each stack's own check left in place until it moves.
+  - **The bind plan** — the argument map, stated-value conversion, and the union and labelled-group cases. The
+    largest duplicated logic and the most correctness-sensitive, and the JSON gaps above close by moving across
+    rather than by being written again.
   - **The bind builder** — construct from slots, fill a carrier, all-or-nothing, report a constructor's refusal.
   - **The field decisions** — what a stated absence and a written FIXED member become. The wording is already one
     (`base.diagnostics`), and so is what an omitted field yields (`RecordField.omitted`); the other two decisions

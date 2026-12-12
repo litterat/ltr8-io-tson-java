@@ -47,6 +47,8 @@ the continuation policy and binding. The rules themselves are [TSON-SCHEMA] §5.
   `AnnotationCapture` alone, and `RecordMemberDispatchReader` alone places a value by its pins: those are where a schema
   document's read stops for an entry its readers lack, so a reader that bypasses them refuses at a checkpoint what the
   full closure admits (`design/resolver-vocabulary-and-bootstrap.md`).
+- Whether a bound class carries a schema type is `Agreements`' verdict, by type, never by reader class: both
+  encodings' `BindTargets` ask it per position (where it is `NotJudged`: `tson-encoding/CLAUDE.md`).
 - A bound class refusing what a read hands it is a diagnostic, never an exception (`BindingDiagnostics`, both
   encodings). The `try` covers the host call and nothing else, so a nested read's own `ReadException` passes through,
   and a streaming container stops calling `put` once anything has been reported since its mark, a refused child

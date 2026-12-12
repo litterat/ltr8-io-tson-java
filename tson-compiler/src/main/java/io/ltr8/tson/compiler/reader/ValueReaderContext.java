@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.encoding.TsonTypeBinding;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
@@ -59,6 +60,11 @@ public record ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver reade
      */
     public Optional<Class<?>> boundClass(String name) {
         return loaded(name).get(name).map(binding -> binding.dataClass().typeClass());
+    }
+
+    /** Whether a host class can carry what a type of this compile's schema reads, as this compile binds it. */
+    public Agreements agreements() {
+        return loaded("an agreement").agreements();
     }
 
     private BindingTable loaded(String name) {

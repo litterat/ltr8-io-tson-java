@@ -13,6 +13,7 @@ import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.compiler.atom.RawTokenParser;
+import io.ltr8.tson.encoding.plan.Agreements;
 import io.ltr8.tson.schema.meta.*;
 
 import java.util.*;
@@ -39,10 +40,8 @@ import java.util.*;
  * {@code arguments} slot to write into at all) the same way it covers a bound one, with no separate array
  * for that case.
  *
- * <p>Four disagreements between the schema and the class are refused here
- * ({@code BindMismatchException}): a non-FIXED field with no component, a component no field fills, an
- * atom field whose component binds structurally, and an atom field whose family cannot produce the class
- * its component binds.
+ * <p>Where the schema and the class disagree -- a field with no component, a component no field fills, a field's type
+ * its component cannot carry -- is {@link Agreements}' verdict, refused here ({@code BindMismatchException}).
  *
  * <p>Everything shared with {@link RecordTreeReader} -- the compiled field list, the name lookup,
  * confirming a record-shaped value, precomputing default/fixed values -- lives on {@link
@@ -85,82 +84,40 @@ final class RecordBindReader extends RecordAbstractReader<Object> {
         this.ownAnnotationTypes = annotationsCarrier == null ? annotationTypes.discarding() : annotationTypes;
         this.targetField = new DataClassField[fields.size()];
         List<String> mismatches = new ArrayList<>();
+        List<DataClassField> filled = new ArrayList<>();
         for (int i = 0; i < fields.size(); i++) {
             CompiledField field = fields.get(i);
-            DataClassField target = findTargetField(descriptor.fields(), field.name());
+            DataClassField target = Agreements.component(descriptor, field.name());
             targetField[i] = target;
+            String unheld = Agreements.unheld(field.name(), field.schema(), omitted(i), target);
+            if (unheld != null) {
+                mismatches.add(unheld);
+            }
             if (target == null) {
-                // The one exemption is FIXED (either state): the schema settles the value, so a component
-                // would hold a constant the schema already knows. It is what lets this be strict at all --
-                // 21 of the mismatches in this library's own bundled binding are FIXED fields
-                // (access_pattern, size_type, an atom's spec), every one by design.
-                //
-                // OPTIONAL is deliberately NOT exempt, though it is the tempting case: nothing is lost until
-                // a document writes one, so the mismatch could be left to the read that does. That is the
-                // worse trade -- an optional field is exactly the one that works in development and fails
-                // the first time a caller sends it, which is the bug this check exists to prevent. One rule
-                // for every field beats two that differ on when the developer finds out.
-                if (field.schema().role() != FieldRole.FIXED) {
-                    mismatches.add("no component for field '" + field.name() + "'");
-                }
                 continue;
             }
-            String deliversNull = deliversNull(field.schema(), omitted(i));
-            if (deliversNull != null && target.dataClass().typeClass().isPrimitive()) {
-                mismatches.add("field '" + field.name() + "' " + deliversNull + ", and component '"
-                        + target.name() + "' binds " + target.dataClass().typeClass().getName()
-                        + ", which has no null to hold it");
-            }
+            filled.add(target);
             // The component is the target at every depth below the field too (BindTargets), and the bridge and box
             // are applied here because this reader builds its constructor arguments itself -- ltr8-bind's binder,
             // which collects a record's arguments through their bridges, is the step a schema-driven read replaces.
-            TsonTypeReader<?> rebound = BindTargets.to(field.parser(), target.dataClass(),
+            TsonTypeReader<?> rebound = BindTargets.to(field.parser(), field.schema().type(), target.dataClass(),
                     "field '" + field.name() + "'", "component '" + target.name() + "'",
-                    new BindTargets.Site(field.name(), resolver, this.annotationTypes, mismatches,
-                            context.linked()::terminal), true);
+                    new BindTargets.Site(field.name(), resolver, this.annotationTypes, context.agreements(),
+                            mismatches, context.linked()::terminal), true);
             if (rebound != field.parser()) {
                 fields.set(i, new CompiledField(field.name(), field.schema(), rebound));
             }
         }
-        // fields() holds no @Unbound component, so every component here is one a field must fill.
-        for (DataClassField classField : descriptor.fields()) {
-            if (classField != annotationsCarrier && !boundByAField(classField)) {
-                mismatches.add("component '" + classField.name() + "' is filled by no field, so it reaches "
-                        + "the constructor as null on every document -- annotate it @Unbound if the class "
-                        + "means to own it");
-            }
-        }
+        mismatches.addAll(Agreements.unfilled(descriptor, filled));
         if (!mismatches.isEmpty()) {
-            throw new BindMismatchException("'" + displayName + "' and "
-                    + descriptor.typeClass().getName() + " do not agree: " + String.join("; ", mismatches)
-                    + ". Bind the class the schema describes -- a class that means to read one version of a "
-                    + "schema while another is current declares a @Profile constructor for it, which says "
-                    + "which fields it takes rather than dropping whatever it does not name");
+            throw new BindMismatchException(Agreements.recordRefusal(displayName, descriptor.typeClass(),
+                    mismatches));
         }
         // After the rebinding above, so each default and pin is decoded through the reader its field binds with.
         CompiledReaders.afterEveryReader(resolver, this::settleHeldValues);
     }
 
-    /** Whether any schema field of this type binds to {@code classField}. */
-    private boolean boundByAField(DataClassField classField) {
-        for (DataClassField bound : targetField) {
-            if (bound == classField) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * The component a schema field binds to, by name. <b>The carrier is excluded</b>: it takes no part in
-     * field matching, so a schema field that happens to share its name binds nowhere rather than overwriting
-     * the annotations with an authored value.
-     */
-    private DataClassField findTargetField(DataClassField[] classFields, String fieldName) {
-        return findTargetField(classFields, annotationsCarrier, fieldName);
-    }
-
-    /** {@link #findTargetField(DataClassField[], String)} before an instance exists -- see {@link #tokenAware}. */
+    /** The component a schema field binds to, the carrier excluded, before an instance exists ({@link #tokenAware}). */
     private static DataClassField findTargetField(DataClassField[] classFields, DataClassField carrier,
                                                    String fieldName) {
         for (DataClassField classField : classFields) {
@@ -204,20 +161,6 @@ final class RecordBindReader extends RecordAbstractReader<Object> {
     @Override
     Object statedVoidValue() {
         return null;
-    }
-
-    /**
-     * How {@code field} can deliver no value to its component, or {@code null} where it cannot: a voidable field
-     * whose value may be void, and one that yields nothing when the document leaves it out -- optional with no
-     * default, or a field group's member. Either reaches the constructor as {@code null}, which a primitive
-     * component cannot take, and both are known before any document -- so the class is refused at compile rather
-     * than at the read that writes one.
-     */
-    private static String deliversNull(RecordField field, RecordField.Omitted omitted) {
-        if (field.voidable()) {
-            return "is voidable";
-        }
-        return omitted == RecordField.Omitted.NOTHING ? "may be left out with nothing injected" : null;
     }
 
     /** The class this record builds, which a field holding it must be able to hold ({@link BindTargets}). */

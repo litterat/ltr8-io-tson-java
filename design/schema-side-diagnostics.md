@@ -205,7 +205,8 @@ does.*
 **A schema and the class bound to it must agree about a type's fields**, and the check is where they meet rather than
 where a document is read: both halves are fixed when a reader is built, so a mismatch is a `BindMismatchException` at
 bind-mode compile — startup, for anything compiling its schemas once. **The class must be able to hold what the schema
-declares.** `RecordBindReader` refuses four disagreements; `BindTargets` carries the rule below a field.
+declares.** The verdict is `tson-encoding`'s `Agreements`, by schema type, which both encodings' record builders and
+`BindTargets` ask at every position.
 
 - **Any non-FIXED field with no component** is refused, optional ones included. Leaving OPTIONAL to the read that
   writes one is the tempting split and the worse trade: an optional field is exactly the one that works in development
@@ -223,8 +224,8 @@ declares.** `RecordBindReader` refuses four disagreements; `BindTargets` carries
   whole number of 10⁻ᴺ seconds — not on the spelling, so `12:00:00.500` is admitted at `fraction_digits: 1`; nothing is
   truncated to satisfy it (`ltr8-datetime`'s `TimeParser`, `DateTimeParser`).
 - **The class is the target at every depth.** A collection's element, a map's key and value and a tuple's position are
-  bound to what the component's class declares there, recursively (`reader.BindTargets`, the rule `tson-json`'s class
-  of that name states too): an atom narrowed to the element's wire class, a nested container rebuilt for its declared
+  bound to what the component's class declares there, recursively (`Agreements` judges each position, each stack's
+  `BindTargets` builds it): an atom narrowed to the element's wire class, a nested container rebuilt for its declared
   class, a record checked against it. Without it a `List<Long>` would hold the `Integer`s an `int32` element reads to,
   which erasure lets through until a consumer unboxes one. A container with no component above it is built from what
   its schema type binds and is never checked against that guess.
@@ -235,13 +236,13 @@ declares.** `RecordBindReader` refuses four disagreements; `BindTargets` carries
   (`ConcurrentHashMap`, `ArrayDeque`) is not refused here, since no JDK type says so; the read that meets one reports it
   (`design/readers-and-diagnostics.md`).
 - **A tuple field binds to its component's own `@Tuple` class**, which must have the tuple's arity
-  (`TupleBindReader.disagreements`). A tuple written in place has no entry, no author binding and no natural Java form, so
+  (`Agreements.tuplePositions`). A tuple written in place has no entry, no author binding and no natural Java form, so
   its own reader is unbound (`TupleBindReader.unbound`, raising `MissingBindingException` if read directly) and
   `BindTargets` builds it into the component's class.
 - **An ordered map needs a component that keeps insertion order** (`DataClassMap.ordered()`: a `SequencedMap` that is
   not a `SortedMap`, or `AnnotatedMap`); a bare `Map` is built as a `HashMap` and does not. One way only: an unordered
-  map binds to either kind. Both encodings check it at every depth (`BindTargets`; `BindMapBuilder.forTarget` in
-  `tson-json`), and a map read with no component to declare a class is built as a `LinkedHashMap` when ordered.
+  map binds to either kind. One verdict checks it at every depth for both encodings (`Agreements`), and a map read
+  with no component to declare a class is built as a `LinkedHashMap` when ordered.
 - **A `Namespace` component binds a namespace type's map, and nothing else**: the map is read for the component's
   `entries` and delivered as a value of the namespace type the position names. A map that is no namespace has no
   namespace type to name; a `Map` component at a namespace type receives the map.
