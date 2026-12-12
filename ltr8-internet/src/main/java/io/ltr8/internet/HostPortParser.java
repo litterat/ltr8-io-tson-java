@@ -217,7 +217,9 @@ public final class HostPortParser {
         }
         long host = HostGrammar.judge(text, from, hostTo);
         if (host >= 0) {
-            return syntax(text, from, to, refusal, Reason.HOST, HostName.index(host));
+            Reason reason = HostName.REASONS[HostName.reason(host)] == HostSyntaxException.Reason.NAME_TOO_LONG
+                    ? Reason.HOST_TOO_LONG : Reason.HOST;
+            return syntax(text, from, to, refusal, reason, HostName.index(host));
         }
         return withPort(text, from, to, hostTo, colon, host, 0, 0, value, refusal);
     }

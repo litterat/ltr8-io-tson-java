@@ -126,11 +126,12 @@ it names one.
 and `xn--bcher-kva.example:80` are one value. `text()` is canonical: the host's text, an IPv6 address bracketed,
 then `:port` where there is one. A refusal's `reason()` is judged in this order: the delimiters first
 (`UNCLOSED_IP_LITERAL` at a `[` with no `]`, `AFTER_IP_LITERAL` at a character after the `]` other than `:`,
-`UNBRACKETED_IPV6` at a second `:` outside brackets), then the host (`HOST`, at the index `Host` refuses it, its
-`HostSyntaxException` the cause and its words in `detail()`), then the port's characters (`PORT`), then its value
-(`PORT_RANGE`, at its first digit). A `HostPortParser`'s options are `allowIdn`, `allowNoPort` (false refuses
-`host` and `host:` alike), `minPort` and `maxPort`, judged in that order after the text, and `build()` refuses a bound
-outside 0 to 65535 or `minPort` above `maxPort`.
+`UNBRACKETED_IPV6` at a second `:` outside brackets), then the host (`HOST`, at the index `Host` refuses it, or
+`HOST_TOO_LONG`, with no index, for a name of more than 253 octets; either way its `HostSyntaxException` the cause and
+its words in `detail()`), then the port's characters (`PORT`), then its value (`PORT_RANGE`, at its first digit).
+A `HostPortParser`'s options are `allowIdn`, `allowNoPort` (false refuses `host` and `host:` alike), `minPort` and
+`maxPort`, judged in that order after the text, and `build()` refuses a bound outside 0 to 65535 or `minPort` above
+`maxPort`.
 
 ## URI Templates
 

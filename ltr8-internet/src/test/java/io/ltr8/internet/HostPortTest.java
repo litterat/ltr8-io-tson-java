@@ -89,8 +89,7 @@ class HostPortTest {
     @Test
     void aHostIsRefusedAsHostRefusesIt() {
         for (String text : List.of(":8080", "", "exa mple.com:1", "300.1.1.1:80", "example.com.:80", "[v1.x]:80",
-                "[fe80::1%25eth0]:80", "[]", "[192.0.2.1]", "-a.example", "a_b:x", "[::1%eth0]", "BÜCHER.de",
-                LONG_NAME + ":1")) {
+                "[fe80::1%25eth0]:80", "[]", "[192.0.2.1]", "-a.example", "a_b:x", "[::1%eth0]", "BÜCHER.de")) {
             HostPortSyntaxException e = assertThrows(HostPortSyntaxException.class, () -> HostPort.parse(text), text);
             assertEquals(Reason.HOST, e.reason(), text);
             HostSyntaxException cause = assertInstanceOf(HostSyntaxException.class, e.getCause(), text);
@@ -106,8 +105,22 @@ class HostPortTest {
                 HostPortSyntaxException.class, () -> HostPort.parse(":8080")).getCause()).reason());
         assertEquals(HostSyntaxException.Reason.NOT_IPV6, ((HostSyntaxException) assertThrows(
                 HostPortSyntaxException.class, () -> HostPort.parse("[v1.x]")).getCause()).reason());
-        assertEquals(-1, assertThrows(HostPortSyntaxException.class,
-                () -> HostPort.parse(LONG_NAME + ":1")).index());
+    }
+
+    @Test
+    void aNameTooLongIsHostTooLongWithNoIndexAndTheHostsRefusalItsCause() {
+        for (String text : List.of(LONG_NAME, LONG_NAME + ":1", LONG_NAME + ":")) {
+            assertRefused(text, Reason.HOST_TOO_LONG, -1);
+            HostPortSyntaxException e = assertThrows(HostPortSyntaxException.class, () -> HostPort.parse(text), text);
+            HostSyntaxException cause = assertInstanceOf(HostSyntaxException.class, e.getCause(), text);
+            assertEquals(HostSyntaxException.Reason.NAME_TOO_LONG, cause.reason(), text);
+            assertEquals(LONG_NAME, cause.text(), text);
+            assertEquals(e.detail(), HostPortSyntaxException.detail(text, 0, text.length(), Reason.HOST_TOO_LONG, -1));
+        }
+        assertRefused(LONG_NAME + ":x", Reason.HOST_TOO_LONG, -1);
+        String longest = ("a".repeat(63) + ".").repeat(3) + "a".repeat(61);
+        assertEquals(longest + ":1", HostPort.parse(longest + ":1").text());
+        assertRefused(longest + "a:1", Reason.HOST_TOO_LONG, -1);
     }
 
     @Test

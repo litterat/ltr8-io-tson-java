@@ -33,10 +33,17 @@ public final class HostPortSyntaxException extends IllegalArgumentException {
 
         /**
          * The host, the text before the port's {@code :} or the whole text where there is none, is not a host as
-         * {@link Host} judges one, an empty host included. The index is the one {@link HostSyntaxException#index()}
-         * gives, -1 where it names none, and the {@linkplain #getCause() cause} is that exception.
+         * {@link Host} judges one, an empty host included, for other than its length. The index is the one
+         * {@link HostSyntaxException#index()} gives, and the {@linkplain #getCause() cause} is that exception.
          */
         HOST,
+
+        /**
+         * The host is a name of more than 253 octets as A-labels, which {@link Host} refuses as
+         * {@link HostSyntaxException.Reason#NAME_TOO_LONG}; the {@linkplain #getCause() cause} is that exception,
+         * and the index is -1, as a length names no position.
+         */
+        HOST_TOO_LONG,
 
         /** The port holds a character other than an ASCII digit; the index is the first. */
         PORT,
@@ -88,9 +95,9 @@ public final class HostPortSyntaxException extends IllegalArgumentException {
         }
     }
 
-    /** The host's own refusal, for {@link Reason#HOST}: the host runs from the start to the delimiters' end. */
+    /** The host's own refusal, for a reason of the host: the host runs from the start to the delimiters' end. */
     private static HostSyntaxException hostCause(Object source, int from, int to, Reason reason, int index) {
-        if (reason != Reason.HOST) {
+        if (reason != Reason.HOST && reason != Reason.HOST_TOO_LONG) {
             return null;
         }
         int hostTo = HostPortParser.hostEnd(HostPortParser.delimiters(source, from, to));
@@ -107,7 +114,7 @@ public final class HostPortSyntaxException extends IllegalArgumentException {
                     + "IPv6 address's ']', where only ':' and a port may follow";
             case UNBRACKETED_IPV6 -> "has a second ':' at index " + index + ", and a host holds ':' only as an IPv6 "
                     + "address, written in brackets, as in \"[2001:db8::1]:443\"";
-            case HOST -> cause.text().isEmpty() ? "has no host" + (to > from ? " before its ':'" : "")
+            case HOST, HOST_TOO_LONG -> cause.text().isEmpty() ? "has no host" + (to > from ? " before its ':'" : "")
                     : "has the host " + Quoting.quote(cause.text()) + ", which " + cause.detail();
             case PORT -> "has " + character(source, index, to) + " at index " + index + " in the port, which is "
                     + "digits only";

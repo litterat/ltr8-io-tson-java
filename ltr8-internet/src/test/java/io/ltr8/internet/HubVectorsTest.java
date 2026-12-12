@@ -42,7 +42,8 @@ class HubVectorsTest {
             "PORT", "COLON_IN_FIRST_SEGMENT");
     private static final List<String> MAILBOX = List.of("MISSING_AT", "SECOND_AT", "EMPTY_LOCAL_PART",
             "EMPTY_DOMAIN", "EMPTY_ATOM", "CHARACTER", "LOCAL_PART_TOO_LONG", "DOMAIN", "DOMAIN_TOO_LONG");
-    private static final Set<String> UNINDEXED = Set.of("NAME_TOO_LONG", "LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG");
+    private static final Set<String> UNINDEXED =
+            Set.of("NAME_TOO_LONG", "LOCAL_PART_TOO_LONG", "DOMAIN_TOO_LONG", "HOST_TOO_LONG");
     private static final Set<String> NETWORK_OPTIONS = Set.of("min_prefix", "max_prefix", "within", "excluding");
     /** The network parser's constraints: its options, and the rule of zero host bits it holds every network to. */
     private static final Set<String> NETWORK_CONSTRAINTS =
@@ -52,7 +53,7 @@ class HubVectorsTest {
     private static final List<String> TEMPLATE = List.of("LITERAL", "NOT_UCSCHAR", "PERCENT_ENCODING",
             "UNCLOSED_EXPRESSION", "RESERVED_OPERATOR", "VARIABLE_NAME", "MODIFIER");
     private static final List<String> HOST_PORT = List.of("UNCLOSED_IP_LITERAL", "AFTER_IP_LITERAL",
-            "UNBRACKETED_IPV6", "HOST", "PORT", "PORT_RANGE");
+            "UNBRACKETED_IPV6", "HOST", "HOST_TOO_LONG", "PORT", "PORT_RANGE");
     private static final Set<String> HOST_PORT_OPTIONS = Set.of("allow_idn", "allow_no_port", "min_port", "max_port");
     private static final Map<String, Format> FORMATS = formats();
 
