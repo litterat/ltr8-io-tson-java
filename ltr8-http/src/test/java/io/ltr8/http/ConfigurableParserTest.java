@@ -188,10 +188,10 @@ class ConfigurableParserTest {
     @Test
     void aNameThatIsNoRestrictedNameIsRefusedNamingTheOption() {
         for (String name : new String[] {"", "-json", "a b", "a/b", "*", "téxt", "a;b", "x".repeat(128)}) {
-            assertEquals("types holds '" + name + "', which is not an RFC 6838 name",
+            assertEquals("types holds " + Quoting.quote(name) + ", which is not an RFC 6838 name",
                     assertThrows(IllegalArgumentException.class, () -> MediaType.parser().types("text", name).build())
                             .getMessage());
-            assertEquals("suffixes holds '" + name + "', which is not an RFC 6838 name",
+            assertEquals("suffixes holds " + Quoting.quote(name) + ", which is not an RFC 6838 name",
                     assertThrows(IllegalArgumentException.class, () -> MediaType.parser().suffixes(name).build())
                             .getMessage());
         }
@@ -203,7 +203,7 @@ class ConfigurableParserTest {
     @Test
     void aSuffixHoldingAPlusIsRefused() {
         for (String suffix : List.of("ld+json", "+json", "a+b;")) {
-            assertEquals("suffixes holds '" + suffix + "', and a suffix is the text after a subtype's last '+'",
+            assertEquals("suffixes holds \"" + suffix + "\", and a suffix is the text after a subtype's last '+'",
                     assertThrows(IllegalArgumentException.class, () -> MediaType.parser().suffixes(suffix).build())
                             .getMessage());
         }

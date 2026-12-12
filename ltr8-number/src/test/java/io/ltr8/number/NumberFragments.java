@@ -4,8 +4,7 @@ import java.util.Random;
 
 /**
  * Texts built from the pieces numbers are made of, so a random text is near a number far more often than a random
- * string of characters is. {@code tson-json}'s tests hold a copy, which fuzzes its lexer against
- * {@link NumberGrammar#JSON}.
+ * string of characters is.
  */
 final class NumberFragments {
 

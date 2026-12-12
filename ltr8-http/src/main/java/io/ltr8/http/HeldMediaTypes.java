@@ -78,7 +78,7 @@ public final class HeldMediaTypes implements MediaTypeValue<MediaType> {
         Set<MediaType> held = new LinkedHashSet<>();
         for (MediaType mediaType : mediaTypes) {
             if (Objects.requireNonNull(mediaType, "a held media type").parameters().size() > MAX_PARAMETERS) {
-                throw new IllegalArgumentException("'" + mediaType + "' has more than " + MAX_PARAMETERS
+                throw new IllegalArgumentException(Quoting.quote(mediaType.toString()) + " has more than " + MAX_PARAMETERS
                         + " parameters, the most a held media type may have");
             }
             held.add(mediaType);

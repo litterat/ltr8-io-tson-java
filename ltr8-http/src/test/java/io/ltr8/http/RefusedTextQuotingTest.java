@@ -45,6 +45,13 @@ class RefusedTextQuotingTest {
         assertEquals("\"\\u0022\\u005C'\"", Quoting.quote("\"\\'"));
     }
 
+    @Test
+    void aCallersMisuseIsQuotedByTheSameRule() {
+        assertEquals("types holds \"\\u0007" + "a".repeat(Quoting.BOUND - 1) + "...\", which is not an RFC 6838 name",
+                assertThrows(IllegalArgumentException.class, () -> MediaType.parser().types(LONG).build())
+                        .getMessage());
+    }
+
     private static boolean escapedCategory(int codePoint) {
         return switch (Character.getType(codePoint)) {
             case Character.CONTROL, Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR,
@@ -54,6 +61,12 @@ class RefusedTextQuotingTest {
     }
 
     private static List<String> messages(String text) {
-        return List.of(assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse(text)).getMessage());
+        return List.of(assertThrows(MediaTypeSyntaxException.class, () -> MediaType.parse(text)).getMessage(),
+                assertThrows(IllegalArgumentException.class, () -> MediaType.parser().types(text).build())
+                        .getMessage(),
+                assertThrows(IllegalArgumentException.class, () -> MediaType.parser().suffixes(text).build())
+                        .getMessage(),
+                assertThrows(IllegalArgumentException.class, () -> MediaType.of(text, 0, text.length(), 0, 1))
+                        .getMessage());
     }
 }

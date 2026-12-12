@@ -3,7 +3,7 @@ package io.ltr8.http;
 import java.util.Locale;
 
 /**
- * Text a message quotes, which is text a parse refused and so may be anything: in double quotes, its first
+ * Text a message quotes, which a parse refused or a caller passed and so may be anything: in double quotes, its first
  * {@value #BOUND} code points and then {@code ...} where more follow, so that a megabyte refused is not a megabyte
  * message. Each character of General_Category Cc, Cf, Zl, Zp or Cs, a lone surrogate among them, is escaped, so that
  * no control, format or separator character reaches a log as written; so are {@code "} and <code>&#92;</code>, so that the
