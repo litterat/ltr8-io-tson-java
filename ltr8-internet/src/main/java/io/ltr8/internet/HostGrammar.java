@@ -7,7 +7,63 @@ final class HostGrammar {
 
     static final Ipv6Host IPV6 = new Ipv6Host();
 
+    /** What {@link #judge} answers for an IPv6 address, bracketed or bare. */
+    static final long IPV6_ADDRESS = -3L;
+
+    /** What {@link #judge} answers for an IPv4 address, with the address's 32 bits in the low word. */
+    static final long IPV4_ADDRESS = Long.MIN_VALUE;
+
+    private static final AddressGrammar.Ipv6Reading ADMITS = new AddressGrammar.Ipv6Reading() {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> T admit(Object text, int from, int to, long high, long low, int bracketed, Object value,
+                Object refusal) {
+            return (T) Boolean.TRUE;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> T refuse(Object text, int from, int to, int bracketed, Object value, Object refusal) {
+            return (T) Boolean.FALSE;
+        }
+    };
+
     private HostGrammar() {
+    }
+
+    /**
+     * {@link #read}'s judgement of the host over {@code [from, to)} with nothing built and no function called, for a
+     * format that holds a host and carries more than {@code HostValue} passes: a refusal as {@link HostName#refusal}
+     * packs one, {@link HostName#LDH} or {@link HostName#IDN} for a name, {@link #IPV6_ADDRESS}, or
+     * {@link #IPV4_ADDRESS} with the address. An IPv6 address's numbers are its caller's to read.
+     */
+    static long judge(Object text, int from, int to) {
+        boolean bracketed = to > from && Octets.at(text, from) == '[';
+        if (bracketed || HostName.indexOf(text, ':', from, to) >= 0) {
+            int percent = HostName.indexOf(text, '%', from, to);
+            if (percent >= 0) {
+                return HostName.refusal(Reason.ZONE_IDENTIFIER, percent);
+            }
+            int start = bracketed ? from + 1 : from;
+            boolean closed = !bracketed || (to - from >= 2 && Octets.at(text, to - 1) == ']');
+            boolean admitted = closed && AddressGrammar.<Boolean>admitIpv6(text, start, bracketed ? to - 1 : to, to,
+                    0, ADMITS, null, null);
+            return admitted ? IPV6_ADDRESS : HostName.refusal(Reason.NOT_IPV6, notIpv6(text, start, to,
+                    bracketed ? 1 : 0));
+        }
+        long ipv4 = AddressGrammar.admitIpv4(text, from, to);
+        if (ipv4 >= 0) {
+            return IPV4_ADDRESS | ipv4;
+        }
+        if (isDottedDigits(text, from, to)) {
+            return HostName.refusal(Reason.NOT_IPV4, AddressGrammar.index(AddressGrammar.ipv4(Octets.of(text), from,
+                    to, null, 0)));
+        }
+        return HostName.judgeAny(text, from, to, null);
+    }
+
+    static boolean isIpv4(long judged) {
+        return judged >>> 32 == IPV4_ADDRESS >>> 32;
     }
 
     /**
@@ -98,23 +154,24 @@ final class HostGrammar {
             return refusal == HostJudgement.WORDS ? null : ((HostValue<T>) value).ipv6(high, low);
         }
 
-        /**
-         * {@link Reason#NOT_IPV6}'s index: where the address's own scan refuses it, or where brackets that hold an
-         * address do not close at the end -- after the first {@code ]}, or at the end where there is none.
-         */
         @Override
         public <T> T refuse(Object text, int from, int to, int bracketed, Object value, Object refusal) {
-            CharSequence sequence = Octets.of(text);
-            int index;
-            if (bracketed == 0) {
-                index = AddressGrammar.index(AddressGrammar.ipv6(sequence, from, to, null));
-            } else {
-                int close = HostName.indexOf(text, ']', from, to);
-                long scanned = AddressGrammar.ipv6(sequence, from, close < 0 ? to : close, null);
-                index = scanned != AddressGrammar.ACCEPTED ? AddressGrammar.index(scanned) : close < 0 ? to : close + 1;
-            }
-            return HostGrammar.refuse(text, from - bracketed, to, Reason.NOT_IPV6, index, refusal, "is not an IPv6 address, "
-                    + "and a host holding ':' or '[' must be one");
+            return HostGrammar.refuse(text, from - bracketed, to, Reason.NOT_IPV6, notIpv6(text, from, to, bracketed),
+                    refusal, "is not an IPv6 address, and a host holding ':' or '[' must be one");
         }
+    }
+
+    /**
+     * {@link Reason#NOT_IPV6}'s index: where the address's own scan refuses it, or where brackets that hold an
+     * address do not close at the end -- after the first {@code ]}, or at the end where there is none.
+     */
+    private static int notIpv6(Object text, int from, int to, int bracketed) {
+        CharSequence sequence = Octets.of(text);
+        if (bracketed == 0) {
+            return AddressGrammar.index(AddressGrammar.ipv6(sequence, from, to, null));
+        }
+        int close = HostName.indexOf(text, ']', from, to);
+        long scanned = AddressGrammar.ipv6(sequence, from, close < 0 ? to : close, null);
+        return scanned != AddressGrammar.ACCEPTED ? AddressGrammar.index(scanned) : close < 0 ? to : close + 1;
     }
 }
