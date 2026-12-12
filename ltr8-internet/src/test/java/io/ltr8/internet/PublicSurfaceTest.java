@@ -60,7 +60,13 @@ class PublicSurfaceTest {
                 "JavaUriConversionException", "MacAddress", "MacAddressReader", "MacAddressRefusal",
                 "MacAddressSyntaxException", "MacAddressSyntaxException$Reason", "MacAddressValue", "Mailbox",
                 "MailboxParser", "MailboxParser$Builder", "MailboxReader", "MailboxRefusal", "MailboxSyntaxException",
-                "MailboxSyntaxException$Reason", "MailboxValue")),
+                "MailboxSyntaxException$Reason", "MailboxValue", "HostPort", "HostPortConstraintException",
+                "HostPortConstraintException$Constraint", "HostPortParser", "HostPortParser$Builder", "HostPortReader",
+                "HostPortRefusal", "HostPortSyntaxException", "HostPortSyntaxException$Reason", "HostPortValue",
+                "UriTemplate", "UriTemplate$Value", "UriTemplate$Value$Items", "UriTemplate$Value$Pairs",
+                "UriTemplate$Value$Text", "UriTemplateConstraintException", "UriTemplateConstraintException$Constraint",
+                "UriTemplateExpansionException", "UriTemplateExpansionException$Reason", "UriTemplateParser",
+                "UriTemplateParser$Builder", "UriTemplateSyntaxException", "UriTemplateSyntaxException$Reason")),
                 exported);
     }
 
@@ -216,6 +222,46 @@ class PublicSurfaceTest {
         assertEquals(Set.of("of(CharSequence,int,int,int)"), publicMembers(MailboxValue.class));
         assertEquals(Set.of("syntax(CharSequence,int,int,Reason,int)", "throwing()"),
                 publicMembers(MailboxRefusal.class));
+    }
+
+    @Test
+    void theHostPortAndTheUriTemplateHaveExactlyTheSettledMembers() {
+        Set<String> parse = Set.of("parse(CharSequence)", "parse(CharSequence,int,int)", "tryParse(CharSequence)",
+                "tryParse(CharSequence,int,int)", "isValid(CharSequence)", "isValid(CharSequence,int,int)");
+        assertEquals(union(parse, Set.of("parser()", "value()", "of(Host)", "of(Host,int)", "host()", "port()",
+                "text()", "equals(Object)", "hashCode()", "toString()",
+                "new public io.ltr8.internet.HostPort(io.ltr8.internet.Host,java.util.OptionalInt)")),
+                publicMembers(HostPort.class));
+        assertEquals(union(parse, Set.of("field ANY", "parse(CharSequence,HostPortValue,HostPortRefusal)",
+                "parse(CharSequence,int,int,HostPortValue,HostPortRefusal)",
+                "parse(byte[],int,int,HostPortValue,HostPortRefusal)", "reader(HostPortValue,HostPortRefusal)",
+                "violation(HostPort)", "allowIdn()", "allowNoPort()", "minPort()", "maxPort()")),
+                publicMembers(HostPortParser.class));
+        assertEquals(Set.of("allowIdn(boolean)", "allowNoPort(boolean)", "minPort(int)", "maxPort(int)", "build()"),
+                publicMembers(HostPortParser.Builder.class));
+        assertEquals(Set.of("parser()", "read(CharSequence)", "read(CharSequence,int,int)", "read(byte[],int,int)"),
+                publicMembers(HostPortReader.class));
+        assertEquals(Set.of("name(CharSequence,int,int,boolean,int)", "ipv4(int,int)", "ipv6(long,long,int)"),
+                publicMembers(HostPortValue.class));
+        assertTrue(HostPortRefusal.class.isAnnotationPresent(FunctionalInterface.class));
+        assertEquals(Set.of("syntax(CharSequence,int,int,Reason,int)", "constraint(CharSequence,int,int,Constraint)",
+                "throwing()"), publicMembers(HostPortRefusal.class));
+        assertEquals(union(parse, Set.of("parser()", "text()", "level()", "variables()", "expand(Function)",
+                "expand(Map)", "expand(Function,StringBuilder)", "expand(Function,IriReferenceParser)",
+                "expand(Map,IriReferenceParser)", "equals(Object)", "hashCode()", "toString()")),
+                publicMembers(UriTemplate.class));
+        assertEquals(Set.of("of(String)", "of(List)", "of(SequencedMap)"), publicMembers(UriTemplate.Value.class));
+        assertEquals(union(parse, Set.of("field ANY", "violation(UriTemplate)", "maxLevel()")),
+                publicMembers(UriTemplateParser.class));
+        assertEquals(Set.of("maxLevel(int)", "build()"), publicMembers(UriTemplateParser.Builder.class));
+        for (Class<?> type : List.of(HostPortParser.class, HostPortParser.Builder.class, HostPortReader.class,
+                UriTemplate.class, UriTemplateParser.class, UriTemplateParser.Builder.class)) {
+            for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+                assertFalse(Modifier.isPublic(constructor.getModifiers()) || Modifier.isProtected(
+                        constructor.getModifiers()), constructor::toString);
+            }
+            assertTrue(Modifier.isFinal(type.getModifiers()), type::toString);
+        }
     }
 
     private static Set<String> union(Set<String> a, Set<String> b) {

@@ -18,7 +18,12 @@
  *       contextual rules, RFC 5893's Bidi rule and RFC 3492's Punycode.</li>
  *   <li>{@link io.ltr8.internet.Host} -- a host name or an IPv4 or IPv6 address, RFC 3987's {@code ihost} with a DNS
  *       name.</li>
+ *   <li>{@link io.ltr8.internet.HostPort} -- a host and an optional port, RFC 3986's {@code host [":" port]} with
+ *       the host a {@link io.ltr8.internet.Host}, and {@link io.ltr8.internet.HostPortParser}, which may require a
+ *       port or bound it.</li>
  *   <li>{@link io.ltr8.internet.Mailbox} -- RFC 5322's {@code addr-spec} with each side its {@code dot-atom-text}.</li>
+ *   <li>{@link io.ltr8.internet.UriTemplate} -- RFC 6570's URI Templates, read at every level and expanded, and
+ *       {@link io.ltr8.internet.UriTemplateParser}, which may refuse a template above a level.</li>
  * </ul>
  *
  * <p>Every one exists because the JDK's answer is a different grammar: {@code java.net.URI} implements RFC 2396

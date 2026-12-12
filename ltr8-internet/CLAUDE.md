@@ -3,12 +3,14 @@
 Native recognizers for the text forms of network identifiers, each to its RFC: `Iri` (RFC 3986 URIs, RFC 3987 IRIs),
 `InternetAddress` (IPv4, IPv6), the `CidrNetwork` pair (CIDR prefixes), `MacAddress` (EUI-48, EUI-64), `HostName` (IDNA2008
 host names), `Idna` (IDNA2008's mechanisms over a label: RFC 5892's derived property, RFC 5893's Bidi rule, RFC 3492's
-Punycode), `Host` (a host name or an address) and `Mailbox` (RFC 5321's mailbox, which `MailboxParser`'s options widen
-to RFC 5322's `dot-atom` `addr-spec` and RFC 6531). Depends only on `ltr8-unicode-identifier`, for NFC, the Unicode
+Punycode), `Host` (a host name or an address), `HostPort` (RFC 3986 §3.2.2's host with §3.2.3's port), `UriTemplate`
+(RFC 6570) and `Mailbox` (RFC 5321's mailbox, which `MailboxParser`'s options widen to RFC 5322's `dot-atom`
+`addr-spec` and RFC 6531). Depends only on `ltr8-unicode-identifier`, for NFC, the Unicode
 properties the IDNA derivation reads and the runtime Unicode version, and knows nothing of TSON, so it carries no
 `Tson` prefix and is usable on its own, as `io.ltr8.bind` is. A type here
 parses to a value or refuses the text. What narrows a format is an option of its configurable parser
-(`InternetAddressParser`, `CidrNetworkParser`, `HostNameParser`, `IriReferenceParser`, `MailboxParser`), never
+(`InternetAddressParser`, `CidrNetworkParser`, `HostNameParser`, `HostPortParser`, `IriReferenceParser`,
+`MailboxParser`, `UriTemplateParser`), never
 rebuilt by an engine; diagnostics and schema vocabulary are `tson-atom`'s, which maps its facets onto those options.
 
 - `Iri` rewrites nothing: no resolution, normalisation, case folding or percent-decoding; callers compare as written.
@@ -66,3 +68,11 @@ rebuilt by an engine; diagnostics and schema vocabulary are `tson-atom`'s, which
   widens `atext` and lets the domain hold U-labels. The judging order and the reasons match the `ltr8-internet` hub's
   mailbox cases. Its scanner answers the `@`'s index or a refusal with the sign bit set, and a parse copies the range
   once, into the value (`MailboxCharSequenceTest`).
+- `HostPort` judges its host through `HostGrammar.judge`, a packed copy of `HostGrammar.read`'s routing (an IPv6
+  host's numbers it leaves to `AddressGrammar.admitIpv6`, with the port's `:` passed in place of a prefix length),
+  so that no function capturing the port is made per call. Change how `Host` routes a text and change both:
+  `HostPortTest.hostGrammarsPackedJudgementIsHostsReading` holds them to one verdict, and `HostPortSyntaxException`'s
+  cause is built by `HostSyntaxException.of`, which throws where they disagree.
+- `UriTemplate` refuses a literal `'`, as RFC 6570 §2.1's ABNF does, though two cases of the uritemplate-test
+  corpus expect it read; an exploded pair with an empty value follows §3.2.1, not Appendix A's hint. Neither is a
+  bug to fix toward the corpus or the hint: the README's table is the ruling.

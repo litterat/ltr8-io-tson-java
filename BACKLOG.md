@@ -548,11 +548,6 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   registry, so the library states the registry date it carries as `ltr8-unicode-identifier` states its Unicode
   version. No bundled schema has a language atom, so nothing here consumes it.
 
-- [ ] **JSON Pointer (RFC 6901) and URI Templates (RFC 6570), awaiting a home.** No bundled schema has an atom for
-  either, so nothing here consumes them. A URI Template expands to a URI reference, which puts it beside the URI in
-  `ltr8-internet`. A JSON Pointer names a place in a JSON document and is used well outside HTTP, which argues for a
-  small library of its own over `ltr8-http`.
-
 ## Write side
 
 The read/write matrix in the README makes the asymmetry plain: the read side has a schemaless→object

@@ -106,6 +106,21 @@ final class ThrowingRefusal {
         throw new MailboxSyntaxException(reason, index, Octets.string(Octets.source(text), from, to));
     };
 
+    static final HostPortRefusal<Object> HOST_PORT = new HostPortRefusal<>() {
+        @Override
+        public Object syntax(CharSequence text, int from, int to, HostPortSyntaxException.Reason reason, int index) {
+            throw HostPortSyntaxException.of(text, from, to, reason, index);
+        }
+
+        @Override
+        public Object constraint(CharSequence text, int from, int to,
+                HostPortConstraintException.Constraint constraint) {
+            Object source = Octets.source(text);
+            throw new HostPortConstraintException(constraint, HostPortParser.ANY.read(source, from, to, HostPort.NEW,
+                    this), Octets.string(source, from, to));
+        }
+    };
+
     private ThrowingRefusal() {
     }
 }

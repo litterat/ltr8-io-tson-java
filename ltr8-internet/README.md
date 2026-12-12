@@ -1,8 +1,9 @@
 # ltr8-internet
 
 ltr8-internet reads the text forms of network identifiers, each to its RFC and none delegated to the JDK: URI and IRI
-references, IPv4 and IPv6 addresses, CIDR networks, EUI-48 and EUI-64 addresses, host names, hosts and mailboxes. A
-parse returns a value or refuses the text; it never rewrites the text into something it would accept.
+references, IPv4 and IPv6 addresses, CIDR networks, EUI-48 and EUI-64 addresses, host names, hosts, hosts with a port
+and mailboxes, and it reads and expands URI Templates. A parse returns a value or refuses the text; it never rewrites
+the text into something it would accept.
 
 ## Requirements
 
@@ -22,7 +23,9 @@ parse returns a value or refuses the text; it never rewrites the text into somet
 | EUI-48, EUI-64 address | `MacAddress` | RFC 9542 §1.1's hexadecimal notation, hyphen-separated; `:` also read |
 | Host name | `HostName`, `HostNameParser` | RFC 1123 §2.1, IDNA2008 (RFC 5890 to 5893), Punycode (RFC 3492) |
 | Host | `Host` | RFC 3987's `ihost` with a DNS name: a host name, an IPv4 or an IPv6 address |
+| Host and port | `HostPort`, `HostPortParser` | RFC 3986 §3.2.2 and §3.2.3's `host [":" port]`, the host `Host`'s and the port 0 to 65535 (RFC 6335 §6) |
 | Mailbox | `Mailbox`, `MailboxParser` | RFC 5321 §4.1.2's `Mailbox` with a `Dot-string` local part; options for RFC 5322 §3.4.1's `addr-spec` and RFC 6531 (below) |
+| URI Template | `UriTemplate`, `UriTemplateParser` | RFC 6570, all four levels, read by §2's Level 4 grammar and expanded by §3 (below) |
 
 What each refuses, and the JDK's answer it does not use:
 
@@ -38,6 +41,16 @@ What each refuses, and the JDK's answer it does not use:
 - **Host names.** IDNA2008 maps nothing, so UTS #46 is not applied: a label must already be in its one valid form,
   and text that is not is refused with what to write instead. Refused with their fix: uppercase beyond ASCII, a
   trailing dot, percent-encoding, and a last label beginning with a digit.
+
+- **Hosts with a port.** The host is `Host`'s, a DNS name or an address, never RFC 3986's wider `reg-name` (any
+  `unreserved`, `sub-delims` or percent-encoding, and empty) or an IPvFuture literal (`[v1.x]`). An IPv6 address is
+  bracketed: bare, its `:` and the port's are one character, so `::1` and `2001:db8::1:443` are refused naming the
+  brackets as the fix. An empty host (`:8080`, "every interface" to several tools) is refused, since `Host` has no
+  empty value. The port is digits read as a number, leading zeros included, at most 65535 even though RFC 3986's
+  `port = *DIGIT` is unbounded; an empty port is no port, so `example.com:` is `example.com` (RFC 3986 §6.2.3).
+  `java.net.InetSocketAddress` is not the value: it has no absent port, compares an unresolved name by
+  `equalsIgnoreCase` (so `bücher.example` and its A-label differ), never equals a resolved instance, and its
+  `(String, int)` constructor resolves through DNS.
 
 A refusal is a `…SyntaxException` with a `reason()` and an `index()`; a value a configured parser's options refuse is
 a `…ConstraintException` naming the option. Both extend `IllegalArgumentException`.
@@ -107,6 +120,62 @@ it names one.
 | `a@bücher.example` | refused, read under `allowInternationalized` | read: `sub-domain =/ U-label` |
 | a local part not in NFC | read under `allowInternationalized`, as written | RFC 6532 §3.1: a string should be normalised to NFC |
 
+## Hosts and ports
+
+`HostPort` is a record of a `Host` and an `OptionalInt` port, equal as `Host` equates hosts: `bücher.example:80`
+and `xn--bcher-kva.example:80` are one value. `text()` is canonical: the host's text, an IPv6 address bracketed,
+then `:port` where there is one. A refusal's `reason()` is judged in this order: the delimiters first
+(`UNCLOSED_IP_LITERAL` at a `[` with no `]`, `AFTER_IP_LITERAL` at a character after the `]` other than `:`,
+`UNBRACKETED_IPV6` at a second `:` outside brackets), then the host (`HOST`, at the index `Host` refuses it, its
+`HostSyntaxException` the cause and its words in `detail()`), then the port's characters (`PORT`), then its value
+(`PORT_RANGE`, at its first digit). A `HostPortParser`'s options are `allowIdn`, `allowNoPort` (false refuses
+`host` and `host:` alike), `minPort` and `maxPort`, judged in that order after the text, and `build()` refuses a bound
+outside 0 to 65535 or `minPort` above `maxPort`.
+
+## URI Templates
+
+`UriTemplate.parse` reads RFC 6570 §2's Level 4 grammar, whatever level the template is, as §2 recommends; `level()`
+is the lowest of §1.2's levels that holds it, and `UriTemplateParser`'s one option, `maxLevel`, refuses a template
+above a level as a `UriTemplateConstraintException`. A template is parsed once and expanded many times: the parse
+keeps its literal runs encoded as §3.1 copies them and its expressions read, so an expansion looks up and encodes
+values and nothing else, and into a builder with room allocates nothing for string values. Matching, expansion's
+reverse, is not offered (§1.4).
+
+A variable's value is a `UriTemplate.Value`: `Value.of(String)`, `Value.of(List<String>)` or
+`Value.of(SequencedMap<String, String>)`, the map's order being the order its pairs expand in (a `HashMap` has none to
+give). Variables reach `expand` through a function, null where one is undefined, or a `Map`. An empty list or map is
+undefined (§2.3), a pair with a null value is left out (§2.4.2), and a list holding null is refused, since §2.3's list
+holds strings. Values are expanded as given and never normalised (§1.6's NFC is the caller's).
+
+```java
+UriTemplate users = UriTemplate.parse("https://example.com/users{/id}{?fields*}");
+String uri = users.expand(Map.of("id", Value.of("ada"), "fields", Value.of(List.of("name", "email"))));
+// "https://example.com/users/ada?fields=name&fields=email"
+users.expand(variables::get, builder);                                 // appended; left as it was if refused
+Iri iri = users.expand(variables, IriReferenceParser.URI_REFERENCE);   // the expansion judged by the caller's parser
+```
+
+The expansion is US-ASCII and is not judged: RFC 6570 does not promise a URI reference (a literal may hold `[`, and
+`{+x}` passes reserved characters), so `expand` returns a `String`, and the overload taking an `IriReferenceParser`
+returns the `Iri` that parser reads, refused as it refuses. A refusal is whole, a `UriTemplateExpansionException`
+with a `reason()` and the varspec's `index()` in the template, and §3's partial result is never returned:
+`PREFIX_OF_COMPOSITE` where a prefix modifier names a defined list or map, to which §2.4.1 says a prefix does not
+apply, and `NOT_UNICODE` where the text expanded holds a surrogate standing alone. A syntax refusal's reasons are
+`LITERAL`, `NOT_UCSCHAR`, `PERCENT_ENCODING`, `UNCLOSED_EXPRESSION` (an expression runs from its `{` to the first `}`,
+found before its content is judged), `RESERVED_OPERATOR`, `VARIABLE_NAME` and `MODIFIER`, judged from the left.
+
+Where RFC 6570 is read one way of two:
+
+| Text | Here | Why |
+|---|---|---|
+| `'{var}'` | refused, `LITERAL` at 0 | §2.1's `literals` excludes `'`; two cases of the uritemplate-test corpus expect it read |
+| `{p*}`, `{.p*}`, `{/p*}` with a pair whose value is empty | `name` | §3.2.1; Appendix A's non-normative algorithm writes `name=` |
+| a map's names under `;`, `?` and `&` with `*` | encoded as values are | §3.2.1; Appendix A encodes them as literals, which differs only for a reserved character |
+| `{+x:2}` of `%2Fab` | `%252` | the prefix counts the value's code points (§2.4.1), and a triplet passes only whole within it |
+
+The corpus at github.com/uri-templates/uritemplate-test (commit `4171dac`) runs 268 of its 270 cases as it expects,
+`{keys:1}` and `{+keys:1}` among them as expansion refusals; the two others are the `'` literals above.
+
 ## Use
 
 Each format reads three ways: a throwing `parse`, a `tryParse` answering an `Optional`, and a test answering a
@@ -166,10 +235,13 @@ internal.tryParse("192.0.2.1");                // Optional.empty()
 IriReferenceParser https = Iri.uriParser().schemes(List.of("https")).allowRelative(false).build();
 CidrNetworkParser<CidrInet6Network> routes = CidrInet6Network.parser().minPrefix(32).maxPrefix(64).build();
 HostNameParser ascii = HostName.parser().allowIdn(false).build();
+HostPortParser listener = HostPort.parser().allowNoPort(false).minPort(1024).build();
+UriTemplateParser simple = UriTemplate.parser().maxLevel(2).build();
 ```
 
 `InternetAddressParser.IPV4` and `IPV6`, `CidrNetworkParser.IPV4` and `IPV6`, `HostNameParser.ANY`,
-`IriReferenceParser.URI_REFERENCE` and `IRI_REFERENCE` and `MailboxParser.SMTP` are the parsers with no option set.
+`IriReferenceParser.URI_REFERENCE` and `IRI_REFERENCE`, `MailboxParser.SMTP`, `HostPortParser.ANY` and
+`UriTemplateParser.ANY` are the parsers with no option set.
 A list is the set it holds: an unset `within` or `schemes` admits every value, and an empty one admits none, so
 `build()` refuses it; an empty `excluding` excludes nothing. A parser is immutable and safe to share between threads.
 
@@ -219,9 +291,12 @@ value lies in the text, not a built object:
   the host's range (an IP literal without its brackets) and its kind, the port's `:`, the path's start, the query's
   `?` and the fragment's `#`, each -1 where absent. `Iri::of` builds the library's `Iri`.
 - `MailboxValue<T>`: the mailbox's range and the index of its `@`; `Mailbox.value()` builds the library's `Mailbox`.
+- `HostPortValue<T>`: `HostValue<T>`'s three methods, each also handed the port, -1 for none, so the host is judged
+  once; `HostPort.value()` builds the library's `HostPort`.
 
 Their refusals receive the reason and the index the exception would carry, and a constraint refusal the option and,
-for a reference, where its scheme ends. `HostSyntaxException.detail(...)` and `IriSyntaxException.detail(...)` word a
+for a reference, where its scheme ends. `HostSyntaxException.detail(...)`, `IriSyntaxException.detail(...)` and
+`HostPortSyntaxException.detail(...)` word a
 refusal as the exception's `detail()` does, reading the text again. A mailbox parser's options only widen what it
 reads, so a `MailboxRefusal` has no constraint. A host name, a reference and a mailbox are their text, so none has a
 writer: `append(name.text())` or `append(iri.text())` is the text already made.
@@ -419,6 +494,33 @@ per label, and its value holds names the parse builds.
 | `Host.tryParse` of the three | `Optional<Host>` | 16, 40, 48 | | 0 |
 | `Host.isValid` of the three | `boolean` | 0 | | 0 |
 | a `Host.reader`'s `.read` with functions that build nothing | what they return | 0 | | 0 |
+
+### Hosts and ports
+
+`example.com:8080` and `[2001:db8::1]:443`, refused `example.com:8a` (the port) and `exa mple.com:80` (the host,
+whose own refusal is the cause). A host and port is judged in place, and its value is a `HostPort` over the host and
+an `OptionalInt`, with the host name copied out of the text or the address built: 128 and 216 bytes here.
+
+| Entry point | Returns | Beyond the value, on success | Refusal, throwing | Refusal, not throwing |
+|---|---|---|---|---|
+| `HostPort.parse` | `HostPort` (128 / 216) | 0 | 3,280 / 7,112 | |
+| `HostPort.tryParse` | `Optional<HostPort>` | 16: the `Optional` | | 0 |
+| `HostPort.isValid` | `boolean` | 0 | | 0, `[v1.x]:80` included |
+| a reader of a parser with `allowIdn`, `allowNoPort` and `minPort` set, `.read` with functions that build nothing, of text / of a `byte[]` | what they return | 0 / 16: the octets' view | | 0, refused as text or by an option |
+
+### URI Templates
+
+`https://example.com/users{/id}{?fields,page}`, refused `…{?fields,page:0}`; expanded with three strings, and
+`/search{?tags}{&filter*}` with a list and a map. A template is read once, so its parse is not held to nothing; its
+expansion is.
+
+| Entry point | Returns | Allocates | Refusal, throwing | Refusal, not throwing |
+|---|---|---|---|---|
+| `UriTemplate.parse` | `UriTemplate` | 1,672: the value, its text, its literal runs and its expressions | 3,160 | |
+| `UriTemplate.tryParse`, `UriTemplate.isValid` | `Optional<UriTemplate>`, `boolean` | as `parse`, plus the `Optional` / 0 | | 0 |
+| `expand(variables, builder)` of strings, into a builder with room | nothing | 0 | | |
+| the same of a list and a map | nothing | 88: the walk of the map's entries through its unmodifiable view | | |
+| `expand(variables)` / `expand(map)` of strings | `String` | 200 / 216: the builder, the `String`, and for a map the lookup | | |
 
 ### URI and IRI references
 
