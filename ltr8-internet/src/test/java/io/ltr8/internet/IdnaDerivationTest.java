@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * assigns must derive to 12.0's value at this library's Unicode version -- the property is built never to move
  * for an assigned code point -- and only what 12.0 left unassigned may differ.
  *
- * <p>No literal character beyond ASCII appears in this source; each is an escape.
+ * <p>A literal's characters beyond ASCII are escapes.
  */
 class IdnaDerivationTest {
 
@@ -88,9 +88,9 @@ class IdnaDerivationTest {
     /** Uppercase beyond ASCII is unstable under the fold, so a U-label never holds one. */
     @Test
     void uppercaseIsDisallowedAndItsLowercasePvalid() {
-        assertEquals(Idna.Property.DISALLOWED, Idna.property('Ü'));
-        assertEquals(Idna.Property.PVALID, Idna.property('ü'));
-        assertEquals(Idna.Property.DISALLOWED, Idna.property('ｅ'));
+        assertEquals(Idna.Property.DISALLOWED, Idna.property('\u00DC'));
+        assertEquals(Idna.Property.PVALID, Idna.property('\u00FC'));
+        assertEquals(Idna.Property.DISALLOWED, Idna.property('\uFF45'));
     }
 
     @Test
@@ -112,31 +112,31 @@ class IdnaDerivationTest {
 
     @Test
     void zwnjNeedsAViramaBeforeOrAJoiningContext() {
-        assertTrue(Idna.permitted("क्‌ष", 2));
-        assertTrue(Idna.permitted("ب‌ب", 1));
-        assertFalse(Idna.permitted("ab‌c", 2));
-        assertFalse(Idna.permitted("‌ab", 0));
+        assertTrue(Idna.permitted("\u0915\u094D\u200C\u0937", 2));
+        assertTrue(Idna.permitted("\u0628\u200C\u0628", 1));
+        assertFalse(Idna.permitted("ab\u200Cc", 2));
+        assertFalse(Idna.permitted("\u200Cab", 0));
     }
 
     @Test
     void zwjNeedsAViramaBefore() {
-        assertTrue(Idna.permitted("क्‍", 2));
-        assertFalse(Idna.permitted("ب‍ب", 1));
+        assertTrue(Idna.permitted("\u0915\u094D\u200D", 2));
+        assertFalse(Idna.permitted("\u0628\u200D\u0628", 1));
     }
 
     @Test
     void theContextORules() {
-        assertTrue(Idna.permitted("l·l", 1));
-        assertFalse(Idna.permitted("a·l", 1));
-        assertTrue(Idna.permitted("͵α", 0));
-        assertFalse(Idna.permitted("͵a", 0));
-        assertTrue(Idna.permitted("א׳", 1));
-        assertFalse(Idna.permitted("a׳", 1));
-        assertTrue(Idna.permitted("ア・イ", 1));
-        assertFalse(Idna.permitted("a・b", 1));
-        assertTrue(Idna.permitted("ب١", 1));
-        assertFalse(Idna.permitted("١۱", 0));
-        assertFalse(Idna.permitted("۱١", 0));
+        assertTrue(Idna.permitted("l\u00B7l", 1));
+        assertFalse(Idna.permitted("a\u00B7l", 1));
+        assertTrue(Idna.permitted("\u0375\u03B1", 0));
+        assertFalse(Idna.permitted("\u0375a", 0));
+        assertTrue(Idna.permitted("\u05D0\u05F3", 1));
+        assertFalse(Idna.permitted("a\u05F3", 1));
+        assertTrue(Idna.permitted("\u30A2\u30FB\u30A4", 1));
+        assertFalse(Idna.permitted("a\u30FBb", 1));
+        assertTrue(Idna.permitted("\u0628\u0661", 1));
+        assertFalse(Idna.permitted("\u0661\u06F1", 0));
+        assertFalse(Idna.permitted("\u06F1\u0661", 0));
     }
 
     /** {@code permitted} answers every code point: its property, and Appendix A's rule where it has one. */

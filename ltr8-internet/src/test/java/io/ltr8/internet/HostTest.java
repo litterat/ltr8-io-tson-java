@@ -42,7 +42,7 @@ class HostTest {
 
     @Test
     void aNameComparesByName() {
-        assertEquals(Host.parse("xn--bcher-kva.example"), Host.parse("bücher.example"));
+        assertEquals(Host.parse("xn--bcher-kva.example"), Host.parse("b\u00FCcher.example"));
     }
 
     @Test

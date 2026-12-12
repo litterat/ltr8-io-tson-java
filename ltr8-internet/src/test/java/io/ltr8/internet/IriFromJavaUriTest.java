@@ -38,36 +38,36 @@ class IriFromJavaUriTest {
         return Stream.of(
                 Arguments.of(URI.create("https://example.com/a?b=c#d"), "https://example.com/a?b=c#d",
                         "https://example.com/a?b=c#d"),
-                Arguments.of(uri("http", null, "example.com", "/é", null, null), nonAscii,
-                        "http://example.com/é"),
-                Arguments.of(URI.create("http://bücher.example/"), nonAscii, "http://bücher.example/"),
-                Arguments.of(uri("http", "é", "example.com", "/", "q=é", "ü"), nonAscii,
-                        "http://é@example.com/?q=é#ü"),
-                Arguments.of(URI.create("http://example.com/日本"), nonAscii,
-                        "http://example.com/日本"),
+                Arguments.of(uri("http", null, "example.com", "/\u00E9", null, null), nonAscii,
+                        "http://example.com/\u00E9"),
+                Arguments.of(URI.create("http://b\u00FCcher.example/"), nonAscii, "http://b\u00FCcher.example/"),
+                Arguments.of(uri("http", "\u00E9", "example.com", "/", "q=\u00E9", "\u00FC"), nonAscii,
+                        "http://\u00E9@example.com/?q=\u00E9#\u00FC"),
+                Arguments.of(URI.create("http://example.com/\u65E5\u672C"), nonAscii,
+                        "http://example.com/\u65E5\u672C"),
                 Arguments.of(uri("http", null, "example.com", "/a b[c]", null, null),
                         "http://example.com/a%20b%5Bc%5D", "http://example.com/a%20b%5Bc%5D"),
                 Arguments.of(URI.create("http://example.com/a%C3%A9%c3%a9"), "http://example.com/a%C3%A9%c3%a9",
                         "http://example.com/a%C3%A9%c3%a9"),
                 Arguments.of(uri("http", null, "example.com", "/a%C3%A9", null, null),
                         "http://example.com/a%25C3%25A9", "http://example.com/a%25C3%25A9"),
-                Arguments.of(uri("http", null, "example.com", "/a　b ", null, null),
+                Arguments.of(uri("http", null, "example.com", "/a\u3000b\u00A0", null, null),
                         "http://example.com/a%E3%80%80b%C2%A0", "http://example.com/a%E3%80%80b%C2%A0"),
                 Arguments.of(URI.create("mailto:a@b"), "mailto:a@b", "mailto:a@b"),
-                Arguments.of(URI.create("urn:é"), nonAscii, "urn:é"),
+                Arguments.of(URI.create("urn:\u00E9"), nonAscii, "urn:\u00E9"),
                 Arguments.of(URI.create("a/b?c"), "a/b?c", "a/b?c"),
                 Arguments.of(URI.create(""), "", ""),
                 Arguments.of(URI.create("#f"), "#f", "#f"),
                 Arguments.of(URI.create("http://example.com"), "http://example.com", "http://example.com"),
                 Arguments.of(URI.create("http://[::1]:8080/"), "http://[::1]:8080/", "http://[::1]:8080/"),
                 Arguments.of(URI.create("http://a_b/"), "http://a_b/", "http://a_b/"),
-                Arguments.of(URI.create("http://e/?"), nonAscii, "http://e/?"),
+                Arguments.of(URI.create("http://e/?\uE000"), nonAscii, "http://e/?\uE000"),
                 Arguments.of(URI.create("http://[fe80::1%eth0]/"), IriSyntaxException.Reason.IPV6_ADDRESS,
                         IriSyntaxException.Reason.IPV6_ADDRESS),
                 Arguments.of(URI.create("http://[fe80::1%25eth0]/"), IriSyntaxException.Reason.IPV6_ADDRESS,
                         IriSyntaxException.Reason.IPV6_ADDRESS),
-                Arguments.of(URI.create("http://e/"), nonAscii, IriSyntaxException.Reason.PRIVATE_USE),
-                Arguments.of(URI.create("http://e/￾"), nonAscii, IriSyntaxException.Reason.NOT_UCSCHAR),
+                Arguments.of(URI.create("http://e/\uE000"), nonAscii, IriSyntaxException.Reason.PRIVATE_USE),
+                Arguments.of(URI.create("http://e/\uFFFE"), nonAscii, IriSyntaxException.Reason.NOT_UCSCHAR),
                 Arguments.of(URI.create("http://a:b/"), IriSyntaxException.Reason.PORT,
                         IriSyntaxException.Reason.PORT),
                 Arguments.of(URI.create("http://e/?a[b]"), IriSyntaxException.Reason.CHARACTER,
@@ -104,21 +104,21 @@ class IriFromJavaUriTest {
      */
     @Test
     void thePercentEncodingOfACharacterIsAnotherJavaUri() {
-        for (URI uri : List.of(uri("http", null, "example.com", "/é", null, null),
-                URI.create("http://bücher.example/"), URI.create("urn:é"))) {
+        for (URI uri : List.of(uri("http", null, "example.com", "/\u00E9", null, null),
+                URI.create("http://b\u00FCcher.example/"), URI.create("urn:\u00E9"))) {
             URI encoded = URI.create(uri.toASCIIString());
             assertNotEquals(uri, encoded, uri.toString());
             assertTrue(Iri.isValid(encoded.toString(), Iri.Grammar.URI), encoded.toString());
         }
-        assertEquals("http://b%C3%BCcher.example/", URI.create("http://bücher.example/").toASCIIString());
+        assertEquals("http://b%C3%BCcher.example/", URI.create("http://b\u00FCcher.example/").toASCIIString());
     }
 
     @Test
     void theRefusalNamesTheUriAndTheGrammar() {
         IriConversionException refused = assertThrows(IriConversionException.class,
-                () -> Iri.fromJavaUri(URI.create("http://example.com/é"), Iri.Grammar.URI));
+                () -> Iri.fromJavaUri(URI.create("http://example.com/\u00E9"), Iri.Grammar.URI));
         assertEquals("\"http://example.com/\u00E9\" is not a URI (RFC 3986): it has U+00E9 at index 19, beyond the "
-                + "US-ASCII of a URI (RFC 3986 §2)", refused.getMessage());
+                + "US-ASCII of a URI (RFC 3986 \u00A72)", refused.getMessage());
         assertEquals(19, refused.getCause().index());
     }
 
@@ -132,10 +132,10 @@ class IriFromJavaUriTest {
 
     private static final String[] SCHEMES = {null, "http", "urn", "Mailto"};
     private static final String[] HOSTS = {null, "example.com", "EXAMPLE.com", "a_b", "[::1]", "[fe80::1%eth0]",
-        "192.0.2.1", "bücher.example", "", "[v1.x]"};
-    private static final String[] PIECES = {"a", "/", "é", "é", "　", " ", " ", "%41", "%c3%a9",
-        "%", "[", "]", ":", "@", "?", "#", "", "￾", "日", "😀", "​", "­", "!",
-        "~", "\u0085", " ", "{", "|", "^", "`", "\"", "<", "\\"};
+        "192.0.2.1", "b\u00FCcher.example", "", "[v1.x]"};
+    private static final String[] PIECES = {"a", "/", "\u00E9", "e\u0301", "\u3000", "\u00A0", " ", "%41", "%c3%a9",
+        "%", "[", "]", ":", "@", "?", "#", "\uE000", "\uFFFE", "\u65E5", "\uD83D\uDE00", "\u200B", "\u00AD", "!",
+        "~", "\u0085", "\u2028", "{", "|", "^", "`", "\"", "<", "\\"};
 
     private static String pieces(Random random, int most) {
         StringBuilder out = new StringBuilder();

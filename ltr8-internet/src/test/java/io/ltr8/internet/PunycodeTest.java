@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** RFC 3492's Punycode, against §7.1's sample strings. Characters beyond ASCII are escapes. */
+/** RFC 3492's Punycode, against §7.1's sample strings. A literal's characters beyond ASCII are escapes. */
 class PunycodeTest {
 
     private static void roundTrips(String unicode, String encoded) {
@@ -31,32 +31,32 @@ class PunycodeTest {
     /** §7.1 (A), Arabic (Egyptian). */
     @Test
     void arabic() {
-        roundTrips("ليهمابتكلموشعرب"
-                + "ي؟", "egbpdaj6bu4bxfgehfvwxn");
+        roundTrips("\u0644\u064A\u0647\u0645\u0627\u0628\u062A\u0643\u0644\u0645\u0648\u0634\u0639\u0631\u0628"
+                + "\u064A\u061F", "egbpdaj6bu4bxfgehfvwxn");
     }
 
     /** §7.1 (B), Chinese (simplified). */
     @Test
     void chinese() {
-        roundTrips("他们为什么不说中文", "ihqwcrb4cv8a8dqg056pqjye");
+        roundTrips("\u4ED6\u4EEC\u4E3A\u4EC0\u4E48\u4E0D\u8BF4\u4E2D\u6587", "ihqwcrb4cv8a8dqg056pqjye");
     }
 
     /** §7.1 (L), mixing basic and non-basic code points, with uppercase basic ones kept as given. */
     @Test
     void mixedBasicAndNonBasic() {
-        roundTrips("3年B組金八先生", "3B-ww4c5e180e575a65lsy2b");
+        roundTrips("3\u5E74B\u7D44\u91D1\u516B\u5148\u751F", "3B-ww4c5e180e575a65lsy2b");
     }
 
     /** §7.1 (Q), a code point beyond the BMP-free samples: the Japanese "そのスピードで". */
     @Test
     void japanese() {
-        roundTrips("そのスピードで", "d9juau41awczczp");
+        roundTrips("\u305D\u306E\u30B9\u30D4\u30FC\u30C9\u3067", "d9juau41awczczp");
     }
 
     @Test
     void theCommonCase() {
-        roundTrips("bücher", "bcher-kva");
-        roundTrips("ü", "tda");
+        roundTrips("b\u00FCcher", "bcher-kva");
+        roundTrips("\u00FC", "tda");
     }
 
     @Test
@@ -92,7 +92,7 @@ class PunycodeTest {
     @Test
     void notPunycodeDecodesToNull() {
         assertTrue(Idna.decodePunycode("bcher-kv!").isEmpty());
-        assertTrue(Idna.decodePunycode("bücher-kva").isEmpty());
+        assertTrue(Idna.decodePunycode("b\u00FCcher-kva").isEmpty());
         assertTrue(Idna.decodePunycode("99999999999").isEmpty());
     }
 }

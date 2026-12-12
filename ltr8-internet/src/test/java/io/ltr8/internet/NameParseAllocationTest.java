@@ -45,7 +45,7 @@ class NameParseAllocationTest {
     /** A fresh copy of the name per call, as a parse holds of a sequence that is not a {@code String}: a substring. */
     private static final String NAME_COPIED = "_" + NAME;
     private static final StringBuilder NAME_BUILDER = new StringBuilder(NAME);
-    private static final String IDN = "bücher.example";
+    private static final String IDN = "b\u00FCcher.example";
     private static final String IDN_COPIED = "_" + IDN;
     private static final String IDN_ASCII_COPIED = "_xn--bcher-kva.example";
     private static final String NAME_REFUSED = "www..example.com";
@@ -66,16 +66,16 @@ class NameParseAllocationTest {
     private static final String URI = "https://user@example.com:8443/a/b?q=1#frag";
     private static final StringBuilder URI_BUILDER = new StringBuilder(URI);
     private static final String URI_REFUSED = "https://example.com/a b";
-    private static final String IRI = "https://例え.jp/パス?q=値#節";
-    private static final String IRI_REFUSED = "https://例え.jp/パ ス";
+    private static final String IRI = "https://\u4F8B\u3048.jp/\u30D1\u30B9?q=\u5024#\u7BC0";
+    private static final String IRI_REFUSED = "https://\u4F8B\u3048.jp/\u30D1 \u30B9";
     private static final IriReferenceParser HTTPS_ONLY = Iri.uriParser().schemes(List.of("https"))
             .allowRelative(false).allowFragment(false).build();
     private static final String HTTPS = "https://example.com/a?q=1";
     private static final String HTTP = "http://example.com/a?q=1";
     private static final Iri IRI_VALUE = Iri.parse(IRI, Iri.Grammar.IRI);
     /** {@code java.net.URI} refuses U+3000, which an IRI may hold: the conversion percent-encodes it. */
-    private static final Iri SPACED = Iri.parse("https://例え.jp/a\u3000b", Iri.Grammar.IRI);
-    private static final String SPACED_ENCODED_COPIED = "_https://例え.jp/a%E3%80%80b";
+    private static final Iri SPACED = Iri.parse("https://\u4F8B\u3048.jp/a\u3000b", Iri.Grammar.IRI);
+    private static final String SPACED_ENCODED_COPIED = "_https://\u4F8B\u3048.jp/a%E3%80%80b";
     private static final byte[] URI_BYTES = URI.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
     private static final IriReader<Object> URI_READER = IriReferenceParser.URI_REFERENCE.reader(
             (text, from, to, schemeEnd, userinfoEnd, hostFrom, hostTo, kind, portAt, pathFrom, queryAt, fragmentAt)

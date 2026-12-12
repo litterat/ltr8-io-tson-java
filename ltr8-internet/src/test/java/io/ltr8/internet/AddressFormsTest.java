@@ -16,7 +16,7 @@ class AddressFormsTest {
                 MacAddress.parseEui48("aa-bb-cc-dd-ee-ff"));
         assertTrue(MacAddress.isEui48("AA:BB:CC:DD:EE:FF"));
         for (String bad : List.of("AA-BB:CC-DD:EE-FF", "AA:BB:CC:DD:EE", "AA:BB:CC:DD:EE:FG", "AABBCCDDEEFF",
-                "００:00:00:00:00:00")) {
+                "\uFF10\uFF10:00:00:00:00:00")) {
             assertFalse(MacAddress.isEui48(bad), bad);
         }
     }

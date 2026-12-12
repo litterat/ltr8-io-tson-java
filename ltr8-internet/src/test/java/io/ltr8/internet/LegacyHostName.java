@@ -171,7 +171,7 @@ final class LegacyHostName {
             return "begins or ends with a hyphen";
         }
         if (label.length() >= 4 && label.charAt(2) == '-' && label.charAt(3) == '-') {
-            return "has hyphens in its third and fourth places, which are reserved for A-labels (RFC 5890 §2.3.1)";
+            return "has hyphens in its third and fourth places, which are reserved for A-labels (RFC 5890 \u00A72.3.1)";
         }
         return null;
     }
@@ -182,7 +182,7 @@ final class LegacyHostName {
             return "is not in Normalization Form C";
         }
         if (label.length() >= 4 && label.charAt(2) == '-' && label.charAt(3) == '-') {
-            return "has hyphens in its third and fourth places (RFC 5891 §4.2.3.1)";
+            return "has hyphens in its third and fourth places (RFC 5891 \u00A74.2.3.1)";
         }
         if (label.charAt(0) == '-' || label.charAt(label.length() - 1) == '-') {
             return "begins or ends with a hyphen";
@@ -190,7 +190,7 @@ final class LegacyHostName {
         int firstType = Character.getType(label.codePointAt(0));
         if (firstType == Character.NON_SPACING_MARK || firstType == Character.COMBINING_SPACING_MARK
                 || firstType == Character.ENCLOSING_MARK) {
-            return "begins with a combining mark (RFC 5891 §4.2.3.2)";
+            return "begins with a combining mark (RFC 5891 \u00A74.2.3.2)";
         }
         Idna.Violation violation = Idna.characterViolation(label).orElse(null);
         if (violation == null) {

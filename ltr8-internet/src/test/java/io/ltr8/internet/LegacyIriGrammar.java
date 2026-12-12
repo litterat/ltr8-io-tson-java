@@ -131,13 +131,13 @@ final class LegacyIriGrammar {
             }
             if (!tail) {
                 throw fail("has " + Quoting.quote("[" + literal + "]") + ", which is not an IPvFuture literal "
-                        + "(RFC 3986 §3.2.2)", from);
+                        + "(RFC 3986 \u00A73.2.2)", from);
             }
             return new Iri.Host(Iri.Host.Kind.IP_FUTURE, literal);
         }
         if (!InternetAddress.isIpv6(literal)) {
             throw fail("has " + Quoting.quote("[" + literal + "]") + ", which is not an IPv6 address "
-                    + "(RFC 3986 §3.2.2)", from);
+                    + "(RFC 3986 \u00A73.2.2)", from);
         }
         return new Iri.Host(Iri.Host.Kind.IPV6, literal);
     }
@@ -154,7 +154,7 @@ final class LegacyIriGrammar {
             int colon = text.indexOf(':', from);
             if (colon >= 0 && colon < firstSegmentEnd) {
                 throw fail("has ':' at index " + colon + " in its first segment, which a relative reference may not "
-                        + "hold (RFC 3986 §4.2) and a scheme may not precede", colon);
+                        + "hold (RFC 3986 \u00A74.2) and a scheme may not precede", colon);
             }
         }
         characters(from, to, ":@/", false, "the path");
@@ -181,7 +181,7 @@ final class LegacyIriGrammar {
                     throw fail(at(i) + ", which " + (iri ? "an IRI" : "a URI") + " may not hold in " + component, i);
                 }
             } else if (!iri) {
-                throw fail("has U+" + hex(c) + " at index " + i + ", beyond the US-ASCII of a URI (RFC 3986 §2)", i);
+                throw fail("has U+" + hex(c) + " at index " + i + ", beyond the US-ASCII of a URI (RFC 3986 \u00A72)", i);
             } else if (!isUcschar(c) && !(privateUse && isIprivate(c))) {
                 throw fail("has U+" + hex(c) + " at index " + i + (isIprivate(c)
                         ? ", a private-use character RFC 3987 admits only in the query"

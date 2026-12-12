@@ -25,14 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** RFC 5893's six conditions, one label at a time. Characters beyond ASCII are escapes. */
+/** RFC 5893's six conditions, one label at a time. A literal's characters beyond ASCII are escapes. */
 class BidiRuleTest {
 
     /** {@code مثال}, Arabic for "example". */
-    private static final String ARABIC = "مثال";
+    private static final String ARABIC = "\u0645\u062B\u0627\u0644";
 
     /** {@code שלום}, Hebrew. */
-    private static final String HEBREW = "שלום";
+    private static final String HEBREW = "\u05E9\u05DC\u05D5\u05DD";
 
     /** What a caller routes on: the rule, the {@code String} index and the code point. */
     private static List<Object> where(String label) {
@@ -43,7 +43,7 @@ class BidiRuleTest {
     @Test
     void rightToLeftTextMakesABidiName() {
         assertTrue(Idna.hasRightToLeft(ARABIC));
-        assertTrue(Idna.hasRightToLeft("a١"));
+        assertTrue(Idna.hasRightToLeft("a\u0661"));
         assertFalse(Idna.hasRightToLeft("example"));
     }
 
@@ -75,7 +75,7 @@ class BidiRuleTest {
 
     @Test
     void aRightToLeftLabelMixesNoDigitSystems() {
-        assertEquals(true, Idna.bidiViolation(ARABIC + "1١").orElseThrow().message().contains("rule 4"));
+        assertEquals(true, Idna.bidiViolation(ARABIC + "1\u0661").orElseThrow().message().contains("rule 4"));
         assertEquals(List.of(Rule.BIDI_RULE_4, -1, -1), where(ARABIC + "1\u0661"));
     }
 

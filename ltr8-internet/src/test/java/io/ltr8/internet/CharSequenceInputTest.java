@@ -55,7 +55,7 @@ class CharSequenceInputTest {
     }
 
     private static final List<String> IPV4 = List.of("192.0.2.1", "0.0.0.0", "255.255.255.255", "10.1.2.3", "",
-            "1.2.3", "01.2.3.4", "256.1.1.1", "1.2.3.4.5", "1.2.3.4/", "a.b.c.d", "1.2.3.4 ", "١.2.3.4",
+            "1.2.3", "01.2.3.4", "256.1.1.1", "1.2.3.4.5", "1.2.3.4/", "a.b.c.d", "1.2.3.4 ", "\u0661.2.3.4",
             "192.0.2.200", "198.51.100.1");
 
     private static final List<String> IPV6 = List.of("::", "::1", "2001:db8::1", "::ffff:192.0.2.1",
@@ -77,12 +77,12 @@ class CharSequenceInputTest {
             "00:1A:2b:3C:4d:5E", "02:00:5e:10:00:00:00:01:", "02:00-5e:10:00:00:00:01", "0g:00:5e:10:00:00:00:01",
             "02:00:5e:10:00:00:00:012", "02:00:5e:10:00:00:00:0");
 
-    private static final List<String> HOSTS = List.of("example.com", "Bücher.example", "xn--bcher-kva.example",
+    private static final List<String> HOSTS = List.of("example.com", "B\u00FCcher.example", "xn--bcher-kva.example",
             "-bad.com", "", "a..b", "example.com.", "1.2.3.4", "[::1]", "::1", "fe80::1%eth0", "300.1.1.1", "[::1",
             "B\u00dcCHER.example", "ex%41mple.com");
 
     private static final List<String> REFERENCES = List.of("http://a/b?c#d", "a:", "http://[::1]:80/",
-            "http://ü.example/", "%zz", "http://a:b/", " ", "", "//host/path", "http://[v1.x]/", "http://[::1/",
+            "http://\u00FC.example/", "%zz", "http://a:b/", " ", "", "//host/path", "http://[v1.x]/", "http://[::1/",
             "rel/path#frag", "mailto:x@example.com");
 
     private static final List<String> MAILBOXES = List.of("ada@example.com", "a.b@c", "j\u00F6rg@b\u00FCcher.example",
@@ -90,7 +90,7 @@ class CharSequenceInputTest {
 
     /** Characters that would continue an address, a network or an EUI if the range were not honoured. */
     private static final List<String[]> PADDING = List.of(new String[] {"", ""}, new String[] {"1", "1"},
-            new String[] {"ab:/", "/:5f"}, new String[] {"é.", "0-"}, new String[] {"[", "]"});
+            new String[] {"ab:/", "/:5f"}, new String[] {"\u00E9.", "0-"}, new String[] {"[", "]"});
 
     private static final InternetAddressParser<Inet4Address, CidrInet4Network> V4_WITHIN = InternetAddress.ipv4Parser()
             .within(List.of(CidrInet4Network.parse("192.0.2.0/24"), CidrInet4Network.parse("10.0.0.0/8")))
