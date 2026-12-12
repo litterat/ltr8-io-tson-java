@@ -9,11 +9,10 @@ history lives in git.
   take them; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-tree`, `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes` and `ltr8-number` are leaves,
-  `ltr8-internet` depends only on `ltr8-unicode-identifier`, and `tson-base` depends only on `ltr8-bind`, `ltr8-internet`,
-  `ltr8-http` and `ltr8-unicode-identifier`; `tson-json` has no dependency on `tson-compiler`, and `tson-encoding`
-  names no type of either stack.
-- `ltr8-jsonpointer` is a leaf that no module of this build requires.
+- `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes`, `ltr8-number` and `ltr8-jsonpointer` are
+  leaves, `tson-tree` depends only on `ltr8-jsonpointer`, `ltr8-internet` only on `ltr8-unicode-identifier`, and
+  `tson-base` only on `ltr8-bind`, `ltr8-internet`, `ltr8-http` and `ltr8-unicode-identifier`; `tson-json` has no
+  dependency on `tson-compiler`, and `tson-encoding` names no type of either stack.
 - `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
   depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
@@ -123,9 +122,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   as stays in `tson-schema`** (`TsonSchema.bindingCandidates`, `entryKey`), being a fact of the linked schema
   that a writer or a tree read needs without binding anything.
 - **`tson-tree`** — **only** `io.ltr8.tson.tree` (the data-document *value* model — `TsonValue` and its
-  pure immutable node types, structure-preserving and query-ergonomic, the read output of tree mode). A
-  true leaf: depends on **nothing** (not even `ltr8-bind` — the nodes aren't bind targets, they're
-  assembled by hand-written readers). The data-tree counterpart to `tson-schema`'s `schema.meta`: same
+  pure immutable node types, structure-preserving and query-ergonomic, the read output of tree mode). It
+  depends on `ltr8-jsonpointer` alone, transitively, which reads `TsonValue.at`'s pointer and whose syntax
+  exception `at` lets through; not even on `ltr8-bind` — the nodes aren't bind targets, they're assembled by
+  hand-written readers. The data-tree counterpart to `tson-schema`'s `schema.meta`: same
   "pure value model in its own module, engine depends on it not the reverse" shape, so JPMS keeps the tree
   from ever coupling to compiler internals. `tson-compiler` depends on it; it names no `tson-compiler` type.
 - **`ltr8-iregex`** — not a module of this build: the library `io.ltr8:ltr8-iregex` (JPMS module and package
@@ -209,8 +209,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
 - **`ltr8-jsonpointer`** — **only** `io.ltr8.jsonpointer`: RFC 6901's JSON Pointer as text and tokens, `JsonPointer`,
   read and written in the pointer's own form and as a URI fragment, with §4's array-index rule over a token. It
   evaluates nothing and holds no document, so it names no tree of any encoding, `tson-tree` and `tson-json`'s
-  included; a caller evaluating a pointer folds its tokens over its own tree. It depends on nothing, and nothing here
-  requires it: a project of its own, as `ltr8-uuid` is, held here only until it leaves for its own repository.
+  included; a caller evaluating a pointer folds its tokens over its own tree. It depends on nothing. `tson-tree` requires it
+  transitively for `TsonValue.at`. A project of its own, as `ltr8-uuid` is, held here only until it leaves for its
+  own repository.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

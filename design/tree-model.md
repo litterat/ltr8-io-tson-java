@@ -6,10 +6,11 @@ only; history lives in git.
 
 **Invariants**
 
-- `tson-tree` requires nothing; `TsonValue` stays a pure value and the header lives on a wrapper.
+- `tson-tree` requires `ltr8-jsonpointer` alone; `TsonValue` stays a pure value and the header lives on a wrapper.
 - `TsonAtom.toString()` renders its value alone — it reaches a `Diagnostic`'s `expected`/`actual`.
-- `get`/`at` never throw; a `TsonMissing` carries the pointer of the step that failed, and the first failure
-  sticks. "Missing" and "absent" stay distinct kinds.
+- `get`/`at` never throw for what a tree lacks; a `TsonMissing` carries the pointer of the step that failed, and
+  the first failure sticks. `at` throws only on a pointer RFC 6901 refuses, judged whole before the first step.
+  "Missing" and "absent" stay distinct kinds.
 - A schemaless read keeps a name as a `TsonAtom` holding text, the data grammar having no other form of one
   ([TSON-DATA] §7.2.5). It carries no referent, there being no closure to resolve in. Under a schema a reference-typed
   position delivers a `schema.meta.TypeRef` in a `TsonAtom` instead. A dependent field's node is whatever the type its
@@ -37,7 +38,7 @@ annotation-aware, every node carrying its own `typeRef()` and `annotations()`.
   "Header directives are properties of the document, not of the body's root value" — is why the header is a
   wrapper rather than two more components on every node, and it makes the tree model the counterpart of the
   parser's own `ast.Document(id, imports, root)` rather than a value model with a hole where the document
-  should be. It needs no dependency, so `tson-tree` still requires nothing.
+  should be. It needs no dependency.
   - **Nothing says it is a data document**, because a data read is what produced it: a root tagged `!schema` is
     a *schema* document, whose value model is the schema model (`schema.meta` and its sibling packages), and a
     Class 1 read refuses one. Classifying a document before deciding how to read it is
@@ -78,9 +79,9 @@ annotation-aware, every node carrying its own `typeRef()` and `annotations()`.
   would otherwise fully qualify every one. The sealed shape independently matches JEP 540's
   `JsonValue`/`JsonObject`/`JsonArray`/`JsonNull` (Simple JSON API, incubating in JDK 28), with
   `TsonRecord` + `TsonMap` staying *more* precise than `JsonObject`, which cannot distinguish the two.
-- **Navigation is lenient but not silent.** `get`/`at` never throw, and the `TsonMissing` they return
-  carries `path()` — the RFC 6901 pointer of the step that *failed*, relative to the node navigation
-  started from — so `at("/a/b/c")` distinguishes "no `b`" (`/a/b`) from "`b` had no `c`" (`/a/b/c`). Every
+- **Navigation is lenient but not silent.** `get`/`at` never throw for what the tree lacks, and the `TsonMissing` they
+  return carries `path()` — the RFC 6901 pointer of the step that *failed*, as written, relative to the node
+  navigation started from — so `at("/a/b/c")` distinguishes "no `b`" (`/a/b`) from "`b` had no `c`" (`/a/b/c`). Every
   missing comes from a navigation step, so there is no singleton and equality is by path; read it without a
   cast via `TsonValue.missingPath()`. The first failure sticks — stepping on past a missing returns the
   same node rather than extending its pointer. "Missing" (not in the tree) and "absent" (written, but
@@ -88,7 +89,7 @@ annotation-aware, every node carrying its own `typeRef()` and `annotations()`.
 - **A name read with no schema is a `TsonAtom`**: a schemaless read cannot tell a name from any other token, and
   what a name names is a closure's question, which a schemaless read has none of. Under a schema a reference-typed
   position delivers the schema model's `TypeRef`, whose `referent()` answers it (`design/references.md`); the tree
-  has no node of its own for it because `tson-tree` depends on nothing.
+  has no node of its own for it because `tson-tree` depends on no schema model.
 - **There is one no-value node, `TsonVoid`, because there is one no-value spelling**: the `_` sentinel. A read that
   failed leaves no node at all — every read is all-or-nothing — so a `TsonVoid` in a tree always means the document
   wrote `_`. `null` is not one — §4 resolves boolean, number and string, so the unquoted token is a `TsonAtom` holding

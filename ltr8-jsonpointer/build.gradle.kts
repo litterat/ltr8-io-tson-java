@@ -3,7 +3,7 @@ plugins {
 }
 
 // RFC 6901's JSON Pointer read to its reference tokens and written back, with no dependency, so that it can leave
-// this build for a repository of its own as ltr8-uuid is to. No module of this build requires it.
+// this build for a repository of its own as ltr8-uuid is to. tson-tree reads TsonValue.at's pointer with it.
 dependencies {
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
