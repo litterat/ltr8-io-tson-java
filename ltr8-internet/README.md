@@ -29,14 +29,15 @@ What each refuses, and the JDK's answer it does not use:
 - **Addresses.** `java.net.InetAddress`'s literal parsing accepts `0177.0.0.1`, the short form `1.2.3` and a bare
   32-bit integer. Here a `dec-octet` has no leading zero and an address is exactly its RFC form; the JDK's types hold
   the value and judge no text. An EUI-48 or EUI-64 address uses one separator throughout, `-` or `:`, and neither
-  width is read as the other.
+  width is read as the other. An IPv6 address carries no zone identifier: RFC 4007 §11's `fe80::1%eth0` is refused,
+  as an address and as a host, and so is the zone in a reference's IP literal (`http://[fe80::1%25eth0]/`), which
+  RFC 6874 added to RFC 3986's syntax and RFC 9844 withdrew.
 - **References.** `java.net.URI` implements RFC 2396: it refuses references RFC 3986 admits and cannot hold a host
   beyond US-ASCII. Nothing is resolved, normalised, case-folded or percent-decoded: a component is the substring the
   text holds, and two references are equal when their texts are. RFC 3987 §4's bidirectional rules are not checked.
 - **Host names.** IDNA2008 maps nothing, so UTS #46 is not applied: a label must already be in its one valid form,
   and text that is not is refused with what to write instead. Refused with their fix: uppercase beyond ASCII, a
-  trailing dot, percent-encoding, and a last label beginning with a digit. A host refuses a zone identifier
-  (`fe80::1%eth0`).
+  trailing dot, percent-encoding, and a last label beginning with a digit.
 
 A refusal is a `…SyntaxException` with a `reason()` and an `index()`; a value a configured parser's options refuse is
 a `…ConstraintException` naming the option. Both extend `IllegalArgumentException`.
