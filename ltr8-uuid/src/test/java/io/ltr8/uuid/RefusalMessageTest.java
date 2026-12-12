@@ -46,7 +46,7 @@ class RefusalMessageTest {
                 arguments("f81d4fae\n[INFO] forged", "expected '-' at index 8 in \"f81d4fae\\u000A[INFO] forged\""),
                 arguments("\u202Ef81d4fae", "expected a hexadecimal digit at index 0 in \"\\u202Ef81d4fae\""),
                 arguments("\"\\", "expected a hexadecimal digit at index 0 in \"\\u0022\\u005C\""),
-                arguments("\uD835\uDFCF", "expected a hexadecimal digit at index 0 in \"\\uD835\\uDFCF\""));
+                arguments("\uD835\uDFCF", "expected a hexadecimal digit at index 0 in \"\uD835\uDFCF\""));
     }
 
     @ParameterizedTest

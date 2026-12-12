@@ -104,7 +104,7 @@ public final class IriSyntaxException extends IllegalArgumentException {
     }
 
     IriSyntaxException(Reason reason, int index, String detail, String text) {
-        super("'" + text + "' " + detail);
+        super(Quoting.quote(text) + " " + detail);
         this.reason = reason;
         this.index = index;
         this.text = text;
@@ -128,7 +128,7 @@ public final class IriSyntaxException extends IllegalArgumentException {
 
     /**
      * What is wrong, for a person, as a predicate on the text that does not quote it, so a caller can lead with its
-     * own subject: {@code "has '^' at index 8, which a URI may not hold in the host"}. Its words may change; it is
+     * own subject: {@code has "^" at index 8, which a URI may not hold in the host}. Its words may change; it is
      * not the contract and not a format to parse.
      */
     public String detail() {

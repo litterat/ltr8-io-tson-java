@@ -20,7 +20,7 @@ public final class IriConversionException extends IllegalArgumentException {
     private final Iri.Grammar grammar;
 
     IriConversionException(URI javaUri, Iri.Grammar grammar, IriSyntaxException cause) {
-        super(AddressGrammar.quote(javaUri.toString()) + " is not " + (grammar == Iri.Grammar.URI
+        super(Quoting.quote(javaUri.toString()) + " is not " + (grammar == Iri.Grammar.URI
                 ? "a URI (RFC 3986)" : "an IRI (RFC 3987)") + ": it " + cause.detail(), cause);
         this.javaUri = javaUri;
         this.grammar = grammar;

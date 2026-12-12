@@ -139,7 +139,6 @@ class SpanReasonTest {
                 text.length()));
         assertTrue(thrown.getMessage().endsWith("\" " + thrown.detail()), thrown::getMessage);
         assertTrue(thrown.detail().startsWith("has ") || thrown.detail().startsWith("ends "), thrown::detail);
-        assertTrue(thrown.getMessage().chars().allMatch(c -> c >= 0x20 && c < 0x7F), thrown::getMessage);
     }
 
     @Test

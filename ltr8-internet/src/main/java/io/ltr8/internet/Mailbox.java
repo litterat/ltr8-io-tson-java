@@ -97,7 +97,7 @@ public final class Mailbox {
     private static Mailbox of(CharSequence text, int from, int to, int at) {
         Object source = Octets.source(text);
         if (MailboxParser.scan(source, from, to, true, true) != at) {
-            throw new IllegalArgumentException(AddressGrammar.quote(Octets.string(source, from, to)) + " is not a "
+            throw new IllegalArgumentException(Quoting.quote(Octets.string(source, from, to)) + " is not a "
                     + "mailbox with its '@' at index " + at);
         }
         return build(source, from, to, at);

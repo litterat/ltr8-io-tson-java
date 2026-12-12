@@ -512,12 +512,9 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
 below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
 
-- [ ] **A library message quotes a refused text whole and unescaped.** A message that quotes the text it refuses
-  bounds it, so a megabyte refused does not become a megabyte message, and escapes each character of General_Category
-  Cc, Cf, Zl, Zp and Cs, so that no control, format or lone surrogate reaches a log as written. The Hangul fillers
-  (Lo, though invisible) and every other character beyond ASCII stay as written. One rule for every `ltr8-*`
-  library's `*SyntaxException` and `*ConstraintException`, with a test per library of a long text and of each
-  category.
+- [ ] **`ltr8-http` quotes raw in its `IllegalArgumentException`s.** `MediaTypeParser`'s builder refusals ("types holds
+  '…'"), `HeldMediaTypes` and `MediaType`'s refusals of a caller's misuse quote the caller's text whole and in single
+  quotes; only the `*SyntaxException` and `*ConstraintException` messages go through `Quoting`. Quote them by it too.
 - [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
   hub's (`../ltr8-bytes/conformance/cases/`, and so on), and each library's `HubVectorsTest` reads them
   (`design/build.md`). What remains before a library moves: the TypeScript implementation reads the same vectors and
@@ -532,8 +529,8 @@ below are what leaves this repository next, and `ltr8-bind`'s own steps are in `
   taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268), and by the
   builder's `validate` reporting every violation to a `UuidOptionRefusal`, `build()` its caller, with `versions`
   taking `long` (#1287), and by the exact form read on a fast path, `byte[]` input, `writeText`, octets at an
-  offset, `UuidRefusal` a lambda of `syntax` and a `LENGTH` refusal's index (#1294); the port takes those changes
-  before the two are compared again.
+  offset, `UuidRefusal` a lambda of `syntax` and a `LENGTH` refusal's index (#1294), and by a refused text quoted by
+  the `ltr8` libraries' one `Quoting` rule (#1326); the port takes those changes before the two are compared again.
   When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
   `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
   `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the
@@ -633,6 +630,14 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   (`ltr8-internet/src/test/java/io/ltr8/internet/`) say every such character is an escape; each holds literal
   non-ASCII text, and `IdnaDerivationTest` holds literal U+200C and U+200D, which no reviewer can see. Write them as
   escapes.
+- [ ] **`tson-atom` quotes the text it refuses whole and unescaped.** A library's message quotes by its own
+  `Quoting` rule, bounded and with Cc, Cf, Zl, Zp and Cs escaped, but `tson-atom` wraps it in a subject of its own,
+  `"'" + text + "' is not a host name: …"`, and quotes raw the same way across its parsers (`AtomRefusal`,
+  `NetworkRefusal`, `ReferenceGrammar` and the `parser` package), so a refused atom still reaches a diagnostic, and a
+  log, whole and as written. Quote it by the same rule, with a test of a long text and of each category.
+- [ ] **`HostNameTest` holds a literal U+200D in its source.** Lines 110 and 111
+  (`ltr8-internet/src/test/java/io/ltr8/internet/HostNameTest.java`) each write a ZERO WIDTH JOINER as it is, which no
+  reviewer can see; write it as `\u200D`.
 - [ ] **A bind read does not judge an annotation on an atom, a container or an element** ([TSON-SCHEMA] §6). With
   `feed => { url: text  n: int32  tags: [text] }` bound to a host record, `url: @nosuch:"x" "/"`, `n: @nosuch:"x" 1`,
   `tags: @nosuch:"x" [a]`, `tags: [@nosuch:"x" a]` and `url: @title:{ a: 1 } "/"` all bind, in a data document and in

@@ -14,9 +14,6 @@ public final class NumberSyntaxException extends IllegalArgumentException {
 
     private static final long serialVersionUID = 1L;
 
-    /** The characters of the text a message quotes at most. */
-    private static final int QUOTED = 40;
-
     /** What was wrong with the text: the first two of its form, the other three of its value. */
     public enum Reason {
 
@@ -75,7 +72,7 @@ public final class NumberSyntaxException extends IllegalArgumentException {
     }
 
     private static String message(Reason reason, int index, CharSequence text, int begin, int end) {
-        String quoted = "\"" + quote(text, begin, end) + "\"";
+        String quoted = Quoting.quote(text, begin, end);
         return switch (reason) {
             case CHARACTER -> quoted + " has a character out of place at index " + index;
             case END -> quoted + " ends at index " + index + " before its form is complete";
@@ -83,26 +80,5 @@ public final class NumberSyntaxException extends IllegalArgumentException {
             case SPECIAL_VALUE -> quoted + " is a special value, which the target does not hold";
             case RANGE -> quoted + " is outside the range the target holds";
         };
-    }
-
-    /**
-     * The first {@link #QUOTED} characters of {@code [begin, end)}, each outside printable ASCII escaped, so that no
-     * text can break, forge or reorder a line of a log the message is written to.
-     */
-    static String quote(CharSequence text, int begin, int end) {
-        int stop = end - begin > QUOTED ? begin + QUOTED : end;
-        StringBuilder out = new StringBuilder(stop - begin + 3);
-        for (int i = begin; i < stop; i++) {
-            char c = text.charAt(i);
-            if (c >= 0x20 && c <= 0x7E && c != '"' && c != '\\') {
-                out.append(c);
-            } else {
-                out.append(String.format("\\u%04X", (int) c));
-            }
-        }
-        if (stop < end) {
-            out.append("...");
-        }
-        return out.toString();
     }
 }

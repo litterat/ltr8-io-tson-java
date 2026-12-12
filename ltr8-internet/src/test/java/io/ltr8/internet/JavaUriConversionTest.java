@@ -106,7 +106,7 @@ class JavaUriConversionTest {
         assertEquals(refused.reason(), refused.getCause().getReason());
         assertEquals("http://[v7.abc]/%E3%80%80", refused.getCause().getInput());
         assertEquals(8, refused.getCause().getIndex());
-        assertEquals("\"http://[v7.abc]/\\u3000\" cannot be held by java.net.URI: Malformed IPv6 address",
+        assertEquals("\"http://[v7.abc]/\u3000\" cannot be held by java.net.URI: Malformed IPv6 address",
                 refused.getMessage());
         assertTrue(value.tryToJavaUri().isEmpty());
     }

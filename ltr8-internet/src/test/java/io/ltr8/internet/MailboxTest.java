@@ -236,7 +236,7 @@ class MailboxTest {
                 (t, from, to, at) -> List.of(), (t, from, to, reason, index) -> List.of(reason, index)));
         MailboxSyntaxException thrown = assertThrows(MailboxSyntaxException.class, () -> MailboxParser.SMTP.parse(
                 text, 1, text.length - 1, Mailbox.value(), MailboxRefusal.throwing()));
-        assertTrue(thrown.getMessage().endsWith("at index 1 in \"\\u7528\\u6237@\\u4F8B\\u3048.\\u30C6\\u30B9\\u30C8\""),
+        assertTrue(thrown.getMessage().endsWith("at index 1 in \"\u7528\u6237@\u4F8B\u3048.\u30C6\u30B9\u30C8\""),
                 thrown.getMessage());
     }
 

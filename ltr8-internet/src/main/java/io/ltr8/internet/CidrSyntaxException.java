@@ -52,7 +52,7 @@ public final class CidrSyntaxException extends IllegalArgumentException {
     private CidrSyntaxException(AddressFamily family, Reason reason, int index, CharSequence text, int from, int to,
             InternetAddressSyntaxException cause) {
         super("not an " + family.label + " network: " + message(reason) + " at index " + index + " in "
-                + AddressGrammar.quote(text, from, to), cause);
+                + Quoting.quote(text, from, to), cause);
         this.reason = reason;
         this.index = index;
     }

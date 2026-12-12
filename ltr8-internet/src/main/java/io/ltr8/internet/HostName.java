@@ -117,7 +117,7 @@ public final class HostName implements Host {
         Octets.checkRange(text, from, to);
         Object source = Octets.source(text);
         if (judgeAny(source, from, to, null) != (idn ? IDN : LDH)) {
-            throw new IllegalArgumentException(AddressGrammar.quote(Octets.string(source, from, to)) + " is not a host "
+            throw new IllegalArgumentException(Quoting.quote(Octets.string(source, from, to)) + " is not a host "
                     + "name " + (idn ? "with" : "without") + " an internationalized label");
         }
         return build(source, from, to, idn);
@@ -193,7 +193,7 @@ public final class HostName implements Host {
         }
         if (Octets.at(text, to - 1) == '.') {
             return refuse(Reason.TRAILING_DOT, to - 1, words, words == null ? null : "ends with a dot, and a host "
-                    + "name carries no trailing dot -- write '" + Octets.string(text, from, to - 1) + "'");
+                    + "name carries no trailing dot -- write " + Quoting.quote(Octets.string(text, from, to - 1)));
         }
         boolean idn = false;
         boolean rightToLeft = false;
@@ -215,9 +215,9 @@ public final class HostName implements Host {
                 if (problem != LDH) {
                     Reason reason = REASONS[reason(problem)];
                     int index = start + index(problem);
-                    return refuse(reason, index, words, words == null ? null : "has the label '"
-                            + Octets.string(text, start, end) + "', which " + ldhPredicate(reason, Octets.at(text,
-                            index)));
+                    return refuse(reason, index, words, words == null ? null : "has the label "
+                            + Quoting.quote(Octets.string(text, start, end)) + ", which "
+                            + ldhPredicate(reason, Octets.at(text, index)));
                 }
                 labelOctets = end - start;
                 lastFirst = Octets.at(text, start);
@@ -228,33 +228,34 @@ public final class HostName implements Host {
                 if (isAscii(label)) {
                     uLabel = Punycode.decode(label.substring(4));
                     if (uLabel == null || isAscii(uLabel)) {
-                        return refuse(Reason.NOT_AN_A_LABEL, start, words, words == null ? null : "has the label '"
-                                + written + "', which begins 'xn--' and is not an A-label: its rest does not decode to "
-                                + "an internationalized label");
+                        return refuse(Reason.NOT_AN_A_LABEL, start, words, words == null ? null : "has the label "
+                                + Quoting.quote(written) + ", which begins 'xn--' and is not an A-label: its rest does "
+                                + "not decode to an internationalized label");
                     }
                     Problem problem = uLabelProblem(uLabel);
                     if (problem != null) {
-                        return refuse(problem.reason, start, words, words == null ? null : "has the A-label '"
-                                + written + "', whose U-label '" + uLabel + "' " + problem.predicate,
-                                problem.idnaViolation, false);
+                        return refuse(problem.reason, start, words, words == null ? null : "has the A-label "
+                                + Quoting.quote(written) + ", whose U-label " + Quoting.quote(uLabel) + " "
+                                + problem.predicate, problem.idnaViolation, false);
                     }
                     String reencoded = Punycode.encode(uLabel);
                     if (reencoded == null || !reencoded.equals(label.substring(4))) {
-                        return refuse(Reason.NOT_AN_A_LABEL, start, words, words == null ? null : "has the label '"
-                                + written + "', which is not the A-label of its own U-label '" + uLabel + "'");
+                        return refuse(Reason.NOT_AN_A_LABEL, start, words, words == null ? null : "has the label "
+                                + Quoting.quote(written) + ", which is not the A-label of its own U-label "
+                                + Quoting.quote(uLabel));
                     }
                     labelOctets = label.length();
                 } else {
                     Problem problem = uLabelProblem(label);
                     if (problem != null) {
                         return refuse(problem.reason, start + problem.offset, words, words == null ? null
-                                : "has the label '" + written + "', which " + problem.predicate, problem.idnaViolation,
-                                true);
+                                : "has the label " + Quoting.quote(written) + ", which " + problem.predicate,
+                                problem.idnaViolation, true);
                     }
                     String encoded = Punycode.encode(label);
                     if (encoded == null) {
-                        return refuse(Reason.LABEL_TOO_LONG, start, words, words == null ? null : "has the label '"
-                                + written + "', too long to encode");
+                        return refuse(Reason.LABEL_TOO_LONG, start, words, words == null ? null : "has the label "
+                                + Quoting.quote(written) + ", too long to encode");
                     }
                     uLabel = label;
                     labelOctets = 4 + encoded.length();
@@ -264,9 +265,9 @@ public final class HostName implements Host {
                 lastFirst = uLabel.codePointAt(0);
             }
             if (labelOctets > 63) {
-                return refuse(Reason.LABEL_TOO_LONG, start, words, words == null ? null : "has the label '"
-                        + Octets.string(text, start, end) + "', which is " + labelOctets + " octets as an A-label, "
-                        + "and a label is at most 63");
+                return refuse(Reason.LABEL_TOO_LONG, start, words, words == null ? null : "has the label "
+                        + Quoting.quote(Octets.string(text, start, end)) + ", which is " + labelOctets + " octets as "
+                        + "an A-label, and a label is at most 63");
             }
             nameOctets += labelOctets + 1;
             if (dot < 0) {
@@ -307,7 +308,8 @@ public final class HostName implements Host {
             Idna.Violation violation = Idna.bidiViolation(label).orElse(null);
             if (violation != null) {
                 return refuse(Reason.BIDI_RULE, start, words, words == null ? null : "holds right-to-left text, and "
-                        + "its label '" + label + "' breaks the Bidi rule: " + violation.message(), violation, false);
+                        + "its label " + Quoting.quote(label) + " breaks the Bidi rule: " + violation.message(),
+                        violation, false);
             }
             if (dot < 0) {
                 return LDH;
@@ -496,7 +498,7 @@ public final class HostName implements Host {
         return switch (reason) {
             case LABEL_CHARACTER -> c == '_'
                     ? "holds '_', a DNS name character and not a host name one: a label is letters, digits and hyphens"
-                    : "holds '" + c + "', and a label is letters, digits and hyphens";
+                    : "holds " + Quoting.quote(String.valueOf(c)) + ", and a label is letters, digits and hyphens";
             case LABEL_HYPHEN -> "begins or ends with a hyphen";
             case RESERVED_HYPHENS -> "has hyphens in its third and fourth places, which are reserved for A-labels "
                     + "(RFC 5890 §2.3.1)";
@@ -543,7 +545,7 @@ public final class HostName implements Host {
     /** The lowercase, NFC spelling of {@code text} as a fix to name, where that would be a host name. */
     static String suggestion(String text) {
         String fixed = Unicode.nfc(text.toLowerCase(Locale.ROOT));
-        return !fixed.equals(text) && judge(fixed, 0, fixed.length(), null) < 0 ? " -- write '" + fixed + "'" : "";
+        return !fixed.equals(text) && judge(fixed, 0, fixed.length(), null) < 0 ? " -- write " + Quoting.quote(fixed) : "";
     }
 
     /** The first index of {@code c} in {@code [from, to)}, or -1. */

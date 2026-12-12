@@ -460,28 +460,6 @@ final class AddressGrammar {
         return -1;
     }
 
-    /**
-     * The first 40 characters of {@code text} over {@code [from, to)} for a message, each outside printable ASCII
-     * escaped, so that no text can break, forge or reorder a line of a log the message is written to.
-     */
-    static String quote(CharSequence text, int from, int to) {
-        int end = to - from > 40 ? from + 40 : to;
-        StringBuilder out = new StringBuilder(end - from + 5).append('"');
-        for (int i = from; i < end; i++) {
-            char c = text.charAt(i);
-            if (c >= 0x20 && c <= 0x7E && c != '"' && c != '\\') {
-                out.append(c);
-            } else {
-                out.append(String.format("\\u%04X", (int) c));
-            }
-        }
-        return out.append(end < to ? "...\"" : "\"").toString();
-    }
-
-    static String quote(CharSequence text) {
-        return quote(text, 0, text.length());
-    }
-
     /** The end an unranged form reads to, a null {@code text} refused by name as {@link #checkRange} refuses it. */
     static int length(CharSequence text) {
         return Objects.requireNonNull(text, "text").length();

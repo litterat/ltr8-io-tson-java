@@ -27,7 +27,7 @@ public final class IriConstraintException extends IllegalArgumentException {
     private final transient Iri iri;
 
     IriConstraintException(Constraint constraint, Iri iri) {
-        super(AddressGrammar.quote(iri.text()) + switch (constraint) {
+        super(Quoting.quote(iri.text()) + switch (constraint) {
             case ALLOW_RELATIVE -> " is a relative reference, and a scheme is required";
             case SCHEMES -> iri.isRelative() ? " has no scheme, and one of a list is required"
                     : " has a scheme outside the list admitted";

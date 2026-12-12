@@ -28,7 +28,7 @@ final class LegacyHostName {
         private static final long serialVersionUID = 1L;
 
         Refused(String reason, String text) {
-            super("'" + text + "' " + reason);
+            super(Quoting.quote(text) + " " + reason);
         }
     }
 
@@ -42,8 +42,8 @@ final class LegacyHostName {
                     + "write the characters themselves", text);
         }
         if (text.endsWith(".")) {
-            throw new Refused("ends with a dot, and a host name carries no trailing dot -- write '"
-                    + text.substring(0, text.length() - 1) + "'", text);
+            throw new Refused("ends with a dot, and a host name carries no trailing dot -- write "
+                    + Quoting.quote(text.substring(0, text.length() - 1)), text);
         }
         List<String> unicodeLabels = new ArrayList<>(4);
         List<String> asciiLabels = new ArrayList<>(4);
@@ -60,25 +60,25 @@ final class LegacyHostName {
                 if (label.startsWith("xn--")) {
                     String uLabel = Idna.decodePunycode(label.substring(4)).orElse(null);
                     if (uLabel == null || isAscii(uLabel)) {
-                        throw new Refused("has the label '" + written + "', which begins 'xn--' and "
+                        throw new Refused("has the label " + Quoting.quote(written) + ", which begins 'xn--' and "
                                 + "is not an A-label: its rest does not decode to an internationalized label", text);
                     }
                     String problem = uLabelProblem(uLabel);
                     if (problem != null) {
-                        throw new Refused("has the A-label '" + written + "', whose U-label '" + uLabel
-                                + "' " + problem, text);
+                        throw new Refused("has the A-label " + Quoting.quote(written) + ", whose U-label "
+                                + Quoting.quote(uLabel) + " " + problem, text);
                     }
                     String reencoded = Idna.encodePunycode(uLabel).orElse(null);
                     if (reencoded == null || !reencoded.equals(label.substring(4))) {
-                        throw new Refused("has the label '" + written + "', which is not the A-label "
-                                + "of its own U-label '" + uLabel + "'", text);
+                        throw new Refused("has the label " + Quoting.quote(written) + ", which is not the A-label "
+                                + "of its own U-label " + Quoting.quote(uLabel), text);
                     }
                     unicodeLabels.add(uLabel);
                     idn = true;
                 } else {
                     String problem = ldhProblem(label);
                     if (problem != null) {
-                        throw new Refused("has the label '" + written + "', which " + problem, text);
+                        throw new Refused("has the label " + Quoting.quote(written) + ", which " + problem, text);
                     }
                     unicodeLabels.add(label);
                 }
@@ -86,12 +86,12 @@ final class LegacyHostName {
             } else {
                 String problem = uLabelProblem(label);
                 if (problem != null) {
-                    throw new Refused("has the label '" + written + "', which " + problem
+                    throw new Refused("has the label " + Quoting.quote(written) + ", which " + problem
                             + suggestion(text), text);
                 }
                 String encoded = Idna.encodePunycode(label).orElse(null);
                 if (encoded == null) {
-                    throw new Refused("has the label '" + written + "', too long to encode", text);
+                    throw new Refused("has the label " + Quoting.quote(written) + ", too long to encode", text);
                 }
                 unicodeLabels.add(label);
                 asciiLabels.add("xn--" + encoded);
@@ -99,7 +99,7 @@ final class LegacyHostName {
             }
             String asciiLabel = asciiLabels.getLast();
             if (asciiLabel.length() > 63) {
-                throw new Refused("has the label '" + written + "', which is " + asciiLabel.length()
+                throw new Refused("has the label " + Quoting.quote(written) + ", which is " + asciiLabel.length()
                         + " octets as an A-label, and a label is at most 63", text);
             }
             if (dot < 0) {
@@ -116,7 +116,7 @@ final class LegacyHostName {
             for (String label : unicodeLabels) {
                 var violation = Idna.bidiViolation(label);
                 if (violation.isPresent()) {
-                    throw new Refused("holds right-to-left text, and its label '" + label + "' breaks "
+                    throw new Refused("holds right-to-left text, and its label " + Quoting.quote(label) + " breaks "
                             + "the Bidi rule: " + violation.get().message(), text);
                 }
             }
@@ -164,7 +164,7 @@ final class LegacyHostName {
                 return c == '_'
                         ? "holds '_', a DNS name character and not a host name one: a label is letters, digits and "
                                 + "hyphens"
-                        : "holds '" + c + "', and a label is letters, digits and hyphens";
+                        : "holds " + Quoting.quote(String.valueOf(c)) + ", and a label is letters, digits and hyphens";
             }
         }
         if (label.charAt(0) == '-' || label.charAt(label.length() - 1) == '-') {
@@ -217,7 +217,7 @@ final class LegacyHostName {
         }
         try {
             parse(fixed);
-            return " -- write '" + fixed + "'";
+            return " -- write " + Quoting.quote(fixed);
         } catch (Refused e) {
             return "";
         }

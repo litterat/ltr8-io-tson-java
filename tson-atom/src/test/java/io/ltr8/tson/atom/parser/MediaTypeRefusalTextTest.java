@@ -47,7 +47,7 @@ class MediaTypeRefusalTextTest {
                     + "digits and ! # $ & - ^ _ . + (RFC 6838 §4.2)",
                     "a media type"),
             new Refusal(ANY, "text/html;a=1;A=2", AtomParseException.class,
-                    "'text/html;a=1;A=2' is not a media type: it has the parameter 'a' twice, and parameters are a map",
+                    "'text/html;a=1;A=2' is not a media type: it has the parameter \"a\" twice, and parameters are a map",
                     "a media type"),
             new Refusal(ANY, "text/plain;charset=utf-8", AtomValidationException.class,
                     "'text/plain;charset=utf-8' carries parameters, and this type admits a media type without them "

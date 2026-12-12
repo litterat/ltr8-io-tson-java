@@ -359,7 +359,7 @@ final class IriGrammar {
         Object refused = read(text, from, to, grammar == Iri.Grammar.IRI ? IriReferenceParser.IRI_REFERENCE
                 : IriReferenceParser.URI_REFERENCE, null, WORDS);
         if (!(refused instanceof Long packed) || REASONS[reason(packed)] != reason || index(packed) != index) {
-            throw new IllegalArgumentException(AddressGrammar.quote(Octets.string(text, from, to)) + " is not "
+            throw new IllegalArgumentException(Quoting.quote(Octets.string(text, from, to)) + " is not "
                     + "refused as " + reason + " at index " + index + " under the " + grammar + " grammar");
         }
         int i = index;
@@ -376,10 +376,10 @@ final class IriGrammar {
             case UNCLOSED_IP_LITERAL -> "has an IP literal opened at index " + i + " and never closed";
             case AFTER_IP_LITERAL -> at(text, i, to) + ", where only a port may follow an IP literal";
             // An IP literal is refused at its first character, and runs to the first ']' after its '['.
-            case IPV6_ADDRESS -> "has '[" + Octets.string(text, i, HostName.indexOf(text, ']', i, to)) + "]', which "
-                    + "is not an IPv6 address (RFC 3986 §3.2.2)";
-            case IP_FUTURE -> "has '[" + Octets.string(text, i, HostName.indexOf(text, ']', i, to)) + "]', which is "
-                    + "not an IPvFuture literal (RFC 3986 §3.2.2)";
+            case IPV6_ADDRESS -> "has " + Quoting.quote("[" + Octets.string(text, i, HostName.indexOf(text, ']', i, to))
+                    + "]") + ", which is not an IPv6 address (RFC 3986 §3.2.2)";
+            case IP_FUTURE -> "has " + Quoting.quote("[" + Octets.string(text, i, HostName.indexOf(text, ']', i, to))
+                    + "]") + ", which is not an IPvFuture literal (RFC 3986 §3.2.2)";
             case PORT -> at(text, i, to) + " in the port, which is digits only";
             case COLON_IN_FIRST_SEGMENT -> "has ':' at index " + i + " in its first segment, which a relative "
                     + "reference may not hold (RFC 3986 §4.2) and a scheme may not precede";
@@ -393,7 +393,7 @@ final class IriGrammar {
     }
 
     private static String at(Object text, int i, int to) {
-        return "has '" + Character.toString(codePointAt(text, i, to)) + "' at index " + i;
+        return "has " + Quoting.quote(Character.toString(codePointAt(text, i, to))) + " at index " + i;
     }
 
     private static String hex(int c) {

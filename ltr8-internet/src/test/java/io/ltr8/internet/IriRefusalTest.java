@@ -42,7 +42,7 @@ class IriRefusalTest {
             assertEquals(List.of(refusal.reason(), refusal.index()), List.of(thrown.reason(), thrown.index()),
                     refusal.text());
             assertEquals(refusal.text(), thrown.text());
-            assertEquals("'" + refusal.text() + "' " + thrown.detail(), thrown.getMessage());
+            assertEquals(Quoting.quote(refusal.text()) + " " + thrown.detail(), thrown.getMessage());
         }));
     }
 
