@@ -766,11 +766,22 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `Lexer.checkNfc` for an unquoted token, `TsonDataStream`'s field names and `ReferenceGrammar` for a quoted one,
   `RecordReader` (`tson-json`) for a JSON member. `tson validate` of `{ "a…": 1 }`, the name `a` and then U+0301 and
   U+0316 in turn, takes 29 s at 262,144 characters and 7 min 37 s at 1,048,576, a 2 MB document; the same name
-  unquoted takes half as long. Refuse a text over a limit before it is normalized, as a `LIMIT_EXCEEDED` naming the
-  limit, at every site that normalizes a document's text: names, references, text and identifier atoms with a
-  `normalization`, enum members and `ValueIdentity`'s comparisons, in both encodings. Counting the token length (the
-  entry above) is needed and is not enough, its default admitting the worst case here. The limit and its default are
-  `SPEC-FEEDBACK.md` #17's to settle; 8,192 characters normalize in some 20 ms.
+  unquoted takes half as long. The cost is the run and not the length, 1,048,576 characters in runs of 30 taking
+  21 ms. Two things are needed, both stated in `SPEC-FEEDBACK.md` #17: a name's maximum length, judged before the
+  form; and for what is normalized and is no name -- an unquoted token, a map key, a set's element, a text atom with a
+  `normalization` -- a `LIMIT_EXCEEDED` for a run of more than 30 combining marks, found before the text is
+  normalized, in both encodings. Counting the token length (the entry above) is not enough, its default admitting the
+  worst case here.
+
+- [ ] **A number of ten characters holds a reader for minutes, or its writer for memory.** `number` admits any
+  exponent a `BigDecimal` holds, and the work is by the digits it stands for. `DecimalParser`'s `multiple_of` is
+  `value.remainder(m)`: against `0.01`, `1e1000000` takes 0.8 s, `1e10000000` 28 s, and `tson validate` of
+  `1e80000000` was stopped at 60 s. So was `5` against `multiple_of: 1e-80000000`, a schema that loads.
+  `JsonDataEmitter`, `JsonNumber.of` and `ComplexParser.write` call `toPlainString()`, which writes `1e80000000` as
+  eighty million digits and runs out of memory at `1e2147483647`; `NumberNarrowing` takes 1.2 s to make a `BigInteger`
+  of `1e10000000`. Bounds by comparison, the digit facets and a set are not affected. Hold an exact decimal to a
+  length written out, and a facet's number to a digit count and an exponent range, as `SPEC-FEEDBACK.md` #17 states
+  them, before any arithmetic.
 
 - [ ] **The schema parser reads at the default limits, and an argument list's depth is unbounded** ([TSON-DATA] §9.1;
   [TSON-SCHEMA] §11.5, §5.2). §9.1 wants a refusal naming the limit and its threshold "rather than … a stack

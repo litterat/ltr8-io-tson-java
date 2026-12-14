@@ -453,12 +453,17 @@ library's: §9.1's 1,048,576 is proposed as its default, with no upper bound but
 
 Under the first two a processor MAY hold a type to less only as a §9.1 limit, a refusal and not a verdict.
 
-**The figures take code points, and an upper bound has to leave room for it.** The libraries count a text in UTF-8
-bytes, in every language, so one text has one answer there. §5.5 counts code points, and stays as it is, so a processor
-counts them itself and hands its library a maximum that admits them all: four times the figure, a code point being at
-most four bytes. Every default fits under its upper bound that way. An upper bound does not, where the text may go
-beyond ASCII, and is a quarter of the library's: 16,384 for `iri`, 2,048 for `regex`, 512 for `identifier`. The others
-are ASCII, a byte a character, and keep the table's.
+**Every length is counted in UTF-8 bytes.** Ruled by the spec's author, for the libraries and for TSON: it is the one
+count every platform makes alike, where a host's own length differs from one to the next. It replaces §5.5's code points
+for `min_length`, `max_length` and `length` at `text` and at every type composed from it, so a processor hands a type's
+figures to its library as they are, and the table is the spec's as it stands. §9.1's token and decoded text lengths,
+stated in code points, change with it. Two things go with the code point:
+
+- **A length no longer counts characters.** `!text ^ { length: 1 }` admits `a` and refuses `é`. An author who means
+  characters writes a `pattern`, `.{1,80}`, which counts code points. §5.5 should say so where it gives the unit, and a
+  message about a length has to name bytes.
+- **A JSON Schema's `maxLength` has no facet of the same meaning**, counting characters as it does. It converts to a
+  `pattern`, or to four times the figure, which admits every text it admits and some it does not.
 
 **A default is overridden through composition, as §5.8 stands, and an upper bound is a field's type.** "A restatement may
 change a **default**" holds in a constructor's body as in any, in either direction. The upper bound needs no new rule:
@@ -498,38 +503,62 @@ bound in user schemas.
   bound holds it too. A refinement still narrows: over a source with a maximum, its default included, a `length` lies
   within it. The rule has to be prose in §7.4, since a field group admits no default on a member (§5.11) and so cannot
   hold `max_length`. It bears on #13: a `max_length` refined over an inherited `length` is the pair this rule refuses.
-  The libraries offer no exact length of a text, `ltr8-bytes`' of octets aside, since it would need the code points
-  they do not count: a processor judges `length` itself, before the form as below, and hands its library a maximum
-  that admits it.
+  The libraries offer no exact length of a text, `ltr8-bytes`' of octets aside; a processor hands its library the one
+  figure as both the minimum and the maximum.
 - **A number's length is of its text, in a text encoding.** Ruled by the spec's author: in TSON text and in JSON it
-  counts the characters written, and a binary encoding has a test and a figure of its own. So do the lengths of a media
+  counts the text as written, and a binary encoding has a test and a figure of its own. So do the lengths of a media
   type, a duration and a period. §5.5 has every facet judge the value and never the spelling, so it must state the
   exception: `1_000` and `1000` are one value of two lengths. A `uint256` written with `0b` is 258 characters, and a
   4,096-bit integer 1,234 digits, past the upper bound: a type wider than about 3,400 bits has values no text spells.
 - **A length is judged before the form.** [TSON-DATA] §5 has the parse first, so an over-long text that is also
   malformed is a resolver error. The libraries judge the length before reading a character, which is what the limit is
   for, and refuse such a text for its length: a validation error. §5 should say that of every length facet.
-- **Where a type has a `normalization`, its length is the value's, and a second limit has to stand before the form.**
-  §5.5 has the length judge the value, after the form, so an `identifier` of 512 code points may be written in 2,048,
-  and under `NFKC_CASEFOLD` in any number, the form removing some characters. No maximum on the text admits every such
-  value, so a library that measures the text first refuses names the facet admits. Nor can the facet bound the work,
-  since the form is made before it is asked: putting combining marks in order is quadratic in the JDK, and a quoted
-  field name of 1,048,576 characters, the most the default policy admits, holds this implementation for seven and a
-  half minutes. Either the facet counts the text as written at such a type, or §9.1 gains a limit on a text that is to
-  be normalized. The second is recommended: it leaves §5.5 as it is, and answers with a refusal and not a verdict.
+- **A name has a maximum: 256 bytes by default, and the library's 2,048 at most.** The default is ruled by the spec's
+  author. `meta.identifier` is the type of type names, parameter names, enum members and the field names of a record
+  stating no name type, so it holds all of them, each segment of a qualified name by itself, and a schemaless
+  document's names through [TSON-DATA] §7.7. A record wanting longer ones states a name type constructed with a
+  `max_length`.
+- **At a type with a `normalization`, the length is of the text as written, before the form is made.** Ruled by the
+  spec's author. §5.5 has every facet judge the value, after the form. Counted there a length cannot bound the work of
+  making the form, and no maximum a library puts on the text agrees with it: 512 bytes of NFC may be written in more,
+  and under `NFKC_CASEFOLD` in any number, the form removing some characters. Counted on the text, once its escapes
+  are read, the rule is the one a number has, and the figure is the library's own. Two things follow for §5.5 to say:
+  a name at the limit is admitted composed and refused decomposed, and a form that lengthens a text, as NFC does
+  U+0958, may write a value its type would not read back.
+- **More than 30 combining marks in a row are refused before the text is normalized.** Ruled by the spec's author.
+  Putting a run in order is quadratic in the JDK: a quoted field name of 1,048,576 characters, all marks but the
+  first, holds this implementation for seven and a half minutes. A name's maximum ends that for names, and not for
+  what is normalized without being one: an unquoted token, asked whether it is in NFC, and a map key or a set's
+  element, compared in it. Length is not the cost there, 1,048,576 characters in runs of 30 taking 21 ms, so §9.1
+  bounds the run and not the text, at the 30 of UAX #15's Stream-Safe Text Format, as a refusal. §9.1 has to say what
+  is counted, and the library's proposal is recommended: each code point of `General_Category=Mark`, and U+FF9E and
+  U+FF9F, which are letters that NFKC makes marks; a default ignorable code point that is no mark neither counts nor
+  ends a run, `NFKC_CASEFOLD` removing it and joining what stood on either side; anything else ends one. That needs no
+  decomposition, where UAX #15 counts non-starters in the text's NFKD.
 - **[TSON-DATA] §5 needs the same figures.** With the edited kernel a schema's `uri` refuses 8,193 characters, and the
   built-in `!uri` with no schema still reads 9,019, its contract being Part 1's prose.
-- **The libraries' limits on a number's bounds are not taken.** They hold a `min`, `max` or `multipleOf` to 1,024 digits
-  and an exponent of -8,192 to 8,192, which holds decimal128 and binary128. This implementation judges its bounds
-  itself, so a bound past that is a type today and can stay one.
+- **An exact decimal is held to its length as if written out with no exponent.** Ruled by the spec's author, for
+  `numeric.decimal_type` and a `complex`'s parts as for `ltr8-number`. The length of the text bounds nothing:
+  `1e80000000` is ten characters, `number` admits it at once, and against `multiple_of: 0.01` this implementation had
+  not judged it after a minute. Its JSON writer spells a decimal out, so the same ten characters are eighty million
+  written. By default 127 is then the largest exponent, and 1,023 the largest any option admits. The float types keep
+  the text's length, each such value being one on their grid. An author whose data is binary64, where `1e-300` is
+  ordinary, declares `float64`; no number in the data below is past the default.
+- **A facet that bounds a number takes the library's limits and not `number`'s: 1,024 digits, and an exponent of
+  -8,192 to 8,192.** Ruled by the spec's author. `min`, `max` and `multiple_of` are typed `number`, so under its
+  default `!float64 ^ { max: 1e308 }`, a type today, would not load, and no `number` at all spells the range of
+  BINARY128 or DECIMAL128, whose exponents reach 4,932 and 6,144. They need a type of their own. No limit is not the
+  answer: `!number ^ { multiple_of: 1e-80000000 }` loads, and judging `5` by it takes over a minute.
 
 **What the spec has to say of the policy.**
 
-- **`max_numeric_literal_length` becomes 1,024, counting characters.** It is 4,096 digits, which no number can be given,
-  and with separators 8,191 characters. 1,024 is the most any type may state, so a schema's own figure decides for a
-  typed number, and an untyped one, which no author bounded, is held to the policy's.
-- **`max_token_length` and `max_text_length` stay.** They bound `text` and everything together, and a type's figure is
-  met first wherever it is lower. §9.1 should say that raising them widens no type.
+- **`max_numeric_literal_length` becomes 1,024, counting bytes of the literal as written.** Ruled by the spec's
+  author. It is 4,096 digits, which no number can be given, and with separators 8,191 characters. 1,024 is the most
+  any type may state, so a schema's own figure decides for a typed number, and an untyped one, which no author
+  bounded, is held to the policy's. An untyped one with a fraction or an exponent is held to it written out, as an
+  exact decimal is: every binary64 in its shortest text fits.
+- **`max_token_length` and `max_text_length` keep their figures, in bytes.** They bound `text` and everything
+  together, and a type's figure is met first wherever it is lower. §9.1 should say that raising them widens no type.
 - **A policy raised past what a processor supports is capped, and reported as capped.** §9.1 already has a processor
   "holding a limit in a narrower type" cap a larger value "at the widest it holds", and the sentence extends to what its
   libraries read: 1,024 for a number, 134,217,728 octets for `bytes`.
@@ -541,14 +570,14 @@ bound in user schemas.
 - **An untyped number keeps its type at any length.** [TSON-DATA] §4 resolves a token by its grammar, so one past a
   limit is a number refused and never a string.
 
-**What is running.** None of it. Every figure above is absent, no library has them on its `main`, and §9.1's text, number
-and binary limits are configured and reported but not yet counted (`BACKLOG.md`). The form is judged before the length,
-and `length` beside `min_length` or `max_length` is accepted wherever one value satisfies both. The corpus has one
-fixture the defaults break, `validate-count-ceiling.tn`, whose `min_length` of 2^63-1 would need a `max_length` beside
-it; two vectors use it. An upper bound written as above meets a defect here: a default or a pin at a constructor's field
-typed by a schema's own refinement of `numeric.count` fails to bind, so `!c {}` is refused where `!c { max_length: 9 }`
-loads.
+**What is running.** None of it. Every figure above is absent, `ltr8-number` alone has its own on `main`, and §9.1's text,
+number and binary limits are configured and reported but not yet counted (`BACKLOG.md`). Lengths count code points.
+The form is judged before the length, and `length` beside `min_length` or `max_length` is accepted wherever one value
+satisfies both. The corpus has one fixture the defaults break, `validate-count-ceiling.tn`, whose `min_length` of
+2^63-1 would need a `max_length` beside it; two vectors use it. An upper bound written as above meets a defect here: a
+default or a pin at a constructor's field typed by a schema's own refinement of `numeric.count` fails to bind, so
+`!c {}` is refused where `!c { max_length: 9 }` loads.
 
 The figures against the schemas and data this implementation is tried on, counting distinct values: of 7,669 URIs and
-5,351 numbers none is over its default, the longest 497 and 61 characters; of 46,510 names and JSON keys one is over
+5,351 numbers none is over its default, the longest 497 and 61 bytes; of 46,510 names and JSON keys one is over
 256, at 293; of 1,119 patterns 8 are over 1,024, 3 over 2,048 and one, at 46,819, over 8,192.
