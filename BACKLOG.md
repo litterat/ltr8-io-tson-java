@@ -247,6 +247,14 @@ spec-required case:
   and that comparison tools canonicalise them. State one rule in §8.1 for both, sorted being what the fixtures
   write, except a derived set in §7.5, and bring the fixture notes into line.
 
+- [ ] **A default or a pin does not bind at a constructor's field typed by a refinement of `numeric.count`.** With
+  `capped => !numeric.count ^ { max: 80 }` and `c => unicode.text_type & { max_length?: capped ~ 10 }`, `a => !c {}`
+  is refused as a `SCHEMA_ERROR`: "TextType rejected the value the schema admits: java.lang.ClassCastException:
+  Cannot cast java.math.BigInteger to java.lang.Long". The pin `= 10` fails the same way. It loads where the field is
+  typed `numeric.count` or an alias of it, where the value is written (`!c { max_length: 9 }`), and where there is no
+  default, so it is the injected value that is read without the field's `Long` binding. `SPEC-FEEDBACK.md` #17's
+  upper bounds are written this way, so the kernel cannot state them until it is fixed.
+
 ## Schema registry
 
 A `TsonSchemaRegistry` holds whole schemas, each read from a document and linked: nothing empty, nothing half
@@ -752,6 +760,17 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   still needs deciding per limit is *where it is counted*: the ones that bound shape are per-container state the
   stream does not keep, where depth was a counter it already had, and the aggregate (total values) needs its own
   counter since §9.1 is explicit that the total is not bounded by the parts.
+
+- [ ] **A name of combining marks holds a reader for minutes.** Putting a run of marks in canonical order is quadratic
+  in the JDK's `Normalizer`, and a name is put in NFC, or asked whether it is, before any length is judged:
+  `Lexer.checkNfc` for an unquoted token, `TsonDataStream`'s field names and `ReferenceGrammar` for a quoted one,
+  `RecordReader` (`tson-json`) for a JSON member. `tson validate` of `{ "a…": 1 }`, the name `a` and then U+0301 and
+  U+0316 in turn, takes 29 s at 262,144 characters and 7 min 37 s at 1,048,576, a 2 MB document; the same name
+  unquoted takes half as long. Refuse a text over a limit before it is normalized, as a `LIMIT_EXCEEDED` naming the
+  limit, at every site that normalizes a document's text: names, references, text and identifier atoms with a
+  `normalization`, enum members and `ValueIdentity`'s comparisons, in both encodings. Counting the token length (the
+  entry above) is needed and is not enough, its default admitting the worst case here. The limit and its default are
+  `SPEC-FEEDBACK.md` #17's to settle; 8,192 characters normalize in some 20 ms.
 
 - [ ] **The schema parser reads at the default limits, and an argument list's depth is unbounded** ([TSON-DATA] §9.1;
   [TSON-SCHEMA] §11.5, §5.2). §9.1 wants a refusal naming the limit and its threshold "rather than … a stack

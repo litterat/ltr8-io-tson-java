@@ -413,3 +413,142 @@ represent, as an out-of-range value at a bound host class is, and not a limit, w
 
 **Suggested resolution.** §4.3 says that a processor rejects a number whose value it cannot hold exactly, as a
 verdict on the value and not as a limit, and §9.1 says that a literal within its length bound may still be one.
+
+## 17. §5.5, §9, [TSON-DATA] §5, §9.1: no atom has a default maximum length, and no upper bound on one
+
+**The problem.** `unicode.text_type` and `binary.bytes_type` declare `max_length` with no default, the constructors that
+compose `text_type` inherit it as it is, and the numeric constructors, `duration_type`, `period_type` and
+`media_type_type` have no length facet at all. So `!uri`, `!email`, `!integer` and the rest admit a text of any length
+unless an author thought to bound it, and the only bound left is §9.1's policy, one number for every type: 1,048,576
+code points for a `duration` and a novel alike. The type is what knows which length is a mistake or an attack.
+
+The evidence is the `ltr8-*` libraries this implementation reads its atoms through. Each is to hold every type of
+variable length to a default maximum, which a caller raises by an explicit option, and to an upper bound of eight times
+that, past which the option itself is refused: there is no "no limit". From there §9.1's policy and §5.5's facets
+promise lengths a processor built on them cannot read.
+
+| Constructor | Default | Upper bound | Counts |
+|---|---|---|---|
+| the numeric constructors | 128 | 1,024 | UTF-8 bytes of the text |
+| `net.uri_type`, `net.iri_type` | 8,192 | 65,536 | UTF-8 bytes of the text |
+| `net.media_type_type` | 1,024 | 8,192 | UTF-8 bytes of the text |
+| `temporal.duration_type`, `temporal.period_type` | 64 | 512 | UTF-8 bytes of the text |
+| `net.email_type` | 1,024 | 8,192 | UTF-8 bytes of the text |
+| `binary.bytes_type` | 16,777,216 | 134,217,728 | octets decoded |
+| `unicode.regex_type` | 1,024 | 8,192 | UTF-8 bytes of the text; in the library's next major version |
+| `unicode.identifier_type` | 256 | 2,048 | UTF-8 bytes of the text; in the library's next major version |
+
+A host name has the standard's 253 octets and 63 a label, which are faults of the text and no option. Dates, times,
+addresses, networks, EUIs and UUIDs are bounded by their form, and an enum by its members. `unicode.text_type` is no
+library's: §9.1's 1,048,576 is proposed as its default, with no upper bound but the policy.
+
+**The choice, which is the spec's author's.**
+
+1. **The spec takes the defaults and the upper bounds, both normative (recommended).** A schema then loads, and a
+   document is valid, at every processor or at none.
+2. It takes the defaults, and leaves the upper bound to each processor, reported. A schema stating a `max_length` of
+   40,000 for a `uri` loads on one processor and not on the next.
+3. It takes neither, and the types stay unbounded. A `uri` of 100,000 characters is valid by the spec, within the
+   default policy, and read by no processor built on these libraries.
+
+Under the first two a processor MAY hold a type to less only as a §9.1 limit, a refusal and not a verdict.
+
+**The figures take code points, and an upper bound has to leave room for it.** The libraries count a text in UTF-8
+bytes, in every language, so one text has one answer there. §5.5 counts code points, and stays as it is, so a processor
+counts them itself and hands its library a maximum that admits them all: four times the figure, a code point being at
+most four bytes. Every default fits under its upper bound that way. An upper bound does not, where the text may go
+beyond ASCII, and is a quarter of the library's: 16,384 for `iri`, 2,048 for `regex`, 512 for `identifier`. The others
+are ASCII, a byte a character, and keep the table's.
+
+**A default is overridden through composition, as §5.8 stands, and an upper bound is a field's type.** "A restatement may
+change a **default**" holds in a constructor's body as in any, in either direction. The upper bound needs no new rule:
+the facet is typed by a refinement of `numeric.count`, and since a restated type narrows by IS-A, no composition widens
+it.
+
+```
+uri_length => !numeric.count ^ { max: 65536 }
+uri_type   => unicode.text_type & atom.specification & { max_length?: net.uri_length ~ 8192 … }
+```
+
+Checked on this implementation: the defaults in user schemas and in a scratch copy of the kernel and `net.tn`, the upper
+bound in user schemas.
+
+| Written | Verdict |
+|---|---|
+| a composed constructor's default raised, lowered, or added where none was | accepted; values are held to the nearest |
+| the same, the default removed (`max_length?: numeric.count`) | refused, §5.8: a default is not removable |
+| `data_uri => !net.uri_type { max_length: 40000 }`, a construction over the default | accepted |
+| a `max_length` over the upper bound, constructed or as a composed default | refused, §5.2: no value of the field's type |
+| the facet restated as a plain `numeric.count` | refused, §5.8: not IS-A the inherited type |
+| `!uri ^ { max_length: 50 }` | accepted |
+| `!uri ^ { max_length: 40000 }` | refused, §5.7: an upper bound moves inward of the source's effective one |
+| `!net.uri_type { min_length: 9000 }` | refused, §7.4: no value satisfies both |
+| `!net.uri_type { length: 9000 }` | refused the same way, where it should be accepted: see `length` below |
+
+**What the spec has to say of the types.**
+
+- **Raising a default is a construction and not a refinement**, so a longer `uri` is a peer of `uri` and not IS-A it.
+  That is right, since a value tagged with the longer type would otherwise stand at every `uri` position, but the
+  defaults make it the first thing an author meets: `!text ^ { max_length: 2000000 }`, legal today, becomes an error.
+  §5.7 should state the case and the spelling that works.
+- **`min_length` lies at or below `max_length`, the default included**, so a `min_length` above the default is written
+  with a `max_length`. Ruled by the spec's author, and the libraries' rule too.
+- **`length` stands by itself.** Ruled by the spec's author: an exact length is written with neither `min_length` nor
+  `max_length` beside it, and replaces the default maximum, so `!net.uri_type { length: 9000 }` is a type. The upper
+  bound holds it too. A refinement still narrows: over a source with a maximum, its default included, a `length` lies
+  within it. The rule has to be prose in §7.4, since a field group admits no default on a member (§5.11) and so cannot
+  hold `max_length`. It bears on #13: a `max_length` refined over an inherited `length` is the pair this rule refuses.
+  The libraries offer no exact length of a text, `ltr8-bytes`' of octets aside, since it would need the code points
+  they do not count: a processor judges `length` itself, before the form as below, and hands its library a maximum
+  that admits it.
+- **A number's length is of its text, in a text encoding.** Ruled by the spec's author: in TSON text and in JSON it
+  counts the characters written, and a binary encoding has a test and a figure of its own. So do the lengths of a media
+  type, a duration and a period. §5.5 has every facet judge the value and never the spelling, so it must state the
+  exception: `1_000` and `1000` are one value of two lengths. A `uint256` written with `0b` is 258 characters, and a
+  4,096-bit integer 1,234 digits, past the upper bound: a type wider than about 3,400 bits has values no text spells.
+- **A length is judged before the form.** [TSON-DATA] §5 has the parse first, so an over-long text that is also
+  malformed is a resolver error. The libraries judge the length before reading a character, which is what the limit is
+  for, and refuse such a text for its length: a validation error. §5 should say that of every length facet.
+- **Where a type has a `normalization`, its length is the value's, and a second limit has to stand before the form.**
+  §5.5 has the length judge the value, after the form, so an `identifier` of 512 code points may be written in 2,048,
+  and under `NFKC_CASEFOLD` in any number, the form removing some characters. No maximum on the text admits every such
+  value, so a library that measures the text first refuses names the facet admits. Nor can the facet bound the work,
+  since the form is made before it is asked: putting combining marks in order is quadratic in the JDK, and a quoted
+  field name of 1,048,576 characters, the most the default policy admits, holds this implementation for seven and a
+  half minutes. Either the facet counts the text as written at such a type, or §9.1 gains a limit on a text that is to
+  be normalized. The second is recommended: it leaves §5.5 as it is, and answers with a refusal and not a verdict.
+- **[TSON-DATA] §5 needs the same figures.** With the edited kernel a schema's `uri` refuses 8,193 characters, and the
+  built-in `!uri` with no schema still reads 9,019, its contract being Part 1's prose.
+- **The libraries' limits on a number's bounds are not taken.** They hold a `min`, `max` or `multipleOf` to 1,024 digits
+  and an exponent of -8,192 to 8,192, which holds decimal128 and binary128. This implementation judges its bounds
+  itself, so a bound past that is a type today and can stay one.
+
+**What the spec has to say of the policy.**
+
+- **`max_numeric_literal_length` becomes 1,024, counting characters.** It is 4,096 digits, which no number can be given,
+  and with separators 8,191 characters. 1,024 is the most any type may state, so a schema's own figure decides for a
+  typed number, and an untyped one, which no author bounded, is held to the policy's.
+- **`max_token_length` and `max_text_length` stay.** They bound `text` and everything together, and a type's figure is
+  met first wherever it is lower. §9.1 should say that raising them widens no type.
+- **A policy raised past what a processor supports is capped, and reported as capped.** §9.1 already has a processor
+  "holding a limit in a narrower type" cap a larger value "at the widest it holds", and the sentence extends to what its
+  libraries read: 1,024 for a number, 134,217,728 octets for `bytes`.
+- **`max_binary_size` is never reached under the other defaults.** A token of 1,048,576 characters holds 786,432 octets
+  of base64 and 524,288 of hex, and 16,777,216 octets are 22,369,624 characters of base64, over the default document
+  size. §9.1 should say the smallest governs, and that a deployment wanting large `bytes` raises all three.
+- **A facet is a verdict and §9.1's limit is a refusal.** A text over its type's maximum is invalid at every processor;
+  one over the policy is refused by this one.
+- **An untyped number keeps its type at any length.** [TSON-DATA] §4 resolves a token by its grammar, so one past a
+  limit is a number refused and never a string.
+
+**What is running.** None of it. Every figure above is absent, no library has them on its `main`, and §9.1's text, number
+and binary limits are configured and reported but not yet counted (`BACKLOG.md`). The form is judged before the length,
+and `length` beside `min_length` or `max_length` is accepted wherever one value satisfies both. The corpus has one
+fixture the defaults break, `validate-count-ceiling.tn`, whose `min_length` of 2^63-1 would need a `max_length` beside
+it; two vectors use it. An upper bound written as above meets a defect here: a default or a pin at a constructor's field
+typed by a schema's own refinement of `numeric.count` fails to bind, so `!c {}` is refused where `!c { max_length: 9 }`
+loads.
+
+The figures against the schemas and data this implementation is tried on, counting distinct values: of 7,669 URIs and
+5,351 numbers none is over its default, the longest 497 and 61 characters; of 46,510 names and JSON keys one is over
+256, at 293; of 1,119 patterns 8 are over 1,024, 3 over 2,048 and one, at 46,819, over 8,192.
