@@ -26,7 +26,8 @@ Each class but `Quote` is named by the unit it counts. Each takes a `CharSequenc
 - `CodePoints`: a text's length in code points (`length`), whether it is longer or shorter than a bound
   (`isLongerThan`, `isShorterThan`), and the code point at an index within a range (`at`).
 - `Utf8`: a text's length in UTF-8 octets (`length`) and its bounds (`isLongerThan`, `isShorterThan`); and RFC 3629's
-  UTF-8 judged, checked and decoded (`isValid`, `check`, `decode`) from a `byte[]` or a `ByteBuffer`.
+  UTF-8 judged, checked and decoded (`isValid`, `check`, `decode`) from a `byte[]` or a `ByteBuffer`, and read to
+  a value of the caller's or answered by the caller's refusal (`read`, with a `Utf8Value` and a `Utf8Refusal`).
 - `Utf16`: the length in UTF-16 units of the text UTF-8 octets decode to (`length`), and where a text's first lone
   surrogate is (`loneSurrogateIndex`).
 - `Quote`: the quotation a message gives text it refused (`of`).
@@ -39,7 +40,9 @@ Each class but `Quote` is named by the unit it counts. Each takes a `CharSequenc
   Python's three: `INVALID_START`, `INVALID_CONTINUATION` or `TRUNCATED`. Its `index()` is the first octet of the
   sequence refused, and its `length()` is the octets of that sequence's maximal subpart, so a caller can resume at
   `index() + length()`. All three are the contract; the message, which names an overlong form, a surrogate or a value
-  past U+10FFFF where that is what the octets begin, may change.
+  past U+10FFFF where that is what the octets begin, may change. `Utf8.read` hands the same three to a
+  `Utf8Refusal` in place of throwing, as every `ltr8` library's refusal function is handed its reason and index, and
+  nothing is caught; `Utf8Refusal.throwing()` is the one place the exception is built.
 - **Measuring never refuses.** Over UTF-16 a lone surrogate counts as the one code point it is, and as U+FFFD's three
   octets in UTF-8: so `Utf8.length` is not `getBytes(UTF_8).length` where the text holds one, and a caller that must
   agree with what it writes refuses a lone surrogate first, with `Utf16.loneSurrogateIndex`. Over UTF-8 each maximal
@@ -78,4 +81,5 @@ Quote.of("a\nb");                       // "a\u000Ab", quotes included
 Utf8.check(octets);                     // Utf8SyntaxException if they are not UTF-8
 Utf8.decode(octets);                    // the same, or the text
 Utf8.isValid(buffer);                   // from position to limit
+Utf8.read(octets, (o, from, to) -> true, (o, from, to, reason, index, length) -> false);  // no exception
 ```

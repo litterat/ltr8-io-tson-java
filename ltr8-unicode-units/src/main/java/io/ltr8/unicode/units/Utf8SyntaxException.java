@@ -1,9 +1,9 @@
 package io.ltr8.unicode.units;
 
 /**
- * Thrown when octets are not UTF-8, by {@link Utf8#decode} and {@link Utf8#check}. {@link #reason()},
- * {@link #index()} and {@link #length()} say what was wrong and where, and are the contract; the message is for
- * reading, and may change.
+ * Thrown when octets are not UTF-8, by {@link Utf8#decode}, {@link Utf8#check} and {@link Utf8Refusal#throwing()}.
+ * {@link #reason()}, {@link #index()} and {@link #length()} say what was wrong and where, and are the contract; the
+ * message is for reading, and may change.
  *
  * <p>The index is of the first octet of the sequence refused, whichever of its octets broke the rule, into the
  * caller's array, or the buffer's absolute index for a {@code ByteBuffer}. The length is of the sequence's maximal
@@ -39,16 +39,16 @@ public final class Utf8SyntaxException extends IllegalArgumentException {
     private final int index;
     private final int length;
 
-    /** {@code lead} is the octet at the index, and {@code next} the one after the subpart, or -1 where there is none. */
-    Utf8SyntaxException(Reason reason, int index, int length, int lead, int next) {
-        super("not UTF-8: " + words(reason, index, length, lead, next));
+    Utf8SyntaxException(Reason reason, int index, int length, String detail) {
+        super(detail);
         this.reason = reason;
         this.index = index;
         this.length = length;
     }
 
-    private static String words(Reason reason, int index, int length, int lead, int next) {
-        String octet = "0x%02X at index %d".formatted(lead, index);
+    /** {@code lead} is the octet at the index, and {@code next} the one after the subpart, or -1 where there is none. */
+    static String words(Reason reason, int index, int length, int lead, int next) {
+        String octet = "not UTF-8: 0x%02X at index %d".formatted(lead, index);
         return switch (reason) {
             case INVALID_START -> octet + (lead < 0xC0 ? " continues a sequence, and none begins before it"
                     : lead < 0xC2 ? " can begin only an overlong form, longer than its value needs"

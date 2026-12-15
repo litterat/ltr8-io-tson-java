@@ -22,5 +22,6 @@ can take it. Read the module's entry in `design/modules.md`.
   each Unicode version -- General_Category, default ignorables, and so the limit on combining marks in a row -- is
   `ltr8-unicode-identifier`'s, which carries versioned tables. A release per Unicode version is what this library
   exists not to need.
-- A refusal is a packed `long` (reason ordinal, index) until the throwing path builds the exception, so `isValid`
-  allocates nothing.
+- A refusal is a packed `long` (reason ordinal, index) until `Utf8.read` hands it to a `Utf8Refusal`, so `isValid`
+  allocates nothing. `ThrowingRefusal`, `Utf8Refusal.throwing()`, is the one place a `Utf8SyntaxException` is built,
+  and nothing here catches one.

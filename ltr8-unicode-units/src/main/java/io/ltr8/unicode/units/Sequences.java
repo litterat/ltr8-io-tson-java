@@ -59,8 +59,11 @@ final class Sequences {
         return WELL_FORMED;
     }
 
+    /** {@code values()} copies its array on every call; a refusal handed to a function allocates nothing. */
+    private static final Utf8SyntaxException.Reason[] REASONS = Utf8SyntaxException.Reason.values();
+
     static Utf8SyntaxException.Reason reason(long refusal) {
-        return Utf8SyntaxException.Reason.values()[(int) (refusal >>> 32)];
+        return REASONS[(int) (refusal >>> 32)];
     }
 
     static int index(long refusal) {

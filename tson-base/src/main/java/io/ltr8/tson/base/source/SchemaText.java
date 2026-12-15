@@ -2,7 +2,9 @@ package io.ltr8.tson.base.source;
 
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.unicode.units.Utf8;
-import io.ltr8.unicode.units.Utf8SyntaxException;
+import io.ltr8.unicode.units.Utf8Refusal;
+import io.ltr8.unicode.units.Utf8Value;
+import java.nio.charset.StandardCharsets;
 
 /** A fetched schema document's octets read as its text, shared by every source that reads octets. */
 final class SchemaText {
@@ -17,11 +19,21 @@ final class SchemaText {
      * deployment could change.
      */
     static String of(String reference, byte[] octets) {
-        try {
-            return Utf8.decode(octets);
-        } catch (Utf8SyntaxException e) {
-            throw new SchemaValidationException("the schema document '" + reference + "' is " + e.getMessage()
-                    + " ([TSON-DATA] §7.1)", e);
+        String text = Utf8.read(octets, TEXT, REFUSED);
+        if (text == null) {
+            throw new SchemaValidationException("the schema document '" + reference + "' is "
+                    + Utf8.read(octets, NONE, DETAIL) + " ([TSON-DATA] §7.1)");
         }
+        return text;
     }
+
+    // Capturing nothing, so that a document read allocates no function; the refused one is read twice, for its words.
+    private static final Utf8Value<byte[], String> TEXT =
+            (octets, from, to) -> new String(octets, from, to - from, StandardCharsets.UTF_8);
+
+    private static final Utf8Refusal<byte[], String> REFUSED = (octets, from, to, reason, index, length) -> null;
+
+    private static final Utf8Value<byte[], String> NONE = (octets, from, to) -> null;
+
+    private static final Utf8Refusal<byte[], String> DETAIL = Utf8Refusal::detail;
 }

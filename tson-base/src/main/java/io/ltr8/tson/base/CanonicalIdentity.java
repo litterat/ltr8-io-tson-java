@@ -7,7 +7,6 @@ import io.ltr8.internet.Iri;
 import io.ltr8.internet.IriSyntaxException;
 import io.ltr8.unicode.identifier.Unicode;
 import io.ltr8.unicode.units.Utf8;
-import io.ltr8.unicode.units.Utf8SyntaxException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
@@ -305,14 +304,12 @@ public final class CanonicalIdentity {
                 bytes[length++] = (byte) octet(reference, written, end);
                 end += 3;
             }
-            String decoded;
-            try {
-                decoded = Utf8.decode(bytes, 0, length);
-            } catch (Utf8SyntaxException e) {
+            if (!Utf8.isValid(bytes, 0, length)) {
                 throw new SchemaValidationException("'" + reference + "' percent-encodes '"
                         + written.substring(i, end) + "', which is not the UTF-8 of any character, so the "
                         + "reference has no IRI form");
             }
+            String decoded = new String(bytes, 0, length, StandardCharsets.UTF_8);
             decoded.codePoints().forEach(cp -> {
                 if (!Iri.isUcschar(cp) || isBidiFormatting(cp)) {
                     throw new SchemaValidationException(("'%s' percent-encodes U+%04X, which an IRI cannot hold as "

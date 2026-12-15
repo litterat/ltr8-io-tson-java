@@ -215,7 +215,7 @@ public final class Utf8 {
      * @throws NullPointerException if {@code octets} is null
      */
     public static void check(byte[] octets) {
-        check(octets, 0, octets.length);
+        read(octets, 0, octets.length, NOTHING, Utf8Refusal.throwing());
     }
 
     /**
@@ -226,24 +226,18 @@ public final class Utf8 {
      * @throws NullPointerException      if {@code octets} is null
      */
     public static void check(byte[] octets, int from, int to) {
-        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").length);
-        long refusal = Sequences.refusal(octets, from, to);
-        if (refusal != Sequences.WELL_FORMED) {
-            int index = Sequences.index(refusal);
-            int length = Sequences.subpart(octets, index, to);
-            throw new Utf8SyntaxException(Sequences.reason(refusal), index, length, octets[index] & 0xFF,
-                    (index + length < to ? octets[index + length] & 0xFF : -1));
-        }
+        read(octets, from, to, NOTHING, Utf8Refusal.throwing());
     }
 
     /**
-     * Refuses the buffer's octets from its position to its limit as {@link #decode(ByteBuffer)} would, building no text.
+     * Refuses the buffer's octets from its position to its limit as {@link #decode(ByteBuffer)} would, building no
+     * text.
      *
      * @throws Utf8SyntaxException  if they are not UTF-8, with the buffer's absolute index
      * @throws NullPointerException if {@code octets} is null
      */
     public static void check(ByteBuffer octets) {
-        check(octets, octets.position(), octets.limit());
+        read(octets, octets.position(), octets.limit(), BUFFER_NOTHING, Utf8Refusal.throwing());
     }
 
     /**
@@ -255,14 +249,7 @@ public final class Utf8 {
      * @throws NullPointerException      if {@code octets} is null
      */
     public static void check(ByteBuffer octets, int from, int to) {
-        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").limit());
-        long refusal = refusal(octets, from, to);
-        if (refusal != Sequences.WELL_FORMED) {
-            int index = Sequences.index(refusal);
-            int length = Sequences.subpart(octets, index, to);
-            throw new Utf8SyntaxException(Sequences.reason(refusal), index, length, octets.get(index) & 0xFF,
-                    (index + length < to ? octets.get(index + length) & 0xFF : -1));
-        }
+        read(octets, from, to, BUFFER_NOTHING, Utf8Refusal.throwing());
     }
 
     /**
@@ -273,7 +260,7 @@ public final class Utf8 {
      * @throws NullPointerException if {@code octets} is null
      */
     public static String decode(byte[] octets) {
-        return decode(octets, 0, octets.length);
+        return read(octets, 0, octets.length, TEXT, Utf8Refusal.throwing());
     }
 
     /**
@@ -284,10 +271,7 @@ public final class Utf8 {
      * @throws NullPointerException      if {@code octets} is null
      */
     public static String decode(byte[] octets, int from, int to) {
-        check(octets, from, to);
-        // The JDK's decoder, which substitutes U+FFFD for what it cannot decode, is safe only because the check above
-        // has refused all of it; it is many times faster than building the string here.
-        return new String(octets, from, to - from, StandardCharsets.UTF_8);
+        return read(octets, from, to, TEXT, Utf8Refusal.throwing());
     }
 
     /**
@@ -297,7 +281,7 @@ public final class Utf8 {
      * @throws NullPointerException if {@code octets} is null
      */
     public static String decode(ByteBuffer octets) {
-        return decode(octets, octets.position(), octets.limit());
+        return read(octets, octets.position(), octets.limit(), BUFFER_TEXT, Utf8Refusal.throwing());
     }
 
     /**
@@ -308,14 +292,86 @@ public final class Utf8 {
      * @throws NullPointerException      if {@code octets} is null
      */
     public static String decode(ByteBuffer octets, int from, int to) {
-        check(octets, from, to);
+        return read(octets, from, to, BUFFER_TEXT, Utf8Refusal.throwing());
+    }
+
+    /**
+     * {@code value} of {@code octets} where they are UTF-8, and otherwise {@code refusal} of their first ill-formed
+     * sequence: its reason, the index of its first octet, and the length of its maximal subpart. Neither is called
+     * but once, and nothing is caught.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T read(byte[] octets, Utf8Value<byte[], T> value, Utf8Refusal<byte[], T> refusal) {
+        return read(octets, 0, octets.length, value, refusal);
+    }
+
+    /**
+     * {@link #read(byte[], Utf8Value, Utf8Refusal)} of {@code octets[from, to)}, the refusal's index into
+     * {@code octets}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within the array
+     * @throws NullPointerException      if an argument is null
+     */
+    public static <T> T read(byte[] octets, int from, int to, Utf8Value<byte[], T> value,
+            Utf8Refusal<byte[], T> refusal) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").length);
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(refusal, "refusal");
+        long judged = Sequences.refusal(octets, from, to);
+        if (judged == Sequences.WELL_FORMED) {
+            return value.value(octets, from, to);
+        }
+        int index = Sequences.index(judged);
+        return refusal.refuse(octets, from, to, Sequences.reason(judged), index, Sequences.subpart(octets, index, to));
+    }
+
+    /**
+     * {@link #read(byte[], Utf8Value, Utf8Refusal)} of the buffer's octets from its position to its limit.
+     *
+     * @throws NullPointerException if an argument is null
+     */
+    public static <T> T read(ByteBuffer octets, Utf8Value<ByteBuffer, T> value, Utf8Refusal<ByteBuffer, T> refusal) {
+        return read(octets, octets.position(), octets.limit(), value, refusal);
+    }
+
+    /**
+     * {@link #read(byte[], Utf8Value, Utf8Refusal)} of the buffer's octets at absolute indices {@code [from, to)},
+     * the refusal's index absolute.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within the buffer's limit
+     * @throws NullPointerException      if an argument is null
+     */
+    public static <T> T read(ByteBuffer octets, int from, int to, Utf8Value<ByteBuffer, T> value,
+            Utf8Refusal<ByteBuffer, T> refusal) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").limit());
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(refusal, "refusal");
+        long judged = refusal(octets, from, to);
+        if (judged == Sequences.WELL_FORMED) {
+            return value.value(octets, from, to);
+        }
+        int index = Sequences.index(judged);
+        return refusal.refuse(octets, from, to, Sequences.reason(judged), index, Sequences.subpart(octets, index, to));
+    }
+
+    private static final Utf8Value<byte[], Void> NOTHING = (octets, from, to) -> null;
+
+    private static final Utf8Value<ByteBuffer, Void> BUFFER_NOTHING = (octets, from, to) -> null;
+
+    // The JDK's decoder, which substitutes U+FFFD for what it cannot decode, is safe only because read calls a value on
+    // octets it has judged; it is many times faster than building the string here.
+    private static final Utf8Value<byte[], String> TEXT =
+            (octets, from, to) -> new String(octets, from, to - from, StandardCharsets.UTF_8);
+
+    private static final Utf8Value<ByteBuffer, String> BUFFER_TEXT = (octets, from, to) -> {
         if (octets.hasArray()) {
             return new String(octets.array(), octets.arrayOffset() + from, to - from, StandardCharsets.UTF_8);
         }
         byte[] copy = new byte[to - from];
         octets.get(from, copy);
         return new String(copy, StandardCharsets.UTF_8);
-    }
+    };
 
     /** The first refusal in the buffer's range, its index absolute in the buffer, or {@link Sequences#WELL_FORMED}. */
     private static long refusal(ByteBuffer octets, int from, int to) {

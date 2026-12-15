@@ -48,6 +48,41 @@ class Utf8Test {
         }
         assertFalse(Utf8.isValid(octets));
         assertFalse(Utf8.isValid(ByteBuffer.wrap(octets)));
+        String message = assertThrows(Utf8SyntaxException.class, () -> Utf8.check(octets)).getMessage();
+        assertEquals(reason + " 2 " + length + " " + message, Utf8.read(octets, (o, from, to) -> "read",
+                (o, from, to, r, index, subpart) -> r + " " + index + " " + subpart + " "
+                        + Utf8Refusal.detail(o, from, to, r, index, subpart)));
+        assertEquals(reason + " 2 " + length + " " + message, Utf8.read(ByteBuffer.wrap(octets), (o, from, to) -> "read",
+                (o, from, to, r, index, subpart) -> r + " " + index + " " + subpart + " "
+                        + Utf8Refusal.detail(o, from, to, r, index, subpart)));
+    }
+
+    @Test
+    void readHandsWellFormedOctetsToTheValueAndNothingToTheRefusal() {
+        byte[] octets = "xcaf\u00E9y".getBytes(StandardCharsets.UTF_8);
+        assertEquals("caf\u00E9", Utf8.read(octets, 1, octets.length - 1,
+                (o, from, to) -> new String(o, from, to - from, StandardCharsets.UTF_8),
+                (o, from, to, reason, index, length) -> { throw new AssertionError(reason); }));
+        ByteBuffer direct = ByteBuffer.allocateDirect(octets.length).put(octets).flip().position(1);
+        assertEquals("1 6", Utf8.read(direct, 1, 6, (o, from, to) -> from + " " + to,
+                (o, from, to, reason, index, length) -> { throw new AssertionError(reason); }));
+        assertEquals(1, direct.position());
+    }
+
+    @Test
+    void readAnswersARefusalWithWhatTheRefusalReturnsAndTheThrowingOneThrowsWhatCheckThrows() {
+        byte[] octets = {'a', (byte) 0xE2, (byte) 0x82, 'b'};
+        assertEquals(Boolean.FALSE, Utf8.read(octets, (o, from, to) -> true, (o, from, to, r, i, n) -> false));
+        Utf8SyntaxException thrown = assertThrows(Utf8SyntaxException.class,
+                () -> Utf8.read(octets, (o, from, to) -> "", Utf8Refusal.throwing()));
+        Utf8SyntaxException checked = assertThrows(Utf8SyntaxException.class, () -> Utf8.check(octets));
+        assertEquals(checked.getMessage(), thrown.getMessage());
+        assertEquals(List.of(checked.reason(), checked.index(), checked.length()),
+                List.of(thrown.reason(), thrown.index(), thrown.length()));
+        assertThrows(NullPointerException.class, () -> Utf8.read(octets, null, Utf8Refusal.throwing()));
+        assertThrows(NullPointerException.class, () -> Utf8.read(octets, (o, from, to) -> "", null));
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> Utf8.read(octets, 2, 5, (o, from, to) -> "", Utf8Refusal.throwing()));
     }
 
     /** The reason is the table's; the message still names the form a refused second octet would have begun. */
