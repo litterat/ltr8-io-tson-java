@@ -35,6 +35,10 @@ dependencies {
     // and writes through ltr8-bytes, on ltr8-uuid's terms.
     implementation(project(":ltr8-bytes"))
 
+    // A refused text is quoted by the rule every ltr8 library quotes by, and a length counted in code points, through
+    // ltr8-unicode-units. `implementation`: no public signature names the library.
+    implementation(project(":ltr8-unicode-units"))
+
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

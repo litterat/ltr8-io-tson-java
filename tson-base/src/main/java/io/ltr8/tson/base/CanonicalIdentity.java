@@ -6,10 +6,8 @@ import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.IriSyntaxException;
 import io.ltr8.unicode.identifier.Unicode;
+import io.ltr8.unicode.units.Utf8;
 
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
@@ -300,21 +298,18 @@ public final class CanonicalIdentity {
                 continue;
             }
             int end = i;
-            ByteBuffer bytes = ByteBuffer.allocate(written.length());
+            byte[] bytes = new byte[(written.length() - i) / 3];
+            int length = 0;
             while (end < written.length() && written.charAt(end) == '%' && octet(reference, written, end) >= 0x80) {
-                bytes.put((byte) octet(reference, written, end));
+                bytes[length++] = (byte) octet(reference, written, end);
                 end += 3;
             }
-            bytes.flip();
-            String decoded;
-            try {
-                decoded = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                        .onUnmappableCharacter(CodingErrorAction.REPORT).decode(bytes).toString();
-            } catch (CharacterCodingException e) {
+            if (!Utf8.isValid(bytes, 0, length)) {
                 throw new SchemaValidationException("'" + reference + "' percent-encodes '"
                         + written.substring(i, end) + "', which is not the UTF-8 of any character, so the "
                         + "reference has no IRI form");
             }
+            String decoded = new String(bytes, 0, length, StandardCharsets.UTF_8);
             decoded.codePoints().forEach(cp -> {
                 if (!Iri.isUcschar(cp) || isBidiFormatting(cp)) {
                     throw new SchemaValidationException(("'%s' percent-encodes U+%04X, which an IRI cannot hold as "

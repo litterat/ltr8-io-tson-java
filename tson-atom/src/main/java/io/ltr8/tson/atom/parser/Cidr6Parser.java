@@ -10,6 +10,7 @@ import io.ltr8.internet.InternetAddress;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Cidr6Type;
+import io.ltr8.unicode.units.Quote;
 import java.util.Optional;
 
 /**
@@ -91,8 +92,8 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
                     && InternetAddress.isIpv6(text, from, index - 1)) {
                 throw NetworkRefusal.prefixAboveWidth(text.toString(), index, CidrInet6Network.FAMILY_BITS);
             }
-            throw new AtomParseException("'" + text
-                    + "' is not a valid IPv6 network -- expected RFC 4632's CIDR notation, an address followed by "
+            throw new AtomParseException(Quote.of(text, from, to)
+                    + " is not a valid IPv6 network -- expected RFC 4632's CIDR notation, an address followed by "
                     + "'/' and a prefix length of 0-128, with zero host bits beyond the prefix (§5.5)",
                     "an IPv6 network in CIDR notation");
         }

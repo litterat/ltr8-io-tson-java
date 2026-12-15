@@ -14,6 +14,9 @@ dependencies {
     // method, so the constraint model carries the dependency rather than splitting one coherence rule
     // across two modules. `implementation`: no public schema-model signature names a ltr8-iregex type.
     implementation("io.ltr8:ltr8-iregex:1.0.0")
+    // A member's length is counted in code points through ltr8-unicode-units, as the atom's parser counts a value's.
+    // `implementation`: no public signature names the library.
+    implementation(project(":ltr8-unicode-units"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

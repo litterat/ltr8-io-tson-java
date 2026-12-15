@@ -161,7 +161,7 @@ way: `snake_case` keys, and a field with nothing to say left out rather than wri
            "unicode_data_version":"16.0","limits":{"max_depth":64,"max_token_length":1048576,…}},
  "files":[{"file":"person-data.tn","outcome":"REJECTED","errors":[
    {"path":"/age","schema_pointer":"/person/age","schema_id":"example.com/…/person.tn",
-    "code":"ATOM_FORM_INVALID","message":"'int32': 'thirty' is not a valid integer …",
+    "code":"ATOM_FORM_INVALID","message":"'int32': \"thirty\" is not a valid integer …",
     "expected":"an integer or based-integer form","actual":"thirty",
     "data_position":"5:8:154","schema_position":"17:5:677"}]}],
  "errors":[]}

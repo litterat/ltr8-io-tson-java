@@ -40,7 +40,7 @@ class QualifiedNameSegmentsTest {
     void aFirstSegmentThatIsNoIdentifierIsNoName() {
         SchemaValidationException refused = assertThrows(SchemaValidationException.class,
                 () -> segments("1x.orders"));
-        assertTrue(refused.getMessage().contains("'1x' is no name"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("\"1x\" is no name"), refused.getMessage());
     }
 
     /** A further segment is the family's to judge where the walk enters it, so it splits whatever it holds. */

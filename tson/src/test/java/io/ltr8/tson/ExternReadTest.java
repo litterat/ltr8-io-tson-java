@@ -213,7 +213,7 @@ public class ExternReadTest {
                 + "memo => { other: int32 }\n@count_x:-1 y => { a: text }\n"
                 + "z => @rec_x:{ a: x  memo: !memo { other: 1 } } { b: text }\n");
         assertEquals(2, got.size(), String.join("\n", got));
-        assertTrue(got.stream().anyMatch(line -> line.startsWith("SCHEMA_ERROR /y:") && line.contains("'-1' is "
+        assertTrue(got.stream().anyMatch(line -> line.startsWith("SCHEMA_ERROR /y:") && line.contains("\"-1\" is "
                 + "less than the minimum 0 (read in the scope of example.test/lib.tn, through the extern 'count_x' of "
                 + "example.test/subject.tn; [TSON-SCHEMA] §7.9)")), String.join("\n", got));
         assertTrue(got.stream().anyMatch(line -> line.startsWith("SCHEMA_ERROR /z:")

@@ -1,6 +1,7 @@
 package io.ltr8.tson.atom;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.unicode.units.Quote;
 
 /**
  * One atom's refusal of one token, shaped for a {@link Diagnostic} and classified in one place.
@@ -55,10 +56,10 @@ public record AtomRefusal(Diagnostic.Code code, String message, String expected,
             case AtomValidationException e -> new AtomRefusal(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION,
                     e.getMessage(), e.expected(), text);
             case ArithmeticException ignored -> new AtomRefusal(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION,
-                    text + " does not fit in " + target.getSimpleName(),
+                    Quote.of(text) + " does not fit in " + target.getSimpleName(),
                     "a value that fits " + target.getSimpleName(), text);
             case IllegalArgumentException e -> new AtomRefusal(Diagnostic.Code.TYPE_MISMATCH,
-                    "cannot bind '" + text + "' to " + target.getSimpleName() + ": " + e.getMessage(),
+                    "cannot bind " + Quote.of(text) + " to " + target.getSimpleName() + ": " + e.getMessage(),
                     target.getSimpleName(), text);
             default -> throw failure;
         };

@@ -124,7 +124,7 @@ watching every differing document get rejected.
 `expected` alongside its message, filled at each throw site from the facet that rejected the value, and all
 three atom report sites (`AtomTypeReader`, `TypeTagCheck.violation`, `DataClassObjectReader.bindBuiltin`)
 pass it straight through. Naming the type there — `a value satisfying quantity_t` against a message
-reading `'99999' is greater than the maximum 100` — would make the structured half carry strictly *less* than
+reading `"99999" is greater than the maximum 100` — would make the structured half carry strictly *less* than
 the prose, so a consumer wanting the bound would have to regex the sentence. That exception's own Javadoc fixes the
 vocabulary at six shapes and no site invents a seventh:
 
@@ -137,7 +137,7 @@ vocabulary at six shapes and no site invents a seventh:
 | a grammar (parse failures only) | `an RFC 3339 date-time`, `an integer or based-integer form` |
 | a prohibition | `not NaN`, `a finite value` |
 
-The declaring type name leads the *message* instead (`'my_percentage': '500' is greater than the maximum
+The declaring type name leads the *message* instead (`'my_percentage': "500" is greater than the maximum
 100`) — it is what an author wrote and can act on, so giving up `expected` must not drop it from the
 diagnostic entirely. `AtomTypeExceptionTest` pins all six shapes against the real parsers, because the
 field's value is that it is one vocabulary across atoms, not a per-parser phrasing.

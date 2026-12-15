@@ -9,6 +9,7 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.schema.net.HostnameType;
+import io.ltr8.unicode.units.Quote;
 
 import java.util.Optional;
 
@@ -80,16 +81,17 @@ public final class HostnameParser implements AtomTypeParser<HostName> {
 
         @Override
         public HostName syntax(CharSequence text, int from, int to, HostSyntaxException.Reason reason, int index) {
-            throw new AtomParseException("'" + text + "' is not a host name: it " + HostSyntaxException.detail(text,
-                    from, to, reason, index), "a host name");
+            throw new AtomParseException(Quote.of(text, from, to) + " is not a host name: it "
+                    + HostSyntaxException.detail(text, from, to, reason, index), "a host name");
         }
 
         @Override
         public HostName constraint(CharSequence text, int from, int to,
                 HostNameConstraintException.Constraint constraint) {
             throw switch (constraint) {
-                case ALLOW_IDN -> new AtomValidationException("'" + text + "' is an internationalized host name, and this "
-                        + "type admits only names of ASCII labels (allow_idn: false)",
+                case ALLOW_IDN -> new AtomValidationException(Quote.of(text, from, to)
+                        + " is an internationalized host name, and this type admits only names of ASCII labels "
+                        + "(allow_idn: false)",
                         "a host name with no internationalized label");
             };
         }

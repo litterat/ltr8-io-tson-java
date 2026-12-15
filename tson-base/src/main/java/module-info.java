@@ -69,6 +69,10 @@ module io.ltr8.tson.base {
     // and restriction levels, and the engines above read its normalization forms and identifier profiles directly.
     requires transitive io.ltr8.unicode.identifier;
 
+    // UTF-8 decoded without substitution, for a fetched schema document and a percent-encoded identity; no public
+    // signature names its types.
+    requires io.ltr8.unicode.units;
+
     exports io.ltr8.tson.base;
     exports io.ltr8.tson.base.io;
 

@@ -8,6 +8,7 @@ import io.ltr8.number.NumberForms;
 import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.schema.numeric.DecimalType;
+import io.ltr8.unicode.units.Quote;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -60,7 +61,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
     private BigDecimal readExact(String text) {
         NumberForm form = DataNumbers.GRAMMAR.tryParse(text)
                 .filter(f -> f instanceof NumberForm.IntegerForm || f instanceof NumberForm.FloatForm)
-                .orElseThrow(() -> new AtomParseException("'" + text + "' is not a valid exact number -- "
+                .orElseThrow(() -> new AtomParseException(Quote.of(text) + " is not a valid exact number -- "
                         + "only integer and float forms are accepted (§5.6); !number does not accept "
                         + "based-integer or the special values", "an integer or float form"));
 
@@ -74,27 +75,27 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
     private void validate(BigDecimal value, String text) {
         constraints.min().ifPresent(m -> {
             if (value.compareTo(m) < 0) {
-                throw new AtomValidationException("'" + text + "' is less than the minimum " + m, ">= " + m);
+                throw new AtomValidationException(Quote.of(text) + " is less than the minimum " + m, ">= " + m);
             }
         });
         constraints.exclusiveMin().ifPresent(m -> {
             if (value.compareTo(m) <= 0) {
-                throw new AtomValidationException("'" + text + "' must be strictly greater than " + m, "> " + m);
+                throw new AtomValidationException(Quote.of(text) + " must be strictly greater than " + m, "> " + m);
             }
         });
         constraints.max().ifPresent(m -> {
             if (value.compareTo(m) > 0) {
-                throw new AtomValidationException("'" + text + "' is greater than the maximum " + m, "<= " + m);
+                throw new AtomValidationException(Quote.of(text) + " is greater than the maximum " + m, "<= " + m);
             }
         });
         constraints.exclusiveMax().ifPresent(m -> {
             if (value.compareTo(m) >= 0) {
-                throw new AtomValidationException("'" + text + "' must be strictly less than " + m, "< " + m);
+                throw new AtomValidationException(Quote.of(text) + " must be strictly less than " + m, "< " + m);
             }
         });
         constraints.multipleOf().ifPresent(m -> {
             if (value.remainder(m).compareTo(BigDecimal.ZERO) != 0) {
-                throw new AtomValidationException("'" + text + "' is not a multiple of " + m, "a multiple of " + m);
+                throw new AtomValidationException(Quote.of(text) + " is not a multiple of " + m, "a multiple of " + m);
             }
         });
         // Both digit-count facets measure the value, never the spelling: numeric.tn's own @doc says "scale is
@@ -105,7 +106,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
         constraints.totalDigits().ifPresent(td -> {
             if (measured.precision() > td) {
                 throw new AtomValidationException(
-                        "'" + text + "' has more than the maximum " + td + " total significant digits",
+                        Quote.of(text) + " has more than the maximum " + td + " total significant digits",
                         "at most " + td + " total significant digits");
             }
         });
@@ -114,7 +115,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
             // digits at all, not -2 of them) -- clamp at 0 before comparing.
             if (Math.max(measured.scale(), 0) > fd) {
                 throw new AtomValidationException(
-                        "'" + text + "' has more than the maximum " + fd + " digits after the decimal point",
+                        Quote.of(text) + " has more than the maximum " + fd + " digits after the decimal point",
                         "at most " + fd + " digits after the decimal point");
             }
         });
@@ -124,7 +125,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
         constraints.members().ifPresent(members -> {
             if (members.stream().noneMatch(member -> value.compareTo(member) == 0)) {
                 throw new AtomValidationException(
-                        "'" + text + "' is not a member of this type -- expected one of " + members,
+                        Quote.of(text) + " is not a member of this type -- expected one of " + members,
                         "one of (" + members.stream().map(BigDecimal::toString).collect(Collectors.joining(", ")) + ")");
             }
         });

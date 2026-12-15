@@ -11,6 +11,7 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.schema.net.MediaTypeType;
+import io.ltr8.unicode.units.Quote;
 
 import java.util.List;
 import java.util.Locale;
@@ -76,27 +77,27 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
 
         @Override
         public MediaType syntax(CharSequence text, int from, int to, Reason reason, int index) {
-            throw new AtomParseException("'" + text.subSequence(from, to) + "' is not a media type: it "
+            throw new AtomParseException(Quote.of(text, from, to) + " is not a media type: it "
                     + MediaTypeSyntaxException.detail(text, from, to, reason, index), "a media type");
         }
 
         @Override
         public MediaType constraint(CharSequence text, int from, int to, Constraint constraint, int slash,
                 int subtypeEnd) {
-            CharSequence quoted = text.subSequence(from, to);
+            String quoted = Quote.of(text, from, to);
             throw switch (constraint) {
-                case ALLOW_PARAMETERS -> new AtomValidationException("'" + quoted + "' carries parameters, and this type "
+                case ALLOW_PARAMETERS -> new AtomValidationException(quoted + " carries parameters, and this type "
                         + "admits a media type without them (allow_parameters: false)",
                         "a media type without parameters");
                 case TYPES -> {
                     List<String> types = constraints.types().orElseThrow();
-                    yield new AtomValidationException("'" + quoted + "' has the type '" + folded(text, from, slash)
-                            + "', which is not one of " + types, "a media type of type " + String.join(", ", types));
+                    yield new AtomValidationException(quoted + " has the type " + Quote.of(folded(text, from, slash))
+                            + ", which is not one of " + types, "a media type of type " + String.join(", ", types));
                 }
                 case SUFFIXES -> {
                     List<String> suffixes = constraints.suffixes().orElseThrow();
-                    yield new AtomValidationException("'" + quoted + "' has the subtype '"
-                            + folded(text, slash + 1, subtypeEnd) + "', which is none of " + suffixes
+                    yield new AtomValidationException(quoted + " has the subtype "
+                            + Quote.of(folded(text, slash + 1, subtypeEnd)) + ", which is none of " + suffixes
                             + " and has none of them as its suffix",
                             "a media type with the suffix " + String.join(", ", suffixes));
                 }

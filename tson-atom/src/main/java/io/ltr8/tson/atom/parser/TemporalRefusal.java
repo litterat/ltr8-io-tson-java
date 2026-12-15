@@ -8,6 +8,7 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.base.WriteException;
+import io.ltr8.unicode.units.Quote;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -39,10 +40,10 @@ final class TemporalRefusal {
             Supplier<String> detail, String atom, String production, String form) {
         String expected = "an RFC 3339 " + production;
         return switch (reason) {
-            case DIGIT, SEPARATOR, OFFSET, END, TRAILING -> new AtomParseException("'" + text + "' is not a valid "
+            case DIGIT, SEPARATOR, OFFSET, END, TRAILING -> new AtomParseException(Quote.of(text) + " is not a valid "
                     + atom + " -- expected RFC 3339 " + production + ", " + form + " (§5.4)", expected);
             case FRACTION_LENGTH -> fractionLength(text, index, atom);
-            default -> new AtomParseException("'" + text + "' is not a valid " + atom + " (§5.4): it " + detail.get(),
+            default -> new AtomParseException(Quote.of(text) + " is not a valid " + atom + " (§5.4): it " + detail.get(),
                     expected);
         };
     }
@@ -53,14 +54,14 @@ final class TemporalRefusal {
      */
     static AtomTypeException duration(String text, SpanSyntaxException.Reason reason, int index) {
         return switch (reason) {
-            case EMPTY -> new AtomParseException("'" + text + "' is not a valid duration -- at least one component is "
+            case EMPTY -> new AtomParseException(Quote.of(text) + " is not a valid duration -- at least one component is "
                     + "required (§5.5)", "a duration");
             case FRACTION_LENGTH -> fractionLength(text, index, "duration");
-            case MAGNITUDE -> new AtomValidationException("'" + text + "' is longer than " + LONGEST_SECONDS
+            case MAGNITUDE -> new AtomValidationException(Quote.of(text) + " is longer than " + LONGEST_SECONDS
                     + " seconds, the widest magnitude a duration carries -- a span this long is a calendar span (a "
                     + "period) or a quantity in a unit a schema names (§5.5)", "a magnitude of at most "
                     + LONGEST_SECONDS + " seconds");
-            default -> new AtomParseException("'" + text + "' is not a valid duration -- expected the RFC 3339 "
+            default -> new AtomParseException(Quote.of(text) + " is not a valid duration -- expected the RFC 3339 "
                     + "Appendix A form without Y or month-M components (a month is a period, a minute is PT1M), the "
                     + "week form standing alone (§5.5)", "a duration");
         };
@@ -74,19 +75,19 @@ final class TemporalRefusal {
      */
     static AtomTypeException period(String text, SpanSyntaxException.Reason reason) {
         return switch (reason) {
-            case EMPTY -> new AtomParseException("'" + text + "' is not a valid period -- at least one of the Y and M "
+            case EMPTY -> new AtomParseException(Quote.of(text) + " is not a valid period -- at least one of the Y and M "
                     + "components is required (§5.5)", "a period");
-            case MONTHS_RANGE -> new AtomValidationException("'" + text + "' is a period of a number of months "
+            case MONTHS_RANGE -> new AtomValidationException(Quote.of(text) + " is a period of a number of months "
                     + "outside -2147483648 to 2147483647, the range a period carries -- a span this long is a quantity "
                     + "in a unit a schema names (§5.4)", ">= -P2147483648M and <= P2147483647M");
-            default -> new AtomParseException("'" + text + "' is not a valid period -- expected P with a Y "
+            default -> new AtomParseException(Quote.of(text) + " is not a valid period -- expected P with a Y "
                     + "component, an M component, or both in that order, and no D, W, T part or fraction (§5.5)",
                     "a period");
         };
     }
 
     private static AtomParseException fractionLength(String text, int index, String atom) {
-        return new AtomParseException("'" + text + "' states " + digitsFrom(text, index - NANOSECOND_DIGITS)
+        return new AtomParseException(Quote.of(text) + " states " + digitsFrom(text, index - NANOSECOND_DIGITS)
                 + " fractional-second digits, where a " + atom + " carries at most " + NANOSECOND_DIGITS
                 + " -- one nanosecond is the finest resolution the value space admits (§5.5)", "at most "
                 + NANOSECOND_DIGITS + " fractional-second digits");
@@ -98,7 +99,7 @@ final class TemporalRefusal {
      */
     static AtomValidationException fraction(String text, Optional<Long> fractionDigits, String atom) {
         long allowed = fractionDigits.orElseThrow();
-        return new AtomValidationException("'" + text + "' is not a whole number of 10^-" + allowed
+        return new AtomValidationException(Quote.of(text) + " is not a whole number of 10^-" + allowed
                 + " seconds, which is the resolution this " + atom + " admits",
                 "a whole number of 10^-" + allowed + " seconds");
     }
@@ -111,7 +112,7 @@ final class TemporalRefusal {
     static <T> AtomValidationException bound(String text, String constraint, Optional<T> min, Optional<T> exclusiveMin,
             Optional<T> max, Optional<T> exclusiveMax) {
         T limit = limit(constraint, min, exclusiveMin, max, exclusiveMax);
-        return new AtomValidationException("'" + text + "' " + switch (constraint) {
+        return new AtomValidationException(Quote.of(text) + " " + switch (constraint) {
             case "MIN" -> "is before the minimum " + limit;
             case "EXCLUSIVE_MIN" -> "must be strictly greater than " + limit;
             case "MAX" -> "is after the maximum " + limit;
@@ -123,12 +124,12 @@ final class TemporalRefusal {
     static <T> AtomValidationException spanBound(String text, String constraint, Optional<T> min,
             Optional<T> exclusiveMin, Optional<T> max, Optional<T> exclusiveMax) {
         String expected = relation(constraint) + limit(constraint, min, exclusiveMin, max, exclusiveMax);
-        return new AtomValidationException("'" + text + "' is not " + expected, expected);
+        return new AtomValidationException(Quote.of(text) + " is not " + expected, expected);
     }
 
     /** A duration or a period off the step {@code multiple_of} sets. */
     static AtomValidationException multiple(String text, Object step) {
-        return new AtomValidationException("'" + text + "' is not a multiple of " + step, "a multiple of " + step);
+        return new AtomValidationException(Quote.of(text) + " is not a multiple of " + step, "a multiple of " + step);
     }
 
     private static <T> T limit(String constraint, Optional<T> min, Optional<T> exclusiveMin, Optional<T> max,

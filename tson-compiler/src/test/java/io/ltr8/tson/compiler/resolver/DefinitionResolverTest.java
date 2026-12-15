@@ -1429,7 +1429,7 @@ class DefinitionResolverTest {
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
                 () -> instanceResolver.resolve(schemaMap.declarations().get("bad")));
         assertTrue(thrown.getMessage().contains("not valid data for 'numeric.integer_type'"), thrown.getMessage());
-        assertTrue(thrown.getMessage().contains("'abc' is not a valid integer"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("\"abc\" is not a valid integer"), thrown.getMessage());
     }
 
     /**

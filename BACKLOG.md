@@ -620,11 +620,6 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `length: 2` is refused; `BytesType.constraintsCheck` treats it as settable once and admits it. Once #13 is
   settled, give the two one rule, with a `class2/schema/invalid` vector; `BytesType.coherenceCheck`'s Javadoc also
   says the family carries no `length`, which it does.
-- [ ] **`tson-atom` quotes the text it refuses whole and unescaped.** A library's message quotes by its own
-  `Quoting` rule, bounded and with Cc, Cf, Zl, Zp and Cs escaped, but `tson-atom` wraps it in a subject of its own,
-  `"'" + text + "' is not a host name: …"`, and quotes raw the same way across its parsers (`AtomRefusal`,
-  `NetworkRefusal`, `ReferenceGrammar` and the `parser` package), so a refused atom still reaches a diagnostic, and a
-  log, whole and as written. Quote it by the same rule, with a test of a long text and of each category.
 - [ ] **A bind read does not judge an annotation on an atom, a container or an element** ([TSON-SCHEMA] §6). With
   `feed => { url: text  n: int32  tags: [text] }` bound to a host record, `url: @nosuch:"x" "/"`, `n: @nosuch:"x" 1`,
   `tags: @nosuch:"x" [a]`, `tags: [@nosuch:"x" a]` and `url: @title:{ a: 1 } "/"` all bind, in a data document and in
@@ -766,12 +761,15 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `Lexer.checkNfc` for an unquoted token, `TsonDataStream`'s field names and `ReferenceGrammar` for a quoted one,
   `RecordReader` (`tson-json`) for a JSON member. `tson validate` of `{ "a…": 1 }`, the name `a` and then U+0301 and
   U+0316 in turn, takes 29 s at 262,144 characters and 7 min 37 s at 1,048,576, a 2 MB document; the same name
-  unquoted takes half as long. The cost is the run and not the length, 1,048,576 characters in runs of 30 taking
-  21 ms. Two things are needed, both stated in `SPEC-FEEDBACK.md` #17: a name's maximum length, judged before the
-  form; and for what is normalized and is no name -- an unquoted token, a map key, a set's element, a text atom with a
+  unquoted takes half as long. The cost is the run and not the length, 1,048,576 characters in runs of 30 taking 21
+  ms. Two things are needed, both stated in `SPEC-FEEDBACK.md` #17: a name's maximum length, judged before the form;
+  and for what is normalized and is no name -- an unquoted token, a map key, a set's element, a text atom with a
   `normalization` -- a `LIMIT_EXCEEDED` for a run of more than 30 combining marks, found before the text is
   normalized, in both encodings. Counting the token length (the entry above) is not enough, its default admitting the
-  worst case here.
+  worst case here. The counting belongs in `ltr8-unicode-identifier`, which holds the versioned character data it
+  reads, General_Category and the default ignorables, and not in `ltr8-unicode-units`, which holds none: it is stated
+  in ltr8-io/ltr8-unicode-identifier#34, whose two cases a count of marks alone misses belong in the tests. Until
+  that library has it, the check is this repository's own.
 
 - [ ] **A number of ten characters holds a reader for minutes, or its writer for memory.** `number` admits any
   exponent a `BigDecimal` holds, and the work is by the digits it stands for. `DecimalParser`'s `multiple_of` is
@@ -803,9 +801,3 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 - [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
   against a `pattern` "is a separate capability built on `ltr8-iregex`'s AST (see `BACKLOG.md`)"; values are matched
   today, by `IRegex.matches`, and the library exports no AST. State what the class does.
-- [ ] **A refused `regex` value is quoted whole and unescaped in its diagnostic.** `RegexParser.read` (`tson-atom`)
-  reports `"'" + text + "' is not a valid I-Regexp (RFC 9485): " + e.getMessage()`. `IRegexSyntaxException`'s
-  message escapes control characters and shows a bounded excerpt of the pattern, and the value in front of it is
-  neither escaped nor bounded, so a pattern holding a newline still breaks the diagnostic's line and a long one is
-  repeated at full length. Quote the value as the other atom parsers quote a refused one, or leave the pattern to
-  the exception's message, with a test of a refused pattern holding a line feed and of one past the excerpt's length.

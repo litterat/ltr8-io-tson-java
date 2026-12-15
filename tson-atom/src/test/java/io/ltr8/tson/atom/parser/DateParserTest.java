@@ -77,7 +77,7 @@ class DateParserTest {
                 Optional.empty(), Optional.empty()));
         AtomValidationException at = assertThrows(AtomValidationException.class, () -> type.read("2000-01-01"));
         assertEquals("> 2000-01-01", at.expected());
-        assertEquals("'2000-01-01' must be strictly greater than 2000-01-01", at.getMessage());
+        assertEquals("\"2000-01-01\" must be strictly greater than 2000-01-01", at.getMessage());
         assertEquals(LocalDate.of(2000, 1, 2), type.read("2000-01-02"));
         assertThrows(AtomValidationException.class, () -> type.read("1999-01-01"));
     }
@@ -88,7 +88,7 @@ class DateParserTest {
                 Optional.of(LocalDate.of(2000, 1, 1))));
         AtomValidationException at = assertThrows(AtomValidationException.class, () -> type.read("2000-01-01"));
         assertEquals("< 2000-01-01", at.expected());
-        assertEquals("'2000-01-01' must be strictly less than 2000-01-01", at.getMessage());
+        assertEquals("\"2000-01-01\" must be strictly less than 2000-01-01", at.getMessage());
         assertEquals(LocalDate.of(1999, 12, 31), type.read("1999-12-31"));
         assertThrows(AtomValidationException.class, () -> type.read("2001-01-01"));
     }

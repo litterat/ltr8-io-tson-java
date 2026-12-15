@@ -10,6 +10,7 @@ import io.ltr8.internet.InternetAddressSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Ipv6Type;
+import io.ltr8.unicode.units.Quote;
 import java.net.Inet6Address;
 import java.util.List;
 import java.util.Objects;
@@ -96,7 +97,8 @@ public final class Ipv6Parser implements AtomTypeParser<Inet6Address> {
         public Inet6Address syntax(CharSequence text, int from, int to, InternetAddressSyntaxException.Reason reason,
                 int index) {
             throw new AtomParseException(
-                    "'" + text + "' is not a valid IPv6 address -- expected RFC 4291 §2.2's text representation (§5.5)",
+                    Quote.of(text, from, to) + " is not a valid IPv6 address -- expected RFC 4291 §2.2's text "
+                            + "representation (§5.5)",
                     "an IPv6 address");
         }
 

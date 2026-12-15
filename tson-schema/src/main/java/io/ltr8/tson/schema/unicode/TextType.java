@@ -13,6 +13,7 @@ import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.unicode.identifier.Unicode;
+import io.ltr8.unicode.units.CodePoints;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -191,7 +192,7 @@ public record TextType(TypeChain chain,
                 violations.add("members '" + earlier + "' and '" + written + "' are one value under "
                         + normalization);
             }
-            int codePoints = member.codePointCount(0, member.length());
+            int codePoints = CodePoints.length(member);
             length.filter(fixed -> codePoints != fixed).ifPresent(fixed -> violations.add(
                     "member '" + member + "' is " + codePoints + " characters, and length is " + fixed));
             minLength.filter(min -> codePoints < min).ifPresent(min -> violations.add(

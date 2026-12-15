@@ -5,6 +5,7 @@ import java.util.Optional;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
+import io.ltr8.unicode.units.Quote;
 
 /**
  * the kernel's {@code boolean => !enum [true false]}, read as a genuine {@code Boolean}.
@@ -42,7 +43,7 @@ public record BooleanParser() implements AtomTypeParser<Boolean> {
             case "true" -> Boolean.TRUE;
             case "false" -> Boolean.FALSE;
             default -> throw new AtomValidationException(
-                    "'" + text + "' is not a member of boolean -- expected one of [true, false]",
+                    Quote.of(text) + " is not a member of boolean -- expected one of [true, false]",
                     "one of (true, false)");
         };
     }

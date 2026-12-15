@@ -126,7 +126,7 @@ class NetworkFacetsTest {
                         !schema { oops => !ipv4 ^ { within: ["10.0.0.0" "not-a-network"] } }
                         """));
 
-        assertTrue(thrown.getMessage().contains("'10.0.0.0' is not a valid IPv4 network"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("\"10.0.0.0\" is not a valid IPv4 network"), thrown.getMessage());
     }
 
     /**

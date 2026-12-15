@@ -10,6 +10,7 @@ import io.ltr8.internet.InternetAddress;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Cidr4Type;
+import io.ltr8.unicode.units.Quote;
 import java.util.Optional;
 
 /**
@@ -91,8 +92,8 @@ public final class Cidr4Parser implements AtomTypeParser<CidrInet4Network> {
                     && InternetAddress.isIpv4(text, from, index - 1)) {
                 throw NetworkRefusal.prefixAboveWidth(text.toString(), index, CidrInet4Network.FAMILY_BITS);
             }
-            throw new AtomParseException("'" + text
-                    + "' is not a valid IPv4 network -- expected RFC 4632's CIDR notation, an address followed by "
+            throw new AtomParseException(Quote.of(text, from, to)
+                    + " is not a valid IPv4 network -- expected RFC 4632's CIDR notation, an address followed by "
                     + "'/' and a prefix length of 0-32, with zero host bits beyond the prefix (§5.5)",
                     "an IPv4 network in CIDR notation");
         }

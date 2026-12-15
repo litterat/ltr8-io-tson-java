@@ -9,10 +9,13 @@ history lives in git.
   take them; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
   `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes`, `ltr8-number` and `ltr8-jsonpointer` are
-  leaves, `tson-tree` depends only on `ltr8-jsonpointer`, `ltr8-internet` only on `ltr8-unicode-identifier`, and
-  `tson-base` only on `ltr8-bind`, `ltr8-internet`, `ltr8-http` and `ltr8-unicode-identifier`; `tson-json` has no
-  dependency on `tson-compiler`, and `tson-encoding` names no type of either stack.
+- `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes`, `ltr8-number`, `ltr8-jsonpointer` and
+  `ltr8-unicode-units` are leaves, `tson-tree` depends only on `ltr8-jsonpointer`, `ltr8-internet` only on
+  `ltr8-unicode-identifier`, and `tson-base` only on `ltr8-bind`, `ltr8-internet`, `ltr8-http`,
+  `ltr8-unicode-identifier` and `ltr8-unicode-units`; `tson-json` has no dependency on `tson-compiler`, and
+  `tson-encoding` names no type of either stack.
+- `ltr8-unicode-units` depends on nothing, `ltr8-unicode-identifier` included, so that every `ltr8` library can take
+  it and `ltr8-unicode-identifier` may later depend on it.
 - `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
   depends on it.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
@@ -32,7 +35,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   processor's exceptions), what a processor admits and spends (`policy`), where a schema comes from (`source`), what
   a deployment binds with (`bind`), what a rule says when broken (`diagnostics`), byte I/O (`io`), plus
   `ProcessorConfig`. A pure leaf but for
-  `ltr8-bind`, `ltr8-internet`, `ltr8-http` and `ltr8-unicode-identifier`.
+  `ltr8-bind`, `ltr8-internet`, `ltr8-http`, `ltr8-unicode-identifier` and `ltr8-unicode-units`.
   `design/tson-base.md` has each package and its rationale.
 - **`ltr8-bind`** — the generic `DataValue`↔Java-object binding engine (`DataBindContext`, `DataClass`
   descriptors, `DataNameBinder`, bridges), and in `io.ltr8.bind.annotation` what it reads off a class under
@@ -99,8 +102,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   the host class a binding asks for) and the exceptions a refusal arrives as;
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
   own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`,
-  `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-iregex`, `ltr8-uuid`, `ltr8-datetime` and
-  `ltr8-bytes`.
+  `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-iregex`, `ltr8-uuid`, `ltr8-datetime`,
+  `ltr8-bytes` and `ltr8-unicode-units`, which quotes the text a refusal names by the rule every `ltr8` library quotes by.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue`,
@@ -212,6 +215,16 @@ module has a real `module-info.java`; module names mirror each module's root exp
   included; a caller evaluating a pointer folds its tokens over its own tree. It depends on nothing. `tson-tree` requires it
   transitively for `TsonValue.at`. A project of its own, as `ltr8-uuid` is, held here only until it leaves for its
   own repository.
+- **`ltr8-unicode-units`** — **only** `io.ltr8.unicode.units`, a class per unit counted: `CodePoints`, `Utf8` and `Utf16`,
+  a text's length in each, bounds judged without reading what the length in units settles; `Quote`, the one rule by
+  which an `ltr8` library quotes text it refused; and in `Utf8` also RFC 3629's UTF-8 judged and decoded, refusing what
+  is not UTF-8 with a `Utf8SyntaxException` rather than substituting U+FFFD, as [TSON-DATA] §7.1 requires of a document.
+  It is the bottom of the `ltr8` libraries and depends on nothing, not even `ltr8-unicode-identifier`: what every
+  library needs of a text before it reads a format in it sits below all of them, so that each can take it and
+  `ltr8-unicode-identifier` may itself depend on it. A text-level judgement is here, a Unicode property or algorithm
+  there. `tson-base` reads a fetched schema document and a percent-encoded identity through `Utf8`, `tson-atom` quotes a
+  refusal's text through `Quote` and counts a length through `CodePoints`, as `tson-schema`'s coherence counts a
+  member's; each requires it, not transitively, no public signature naming its types.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
   a released version. It depends on nothing. It holds Unicode's identifier mechanisms, each to its standard:

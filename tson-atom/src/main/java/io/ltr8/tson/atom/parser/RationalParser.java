@@ -8,6 +8,7 @@ import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.number.RationalForm;
 import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.numeric.RationalType;
+import io.ltr8.unicode.units.Quote;
 import java.math.BigInteger;
 import java.util.Optional;
 
@@ -50,7 +51,7 @@ public record RationalParser(RationalType constraints) implements AtomTypeParser
     @Override
     public Rational read(String text) {
         RationalForm form = DataNumbers.GRAMMAR.tryParseRational(text).orElseThrow(() -> new AtomParseException(
-                "'" + text + "' is not a valid rational -- expected numerator/denominator, e.g. \"2/3\" (§7.6)",
+                Quote.of(text) + " is not a valid rational -- expected numerator/denominator, e.g. \"2/3\" (§7.6)",
                 "a rational form"));
 
         BigInteger numerator = new BigInteger(form.numerator().replace("_", ""));
@@ -72,22 +73,22 @@ public record RationalParser(RationalType constraints) implements AtomTypeParser
     private void validate(Rational value, String text) {
         constraints.min().ifPresent(m -> {
             if (value.compareTo(m) < 0) {
-                throw new AtomValidationException("'" + text + "' is less than the minimum " + m, ">= " + m);
+                throw new AtomValidationException(Quote.of(text) + " is less than the minimum " + m, ">= " + m);
             }
         });
         constraints.exclusiveMin().ifPresent(m -> {
             if (value.compareTo(m) <= 0) {
-                throw new AtomValidationException("'" + text + "' must be strictly greater than " + m, "> " + m);
+                throw new AtomValidationException(Quote.of(text) + " must be strictly greater than " + m, "> " + m);
             }
         });
         constraints.max().ifPresent(m -> {
             if (value.compareTo(m) > 0) {
-                throw new AtomValidationException("'" + text + "' is greater than the maximum " + m, "<= " + m);
+                throw new AtomValidationException(Quote.of(text) + " is greater than the maximum " + m, "<= " + m);
             }
         });
         constraints.exclusiveMax().ifPresent(m -> {
             if (value.compareTo(m) >= 0) {
-                throw new AtomValidationException("'" + text + "' must be strictly less than " + m, "< " + m);
+                throw new AtomValidationException(Quote.of(text) + " must be strictly less than " + m, "< " + m);
             }
         });
         constraints.multipleOf().ifPresent(m -> {
@@ -96,7 +97,7 @@ public record RationalParser(RationalType constraints) implements AtomTypeParser
             BigInteger lhs = value.numerator().multiply(m.denominator());
             BigInteger rhs = value.denominator().multiply(m.numerator());
             if (rhs.signum() == 0 || lhs.remainder(rhs).signum() != 0) {
-                throw new AtomValidationException("'" + text + "' is not a multiple of " + m, "a multiple of " + m);
+                throw new AtomValidationException(Quote.of(text) + " is not a multiple of " + m, "a multiple of " + m);
             }
         });
     }

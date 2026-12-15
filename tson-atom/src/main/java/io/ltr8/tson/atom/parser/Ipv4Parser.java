@@ -10,6 +10,7 @@ import io.ltr8.internet.InternetAddressSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.Ipv4Type;
+import io.ltr8.unicode.units.Quote;
 import java.net.Inet4Address;
 import java.util.List;
 import java.util.Objects;
@@ -94,8 +95,8 @@ public final class Ipv4Parser implements AtomTypeParser<Inet4Address> {
         public Inet4Address syntax(CharSequence text, int from, int to, InternetAddressSyntaxException.Reason reason,
                 int index) {
             throw new AtomParseException(
-                    "'" + text + "' is not a valid IPv4 address -- expected RFC 3986's dotted-quad IPv4address "
-                            + "production, no leading zeros or non-canonical forms (§5.5)", "an IPv4 address");
+                    Quote.of(text, from, to) + " is not a valid IPv4 address -- expected RFC 3986's dotted-quad "
+                            + "IPv4address production, no leading zeros or non-canonical forms (§5.5)", "an IPv4 address");
         }
 
         @Override
