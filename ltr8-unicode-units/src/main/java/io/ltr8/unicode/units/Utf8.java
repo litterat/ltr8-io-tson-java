@@ -1,20 +1,23 @@
 package io.ltr8.unicode.units;
 
 import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 /**
- * UTF-8 octets: how many a text encodes to, and whether that is more or fewer than a bound; and RFC 3629's UTF-8,
- * judged and decoded. Octets that are not UTF-8 are refused, never decoded to U+FFFD: a decoder that substitutes turns
- * a broken octet into content nobody wrote.
+ * UTF-8 octets: how many a text encodes to, and whether that is more or fewer than a bound; the octet at which a code
+ * point of octets begins; and RFC 3629's UTF-8, judged and decoded. A decode refuses octets that are not UTF-8, never
+ * decoding them to U+FFFD: a decoder that substitutes turns a broken octet into content nobody wrote.
  *
  * <p>Each method has a whole form and a range form, {@code [from, to)}, which throws
  * {@code IndexOutOfBoundsException} where the range is not within the text. A {@code ByteBuffer} is read by absolute
  * index, its position and limit untouched; its whole form reads {@code [position, limit)}, and its range form takes
  * absolute indices within its limit.
  *
- * <p>Counting refuses nothing: a lone surrogate counts as U+FFFD's three octets.
+ * <p>Counting refuses nothing: a lone surrogate counts as U+FFFD's three octets, and an index counts each maximal
+ * subpart of an ill-formed sequence as one code point.
  */
 public final class Utf8 {
 
@@ -169,6 +172,108 @@ public final class Utf8 {
     }
 
     /**
+     * The index of the octet at which the code point {@code codePointIndex} of {@code octets} begins, or their length
+     * for the one after the last, each maximal subpart of an ill-formed sequence counting one, as
+     * {@link CodePoints#length(byte[])} counts.
+     *
+     * @throws IndexOutOfBoundsException if {@code codePointIndex} is below 0 or past the octets' code points
+     * @throws NullPointerException      if {@code octets} is null
+     */
+    public static int index(byte[] octets, int codePointIndex) {
+        return index(octets, 0, octets.length, codePointIndex);
+    }
+
+    /**
+     * The index of the octet at which the code point {@code codePointIndex} of {@code octets[from, to)}, counted from
+     * {@code from}, begins, or {@code to} for the one after the last. The index is into {@code octets}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within the array, or {@code codePointIndex} is below 0 or
+     *                                   past the range's code points
+     * @throws NullPointerException      if {@code octets} is null
+     */
+    public static int index(byte[] octets, int from, int to, int codePointIndex) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").length);
+        int index = codePointIndex < 0 ? -1 : octetIndex(octets, from, to, codePointIndex);
+        if (index < 0) {
+            throw Sequences.codePointIndexOutside(codePointIndex);
+        }
+        return index;
+    }
+
+    /**
+     * The buffer's absolute index at which the code point {@code codePointIndex} of its octets from its position to
+     * its limit begins, or its limit for the one after the last.
+     *
+     * @throws IndexOutOfBoundsException if {@code codePointIndex} is below 0 or past the octets' code points
+     * @throws NullPointerException      if {@code octets} is null
+     */
+    public static int index(ByteBuffer octets, int codePointIndex) {
+        return index(octets, octets.position(), octets.limit(), codePointIndex);
+    }
+
+    /**
+     * The buffer's absolute index at which the code point {@code codePointIndex} of its octets at absolute indices
+     * {@code [from, to)}, counted from {@code from}, begins, or {@code to} for the one after the last.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within the buffer's limit, or {@code codePointIndex} is
+     *                                   below 0 or past the range's code points
+     * @throws NullPointerException      if {@code octets} is null
+     */
+    public static int index(ByteBuffer octets, int from, int to, int codePointIndex) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").limit());
+        int index = -1;
+        if (codePointIndex >= 0 && octets.hasArray()) {
+            int offset = octets.arrayOffset();
+            index = octetIndex(octets.array(), offset + from, offset + to, codePointIndex);
+            index = index < 0 ? index : index - offset;
+        } else if (codePointIndex >= 0) {
+            index = octetIndex(octets, from, to, codePointIndex);
+        }
+        if (index < 0) {
+            throw Sequences.codePointIndexOutside(codePointIndex);
+        }
+        return index;
+    }
+
+    /**
+     * The index at which the code point {@code codePoints} after {@code i} begins, or {@code to} for the one after the
+     * last; or, where the octets end first, minus the code points still wanted.
+     */
+    private static int octetIndex(byte[] octets, int i, int to, int codePoints) {
+        while (codePoints > 0) {
+            int ascii = Sequences.ascii(octets, i, (int) Math.min(to, (long) i + codePoints));
+            codePoints -= ascii - i;
+            if (codePoints == 0) {
+                return ascii;
+            }
+            if (ascii == to) {
+                return -codePoints;
+            }
+            int length = Sequences.length(octets, ascii, to);
+            i = ascii + (length > 0 ? length : Sequences.subpart(octets, ascii, to));
+            codePoints--;
+        }
+        return i;
+    }
+
+    private static int octetIndex(ByteBuffer octets, int i, int to, int codePoints) {
+        while (codePoints > 0) {
+            int ascii = Sequences.ascii(octets, i, (int) Math.min(to, (long) i + codePoints));
+            codePoints -= ascii - i;
+            if (codePoints == 0) {
+                return ascii;
+            }
+            if (ascii == to) {
+                return -codePoints;
+            }
+            int length = Sequences.length(octets, ascii, to);
+            i = ascii + (length > 0 ? length : Sequences.subpart(octets, ascii, to));
+            codePoints--;
+        }
+        return i;
+    }
+
+    /**
      * Whether {@code octets} are UTF-8.
      *
      * @throws NullPointerException if {@code octets} is null
@@ -260,7 +365,7 @@ public final class Utf8 {
      * @throws NullPointerException if {@code octets} is null
      */
     public static String decode(byte[] octets) {
-        return read(octets, 0, octets.length, TEXT, Utf8Refusal.throwing());
+        return decode(octets, 0, octets.length);
     }
 
     /**
@@ -271,7 +376,10 @@ public final class Utf8 {
      * @throws NullPointerException      if {@code octets} is null
      */
     public static String decode(byte[] octets, int from, int to) {
-        return read(octets, from, to, TEXT, Utf8Refusal.throwing());
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").length);
+        String text = TEXT.value(octets, from, to);
+        return text.indexOf('\uFFFD') < 0 || reported(ByteBuffer.wrap(octets, from, to - from)) ? text
+                : read(octets, from, to, TEXT, Utf8Refusal.throwing());
     }
 
     /**
@@ -281,7 +389,7 @@ public final class Utf8 {
      * @throws NullPointerException if {@code octets} is null
      */
     public static String decode(ByteBuffer octets) {
-        return read(octets, octets.position(), octets.limit(), BUFFER_TEXT, Utf8Refusal.throwing());
+        return decode(octets, octets.position(), octets.limit());
     }
 
     /**
@@ -292,7 +400,10 @@ public final class Utf8 {
      * @throws NullPointerException      if {@code octets} is null
      */
     public static String decode(ByteBuffer octets, int from, int to) {
-        return read(octets, from, to, BUFFER_TEXT, Utf8Refusal.throwing());
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").limit());
+        String text = BUFFER_TEXT.value(octets, from, to);
+        return text.indexOf('\uFFFD') < 0 || reported(octets.duplicate().limit(to).position(from)) ? text
+                : read(octets, from, to, BUFFER_TEXT, Utf8Refusal.throwing());
     }
 
     /**
@@ -359,8 +470,10 @@ public final class Utf8 {
 
     private static final Utf8Value<ByteBuffer, Void> BUFFER_NOTHING = (octets, from, to) -> null;
 
-    // The JDK's decoder, which substitutes U+FFFD for what it cannot decode, is safe only because read calls a value on
-    // octets it has judged; it is many times faster than building the string here.
+    // A decode is the JDK's substituting decoder, which measured faster than any judgement before it: a U+FFFD in its
+    // text is the octets' own or its substitute, which the JDK's reporting decoder tells apart, and only octets that
+    // decoder refuses are scanned, for the reason and index it cannot give. In a read, the value is called on octets
+    // already judged, so it substitutes nothing.
     private static final Utf8Value<byte[], String> TEXT =
             (octets, from, to) -> new String(octets, from, to - from, StandardCharsets.UTF_8);
 
@@ -372,6 +485,15 @@ public final class Utf8 {
         octets.get(from, copy);
         return new String(copy, StandardCharsets.UTF_8);
     };
+
+    /** Whether the JDK's reporting decoder reads the buffer's remaining octets as UTF-8. */
+    private static boolean reported(ByteBuffer octets) {
+        return !StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(octets, CharBuffer.allocate(octets.remaining()), true)
+                .isError();
+    }
 
     /** The first refusal in the buffer's range, its index absolute in the buffer, or {@link Sequences#WELL_FORMED}. */
     private static long refusal(ByteBuffer octets, int from, int to) {

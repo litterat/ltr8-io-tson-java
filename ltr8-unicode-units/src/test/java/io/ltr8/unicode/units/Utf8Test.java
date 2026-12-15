@@ -242,6 +242,29 @@ class Utf8Test {
         assertThrows(IndexOutOfBoundsException.class, () -> Utf8.isLongerThan("abc", -1, 2, 0));
     }
 
+    /** The JDK writes U+FFFD for what it cannot decode, so a U+FFFD the octets encode is told apart from one. */
+    @ParameterizedTest
+    @CsvSource({
+            "EF BF BD, , 0", "41 EF BF BD 42, , 0", "EF BF BD 41 C2, TRUNCATED, 4",
+            "EF BF BD ED A0 80, INVALID_CONTINUATION, 3", "80 EF BF BD, INVALID_START, 0"
+    })
+    void aReplacementCharacterTheOctetsEncodeIsDecodedAndOneAfterItIsNotTheRefusal(String hex, Reason reason,
+            int index) {
+        byte[] octets = octets(hex);
+        if (reason == null) {
+            String text = new String(octets, StandardCharsets.UTF_8);
+            assertEquals(text, Utf8.decode(octets));
+            assertEquals(text, Utf8.decode(concat(octets("C2"), octets, octets("80")), 1, octets.length + 1));
+            buffers(octets).forEach(buffer -> assertEquals(text, Utf8.decode(buffer)));
+            return;
+        }
+        for (Function<byte[], Utf8SyntaxException> decoder : decoders()) {
+            Utf8SyntaxException e = decoder.apply(octets);
+            assertEquals(reason, e.reason(), hex);
+            assertEquals(index, e.index(), hex);
+        }
+    }
+
     static List<ByteBuffer> buffers(byte[] octets) {
         ByteBuffer direct = ByteBuffer.allocateDirect(octets.length).put(octets).clear();
         return List.of(ByteBuffer.wrap(octets.clone()), ByteBuffer.wrap(octets.clone()).asReadOnlyBuffer(), direct);
@@ -284,5 +307,57 @@ class Utf8Test {
             at += part.length;
         }
         return all;
+    }
+
+    @Test
+    void aCodePointIndexIsTheOctetItBeginsAt() {
+        String text = "aé€" + PAIR + "z";
+        byte[] octets = text.getBytes(StandardCharsets.UTF_8);
+        for (int k = 0, units = 0; k <= text.codePointCount(0, text.length()); k++) {
+            int expected = text.substring(0, units).getBytes(StandardCharsets.UTF_8).length;
+            assertEquals(expected, Utf8.index(octets, k), "code point " + k);
+            units += units < text.length() ? Character.charCount(text.codePointAt(units)) : 0;
+        }
+        assertThrows(IndexOutOfBoundsException.class, () -> Utf8.index(octets, -1));
+        assertThrows(IndexOutOfBoundsException.class, () -> Utf8.index(octets, 6));
+        assertThrows(IndexOutOfBoundsException.class, () -> Utf8.index(octets, Integer.MAX_VALUE));
+        assertEquals(0, Utf8.index(new byte[0], 0));
+    }
+
+    @Test
+    void anOctetIndexCountsEachMaximalSubpartOne() {
+        // A, a cut three-octet sequence (one subpart), U+1F600, a lone continuation, B, and the end.
+        byte[] octets = octets("41 E2 82 F0 9F 98 80 80 42");
+        int[] begins = {0, 1, 3, 7, 8, 9};
+        for (int k = 0; k < begins.length; k++) {
+            assertEquals(begins[k], Utf8.index(octets, k), "code point " + k);
+        }
+        assertThrows(IndexOutOfBoundsException.class, () -> Utf8.index(octets, 6));
+        // ED A0 80 is three subparts, so three code points.
+        assertEquals(2, Utf8.index(octets("ED A0 80"), 2));
+        // The range cuts U+1F600: its first three octets are one subpart, and the index is into the array.
+        assertEquals(6, Utf8.index(octets, 3, 6, 1));
+        assertThrows(IndexOutOfBoundsException.class, () -> Utf8.index(octets, 3, 6, 2));
+        assertThrows(IndexOutOfBoundsException.class, () -> Utf8.index(octets, 3, 10, 0));
+        for (ByteBuffer buffer : buffers(octets)) {
+            buffer.position(1).limit(8);
+            assertEquals(1, Utf8.index(buffer, 0));
+            assertEquals(3, Utf8.index(buffer, 1));
+            assertEquals(7, Utf8.index(buffer, 2));
+            assertEquals(8, Utf8.index(buffer, 3));
+            assertThrows(IndexOutOfBoundsException.class, () -> Utf8.index(buffer, 4));
+            assertEquals(6, Utf8.index(buffer, 3, 6, 1));
+            assertEquals(1, buffer.position());
+            assertEquals(8, buffer.limit());
+        }
+        assertThrows(NullPointerException.class, () -> Utf8.index((byte[]) null, 0));
+    }
+
+    @Test
+    void aSlicedBuffersIndexIsItsOwn() {
+        ByteBuffer sliced = ByteBuffer.allocate(8).position(3).slice().put(octets("41 E2 82 AC 42")).flip();
+        assertEquals(4, Utf8.index(sliced, 2));
+        assertEquals(1, CodePoints.index(sliced, 1));
+        assertEquals(1, CodePoints.index(sliced, 3));
     }
 }

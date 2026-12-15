@@ -96,6 +96,117 @@ class CodePointsTest {
         assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.isLongerThan(new byte[2], 1, 3, 0));
     }
 
+    @Test
+    void aUtf16IndexCountsTheCodePointsBeforeIt() {
+        // a, é, a pair, a lone high surrogate, b, and the end; between the pair's halves, the pair's code point.
+        String text = "aé" + PAIR + "\uD800b";
+        int[] codePoints = {0, 1, 2, 2, 3, 4, 5};
+        for (CharSequence each : forms(text)) {
+            for (int i = 0; i < codePoints.length; i++) {
+                assertEquals(codePoints[i], CodePoints.index(each, i), "unit " + i);
+            }
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(each, -1));
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(each, 7));
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(each, Integer.MIN_VALUE));
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(each, Integer.MAX_VALUE));
+        }
+        assertEquals(0, CodePoints.index("", 0));
+    }
+
+    @Test
+    void aRangesUtf16IndexIsAbsoluteAndPairsOnlyWithinIt() {
+        for (CharSequence each : forms("xy" + PAIR + "b")) {
+            assertEquals(0, CodePoints.index(each, 2, 5, 2));
+            assertEquals(0, CodePoints.index(each, 2, 5, 3));
+            assertEquals(1, CodePoints.index(each, 2, 5, 4));
+            assertEquals(2, CodePoints.index(each, 2, 5, 5));
+            // A range that cuts the pair leaves each half a code point of its own.
+            assertEquals(1, CodePoints.index(each, 2, 3, 3));
+            assertEquals(0, CodePoints.index(each, 3, 5, 3));
+            assertEquals(1, CodePoints.index(each, 3, 5, 4));
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(each, 2, 5, 1));
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(each, 2, 5, 6));
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(each, 2, 6, 2));
+        }
+    }
+
+    @Test
+    void anOctetIndexCountsEachMaximalSubpartOneAndAnswersItsInsideWithItsStart() {
+        // A, a cut three-octet sequence (one subpart), U+1F600, a lone continuation, B, and the end.
+        byte[] octets = octets("41 E2 82 F0 9F 98 80 80 42");
+        int[] codePoints = {0, 1, 1, 2, 2, 2, 2, 3, 4, 5};
+        for (int i = 0; i < codePoints.length; i++) {
+            assertEquals(codePoints[i], CodePoints.index(octets, i), "octet " + i);
+        }
+        assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(octets, -1));
+        assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(octets, 10));
+        // The range cuts U+1F600: its first three octets are one subpart, judged against the range's end.
+        assertEquals(1, CodePoints.index(octets, 3, 6, 6));
+        assertEquals(0, CodePoints.index(octets, 3, 6, 5));
+        // The range starts after its first octet: each continuation is a subpart of its own.
+        assertEquals(2, CodePoints.index(octets, 4, 9, 6));
+        assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(octets, 4, 9, 3));
+        for (ByteBuffer buffer : Utf8Test.buffers(octets)) {
+            buffer.position(1).limit(8);
+            assertEquals(0, CodePoints.index(buffer, 1));
+            assertEquals(0, CodePoints.index(buffer, 2));
+            assertEquals(1, CodePoints.index(buffer, 3));
+            assertEquals(1, CodePoints.index(buffer, 5));
+            assertEquals(2, CodePoints.index(buffer, 7));
+            assertEquals(3, CodePoints.index(buffer, 8));
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(buffer, 0));
+            assertThrows(IndexOutOfBoundsException.class, () -> CodePoints.index(buffer, 9));
+            assertEquals(1, buffer.position());
+            assertEquals(8, buffer.limit());
+        }
+        assertThrows(NullPointerException.class, () -> CodePoints.index((byte[]) null, 0));
+    }
+
+    /**
+     * Octets that begin with a fault: index 0 and each index inside that first character answer 0, whole and over a
+     * range starting on it. {@code C0 AF} and {@code ED A0 80} are a subpart an octet, so octet 1 begins the second.
+     */
+    @ParameterizedTest
+    @CsvSource({"80, 1", "C0 AF, 1", "ED A0 80, 1", "F0 9F 98, 3", "E2 82 41, 2"})
+    void anOctetIndexInTheFirstCharacterIsZeroWhereItIsAFault(String hex, int first) {
+        byte[] octets = octets(hex);
+        byte[] framed = octets("61 62 " + hex + " 63");
+        for (int i = 0; i < first; i++) {
+            assertEquals(0, CodePoints.index(octets, i), hex + " at " + i);
+            assertEquals(0, CodePoints.index(framed, 2, framed.length - 1, 2 + i), hex + " ranged at " + i);
+            for (ByteBuffer buffer : Utf8Test.buffers(framed)) {
+                buffer.position(2).limit(framed.length - 1);
+                assertEquals(0, CodePoints.index(buffer, 2 + i), hex + " in a buffer at " + i);
+            }
+        }
+        assertEquals(1, CodePoints.index(octets, first), hex + " at " + first);
+        assertEquals(0, Utf8.index(octets, 0));
+        assertEquals(first, Utf8.index(octets, 1));
+        assertEquals(2, Utf8.index(framed, 2, framed.length - 1, 0));
+    }
+
+    @Test
+    void aUtf16IndexInTheFirstCharacterIsZeroWhereItIsALoneSurrogate() {
+        for (String text : List.of("\uDC00ab", "\uD800ab")) {
+            for (CharSequence each : forms(text)) {
+                assertEquals(0, CodePoints.index(each, 0));
+                assertEquals(1, CodePoints.index(each, 1));
+                assertEquals(0, Utf16.index(each, 0));
+                assertEquals(1, Utf16.index(each, 1));
+            }
+            for (CharSequence each : forms("xy" + text)) {
+                assertEquals(0, CodePoints.index(each, 2, 5, 2));
+                assertEquals(1, CodePoints.index(each, 2, 5, 3));
+                assertEquals(2, Utf16.index(each, 2, 5, 0));
+            }
+        }
+        // A range starting on a pair's low half: the half is a code point of its own, at 0.
+        for (CharSequence each : forms("x" + PAIR + "a")) {
+            assertEquals(0, CodePoints.index(each, 2, 4, 2));
+            assertEquals(1, CodePoints.index(each, 2, 4, 3));
+        }
+    }
+
     static List<CharSequence> forms(String text) {
         return List.of(text, new StringBuilder(text), CharBuffer.wrap(text));
     }

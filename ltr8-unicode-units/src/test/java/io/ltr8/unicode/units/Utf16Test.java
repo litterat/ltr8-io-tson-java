@@ -73,4 +73,38 @@ class Utf16Test {
     void aRangeOutsideTheOctetsIsRefusedAtEntry() {
         assertThrows(NullPointerException.class, () -> Utf16.length((byte[]) null, 0, 0));
     }
+
+    @Test
+    void aCodePointIndexIsWhereItsCodePointBegins() {
+        // a, é, a pair, a lone high surrogate, b, and the end.
+        String text = "aé" + PAIR + "\uD800b";
+        int[] begins = {0, 1, 2, 4, 5, 6};
+        for (CharSequence each : forms(text)) {
+            for (int k = 0; k < begins.length; k++) {
+                assertEquals(begins[k], Utf16.index(each, k), "code point " + k);
+            }
+            assertThrows(IndexOutOfBoundsException.class, () -> Utf16.index(each, -1));
+            assertThrows(IndexOutOfBoundsException.class, () -> Utf16.index(each, 6));
+            assertThrows(IndexOutOfBoundsException.class, () -> Utf16.index(each, Integer.MIN_VALUE));
+            assertThrows(IndexOutOfBoundsException.class, () -> Utf16.index(each, Integer.MAX_VALUE));
+        }
+        assertEquals(0, Utf16.index("", 0));
+    }
+
+    @Test
+    void aRangesCodePointIndexCountsFromItsStartAndAnswersAbsolute() {
+        for (CharSequence each : forms("xy" + PAIR + "b")) {
+            assertEquals(2, Utf16.index(each, 2, 5, 0));
+            assertEquals(4, Utf16.index(each, 2, 5, 1));
+            assertEquals(5, Utf16.index(each, 2, 5, 2));
+            assertThrows(IndexOutOfBoundsException.class, () -> Utf16.index(each, 2, 5, 3));
+            // The range cuts the pair: its high half is a code point of its own, and the range's last.
+            assertEquals(3, Utf16.index(each, 2, 3, 1));
+            assertThrows(IndexOutOfBoundsException.class, () -> Utf16.index(each, 2, 3, 2));
+            // Its low half alone at the range's start.
+            assertEquals(4, Utf16.index(each, 3, 5, 1));
+            assertThrows(IndexOutOfBoundsException.class, () -> Utf16.index(each, 3, 6, 0));
+        }
+        assertThrows(NullPointerException.class, () -> Utf16.index(null, 0));
+    }
 }

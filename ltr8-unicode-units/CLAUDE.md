@@ -9,10 +9,14 @@ can take it. Read the module's entry in `design/modules.md`.
   copy through a public entry point (which dispatches again), undoes it. `Quote.of` alone has one loop: it reads at
   most 80 units, on a refusal. A private scan two classes share sits in the package-private `Sequences`, never behind
   another class's public method.
+- **Every octet scan skips ASCII through `Sequences.ascii`**, and a new one starts from it, bounded by the end of what
+  it may read, never the array's: a `long` read past it counts octets outside the range. `AsciiRunTest` fences every
+  range to catch that.
 - **Keep each hot method under 325 bytes of bytecode**, the JIT's inline limit (`javap -c -p`); the copies are separate
   small methods for that reason.
-- **`Utf8.decode` hands the JDK's decoder only what `Sequences` has passed.** `new String(…, UTF_8)` substitutes U+FFFD
-  for what it cannot decode; the validating pass before it is what makes the call never substitute.
+- **`Utf8.decode`'s text stands only where it holds no U+FFFD or the JDK's reporting decoder reads the octets.**
+  `new String(…, UTF_8)` substitutes U+FFFD for what it cannot decode, so returning its text unchecked substitutes.
+  `Sequences` scans only what the reporting decoder refuses, for the reason and index.
 - **Ill-formed octets count by Unicode §3.9's maximal subparts, and the JDK is not the oracle for a surrogate's
   encoding.** For `ED` then `A0`–`BF` the JDK writes one U+FFFD where §3.9, `TextDecoder` and Python write one per
   octet: `ED A0 80` is three here. `AgreementTest.bySection39` rewrites that `ED` before asking the JDK; an oracle that

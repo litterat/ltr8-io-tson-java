@@ -1,6 +1,9 @@
 package io.ltr8.unicode.units;
 
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 /**
  * RFC 3629's well-formed sequences, judged octet by octet as the Unicode Standard's table of well-formed byte sequences
@@ -13,8 +16,8 @@ import java.nio.ByteBuffer;
  * octet and one broken at its fourth both break {@code INVALID_CONTINUATION}. The array and the buffer each have their own
  * copy, a shared one through an interface costing a call per octet.
  *
- * <p>It also holds the reads more than one public class makes: what octets decode to, and the code point at a UTF-16
- * index.
+ * <p>It also holds what more than one public class reads or refuses: what octets decode to, the code point at a
+ * UTF-16 index, and a code-point index outside the text.
  */
 final class Sequences {
 
@@ -28,35 +31,54 @@ final class Sequences {
     }
 
     static long refusal(byte[] octets, int from, int to) {
-        int i = from;
-        while (i < to) {
-            if (octets[i] >= 0) {
-                i++;
-                continue;
-            }
+        for (int i = ascii(octets, from, to); i < to; ) {
             int length = length(octets, i, to);
             if (length < 0) {
                 return pack(length, i);
             }
-            i += length;
+            i = ascii(octets, i + length, to);
         }
         return WELL_FORMED;
     }
 
     static long refusal(ByteBuffer octets, int from, int to) {
-        int i = from;
-        while (i < to) {
-            if (octets.get(i) >= 0) {
-                i++;
-                continue;
-            }
+        for (int i = ascii(octets, from, to); i < to; ) {
             int length = length(octets, i, to);
             if (length < 0) {
                 return pack(length, i);
             }
-            i += length;
+            i = ascii(octets, i + length, to);
         }
         return WELL_FORMED;
+    }
+
+    // ASCII is most of most text, and the JDK's own decoders skip it many octets at a time: a scan of one octet at a
+    // time measured a quarter of their speed over it. Eight octets read as one long are ASCII where no high bit is set,
+    // whichever their order.
+
+    private static final VarHandle LONGS = MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.LITTLE_ENDIAN);
+
+    private static final long HIGH_BITS = 0x8080808080808080L;
+
+    /** The index of the first octet of {@code octets[i, to)} that is not ASCII, or {@code to}. */
+    static int ascii(byte[] octets, int i, int to) {
+        while (i <= to - Long.BYTES && ((long) LONGS.get(octets, i) & HIGH_BITS) == 0) {
+            i += Long.BYTES;
+        }
+        while (i < to && octets[i] >= 0) {
+            i++;
+        }
+        return i;
+    }
+
+    static int ascii(ByteBuffer octets, int i, int to) {
+        while (i <= to - Long.BYTES && (octets.getLong(i) & HIGH_BITS) == 0) {
+            i += Long.BYTES;
+        }
+        while (i < to && octets.get(i) >= 0) {
+            i++;
+        }
+        return i;
     }
 
     /** {@code values()} copies its array on every call; a refusal handed to a function allocates nothing. */
@@ -157,34 +179,34 @@ final class Sequences {
     /** What the octets decode to, a four-octet sequence counting {@code wide}. */
     static int decoded(byte[] octets, int from, int to, int wide) {
         int count = 0;
-        int i = from;
-        while (i < to) {
-            if (octets[i] >= 0) {
-                i++;
-            } else {
-                int length = length(octets, i, to);
-                i += length > 0 ? length : subpart(octets, i, to);
-                count += length == 4 ? wide - 1 : 0;
+        for (int i = from; ; ) {
+            int ascii = ascii(octets, i, to);
+            count += ascii - i;
+            if (ascii == to) {
+                return count;
             }
-            count++;
+            int length = length(octets, ascii, to);
+            i = ascii + (length > 0 ? length : subpart(octets, ascii, to));
+            count += length == 4 ? wide : 1;
         }
-        return count;
     }
 
     static int decoded(ByteBuffer octets, int from, int to, int wide) {
         int count = 0;
-        int i = from;
-        while (i < to) {
-            if (octets.get(i) >= 0) {
-                i++;
-            } else {
-                int length = length(octets, i, to);
-                i += length > 0 ? length : subpart(octets, i, to);
-                count += length == 4 ? wide - 1 : 0;
+        for (int i = from; ; ) {
+            int ascii = ascii(octets, i, to);
+            count += ascii - i;
+            if (ascii == to) {
+                return count;
             }
-            count++;
+            int length = length(octets, ascii, to);
+            i = ascii + (length > 0 ? length : subpart(octets, ascii, to));
+            count += length == 4 ? wide : 1;
         }
-        return count;
+    }
+
+    static IndexOutOfBoundsException codePointIndexOutside(int codePointIndex) {
+        return new IndexOutOfBoundsException("code point index " + codePointIndex + " is not within the text");
     }
 
     // A loop over CharSequence called with a String and with other types makes its charAt call site megamorphic, which

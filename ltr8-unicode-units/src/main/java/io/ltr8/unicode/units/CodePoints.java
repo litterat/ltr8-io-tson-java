@@ -4,8 +4,8 @@ import java.nio.ByteBuffer;
 import java.util.Objects;
 
 /**
- * Code points: how many a text holds, or UTF-8 octets decode to, whether that is more or fewer than a bound, and the
- * one at an index.
+ * Code points: how many a text holds, or UTF-8 octets decode to, whether that is more or fewer than a bound, the
+ * one at an index, and the code-point index of a UTF-16 or octet index.
  *
  * <p>Each method but {@link #at} has a whole form and a range form, {@code [from, to)}, which throws
  * {@code IndexOutOfBoundsException} where the range is not within the text. A {@code byte[]} or {@code ByteBuffer} is
@@ -98,8 +98,11 @@ public final class CodePoints {
                 : Sequences.decoded(octets, from, to, 1);
     }
 
-    // A text of n units holds n code points less one per pair, so between ceil(n / 2) and n: each pair read narrows
-    // the question, and it ends once the pairs the units left could hold can no longer change the answer.
+    // A text of n units holds n code points less one per pair, so between ceil(n / 2) and n, and the length in units
+    // alone settles a bound outside that. Otherwise a String is counted whole: String.codePointCount reads a Latin-1
+    // String not at all, and any other faster than a scan of one unit at a time, which measured three times its cost
+    // over a text it read to the end. Any other CharSequence is scanned: each pair read narrows the question, and the
+    // scan ends once the pairs the units left could hold can no longer change the answer.
 
     /**
      * Whether {@code text} holds more than {@code max} code points, as {@link #length(CharSequence)} counts them.
@@ -112,8 +115,9 @@ public final class CodePoints {
 
     /**
      * Whether {@code text[from, to)} holds more than {@code max} code points, as
-     * {@link #length(CharSequence, int, int)} counts them. It reads only until the characters left can change nothing,
-     * and none where the length in units settles it.
+     * {@link #length(CharSequence, int, int)} counts them. It reads no character where the length in units settles
+     * it; otherwise it counts a {@code String} with {@link String#codePointCount}, and reads any other text only until
+     * the characters left can change nothing.
      *
      * @throws IndexOutOfBoundsException if the range is not within the text
      * @throws NullPointerException      if {@code text} is null
@@ -125,7 +129,9 @@ public final class CodePoints {
         }
         // Longer unless at least this many pairs are found.
         long pairs = (to - from) - max;
-        return (text instanceof String s ? pairsShort(s, from, to, pairs) : pairsShort(text, from, to, pairs)) > 0;
+        return text instanceof String s
+                ? pairs > 0 && (pairs > (to - from) / 2 || s.codePointCount(from, to) > max)
+                : pairsShort(text, from, to, pairs) > 0;
     }
 
     /**
@@ -139,8 +145,9 @@ public final class CodePoints {
 
     /**
      * Whether {@code text[from, to)} holds fewer than {@code min} code points, as
-     * {@link #length(CharSequence, int, int)} counts them. It reads only until the characters left can change nothing,
-     * and none where the length in units settles it.
+     * {@link #length(CharSequence, int, int)} counts them. It reads no character where the length in units settles
+     * it; otherwise it counts a {@code String} with {@link String#codePointCount}, and reads any other text only until
+     * the characters left can change nothing.
      *
      * @throws IndexOutOfBoundsException if the range is not within the text
      * @throws NullPointerException      if {@code text} is null
@@ -152,23 +159,15 @@ public final class CodePoints {
         }
         // Shorter once this many pairs are found.
         long pairs = (to - from) - min + 1;
-        return (text instanceof String s ? pairsShort(s, from, to, pairs) : pairsShort(text, from, to, pairs)) <= 0;
+        return text instanceof String s
+                ? pairs <= 0 || pairs <= (to - from) / 2 && s.codePointCount(from, to) < min
+                : pairsShort(text, from, to, pairs) <= 0;
     }
 
     /**
      * {@code wanted} less the pairs found in {@code text[from, to)}, reading only while the outcome, whether that is
      * above zero, is open: while some are still wanted and the units left could hold them.
      */
-    private static long pairsShort(String text, int from, int to, long wanted) {
-        for (int i = from; wanted > 0 && wanted <= (to - i) / 2; i++) {
-            if (Character.isHighSurrogate(text.charAt(i)) && Character.isLowSurrogate(text.charAt(i + 1))) {
-                wanted--;
-                i++;
-            }
-        }
-        return wanted;
-    }
-
     private static long pairsShort(CharSequence text, int from, int to, long wanted) {
         for (int i = from; wanted > 0 && wanted <= (to - i) / 2; i++) {
             if (Character.isHighSurrogate(text.charAt(i)) && Character.isLowSurrogate(text.charAt(i + 1))) {
@@ -271,18 +270,19 @@ public final class CodePoints {
     /**
      * {@code wanted} less the octets the sequences of {@code octets[from, to)} save over one each, reading only while
      * the outcome, whether that is above zero, is open: while some are still wanted and the octets left could save
-     * them, three in every four at most.
+     * them, three in every four at most. ASCII saves nothing, so a run of it is skipped, but not past {@code last}, the
+     * last index from which what is wanted could still be saved.
      */
     private static long savedShort(byte[] octets, int from, int to, long wanted) {
-        for (int i = from; wanted > 0 && wanted <= 3L * (to - i) / 4; ) {
-            if (octets[i] >= 0) {
-                i++;
-            } else {
-                int length = Sequences.length(octets, i, to);
-                int step = length > 0 ? length : Sequences.subpart(octets, i, to);
-                wanted -= step - 1;
-                i += step;
+        for (int i = from; wanted > 0; ) {
+            long last = to - (4 * wanted + 2) / 3;
+            if (i > last || (i = Sequences.ascii(octets, i, (int) last + 1)) > last) {
+                break;
             }
+            int length = Sequences.length(octets, i, to);
+            int step = length > 0 ? length : Sequences.subpart(octets, i, to);
+            wanted -= step - 1;
+            i += step;
         }
         return wanted;
     }
@@ -292,15 +292,15 @@ public final class CodePoints {
             int offset = octets.arrayOffset();
             return savedShort(octets.array(), offset + from, offset + to, wanted);
         }
-        for (int i = from; wanted > 0 && wanted <= 3L * (to - i) / 4; ) {
-            if (octets.get(i) >= 0) {
-                i++;
-            } else {
-                int length = Sequences.length(octets, i, to);
-                int step = length > 0 ? length : Sequences.subpart(octets, i, to);
-                wanted -= step - 1;
-                i += step;
+        for (int i = from; wanted > 0; ) {
+            long last = to - (4 * wanted + 2) / 3;
+            if (i > last || (i = Sequences.ascii(octets, i, (int) last + 1)) > last) {
+                break;
             }
+            int length = Sequences.length(octets, i, to);
+            int step = length > 0 ? length : Sequences.subpart(octets, i, to);
+            wanted -= step - 1;
+            i += step;
         }
         return wanted;
     }
@@ -316,5 +316,153 @@ public final class CodePoints {
         Objects.checkFromToIndex(index, to, Objects.requireNonNull(text, "text").length());
         Objects.checkIndex(index, to);
         return text instanceof String s ? Sequences.codePointAt(s, index, to) : Sequences.codePointOf(text, index, to);
+    }
+
+    // An index inside a character answers that character's code-point index rather than refusing: the conversion
+    // mostly words a position for a person while a fault is being reported, and throwing there would replace that
+    // fault with one of its own.
+
+    /**
+     * The code-point index of the UTF-16 index {@code utf16Index} into {@code text}: the code points before it, a lone
+     * surrogate counting one, or, between a pair's halves, the pair's. The text's length is an index, of the code
+     * point after the last.
+     *
+     * @throws IndexOutOfBoundsException if {@code utf16Index} is below 0 or past the text's length
+     * @throws NullPointerException      if {@code text} is null
+     */
+    public static int index(CharSequence text, int utf16Index) {
+        return index(text, 0, text.length(), utf16Index);
+    }
+
+    /**
+     * The code-point index, counted from {@code from}, of the absolute UTF-16 index {@code utf16Index} into
+     * {@code text[from, to)}, a pair counting one only where both halves are within the range, as
+     * {@link #length(CharSequence, int, int)} counts.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within the text, or {@code utf16Index} is not within
+     *                                   {@code [from, to]}
+     * @throws NullPointerException      if {@code text} is null
+     */
+    public static int index(CharSequence text, int from, int to, int utf16Index) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(text, "text").length());
+        checkUnitIndex("UTF-16", utf16Index, from, to);
+        return text instanceof String s ? codePointIndex(s, from, to, utf16Index)
+                : codePointIndex(text, from, to, utf16Index);
+    }
+
+    private static int codePointIndex(String text, int from, int to, int index) {
+        if (index > from && index < to
+                && Character.isLowSurrogate(text.charAt(index)) && Character.isHighSurrogate(text.charAt(index - 1))) {
+            index--;
+        }
+        return text.codePointCount(from, index);
+    }
+
+    private static int codePointIndex(CharSequence text, int from, int to, int index) {
+        if (index > from && index < to
+                && Character.isLowSurrogate(text.charAt(index)) && Character.isHighSurrogate(text.charAt(index - 1))) {
+            index--;
+        }
+        return (index - from) - pairs(text, from, index);
+    }
+
+    /**
+     * The code-point index of the octet index {@code octetIndex} into {@code octets}: the code points the octets
+     * before it decode to, each maximal subpart of an ill-formed sequence counting one, or, after the first octet of
+     * a sequence or a maximal subpart, that character's. Their length is an index, of the code point after the last.
+     *
+     * @throws IndexOutOfBoundsException if {@code octetIndex} is below 0 or past the array's length
+     * @throws NullPointerException      if {@code octets} is null
+     */
+    public static int index(byte[] octets, int octetIndex) {
+        return index(octets, 0, octets.length, octetIndex);
+    }
+
+    /**
+     * The code-point index, counted from {@code from}, of the octet index {@code octetIndex} into
+     * {@code octets[from, to)}, an index into {@code octets}. A sequence is judged within the range, as
+     * {@link #length(byte[], int, int)} judges it.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within the array, or {@code octetIndex} is not within
+     *                                   {@code [from, to]}
+     * @throws NullPointerException      if {@code octets} is null
+     */
+    public static int index(byte[] octets, int from, int to, int octetIndex) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").length);
+        checkUnitIndex("octet", octetIndex, from, to);
+        return codePointsTo(octets, from, to, octetIndex);
+    }
+
+    /**
+     * The code-point index of the buffer's absolute index {@code octetIndex} into its octets from its position to its
+     * limit, the code points counted from its position.
+     *
+     * @throws IndexOutOfBoundsException if {@code octetIndex} is not within {@code [position, limit]}
+     * @throws NullPointerException      if {@code octets} is null
+     */
+    public static int index(ByteBuffer octets, int octetIndex) {
+        return index(octets, octets.position(), octets.limit(), octetIndex);
+    }
+
+    /**
+     * The code-point index, counted from {@code from}, of the buffer's absolute index {@code octetIndex} into its
+     * octets at absolute indices {@code [from, to)}.
+     *
+     * @throws IndexOutOfBoundsException if the range is not within the buffer's limit, or {@code octetIndex} is not
+     *                                   within {@code [from, to]}
+     * @throws NullPointerException      if {@code octets} is null
+     */
+    public static int index(ByteBuffer octets, int from, int to, int octetIndex) {
+        Objects.checkFromToIndex(from, to, Objects.requireNonNull(octets, "octets").limit());
+        checkUnitIndex("octet", octetIndex, from, to);
+        if (octets.hasArray()) {
+            int offset = octets.arrayOffset();
+            return codePointsTo(octets.array(), offset + from, offset + to, offset + octetIndex);
+        }
+        return codePointsTo(octets, from, to, octetIndex);
+    }
+
+    /** Refuses a UTF-16 or octet {@code index} outside {@code [from, to]}: the end is an index, as a length is. */
+    private static void checkUnitIndex(String unit, int index, int from, int to) {
+        if (index < from || index > to) {
+            throw new IndexOutOfBoundsException(unit + " index " + index + " is not within [" + from + ", " + to + "]");
+        }
+    }
+
+    /**
+     * The code points {@code octets[from, index)} decode to, a sequence or maximal subpart {@code index} stands inside
+     * not among them. Each is judged against {@code to}, not {@code index}, so that a character the index cuts is
+     * found rather than counted as the subpart the cut leaves.
+     */
+    private static int codePointsTo(byte[] octets, int from, int to, int index) {
+        int count = 0;
+        for (int i = from; ; count++) {
+            int ascii = Sequences.ascii(octets, i, index);
+            count += ascii - i;
+            if (ascii == index) {
+                return count;
+            }
+            int length = Sequences.length(octets, ascii, to);
+            i = ascii + (length > 0 ? length : Sequences.subpart(octets, ascii, to));
+            if (i > index) {
+                return count;
+            }
+        }
+    }
+
+    private static int codePointsTo(ByteBuffer octets, int from, int to, int index) {
+        int count = 0;
+        for (int i = from; ; count++) {
+            int ascii = Sequences.ascii(octets, i, index);
+            count += ascii - i;
+            if (ascii == index) {
+                return count;
+            }
+            int length = Sequences.length(octets, ascii, to);
+            i = ascii + (length > 0 ? length : Sequences.subpart(octets, ascii, to));
+            if (i > index) {
+                return count;
+            }
+        }
     }
 }
