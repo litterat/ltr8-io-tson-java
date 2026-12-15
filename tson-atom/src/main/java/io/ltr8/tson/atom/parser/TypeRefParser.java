@@ -5,6 +5,7 @@ import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.ReferenceGrammar;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.unicode.units.Quote;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +59,7 @@ public record TypeRefParser(RefBody kind, boolean judgesMembers) implements Atom
         if (kind.memberNames().contains(reference.name())) {
             return reference.withClosure(kind.closure());
         }
-        throw new AtomValidationException("'" + reference.text() + "' is not a member of this kind -- expected the "
+        throw new AtomValidationException(Quote.of(reference.text()) + " is not a member of this kind -- expected the "
                 + "name of a type whose value IS-A '" + kind.of().text() + "', one of " + kind.shownMembers(),
                 "one of (" + String.join(", ", kind.shownMembers()) + ")");
     }

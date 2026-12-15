@@ -112,6 +112,27 @@ class SchemaSourceConfigTest {
         assertTrue(refusal.contains("host '" + HOST + "' is not an allowed host"), refusal);
     }
 
+    /**
+     * [TSON-DATA] §7.1: a schema document whose octets are not UTF-8 is refused, never read with U+FFFD in place of
+     * them. It was obtained and is not a schema, so the read reports a verdict on the schema, naming the reference
+     * and the offset, and no fetch code a retry could change.
+     */
+    @Test
+    void aSchemaDocumentThatIsNotUtf8IsASchemaError(@TempDir Path dir) throws IOException {
+        String schema = SCHEMA.replace("sku: text", "sku: text ^ { pattern: \"A?\" }");
+        byte[] octets = schema.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        int offset = schema.indexOf("A?");
+        octets[offset] = (byte) 0xFF;
+        Files.write(dir.resolve("order-1.tn"), octets);
+        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
+
+        List<Diagnostic> problems = tson.validate(DOCUMENT);
+        assertEquals(1, problems.size(), problems::toString);
+        assertEquals(Diagnostic.Code.SCHEMA_ERROR, problems.getFirst().code());
+        assertTrue(problems.getFirst().message().contains("'" + SCHEMA_URI + "'"), problems::toString);
+        assertTrue(problems.getFirst().message().contains("0xFF at index " + offset), problems::toString);
+    }
+
     /** A mapped host with no file behind the reference says so without naming the directory it looked in. */
     @Test
     void aMissingFileDoesNotNameItsDirectory(@TempDir Path dir) {

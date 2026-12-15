@@ -111,7 +111,7 @@ class UuidParserTest {
     void aMalformedUuidIsRefusedInTheFamilysOwnWords() {
         AtomParseException refusal = assertThrows(AtomParseException.class,
                 () -> UuidParser.UNCONSTRAINED.read(token("1-2-3-4-5")));
-        assertEquals("'1-2-3-4-5' is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)",
+        assertEquals("\"1-2-3-4-5\" is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)",
                 refusal.getMessage());
         assertEquals("a UUID", refusal.expected());
     }
@@ -121,7 +121,7 @@ class UuidParserTest {
         UuidParser type = new UuidParser(Optional.of(1L));
         AtomValidationException refusal = assertThrows(AtomValidationException.class,
                 () -> type.read(token("9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09")));
-        assertEquals("'9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09' is version 4, expected version 1", refusal.getMessage());
+        assertEquals("\"9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09\" is version 4, expected version 1", refusal.getMessage());
         assertEquals("version 1", refusal.expected());
     }
 
@@ -133,7 +133,7 @@ class UuidParserTest {
         String ncs = "9f1c8e2a-4b7d-4e6f-1a3b-2c5d8e7f1a09";
         UuidParser type = new UuidParser(Optional.of(4L));
         AtomValidationException refusal = assertThrows(AtomValidationException.class, () -> type.read(token(ncs)));
-        assertEquals("'" + ncs + "' is not of RFC 9562's variant and has no version, expected version 4",
+        assertEquals("\"" + ncs + "\" is not of RFC 9562's variant and has no version, expected version 4",
                 refusal.getMessage());
         assertEquals("version 4", refusal.expected());
     }

@@ -3,6 +3,7 @@ package io.ltr8.tson.base.source;
 import com.sun.net.httpserver.HttpServer;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.SchemaFetchException.Reason;
+import io.ltr8.tson.base.SchemaValidationException;
 import org.junit.jupiter.api.*;
 
 import java.io.ByteArrayInputStream;
@@ -213,6 +214,30 @@ class HttpSchemaSourceTest {
         serve("/broken.tn", 500, "boom");
         try (HttpSchemaSource source = allowingThisServer().build()) {
             assertEquals(Reason.TRANSPORT, refusal(source, reference("/broken.tn")).reason());
+        }
+    }
+
+    /**
+     * [TSON-DATA] §7.1: octets that are not UTF-8 are refused, never decoded to U+FFFD. The host answered with a
+     * document, and it is not one: a verdict on the schema, which a retry reaches again.
+     */
+    @Test
+    void refusesADocumentThatIsNotUtf8() {
+        String schema = schemaAt("/order-1.tn").replace("sku: text", "sku: text ^ { pattern: \"a?\" }");
+        byte[] octets = schema.getBytes(StandardCharsets.UTF_8);
+        int offset = schema.indexOf("a?");
+        octets[offset] = (byte) 0xFF;
+        server.createContext("/order-1.tn", exchange -> {
+            exchange.sendResponseHeaders(200, octets.length);
+            try (var out = exchange.getResponseBody()) {
+                out.write(octets);
+            }
+        });
+        try (HttpSchemaSource source = allowingThisServer().build()) {
+            String message = assertThrows(SchemaValidationException.class,
+                    () -> source.fetch(reference("/order-1.tn"))).getMessage();
+            assertTrue(message.contains("'" + reference("/order-1.tn") + "'"), message);
+            assertTrue(message.contains("0xFF at index " + offset), message);
         }
     }
 

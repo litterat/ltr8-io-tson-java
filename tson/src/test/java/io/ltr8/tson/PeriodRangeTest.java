@@ -56,7 +56,7 @@ class PeriodRangeTest {
         Diagnostic rejected = reported.getFirst();
         assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, rejected.code());
         assertTrue(rejected.code().verdict());
-        assertTrue(rejected.message().endsWith("'" + text + "'" + REFUSAL), rejected.message());
+        assertTrue(rejected.message().endsWith("\"" + text + "\"" + REFUSAL), rejected.message());
         assertEquals(RANGE, rejected.expected());
         assertEquals(text, rejected.actual());
         assertEquals(path, rejected.path().orElseThrow());
@@ -114,7 +114,7 @@ class PeriodRangeTest {
             assertEquals(1, reported.size(), reported.toString());
             assertEquals(Diagnostic.Code.SCHEMA_ERROR, reported.getFirst().code(), declaration);
             assertEquals("/t", reported.getFirst().schemaPointer().orElseThrow());
-            assertTrue(reported.getFirst().message().contains("'P9999999999M'" + REFUSAL),
+            assertTrue(reported.getFirst().message().contains("\"P9999999999M\"" + REFUSAL),
                     reported.getFirst().message());
         }
     }

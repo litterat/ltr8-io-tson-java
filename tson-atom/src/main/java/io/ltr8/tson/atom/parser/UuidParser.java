@@ -9,6 +9,7 @@ import io.ltr8.uuid.UuidReader;
 import io.ltr8.uuid.UuidRefusal;
 import io.ltr8.uuid.UuidSyntaxException.Reason;
 import io.ltr8.uuid.Uuids;
+import io.ltr8.unicode.units.Quote;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -67,18 +68,18 @@ public final class UuidParser implements AtomTypeParser<UUID> {
 
         @Override
         public UUID syntax(CharSequence text, int from, int to, Reason reason, int index) {
-            throw new AtomParseException("'" + text.subSequence(from, to)
-                    + "' is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)", "a UUID");
+            throw new AtomParseException(Quote.of(text, from, to)
+                    + " is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)", "a UUID");
         }
 
         @Override
         public UUID constraint(CharSequence text, int from, int to, Constraint constraint, long most, long least) {
-            CharSequence quoted = text.subSequence(from, to);
+            String quoted = Quote.of(text, from, to);
             long v = version.orElseThrow();
             OptionalInt actual = Uuids.version(new UUID(most, least));
             throw new AtomValidationException(actual.isEmpty()
-                    ? "'" + quoted + "' is not of RFC 9562's variant and has no version, expected version " + v
-                    : "'" + quoted + "' is version " + actual.getAsInt() + ", expected version " + v, "version " + v);
+                    ? quoted + " is not of RFC 9562's variant and has no version, expected version " + v
+                    : quoted + " is version " + actual.getAsInt() + ", expected version " + v, "version " + v);
         }
     }
 

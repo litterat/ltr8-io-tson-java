@@ -9,6 +9,7 @@ import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.HostType;
+import io.ltr8.unicode.units.Quote;
 
 import java.util.Optional;
 
@@ -31,8 +32,9 @@ public record HostParser(HostType constraints) implements AtomTypeParser<Host> {
             address -> new Host.Address(InternetAddress.inet4Address(address)),
             (high, low) -> new Host.Address(InternetAddress.inet6Address(high, low))),
             (text, from, to, reason, index) -> {
-                throw new AtomParseException("'" + text + "' is not a host: it " + HostSyntaxException.detail(text,
-                        from, to, reason, index), "a host name, an IPv4 address or an IPv6 address");
+                throw new AtomParseException(Quote.of(text, from, to) + " is not a host: it "
+                        + HostSyntaxException.detail(text, from, to, reason, index),
+                        "a host name, an IPv4 address or an IPv6 address");
             });
 
     @Override

@@ -2,6 +2,7 @@ package io.ltr8.tson.atom;
 
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.unicode.identifier.Normalization;
+import io.ltr8.unicode.units.Quote;
 
 import java.util.List;
 import java.util.Optional;
@@ -69,7 +70,7 @@ public final class ReferenceGrammar {
         }
         List<String> segments = segmentsOf(text);
         if (segments.contains("")) {
-            return Optional.of("'" + text + "' has an empty segment -- each segment between the dots is a name");
+            return Optional.of(Quote.of(text) + " has an empty segment -- each segment between the dots is a name");
         }
         return segmentViolation(segments.subList(0, 1));
     }
@@ -91,13 +92,13 @@ public final class ReferenceGrammar {
         for (String segment : segments) {
             Optional<String> violation = IdentifierGrammar.validate(segment);
             if (violation.isPresent()) {
-                return Optional.of("'" + segment + "' is no name: " + violation.get());
+                return Optional.of(Quote.of(segment) + " is no name: " + violation.get());
             }
         }
         return Optional.empty();
     }
 
     private static AtomParseException error(String text, String detail) {
-        return new AtomParseException("'" + text + "' is no reference -- " + detail, "a reference");
+        return new AtomParseException(Quote.of(text) + " is no reference -- " + detail, "a reference");
     }
 }

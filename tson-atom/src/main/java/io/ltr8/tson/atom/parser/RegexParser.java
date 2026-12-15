@@ -8,6 +8,7 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.iregex.IRegexSyntaxException;
 import io.ltr8.tson.schema.unicode.RegexType;
+import io.ltr8.unicode.units.Quote;
 
 /**
  * Parses and validates against the kernel's {@code regex_type} constructor ({@code ~text_type &
@@ -42,7 +43,7 @@ public record RegexParser(RegexType constraints) implements AtomTypeParser<Strin
         try {
             IRegex.parse(pattern);
         } catch (IRegexSyntaxException e) {
-            throw new AtomParseException("'" + text + "' is not a valid I-Regexp (RFC 9485): " + e.getMessage(),
+            throw new AtomParseException(Quote.of(text) + " is not a valid I-Regexp (RFC 9485): " + e.getMessage(),
                     "an I-Regexp pattern");
         }
         return pattern;

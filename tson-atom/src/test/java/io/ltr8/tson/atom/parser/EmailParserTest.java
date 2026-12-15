@@ -88,7 +88,7 @@ class EmailParserTest {
     void aMalformedAddressIsRefusedInTheseWords() {
         AtomParseException thrown = assertThrows(AtomParseException.class,
                 () -> EmailParser.UNCONSTRAINED.read(token("ada..lovelace@example.com")));
-        assertEquals("'ada..lovelace@example.com' is not a valid email address -- expected RFC 5322's dot-atom form, "
+        assertEquals("\"ada..lovelace@example.com\" is not a valid email address -- expected RFC 5322's dot-atom form, "
                 + "local@domain (quoted local parts, domain literals and comments are not accepted; see EmailParser)",
                 thrown.getMessage());
         assertEquals("an RFC 5322 dot-atom address", thrown.expected());
@@ -101,7 +101,7 @@ class EmailParserTest {
         assertEquals("ada@example.com", folded.read(token("ada\uFF20example.com")));
         AtomParseException thrown = assertThrows(AtomParseException.class,
                 () -> folded.read(token("ada\uFF20\uFF20example.com")));
-        assertEquals("'ada\uFF20\uFF20example.com' (read as 'ada@@example.com' under NFKC) is not a valid email "
+        assertEquals("\"ada\uFF20\uFF20example.com\" (read as \"ada@@example.com\" under NFKC) is not a valid email "
                 + "address -- expected RFC 5322's dot-atom form, local@domain (quoted local parts, domain literals "
                 + "and comments are not accepted; see EmailParser)", thrown.getMessage());
     }

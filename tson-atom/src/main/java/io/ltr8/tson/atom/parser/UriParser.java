@@ -11,6 +11,7 @@ import io.ltr8.tson.base.WriteException;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.iregex.IRegex;
 import io.ltr8.tson.schema.net.UriType;
+import io.ltr8.unicode.units.Quote;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -135,7 +136,7 @@ public final class UriParser implements AtomTypeParser<Iri> {
      */
     static WriteException unwritable(String text, Iri.Grammar grammar, IriSyntaxException refused) {
         boolean uri = grammar == Iri.Grammar.URI;
-        return new WriteException("'" + text + "' cannot be written as " + (uri ? "a URI (RFC 3986)"
+        return new WriteException(Quote.of(text) + " cannot be written as " + (uri ? "a URI (RFC 3986)"
                 : "an IRI (RFC 3987)") + ": it " + refused.detail()
                 + (uri && refused.reason() == IriSyntaxException.Reason.NON_ASCII ? "; an IRI is written !iri" : ""),
                 refused);
@@ -156,7 +157,7 @@ public final class UriParser implements AtomTypeParser<Iri> {
                 String admitted = "scheme one of (" + String.join(", ", constraints.schemes().orElseThrow()) + ")";
                 yield new AtomValidationException(scheme == null
                         ? subject + " has no scheme, and the type admits " + admitted
-                        : subject + " has scheme '" + scheme + "', and the type admits " + admitted,
+                        : subject + " has scheme " + Quote.of(scheme) + ", and the type admits " + admitted,
                         admitted);
             }
             case ALLOW_FRAGMENT -> new AtomValidationException(subject + " has a fragment, which the type refuses",

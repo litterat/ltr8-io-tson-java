@@ -289,18 +289,18 @@ class TextNormalizationTest {
     @Test
     void aRefusalQuotesTheWrittenSpellingThenTheValue() {
         assertTrue(message("!request { charset: LATIN1 }").contains(
-                "'LATIN1' (read as 'latin1' under NFKC_CASEFOLD) is not a member of this type"));
+                "\"LATIN1\" (read as \"latin1\" under NFKC_CASEFOLD) is not a member of this type"));
         assertTrue(message("!request { host: \"Exa_mple\" }").contains(
-                "'Exa_mple' (read as 'exa_mple' under NFKC_CASEFOLD) does not match the required pattern"));
+                "\"Exa_mple\" (read as \"exa_mple\" under NFKC_CASEFOLD) does not match the required pattern"));
         assertTrue(message("!allowed { h: X-Trace }").contains(
-                "'X-Trace' (read as 'x-trace' under NFKC_CASEFOLD) is not a member of this enum"));
-        assertTrue(message("!link { to: \"FTP://example.com/\" }").startsWith("'web': 'FTP://example.com/' "));
+                "\"X-Trace\" (read as \"x-trace\" under NFKC_CASEFOLD) is not a member of this enum"));
+        assertTrue(message("!link { to: \"FTP://example.com/\" }").startsWith("'web': \"FTP://example.com/\" "));
     }
 
     /** A token its form leaves alone is quoted once. */
     @Test
     void aTokenTheFormLeavesAloneIsQuotedOnce() {
         String refused = message("!request { charset: latin1 }");
-        assertTrue(refused.contains("'latin1' is not a member of this type"), refused);
+        assertTrue(refused.contains("\"latin1\" is not a member of this type"), refused);
     }
 }

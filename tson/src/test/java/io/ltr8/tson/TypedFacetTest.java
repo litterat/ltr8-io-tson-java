@@ -110,7 +110,7 @@ class TypedFacetTest {
         // The bound is read by `duration`'s reader, so the refusal is that reader's, as it is for a document's
         // `!duration P1Y`.
         Diagnostic reported = loading("t => !duration ^ { min: P1Y }").getFirst();
-        assertTrue(reported.message().contains("'P1Y' is not a valid duration"), reported.message());
+        assertTrue(reported.message().contains("\"P1Y\" is not a valid duration"), reported.message());
         assertTrue(reported.message().contains("a month is a period"), reported.message());
     }
 

@@ -581,3 +581,87 @@ default or a pin at a constructor's field typed by a schema's own refinement of 
 The figures against the schemas and data this implementation is tried on, counting distinct values: of 7,669 URIs and
 5,351 numbers none is over its default, the longest 497 and 61 bytes; of 46,510 names and JSON keys one is over
 256, at 293; of 1,119 patterns 8 are over 1,024, 3 over 2,048 and one, at 46,819, over 8,192.
+
+## 18. §5.5, [TSON-DATA] §9.1: a length should count code points in a value and bytes in the input
+
+**The problem.** A length does two jobs, and #17 counts both in UTF-8 bytes. A **limit** protects the reader from
+input that costs more than it should; a **facet** says what a value is. Counting a facet in bytes buys no protection
+the limits do not already give, and costs the meaning every neighbouring system gives a text's length: JSON Schema's
+`maxLength` counts RFC 8259's characters, which are code points, as do PostgreSQL's and MySQL's `VARCHAR(n)`,
+Oracle's `VARCHAR2(n CHAR)` and Python's `len`. Under bytes a JSON Schema's `maxLength` has no facet of the same
+meaning, which #17 has to convert to a `pattern` or to four times the figure.
+
+§9.1 also contradicts itself on what `max_token_length` counts: its table says "one token's decoded text, in code
+points", and the prose below it that "a token-length limit bounds the input, and the decoded … text may be larger or
+smaller than it".
+
+A family emoji, U+1F468 U+200D U+1F469 U+200D U+1F467 U+200D U+1F466, is 7 code points, 25 bytes of UTF-8, 11 UTF-16
+units and one grapheme cluster. Only the first two are the same on every platform: UTF-16 units are a host's storage
+(Java's and JavaScript's `length`, SQL Server's `NVARCHAR(n)`), and grapheme clusters change with the Unicode
+version, so a verdict counted in them would change with the processor's runtime.
+
+**The proposal: bytes where the reader is protected, code points where a value is described.** It replaces #17's
+rule that every length counts UTF-8 bytes, and its rule that a length at a type with a `normalization` is judged
+before the form.
+
+1. **A limit counts the input as written, in bytes, as it arrives.** Each encoding counts its own: escapes as
+   written, before decoding. A limit exceeded is §9.1's refusal and never a verdict. `max_token_length` counts the
+   token's bytes as written.
+2. **`max_text_length` goes.** No escape decodes to more bytes than it is written in, in TSON text or in JSON:
+   `\u{41}` is 6 bytes for 1, `é` 6 for 2, `\u{10FFFF}` 10 for 4, JSON's `😀` 12 for 4, `\n` 2 for 1.
+   A limit on a token's written bytes therefore bounds its decoded text, and a second limit on the decoded text
+   bounds nothing the first does not.
+3. **A type's `min_length`, `max_length` and `length` count the value's code points**, after escapes are read and
+   after the type's `normalization`: the value the facet describes. A value written back is then judged as it was
+   read, which #17's rule of judging before the form cannot promise (U+0958 under NFC is one code point written and
+   two read). Messages name the unit: "is 9 code points, more than the maximum 8", never "characters".
+4. **Only a text has a length.** `text` and the types composed from it (`identifier`, `uri`, `iri`, `email`,
+   `regex`, `media_type`) state lengths in code points. A number, a duration, a period, a date, a time, a UUID and an
+   address are bounded by their value, and their text only by the limits (`max_numeric_literal_length`, in bytes as
+   written, as #17 has it). Their grammars are ASCII, where bytes, code points and UTF-16 units coincide, so the
+   choice of unit matters only for text that admits more.
+5. **Binary has limits of its own, in octets**, decoded (`max_binary_size`), and facets named apart from a text's, so
+   that no facet name counts two units. Their names are for the spec's author.
+6. **The `ltr8-*` libraries count as the facet does.** A library's length option counts the code points of the text
+   it is handed, judged before any other reading, with the early exit `ltr8-unicode-units` gives
+   (`CodePoints.isLongerThan` reads no character where the text's UTF-16 length alone decides). A library never sees a
+   TSON or JSON escape; what its own grammar spells is its value and counted as written, a URI's `%C3%A9` among it.
+   Its defaults are #17's figures, in code points. A host name's 253 octets and 63 a label stay octets: RFC 1035 states
+   them of the name the DNS carries.
+
+**What a figure in code points costs in bytes.** A name of 256 code points is at most 1,024 bytes of UTF-8 and 512
+UTF-16 units; written as escapes, at most 2,560 bytes of TSON (`\u{10FFFF}` each) and 3,072 of JSON (a surrogate
+pair's two `\u` escapes each), with its quotes besides.
+
+**What the form costs, and why the limits bound it.** The form is the one step that lengthens a text. Measured on
+Java 25 over every assigned code point, the most one code point becomes:
+
+| Form | UTF-8 bytes | Code points |
+|---|---|---|
+| NFC | 3× (U+1D160) | 3 (U+FB2C) |
+| NFD | 3× (U+0390) | 4 (U+1F82) |
+| NFKC, NFKD, `NFKC_CASEFOLD` | 11× (U+FDFA) | 18 (U+FDFA) |
+
+Composition only shortens, so no text grows by more than its longest character does. A token of 1,048,576 bytes of
+U+FDFA becomes 11,534,325 bytes under NFKC, in 25 ms. So a processor allocates at most eleven times its token limit
+for a value, and §9.1's sentence on a processor capping a limit at the widest it holds has to extend to that: a
+configured `max_token_length` whose elevenfold result the host cannot hold (Java's 2^31-1 UTF-16 units) is capped
+and reported, or a raised limit turns into the out-of-memory fault §9.1 forbids.
+
+**The marks in a row (#17) cannot be evaded by the encoding or the form.** They are counted on the decoded text, so
+escapes change nothing. Over every assigned code point, the only characters outside `General_Category=Mark` whose
+NFKD or `NFKC_CASEFOLD` begins with a mark are U+FF9E and U+FF9F, which #17 counts, and U+0E33 and U+0EB3, which
+decompose to U+0E4D and U+0ECD: these are starters, and do not reorder (NFD leaves U+0301 U+0E4D as written). One
+mark becomes at most three (U+0F77, U+0CCB), so a run of 30 is at most 90 marks after the form, within a constant
+factor of UAX #15's Stream-Safe count of 30 non-starters. The cost is in alternating classes and not in the run
+alone: 200,000 of U+FF9E, all of one class, take 19 ms in NFKC, and 200,000 of U+0301 and U+0316 in turn 7.4 s in NFC.
+
+**The order a value is read in, each step bounded by a limit counted before it:** the document's bytes (document size)
+→ the lexer (nesting depth, token bytes, marks in a row) → escapes decoded → the type's form → the facets and the
+libraries (code points) → the schema's own rules.
+
+**What is running.** Facets count code points, after the form (`TextParser`, `TextType`), as here. Messages say
+"characters". `max_token_length` and `max_text_length` are configured and reported, and counted by neither encoding
+(`BACKLOG.md`). The marks in a row are not counted. The `ltr8-*` libraries published since #17 count their lengths in
+UTF-8 bytes, ruled there, and would change before more of them are published. `ltr8-unicode-units`, on a branch,
+counts both units over `CharSequence`, `byte[]` and `ByteBuffer`.

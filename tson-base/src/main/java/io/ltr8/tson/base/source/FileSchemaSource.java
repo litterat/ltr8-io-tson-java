@@ -2,11 +2,11 @@ package io.ltr8.tson.base.source;
 
 
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.FetchPolicy;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -90,6 +90,7 @@ public final class FileSchemaSource implements SchemaSource {
      * @param reference the reference as written in a {@code !!import}
      *                  directive, scheme and {@code ?sha256=} pin included
      * @throws SchemaFetchException if policy refuses it, or no readable file backs it
+     * @throws SchemaValidationException if the document is not UTF-8 ([TSON-DATA] §7.1)
      */
     @Override
     public String fetch(String reference) {
@@ -189,7 +190,7 @@ public final class FileSchemaSource implements SchemaSource {
         return real;
     }
 
-    /** Reads {@code file}, enforcing the size cap against bytes read, and decodes it as UTF-8. */
+    /** Reads {@code file}, enforcing the size cap against bytes read, and reads it as UTF-8. */
     private String read(String reference, Path file) {
         int maxDocumentBytes = fetchPolicy.maxDocumentBytes();
         try (InputStream in = Files.newInputStream(file)) {
@@ -198,7 +199,7 @@ public final class FileSchemaSource implements SchemaSource {
                 throw new SchemaFetchException(reference, SchemaFetchException.Reason.TOO_LARGE,
                         "a schema document may be at most " + maxDocumentBytes + " bytes", null);
             }
-            return new String(bytes, StandardCharsets.UTF_8);
+            return SchemaText.of(reference, bytes);
         } catch (NoSuchFileException e) {
             // Between the containment check and the open -- rare, and still "not here" rather than a fault.
             throw new SchemaFetchException(reference, SchemaFetchException.Reason.NOT_FOUND,

@@ -2,6 +2,7 @@ package io.ltr8.tson.base.source;
 
 
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.FetchPolicy;
 
 import java.io.IOException;
@@ -12,7 +13,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -116,6 +116,7 @@ public final class HttpSchemaSource implements SchemaSource, AutoCloseable {
      * @param reference the reference as written in a {@code !!import}
      *                  directive, scheme and {@code ?sha256=} pin included
      * @throws SchemaFetchException if policy refuses it, or the host cannot supply it
+     * @throws SchemaValidationException if the document is not UTF-8 ([TSON-DATA] §7.1)
      */
     @Override
     public String fetch(String reference) {
@@ -194,7 +195,7 @@ public final class HttpSchemaSource implements SchemaSource, AutoCloseable {
         return new Target(identity.canonical(), base.resolve(identity.uriPath()));
     }
 
-    /** Opens {@code location}, enforcing the time and size caps, and decodes the body as UTF-8. */
+    /** Opens {@code location}, enforcing the time and size caps, and reads the body as UTF-8. */
     private String get(String reference, URI location) {
         // A reference beyond US-ASCII travels as its URI spelling; a failure names both, the identity saying which
         // schema and the location what DNS and a proxy saw.
@@ -208,7 +209,7 @@ public final class HttpSchemaSource implements SchemaSource, AutoCloseable {
             HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream body = response.body()) {
                 return switch (response.statusCode() / 100) {
-                    case 2 -> new String(readCapped(reference, body), StandardCharsets.UTF_8);
+                    case 2 -> SchemaText.of(reference, readCapped(reference, body));
                     // Not followed, by design -- see the class notes. Reported distinctly so the fix (point
                     // the reference, or the host mapping, at where the document actually is) is obvious.
                     case 3 -> throw transport(reference, "the host redirected (" + response.statusCode()

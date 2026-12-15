@@ -6,10 +6,9 @@ import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.IriSyntaxException;
 import io.ltr8.unicode.identifier.Unicode;
+import io.ltr8.unicode.units.Utf8;
+import io.ltr8.unicode.units.Utf8SyntaxException;
 
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
@@ -300,17 +299,16 @@ public final class CanonicalIdentity {
                 continue;
             }
             int end = i;
-            ByteBuffer bytes = ByteBuffer.allocate(written.length());
+            byte[] bytes = new byte[(written.length() - i) / 3];
+            int length = 0;
             while (end < written.length() && written.charAt(end) == '%' && octet(reference, written, end) >= 0x80) {
-                bytes.put((byte) octet(reference, written, end));
+                bytes[length++] = (byte) octet(reference, written, end);
                 end += 3;
             }
-            bytes.flip();
             String decoded;
             try {
-                decoded = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                        .onUnmappableCharacter(CodingErrorAction.REPORT).decode(bytes).toString();
-            } catch (CharacterCodingException e) {
+                decoded = Utf8.decode(bytes, 0, length);
+            } catch (Utf8SyntaxException e) {
                 throw new SchemaValidationException("'" + reference + "' percent-encodes '"
                         + written.substring(i, end) + "', which is not the UTF-8 of any character, so the "
                         + "reference has no IRI form");

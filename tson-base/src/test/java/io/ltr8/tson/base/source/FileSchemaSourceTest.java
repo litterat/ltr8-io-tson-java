@@ -2,10 +2,12 @@ package io.ltr8.tson.base.source;
 
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.SchemaFetchException.Reason;
+import io.ltr8.tson.base.SchemaValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -190,6 +192,24 @@ class FileSchemaSourceTest {
         source.preload(reference("/order-1.tn"));
         assertTrue(source.isCached(reference("/order-1.tn")));
         assertThrows(SchemaFetchException.class, () -> source.preload(reference("/missing.tn")));
+    }
+
+    /**
+     * [TSON-DATA] §7.1: octets that are not UTF-8 are refused, never decoded to U+FFFD. A document was obtained and is
+     * not one, which is a verdict on the schema and not a failure to obtain it.
+     */
+    @Test
+    void refusesADocumentThatIsNotUtf8(@TempDir Path dir) throws IOException {
+        String schema = schemaAt("/order-1.tn").replace("sku: text", "sku: text ^ { pattern: \"a?\" }");
+        byte[] octets = schema.getBytes(StandardCharsets.UTF_8);
+        int offset = schema.indexOf("a?");
+        octets[offset] = (byte) 0xFF;
+        Files.write(dir.resolve("order-1.tn"), octets);
+
+        String message = assertThrows(SchemaValidationException.class,
+                () -> serving(dir).fetch(reference("/order-1.tn"))).getMessage();
+        assertTrue(message.contains("'" + reference("/order-1.tn") + "'"), message);
+        assertTrue(message.contains("0xFF at index " + offset), message);
     }
 
     /** A mapping that cannot be satisfied is a startup mistake, and says so at build time. */

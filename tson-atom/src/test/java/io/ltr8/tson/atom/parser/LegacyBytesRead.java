@@ -3,6 +3,7 @@ package io.ltr8.tson.atom.parser;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.unicode.units.Quote;
 import java.util.Base64;
 import java.util.HexFormat;
 
@@ -29,21 +30,21 @@ final class LegacyBytesRead {
         constraints.minLength().ifPresent(min -> {
             if (value.length < min) {
                 throw new AtomValidationException(
-                        "'" + text + "' decodes to " + value.length + " bytes, less than the minimum " + min,
+                        Quote.of(text) + " decodes to " + value.length + " bytes, less than the minimum " + min,
                         "at least " + min + " bytes");
             }
         });
         constraints.maxLength().ifPresent(max -> {
             if (value.length > max) {
                 throw new AtomValidationException(
-                        "'" + text + "' decodes to " + value.length + " bytes, more than the maximum " + max,
+                        Quote.of(text) + " decodes to " + value.length + " bytes, more than the maximum " + max,
                         "at most " + max + " bytes");
             }
         });
         constraints.length().ifPresent(exact -> {
             if (value.length != exact) {
                 throw new AtomValidationException(
-                        "'" + text + "' decodes to " + value.length + " bytes, not the required " + exact,
+                        Quote.of(text) + " decodes to " + value.length + " bytes, not the required " + exact,
                         "exactly " + exact + " bytes");
             }
         });
@@ -63,14 +64,21 @@ final class LegacyBytesRead {
         try {
             return HexFormat.of().parseHex(text);
         } catch (IllegalArgumentException e) {
-            throw new AtomParseException("'" + text + "' is not valid hex (RFC 4648 §8, §5.3): " + e.getMessage(),
+            // HexFormat's words with the character they name quoted by the family's rule, as the parser quotes it.
+            String words = e.getMessage();
+            int open = words.indexOf('"');
+            int close = words.lastIndexOf('"');
+            if (open >= 0 && close > open) {
+                words = words.substring(0, open) + Quote.of(words, open + 1, close) + words.substring(close + 1);
+            }
+            throw new AtomParseException(Quote.of(text) + " is not valid hex (RFC 4648 §8, §5.3): " + words,
                     "a hex encoding");
         }
     }
 
     private static byte[] base64(String text, Base64.Decoder decoder, String schemeName) {
         if (text.length() % 4 != 0) {
-            throw new AtomParseException("'" + text + "' is not a valid " + schemeName
+            throw new AtomParseException(Quote.of(text) + " is not a valid " + schemeName
                     + " encoding -- length must be a multiple of 4 once padded (RFC 4648, §5.3)",
                     "a " + schemeName + " encoding");
         }
@@ -78,14 +86,14 @@ final class LegacyBytesRead {
             return decoder.decode(text);
         } catch (IllegalArgumentException e) {
             throw new AtomParseException(
-                    "'" + text + "' is not valid " + schemeName + " (RFC 4648, §5.3): " + e.getMessage(),
+                    Quote.of(text) + " is not valid " + schemeName + " (RFC 4648, §5.3): " + e.getMessage(),
                     "a " + schemeName + " encoding");
         }
     }
 
     private static byte[] base32(String text) {
         if (text.length() % 8 != 0) {
-            throw new AtomParseException("'" + text + "' is not a valid base32 encoding -- "
+            throw new AtomParseException(Quote.of(text) + " is not a valid base32 encoding -- "
                     + "length must be a multiple of 8 once padded (RFC 4648 §6, §5.3)",
                     "a base32 encoding");
         }
@@ -95,7 +103,7 @@ final class LegacyBytesRead {
         }
         if (padding >= LEGAL_PADDING_COUNT.length || !LEGAL_PADDING_COUNT[padding]) {
             throw new AtomParseException(
-                    "'" + text + "' is not a valid base32 encoding -- " + padding
+                    Quote.of(text) + " is not a valid base32 encoding -- " + padding
                             + " padding characters is not a legal count (RFC 4648 §6)", "a base32 encoding");
         }
         int dataChars = text.length() - padding;
@@ -107,8 +115,9 @@ final class LegacyBytesRead {
             char c = text.charAt(i);
             int value = ALPHABET.indexOf(c);
             if (value < 0) {
-                throw new AtomParseException("'" + text + "' is not a valid base32 encoding -- "
-                        + "'" + c + "' is not in the base32 alphabet (RFC 4648 §6)", "a base32 encoding");
+                throw new AtomParseException(Quote.of(text) + " is not a valid base32 encoding -- "
+                        + Quote.of(String.valueOf(c)) + " is not in the base32 alphabet (RFC 4648 §6)",
+                        "a base32 encoding");
             }
             buffer = (buffer << 5) | value;
             bitsInBuffer += 5;

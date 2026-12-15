@@ -134,7 +134,7 @@ class ReferenceReachTest {
         message = refused("\"main.public  api.ping\"", Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION).message();
         assertTrue(message.contains("is no name of 'word', which names the fields of 'main'"), message);
         message = refused("\"ma in.internal.pong\"", Diagnostic.Code.ATOM_FORM_INVALID).message();
-        assertTrue(message.contains("'ma in' is no name"), message);
+        assertTrue(message.contains("\"ma in\" is no name"), message);
     }
 
     @Test

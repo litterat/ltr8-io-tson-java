@@ -11,6 +11,7 @@ import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.numeric.IntegerType;
+import io.ltr8.unicode.units.Quote;
 import java.math.BigInteger;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -93,7 +94,8 @@ public record IntegerParser(IntegerType constraints) implements AtomTypeParser<N
         NumberForm form = DataNumbers.GRAMMAR.tryParse(text)
                 .filter(f -> f instanceof NumberForm.IntegerForm || f instanceof NumberForm.BasedIntegerForm)
                 .orElseThrow(() -> new AtomParseException(
-                        "'" + text + "' is not a valid integer -- only integer and based-integer forms are accepted (§5.6)",
+                        Quote.of(text) + " is not a valid integer -- only integer and based-integer forms are "
+                                + "accepted (§5.6)",
                         "an integer or based-integer form"));
 
         BigInteger value = NumberForms.toBigInteger(form);
@@ -110,36 +112,36 @@ public record IntegerParser(IntegerType constraints) implements AtomTypeParser<N
         if (constraints.size().isPresent() && !constraints.size().get().admits(value)) {
             IntegerSize s = constraints.size().get();
             String[] range = range(s);
-            throw new AtomValidationException("'" + text + "' is out of range for a " + s.describe() + " integer ["
+            throw new AtomValidationException(Quote.of(text) + " is out of range for a " + s.describe() + " integer ["
                     + range[0] + ", " + range[1] + "]", ">= " + range[0] + " and <= " + range[1]);
         }
         if (constraints.min().isPresent() && value.compareTo(constraints.min().get()) < 0) {
             BigInteger m = constraints.min().get();
-            throw new AtomValidationException("'" + text + "' is less than the minimum " + m, ">= " + m);
+            throw new AtomValidationException(Quote.of(text) + " is less than the minimum " + m, ">= " + m);
         }
         if (constraints.exclusiveMin().isPresent() && value.compareTo(constraints.exclusiveMin().get()) <= 0) {
             BigInteger m = constraints.exclusiveMin().get();
-            throw new AtomValidationException("'" + text + "' must be strictly greater than " + m, "> " + m);
+            throw new AtomValidationException(Quote.of(text) + " must be strictly greater than " + m, "> " + m);
         }
         if (constraints.max().isPresent() && value.compareTo(constraints.max().get()) > 0) {
             BigInteger m = constraints.max().get();
-            throw new AtomValidationException("'" + text + "' is greater than the maximum " + m, "<= " + m);
+            throw new AtomValidationException(Quote.of(text) + " is greater than the maximum " + m, "<= " + m);
         }
         if (constraints.exclusiveMax().isPresent() && value.compareTo(constraints.exclusiveMax().get()) >= 0) {
             BigInteger m = constraints.exclusiveMax().get();
-            throw new AtomValidationException("'" + text + "' must be strictly less than " + m, "< " + m);
+            throw new AtomValidationException(Quote.of(text) + " must be strictly less than " + m, "< " + m);
         }
         if (constraints.multipleOf().isPresent()
                 && value.remainder(constraints.multipleOf().get()).signum() != 0) {
             BigInteger m = constraints.multipleOf().get();
-            throw new AtomValidationException("'" + text + "' is not a multiple of " + m, "a multiple of " + m);
+            throw new AtomValidationException(Quote.of(text) + " is not a multiple of " + m, "a multiple of " + m);
         }
         // The member set is compared on the decoded value, which is [TSON-DATA] §4.3's identity for this
         // family: 0x50 and 80 are one member, having reduced to one BigInteger before ever reaching here.
         if (constraints.members().isPresent() && !constraints.members().get().contains(value)) {
             List<BigInteger> members = constraints.members().get();
             throw new AtomValidationException(
-                    "'" + text + "' is not a member of this type -- expected one of " + members,
+                    Quote.of(text) + " is not a member of this type -- expected one of " + members,
                     "one of (" + members.stream().map(BigInteger::toString).collect(Collectors.joining(", ")) + ")");
         }
     }

@@ -8,6 +8,8 @@ import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.unicode.units.CodePoints;
+import io.ltr8.unicode.units.Quote;
 import java.util.Optional;
 
 /**
@@ -110,7 +112,7 @@ public final class BytesParser implements AtomTypeParser<byte[]> {
         /** Decoded octets, never characters of the spelling: four characters are three octets in base64, two in hex. */
         @Override
         public int constraint(CharSequence text, int from, int to, Constraint constraint, int count, long limit) {
-            String decodes = "'" + text.subSequence(from, to) + "' decodes to " + count + " bytes, ";
+            String decodes = Quote.of(text, from, to) + " decodes to " + count + " bytes, ";
             throw switch (constraint) {
                 case MIN_LENGTH -> outside(decodes + "less than the minimum ", "at least ", limit);
                 case MAX_LENGTH -> outside(decodes + "more than the maximum ", "at most ", limit);
@@ -128,17 +130,17 @@ public final class BytesParser implements AtomTypeParser<byte[]> {
         return switch (encoding) {
             case BASE64 -> base64(text, reason, index, decoder, "base64");
             case BASE64URL -> base64(text, reason, index, decoder, "base64url");
-            case BASE32 -> new AtomParseException("'" + text + "' is not a valid base32 encoding -- " + switch (
+            case BASE32 -> new AtomParseException(Quote.of(text) + " is not a valid base32 encoding -- " + switch (
                     reason) {
                 case LENGTH -> "length must be a multiple of 8 once padded (RFC 4648 §6, §5.3)";
                 case PADDING -> (text.length() - index) + " padding characters is not a legal count (RFC 4648 §6)";
-                case CHARACTER -> "'" + text.charAt(index) + "' is not in the base32 alphabet (RFC 4648 §6)";
+                case CHARACTER -> Quote.of(text, index, index + 1) + " is not in the base32 alphabet (RFC 4648 §6)";
                 case TRAILING, DECODER -> throw new IllegalStateException("base32 refused for " + reason);
             }, "a base32 encoding");
-            case BASE16 -> new AtomParseException("'" + text + "' is not valid hex (RFC 4648 §8, §5.3): " + switch (
+            case BASE16 -> new AtomParseException(Quote.of(text) + " is not valid hex (RFC 4648 §8, §5.3): " + switch (
                     reason) {
-                case LENGTH -> "string length not even: " + text.codePointCount(0, text.length());
-                case CHARACTER -> "not a hexadecimal digit: \"" + text.charAt(index) + "\" = "
+                case LENGTH -> "string length not even: " + CodePoints.length(text);
+                case CHARACTER -> "not a hexadecimal digit: " + Quote.of(text, index, index + 1) + " = "
                         + (int) text.charAt(index);
                 case PADDING, TRAILING, DECODER -> throw new IllegalStateException("base16 refused for " + reason);
             }, "a hex encoding");
@@ -154,7 +156,7 @@ public final class BytesParser implements AtomTypeParser<byte[]> {
     private static AtomParseException base64(String text, Reason reason, int index, String decoder, String scheme) {
         String expected = "a " + scheme + " encoding";
         if (reason == Reason.LENGTH) {
-            return new AtomParseException("'" + text + "' is not a valid " + scheme
+            return new AtomParseException(Quote.of(text) + " is not a valid " + scheme
                     + " encoding -- length must be a multiple of 4 once padded (RFC 4648, §5.3)", expected);
         }
         String words = switch (reason) {
@@ -166,7 +168,7 @@ public final class BytesParser implements AtomTypeParser<byte[]> {
             case DECODER -> decoder;
             case LENGTH -> throw new IllegalStateException("a length refusal reached the characters' words");
         };
-        return new AtomParseException("'" + text + "' is not valid " + scheme + " (RFC 4648, §5.3): " + words,
+        return new AtomParseException(Quote.of(text) + " is not valid " + scheme + " (RFC 4648, §5.3): " + words,
                 expected);
     }
 

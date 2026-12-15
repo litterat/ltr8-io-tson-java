@@ -8,6 +8,7 @@ import io.ltr8.number.NumberForms;
 import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.number.Complex;
+import io.ltr8.unicode.units.Quote;
 import java.math.BigDecimal;
 import java.util.Optional;
 
@@ -59,7 +60,7 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
 
         NumberForm form = DataNumbers.GRAMMAR.tryParse(text)
                 .filter(f -> f instanceof NumberForm.IntegerForm || f instanceof NumberForm.FloatForm)
-                .orElseThrow(() -> new AtomParseException("'" + text + "' is not a valid complex number -- "
+                .orElseThrow(() -> new AtomParseException(Quote.of(text) + " is not a valid complex number -- "
                         + "only complex, integer, and float forms are accepted (§5.6)",
                         "a complex, integer or float form"));
         return new Complex(toBigDecimal(form, text), BigDecimal.ZERO);

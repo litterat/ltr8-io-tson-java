@@ -60,13 +60,13 @@ class NetworkRefusalTextTest {
 
     @Test
     void anIpv4AddressNotOfTheFormatIsAParseError() {
-        refuses(AtomParseException.class, "'0177.0.0.1'" + V4_MALFORMED, "an IPv4 address",
+        refuses(AtomParseException.class, "\"0177.0.0.1\"" + V4_MALFORMED, "an IPv4 address",
                 () -> Ipv4Parser.UNCONSTRAINED.read("0177.0.0.1"));
     }
 
     @Test
     void anIpv6AddressNotOfTheFormatIsAParseError() {
-        refuses(AtomParseException.class, "'1::2::3'" + V6_MALFORMED, "an IPv6 address",
+        refuses(AtomParseException.class, "\"1::2::3\"" + V6_MALFORMED, "an IPv6 address",
                 () -> Ipv6Parser.UNCONSTRAINED.read("1::2::3"));
     }
 
@@ -74,31 +74,31 @@ class NetworkRefusalTextTest {
     void anIpv4AddressOutsideItsNetworksIsAValidationError() {
         Ipv4Parser parser = Ipv4Parser.of(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8", "192.168.0.0/16")),
                 v4("10.1.0.0/16")));
-        refuses(AtomValidationException.class, "'172.16.0.1' lies inside none of this type's permitted networks",
+        refuses(AtomValidationException.class, "\"172.16.0.1\" lies inside none of this type's permitted networks",
                 "an address within one of 2 permitted networks", () -> parser.read("172.16.0.1"));
-        refuses(AtomValidationException.class, "'10.1.2.3' lies inside a network this type excludes",
+        refuses(AtomValidationException.class, "\"10.1.2.3\" lies inside a network this type excludes",
                 "an address outside every excluded network", () -> parser.read("10.1.2.3"));
         Ipv4Parser one = Ipv4Parser.of(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8")), v4("172.16.0.0/12")));
-        refuses(AtomValidationException.class, "'172.16.0.1' lies inside none of this type's permitted networks",
+        refuses(AtomValidationException.class, "\"172.16.0.1\" lies inside none of this type's permitted networks",
                 "an address within one of 1 permitted network", () -> one.read("172.16.0.1"));
     }
 
     @Test
     void anIpv6AddressOutsideItsNetworksIsAValidationError() {
         Ipv6Parser parser = Ipv6Parser.of(new Ipv6Type("s", Optional.of(v6("2001:db8::/32")), v6("2001:db8:1::/48")));
-        refuses(AtomValidationException.class, "'fe80::1' lies inside none of this type's permitted networks",
+        refuses(AtomValidationException.class, "\"fe80::1\" lies inside none of this type's permitted networks",
                 "an address within one of 1 permitted network", () -> parser.read("fe80::1"));
-        refuses(AtomValidationException.class, "'2001:db8:1::5' lies inside a network this type excludes",
+        refuses(AtomValidationException.class, "\"2001:db8:1::5\" lies inside a network this type excludes",
                 "an address outside every excluded network", () -> parser.read("2001:db8:1::5"));
     }
 
     @Test
     void aCidrNotOfTheFormatIsAParseError() {
-        refuses(AtomParseException.class, "'10.0.0.0/08' is not a valid IPv4 network -- expected RFC 4632's CIDR "
+        refuses(AtomParseException.class, "\"10.0.0.0/08\" is not a valid IPv4 network -- expected RFC 4632's CIDR "
                         + "notation, an address followed by '/' and a prefix length of 0-32, with zero host bits "
                         + "beyond the prefix (§5.5)", "an IPv4 network in CIDR notation",
                 () -> Cidr4Parser.UNCONSTRAINED.read("10.0.0.0/08"));
-        refuses(AtomParseException.class, "'2001:db8::/1000' is not a valid IPv6 network -- expected RFC 4632's "
+        refuses(AtomParseException.class, "\"2001:db8::/1000\" is not a valid IPv6 network -- expected RFC 4632's "
                         + "CIDR notation, an address followed by '/' and a prefix length of 0-128, with zero host "
                         + "bits beyond the prefix (§5.5)", "an IPv6 network in CIDR notation",
                 () -> Cidr6Parser.UNCONSTRAINED.read("2001:db8::/1000"));
@@ -106,16 +106,16 @@ class NetworkRefusalTextTest {
 
     @Test
     void aPrefixLengthAboveTheFamilysWidthIsAValidationError() {
-        refuses(AtomValidationException.class, "'10.0.0.0/999' has prefix length 999, outside the family range 0-32",
+        refuses(AtomValidationException.class, "\"10.0.0.0/999\" has prefix length 999, outside the family range 0-32",
                 ">= 0 and <= 32", () -> Cidr4Parser.UNCONSTRAINED.read("10.0.0.0/999"));
-        refuses(AtomValidationException.class, "'::/129' has prefix length 129, outside the family range 0-128",
+        refuses(AtomValidationException.class, "\"::/129\" has prefix length 129, outside the family range 0-128",
                 ">= 0 and <= 128", () -> Cidr6Parser.UNCONSTRAINED.read("::/129"));
     }
 
     /** An over-long prefix on what is no address is no network at all, so the token is a parse error. */
     @Test
     void aMalformedAddressOutranksTheFamilyRange() {
-        refuses(AtomParseException.class, "'10.0.0/999' is not a valid IPv4 network -- expected RFC 4632's CIDR "
+        refuses(AtomParseException.class, "\"10.0.0/999\" is not a valid IPv4 network -- expected RFC 4632's CIDR "
                         + "notation, an address followed by '/' and a prefix length of 0-32, with zero host bits "
                         + "beyond the prefix (§5.5)", "an IPv4 network in CIDR notation",
                 () -> Cidr4Parser.UNCONSTRAINED.read("10.0.0/999"));
@@ -126,10 +126,10 @@ class NetworkRefusalTextTest {
 
     @Test
     void nonzeroHostBitsAreAValidationError() {
-        refuses(AtomValidationException.class, "'10.1.0.0/8' has nonzero host bits under prefix length 8 -- the "
+        refuses(AtomValidationException.class, "\"10.1.0.0/8\" has nonzero host bits under prefix length 8 -- the "
                         + "value is a network, so every bit beyond the prefix must be zero",
                 "zero host bits beyond the prefix", () -> Cidr4Parser.UNCONSTRAINED.read("10.1.0.0/8"));
-        refuses(AtomValidationException.class, "'2001:db8::1/32' has nonzero host bits under prefix length 32 -- "
+        refuses(AtomValidationException.class, "\"2001:db8::1/32\" has nonzero host bits under prefix length 32 -- "
                         + "the value is a network, so every bit beyond the prefix must be zero",
                 "zero host bits beyond the prefix", () -> Cidr6Parser.UNCONSTRAINED.read("2001:db8::1/32"));
     }
@@ -137,28 +137,28 @@ class NetworkRefusalTextTest {
     @Test
     void thePrefixBoundsAreValidationErrors() {
         Cidr4Parser bounded = cidr4(16L, 24L, List.of(), List.of());
-        refuses(AtomValidationException.class, "'10.0.0.0/8' has prefix length 8, less than the minimum 16", ">= 16",
+        refuses(AtomValidationException.class, "\"10.0.0.0/8\" has prefix length 8, less than the minimum 16", ">= 16",
                 () -> bounded.read("10.0.0.0/8"));
-        refuses(AtomValidationException.class, "'10.0.0.0/25' has prefix length 25, more than the maximum 24",
+        refuses(AtomValidationException.class, "\"10.0.0.0/25\" has prefix length 25, more than the maximum 24",
                 "<= 24", () -> bounded.read("10.0.0.0/25"));
         Cidr6Parser bounded6 = cidr6(16L, 64L, List.of(), List.of());
-        refuses(AtomValidationException.class, "'2000::/8' has prefix length 8, less than the minimum 16", ">= 16",
+        refuses(AtomValidationException.class, "\"2000::/8\" has prefix length 8, less than the minimum 16", ">= 16",
                 () -> bounded6.read("2000::/8"));
-        refuses(AtomValidationException.class, "'2001:db8::/96' has prefix length 96, more than the maximum 64",
+        refuses(AtomValidationException.class, "\"2001:db8::/96\" has prefix length 96, more than the maximum 64",
                 "<= 64", () -> bounded6.read("2001:db8::/96"));
     }
 
     @Test
     void aNetworkOutsideItsNetworksIsAValidationError() {
         Cidr4Parser parser = cidr4(null, null, v4("10.0.0.0/8"), v4("10.1.0.0/16"));
-        refuses(AtomValidationException.class, "'172.16.0.0/12' is a subnet of none of this type's permitted "
+        refuses(AtomValidationException.class, "\"172.16.0.0/12\" is a subnet of none of this type's permitted "
                 + "networks", "a subnet of one of 1 permitted network", () -> parser.read("172.16.0.0/12"));
-        refuses(AtomValidationException.class, "'10.0.0.0/8' overlaps a network this type excludes",
+        refuses(AtomValidationException.class, "\"10.0.0.0/8\" overlaps a network this type excludes",
                 "a network overlapping none of the excluded ones", () -> parser.read("10.0.0.0/8"));
         Cidr6Parser parser6 = cidr6(null, null, v6("2001:db8::/32", "fd00::/8"), v6("2001:db8:1::/48"));
-        refuses(AtomValidationException.class, "'fe80::/10' is a subnet of none of this type's permitted networks",
+        refuses(AtomValidationException.class, "\"fe80::/10\" is a subnet of none of this type's permitted networks",
                 "a subnet of one of 2 permitted networks", () -> parser6.read("fe80::/10"));
-        refuses(AtomValidationException.class, "'2001:db8:1:2::/64' overlaps a network this type excludes",
+        refuses(AtomValidationException.class, "\"2001:db8:1:2::/64\" overlaps a network this type excludes",
                 "a network overlapping none of the excluded ones", () -> parser6.read("2001:db8:1:2::/64"));
     }
 

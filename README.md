@@ -131,7 +131,7 @@ allows at most one) — and run it again. Every problem is reported at once, wit
 
 ```
 $ tson validate person.tn person-data.tn
-[ATOM_CONSTRAINT_VIOLATION] /age: 'thirty' is not a valid integer …
+[ATOM_CONSTRAINT_VIOLATION] /age: "thirty" is not a valid integer …
 [FIELD_REQUIRED] /name: missing required field 'name' for 'person'
 ```
 

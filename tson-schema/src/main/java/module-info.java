@@ -11,6 +11,7 @@ module io.ltr8.tson.schema {
     // A client of the binder: the model classes are bind targets, each bound to its schema version.
     requires io.ltr8.bind;
     requires io.ltr8.iregex;
+    requires io.ltr8.unicode.units;
     requires transitive io.ltr8.tson.base;
     // RationalType's bounds are its Rational values.
     requires transitive io.ltr8.number;

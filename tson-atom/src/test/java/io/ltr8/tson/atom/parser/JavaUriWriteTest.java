@@ -138,11 +138,11 @@ class JavaUriWriteTest {
 
     @Test
     void theRefusalNamesTheValueAndWhatTheGrammarCannotHold() {
-        assertEquals("'http://example.com/é' cannot be written as a URI (RFC 3986): it has U+00E9 at index 19, "
+        assertEquals("\"http://example.com/é\" cannot be written as a URI (RFC 3986): it has U+00E9 at index 19, "
                 + "beyond the US-ASCII of a URI (RFC 3986 §2); an IRI is written !iri", assertThrows(
                         WriteException.class, () -> URI_ATOM.write(uri("http", "example.com", "/é", null, null)))
                         .getMessage());
-        assertEquals("'http://[fe80::1%eth0]/' cannot be written as an IRI (RFC 3987): it has \"[fe80::1%eth0]\", "
+        assertEquals("\"http://[fe80::1%eth0]/\" cannot be written as an IRI (RFC 3987): it has \"[fe80::1%eth0]\", "
                 + "which is not an IPv6 address (RFC 3986 §3.2.2)", assertThrows(
                 WriteException.class, () -> IRI_ATOM.write(URI.create("http://[fe80::1%eth0]/"))).getMessage());
     }

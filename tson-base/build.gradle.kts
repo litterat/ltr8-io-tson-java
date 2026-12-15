@@ -16,6 +16,8 @@ dependencies {
     // the tables directly (NFC, NFKC_Casefold, XID), so a module that requires this one reads them without naming a
     // second module.
     api("io.ltr8:ltr8-unicode-identifier:1.0.0")
+    // Text measured and UTF-8 decoded without substitution. `implementation`: no public signature here names its types.
+    implementation(project(":ltr8-unicode-units"))
 
     // The bottom of the stack: what every encoding and every phase reports through, and the position type
     // a report points at. A true pure leaf -- depends on nothing, and nothing here knows what a TSON

@@ -6,6 +6,8 @@ import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.iregex.IRegex;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.unicode.identifier.Unicode;
+import io.ltr8.unicode.units.CodePoints;
+import io.ltr8.unicode.units.Quote;
 
 import java.util.Optional;
 
@@ -92,14 +94,14 @@ public record TextParser(TextType constraints) implements AtomTypeParser<String>
 
 
     /**
-     * How a refusal names a token: {@code 'written'}, and where the type's form changed it, the value it was
-     * read as -- {@code 'PUT' (read as 'put' under NFKC_CASEFOLD)}. The facets judge the value, so the message
-     * states it; the written spelling leads because it is the text a reader has to find in the document, and a
-     * repair of a generated document starts from what was emitted.
+     * How a refusal names a token: the written text quoted by {@link Quote#of}, and where the type's form changed
+     * it, the value it was read as -- {@code "PUT" (read as "put" under NFKC_CASEFOLD)}. The facets judge the value,
+     * so the message states it; the written spelling leads because it is the text a reader has to find in the
+     * document, and a repair of a generated document starts from what was emitted.
      */
     static String subject(String written, String value, Normalization form) {
-        return written.equals(value) ? "'" + written + "'"
-                : "'" + written + "' (read as '" + value + "' under " + form + ")";
+        return written.equals(value) ? Quote.of(written)
+                : Quote.of(written) + " (read as " + Quote.of(value) + " under " + form + ")";
     }
 
     /**
@@ -113,7 +115,7 @@ public record TextParser(TextType constraints) implements AtomTypeParser<String>
         if (length.isEmpty() && minLength.isEmpty() && maxLength.isEmpty()) {
             return;
         }
-        int count = text.codePointCount(0, text.length());
+        int count = CodePoints.length(text);
         if (length.isPresent() && count != length.get()) {
             throw new AtomValidationException(
                     subject + " is " + count + " characters, expected exactly " + length.get(),

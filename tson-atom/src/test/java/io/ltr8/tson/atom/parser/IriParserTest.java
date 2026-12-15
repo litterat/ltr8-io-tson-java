@@ -90,7 +90,7 @@ class IriParserTest {
             assertEquals("java.net.URI cannot hold it (" + row[1] + ")", refused.getMessage());
             AtomRefusal refusal = AtomRefusal.of(refused, row[0], URI.class);
             assertEquals(Diagnostic.Code.TYPE_MISMATCH, refusal.code());
-            assertEquals("cannot bind '" + row[0] + "' to URI: java.net.URI cannot hold it (" + row[1] + ")",
+            assertEquals("cannot bind \"" + row[0] + "\" to URI: java.net.URI cannot hold it (" + row[1] + ")",
                     refusal.message());
         }
     }

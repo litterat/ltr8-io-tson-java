@@ -34,7 +34,7 @@ class KindMembershipByDocumentTest {
                 !meta.record_field { type: int32 }
                 """);
         assertEquals(1, problems.size(), problems::toString);
-        assertTrue(problems.getFirst().message().contains("'int32' is not a member"), problems::toString);
+        assertTrue(problems.getFirst().message().contains("\"int32\" is not a member"), problems::toString);
     }
 
     @Test

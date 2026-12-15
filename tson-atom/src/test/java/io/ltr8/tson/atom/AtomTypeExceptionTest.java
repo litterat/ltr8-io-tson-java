@@ -65,7 +65,7 @@ class AtomTypeExceptionTest {
         AtomTypeException rejection = rejecting(type, "100.5");
 
         assertEquals("<= 100", rejection.expected());
-        assertEquals("'100.5' is greater than the maximum 100", rejection.getMessage());
+        assertEquals("\"100.5\" is greater than the maximum 100", rejection.getMessage());
     }
 
     // ── A membership ─────────────────────────────────────────────────────
@@ -76,7 +76,7 @@ class AtomTypeExceptionTest {
                 rejecting(new EnumParser(new EnumBody(List.of("PENDING", "SHIPPED", "DELIVERED"))), "CANCELLED");
 
         assertEquals("one of (PENDING, SHIPPED, DELIVERED)", rejection.expected());
-        assertEquals("'CANCELLED' is not a member of this enum -- expected one of [PENDING, SHIPPED, DELIVERED]",
+        assertEquals("\"CANCELLED\" is not a member of this enum -- expected one of [PENDING, SHIPPED, DELIVERED]",
                 rejection.getMessage());
     }
 

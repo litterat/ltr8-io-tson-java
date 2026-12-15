@@ -2,6 +2,7 @@ package io.ltr8.tson.atom;
 
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
+import io.ltr8.unicode.units.Quote;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -60,7 +61,7 @@ public final class NumberNarrowing {
 
     /** The refusal of {@code text}, a number whose exact value this processor cannot hold ({@link #HELD}). */
     public static AtomValidationException unheld(String text) {
-        return new AtomValidationException("'" + text + "' is a number whose exact value this processor cannot "
+        return new AtomValidationException(Quote.of(text) + " is a number whose exact value this processor cannot "
                 + "hold: its decimal scale lies outside -2147483648 to 2147483647", HELD);
     }
 

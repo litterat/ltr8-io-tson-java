@@ -6,6 +6,7 @@ import io.ltr8.internet.CidrNetworkParser;
 import io.ltr8.internet.CidrSyntaxException;
 import io.ltr8.internet.InternetAddressConstraintException;
 import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.unicode.units.Quote;
 import java.util.List;
 import java.util.Optional;
 
@@ -45,36 +46,37 @@ final class NetworkRefusal {
     static AtomValidationException address(String text, InternetAddressConstraintException.Constraint broken,
             List<?> within) {
         return switch (broken) {
-            case WITHIN -> new AtomValidationException("'" + text + "' lies inside none of this type's permitted "
+            case WITHIN -> new AtomValidationException(Quote.of(text) + " lies inside none of this type's permitted "
                     + "networks", "an address within one of " + within.size() + " permitted network"
                     + (within.size() == 1 ? "" : "s"));
-            case EXCLUDING -> new AtomValidationException("'" + text + "' lies inside a network this type excludes",
+            case EXCLUDING -> new AtomValidationException(Quote.of(text) + " lies inside a network this type excludes",
                     "an address outside every excluded network");
         };
     }
 
     /** A prefix length well-formed and longer than the family's address, which starts at {@code index}. */
     static AtomValidationException prefixAboveWidth(String text, int index, int familyBits) {
-        return new AtomValidationException("'" + text + "' has prefix length " + text.substring(index)
+        return new AtomValidationException(Quote.of(text) + " has prefix length " + text.substring(index)
                 + ", outside the family range 0-" + familyBits, ">= 0 and <= " + familyBits);
     }
 
     static AtomValidationException network(String text, int prefixLength, CidrConstraintException.Constraint broken,
             CidrNetworkParser<?> parser) {
         return switch (broken) {
-            case ZERO_HOST_BITS -> new AtomValidationException("'" + text + "' has nonzero host bits under prefix length "
-                    + prefixLength + " -- the value is a network, so every bit beyond the prefix must be zero",
+            case ZERO_HOST_BITS -> new AtomValidationException(Quote.of(text)
+                    + " has nonzero host bits under prefix length " + prefixLength
+                    + " -- the value is a network, so every bit beyond the prefix must be zero",
                     "zero host bits beyond the prefix");
-            case MIN_PREFIX -> new AtomValidationException("'" + text + "' has prefix length " + prefixLength
+            case MIN_PREFIX -> new AtomValidationException(Quote.of(text) + " has prefix length " + prefixLength
                     + ", less than the minimum " + parser.minPrefix().getAsInt(),
                     ">= " + parser.minPrefix().getAsInt());
-            case MAX_PREFIX -> new AtomValidationException("'" + text + "' has prefix length " + prefixLength
+            case MAX_PREFIX -> new AtomValidationException(Quote.of(text) + " has prefix length " + prefixLength
                     + ", more than the maximum " + parser.maxPrefix().getAsInt(),
                     "<= " + parser.maxPrefix().getAsInt());
-            case WITHIN -> new AtomValidationException("'" + text + "' is a subnet of none of this type's permitted "
+            case WITHIN -> new AtomValidationException(Quote.of(text) + " is a subnet of none of this type's permitted "
                     + "networks", "a subnet of one of " + parser.within().size() + " permitted network"
                     + (parser.within().size() == 1 ? "" : "s"));
-            case EXCLUDING -> new AtomValidationException("'" + text + "' overlaps a network this type excludes",
+            case EXCLUDING -> new AtomValidationException(Quote.of(text) + " overlaps a network this type excludes",
                     "a network overlapping none of the excluded ones");
         };
     }

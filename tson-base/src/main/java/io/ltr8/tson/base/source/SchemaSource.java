@@ -29,8 +29,10 @@ import java.util.Objects;
  *
  * <p><b>{@link SchemaFetchException} is the contract.</b> A source signals "cannot supply this"
  * with that and nothing else, so a read catching a failure to obtain a schema can tell an unfetchable
- * schema from a broken invariant by type. Anything else a source throws is a fault in that source, and
- * is treated as one -- {@code SchemaFailure} rethrows it rather than reporting the document as invalid.
+ * schema from a broken invariant by type. A document obtained that is not one -- octets that are not UTF-8
+ * ([TSON-DATA] §7.1) -- is a {@link SchemaValidationException}, a verdict on the schema as a schema that fails to
+ * parse is. Anything else a source throws is a fault in that source, and is treated as one -- {@code SchemaFailure}
+ * rethrows it rather than reporting the document as invalid.
  * <b>Returning {@code null} is not a way to say it either</b>, and is refused where the loader calls a
  * source, naming this rule: a {@code null} carries no {@link SchemaFetchException.Reason}, so a
  * deployment that refuses a reference and a host that did not answer would arrive indistinguishable.
