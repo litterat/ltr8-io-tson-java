@@ -806,6 +806,12 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   configured `LimitsPolicy`, and bound an argument list's depth (§5.2's nesting limit on inline forms) so that no
   schema reaches a host fault.
 
+- [ ] **Every text value read pays for the message of a refusal it may never have.** `TextParser.read` (`tson-atom`)
+  calls `validate(value, subject(text, value, form))`, and `subject` quotes the text with `Quote.of` before any facet
+  has judged it: 96 B per text value read, valid or not. Build the subject only where a facet refuses, by passing
+  the written text, the value and the form to `validate`, and measure a read of text values with
+  `:tson:allocationReport` before and after.
+
 - [ ] **A `pattern` facet is parsed and compiled again for every value it judges.** `TextParser.validate`,
   `UriParser` and `EmailParser` (`tson-atom`) each call `IRegex.parse(p).matches(text)` per value read, and
   `TextType` (`tson-schema`) per member of a `members` facet, so a document of a thousand patterned strings builds
