@@ -756,6 +756,20 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   stream does not keep, where depth was a counter it already had, and the aggregate (total values) needs its own
   counter since §9.1 is explicit that the total is not bounded by the parts.
 
+- [ ] **A document of a million errors holds a million diagnostics** (`SPEC-FEEDBACK.md` #19). A reader continues
+  past each error and keeps every diagnostic, and an atom's refusal is an exception with its stack trace, so a
+  16 MB document of small faults costs memory and time by its errors. Two changes: a `maxDiagnostics` limit in
+  `LimitsPolicy` (default 1,000, a `--max-diagnostics` flag, `LIMIT_EXCEEDED` when reached, the read then stopped);
+  and the refusal TSON binds into each `ltr8` parser throws a stack-free `AtomParseException`
+  (`super(message, null, false, false)`, as `PendingTypeReader` does) that words its message only when the
+  diagnostic is rendered. Where a refusal is to report into the reader's collector without throwing, the collector
+  reaches the refusal built once at compile time through a `ScopedValue` bound for the read, and the refusal returns a
+  sentinel the reader checks. The validate path takes this furthest: a reader family beside tree and bind whose atom
+  parsers are built at `Boolean`, the value function answering `Boolean.TRUE` and the refusal reporting and answering
+  `Boolean.FALSE`, so a valid value allocates nothing and an invalid one reports its reason and index, which
+  `isValid` cannot. Measure a document of 1,000 invalid values, and one of 1,000 valid ones on the validate path,
+  with `:tson:allocationReport` before and after.
+
 - [ ] **A name of combining marks holds a reader for minutes.** Putting a run of marks in canonical order is quadratic
   in the JDK's `Normalizer`, and a name is put in NFC, or asked whether it is, before any length is judged:
   `Lexer.checkNfc` for an unquoted token, `TsonDataStream`'s field names and `ReferenceGrammar` for a quoted one,

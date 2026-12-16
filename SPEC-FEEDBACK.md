@@ -665,3 +665,22 @@ libraries (code points) → the schema's own rules.
 (`BACKLOG.md`). The marks in a row are not counted. The `ltr8-*` libraries published since #17 count their lengths in
 UTF-8 bytes, ruled there, and would change before more of them are published. `ltr8-unicode-units`, on a branch,
 counts both units over `CharSequence`, `byte[]` and `ByteBuffer`.
+
+## 19. [TSON-DATA] §8.1, §9.1: the number of errors a report holds has no limit
+
+**The problem.** §8.1 says a processor SHOULD continue after an error to report several in one pass, and §9.1 bounds
+everything a document can make a processor spend except the errors themselves. Every error is a diagnostic the report
+keeps, so the report grows with the document's faults: a document of 16,777,216 bytes, within every limit, written as
+`[!uuid x, !uuid x, …]` is about 1,600,000 errors, each a retained diagnostic and each the work of a refusal. The cost
+is in the errors and not in the values, so no limit of §9.1 reaches it: a processor built to the letter of §8.1 and
+§9.1 can be made to spend memory in proportion to the faults it is sent.
+
+**What is running.** Nothing bounds it. `LimitsPolicy` carries §9.1's limits, none counting diagnostics, and a reader
+collects every error it continues past. A refusal is an exception, so each error also costs a stack trace.
+
+**The interpretation chosen.** None yet: the gap is recorded and the counter is `BACKLOG.md`'s.
+
+**Suggested resolution.** Add a limit to §9.1's table: **diagnostics**, the errors one report holds, default 1,000
+(compilers stop near there: `javac` at 100 errors, `gcc` by `-fmax-errors`). Past it the processor stops and reports
+the limit as a refusal, as every other limit is: the document is rejected by the errors already reported, so stopping
+loses no verdict. §8.1's "SHOULD continue processing" then reads "up to the diagnostics limit".
