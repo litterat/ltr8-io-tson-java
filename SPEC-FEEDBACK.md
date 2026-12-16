@@ -684,3 +684,44 @@ collects every error it continues past. A refusal is an exception, so each error
 (compilers stop near there: `javac` at 100 errors, `gcc` by `-fmax-errors`). Past it the processor stops and reports
 the limit as a refusal, as every other limit is: the document is rejected by the errors already reported, so stopping
 loses no verdict. §8.1's "SHOULD continue processing" then reads "up to the diagnostics limit".
+
+## 20. §5.5, `net.tn`: `hostname`, `host` and `media_type` have no length facet, and nothing else bounds a media type
+
+**The problem.** In `net.tn` only `email_type` and `uri_type` compose `unicode.text_type` (as `iri_type` does in
+`meta.tn`), so only they offer `min_length`, `max_length`, `length` and `pattern`. Of the rest, three have a value
+whose text varies without a useful bound:
+
+- **`media_type`.** Its parameters are unbounded in number and length, so no facet bounds it:
+  `content_type => !net.media_type_type { allow_parameters: true }` admits a 10 MB value, and an author cannot write
+  `max_length` to stop it. #17's library limit of 1,024 code points is a processor's and not the schema's.
+- **`hostname`.** The 253 octets of its A-label form are the grammar's own bound. An author who wants a single label,
+  or a short name for a column, cannot write it; `pattern` (`[^.]+\.example\.com`) is missing for the same reason.
+- **`host`.** As `hostname`, for the name member.
+
+A refinement that writes one, `!hostname ^ { max_length: 63 }`, is a resolver error (§5.7: a field the type does not
+declare).
+
+The others should not get one. `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac` and `uuid` have values that are octets and
+numbers with fixed-shape texts, and their facets (`within`, `excluding`, the prefix bounds, `version`) already
+constrain the value. A length would judge only a spelling (`::1` and `0:0:0:0:0:0:0:1` are one `ipv6`), which a facet
+never does.
+
+**Why composing `text_type` as it stands is not the fix.** `text_type` says a value *is* its token's text put into
+`normalization`'s form, and that every facet and comparison judges that text. A host name's value is the name, and a
+media type's is its type, subtype and parameter map: compared without case, with spellings merged. Composing
+`text_type` would bring in that rule, along with `normalization` and `members`. The rule that does fit is that each of
+the three has a **canonical text**, one per value (`net.tn` states each: U-labels; the member's own text; lowercase
+with sorted parameters). So a facet that judges the canonical text judges the value, and never a spelling.
+
+**What is running.** As `net.tn` declares: no length or pattern facet on the three, and the refinement above is a
+resolver error. The `ltr8-*` libraries bound each text at a processor's limit (#17), not at a schema's.
+
+**Suggested resolution.**
+- Split `text_type`'s length facets into a constructor of their own, `unicode.length_type` with `min_length`,
+  `max_length` and `length`, counting code points of the value's text as #18 counts. `text_type` composes it.
+- `hostname_type`, `host_type` and `media_type_type` compose it, and gain `pattern` beside it. §5.5 says that for an
+  atom with a canonical text, these facets judge that text.
+- The other six do not compose it. §5.5 states why: a fixed-shape value is constrained by its value facets.
+- One point to state outright: `hostname`'s length facets count code points of the U-label text, while its grammar
+  counts octets of the A-label form. `max_length: 10` and the 253-octet bound are different measures, and the doc
+  comment says so.
