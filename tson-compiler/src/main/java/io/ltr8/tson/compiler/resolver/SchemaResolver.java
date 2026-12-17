@@ -4,6 +4,8 @@ import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.base.BindMismatchException;
+import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
@@ -867,7 +869,10 @@ public final class SchemaResolver {
         }
 
         @Override
-        public Top failed(String name, SchemaMap.Declaration declaration, RuntimeException error) {
+        public Top failed(String name, SchemaMap.Declaration declaration, RuntimeException failure) {
+            // A value read from the declaration ran past a limit (§11.5); the reader had only a replay's position.
+            RuntimeException error = failure instanceof LimitExceededException limit ? new SchemaRefusalException(
+                    Diagnostic.Code.LIMIT_EXCEEDED, "'" + name + "': " + limit.getMessage(), limit) : failure;
             if (!(error instanceof SchemaValidationException || error instanceof UnsupportedOperationException
                     || error instanceof BindMismatchException) || !problems.collecting()) {
                 throw error;

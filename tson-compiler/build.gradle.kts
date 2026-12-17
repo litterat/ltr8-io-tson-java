@@ -25,7 +25,7 @@ dependencies {
     // implementation defines I-Regexp semantics rather than inheriting the JVM's. Used internally only (no
     // public tson-compiler signature returns a ltr8-iregex type), so `implementation` + a non-transitive
     // `requires` in module-info.
-    implementation("io.ltr8:ltr8-iregex:1.0.0")
+    implementation("io.ltr8:ltr8-iregex:1.1.0")
     // ltr8-bind has no dependency on tson-compiler/tson-schema (a leaf module), so depending on it
     // here directly is clean -- needed in main scope because the class-driven read/write front doors
     // (TsonObjectReader/TsonObjectWriter, and the DataClassObjectReader engine under them) live in

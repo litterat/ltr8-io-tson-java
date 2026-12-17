@@ -1086,54 +1086,49 @@ parameter.
 public final class Uuids {                           // functions over java.util.UUID; no generation
     public static UUID parse(CharSequence text);     // RFC 9562's 36-character form only, or UuidSyntaxException
     public static Optional<UUID> tryParse(CharSequence text);  public static boolean isValid(CharSequence text);
-    public static UuidParser.Builder parser();       // variants(...), versions(...), build()
+    public static UuidParser.Builder<UUID> parser(); // variants(...), versions(...), reading(...), build()
     public static UuidVariant variant(UUID uuid);    // NCS_COMPATIBLE, IETF, MICROSOFT_COMPATIBLE, RESERVED_FUTURE
     public static OptionalInt version(UUID uuid);    // only in the IETF variant
     public static OptionalLong unixMillis(UUID uuid);       // versions 1, 6 and 7: exact for 7, floored for 1 and 6
     public static OptionalLong timestampField(UUID uuid);   // the RFC's field: 100 ns since 1582 (1, 6), ms (7)
     public static Optional<Instant> timestampInstant(UUID uuid);  // exact
     public static UUID parse(byte[] text, int from, int to);    // ASCII/UTF-8 octets in place; index counts octets
-    // also tryParse, isValid and parse(text, from, to, value, refusal) over byte[], ranged only
+    // also tryParse and isValid over byte[], ranged only
     public static int writeText(long most, long least, byte[] destination, int offset);  // 36 octets; offset + 36
     public static void writeText(long most, long least, StringBuilder destination);       // lower case, as toString
     public static int toBytes(UUID uuid, byte[] destination, int offset);  // network order; offset + 16
     public static UUID ofBytes(byte[] octets, int offset);      // no Microsoft GUID order; IndexOutOfBounds if short
     // also toBytes/ofBytes whole, OCTET_ORDER, NIL, MAX; each text form has a ranged (text, from, to) twin
 }
-public final class UuidParser {                      // immutable; versions set admits the IETF variant alone
-    public static final UuidParser ANY;              // no option set
-    public UUID parse(CharSequence text);            // or UuidSyntaxException, UuidConstraintException
-    public Optional<UUID> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
+public final class UuidParser<T> {                   // immutable; versions set admits the IETF variant alone
+    public static final UuidParser<UUID> ANY;        // no option set
+    public T parse(CharSequence text);               // the value function's, or what the refusal answers
+    public Optional<T> tryParse(CharSequence text);  public boolean isValid(CharSequence text);
     public Optional<UuidConstraintException.Constraint> violation(UUID uuid);  // VARIANTS, then VERSIONS
-    public <T> T parse(CharSequence text, UuidValue<T> value, UuidRefusal<T> refusal);  // the caller builds
-    public <T> UuidReader<T> reader(UuidValue<T> value, UuidRefusal<T> refusal);       // the two bound once
-    // parse, tryParse, isValid and parse(text, from, to, value, refusal) also over (byte[] text, int from, int to)
+    // parse, tryParse and isValid also ranged, and over (byte[] text, int from, int to)
 }
 public interface UuidValue<T> { T of(long most, long least); }   // UUID::new is one
-@FunctionalInterface
 public interface UuidRefusal<T> {                    // returns the result or throws; not judged again
     T syntax(CharSequence text, int from, int to, UuidSyntaxException.Reason reason, int index);  // LENGTH: 37th or end
-    default T constraint(CharSequence text, int from, int to, UuidConstraintException.Constraint c, long most,
-            long least);                             // throws as throwing() does unless overridden
+    T constraint(CharSequence text, int from, int to, UuidConstraintException.Constraint c, long most, long least);
+    static <T> UuidRefusal<T> of(SyntaxFunction<T> syntax, ConstraintFunction<T> constraint);  // two lambdas
     static <T> UuidRefusal<T> throwing();            // the library's exceptions, as parse throws them
 }
-public final class UuidReader<T> {                   // immutable
-    T read(CharSequence text);  T read(byte[] text, int from, int to);  UuidParser parser();
-}
-public static final class UuidParser.Builder {
-    Builder variants(UuidVariant... variants);  Builder versions(long... versions);  // and Collection forms
+public static final class UuidParser.Builder<T> {
+    Builder<T> variants(UuidVariant... variants);  Builder<T> versions(long... versions);  // and Collection forms
+    <U> Builder<U> reading(UuidValue<U> value, UuidRefusal<U> refusal);  // a new builder; this one is unchanged
     void validate(UuidOptionRefusal refusal);        // once per violation, every one; builds nothing
-    UuidParser build();                              // validate, throwing IllegalArgumentException at the first
+    UuidParser<T> build();                           // validate, throwing IllegalArgumentException at the first
 }
 public interface UuidOptionRefusal {        // Option VARIANTS, VERSIONS; Violation EMPTY, OUT_OF_RANGE, CONFLICT
     void refuse(Option option, Violation violation, Option other, long value);  // other: CONFLICT; value: the version
 }
 ```
 
-`Uuids.parse(text, value, refusal)` is `UuidParser.ANY`'s. With functions that capture nothing and return values
-they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` take no function.
-`!uuid` reads through a `UuidReader` bound to the refusal of `tson-atom`'s own exceptions, and its `version` facet is
-the option of a `UuidParser`.
+A parser built with `reading(value, refusal)` holds the two functions; with functions that capture nothing and return
+values they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` call neither.
+`!uuid` reads through a `UuidParser` built once, its `version` facet an option and its refusal one that throws
+`tson-atom`'s own exceptions.
 
 ## `io.ltr8.datetime` (module `ltr8-datetime`)
 
@@ -1269,16 +1264,18 @@ public final class NumberParser {                    // reads a number straight 
     public long parseLong(CharSequence text);               // and parseDouble, parseBigInteger, parseBigDecimal:
     public long parseLong(CharSequence text, int begin, int end, NumberRefusal<Long> refusal);   // each, both forms
 }
-@FunctionalInterface public interface NumberRefusal<T> {   // answers a refusal in place of throwing
+public interface NumberRefusal<T> {                  // answers a refusal in place of throwing
     T syntax(CharSequence text, int begin, int end, NumberSyntaxException.Reason reason, int index);
-    default T constraint(CharSequence text, int begin, int end, NumberConstraintException.Constraint constraint);
-    static <T> NumberRefusal<T> throwing();                // constraint throws as throwing() does unless overridden
+    T constraint(CharSequence text, int begin, int end, NumberConstraintException.Constraint constraint);
+    static <T> NumberRefusal<T> of(SyntaxFunction<T> syntax, ConstraintFunction<T> constraint);  // two lambdas
+    static <T> NumberRefusal<T> throwing();                // the library's exceptions
 }
 public final class NumberSyntaxException extends IllegalArgumentException {   // reason(), index() into the sequence
     public enum Reason { CHARACTER, END, DECIMAL, SPECIAL_VALUE, RANGE }
 }
 public final class NumberConstraintException extends IllegalArgumentException {   // constraint()
-    public enum Constraint { MIN, EXCLUSIVE_MIN, MAX, EXCLUSIVE_MAX, MULTIPLE_OF }   // judging order
+    public enum Constraint { MIN_LENGTH, MAX_LENGTH, EXPONENT, MIN, EXCLUSIVE_MIN, MAX, EXCLUSIVE_MAX, MULTIPLE_OF }
+    // EXPONENT: a BigDecimal read's leading digit at a power of ten outside decimal128's, -6,176 to 6,144
 }
 public final class NumberForms {                     // a form's exact value; floatToken writes .nan, +.inf, -.inf
     public static BigInteger toBigInteger(NumberForm form);  public static BigDecimal toBigDecimal(NumberForm.FloatForm f);

@@ -50,6 +50,7 @@ public record RationalParser(RationalType constraints) implements AtomTypeParser
 
     @Override
     public Rational read(String text) {
+        LengthRefusal.number(text);
         RationalForm form = DataNumbers.GRAMMAR.tryParseRational(text).orElseThrow(() -> new AtomParseException(
                 Quote.of(text) + " is not a valid rational -- expected numerator/denominator, e.g. \"2/3\" (§7.6)",
                 "a rational form"));

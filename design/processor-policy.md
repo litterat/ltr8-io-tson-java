@@ -37,6 +37,10 @@ the wait depth are counted. Current form only; history lives in git.
   reported through `TsonDiagnostics.ofSchemaRefusal` beside §8.2's name refusals.
 - A value's fixed range is never a limit: a duration past 2^63 − 1 ns, or a period outside 32 bits of months
   (`SPEC-FEEDBACK.md` #11), is a validation error every processor repeats ([TSON-DATA] §5.4), not a refusal.
+  The reverse holds of a bound an `ltr8` library sets and no author moves, though the library calls it a limit or a
+  constraint: an atom's default length, decimal128's exponents, a regex's expansion, nesting and count
+  (`SPEC-FEEDBACK.md` #19), and an identifier's 2,048 code points, its text's 8,192 and its 30 marks in a row (#20)
+  are `LIMIT_EXCEEDED`. Which it is follows from the spec, never from the library's kind.
 - Its wire shape is the spec's: `spec/m/policy.tn` (a bundled companion artifact, `TsonBundledSchemas.POLICY_ID`)
   declares `policy.processor` and its parts, every entry a member of its `policy` schema map, and the CLI's
   `diagnostics.tn` imports it rather than restating it. `PolicySchemaTest` holds `policy.restriction_level` to

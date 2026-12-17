@@ -1,12 +1,18 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.number.NumberConstraintException.Constraint;
+import io.ltr8.number.NumberForm;
+import io.ltr8.number.NumberLimitException.Limit;
+import io.ltr8.number.NumberForms;
+import io.ltr8.number.NumberParser;
+import io.ltr8.number.NumberRefusal;
+import io.ltr8.number.NumberSyntaxException.Reason;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
-import io.ltr8.number.NumberForm;
-import io.ltr8.number.NumberForms;
 import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.tson.atom.NumberNarrowing;
+import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.schema.numeric.FloatType;
 import io.ltr8.unicode.units.Quote;
 import java.math.BigDecimal;
@@ -17,38 +23,53 @@ import java.util.Optional;
  * float32}/{@code float64} atoms -- SQL's approximate tier, IEEE 754-2019). Accepts {@code
  * integer}/{@code float}/{@code hex-float}/{@code special-value} forms (§7.6) -- the integer atoms'
  * {@code based-integer} is *not* accepted here, and {@code hex-float} *is*, the reverse of {@link
- * IntegerParser}'s and {@link DecimalParser}'s accepted-forms sets. Holds a {@link FloatType} --
- * the pure constraint values, unchanged by this split -- rather than declaring those fields itself.
+ * IntegerParser}'s and {@link DecimalParser}'s accepted-forms sets.
  *
- * <p>Unlike the exact types, there is no representation-equivalence requirement to preserve here --
- * the whole point of "approximate" is that the value is rounded onto the {@link FloatType.Format}'s
- * IEEE grid, so precision loss is expected, not an error (§5.2, §5.6). That means, unlike {@link
- * IntegerParser}/{@link DecimalParser}, this doesn't route accepted forms through an exact
- * intermediate at all -- {@code integer}/{@code float}/{@code hex-float} text all go straight to
- * {@link Float#parseFloat}/{@link Double#parseDouble}, both correctly-rounded per the JDK's own
- * contract, always at *this* atom's own {@link FloatType.Format} precision, never through the other
- * width first (parsing to {@code double} then narrowing to {@code float} can occasionally differ
- * from parsing to {@code float} directly -- "double rounding"). Routing through {@link BigDecimal}
- * first, as tried initially, turned out to be actively wrong besides being unnecessary: {@code
- * BigDecimal} has no negative-zero concept ({@code new BigDecimal("-0.0").doubleValue()} silently
- * loses the sign), while parsing the text directly preserves it correctly.
- *
- * <p>{@code min}/{@code exclusiveMin}/{@code max}/{@code exclusiveMax} are checked against the
- * already-rounded value, not "before rounding" as the kernel's own doc for the numeric tiers
- * prescribes -- no built-in instance ({@code float32}/{@code float64} both leave every constraint at
- * its default) exercises this path today, so exact pre-rounding bound checking is deferred until a
- * schema (Part 2) actually needs it rather than implemented speculatively.
+ * <p>The text is read by an {@code ltr8-number} {@link NumberParser} built once from {@link #constraints()}, at the
+ * format's own precision, rounded once and never through the other width ("double rounding"). Its bounds are judged
+ * there, on the exact value as written and before rounding, as numeric.tn's {@code float_type} prescribes: under
+ * {@code max: 0.1} the text {@code 0.1} is admitted though the nearest {@code double} is above it, and
+ * {@code 0.10000000000000000001} refused though it rounds to that same {@code double}. A bound orders the infinities
+ * and admits no NaN, so {@code allow_nan} decides NaN only where no bound is written. The four {@code allow_} facets
+ * are judged here, on the rounded value, after the bounds.
  */
-public record FloatParser(FloatType constraints) implements AtomTypeParser<Number> {
+public final class FloatParser implements AtomTypeParser<Number> {
 
     /** {@code float32 => !numeric.float_type { format: BINARY32 } }; {@code float64} is the BINARY64 twin. */
     public static final FloatParser FLOAT32 = new FloatParser(FloatType.FLOAT32);
     public static final FloatParser FLOAT64 = new FloatParser(FloatType.FLOAT64);
 
+    private final FloatType constraints;
+    private final NumberParser parser;
+    private final boolean binary32;
+
+    /** @throws IllegalStateException if the bounds admit no value, which coherence refuses */
+    public FloatParser(FloatType constraints) {
+        this.constraints = constraints;
+        this.binary32 = constraints.format() == FloatType.Format.BINARY32;
+        NumberParser.Builder builder = NumberParser.builder(DataNumbers.GRAMMAR)
+                .doubleRefusal(new Refusal<>(constraints))
+                .floatRefusal(new Refusal<>(constraints));
+        constraints.min().ifPresent(builder::min);
+        constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
+        constraints.max().ifPresent(builder::max);
+        constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
+        try {
+            this.parser = builder.build();
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("a float bound reached a reader without its coherence check", e);
+        }
+    }
+
     public FloatParser(FloatType.Format format, Optional<BigDecimal> min, Optional<BigDecimal> exclusiveMin,
                         Optional<BigDecimal> max, Optional<BigDecimal> exclusiveMax, boolean allowNan,
                         boolean allowInfinity, boolean allowSubnormal, boolean allowNegativeZero) {
-        this(new FloatType(format, min, exclusiveMin, max, exclusiveMax, allowNan, allowInfinity, allowSubnormal, allowNegativeZero));
+        this(new FloatType(format, min, exclusiveMin, max, exclusiveMax, allowNan, allowInfinity, allowSubnormal,
+                allowNegativeZero));
+    }
+
+    public FloatType constraints() {
+        return constraints;
     }
 
     /** §5.6's built-in annotation name for this instance's format, e.g. {@code !float32}. */
@@ -58,15 +79,35 @@ public record FloatParser(FloatType constraints) implements AtomTypeParser<Numbe
 
     @Override
     public Number read(String text) {
-        Class<?> natural = constraints.format() == FloatType.Format.BINARY32 ? Float.class : Double.class;
-        return (Number) narrowTo(text, natural);
+        return (Number) narrowTo(text, binary32 ? Float.class : Double.class);
     }
 
-    /** This family's own narrowing, private now that {@code AtomType} has no target-aware read. */
     private Object narrowTo(String text, Class<?> target) {
-        double value = parseAtFormatPrecision(text);
+        return NumberNarrowing.narrowApproximate(readValue(text), target);
+    }
+
+    /**
+     * The value at this format's precision, widened to a {@code double} where it is a {@code float}, which holds it
+     * exactly. The library's {@code number} takes a {@code based-integer} as a number, so a radix prefix is told
+     * apart first: only a hex one may begin a {@code hex-float}.
+     */
+    private double readValue(String text) {
+        int s = text.startsWith("-") || text.startsWith("+") ? 1 : 0;
+        double value;
+        if (text.startsWith("0", s) && text.length() > s + 1 && isRadix(text.charAt(s + 1))) {
+            if (text.charAt(s + 1) != 'x') {
+                throw refused(text);
+            }
+            value = binary32 ? parser.parseHexFloat32(text) : parser.parseHexFloat(text);
+        } else {
+            value = binary32 ? parser.parseBinary32(text) : parser.parseDouble(text);
+        }
         validate(value, text);
-        return NumberNarrowing.narrowApproximate(value, target);
+        return value;
+    }
+
+    private static boolean isRadix(char c) {
+        return c == 'x' || c == 'o' || c == 'b';
     }
 
     /**
@@ -81,49 +122,61 @@ public record FloatParser(FloatType constraints) implements AtomTypeParser<Numbe
         return NumberForms.floatToken(value);
     }
 
-    private double parseAtFormatPrecision(String text) {
-        Optional<NumberForm> baseForm = DataNumbers.GRAMMAR.tryParse(text);
-        if (baseForm.isPresent()) {
-            return switch (baseForm.get()) {
-                case NumberForm.SpecialValueForm special -> specialToDouble(special);
-                case NumberForm.IntegerForm ignored -> parseDirectly(text);
-                case NumberForm.FloatForm ignored -> parseDirectly(text);
-                case NumberForm.BasedIntegerForm ignored -> throw new AtomParseException(Quote.of(text)
-                        + " (a based-integer/hex/octal/binary whole number) is not accepted here -- only "
-                        + "integer, float, hex-float, and special-value forms are (§5.6)",
-                        "an integer, float, hex-float or special-value form");
-            };
+    /** A text that is no number of this family's forms: a based-integer is told from one of no form at all. */
+    private static RuntimeException refused(CharSequence text) {
+        String written = text.toString();
+        LengthRefusal.number(written);
+        if (DataNumbers.GRAMMAR.tryParse(written).orElse(null) instanceof NumberForm.BasedIntegerForm) {
+            return new AtomParseException(Quote.of(written)
+                    + " (a based-integer/hex/octal/binary whole number) is not accepted here -- only "
+                    + "integer, float, hex-float, and special-value forms are (§5.6)",
+                    "an integer, float, hex-float or special-value form");
         }
-        if (DataNumbers.GRAMMAR.isHexFloat(text)) {
-            return parseDirectly(text);
-        }
-        throw new AtomParseException(
-                Quote.of(text) + " does not match integer, float, hex-float, or special-value (§5.6)",
+        return new AtomParseException(
+                Quote.of(written) + " does not match integer, float, hex-float, or special-value (§5.6)",
                 "an integer, float, hex-float or special-value form");
     }
 
     /**
-     * Parses {@code integer}/{@code float}/{@code hex-float} text directly at this atom's own
-     * precision via the JDK's own (correctly-rounded) compiler, rather than routing through an exact
-     * {@link BigDecimal} intermediate first the way {@link IntegerParser}/{@link DecimalParser} do --
-     * unlike those, there's no representation-equivalence requirement to preserve here (nothing
-     * analogous to {@code 0xFF}/{@code 255} needing to bind identically), so there's no reason to.
-     * Doing so would also be actively wrong for negative zero: {@link BigDecimal} has no negative-zero
-     * concept ({@code new BigDecimal("-0.0").doubleValue()} loses the sign), while {@link
-     * Double#parseDouble}/{@link Float#parseFloat} preserve it correctly, straight from the text.
+     * The library's refusals as this family's diagnostics, the one exception a refused text builds. The grammar's
+     * length is {@link LimitsPolicy#MOST_NUMERIC_LITERAL_LENGTH}, which no author moves, so a text past it is §9.1's.
      */
-    private double parseDirectly(String text) {
-        String cleaned = text.replace("_", "");
-        return constraints.format() == FloatType.Format.BINARY32 ? Float.parseFloat(cleaned) : Double.parseDouble(cleaned);
-    }
+    private record Refusal<T>(FloatType constraints) implements NumberRefusal<T> {
 
-    private static double specialToDouble(NumberForm.SpecialValueForm special) {
-        return switch (special.kind()) {
-            case NAN -> Double.NaN;
-            case INFINITY -> special.sign().filter(s -> s == NumberForm.Sign.MINUS).isPresent()
-                    ? Double.NEGATIVE_INFINITY
-                    : Double.POSITIVE_INFINITY;
-        };
+        @Override
+        public T syntax(CharSequence text, int begin, int end, Reason reason, int index) {
+            throw refused(text);
+        }
+
+        @Override
+        public T constraint(CharSequence text, int begin, int end, Constraint constraint, int bound) {
+            String quoted = Quote.of(text, begin, end);
+            // Only .nan ends in an n, and it breaks every bound: no wording of a side holds of it.
+            boolean nan = text.charAt(end - 1) == 'n';
+            throw switch (constraint) {
+                case MAX_LENGTH -> LengthRefusal.of("number", bound);
+                case MIN -> bound(nan, quoted, " is less than the minimum ", ">= ", constraints.min());
+                case EXCLUSIVE_MIN -> bound(nan, quoted, " must be strictly greater than ", "> ",
+                        constraints.exclusiveMin());
+                case MAX -> bound(nan, quoted, " is greater than the maximum ", "<= ", constraints.max());
+                case EXCLUSIVE_MAX -> bound(nan, quoted, " must be strictly less than ", "< ",
+                        constraints.exclusiveMax());
+                case MIN_LENGTH, REFUSE_OVERFLOW, MULTIPLE_OF -> new IllegalStateException(constraint
+                        + " refused a float read with no such option");
+            };
+        }
+
+        @Override
+        public T limit(CharSequence text, int begin, int end, Limit limit, long bound, int index) {
+            throw new IllegalStateException("a float read refused past " + limit + ", a limit of another read");
+        }
+
+        private static AtomValidationException bound(boolean nan, String quoted, String words, String relation,
+                Optional<BigDecimal> limit) {
+            BigDecimal m = limit.orElseThrow();
+            return new AtomValidationException(nan ? quoted + " is NaN, which no bound admits (" + relation.strip()
+                    + " " + m + ")" : quoted + words + m, relation + m);
+        }
     }
 
     private void validate(double value, String text) {
@@ -148,26 +201,6 @@ public record FloatParser(FloatType constraints) implements AtomTypeParser<Numbe
             throw new AtomValidationException(Quote.of(text)
                     + " is a subnormal value, not permitted (allow_subnormal: false)", "not a subnormal value");
         }
-        constraints.min().ifPresent(m -> {
-            if (value < m.doubleValue()) {
-                throw new AtomValidationException(Quote.of(text) + " is less than the minimum " + m, ">= " + m);
-            }
-        });
-        constraints.exclusiveMin().ifPresent(m -> {
-            if (value <= m.doubleValue()) {
-                throw new AtomValidationException(Quote.of(text) + " must be strictly greater than " + m, "> " + m);
-            }
-        });
-        constraints.max().ifPresent(m -> {
-            if (value > m.doubleValue()) {
-                throw new AtomValidationException(Quote.of(text) + " is greater than the maximum " + m, "<= " + m);
-            }
-        });
-        constraints.exclusiveMax().ifPresent(m -> {
-            if (value >= m.doubleValue()) {
-                throw new AtomValidationException(Quote.of(text) + " must be strictly less than " + m, "< " + m);
-            }
-        });
     }
 
     private boolean isSubnormal(double value) {
@@ -175,7 +208,7 @@ public record FloatParser(FloatType constraints) implements AtomTypeParser<Numbe
         if (abs == 0.0) {
             return false;
         }
-        return constraints.format() == FloatType.Format.BINARY32 ? abs < Float.MIN_NORMAL : abs < Double.MIN_NORMAL;
+        return binary32 ? abs < Float.MIN_NORMAL : abs < Double.MIN_NORMAL;
     }
 
     /**
@@ -190,4 +223,18 @@ public record FloatParser(FloatType constraints) implements AtomTypeParser<Numbe
         return bound(text -> narrowTo(text, target), value -> write((Number) value));
     }
 
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof FloatParser that && constraints.equals(that.constraints);
+    }
+
+    @Override
+    public int hashCode() {
+        return constraints.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "FloatParser[constraints=" + constraints + "]";
+    }
 }

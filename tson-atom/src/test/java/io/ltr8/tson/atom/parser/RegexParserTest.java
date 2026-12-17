@@ -1,6 +1,7 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomParseException;
+import io.ltr8.tson.base.LimitExceededException;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,6 +30,43 @@ class RegexParserTest {
         // laxer grammar (the whole point of the regex_type spec pin; see RegexParser's Javadoc).
         assertThrows(AtomParseException.class, () -> RegexParser.UNCONSTRAINED.read(token("(?<year>[0-9]{4})")));
         assertThrows(AtomParseException.class, () -> RegexParser.UNCONSTRAINED.read(token("\\d+")));
+    }
+
+    // ── An I-Regexp past the library's limits is §9.1's refusal, never a verdict on the pattern ──
+
+    @Test
+    void aPatternExpandingPastTheLimitIsRefusedAsALimit() {
+        LimitExceededException refused = assertThrows(LimitExceededException.class,
+                () -> RegexParser.UNCONSTRAINED.read("a{200000}"));
+        assertEquals(200_000, refused.limit());
+        assertEquals("at most 200000 instructions expanded", refused.expected());
+    }
+
+    @Test
+    void groupsNestedPastTheLimitAreRefusedAsALimit() {
+        // Left open: the 1,001st group is refused before the end is read, and closed it would pass the length.
+        String nested = "(".repeat(1_001);
+        assertEquals(1_000, assertThrows(LimitExceededException.class,
+                () -> RegexParser.UNCONSTRAINED.read(nested)).limit());
+    }
+
+    @Test
+    void aCountPastTheLimitIsRefusedAsALimit() {
+        assertEquals(Integer.MAX_VALUE, assertThrows(LimitExceededException.class,
+                () -> RegexParser.UNCONSTRAINED.read("a{2147483648}")).limit());
+    }
+
+    @Test
+    void aPatternLongerThanTheLibraryReadsIsRefusedAsALimit() {
+        assertEquals("[a-z]".repeat(204) + "abcd", RegexParser.UNCONSTRAINED.read("[a-z]".repeat(204) + "abcd"));
+        LimitExceededException refused = assertThrows(LimitExceededException.class,
+                () -> RegexParser.UNCONSTRAINED.read("[a-z]".repeat(204) + "abcde"));
+        assertEquals("at most 1024 code points", refused.expected());
+    }
+
+    @Test
+    void quantifierBoundsOutOfOrderStayASyntaxError() {
+        assertThrows(AtomParseException.class, () -> RegexParser.UNCONSTRAINED.read("a{2,1}"));
     }
 
     @Test

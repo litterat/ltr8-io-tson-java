@@ -31,7 +31,7 @@ final class NetworkRefusal {
      * refuses an empty {@code within} and an incoherent bound before a parser is built ({@code AtomCoherence}), so a
      * refusal here is an invariant broken.
      */
-    static <N extends CidrNetwork> CidrNetworkParser<N> build(CidrNetworkParser.Builder<N> builder,
+    static <N extends CidrNetwork> CidrNetworkParser<N, N> build(CidrNetworkParser.Builder<N, N> builder,
             Optional<List<N>> within, Optional<Long> minPrefix, Optional<Long> maxPrefix) {
         try {
             within.ifPresent(builder::within);
@@ -61,21 +61,19 @@ final class NetworkRefusal {
     }
 
     static AtomValidationException network(String text, int prefixLength, CidrConstraintException.Constraint broken,
-            CidrNetworkParser<?> parser) {
+            Optional<Long> minPrefix, Optional<Long> maxPrefix, Optional<? extends List<?>> within) {
         return switch (broken) {
             case ZERO_HOST_BITS -> new AtomValidationException(Quote.of(text)
                     + " has nonzero host bits under prefix length " + prefixLength
                     + " -- the value is a network, so every bit beyond the prefix must be zero",
                     "zero host bits beyond the prefix");
             case MIN_PREFIX -> new AtomValidationException(Quote.of(text) + " has prefix length " + prefixLength
-                    + ", less than the minimum " + parser.minPrefix().getAsInt(),
-                    ">= " + parser.minPrefix().getAsInt());
+                    + ", less than the minimum " + minPrefix.orElseThrow(), ">= " + minPrefix.orElseThrow());
             case MAX_PREFIX -> new AtomValidationException(Quote.of(text) + " has prefix length " + prefixLength
-                    + ", more than the maximum " + parser.maxPrefix().getAsInt(),
-                    "<= " + parser.maxPrefix().getAsInt());
+                    + ", more than the maximum " + maxPrefix.orElseThrow(), "<= " + maxPrefix.orElseThrow());
             case WITHIN -> new AtomValidationException(Quote.of(text) + " is a subnet of none of this type's permitted "
-                    + "networks", "a subnet of one of " + parser.within().size() + " permitted network"
-                    + (parser.within().size() == 1 ? "" : "s"));
+                    + "networks", "a subnet of one of " + within.orElseThrow().size() + " permitted network"
+                    + (within.orElseThrow().size() == 1 ? "" : "s"));
             case EXCLUDING -> new AtomValidationException(Quote.of(text) + " overlaps a network this type excludes",
                     "a network overlapping none of the excluded ones");
         };

@@ -3,10 +3,14 @@ package io.ltr8.tson.atom.parser;
 import java.util.Optional;
 
 import io.ltr8.iregex.IRegex;
+import io.ltr8.iregex.IRegexConstraintException;
+import io.ltr8.iregex.IRegexLimitException;
+import io.ltr8.iregex.IRegexParserException;
+import io.ltr8.iregex.IRegexSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
-import io.ltr8.iregex.IRegexSyntaxException;
+import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.unicode.units.Quote;
 
@@ -42,11 +46,32 @@ public record RegexParser(RegexType constraints) implements AtomTypeParser<Strin
         String pattern = new TextParser(constraints.textConstraints()).read(text);
         try {
             IRegex.parse(pattern);
-        } catch (IRegexSyntaxException e) {
-            throw new AtomParseException(Quote.of(text) + " is not a valid I-Regexp (RFC 9485): " + e.getMessage(),
-                    "an I-Regexp pattern");
+        } catch (IRegexParserException e) {
+            throw switch (e) {
+                case IRegexSyntaxException syntax -> new AtomParseException(Quote.of(text)
+                        + " is not a valid I-Regexp (RFC 9485): " + syntax.getMessage(), "an I-Regexp pattern");
+                case IRegexConstraintException length -> LengthRefusal.of("regex", length.bound());
+                case IRegexLimitException limit -> limit(limit);
+            };
         }
         return pattern;
+    }
+
+    /**
+     * A pattern past one of {@code ltr8-iregex}'s limits may be an I-Regexp another processor reads, so it is no
+     * verdict: refused as [TSON-DATA] §9.1's limits are, though §9.1 says a regular expression is none
+     * (SPEC-FEEDBACK.md #19).
+     */
+    private static LimitExceededException limit(IRegexLimitException refused) {
+        int bound = refused.bound();
+        String counted = switch (refused.limit()) {
+            case EXPANSION -> " instructions expanded";
+            case NESTING -> " groups open at once";
+            case QUANTITY -> " as a quantifier's count";
+        };
+        return new LimitExceededException("a regex past what this processor reads (" + refused.description()
+                + ", at most " + bound + counted + "); the document is not being judged", bound,
+                "at most " + bound + counted, "more than " + bound + counted, null);
     }
 
     @Override

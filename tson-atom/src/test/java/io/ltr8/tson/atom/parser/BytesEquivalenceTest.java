@@ -67,9 +67,22 @@ class BytesEquivalenceTest {
 
     /**
      * The old parser counted a length in UTF-16 units, and the library counts code points, so a text holding a
-     * surrogate pair, refused by both as no encoding, may be refused in other words.
+     * surrogate pair, refused by both as no encoding, may be refused in other words. The old parser judged the alphabet
+     * before a length facet and the library judges the length first, so a text the old one refused as no encoding may
+     * be refused for its length. Where {@code java.util.Base64} judged the text the library hands on nothing of why,
+     * so the old parser's words for it are the JDK's and the new ones are the library's.
      */
     private static void assertSameOutcome(String expected, String actual, BytesType type, String text) {
+        if (expected.startsWith("AtomParseException") && actual.startsWith("AtomValidationException")
+                && actual.contains(" decodes to ")) {
+            return;
+        }
+        if (actual.contains(", which java.util.Base64 refuses / ")) {
+            assertEquals(expected.substring(0, expected.indexOf("§5.3): ")) + expected.substring(
+                    expected.lastIndexOf(" / ")), actual.substring(0, actual.indexOf("§5.3): "))
+                    + actual.substring(actual.lastIndexOf(" / ")), type + " " + text);
+            return;
+        }
         if (text.codePointCount(0, text.length()) == text.length()) {
             assertEquals(expected, actual, type + " " + text);
         } else {

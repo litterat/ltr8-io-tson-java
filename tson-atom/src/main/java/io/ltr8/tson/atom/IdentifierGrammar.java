@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom;
 
+import io.ltr8.tson.base.diagnostics.IdentifierDiagnostics;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.unicode.identifier.Unicode;
@@ -68,7 +69,7 @@ public final class IdentifierGrammar {
      * <em>validity</em> error where {@link #hygiene}'s is a policy refusal.
      */
     public static Optional<String> validate(String text) {
-        return PROFILE.violation(text).map(Violation::message);
+        return worded(text, PROFILE.violation(text).orElse(null));
     }
 
     /**
@@ -83,6 +84,13 @@ public final class IdentifierGrammar {
      * Unicode#restrictedCharacter} states the exceptions.
      */
     public static Optional<String> hygiene(String text, Unicode unicode) {
-        return unicode.restrictedCharacter(text, PROFILE).map(Violation::message);
+        return worded(text, unicode.restrictedCharacter(text, PROFILE).orElse(null));
+    }
+
+    // Unwrapped rather than mapped: a lambda capturing the name is allocated on every call, refused or not, and a
+    // document's every name is judged here.
+    private static Optional<String> worded(String text, Violation violation) {
+        return violation == null ? Optional.empty()
+                : Optional.of(IdentifierDiagnostics.violation(text, violation, PROFILE));
     }
 }

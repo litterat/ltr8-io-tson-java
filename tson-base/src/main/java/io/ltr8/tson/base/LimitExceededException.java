@@ -22,14 +22,35 @@ public final class LimitExceededException extends RuntimeException {
 
     private final transient SourcePosition position;
     private final int limit;
+    private final String expected;
+    private final String actual;
 
+    /** A nesting depth past {@code limit}, refused at {@code position}. */
     public LimitExceededException(String message, int limit, SourcePosition position) {
+        this(message, limit, "at most " + limit + " levels of nesting", "more than " + limit, position);
+    }
+
+    /**
+     * A refusal past {@code limit}, whose {@code expected} and {@code actual} are fragments in {@code
+     * AtomTypeException}'s vocabulary. {@code position} is null where the refusing code cannot know it, a library
+     * reading an atom's text; the reader that handed it the text states it with {@link #at}.
+     */
+    public LimitExceededException(String message, int limit, String expected, String actual,
+            SourcePosition position) {
         super(message);
         this.limit = limit;
+        this.expected = expected;
+        this.actual = actual;
         this.position = position;
     }
 
-    /** Where the document crossed the limit -- the token that opened the container that did not fit. */
+    /** This refusal at {@code position}, or this one itself where it already has a position. */
+    public LimitExceededException at(SourcePosition position) {
+        return this.position != null ? this : new LimitExceededException(getMessage(), limit, expected, actual,
+                position);
+    }
+
+    /** Where the document crossed the limit, or null where nothing that refused it knew. */
     public SourcePosition position() {
         return position;
     }
@@ -37,6 +58,16 @@ public final class LimitExceededException extends RuntimeException {
     /** The bound that was crossed, so a caller can say what to raise without re-reading the policy. */
     public int limit() {
         return limit;
+    }
+
+    /** The bound, as a {@code Diagnostic}'s {@code expected} states it. */
+    public String expected() {
+        return expected;
+    }
+
+    /** What the document reached, as a {@code Diagnostic}'s {@code actual} states it. */
+    public String actual() {
+        return actual;
     }
 
     /**
@@ -50,6 +81,7 @@ public final class LimitExceededException extends RuntimeException {
      */
     @Override
     public String toString() {
-        return super.toString() + " at line " + position.line() + ", column " + position.column();
+        return position == null ? super.toString()
+                : super.toString() + " at line " + position.line() + ", column " + position.column();
     }
 }

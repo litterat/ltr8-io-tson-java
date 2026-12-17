@@ -10,6 +10,7 @@ import io.ltr8.tson.base.diagnostics.ConfusableDiagnostics;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.CountingReceiver;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.schema.meta.ParametricEntry;
@@ -2385,6 +2386,10 @@ public final class TsonSchemaLinker {
                     + (field.role() == FieldRole.DEFAULT ? "default" : "fixed value") + " "
                     + asWritten(value) + " is not a value of that type -- " + e.getMessage() + ". §5.2 makes "
                     + "a field's fixed or default value a value of the field's own declared type");
+        } catch (LimitExceededException limit) {
+            throw new SchemaRefusalException(Diagnostic.Code.LIMIT_EXCEEDED, "'" + entryName + "': field '" + fieldName
+                    + "''s " + (field.role() == FieldRole.DEFAULT ? "default" : "fixed value") + " "
+                    + asWritten(value) + " -- " + limit.getMessage(), limit);
         }
     }
 

@@ -7,6 +7,7 @@ import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -123,6 +124,8 @@ class CrossEncodingParityTest {
               labelled    => { l: port_text }
               loose_slot  => ( float64 | text )
               loosened    => { f: loose_slot }
+              tenth       => !float64 ^ { min: -1  max: 0.1 }
+              tenths      => { f: tenth }
               pet       => abstract { pet_type: text =?  name: text }
               dog       => pet & { pet_type?: = "dog"  breed: text }
               cat       => pet & { pet_type?: = "cat"  indoor: boolean }
@@ -583,26 +586,27 @@ class CrossEncodingParityTest {
     }
 
     /**
-     * A number whose exact value this processor cannot hold, its decimal scale past an {@code int}, is refused as a
-     * value its host class cannot hold is, in both and in the same words, whether a schema or a class types it.
+     * A number whose exponent is outside decimal128's is refused as a §9.1 limit in both, whether a schema or a class
+     * types it: the library reading its exact value reads no more.
      */
     @Test
-    void aNumberThisProcessorCannotHoldIsRejectedInBoth() {
-        for (String number : List.of("1e9007199254740993", "1e2147483649", "1.5e-2147483648")) {
-            sameRule("exact", "{ n: %s }".formatted(number), "{\"n\": %s}".formatted(number));
-            assertEquals(List.of(new Verdict(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, "/n")),
-                    json("exact", "{\"n\": %s}".formatted(number)));
+    void aNumberWhoseExponentIsOutsideDecimal128sIsALimitInBoth() {
+        for (String number : List.of("1e9007199254740993", "1e2147483649", "1.5e-2147483648", "1e6145")) {
+            assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), TSON.validate("!!import:\"%s\"\n!exact { n: %s }"
+                    .formatted(ID, number)).stream().map(Diagnostic::code).toList(), number);
+            assertThrows(LimitExceededException.class, () -> jsonDiagnostics("exact", "{\"n\": %s}".formatted(number)),
+                    number);
 
             List<Diagnostic> text = new ArrayList<>();
             List<Diagnostic> bound = new ArrayList<>();
             TSON.objectReader().withDiagnostics(text::add).readWithoutSchema("{ n: %s }".formatted(number), Exact.class);
             JsonObjectReader.standard().withDiagnostics(bound::add)
                     .read("{\"n\": %s}".formatted(number), Exact.class);
-            assertEquals(List.of(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION), text.stream().map(Diagnostic::code).toList());
+            assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), text.stream().map(Diagnostic::code).toList());
             assertEquals(text.stream().map(Rule::of).toList(), bound.stream().map(Rule::of).toList());
         }
-        bothAccept("exact", "{ n: 1e2147483647 }", """
-                {"n": 1e2147483647}""");
+        bothAccept("exact", "{ n: 1e6144 }", """
+                {"n": 1e6144}""");
     }
 
     /**
@@ -1195,6 +1199,16 @@ class CrossEncodingParityTest {
         sameVerdict("loosened", """
                 { f: "hi" }""", """
                 {"f": "hi"}""");
+    }
+
+    /** A float's bound is judged on the value as written, orders the infinities and admits no NaN, in both. */
+    @Test
+    void aFloatBoundIsJudgedOnTheValueAsWrittenInBoth() {
+        bothAccept("tenths", "{ f: 0.1 }", """
+                {"f": 0.1}""");
+        for (String refused : List.of("0.10000000000000000001", "\".nan\"", "\".inf\"", "\"-.inf\"")) {
+            sameVerdict("tenths", "{ f: " + refused + " }", "{\"f\": " + refused + "}");
+        }
     }
 
     /** The variant is selected, then validated as itself -- so an out-of-range value is refused in both. */

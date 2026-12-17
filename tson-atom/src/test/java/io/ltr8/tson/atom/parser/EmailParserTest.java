@@ -2,6 +2,7 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.schema.net.EmailType;
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,15 @@ class EmailParserTest {
     void aFacetViolationAndAMalformedAddressAreDifferentFailures() {
         assertThrows(AtomValidationException.class, () -> withMaxLength(6).read(token("ada@example.com")));
         assertThrows(AtomParseException.class, () -> withMaxLength(6).read(token("nope")));
+    }
+
+    @Test
+    void anAddressLongerThanTheLibraryReadsIsALimitAndNoVerdict() {
+        String longest = "x@" + "d".repeat(1_022);
+        assertEquals(longest, EmailParser.UNCONSTRAINED.read(longest));
+        LimitExceededException refused = assertThrows(LimitExceededException.class,
+                () -> EmailParser.UNCONSTRAINED.read(longest + "d"));
+        assertEquals(1_024, refused.limit());
     }
 
     @Test

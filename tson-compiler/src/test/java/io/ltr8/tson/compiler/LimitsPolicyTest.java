@@ -163,6 +163,57 @@ class LimitsPolicyTest {
         }
     }
 
+    /**
+     * A numeric literal length or binary size past what the library reading it can is refused where it is stated,
+     * not at the first document it would fail to keep.
+     */
+    @Test
+    void aLimitPastWhatTheLibraryReadsIsRefusedAtTheConfiguration() {
+        LimitsPolicy limits = LimitsPolicy.defaults();
+        assertEquals(1_024, limits.withMaxNumericLiteralLength(1_024).maxNumericLiteralLength());
+        assertThrows(IllegalArgumentException.class, () -> limits.withMaxNumericLiteralLength(1_025));
+        assertEquals(134_217_728L, limits.withMaxBinarySize(134_217_728L).maxBinarySize());
+        assertThrows(IllegalArgumentException.class, () -> limits.withMaxBinarySize(134_217_729L));
+    }
+
+    /** A number past the configured length is refused for it, with the bound and the token's position. */
+    @Test
+    void aNumberPastTheConfiguredLengthIsALimitRefusal() {
+        TsonTreeReader reader = new TsonTreeReader(ProcessorPolicy.defaults()
+                .withLimits(LimitsPolicy.defaults().withMaxNumericLiteralLength(8)));
+
+        assertNotNull(reader.read("[12345678]"));
+        List<Diagnostic> problems = problems(reader, "[123456789]");
+        assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), problems.stream().map(Diagnostic::code).toList());
+        assertEquals("at most 8 code points", problems.getFirst().expected());
+        assertTrue(problems.getFirst().dataPosition().isPresent(), problems::toString);
+        // A token that is no number is a string at any length.
+        assertNotNull(reader.read("[a123456789]"));
+    }
+
+    /** By default a number is held to the library's own default, 128 code points, and keeps its type past it. */
+    @Test
+    void aNumberPastTheDefaultLengthIsALimitRefusalAndNeverAString() {
+        assertNotNull(new TsonTreeReader().read("1".repeat(128)));
+        assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), problems(new TsonTreeReader(), "1".repeat(129))
+                .stream().map(Diagnostic::code).toList());
+    }
+
+    /**
+     * A media type past the length its library reads by default is refused as a limit, before its form is judged:
+     * this one's subtype is also too long for RFC 6838.
+     */
+    @Test
+    void aMediaTypePastItsLibrarysLengthIsALimitRefusal() {
+        List<Diagnostic> problems = problems(new TsonTreeReader(), "!media_type \"text/" + "a".repeat(1_020) + "\"");
+
+        assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), problems.stream().map(Diagnostic::code).toList());
+        assertEquals("at most 1024 code points", problems.getFirst().expected());
+        assertTrue(problems.getFirst().dataPosition().isPresent(), problems::toString);
+        assertEquals(List.of(Diagnostic.Code.ATOM_FORM_INVALID), problems(new TsonTreeReader(),
+                "!media_type \"text/" + "a".repeat(1_019) + "\"").stream().map(Diagnostic::code).toList());
+    }
+
     /** The rendering leads with depth and names only the limits that differ from the spec's defaults. */
     @Test
     void toStringNamesDepthAndWhatDiffers() {

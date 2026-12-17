@@ -9,15 +9,15 @@ dependencies {
     api(project(":ltr8-bind"))
     // Native recognizers for network text formats. `api`: their values are host types
     // this module's AtomContext binds, so a consumer naming one in a class needs the module readable.
-    api(project(":ltr8-internet"))
+    api("io.ltr8:ltr8-internet:1.0.1")
     // The media type. `api` for the same reason: `MediaType` is a host type AtomContext binds.
-    api(project(":ltr8-http"))
+    api("io.ltr8:ltr8-http:1.0.0")
     // Unicode's identifier mechanisms, a library of its own repository like ltr8-iregex. `api`: the engines above read
     // the tables directly (NFC, NFKC_Casefold, XID), so a module that requires this one reads them without naming a
     // second module.
-    api("io.ltr8:ltr8-unicode-identifier:1.0.0")
+    api("io.ltr8:ltr8-unicode-identifier:1.1.0")
     // Text measured and UTF-8 decoded without substitution. `implementation`: no public signature here names its types.
-    implementation(project(":ltr8-unicode-units"))
+    implementation("io.ltr8:ltr8-unicode-units:1.0.0")
 
     // The bottom of the stack: what every encoding and every phase reports through, and the position type
     // a report points at. A true pure leaf -- depends on nothing, and nothing here knows what a TSON

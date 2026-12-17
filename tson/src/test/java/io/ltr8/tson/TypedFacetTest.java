@@ -89,6 +89,27 @@ class TypedFacetTest {
                 tson.validate("!!import:\"" + id + "\"\n!box { d: PT5401S }").getFirst().code());
     }
 
+    @Test
+    void aFloatBoundJudgesTheValueAsWrittenBeforeRounding() {
+        // numeric.tn's float_type: a bound is an exact number, orders the infinities and admits no NaN.
+        Tson tson = Tson.standard();
+        String schema = schemaDeclaring("""
+                tenth32 => !float32 ^ { max: 0.1 }
+                  tenth64 => !float64 ^ { max: 0.1 }
+                  natural => !float64 ^ { min: 0 }
+                  finite => !float64 ^ { max: 1e300 }
+                  box => { a?: tenth32  b?: tenth64  c?: natural  d?: finite }""");
+        tson.resolve(schema);
+        String header = "!!import:\"" + schema.split("\"")[1] + "\"\n";
+
+        assertEquals(List.of(), tson.validate(header + "!box { a: 0.1  b: 0.1  c: 0  d: 1e300 }"));
+        for (String refused : List.of("b: 0.10000000000000000001", "c: .nan", "d: +.inf", "c: -.inf")) {
+            List<Diagnostic> reported = tson.validate(header + "!box { " + refused + " }");
+            assertEquals(List.of(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION),
+                    reported.stream().map(Diagnostic::code).toList(), refused);
+        }
+    }
+
     // ── the author's error is the author's ───────────────────────────────
 
     @Test
@@ -177,5 +198,20 @@ class TypedFacetTest {
         List<Diagnostic> reported = loading("t => !duration ^ { min: PT2H  max: PT1H }");
         assertEquals(1, reported.size(), reported.toString());
         assertTrue(reported.getFirst().message().contains("contradict"), reported.getFirst().message());
+    }
+
+    /** A number past what this processor reads is refused as a limit at its declaration, a facet's or a default's. */
+    @Test
+    void aSchemaNumberWhoseExponentIsOutsideDecimal128sIsALimitAtItsDeclaration() {
+        for (String declarations : List.of("t => !number ^ { multiple_of: 1e-80000000 }",
+                "r => { c?: number ~ 1e7000 }")) {
+            List<Diagnostic> problems = loading(declarations);
+            assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), problems.stream().map(Diagnostic::code).toList(),
+                    declarations);
+            assertTrue(problems.getFirst().schemaPosition().isPresent(), problems::toString);
+            assertTrue(problems.getFirst().message().startsWith("'" + declarations.substring(0, 1) + "': "),
+                    problems::toString);
+        }
+        assertEquals(List.of(), loading("t => !number ^ { multiple_of: 1e-6176  max: 1e6144 }"));
     }
 }

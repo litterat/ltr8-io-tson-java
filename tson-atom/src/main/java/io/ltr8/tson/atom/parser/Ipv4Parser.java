@@ -5,7 +5,6 @@ import io.ltr8.internet.InternetAddress;
 import io.ltr8.internet.Inet4AddressRefusal;
 import io.ltr8.internet.InternetAddressConstraintException;
 import io.ltr8.internet.InternetAddressParser;
-import io.ltr8.internet.InternetAddressReader;
 import io.ltr8.internet.InternetAddressSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
@@ -31,18 +30,18 @@ public final class Ipv4Parser implements AtomTypeParser<Inet4Address> {
 
     private final Optional<List<CidrInet4Network>> within;
     private final List<CidrInet4Network> excluding;
-    private final InternetAddressReader<Inet4Address> reader;
+    private final InternetAddressParser<Inet4Address, CidrInet4Network, Inet4Address> parser;
 
     /** @throws IllegalStateException if {@code within} is empty, which coherence refuses */
     private Ipv4Parser(Optional<List<CidrInet4Network>> within, List<CidrInet4Network> excluding) {
         this.within = within;
         this.excluding = excluding;
-        InternetAddressParser.Builder<Inet4Address, CidrInet4Network> builder =
+        InternetAddressParser.Builder<Inet4Address, CidrInet4Network, Inet4Address> builder =
                 InternetAddress.ipv4Parser().excluding(excluding);
         try {
             within.ifPresent(builder::within);
-            this.reader = builder.build().reader(InternetAddress::inet4Address,
-                    new Refusal(within.orElse(List.of())));
+            this.parser = builder.reading(InternetAddress::inet4Address, new Refusal(within.orElse(List.of())))
+                    .build();
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("a network list reached a reader without its coherence check", e);
         }
@@ -55,7 +54,7 @@ public final class Ipv4Parser implements AtomTypeParser<Inet4Address> {
 
     @Override
     public Inet4Address read(String text) {
-        return reader.read(text);
+        return parser.parse(text);
     }
 
     @Override

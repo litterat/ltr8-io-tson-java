@@ -45,6 +45,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
 
     @Override
     public BigDecimal read(String text) {
+        LengthRefusal.number(text);
         return (BigDecimal) narrowTo(text, BigDecimal.class);
     }
 
@@ -67,7 +68,7 @@ public record DecimalParser(DecimalType constraints) implements AtomTypeParser<B
 
         BigDecimal exact = (form instanceof NumberForm.IntegerForm intForm)
                 ? new BigDecimal(NumberForms.toBigInteger(intForm))
-                : NumberNarrowing.exact((NumberForm.FloatForm) form, text);
+                : NumberNarrowing.exact((NumberForm.FloatForm) form);
         validate(exact, text);
         return exact;
     }

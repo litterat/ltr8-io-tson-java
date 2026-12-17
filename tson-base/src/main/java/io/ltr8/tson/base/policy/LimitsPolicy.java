@@ -32,13 +32,17 @@ import java.util.List;
  * it where its own tokens are consumed. That is why it lives here rather than in either engine: a second
  * record would be a second default to drift.
  *
- * <p><b>The whole table, two limits counted.</b> The components are §9.1's eleven document-side limits and
- * §11.5's five schema-side ones, in that order, each defaulting to the spec's value -- the same table, names
- * and defaults as {@code policy.tn}'s {@code policy.limits} record. Nesting depth is counted, as containers open in
- * the token stream ({@code TsonDataStream.advance}, {@code JsonStream}), and wait depth as a schema's resolution
- * makes its entries ready ({@code SchemaResolver}). The other fourteen are this policy's stated thresholds:
- * configured and reported by the same surfaces as depth, and not yet counted, so a document or schema past one
- * of them is not refused for it. {@code BACKLOG.md} carries where each is counted.
+ * <p><b>The whole table, three limits counted.</b> The components are §9.1's eleven document-side limits and §11.5's five
+ * schema-side ones, in that order -- the same table and names as {@code policy.tn}'s {@code policy.limits} record, and its
+ * defaults but one: the numeric literal length defaults to {@code ltr8-number}'s 128, a lower figure than the
+ * specification's that §9.1 lets a processor document. Nesting depth and numeric literal length are counted as the token
+ * stream reads them ({@code TsonDataStream.advance}, {@code JsonStream}), and wait depth as a schema's resolution makes its
+ * entries ready ({@code SchemaResolver}). The other thirteen are this policy's stated thresholds: configured and reported by
+ * the same surfaces as depth, and not yet counted, so a document or schema past one of them is not refused for it. {@code
+ * BACKLOG.md} carries where each is counted.
+ *
+ * <p>Numeric literal length and binary size are read by the {@code io.ltr8} libraries, and take those libraries'
+ * defaults and ceilings: a figure above a ceiling is refused here, as a figure below one is.
  *
  * <p>Every limit is at least 1. The schema types each a {@code policy.limit}, 1 to 2<sup>63</sup>-1; here a size in
  * code points, octets or bytes is a {@code long}, and a count or depth an {@code int}. A policy document's limit
@@ -94,11 +98,20 @@ public record LimitsPolicy(int maxDepth, long maxTokenLength, long maxTextLength
     /** The default decoded text length, 1,048,576 code points. */
     public static final long DEFAULT_MAX_TEXT_LENGTH = 1_048_576L;
 
-    /** The default numeric literal length, 4,096 digits. */
-    public static final int DEFAULT_MAX_NUMERIC_LITERAL_LENGTH = 4_096;
+    /** The default numeric literal length, 128 code points, {@code ltr8-number}'s own default. */
+    public static final int DEFAULT_MAX_NUMERIC_LITERAL_LENGTH = 128;
+
+    /**
+     * The greatest numeric literal length, 1,024 code points: {@code ltr8-number} reads no longer text, so a policy
+     * stating more is refused where it is stated rather than at the first number it cannot keep.
+     */
+    public static final int MOST_NUMERIC_LITERAL_LENGTH = 1_024;
 
     /** The default decoded binary size, 16,777,216 octets. */
     public static final long DEFAULT_MAX_BINARY_SIZE = 16_777_216L;
+
+    /** The greatest decoded binary size, 134,217,728 octets, the most {@code ltr8-bytes} reads. */
+    public static final long MOST_BINARY_SIZE = 134_217_728L;
 
     /** The default document size, 16,777,216 bytes. */
     public static final long DEFAULT_MAX_DOCUMENT_SIZE = 16_777_216L;
@@ -141,7 +154,9 @@ public record LimitsPolicy(int maxDepth, long maxTokenLength, long maxTextLength
 
     /**
      * Refuses a limit below 1: it admits no document or schema at all, so it is refused where it is stated
-     * rather than at the first input it silently rejects.
+     * rather than at the first input it silently rejects. Refuses a numeric literal length or binary size past what
+     * the library reading it can, {@link #MOST_NUMERIC_LITERAL_LENGTH} and {@link #MOST_BINARY_SIZE}, for the same
+     * reason.
      */
     public LimitsPolicy {
         atLeastOne("maxDepth", maxDepth);
@@ -160,11 +175,20 @@ public record LimitsPolicy(int maxDepth, long maxTokenLength, long maxTextLength
         atLeastOne("maxAliasChain", maxAliasChain);
         atLeastOne("maxSupertypeChain", maxSupertypeChain);
         atLeastOne("maxWaitDepth", maxWaitDepth);
+        atMost("maxNumericLiteralLength", maxNumericLiteralLength, MOST_NUMERIC_LITERAL_LENGTH);
+        atMost("maxBinarySize", maxBinarySize, MOST_BINARY_SIZE);
     }
 
     private static void atLeastOne(String name, long value) {
         if (value < 1) {
             throw new IllegalArgumentException(name + " must be at least 1, not " + value);
+        }
+    }
+
+    private static void atMost(String name, long value, long most) {
+        if (value > most) {
+            throw new IllegalArgumentException(name + " must be at most " + most + ", the most this processor reads, "
+                    + "not " + value);
         }
     }
 

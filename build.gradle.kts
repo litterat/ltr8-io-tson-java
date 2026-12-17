@@ -19,14 +19,6 @@ val moduleDescriptions = mapOf(
     "tson-encoding" to "Which host class each schema entry binds to: the one binding both encodings read objects through",
     "tson-tree" to "TSON data-document tree model: TsonValue and its pure immutable node types",
     "ltr8-bind" to "A binding engine between data values and Java objects: descriptors, annotations and bridges",
-    "ltr8-internet" to "Native network text formats: URIs and IRIs, IPv4 and IPv6 addresses, CIDR networks, EUI-48",
-    "ltr8-http" to "The values an HTTP field carries: the RFC 6838 media type with RFC 9110 parameters",
-    "ltr8-uuid" to "RFC 9562 UUIDs over java.util.UUID: strict parsing, variant, version, time, octets; no generation",
-    "ltr8-datetime" to "RFC 3339 dates, times and date-times read strictly to java.time values, with bounds",
-    "ltr8-bytes" to "RFC 4648 base64, base64url, base32 and base16 read strictly to octets and written back, with lengths",
-    "ltr8-number" to "A number's text read in full to its forms and exact value, and exact rational and complex values",
-    "ltr8-jsonpointer" to "RFC 6901 JSON Pointer read to its reference tokens and written back, as text and URI fragment",
-    "ltr8-unicode-units" to "Text measured in code points, UTF-8 octets and UTF-16 units, UTF-8 judged, and quoted",
     "tson-cli" to "The tson command-line application",
     "tson-json" to "The JSON encoding of TSON: an RFC 8259 stack of its own, aligned with JEP 540's JSON API"
 )
@@ -47,14 +39,6 @@ subprojects {
     tasks.withType<JavaCompile> {
         options.encoding = "UTF-8"
         options.compilerArgs.addAll(listOf("-Xlint:all"))
-    }
-
-    // A library leaves this build for consumers from Java 21, and only `--release` holds its sources to 21's API: a
-    // toolchain of 25 compiles a call newer than 21 without a word. Its tests reach no consumer, so they keep 25.
-    if (name.startsWith("ltr8-") && name != "ltr8-bind") {
-        tasks.named<JavaCompile>("compileJava") {
-            options.release.set(21)
-        }
     }
 
     tasks.withType<Javadoc> {
@@ -96,32 +80,6 @@ subprojects {
             rootProject.file(".references/ltr8-io-tson-test-suite")
         ).firstOrNull { it.isDirectory }
         corpus?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("conformanceCorpus") }
-    }
-
-    // A library's hub (../ltr8-bytes, and so on) holds the vectors every port of it must answer, and its HubVectorsTest
-    // reads them through the reader they all share, hub-vectors/. The hub is found, and declared an input, as the TSON
-    // corpus is above; the settings that name it are passed through so the daemon sees them change.
-    if (name.startsWith("ltr8-") && name != "ltr8-bind") {
-        val hub = name
-        val key = hub.removePrefix("ltr8-")
-        val variable = "LTR8_HUB_" + key.uppercase().replace('-', '_')
-        configure<SourceSetContainer> {
-            named("test") { java.srcDir(rootProject.file("hub-vectors/src/test/java")) }
-        }
-        tasks.withType<Test> {
-            listOf("LTR8_REQUIRE_HUB_VECTORS", "LTR8_HUBS", variable).forEach { v ->
-                System.getenv(v)?.let { environment(v, it) }
-            }
-            listOf("ltr8.hub.$key", "ltr8.hubs", "ltr8.require.hub.vectors").forEach { p ->
-                System.getProperty(p)?.let { systemProperty(p, it) }
-            }
-            val cases = listOfNotNull(
-                (System.getProperty("ltr8.hub.$key") ?: System.getenv(variable))?.let { file(it) },
-                (System.getProperty("ltr8.hubs") ?: System.getenv("LTR8_HUBS"))?.let { file(it).resolve(hub) },
-                rootProject.file("../$hub")
-            ).map { it.resolve("conformance/cases") }.firstOrNull { it.isDirectory }
-            cases?.let { inputs.dir(it).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("hubVectors") }
-        }
     }
 
     // Every module publishes, so `./gradlew publishToMavenLocal` puts the whole set in ~/.m2 and another

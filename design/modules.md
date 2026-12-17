@@ -5,19 +5,13 @@ history lives in git.
 
 **Invariants**
 
-- Java 25, and `--release 21` for the `ltr8-*` libraries' main sources save `ltr8-bind`'s, so a consumer on 21 can
-  take them; two external runtime dependencies in main code, `io.ltr8:ltr8-iregex` and
-  `io.ltr8:ltr8-unicode-identifier`, which depend on nothing.
+- Java 25. The external runtime dependencies in main code are the `io.ltr8` libraries, each of its own repository and
+  none depending on TSON: `ltr8-iregex`, `ltr8-unicode-identifier`, `ltr8-unicode-units`, `ltr8-internet`,
+  `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes`, `ltr8-number` and `ltr8-jsonpointer`.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `ltr8-bind`, `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes`, `ltr8-number`, `ltr8-jsonpointer` and
-  `ltr8-unicode-units` are leaves, `tson-tree` depends only on `ltr8-jsonpointer`, `ltr8-internet` only on
-  `ltr8-unicode-identifier`, and `tson-base` only on `ltr8-bind`, `ltr8-internet`, `ltr8-http`,
-  `ltr8-unicode-identifier` and `ltr8-unicode-units`; `tson-json` has no dependency on `tson-compiler`, and
-  `tson-encoding` names no type of either stack.
-- `ltr8-unicode-units` depends on nothing, `ltr8-unicode-identifier` included, so that every `ltr8` library can take
-  it and `ltr8-unicode-identifier` may later depend on it.
-- `ltr8-uuid` is a copy of a library of its own repository, held here until it is published, and `tson-atom` alone
-  depends on it.
+- `ltr8-bind` is a leaf, `tson-tree` depends only on `ltr8-jsonpointer`, and `tson-base` only on `ltr8-bind`,
+  `ltr8-internet`, `ltr8-http`, `ltr8-unicode-identifier` and `ltr8-unicode-units`; `tson-json` has no dependency on
+  `tson-compiler`, and `tson-encoding` names no type of either stack.
 - Both stacks take which class a schema entry binds to from `tson-encoding`'s `BindingTable`; neither asks the bind
   context for an entry itself, so a read's answer and a compiled schema's `binding(...)` cannot differ.
 - `Tson`/`Json` prefix only what a consumer names; unexported packages hold bare names.
@@ -137,7 +131,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   atom to I-Regexp (`unicode.regex_type`'s fixed `spec = rfc9485`), so the library owns I-Regexp semantics rather
   than `java.util.regex` (a laxer superset). `tson-schema`, `tson-atom` and `tson-compiler` require it. A defect in
   matching or in a refusal is fixed there and arrives here as a version.
-- **`ltr8-internet`** — **only** `io.ltr8.internet`: native recognizers for network text formats, each to its RFC.
+- **`ltr8-internet`** — not a module of this build: the library `io.ltr8:ltr8-internet`, of its own
+  repository. **Only** `io.ltr8.internet`: native recognizers for network text formats, each to its RFC.
   `Iri.parse` reads an RFC 3986 URI-reference or RFC 3987 IRI-reference into its components as written (or throws
   `IriSyntaxException`), never resolving, normalising or percent-decoding. A library with no `Tson` prefix, as
   `io.ltr8.bind` has none: it knows nothing of TSON and is usable on its own. Beside `Iri`: `InternetAddress` (RFC
@@ -158,22 +153,23 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-base` requires it transitively (`CanonicalIdentity`, `SchemaReference`, and its values as host types),
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
   `AtomTypeParser` that maps its facets onto the library's options and adds the rest, a text's lengths and pattern.
-- **`ltr8-http`** — **only** `io.ltr8.http`: the values an HTTP field carries, of which it holds one, `MediaType` (RFC
+- **`ltr8-http`** — not a module of this build: the library `io.ltr8:ltr8-http`, of its own
+  repository. **Only** `io.ltr8.http`: the values an HTTP field carries, of which it holds one, `MediaType` (RFC
   6838, RFC 9110 parameters), equal by type, subtype and parameter map, and `MediaTypeParser`, which admits only the
   types and RFC 6839 suffixes given and, where told, no parameters. `tson-schema`'s coherence judges a facet entry
   with its `MediaType.isRestrictedName`, the rule `build()` refuses by, and `tson-atom` maps the facets onto the
   parser's options. It depends on nothing. It is a module of its own so that `ltr8-internet` holds only the names and
   addresses of an internet endpoint when it leaves this build; `tson-base` holds it for the host type, as it holds
   `ltr8-internet`.
-- **`ltr8-uuid`** — **only** `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict
-  parsing (`Uuids.parse`, the RFC's one text form, and `UuidParser`, which admits only the variants and versions
-  given) and functions over that value (variant, version, timestamp, octets, octet order), never generation. A copy of
-  the library `io.ltr8:ltr8-uuid`, which has its own repository, held here as a module only until it is published,
-  when it leaves this build and arrives as `ltr8-unicode-identifier` does. It depends on nothing. It exists because
+- **`ltr8-uuid`** — not a module of this build: the library `io.ltr8:ltr8-uuid`, of its own repository. **Only**
+  `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict parsing (`Uuids.parse`, the RFC's
+  one text form, and `UuidParser`, which admits only the variants and versions given) and functions over that value
+  (variant, version, timestamp, octets, octet order), never generation. It depends on nothing. It exists because
   `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so `tson-atom`'s `uuid` family judges the text and its
-  `version` facet through a `UuidParser`. `tson-atom` requires it, not transitively: the family's value is the JDK's,
-  so no public signature names the library.
-- **`ltr8-datetime`** — **only** `io.ltr8.datetime`: RFC 3339's `full-date`, `full-time` and `date-time`, and its
+  `version` facet through a `UuidParser`. `tson-atom` requires it, not transitively: the family's value is the JDK's, so no
+  public signature names the library.
+- **`ltr8-datetime`** — not a module of this build: the library `io.ltr8:ltr8-datetime`, of its own
+  repository. **Only** `io.ltr8.datetime`: RFC 3339's `full-date`, `full-time` and `date-time`, and its
   Appendix A `duration` cut as XML Schema cuts it, `dayTimeDuration` and `yearMonthDuration`, which is the line
   `temporal.tn` draws between `duration` and `period`. The values are the JDK's, `LocalDate`, `OffsetTime`,
   `OffsetDateTime`, `Duration` and `Period`; the library is the grammar and the judge, never `java.time`'s parsers,
@@ -187,7 +183,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   beyond `ZoneOffset`'s ±18:00, which RFC 3339 admits to ±23:59, is read to the same instant at UTC, so the host's
   type never decides a verdict. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s
   terms.
-- **`ltr8-bytes`** — **only** `io.ltr8.bytes`: RFC 4648's base64, base64url, base32 and base16, read from a
+- **`ltr8-bytes`** — not a module of this build: the library `io.ltr8:ltr8-bytes`, of its own
+  repository. **Only** `io.ltr8.bytes`: RFC 4648's base64, base64url, base32 and base16, read from a
   `CharSequence` or ASCII octets to a `byte[]`, the caller's included, and written back (`BytesEncoding`), and
   `BytesParser`, which takes `length`, `minLength` and `maxLength` over octets, its `build()` refusing what
   `tson-schema`'s coherence refuses. Every host library decides padding, case, whitespace and trailing bits
@@ -196,9 +193,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   a scanner's reason code and index any port can give.
   The octet count is known from the text's length and padding, so a length facet is judged before an octet is
   decoded. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms, and words
-  base64's and hex's refusals in the JDK's words, in the refusal function it hands the library, built from the
-  reason and the index or taken from the JDK's own exception.
-- **`ltr8-number`** — **only** `io.ltr8.number`: a number's text read in full against a grammar of five switches
+  its refusals in the refusal function it hands the library, from the reason and the index; a text the JDK's decoder
+  refuses has no index, and is worded as the library words it.
+- **`ltr8-number`** — not a module of this build: the library `io.ltr8:ltr8-number`, of its own
+  repository. **Only** `io.ltr8.number`: a number's text read in full against a grammar of five switches
   (`NumberGrammar`, hand-written in `NumberScanner`, one method per ABNF rule), decomposed into its components as
   written (`NumberForm`, `RationalForm`, `ComplexForm`), read to an exact `BigInteger` or `BigDecimal`
   (`NumberForms`), or read straight to a `long`, `double`,
@@ -209,13 +207,14 @@ module has a real `module-info.java`; module names mirror each module's root exp
   that an unmatched unquoted token is a string, which forms a numeric atom admits — stays with `tson-atom` and
   `tson-compiler`. It depends on nothing. `tson-atom` and `tson-schema` require it transitively, a public signature
   of each naming its types; `tson-base`, which held the two values, names neither and does not.
-- **`ltr8-jsonpointer`** — **only** `io.ltr8.jsonpointer`: RFC 6901's JSON Pointer as text and tokens, `JsonPointer`,
+- **`ltr8-jsonpointer`** — not a module of this build: the library `io.ltr8:ltr8-jsonpointer`, of its own
+  repository. **Only** `io.ltr8.jsonpointer`: RFC 6901's JSON Pointer as text and tokens, `JsonPointer`,
   read and written in the pointer's own form and as a URI fragment, with §4's array-index rule over a token. It
   evaluates nothing and holds no document, so it names no tree of any encoding, `tson-tree` and `tson-json`'s
   included; a caller evaluating a pointer folds its tokens over its own tree. It depends on nothing. `tson-tree` requires it
-  transitively for `TsonValue.at`. A project of its own, as `ltr8-uuid` is, held here only until it leaves for its
-  own repository.
-- **`ltr8-unicode-units`** — **only** `io.ltr8.unicode.units`, a class per unit counted: `CodePoints`, `Utf8` and `Utf16`,
+  transitively for `TsonValue.at`.
+- **`ltr8-unicode-units`** — not a module of this build: the library `io.ltr8:ltr8-unicode-units`, of its own
+  repository. **Only** `io.ltr8.unicode.units`, a class per unit counted: `CodePoints`, `Utf8` and `Utf16`,
   a text's length in each, bounds judged without reading what the length in units settles; `Quote`, the one rule by
   which an `ltr8` library quotes text it refused; and in `Utf8` also RFC 3629's UTF-8 judged and decoded, refusing what
   is not UTF-8 with a `Utf8SyntaxException` rather than substituting U+FFFD, as [TSON-DATA] §7.1 requires of a document.

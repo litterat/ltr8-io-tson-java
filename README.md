@@ -658,7 +658,7 @@ policy options (validate, compile, policy):
 **`tson policy`** prints what this build applies — the [TSON-DATA] §8.2 restriction level for names and for
 values, whether it applies per `_`/`-` segment, any script combinations specially admitted, the Unicode data
 version behind them, and the resource limits of [TSON-DATA] §9.1 and [TSON-SCHEMA] §11.5 — every one stated,
-nesting depth and wait depth the two this build counts so far:
+nesting depth, numeric literal length and wait depth the three this build counts so far:
 
 ```
 $ tson policy
@@ -668,7 +668,7 @@ unicode data:               16.0
 max depth:                  64
 max token length:           1048576
 max text length:            1048576
-max numeric literal length: 4096
+max numeric literal length: 128
 max binary size:            16777216
 max document size:          16777216
 max elements:               1048576
@@ -885,8 +885,9 @@ POM, and that is a separate decision. For the command-line tool, `./gradlew :tso
 ## Requirements
 
 - Java 25
-- Two external runtime dependencies from Maven Central, `io.ltr8:ltr8-iregex` and
-  `io.ltr8:ltr8-unicode-identifier`, which have none of their own. JUnit (Jupiter) is used for tests only.
+- The external runtime dependencies are the `io.ltr8` libraries, each of its own repository and none depending on
+  TSON: `ltr8-iregex`, `ltr8-unicode-identifier`, `ltr8-unicode-units`, `ltr8-internet`, `ltr8-http`, `ltr8-uuid`,
+  `ltr8-datetime`, `ltr8-bytes`, `ltr8-number` and `ltr8-jsonpointer`. JUnit (Jupiter) is used for tests only.
 
 ## Build and test
 

@@ -43,6 +43,16 @@ class CanonicalIdentityTest {
     }
 
     @Test
+    void aReferenceLongerThanTheLibraryReadsIsALimitAndNoVerdict() {
+        String prefix = "https://tson.io/";
+        String longest = prefix + "a".repeat(8_192 - prefix.length());
+        assertEquals("tson.io/" + "a".repeat(8_192 - prefix.length()), CanonicalIdentity.canonicalize(longest));
+        LimitExceededException refused = assertThrows(LimitExceededException.class,
+                () -> CanonicalIdentity.canonicalize(longest + "a"));
+        assertEquals(8_192, refused.limit());
+    }
+
+    @Test
     void rejectsDotSegmentInPath() {
         assertThrows(SchemaValidationException.class,
                 () -> CanonicalIdentity.canonicalize("https://tson.io/2026/../m/meta.tn"));

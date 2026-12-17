@@ -5,6 +5,7 @@ import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomTypeException;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonSchemaLocation;
@@ -131,6 +132,9 @@ final class AtomReader<T> implements JsonTypeReader<T> {
             // A value this library cannot judge yet, such as a type named by a qualified name (`geo.address<T>`).
             ctx.report(Diagnostic.Code.NOT_IMPLEMENTED, gap.getMessage(), "a value this library can judge", content);
             return null;
+        } catch (LimitExceededException limit) {
+            // The atom's library refused the text for its length, which the atom cannot place.
+            throw limit.at(event.position());
         } catch (AtomTypeException e) {
             AtomRefusal refusal = AtomRefusal.of(e, content, Object.class).named(name);
             ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());

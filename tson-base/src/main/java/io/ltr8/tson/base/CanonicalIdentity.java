@@ -4,7 +4,11 @@ import io.ltr8.internet.Host;
 import io.ltr8.internet.HostName;
 import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.internet.Iri;
+import io.ltr8.internet.IriConstraintException;
+import io.ltr8.internet.IriReferenceParserException;
 import io.ltr8.internet.IriSyntaxException;
+import io.ltr8.tson.base.diagnostics.HostDiagnostics;
+import io.ltr8.tson.base.diagnostics.IriDiagnostics;
 import io.ltr8.unicode.identifier.Unicode;
 import io.ltr8.unicode.units.Utf8;
 
@@ -66,6 +70,7 @@ public final class CanonicalIdentity {
      * plain one.
      *
      * @throws SchemaValidationException if {@code reference} names no identity
+     * @throws LimitExceededException if {@code reference} is longer than this processor reads a reference
      */
     public static String canonicalize(String reference) {
         return read(reference).identity();
@@ -208,9 +213,17 @@ public final class CanonicalIdentity {
         Iri iri;
         try {
             iri = Iri.parse(reference, Iri.Grammar.IRI);
-        } catch (IriSyntaxException e) {
-            throw new SchemaValidationException(
-                    "'" + reference + "' is not a valid IRI-reference (RFC 3987): it " + e.detail());
+        } catch (IriReferenceParserException e) {
+            throw switch (e) {
+                case IriSyntaxException syntax -> new SchemaValidationException("'" + reference
+                        + "' is not a valid IRI-reference (RFC 3987): it " + IriDiagnostics.detail(reference, 0,
+                        reference.length(), Iri.Grammar.IRI, syntax.reason(), syntax.index()));
+                // The library's default, which no author moves: §9.1's refusal, not a verdict on the name.
+                case IriConstraintException length -> new LimitExceededException("an identity longer than this "
+                        + "processor reads (" + length.bound() + " code points); the document is not being judged",
+                        length.bound(), "at most " + length.bound() + " code points",
+                        "more than " + length.bound() + " code points", null);
+            };
         }
         if (iri.fragment().isPresent()) {
             throw new SchemaValidationException(
@@ -255,11 +268,12 @@ public final class CanonicalIdentity {
             throw new SchemaValidationException("'" + reference + "' has an IPvFuture host, which no identity can "
                     + "hold: an identity's host is a host name or an IPv4 or IPv6 address");
         }
+        String text = written.kind() == Iri.Host.Kind.IPV6 ? "[" + written.text() + "]" : written.text();
         try {
-            return Host.parse(written.kind() == Iri.Host.Kind.IPV6 ? "[" + written.text() + "]" : written.text());
+            return Host.parse(text);
         } catch (HostSyntaxException e) {
-            throw new SchemaValidationException("'" + reference + "' has the host '" + e.text() + "', which "
-                    + e.detail());
+            throw new SchemaValidationException("'" + reference + "' has the host '" + text + "', which "
+                    + HostDiagnostics.detail(text, 0, text.length(), e.reason(), e.index()));
         }
     }
 

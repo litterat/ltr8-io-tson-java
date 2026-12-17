@@ -60,6 +60,7 @@ public final class JsonStream implements JsonEventSource {
 
     private final JsonLexer lexer;
     private final int maxDepth;
+    private final int maxNumericLiteralLength;
 
     /** §8.2's token surface, or {@code null} where a read named none -- see {@link #checkTokenPolicy}. */
     private TokenPolicy tokenPolicy;
@@ -150,6 +151,7 @@ public final class JsonStream implements JsonEventSource {
     private JsonStream(JsonLexer lexer, LimitsPolicy limits) {
         this.lexer = lexer;
         this.maxDepth = limits.maxDepth();
+        this.maxNumericLiteralLength = limits.maxNumericLiteralLength();
     }
 
     // ── The event source ─────────────────────────────────────────────────
@@ -247,7 +249,7 @@ public final class JsonStream implements JsonEventSource {
                 yield new JsonEvent.ArrayStart(at);
             }
             case STRING -> completed(new JsonEvent.StringValue(lexer.text(), at));
-            case NUMBER -> completed(new JsonEvent.NumberValue(lexer.text(), at));
+            case NUMBER -> completed(new JsonEvent.NumberValue(number(lexer.text(), at), at));
             case TRUE -> completed(new JsonEvent.BooleanValue(true, at));
             case FALSE -> completed(new JsonEvent.BooleanValue(false, at));
             case NULL -> completed(new JsonEvent.NullValue(at));
@@ -345,6 +347,17 @@ public final class JsonStream implements JsonEventSource {
         }
         state = State.DONE;
         return new JsonEvent.EndOfDocument(lexer.start());
+    }
+
+    /** {@code text}, refused past §10.1's numeric literal length: a JSON number is ASCII, a code point a char. */
+    private String number(String text, JsonPosition at) {
+        if (text.length() > maxNumericLiteralLength) {
+            throw new LimitExceededException("a number longer than this processor reads (%d code points)"
+                    .formatted(maxNumericLiteralLength), maxNumericLiteralLength,
+                    "at most " + maxNumericLiteralLength + " code points",
+                    "more than " + maxNumericLiteralLength + " code points", at);
+        }
+        return text;
     }
 
     // ── The frame stack, and §10.1's depth bound ─────────────────────────

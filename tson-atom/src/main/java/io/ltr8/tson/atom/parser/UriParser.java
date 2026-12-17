@@ -2,12 +2,12 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.IriConstraintException;
-import io.ltr8.internet.IriReader;
 import io.ltr8.internet.IriReferenceParser;
 import io.ltr8.internet.IriSyntaxException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.base.WriteException;
+import io.ltr8.tson.base.diagnostics.IriDiagnostics;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.iregex.IRegex;
 import io.ltr8.tson.schema.net.UriType;
@@ -49,13 +49,11 @@ public final class UriParser implements AtomTypeParser<Iri> {
     public static final UriParser REFERENCE = new UriParser(UriType.REFERENCE);
 
     private final UriType constraints;
-    private final IriReferenceParser parser;
-    private final IriReader<Iri> reader;
+    private final IriReferenceParser<Iri> parser;
 
     public UriParser(UriType constraints) {
         this.constraints = constraints;
-        this.parser = parser(Iri.uriParser(), constraints);
-        this.reader = ReferenceRefusal.bound(parser, constraints, Iri.Grammar.URI);
+        this.parser = parser(Iri.uriParser(), constraints, Iri.Grammar.URI);
     }
 
     /**
@@ -76,7 +74,7 @@ public final class UriParser implements AtomTypeParser<Iri> {
     @Override
     public Iri read(String written) {
         String text = constraints.normalization().apply(written);
-        Iri value = ReferenceRefusal.read(reader, parser, constraints, Iri.Grammar.URI, written, text);
+        Iri value = ReferenceRefusal.read(parser, written, text);
         checkTextFacets(constraints, text, TextParser.subject(written, text, constraints.normalization()));
         return value;
     }
@@ -114,8 +112,13 @@ public final class UriParser implements AtomTypeParser<Iri> {
         return Optional.empty();
     }
 
-    /** The parser {@code builder} makes, {@code constraints}' scheme and reference facets its options. */
-    static IriReferenceParser parser(IriReferenceParser.Builder builder, UriType constraints) {
+    /**
+     * The parser {@code builder} makes, {@code constraints}' scheme and reference facets its options, and its refusal
+     * the {@link ReferenceRefusal} of {@code grammar}, {@code builder}'s.
+     */
+    static IriReferenceParser<Iri> parser(IriReferenceParser.Builder<Iri> builder, UriType constraints,
+            Iri.Grammar grammar) {
+        builder = builder.reading(Iri::of, new ReferenceRefusal(constraints, grammar));
         constraints.schemes().ifPresent(builder::schemes);
         return builder.allowRelative(constraints.allowRelative()).allowFragment(constraints.allowFragment()).build();
     }
@@ -137,7 +140,8 @@ public final class UriParser implements AtomTypeParser<Iri> {
     static WriteException unwritable(String text, Iri.Grammar grammar, IriSyntaxException refused) {
         boolean uri = grammar == Iri.Grammar.URI;
         return new WriteException(Quote.of(text) + " cannot be written as " + (uri ? "a URI (RFC 3986)"
-                : "an IRI (RFC 3987)") + ": it " + refused.detail()
+                : "an IRI (RFC 3987)") + ": it " + IriDiagnostics.detail(text, 0, text.length(), grammar,
+                refused.reason(), refused.index())
                 + (uri && refused.reason() == IriSyntaxException.Reason.NON_ASCII ? "; an IRI is written !iri" : ""),
                 refused);
     }
@@ -151,6 +155,8 @@ public final class UriParser implements AtomTypeParser<Iri> {
     static AtomValidationException refusal(IriConstraintException.Constraint refused, String scheme,
             UriType constraints, String subject, String absolute) {
         return switch (refused) {
+            case MIN_LENGTH, MAX_LENGTH -> throw new IllegalStateException(refused + " reached a reference's "
+                    + "constraint refusal, which the library answers through length");
             case ALLOW_RELATIVE -> new AtomValidationException(
                     subject + " is a relative reference, and the type requires a scheme", absolute);
             case SCHEMES -> {

@@ -1,11 +1,13 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.datetime.DateTimeLimitException.Limit;
 import io.ltr8.datetime.DateTimeSyntaxException.Reason;
 import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.datetime.TimeConstraintException.Constraint;
-import io.ltr8.datetime.TimeReader;
 import io.ltr8.datetime.TimeRefusal;
 import io.ltr8.datetime.Times;
+import io.ltr8.datetime.ZReading;
+import io.ltr8.datetime.ZeroOffset;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.schema.temporal.TimeType;
@@ -28,7 +30,7 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
     public static final TimeParser UNCONSTRAINED = new TimeParser(TimeType.UNCONSTRAINED);
 
     private final TimeType constraints;
-    private final TimeReader<OffsetTime> reader;
+    private final io.ltr8.datetime.TimeParser<OffsetTime> parser;
 
     /**
      * @throws IllegalStateException if the bounds admit no time, or {@code fraction_digits} lies outside 0-9, which
@@ -36,15 +38,16 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
      */
     public TimeParser(TimeType constraints) {
         this.constraints = constraints;
-        this.reader = TemporalRefusal.build(() -> {
-            io.ltr8.datetime.TimeParser.Builder builder = Times.parser();
+        this.parser = TemporalRefusal.build(() -> {
+            io.ltr8.datetime.TimeParser.Builder<OffsetTime> builder = Times.parser()
+                    .zReading(ZReading.RFC_3339).reading(Times::of, new Refusal(constraints));
             constraints.min().ifPresent(builder::min);
             constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
             constraints.max().ifPresent(builder::max);
             constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
             constraints.fractionDigits().ifPresent(digits -> builder.fractionDigits(Math.toIntExact(digits)));
             return builder.build();
-        }).reader(Times::of, new Refusal(constraints));
+        });
     }
 
     public TimeParser(Optional<OffsetTime> min, Optional<OffsetTime> max) {
@@ -57,7 +60,7 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
 
     @Override
     public OffsetTime read(String text) {
-        return reader.read(text);
+        return parser.parse(text);
     }
 
     /** Throws this vocabulary's exception in its own words, so a refused read builds one exception. */
@@ -71,7 +74,7 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
         }
 
         @Override
-        public OffsetTime constraint(CharSequence text, int from, int to, io.ltr8.datetime.TimeParser parser,
+        public OffsetTime constraint(CharSequence text, int from, int to, io.ltr8.datetime.TimeParser<?> parser,
                 Constraint constraint, int hour, int minute, int second, int nano, int offsetSeconds,
                 boolean unknownOffset) {
             throw constraint == Constraint.FRACTION_DIGITS
@@ -79,15 +82,25 @@ public final class TimeParser implements AtomTypeParser<OffsetTime> {
                     : TemporalRefusal.bound(text.toString(), constraint.name(), constraints.min(),
                             constraints.exclusiveMin(), constraints.max(), constraints.exclusiveMax());
         }
+
+        @Override
+        public OffsetTime limit(CharSequence text, int from, int to, Limit limit, int bound, int index) {
+            throw switch (limit) {
+                case FRACTION_LENGTH -> TemporalRefusal.fractionLength(text.toString(), bound, index, "time");
+            };
+        }
     }
 
-    /** {@link Times#text}, its refusal a {@link WriteException}. */
+    /**
+     * {@link Times#text}, its refusal a {@link WriteException}. An offset of 0 is written {@code Z}, the spelling
+     * [TSON-DATA] §5 gives an instant: the value holds no mark that would say otherwise.
+     */
     @Override
     public String write(OffsetTime value) {
         try {
-            return Times.text(value);
+            return Times.text(value, ZeroOffset.UNKNOWN);
         } catch (DateTimeTextException e) {
-            throw TemporalRefusal.unwritable(e, "time");
+            throw TemporalRefusal.unwritable(value, e, "time");
         }
     }
 

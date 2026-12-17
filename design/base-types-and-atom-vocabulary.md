@@ -91,8 +91,10 @@ answer the same way. `HostAtoms.forTypedPosition` is the lookup (`DataClassObjec
   `frobnicate` is — §7.7 rule 3 holds with no word to except. `BaseValue` carries a `VoidValue` member all the same,
   which `BaseTypeResolver` never returns: binding an identified value to a host type is one switch
   (`AtomBinder.bind`), and a schemaless bind reaching `_` needs a way into it.
-- **§9.1's numeric-literal length limit** (4,096 digits, annotated tokens included) is **not enforced**: `LimitsPolicy`
-  bounds nesting depth only, and `BACKLOG.md` carries the rest of §9.1's table.
+- **§9.1's numeric-literal length limit** is counted at the token, in the stream, and only for a token the number
+  grammar reads, so a long word is still a string and a long number is never one. Every atom read past it is also held
+  to `ltr8-number`'s ceiling (`DataNumbers.GRAMMAR`), which no policy raises: a quoted or JSON-string number does not
+  pass the stream's count.
 
 ## Built-in atom vocabulary (`tson-atom`)
 

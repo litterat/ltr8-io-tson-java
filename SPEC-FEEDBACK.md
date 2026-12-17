@@ -401,12 +401,14 @@ literal's length. A literal well inside that length can name a value no host's e
 `1e9007199254740993` is 18 characters, and its scale is past the 32-bit scale of `java.math.BigDecimal` and of most
 hosts' decimals. Nothing says whether such a document is read, refused, or refused as what.
 
-**What is running.** A number whose exact value this processor cannot hold, a decimal whose scale lies outside
--2147483648 to 2147483647 (`1e9007199254740993`, `1e2147483649`, `1.5e-2147483648`), is refused as a value that does
-not fit its host class is: `ATOM_CONSTRAINT_VIOLATION` at its position, the range as the `expected`. That holds where
-nothing types it (a schemaless tree read), where a class does (a bind read), under an exact atom (`!number`,
-`!complex`) and in both encodings. An approximate position (`float32`, `float64`) reads it as its rounding, an
-infinity or a zero, and an integral one refuses its form first.
+**What is running.** The ruling below makes a decimal whose scale lies outside `BigDecimal`'s, -2147483648 to
+2147483647, a verdict, `ATOM_CONSTRAINT_VIOLATION`. #17's limit refuses an exact decimal whose exponent, the power of
+ten of its leading digit, lies outside decimal128's, -6,176 to 6,144: `LIMIT_EXCEEDED` at its position. decimal128's
+range lies inside `BigDecimal`'s, so every value past the scale is past the exponent, and the limit, judged on the text
+before a value is made, wins: `1e9007199254740993`, `1e2147483649` and `1.5e-2147483648` are `LIMIT_EXCEEDED`, and no
+read reaches the verdict. That holds where nothing types the number (a schemaless tree read), where a class does (a
+bind read), under an exact atom (`!number`, `!complex`) and in both encodings. An approximate position (`float32`,
+`float64`) reads it as its rounding, an infinity or a zero, and an integral one refuses its form first.
 
 **The interpretation chosen.** Ruled by the spec's author: the refusal is a verdict on a value this processor cannot
 represent, as an out-of-range value at a bound host class is, and not a limit, which a policy could raise.
@@ -537,26 +539,32 @@ bound in user schemas.
   decomposition, where UAX #15 counts non-starters in the text's NFKD.
 - **[TSON-DATA] §5 needs the same figures.** With the edited kernel a schema's `uri` refuses 8,193 characters, and the
   built-in `!uri` with no schema still reads 9,019, its contract being Part 1's prose.
-- **An exact decimal is held to its length as if written out with no exponent.** Ruled by the spec's author, for
-  `numeric.decimal_type` and a `complex`'s parts as for `ltr8-number`. The length of the text bounds nothing:
-  `1e80000000` is ten characters, `number` admits it at once, and against `multiple_of: 0.01` this implementation had
-  not judged it after a minute. Its JSON writer spells a decimal out, so the same ten characters are eighty million
-  written. By default 127 is then the largest exponent, and 1,023 the largest any option admits. The float types keep
-  the text's length, each such value being one on their grid. An author whose data is binary64, where `1e-300` is
-  ordinary, declares `float64`; no number in the data below is past the default.
-- **A facet that bounds a number takes the library's limits and not `number`'s: 1,024 digits, and an exponent of
-  -8,192 to 8,192.** Ruled by the spec's author. `min`, `max` and `multiple_of` are typed `number`, so under its
-  default `!float64 ^ { max: 1e308 }`, a type today, would not load, and no `number` at all spells the range of
-  BINARY128 or DECIMAL128, whose exponents reach 4,932 and 6,144. They need a type of their own. No limit is not the
-  answer: `!number ^ { multiple_of: 1e-80000000 }` loads, and judging `5` by it takes over a minute.
+- **An exact decimal is held to decimal128's exponents: the exponent of its leading digit lies from -6,176 to
+  6,144.** Ruled by the spec's author, for `numeric.decimal_type` and a `complex`'s parts as for `ltr8-number`. A
+  number's text and its value are two bounds. The length of the text bounds the coefficient's digits and nothing
+  else: `1e80000000` is ten characters, `number` admits it at once, and against `multiple_of: 0.01` this
+  implementation had not judged it after a minute. The exponent is what costs, and decimal128 (IEEE 754) is the
+  interchange standard for an exact decimal, its range from Etiny to Emax. So every decimal128 value reads, BSON's and
+  a database's `DECIMAL128` among them, and the worst arithmetic on two values read takes microseconds. Every host
+  with an arbitrary-precision decimal (Java's `BigDecimal`, Python's `Decimal`, Go's `apd`, Rust's `bigdecimal`,
+  `decimal.js`) holds `1e6144` as a coefficient and an exponent, cheaply. A zero reads at any exponent, its scale
+  clamped at 6,176. Past the range a value is §9.1's refusal and not a verdict, and no option raises it.
+- **An integer is held to its digits written out, at most the literal's length.** Writing out is what an integer
+  costs: `1e129` is 130 digits, and by default refused. The float types keep the text's length, each value being one
+  on their grid; binary64's exponents, -324 to 308, lie inside decimal128's.
+- **A facet that bounds a number takes the same limits: a literal of at most 1,024 code points and decimal128's
+  exponents.** Ruled by the spec's author. `min`, `max` and `multiple_of` are typed `number`, so
+  `!float64 ^ { max: 1e308 }` loads, and so does a bound at the edge of BINARY128 (4,932) or DECIMAL128 (6,144). No
+  limit is not the answer: `!number ^ { multiple_of: 1e-80000000 }` is refused when the schema loads, where judging
+  `5` by it took over a minute.
 
 **What the spec has to say of the policy.**
 
 - **`max_numeric_literal_length` becomes 1,024, counting bytes of the literal as written.** Ruled by the spec's
   author. It is 4,096 digits, which no number can be given, and with separators 8,191 characters. 1,024 is the most
   any type may state, so a schema's own figure decides for a typed number, and an untyped one, which no author
-  bounded, is held to the policy's. An untyped one with a fraction or an exponent is held to it written out, as an
-  exact decimal is: every binary64 in its shortest text fits.
+  bounded, is held to the policy's. An untyped one with a fraction or an exponent is held to decimal128's exponents,
+  as an exact decimal is: every binary64 in its shortest text fits.
 - **`max_token_length` and `max_text_length` keep their figures, in bytes.** They bound `text` and everything
   together, and a type's figure is met first wherever it is lower. §9.1 should say that raising them widens no type.
 - **A policy raised past what a processor supports is capped, and reported as capped.** §9.1 already has a processor
@@ -570,11 +578,22 @@ bound in user schemas.
 - **An untyped number keeps its type at any length.** [TSON-DATA] §4 resolves a token by its grammar, so one past a
   limit is a number refused and never a string.
 
-**What is running.** None of it. Every figure above is absent, `ltr8-number` alone has its own on `main`, and §9.1's text,
-number and binary limits are configured and reported but not yet counted (`BACKLOG.md`). Lengths count code points.
-The form is judged before the length, and `length` beside `min_length` or `max_length` is accepted wherever one value
-satisfies both. The corpus has one fixture the defaults break, `validate-count-ceiling.tn`, whose `min_length` of
-2^63-1 would need a `max_length` beside it; two vectors use it. An upper bound written as above meets a defect here: a
+**What is running.** The libraries' defaults and ceilings in the table above are this processor's: a library's refusal
+for length is §9.1's `LIMIT_EXCEEDED`, judged before the form. This processor's `max_numeric_literal_length` is 128,
+`ltr8-number`'s default, a lower figure than §9.1's that it documents, and is counted at the token in both encodings;
+`policy.tn` keeps §9.1's 4,096. A figure configured above a ceiling (1,024 for `max_numeric_literal_length`,
+134,217,728 for `max_binary_size`) is refused; the capping proposed above would apply to a policy document, and this
+processor reads none into its configuration. Where the policy has no figure for an atom (a URI, a media type, a
+duration, a JSON Pointer), the library's default holds. So at any setting this processor reads no number over 1,024
+code points and no URI over 65,536, a `data:` URI included. An exact decimal is held to decimal128's exponents, -6,176
+to 6,144, counted at its leading digit, as the bullet above has it: `1e1024` and `1e6144` are read, and `1e6145` is
+`LIMIT_EXCEEDED`, a limit no option raises (#16 has the verdict it overtakes). An integer is held to its digits
+written out.
+§9.1's text and token limits are configured and reported but not yet counted (`BACKLOG.md`). Lengths count code
+points. A `bytes` type's length facets are judged before its form, as its library judges, and every other type's
+after it; `length` beside `min_length` or `max_length` is accepted wherever one value satisfies both. The corpus has
+one fixture the defaults break, `validate-count-ceiling.tn`, whose `min_length` of 2^63-1 would need a `max_length`
+beside it; two vectors use it. An upper bound written as above meets a defect here: a
 default or a pin at a constructor's field typed by a schema's own refinement of `numeric.count` fails to bind, so
 `!c {}` is refused where `!c { max_length: 9 }` loads.
 
@@ -660,10 +679,10 @@ alone: 200,000 of U+FF9E, all of one class, take 19 ms in NFKC, and 200,000 of U
 → the lexer (nesting depth, token bytes, marks in a row) → escapes decoded → the type's form → the facets and the
 libraries (code points) → the schema's own rules.
 
-**What is running.** Facets count code points, after the form (`TextParser`, `TextType`), as here. Messages say
-"characters". `max_token_length` and `max_text_length` are configured and reported, and counted by neither encoding
-(`BACKLOG.md`). The marks in a row are not counted. The `ltr8-*` libraries published since #17 count their lengths in
-UTF-8 bytes, ruled there, and would change before more of them are published. `ltr8-unicode-units`, on a branch,
+**What is running.** Facets count code points, after the form (`TextParser`, `TextType`), as here. Messages say "characters".
+`max_token_length` and `max_text_length` are configured and reported, and counted by neither encoding (`BACKLOG.md`). The
+marks in a row are counted at an `identifier_type` value alone (#22). The `ltr8-*` libraries published since #17 count their
+lengths in UTF-8 bytes, ruled there, and would change before more of them are published. `ltr8-unicode-units`, on a branch,
 counts both units over `CharSequence`, `byte[]` and `ByteBuffer`.
 
 ## 19. [TSON-DATA] §8.1, §9.1: the number of errors a report holds has no limit
@@ -725,3 +744,56 @@ resolver error. The `ltr8-*` libraries bound each text at a processor's limit (#
 - One point to state outright: `hostname`'s length facets count code points of the U-label text, while its grammar
   counts octets of the A-label form. `max_length: 10` and the 253-octet bound are different measures, and the doc
   comment says so.
+
+## 21. [TSON-DATA] §9.1, §9: a regular expression has a cost the dialect does not bound
+
+**The problem.** §9.1 says "**Regular expressions** are not a limit": I-Regexp's matching is linear-time by
+construction, so "the pattern-complexity vector every other format warns about is closed here by the choice of dialect
+rather than by a bound". Matching is linear in the text matched, but building the matcher is not bounded by the
+pattern's length. A bounded quantifier repeats its atom, so `a{2147483647}` is seventeen characters of I-Regexp and
+expands to an automaton of two billion instructions, and groups nested a million deep are as deep a recursion in a
+parser that descends them. No processor builds the one or descends the other, and the spec gives a processor that
+refuses one no category to report it under. Read literally, §9.1 leaves one report for the refusal, that the pattern
+is no I-Regexp, which is false.
+
+**What is running.** `ltr8-iregex` reads a pattern within three limits, which no option moves: an automaton of at most
+200,000 instructions, at most 1,000 groups open at once, and a quantifier's count of at most 2^31 - 1. A pattern past
+one, as a `regex` value or a `pattern` facet, is `LIMIT_EXCEEDED`, naming the limit and its figure, and is never a
+verdict: it may be an I-Regexp another processor reads. A pattern longer than the library's 1,024 code points is the
+same refusal, as #17 has every type's length beyond its default.
+
+**The interpretation chosen.** §9.1's own terms: the refusal is this processor declining to spend, and a sender must not
+receive it as a finding that the pattern is wrong. The sentence that a regular expression is not a limit is read as
+saying that no limit is needed on the text matched, which holds.
+
+**Suggested resolution.** §9.1 replaces the sentence with one that says the dialect bounds matching and not compilation,
+and that a processor bounds what a pattern expands to, how deeply it nests and how large a count it takes, each refused
+as §9.1's refusal. It states the three figures above as recommended defaults, so that a schema with a pattern loads at
+every processor or at none, and §11.5 lists them with the schema-side limits, since a `pattern` facet is read when a
+schema loads.
+
+## 22. [TSON-DATA] §9.1, §5.5: a name's text before its form has no bound, and no limit permits refusing a run of marks
+
+**The problem.** §5.5 has an `identifier_type` value put into its `normalization` form and then judged, its facets
+counting the value. The work of making the form is bounded only by §9.1's token length, 1,048,576 code points, and it
+is not linear: the JDK's forms take time that grows with the square of the text's length, and with the square of a run
+of combining marks, which they put in order. No length facet bounds it, since a facet counts the value the form makes,
+and under `NFKC_CASEFOLD` a value of 2,048 code points may be written in any number. #17 has the spec's author rule
+that more than 30 marks in a row are refused before the form, as §9.1's refusal; §9.1 states no such limit, and none on
+the length of a text put in a form.
+
+**What is running.** A value read at an `identifier_type` position goes through `ltr8-unicode-identifier`'s parser,
+which refuses, before any form, a text of more than 8,192 code points and one with more than 30 marks in a row as
+written, a mark, U+FF9E and U+FF9F each counting one, a default ignorable that is no mark neither counting nor ending a
+run. No option moves either. Each is `LIMIT_EXCEEDED`, naming the limit and its figure, and never a verdict: it may be a
+name another processor reads. A value longer than the library's greatest `maxLength`, 2,048 code points once in its
+form, is `LIMIT_EXCEEDED` too, as #17 has every library's length. The names the grammar reads, a field name, a type
+name, an enum member and the lexer's tokens, are judged by the profile with neither limit, so a field name of a million
+marks is still quadratic (#17).
+
+**The interpretation chosen.** Both refusals are this processor declining to spend, so §9.1's terms: a refusal naming
+the limit and its figure, and not a finding that the name is wrong.
+
+**Suggested resolution.** §9.1 lists two limits with recommended defaults: the marks in a row, 30, counted as #17
+has it, on every text put in a form; and the length of a text put in a form, 8,192 code points, four times a name's
+upper bound in #17. §5.5 says a value past either is refused as §9.1's refusal, before its form and its facets.

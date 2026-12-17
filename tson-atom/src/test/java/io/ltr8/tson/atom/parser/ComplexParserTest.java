@@ -1,9 +1,8 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomParseException;
-import io.ltr8.tson.atom.AtomValidationException;
-import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.number.Complex;
+import io.ltr8.tson.base.LimitExceededException;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,9 +16,9 @@ class ComplexParserTest {
     }
 
     @Test
-    void aPartThisProcessorCannotHoldIsAConstraintViolation() {
-        for (String text : new String[] {"1e2147483649", "1+1e2147483649i", "1e2147483649+1i"}) {
-            assertEquals(NumberNarrowing.HELD, assertThrows(AtomValidationException.class,
+    void aPartWhoseExponentIsOutsideDecimal128sIsALimitRefusal() {
+        for (String text : new String[] {"1e2147483649", "1+1e2147483649i", "1e2147483649+1i", "1+1e6145i"}) {
+            assertEquals("an exponent from -6176 to 6144", assertThrows(LimitExceededException.class,
                     () -> ComplexParser.UNCONSTRAINED.read(token(text))).expected(), text);
         }
     }

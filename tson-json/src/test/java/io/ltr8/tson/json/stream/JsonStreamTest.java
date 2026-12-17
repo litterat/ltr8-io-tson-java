@@ -277,6 +277,19 @@ class JsonStreamTest {
         }
 
         @Test
+        void a_number_past_the_configured_length_is_refused_where_it_is_read() {
+            JsonStream stream = new JsonStream(ByteSource.of(utf8("[12345678, 123456789]")),
+                    ProcessorPolicy.defaults().withLimits(LimitsPolicy.defaults().withMaxNumericLiteralLength(8)),
+                    DiagnosticsReceiver.throwing());
+            assertInstanceOf(JsonEvent.ArrayStart.class, stream.next());
+            assertInstanceOf(JsonEvent.NumberValue.class, stream.next());
+            LimitExceededException e = assertThrows(LimitExceededException.class, stream::next);
+            assertEquals(8, e.limit());
+            assertEquals("at most 8 code points", e.expected());
+            assertEquals(new JsonPosition(1, 12, 11), e.position());
+        }
+
+        @Test
         void a_bound_below_one_is_a_caller_error_and_LimitsPolicy_is_where_it_is_refused() {
             // The stream takes no bare depth any more, so there is no way to hand it one this record would
             // not have accepted -- and the record refuses it once, for every encoding.

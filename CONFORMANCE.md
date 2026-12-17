@@ -110,6 +110,17 @@ statement is `io.ltr8.iregex`'s own `package-info`. The short version: the gramm
 its silence — it pins no Unicode version, so `\p{...}` answers against the running JDK's, and two
 conforming implementations can disagree about a code point assigned between two Unicode releases.
 
+**A pattern the library declines is a limit, not a malformed pattern.** `ltr8-iregex` builds no automaton past 200,000
+instructions, nests no more than 1,000 groups, takes no count past 2^31 - 1 and reads no pattern past 1,024 code
+points. Each pattern may be an I-Regexp another processor reads, so it is §9.1's `LIMIT_EXCEEDED`, as a `regex` value
+and as a `pattern` facet when a schema loads, and never `SCHEMA_ERROR`; `a{2,1}` is no I-Regexp and stays one
+(`SPEC-FEEDBACK.md` #21). Pinned by `RegexPatternLimitTest`.
+
+**A name longer than the identifier library reads is a limit, not a malformed name.** At an `identifier_type` value,
+`ltr8-unicode-identifier` reads no text past 8,192 code points and none with more than 30 marks in a row as written,
+before any form, and no value past 2,048 code points in its form. Each is §9.1's `LIMIT_EXCEEDED`, never
+`ATOM_FORM_INVALID` (`SPEC-FEEDBACK.md` #17, #22). Pinned by `IdentifierLimitTest`.
+
 **`!duration` accepts the `PnW` week form, standing alone.** RFC 3339 Appendix A's production is an
 alternation — `duration = "P" (dur-date / dur-time / dur-week)` — so `P3W` is a duration, `P1W2D` and
 `P1WT1H` are not, and a week is exactly 7 days, making `P2W`, `P14D` and `PT336H` one value. §5.4 states all
@@ -127,13 +138,13 @@ the diagnostic's `expected`. The range is a signed 32-bit number of months, so `
 stating such a period, as a bound or a default, is a schema error. §5.4 states the duration's range and not yet the
 period's ([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md) #11).
 
-**A number whose exact value this processor cannot hold is a validation error.** Its decimal is `BigDecimal`, whose
-scale is 32 bits, so `1e9007199254740993`, `1e2147483649` and `1.5e-2147483648`, each well within the literal-length
-limit, name values it cannot hold. Each is `ATOM_CONSTRAINT_VIOLATION`, with the scales it holds as the `expected`, as
-a value that does not fit its bound host class is: schemaless, bound to a class, at `!number` and `!complex`, in TSON
-text and in JSON. A `float32` or `float64` position reads it as its rounding. The JSON tree, which holds a number's
-text and not its value, reads it, and `JsonNumber.toBigDecimal` throws for it. §4.3 states no verdict
-([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md) #16).
+**An exact decimal's exponent is held to decimal128's, -6,176 to 6,144, as a limit.** The exponent is the power of
+ten of the leading digit, so `1e6144` and `1e-6176` are read, and `1e6145`, `1e-6177` and `1e9007199254740993`, each
+well within the literal-length limit, are `LIMIT_EXCEEDED` at the number's position, the range as the `expected`:
+schemaless, bound to a class, at `!number` and `!complex`, in TSON text and in JSON. A `float32` or `float64` position
+reads it as its rounding. The JSON tree, which holds a number's text and not its value, reads it, and
+`JsonNumber.toBigDecimal` throws for one whose scale `BigDecimal` cannot hold. §4.3 states no verdict for a value a
+processor cannot hold ([SPEC-FEEDBACK.md](SPEC-FEEDBACK.md) #16).
 
 **`toTson`'s round trip is intentionally lossy in a few specific, documented ways.** It's a debugging
 tool, not a guaranteed-lossless serializer: a `!typeName` type-ref is only re-emitted where a value
