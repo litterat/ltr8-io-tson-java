@@ -6,6 +6,7 @@ import io.ltr8.tson.schema.numeric.FloatType;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -83,6 +84,131 @@ class FloatParserTest {
         FloatParser strict = new FloatParser(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), true, false, true, true);
         assertThrows(AtomValidationException.class, () -> strict.read(token(".inf")));
+    }
+
+    // ── Bounds: an exact number, judged on the value as written, before rounding (numeric.tn's float_type) ──
+
+    private static final String JUST_ABOVE_TENTH = "0.10000000000000000001";
+    private static final String JUST_BELOW_TENTH = "0.09999999999999999999";
+
+    private static FloatParser bounded(FloatType.Format format, String min, String exclusiveMin, String max,
+            String exclusiveMax) {
+        return new FloatParser(format, decimal(min), decimal(exclusiveMin), decimal(max), decimal(exclusiveMax),
+                true, true, true, true);
+    }
+
+    private static Optional<BigDecimal> decimal(String text) {
+        return Optional.ofNullable(text).map(BigDecimal::new);
+    }
+
+    @Test
+    void float32MaxAdmitsTheTextAtTheBoundThoughItsFloatIsAbove() {
+        // (double) 0.1f is above 0.1: a bound judged on the rounded value refuses the text the bound itself writes.
+        assertEquals(0.1f, bounded(FloatType.Format.BINARY32, null, null, "0.1", null).read("0.1"));
+    }
+
+    @Test
+    void float64MaxRefusesATextAboveItThatRoundsOntoIt() {
+        AtomValidationException refused = assertThrows(AtomValidationException.class,
+                () -> bounded(FloatType.Format.BINARY64, null, null, "0.1", null).read(JUST_ABOVE_TENTH));
+        assertEquals("\"" + JUST_ABOVE_TENTH + "\" is greater than the maximum 0.1", refused.getMessage());
+        assertEquals("<= 0.1", refused.expected());
+    }
+
+    @Test
+    void nanIsOutsideEveryBoundWhateverAllowNanSays() {
+        AtomValidationException refused = assertThrows(AtomValidationException.class,
+                () -> bounded(FloatType.Format.BINARY64, "0", null, null, null).read(".nan"));
+        assertEquals(">= 0", refused.expected());
+        assertThrows(AtomValidationException.class,
+                () -> bounded(FloatType.Format.BINARY64, null, null, null, "1").read(".nan"));
+        assertThrows(AtomValidationException.class,
+                () -> bounded(FloatType.Format.BINARY32, null, "0", null, null).read(".nan"));
+    }
+
+    @Test
+    void positiveInfinityIsAboveEveryUpperBound() {
+        assertThrows(AtomValidationException.class,
+                () -> bounded(FloatType.Format.BINARY64, null, null, "1e300", null).read("+.inf"));
+        assertThrows(AtomValidationException.class,
+                () -> bounded(FloatType.Format.BINARY32, null, null, "1e300", null).read(".inf"));
+    }
+
+    @Test
+    void negativeInfinityIsBelowEveryLowerBound() {
+        assertThrows(AtomValidationException.class,
+                () -> bounded(FloatType.Format.BINARY64, "0", null, null, null).read("-.inf"));
+        assertThrows(AtomValidationException.class,
+                () -> bounded(FloatType.Format.BINARY64, null, "-1e300", null, null).read("-.inf"));
+    }
+
+    @Test
+    void anInfinityMeetsTheBoundOnItsOtherSide() {
+        assertEquals(Double.POSITIVE_INFINITY, bounded(FloatType.Format.BINARY64, "0", null, null, null).read(".inf"));
+        assertEquals(Double.NEGATIVE_INFINITY, bounded(FloatType.Format.BINARY64, null, null, "0", null).read("-.inf"));
+    }
+
+    @Test
+    void allowNanDecidesNanWhereNoBoundIsWritten() {
+        FloatParser refusing = new FloatParser(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), false, true, true, true);
+        assertEquals("\".nan\" is NaN, not permitted (allow_nan: false)",
+                assertThrows(AtomValidationException.class, () -> refusing.read(".nan")).getMessage());
+        assertTrue(Double.isNaN((double) FloatParser.FLOAT64.read(".nan")));
+    }
+
+    @Test
+    void allowInfinityRefusesPositiveInfinityWhereNoBoundIsWritten() {
+        FloatParser refusing = new FloatParser(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), true, false, true, true);
+        assertEquals("\"+.inf\" is infinite, not permitted (allow_infinity: false)",
+                assertThrows(AtomValidationException.class, () -> refusing.read("+.inf")).getMessage());
+    }
+
+    @Test
+    void allowInfinityStillRefusesAnInfinityTheBoundAdmits() {
+        FloatParser refusing = new FloatParser(FloatType.Format.BINARY64, Optional.of(BigDecimal.ZERO),
+                Optional.empty(), Optional.empty(), Optional.empty(), true, false, true, true);
+        assertThrows(AtomValidationException.class, () -> refusing.read(".inf"));
+    }
+
+    @Test
+    void theBoundsAreExactForBothFormats() {
+        for (FloatType.Format format : FloatType.Format.values()) {
+            FloatParser max = bounded(format, null, null, "0.1", null);
+            assertDoesNotThrow(() -> max.read("0.1"), format.typeName());
+            assertThrows(AtomValidationException.class, () -> max.read(JUST_ABOVE_TENTH), format.typeName());
+
+            FloatParser exclusiveMax = bounded(format, null, null, null, "0.1");
+            assertEquals("\"0.1\" must be strictly less than 0.1",
+                    assertThrows(AtomValidationException.class, () -> exclusiveMax.read("0.1")).getMessage());
+            assertDoesNotThrow(() -> exclusiveMax.read(JUST_BELOW_TENTH), format.typeName());
+
+            FloatParser min = bounded(format, "0.1", null, null, null);
+            assertDoesNotThrow(() -> min.read("0.1"), format.typeName());
+            assertEquals("\"" + JUST_BELOW_TENTH + "\" is less than the minimum 0.1",
+                    assertThrows(AtomValidationException.class, () -> min.read(JUST_BELOW_TENTH)).getMessage());
+
+            FloatParser exclusiveMin = bounded(format, null, "0.1", null, null);
+            assertThrows(AtomValidationException.class, () -> exclusiveMin.read("0.1"), format.typeName());
+            assertDoesNotThrow(() -> exclusiveMin.read(JUST_ABOVE_TENTH), format.typeName());
+        }
+    }
+
+    @Test
+    void aHexFloatIsJudgedOnItsExactValue() {
+        FloatParser max = bounded(FloatType.Format.BINARY64, null, null, "1", null);
+        assertEquals(1.0, max.read("0x1p0"));
+        assertThrows(AtomValidationException.class, () -> max.read("0x1.0000000000001p0"));
+        // Above 1 by 2^-60, so it rounds to 1.0 and only the exact value is past the bound.
+        assertThrows(AtomValidationException.class, () -> max.read("0x1.000000000000001p0"));
+    }
+
+    @Test
+    void aBoundedReadStillRefusesABasedIntegerAsAParseError() {
+        assertThrows(AtomParseException.class,
+                () -> bounded(FloatType.Format.BINARY64, null, null, "10", null).read("0xFF"));
+        assertThrows(AtomParseException.class, () -> FloatParser.FLOAT64.read("0b101"));
     }
 
     // ── Precision / rounding ─────────────────────────────────────────────────

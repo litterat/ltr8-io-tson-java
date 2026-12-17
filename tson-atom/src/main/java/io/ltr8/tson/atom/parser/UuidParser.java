@@ -5,7 +5,6 @@ import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.uuid.UuidConstraintException.Constraint;
-import io.ltr8.uuid.UuidReader;
 import io.ltr8.uuid.UuidRefusal;
 import io.ltr8.uuid.UuidSyntaxException.Reason;
 import io.ltr8.uuid.Uuids;
@@ -32,13 +31,12 @@ public final class UuidParser implements AtomTypeParser<UUID> {
     public static final UuidParser UNCONSTRAINED = new UuidParser(UuidType.UNCONSTRAINED);
 
     private final UuidType constraints;
-    private final UuidReader<UUID> reader;
+    private final io.ltr8.uuid.UuidParser<UUID> parser;
 
     /** @throws IllegalStateException if {@code version} lies outside 0-15, which coherence refuses */
     public UuidParser(UuidType constraints) {
         this.constraints = constraints;
-        this.reader = constraints.version().map(UuidParser::forVersion).orElse(io.ltr8.uuid.UuidParser.ANY)
-                .reader(UUID::new, new Refusal(constraints.version()));
+        this.parser = parser(constraints.version());
     }
 
     public UuidParser(Optional<Long> version) {
@@ -50,17 +48,19 @@ public final class UuidParser implements AtomTypeParser<UUID> {
     }
 
     /** {@code tson-schema} refuses the version first ({@code UuidType}'s coherence), so a refusal here is a bug. */
-    private static io.ltr8.uuid.UuidParser forVersion(long version) {
+    private static io.ltr8.uuid.UuidParser<UUID> parser(Optional<Long> version) {
+        var builder = Uuids.parser().reading(UUID::new, new Refusal(version));
+        version.ifPresent(builder::versions);
         try {
-            return Uuids.parser().versions(Math.toIntExact(version)).build();
-        } catch (IllegalArgumentException | ArithmeticException e) {
+            return builder.build();
+        } catch (IllegalArgumentException e) {
             throw new IllegalStateException("a version reached a reader without its coherence check", e);
         }
     }
 
     @Override
     public UUID read(String text) {
-        return reader.read(text);
+        return parser.parse(text);
     }
 
     /** A constraint is refused only where {@code version} is set, the one option the parser is built from. */

@@ -74,19 +74,22 @@ class TsonReadTest {
         assertEquals(5, asLong(node.get("n")));
     }
 
-    /**
-     * A number whose exact value this processor cannot hold is refused where nothing types it, and where only its tag
-     * does, as a value its host class cannot hold is: one diagnostic, never an exception escaping the read.
-     */
+    /** One diagnostic at the number's position, where nothing types it and where only its tag does. */
     @Test
-    void aSchemalessNumberThisProcessorCannotHoldIsAConstraintViolation() {
+    void aSchemalessNumberWhoseExponentIsOutsideDecimal128sIsALimitRefusal() {
         for (String document : List.of("1e9007199254740993", "{ n: 1e2147483649 }", "[1.5e-2147483648]",
-                "!number 1e2147483649", "!complex 1e2147483649+1i")) {
+                "!number 1e2147483649", "!number 1e6145", "!complex 1e2147483649+1i")) {
             List<Diagnostic> problems = new java.util.ArrayList<>();
             Tson.standard().treeReader().withDiagnostics(problems::add).read(document);
-            assertEquals(List.of(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION),
+            assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED),
                     problems.stream().map(Diagnostic::code).toList(), document);
-            assertTrue(problems.getFirst().expected().contains("2147483647"), problems::toString);
+            assertEquals("an exponent from -6176 to 6144", problems.getFirst().expected(), problems::toString);
+            assertTrue(problems.getFirst().dataPosition().isPresent(), problems::toString);
+        }
+        for (String document : List.of("!number 1e1024", "!number 1e6144", "!number 1e-6176", "1e6144")) {
+            List<Diagnostic> problems = new java.util.ArrayList<>();
+            Tson.standard().treeReader().withDiagnostics(problems::add).read(document);
+            assertEquals(List.of(), problems, document);
         }
     }
 

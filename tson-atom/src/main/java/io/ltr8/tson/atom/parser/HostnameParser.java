@@ -2,12 +2,12 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.HostName;
 import io.ltr8.internet.HostNameConstraintException;
-import io.ltr8.internet.HostNameReader;
 import io.ltr8.internet.HostNameRefusal;
 import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.base.diagnostics.HostDiagnostics;
 import io.ltr8.tson.schema.net.HostnameType;
 import io.ltr8.unicode.units.Quote;
 
@@ -16,10 +16,9 @@ import java.util.Optional;
 /**
  * Parses and validates against net.tn's {@code net.hostname_type} (net.tn's {@code hostname}): a domain name in either
  * label form, read to an {@link HostName}, whose rules -- IDNA2008, the ASCII fold, the boundaries -- are
- * {@code io.ltr8.internet}'s, and {@code allow_idn} the option of an {@link io.ltr8.internet.HostNameParser} whose
- * {@link HostNameReader} is bound once from {@link #constraints()}. A token that is not a host name is outside the
- * family's grammar and so a parse failure; {@code allow_idn} false refusing an internationalized name is a
- * constraint violation, the name being one.
+ * {@code io.ltr8.internet}'s, and {@code allow_idn} the option of an {@link io.ltr8.internet.HostNameParser} built
+ * once from {@link #constraints()}. A token that is not a host name is outside the family's grammar and so a parse
+ * failure; {@code allow_idn} false refusing an internationalized name is a constraint violation, the name being one.
  *
  * <p>A {@code String} target receives the canonical text -- the name's U-labels -- so a list of names declared
  * {@code List<String>} compares by name in either spelling.
@@ -33,12 +32,12 @@ public final class HostnameParser implements AtomTypeParser<HostName> {
     public static final HostnameParser UNCONSTRAINED = new HostnameParser(HostnameType.UNCONSTRAINED);
 
     private final HostnameType constraints;
-    private final HostNameReader<HostName> reader;
+    private final io.ltr8.internet.HostNameParser<HostName> parser;
 
     public HostnameParser(HostnameType constraints) {
         this.constraints = constraints;
-        this.reader = HostName.parser().allowIdn(constraints.allowIdn()).build().reader(HostName.value(),
-                Refusal.INSTANCE);
+        this.parser = HostName.parser().allowIdn(constraints.allowIdn()).reading(HostName.value(), Refusal.INSTANCE)
+                .build();
     }
 
     public HostnameType constraints() {
@@ -47,7 +46,7 @@ public final class HostnameParser implements AtomTypeParser<HostName> {
 
     @Override
     public HostName read(String text) {
-        return reader.read(text);
+        return parser.parse(text);
     }
 
     @Override
@@ -82,7 +81,7 @@ public final class HostnameParser implements AtomTypeParser<HostName> {
         @Override
         public HostName syntax(CharSequence text, int from, int to, HostSyntaxException.Reason reason, int index) {
             throw new AtomParseException(Quote.of(text, from, to) + " is not a host name: it "
-                    + HostSyntaxException.detail(text, from, to, reason, index), "a host name");
+                    + HostDiagnostics.detail(text, from, to, reason, index), "a host name");
         }
 
         @Override

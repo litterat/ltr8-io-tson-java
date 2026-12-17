@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import java.util.Optional;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.tson.compiler.SchemaLocation;
@@ -227,6 +228,8 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
             } catch (UnsupportedOperationException gap) {
                 ctx.report(Diagnostic.Code.NOT_IMPLEMENTED, gap.getMessage(), "a value this library can judge", text);
                 return null;
+            } catch (LimitExceededException limit) {
+                throw limit.at(event.position());
             } catch (AtomTypeException ex) {
                 AtomRefusal refusal = AtomRefusal.of(ex, text, Object.class);
                 refusal = name == null ? refusal : refusal.named(name);
@@ -258,6 +261,9 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
             // A value this library cannot judge yet, such as a value named through a FIXED field.
             ctx.report(Diagnostic.Code.NOT_IMPLEMENTED, gap.getMessage(), "a value this library can judge", text);
             return null;
+        } catch (LimitExceededException limit) {
+            // The atom's library refused the text for its length, which the atom cannot place.
+            throw limit.at(event.position());
         } catch (AtomTypeException ex) {
             // The entry's own name leads the sentence -- see `name` above -- and AtomRefusal decides the
             // code: §8.1 files a contract rejection apart from a range violation, and this reader is not a

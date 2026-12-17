@@ -4,7 +4,6 @@ import io.ltr8.internet.CidrConstraintException;
 import io.ltr8.internet.CidrInet6NetworkRefusal;
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.internet.CidrNetworkParser;
-import io.ltr8.internet.CidrNetworkReader;
 import io.ltr8.internet.CidrSyntaxException;
 import io.ltr8.internet.InternetAddress;
 import io.ltr8.tson.atom.AtomParseException;
@@ -31,15 +30,14 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
     public static final Cidr6Parser UNCONSTRAINED = new Cidr6Parser(Cidr6Type.UNCONSTRAINED);
 
     private final Cidr6Type constraints;
-    private final CidrNetworkReader<CidrInet6Network> reader;
+    private final CidrNetworkParser<CidrInet6Network, CidrInet6Network> parser;
 
     /** @throws IllegalStateException if a prefix bound lies outside 0-128 or above the other, which coherence refuses */
     public Cidr6Parser(Cidr6Type constraints) {
         this.constraints = constraints;
-        CidrNetworkParser<CidrInet6Network> parser = NetworkRefusal.build(CidrInet6Network.parser()
-                .excluding(constraints.excluding()), constraints.within(), constraints.minPrefix(),
-                constraints.maxPrefix());
-        this.reader = parser.reader(CidrInet6Network::of, new Refusal(parser));
+        this.parser = NetworkRefusal.build(CidrInet6Network.parser().excluding(constraints.excluding())
+                .reading(CidrInet6Network::of, new Refusal(constraints)), constraints.within(),
+                constraints.minPrefix(), constraints.maxPrefix());
     }
 
     public Cidr6Type constraints() {
@@ -48,7 +46,7 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
 
     @Override
     public CidrInet6Network read(String text) {
-        return reader.read(text);
+        return parser.parse(text);
     }
 
     @Override
@@ -82,7 +80,7 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
     }
 
     /** Each refusal as this vocabulary's diagnostic, the one exception a refused text builds. */
-    private record Refusal(CidrNetworkParser<CidrInet6Network> parser)
+    private record Refusal(Cidr6Type constraints)
             implements CidrInet6NetworkRefusal<CidrInet6Network> {
 
         @Override
@@ -101,7 +99,8 @@ public final class Cidr6Parser implements AtomTypeParser<CidrInet6Network> {
         @Override
         public CidrInet6Network constraint(CharSequence text, int from, int to,
                 CidrConstraintException.Constraint constraint, long high, long low, int prefixLength) {
-            throw NetworkRefusal.network(text.toString(), prefixLength, constraint, parser);
+            throw NetworkRefusal.network(text.toString(), prefixLength, constraint, constraints.minPrefix(),
+                    constraints.maxPrefix(), constraints.within());
         }
     }
 }

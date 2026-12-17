@@ -55,32 +55,29 @@ class BytesDiagnosticTest {
     }
 
     /**
-     * The faults above, after data long enough that {@code java.util.Base64} judges the text, and after data short
-     * enough that the scanner does: the same words either way.
+     * The faults above, after data short enough that the library's scanner judges the text, are worded as above; in
+     * a text of 24 code points or more {@code java.util.Base64} judges them, which says nothing of why, and the words
+     * are the library's. A length is judged before either, and is worded the same at any length.
      */
     @Test
-    void aLongBase64TextIsWordedAsAShortOneIs() {
+    void aBase64TextTheJdkJudgesIsWordedAsTheLibraryWordsIt() {
         String rfc = " is not valid base64 (RFC 4648, §5.3): ";
         for (String data : new String[] {"TWFu".repeat(4), "TWFu".repeat(5), "TWFu".repeat(6), "TWFu".repeat(40)}) {
-            int at = data.length();
             syntax(BASE64, data + "TWE", Quote.of(data + "TWE") + " is not a valid base64 encoding -- length must be a "
                     + "multiple of 4 once padded (RFC 4648, §5.3)", "a base64 encoding");
-            syntax(BASE64, data + "TW$=", Quote.of(data + "TW$=") + rfc + "Illegal base64 character 24",
-                    "a base64 encoding");
-            syntax(BASE64, data + "TWé=", Quote.of(data + "TWé=") + rfc + "Illegal base64 character -17",
-                    "a base64 encoding");
-            syntax(BASE64, data + "TW中=", Quote.of(data + "TW中=") + rfc + "Illegal base64 character 3f",
-                    "a base64 encoding");
-            syntax(BASE64, data + "😀😀😀😀", Quote.of(data + "😀😀😀😀") + rfc + "Illegal base64 character 3f",
-                    "a base64 encoding");
-            syntax(BASE64, data + "TW=A", Quote.of(data + "TW=A") + rfc + "Input byte array has wrong 4-byte ending unit",
-                    "a base64 encoding");
-            syntax(BASE64, data + "T===", Quote.of(data + "T===") + rfc + "Last unit does not have enough valid bits",
-                    "a base64 encoding");
-            syntax(BASE64, data + "TQ==TWFu", Quote.of(data + "TQ==TWFu") + rfc
-                    + "Input byte array has incorrect ending byte at " + (at + 4), "a base64 encoding");
-            syntax(BASE64URL, data + "+/==", Quote.of(data + "+/==") + " is not valid base64url (RFC 4648, §5.3): "
-                    + "Illegal base64 character 2b", "a base64url encoding");
+            for (String[] fault : new String[][] {{"TW$=", "Illegal base64 character 24"},
+                    {"TWé=", "Illegal base64 character -17"}, {"TW中=", "Illegal base64 character 3f"},
+                    {"😀😀😀😀", "Illegal base64 character 3f"}, {"TW=A", "Input byte array has wrong 4-byte ending unit"},
+                    {"T===", "Last unit does not have enough valid bits"},
+                    {"TQ==TWFu", "Input byte array has incorrect ending byte at " + (data.length() + 4)}}) {
+                String text = data + fault[0];
+                syntax(BASE64, text, Quote.of(text) + rfc + (text.codePointCount(0, text.length()) < 24 ? fault[1]
+                        : "expected base64, which java.util.Base64 refuses"), "a base64 encoding");
+            }
+            String url = data + "+/==";
+            syntax(BASE64URL, url, Quote.of(url) + " is not valid base64url (RFC 4648, §5.3): " + (url.length() < 24
+                    ? "Illegal base64 character 2b" : "expected base64url, which java.util.Base64 refuses"),
+                    "a base64url encoding");
         }
     }
 
@@ -153,13 +150,12 @@ class BytesDiagnosticTest {
         validation(all, "aabbccdd", "\"aabbccdd\" decodes to 4 bytes, not the required 3", "exactly 3 bytes");
     }
 
-    /** Text out of form is a parse error even where its length would also break a facet. */
+    /** A text a length facet refuses is refused for that, whatever else is wrong with it. */
     @Test
-    void theAlphabetIsJudgedBeforeTheLength() {
+    void theLengthIsJudgedBeforeTheAlphabet() {
         BytesParser min = new BytesParser(new BytesType(Encoding.HEX, Optional.empty(), Optional.of(4L),
                 Optional.empty()));
-        syntax(min, "zz", "\"zz\" is not valid hex (RFC 4648 §8, §5.3): not a hexadecimal digit: \"z\" = 122",
-                "a hex encoding");
+        validation(min, "zz", "\"zz\" decodes to 1 bytes, less than the minimum 4", "at least 4 bytes");
     }
 
     private static void syntax(BytesParser parser, String text, String message, String expected) {

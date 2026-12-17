@@ -30,10 +30,8 @@ class PeriodRangeTest {
             !schema { box => { p: period } }
             """;
 
-    private static final String REFUSAL = " is a period of a number of months outside -2147483648 to 2147483647, the "
-            + "range a period carries -- a span this long is a quantity in a unit a schema names (§5.4)";
-
-    private static final String RANGE = ">= -P2147483648M and <= P2147483647M";
+    private static final String REFUSAL = ", the end of the range a period carries -- a span this long is a quantity in "
+            + "a unit a schema names (§5.4)";
 
     public record Box(Period p) {
     }
@@ -56,8 +54,10 @@ class PeriodRangeTest {
         Diagnostic rejected = reported.getFirst();
         assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, rejected.code());
         assertTrue(rejected.code().verdict());
-        assertTrue(rejected.message().endsWith("\"" + text + "\"" + REFUSAL), rejected.message());
-        assertEquals(RANGE, rejected.expected());
+        boolean negative = text.startsWith("-");
+        assertTrue(rejected.message().endsWith("\"" + text + "\" is a period of a number of months past "
+                + (negative ? "-2147483648" : "2147483647") + REFUSAL), rejected.message());
+        assertEquals(negative ? ">= -P2147483648M" : "<= P2147483647M", rejected.expected());
         assertEquals(text, rejected.actual());
         assertEquals(path, rejected.path().orElseThrow());
         SourcePosition at = rejected.dataPosition().orElseThrow();
@@ -114,7 +114,8 @@ class PeriodRangeTest {
             assertEquals(1, reported.size(), reported.toString());
             assertEquals(Diagnostic.Code.SCHEMA_ERROR, reported.getFirst().code(), declaration);
             assertEquals("/t", reported.getFirst().schemaPointer().orElseThrow());
-            assertTrue(reported.getFirst().message().contains("\"P9999999999M\"" + REFUSAL),
+            assertTrue(reported.getFirst().message().contains("\"P9999999999M\" is a period of a number of months past "
+                    + "2147483647" + REFUSAL),
                     reported.getFirst().message());
         }
     }

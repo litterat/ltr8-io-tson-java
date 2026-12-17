@@ -36,7 +36,7 @@ record JavaUriAtom(AtomTypeParser<Iri> family, Iri.Grammar grammar) implements A
         try {
             return Iri.fromJavaUri(value, grammar).text();
         } catch (IriConversionException e) {
-            throw UriParser.unwritable(e.javaUri().toString(), grammar, e.getCause());
+            throw UriParser.unwritable(value.toString(), grammar, e.getCause());
         }
     }
 

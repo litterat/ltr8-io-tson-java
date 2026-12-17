@@ -2,7 +2,10 @@ package io.ltr8.tson.atom;
 
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
-import io.ltr8.unicode.units.Quote;
+import io.ltr8.number.NumberLimitException;
+import io.ltr8.number.NumberParser;
+import io.ltr8.number.NumberRefusal;
+import io.ltr8.tson.base.LimitExceededException;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -23,46 +26,67 @@ import java.math.BigInteger;
 public final class NumberNarrowing {
 
     /**
-     * What a number must be for this processor to hold its exact value: a decimal's scale is an {@code int}, as
-     * {@link BigDecimal} holds one. A number past it is refused as a value that does not fit its host class is, and
-     * not as a limit: a processor with a wider value reads the document.
+     * decimal128's exponents, subnormals included: the range {@code ltr8-number} reads an exact decimal in. A refusal
+     * names only the end passed, and a reader is told both.
      */
-    public static final String HELD = "a number whose decimal scale lies in -2147483648 to 2147483647, the exact "
-            + "values this processor holds";
+    private static final int LEAST_EXPONENT = -6_176;
+    private static final int GREATEST_EXPONENT = 6_144;
+
+    /** A literal reaches {@link #exact(String)} lexed, its length counted, so its exponent is all that is refused. */
+    private static final NumberParser EXACT = NumberParser.builder(DataNumbers.GRAMMAR).bigDecimalRefusal(NumberRefusal.of(
+            (text, begin, end, reason, index) -> {
+                throw new IllegalStateException("a lexed number refused as " + reason + " at index " + index);
+            },
+            (text, begin, end, constraint, bound) -> {
+                throw new IllegalStateException(constraint + " refused a number read with no option set");
+            },
+            (text, begin, end, limit, bound, index) -> {
+                throw switch (limit) {
+                    case EXPONENT -> exponent(bound);
+                    case RANGE -> new IllegalStateException("a BigDecimal read refused past a long's range");
+                };
+            })).build();
 
     private NumberNarrowing() {
     }
 
     /**
-     * The exact value of {@code form}, which {@code text} spells.
+     * The exact value of {@code literal}, a number of [TSON-DATA] §7.6's grammar, such as RFC 8259's.
      *
-     * @throws AtomValidationException where this processor cannot hold it ({@link #HELD})
+     * @throws LimitExceededException where its exponent is outside decimal128's ({@link #exponent(long)})
      */
-    public static BigDecimal exact(NumberForm.FloatForm form, String text) {
+    public static BigDecimal exact(String literal) {
+        return EXACT.parseBigDecimal(literal);
+    }
+
+    /**
+     * The exact value of {@code form}.
+     *
+     * @throws LimitExceededException where its exponent is outside decimal128's ({@link #exponent(long)})
+     */
+    public static BigDecimal exact(NumberForm.FloatForm form) {
         try {
             return NumberForms.toBigDecimal(form);
-        } catch (ArithmeticException e) {
-            throw unheld(text);
+        } catch (NumberLimitException e) {
+            throw switch (e.limit()) {
+                case EXPONENT -> exponent(e.bound());
+                case RANGE -> new IllegalStateException("a BigDecimal conversion refused past a long's range", e);
+            };
         }
     }
 
     /**
-     * The exact value of {@code literal}, a number {@link BigDecimal#BigDecimal(String)} reads, such as RFC 8259's.
+     * The refusal of a number whose leading digit's power of ten lies outside decimal128's, the exact decimals
+     * {@code ltr8-number} reads: [TSON-DATA] §9.1's, since the value is not judged. Its position is the reader's to
+     * state.
      *
-     * @throws AtomValidationException where this processor cannot hold it ({@link #HELD})
+     * @param bound the end passed, as {@link NumberLimitException#bound()} gives it
      */
-    public static BigDecimal exact(String literal) {
-        try {
-            return new BigDecimal(literal);
-        } catch (NumberFormatException e) {
-            throw unheld(literal);
-        }
-    }
-
-    /** The refusal of {@code text}, a number whose exact value this processor cannot hold ({@link #HELD}). */
-    public static AtomValidationException unheld(String text) {
-        return new AtomValidationException(Quote.of(text) + " is a number whose exact value this processor cannot "
-                + "hold: its decimal scale lies outside -2147483648 to 2147483647", HELD);
+    public static LimitExceededException exponent(long bound) {
+        String range = LEAST_EXPONENT + " to " + GREATEST_EXPONENT;
+        return new LimitExceededException("a number whose exponent lies outside " + range + ", decimal128's, the "
+                + "range this processor reads; the document is not being judged", Math.toIntExact(bound),
+                "an exponent from " + range, "an exponent outside " + range, null);
     }
 
     public static Object narrowIntegral(BigInteger value, Class<?> target) {

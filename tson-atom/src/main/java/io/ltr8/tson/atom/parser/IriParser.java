@@ -1,7 +1,6 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.Iri;
-import io.ltr8.internet.IriReader;
 import io.ltr8.internet.IriReferenceParser;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.schema.net.IriType;
@@ -39,13 +38,11 @@ public final class IriParser implements AtomTypeParser<Iri> {
     public static final AtomType<?> REFERENCE_AS_JAVA_URI = REFERENCE.boundTo(URI.class).orElseThrow();
 
     private final IriType constraints;
-    private final IriReferenceParser parser;
-    private final IriReader<Iri> reader;
+    private final IriReferenceParser<Iri> parser;
 
     public IriParser(IriType constraints) {
         this.constraints = constraints;
-        this.parser = UriParser.parser(Iri.iriParser(), constraints.uriFacets());
-        this.reader = ReferenceRefusal.bound(parser, constraints.uriFacets(), Iri.Grammar.IRI);
+        this.parser = UriParser.parser(Iri.iriParser(), constraints.uriFacets(), Iri.Grammar.IRI);
     }
 
     public IriType constraints() {
@@ -55,7 +52,7 @@ public final class IriParser implements AtomTypeParser<Iri> {
     @Override
     public Iri read(String written) {
         String text = constraints.normalization().apply(written);
-        Iri value = ReferenceRefusal.read(reader, parser, constraints.uriFacets(), Iri.Grammar.IRI, written, text);
+        Iri value = ReferenceRefusal.read(parser, written, text);
         UriParser.checkTextFacets(constraints.uriFacets(), text, TextParser.subject(written, text,
                 constraints.normalization()));
         return value;

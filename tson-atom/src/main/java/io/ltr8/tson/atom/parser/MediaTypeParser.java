@@ -3,13 +3,12 @@ package io.ltr8.tson.atom.parser;
 import io.ltr8.http.HeldMediaTypes;
 import io.ltr8.http.MediaType;
 import io.ltr8.http.MediaTypeConstraintException.Constraint;
-import io.ltr8.http.MediaTypeReader;
 import io.ltr8.http.MediaTypeRefusal;
-import io.ltr8.http.MediaTypeSyntaxException;
 import io.ltr8.http.MediaTypeSyntaxException.Reason;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.base.diagnostics.MediaTypeDiagnostics;
 import io.ltr8.tson.schema.net.MediaTypeType;
 import io.ltr8.unicode.units.Quote;
 
@@ -40,12 +39,12 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
     public static final MediaTypeParser UNCONSTRAINED = new MediaTypeParser(MediaTypeType.UNCONSTRAINED);
 
     private final MediaTypeType constraints;
-    private final MediaTypeReader<MediaType> reader;
+    private final io.ltr8.http.MediaTypeParser<MediaType> parser;
 
     /** @throws IllegalStateException if a list is empty or holds a name that is none, which coherence refuses */
     public MediaTypeParser(MediaTypeType constraints) {
         this.constraints = constraints;
-        this.reader = parserOf(constraints).reader(HeldMediaTypes.COMMON, new Refusal(constraints));
+        this.parser = parserOf(constraints);
     }
 
     public MediaTypeType constraints() {
@@ -56,12 +55,13 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
      * {@code tson-schema} refuses an empty list and a name that is none first ({@code MediaTypeType}'s coherence), so
      * a refusal here is a bug.
      */
-    private static io.ltr8.http.MediaTypeParser parserOf(MediaTypeType constraints) {
+    private static io.ltr8.http.MediaTypeParser<MediaType> parserOf(MediaTypeType constraints) {
         try {
-            io.ltr8.http.MediaTypeParser.Builder builder = MediaType.parser().allowParameters(constraints.allowParameters());
+            io.ltr8.http.MediaTypeParser.Builder<MediaType> builder = MediaType.parser()
+                    .allowParameters(constraints.allowParameters());
             constraints.types().ifPresent(builder::types);
             constraints.suffixes().ifPresent(builder::suffixes);
-            return builder.build();
+            return builder.reading(HeldMediaTypes.COMMON, new Refusal(constraints)).build();
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("a media type facet reached a reader without its coherence check", e);
         }
@@ -69,7 +69,7 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
 
     @Override
     public MediaType read(String text) {
-        return reader.read(text);
+        return parser.parse(text);
     }
 
     /** The type and subtype are quoted in lowercase, as the value the library would have built holds them. */
@@ -78,7 +78,13 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
         @Override
         public MediaType syntax(CharSequence text, int from, int to, Reason reason, int index) {
             throw new AtomParseException(Quote.of(text, from, to) + " is not a media type: it "
-                    + MediaTypeSyntaxException.detail(text, from, to, reason, index), "a media type");
+                    + MediaTypeDiagnostics.detail(text, from, to, reason, index), "a media type");
+        }
+
+        /** The library's default maximum stands, no facet setting one: a text past it is refused, not judged. */
+        @Override
+        public MediaType length(CharSequence text, int from, int to, Constraint constraint, int bound) {
+            throw LengthRefusal.of(TYPENAME, bound);
         }
 
         @Override
@@ -86,6 +92,8 @@ public final class MediaTypeParser implements AtomTypeParser<MediaType> {
                 int subtypeEnd) {
             String quoted = Quote.of(text, from, to);
             throw switch (constraint) {
+                case MIN_LENGTH, MAX_LENGTH -> new IllegalStateException(constraint + " reached the media type's "
+                        + "constraint refusal, which the library answers through length");
                 case ALLOW_PARAMETERS -> new AtomValidationException(quoted + " carries parameters, and this type "
                         + "admits a media type without them (allow_parameters: false)",
                         "a media type without parameters");

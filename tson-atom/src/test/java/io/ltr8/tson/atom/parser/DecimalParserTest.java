@@ -2,9 +2,9 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomValidationException;
-import io.ltr8.tson.atom.NumberNarrowing;
 import org.junit.jupiter.api.Test;
 import io.ltr8.tson.schema.numeric.DecimalType;
+import io.ltr8.tson.base.LimitExceededException;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
@@ -32,11 +32,14 @@ class DecimalParserTest {
     }
 
     @Test
-    void aNumberThisProcessorCannotHoldIsAConstraintViolationStatingTheRange() {
-        for (String text : List.of("1e9007199254740993", "1e2147483649", "-1.5e-2147483648")) {
-            AtomValidationException e = assertThrows(AtomValidationException.class,
-                    () -> DecimalParser.UNCONSTRAINED.read(token(text)));
-            assertEquals(NumberNarrowing.HELD, e.expected());
+    void aNumberWhoseExponentIsOutsideDecimal128sIsALimitRefusal() {
+        for (String text : List.of("1e9007199254740993", "1e2147483649", "-1.5e-2147483648", "1e6145", "1e-6177")) {
+            LimitExceededException e = assertThrows(LimitExceededException.class,
+                    () -> DecimalParser.UNCONSTRAINED.read(token(text)), text);
+            assertEquals("an exponent from -6176 to 6144", e.expected());
+        }
+        for (String text : List.of("1e1024", "1e6144", "1e-6176", "-9.9e6144")) {
+            assertEquals(new BigDecimal(text), DecimalParser.UNCONSTRAINED.read(token(text)), text);
         }
     }
 

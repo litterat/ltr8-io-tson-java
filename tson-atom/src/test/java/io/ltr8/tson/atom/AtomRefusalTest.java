@@ -98,7 +98,7 @@ class AtomRefusalTest {
         AtomRefusal refusal = AtomRefusal.of(failure, "P2147483648M", Object.class);
         assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, refusal.code());
         assertTrue(refusal.code().verdict());
-        assertEquals(">= -P2147483648M and <= P2147483647M", refusal.expected());
+        assertEquals("<= P2147483647M", refusal.expected());
         assertEquals("P2147483648M", refusal.actual());
     }
 

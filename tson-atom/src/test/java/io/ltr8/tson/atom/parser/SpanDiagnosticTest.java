@@ -151,10 +151,11 @@ class SpanDiagnosticTest {
         assertEquals(Period.ofMonths(Integer.MIN_VALUE).normalized(), PeriodParser.UNCONSTRAINED.read("-P2147483648M"));
         assertEquals(Period.ofMonths(Integer.MAX_VALUE).normalized(), PeriodParser.UNCONSTRAINED.read("P2147483647M"));
         for (String text : new String[] {"P2147483648M", "-P2147483649M", "P178956971Y", "P9999999999999999999999Y"}) {
-            refused(PeriodParser.UNCONSTRAINED, text, "\"" + text + "\" is a period of a number of months outside "
-                    + "-2147483648 to 2147483647, the range a period carries -- a span this long is a quantity in a "
-                    + "unit a schema names (§5.4)", ">= -P2147483648M and <= P2147483647M",
-                    AtomValidationException.class);
+            boolean negative = text.startsWith("-");
+            refused(PeriodParser.UNCONSTRAINED, text, "\"" + text + "\" is a period of a number of months past "
+                    + (negative ? "-2147483648" : "2147483647") + ", the end of the range a period carries -- a span "
+                    + "this long is a quantity in a unit a schema names (§5.4)",
+                    negative ? ">= -P2147483648M" : "<= P2147483647M", AtomValidationException.class);
         }
     }
 

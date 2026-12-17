@@ -84,7 +84,7 @@ unicode data:               16.0
 max depth:                  64
 max token length:           1048576
 max text length:            1048576
-max numeric literal length: 4096
+max numeric literal length: 128
 max binary size:            16777216
 max document size:          16777216
 max elements:               1048576

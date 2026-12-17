@@ -38,7 +38,7 @@ class OutputFormatTest {
                     + "\"token_policy\":{\"level\":\"UNRESTRICTED\",\"permitting\":[]},"
                     + "\"unicode_data_version\":\"" + ProcessorPolicy.defaults().unicodeDataVersion() + "\","
                     + "\"limits\":{\"max_depth\":64,\"max_token_length\":1048576,\"max_text_length\":1048576,"
-                    + "\"max_numeric_literal_length\":4096,\"max_binary_size\":16777216,"
+                    + "\"max_numeric_literal_length\":128,\"max_binary_size\":16777216,"
                     + "\"max_document_size\":16777216,\"max_elements\":1048576,\"max_entries\":1048576,"
                     + "\"max_fields\":65536,\"max_annotations\":64,\"max_values\":16777216,"
                     + "\"max_import_closure\":64,\"max_schema_entries\":65536,"
@@ -355,7 +355,7 @@ class OutputFormatTest {
                 "max depth:                  64",
                 "max token length:           1048576",
                 "max text length:            1048576",
-                "max numeric literal length: 4096",
+                "max numeric literal length: 128",
                 "max binary size:            16777216",
                 "max document size:          16777216",
                 "max elements:               1048576",

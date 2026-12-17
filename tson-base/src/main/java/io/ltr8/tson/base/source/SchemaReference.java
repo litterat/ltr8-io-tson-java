@@ -4,11 +4,15 @@ import io.ltr8.internet.Host;
 import io.ltr8.internet.HostName;
 import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.internet.Iri;
+import io.ltr8.internet.IriConstraintException;
+import io.ltr8.internet.IriReferenceParserException;
 import io.ltr8.internet.IriSyntaxException;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.SchemaValidationException;
 
+import io.ltr8.tson.base.diagnostics.HostDiagnostics;
+import io.ltr8.tson.base.diagnostics.IriDiagnostics;
 import java.net.Inet6Address;
 import java.net.URI;
 
@@ -48,8 +52,13 @@ record SchemaReference(String canonical, String host, String path, String uriPat
         Iri iri;
         try {
             iri = Iri.parse(reference, Iri.Grammar.IRI);
-        } catch (IriSyntaxException e) {
-            throw notPermitted(reference, "not an IRI-reference (RFC 3987): it " + e.detail(), e);
+        } catch (IriReferenceParserException e) {
+            throw notPermitted(reference, switch (e) {
+                case IriSyntaxException syntax -> "not an IRI-reference (RFC 3987): it " + IriDiagnostics.detail(
+                        reference, 0, reference.length(), Iri.Grammar.IRI, syntax.reason(), syntax.index());
+                case IriConstraintException length -> "longer than this processor reads (" + length.bound()
+                        + " code points)";
+            }, e);
         }
         Iri.Authority authority = iri.authority().orElse(null);
         if (iri.isRelative() || authority == null || authority.host().text().isEmpty()) {
@@ -106,7 +115,8 @@ record SchemaReference(String canonical, String host, String path, String uriPat
         try {
             return Host.parse(host);
         } catch (HostSyntaxException e) {
-            throw new IllegalArgumentException("'" + host + "' is not a host: it " + e.detail(), e);
+            throw new IllegalArgumentException("'" + host + "' is not a host: it "
+                    + HostDiagnostics.detail(host, 0, host.length(), e.reason(), e.index()), e);
         }
     }
 

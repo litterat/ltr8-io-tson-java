@@ -507,7 +507,7 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **No BOM: a consumer states the version of each module it names.** Sixteen modules publish under
+- [ ] **No BOM: a consumer states the version of each module it names.** Ten modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
   `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying
   `java-platform`, constraining every published module to the build's version and published with the rest by
@@ -517,39 +517,17 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
 ## The `ltr8` libraries
 
 Each library implements a published standard, says what it covers and refuses the rest, and behaves the same in
-Java, TypeScript, Go, Rust, Python and C#. `ltr8-iregex` and `ltr8-unicode-identifier` are published; the entries
-below are what leaves this repository next, and `ltr8-bind`'s own steps are in `ltr8-bind/BACKLOG.md`.
+Java, TypeScript, Go, Rust, Python and C#. Each is in its own repository, `ltr8-bind` aside, whose own steps are in
+`ltr8-bind/BACKLOG.md`; the entries below are libraries still to make.
 
-- [ ] **Each library passes its hub's vectors before it moves out of this repository.** A library's vectors are its
-  hub's (`../ltr8-bytes/conformance/cases/`, and so on), and each library's `HubVectorsTest` reads them
-  (`design/build.md`). What remains before a library moves: the TypeScript implementation reads the same vectors and
-  the two align. CI has no hub beside it and skips them; it reads them once a library is in its own repository.
-
-- [ ] **`ltr8-uuid` is a copy here until the library is published.** The library is RFC 9562's UUIDs, strict
-  parsing and functions over `java.util.UUID`, in its own repository (`ltr8-uuid-java`, managed from its hub
-  `ltr8-uuid`), and the module `ltr8-uuid` holds its sources at one commit so that `UuidParser` reads through it.
-  The copy is ahead of the port by `Uuids.parse` taking a `CharSequence` and its ranged form (#1261), by
-  `tryParse`, `isValid`, the configurable `UuidParser` and the variant `RFC_9562` renamed `IETF` (#1265), and by
-  `Uuids.timestamp` replaced by `unixMillis`, `timestampField` and `timestampInstant` (#1272), by the parse
-  taking the caller's value and refusal functions, per call and bound once in a `UuidReader` (#1268), and by the
-  builder's `validate` reporting every violation to a `UuidOptionRefusal`, `build()` its caller, with `versions`
-  taking `long` (#1287), and by the exact form read on a fast path, `byte[]` input, `writeText`, octets at an
-  offset, `UuidRefusal` a lambda of `syntax` and a `LENGTH` refusal's index (#1294), and by a refused text quoted by
-  the `ltr8` libraries' one `Quoting` rule (#1326); the port takes those changes before the two are compared again.
-  When the library is released the module goes and `io.ltr8:ltr8-uuid` becomes a dependency, as
-  `ltr8-unicode-identifier` is; until then a change to the library is copied across at its new commit, and
-  `publishToMavenLocal` installs the copy under the library's own coordinates at this build's version. It is the
-  smallest of these libraries, which makes it the one to prove the six-language build and the shared corpus on.
-
-- [ ] **`ltr8-http` holds the values an HTTP field carries.** The module here holds the media type alone and is
-  what moves out when the project is created. Candidates: RFC 9651 (structured fields), RFC 9110's
-  field grammars (tokens, quoted strings, lists, quality values, entity tags, ranges, HTTP-date, challenges and
-  credentials), RFC 6838 with the media type the module holds, RFC 8187 (extended parameters), RFC 6266
-  (`Content-Disposition`), RFC 8288 (`Link`) and RFC 9111's directives. Awaiting rulings: that the scope is field
-  values and never the protocol (framing, connections, caching behaviour); whether the IANA registries (methods,
-  status codes, link relations, content codings) are data the library carries; and whether cookies (RFC 6265) are
-  in or out. RFC 9651 comes first, since the HTTP working group publishes a corpus for it, then the RFC 9110
-  primitives with the media type, which is the part `tson-atom`'s `MediaTypeParser` needs.
+- [ ] **`ltr8-http` holds the values an HTTP field carries.** The library holds the media type alone. Candidates: RFC 9651
+  (structured fields), RFC 9110's field grammars (tokens, quoted strings, lists, quality values, entity tags, ranges,
+  HTTP-date, challenges and credentials), RFC 6838 with the media type the module holds, RFC 8187 (extended parameters), RFC
+  6266 (`Content-Disposition`), RFC 8288 (`Link`) and RFC 9111's directives. Awaiting rulings: that the scope is field values
+  and never the protocol (framing, connections, caching behaviour); whether the IANA registries (methods, status codes, link
+  relations, content codings) are data the library carries; and whether cookies (RFC 6265) are in or out. RFC 9651 comes
+  first, since the HTTP working group publishes a corpus for it, then the RFC 9110 primitives with the media type, which is
+  the part `tson-atom`'s `MediaTypeParser` needs.
 
 - [ ] **A language tag library (BCP 47), awaiting its name.** RFC 5646's tags and RFC 4647's matching, as
   `ltr8-language` or `ltr8-language-tag`. A valid tag, beyond a well-formed one, is judged against the IANA subtag
@@ -669,18 +647,11 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   hash-pinned — so the CLI, which holds the file, can register it under its file URI and resolve a relative import
   against the importing file's. A schema error is the wrong outcome either way; `SchemaResolver` throws it.
 
-- [ ] **A float's bounds skip NaN and the infinities** ([TSON-SCHEMA] §5.5, §5.7). `FloatParser`'s
-  validation returns before the bound checks for a NaN `allow_nan` admits and an infinity `allow_infinity` admits, so
-  `!float64 ^ { max: 100 }` accepts `+.inf` and `.nan`. An infinity is ordered, so judge it against the bounds like any
-  value. A body with any bound admits no NaN, `allow_nan` deciding only where no bound is written (§5.5).
-  The parser is `tson-atom`'s and both encodings read through it, so one fix serves both. Add `class2/validate` vectors
-  for `+.inf` above a `max`, `-.inf` below a `min` and `.nan` under a bound, and a `CrossEncodingParityTest` case.
-
-- [ ] **A float's bounds are compared after rounding** ([TSON-SCHEMA] §5.5). §5.5 validates a float's bounds
-  against the value as written, before rounding; `FloatParser` compares the rounded `double` with
-  `bound.doubleValue()`, so `!float32 ^ { max: 1.0 }` accepts a written `1.00000001`, which rounds to `1.0`. Compare
-  the written decimal with the exact `number` bound, with a `class2/validate` vector at a bound's edge and a
-  `CrossEncodingParityTest` case.
+- [ ] **No corpus vector pins a float's bounds** ([TSON-SCHEMA] §5.5). `FloatParser` judges a bound on the value
+  as written, before rounding, orders the infinities and admits no NaN under one, pinned by `FloatParserTest`,
+  `TypedFacetTest` and `CrossEncodingParityTest`. Add `class2/validate` vectors: `+.inf` above a `max`, `-.inf` below
+  a `min`, `.nan` under a bound, `0.1` under `!float32 ^ { max: 0.1 }`, and `0.10000000000000000001` above
+  `!float64 ^ { max: 0.1 }`.
 
 - [ ] **No test pins [TSON-SCHEMA] §5.9 rule 8.** A subtracted construction whose head is a constructor
   (`my_record => record - { groups }`) resolves with an empty chain, so it is no constructor, and `!my_record {
@@ -743,13 +714,14 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 - [ ] **Counting the rest of [TSON-DATA] §9.1's resource limits, and [TSON-SCHEMA] §11.5's.** The whole table is
   stated: `spec/m/policy.tn`'s `policy.limits` declares all sixteen, optional with the spec's defaults, and `LimitsPolicy`
-  and `CliPolicy.CliLimits` carry each one, so every limit is configured and reported. Nesting depth and wait depth
-  are counted.
+  and `CliPolicy.CliLimits` carry each one, so every limit is configured and reported. Nesting depth, numeric literal
+  length and wait depth are counted.
   What is left, per limit, is the counter, a `LIMIT_EXCEEDED` refusal naming the limit and the configured threshold,
   and a `--max-…` flag beside `--max-depth` in `PolicyOptions`. Document side: **token length**, **decoded text
-  length** after escape processing, **numeric literal length** (annotated tokens included), **decoded binary size**
-  per `!bytes` value, **document size**, **elements** per array or set, **entries** per map, **fields** per record,
-  **annotations** on one value, and **total values**. Schema side: **import closure** (every schema document reachable
+  length** after escape processing, a `--max-numeric-literal-length` flag, **decoded binary size** per `!bytes` value
+  (the bytes parser is built at `ltr8-bytes`'s default, the policy's, and not from a configured figure), **document
+  size**, **elements** per array or set, **entries** per map, **fields** per record, **annotations** on one value, and
+  **total values**. Schema side: **import closure** (every schema document reachable
   from one header by `!!import` or by an extern, [TSON-SCHEMA] §5.13), **entries** in one schema map,
   **alias chain** and **supertype chain**. (Wait depth is counted, by `WaitOrder`, with its `--max-wait-depth` flag.) What
   still needs deciding per limit is *where it is counted*: the ones that bound shape are per-container state the
@@ -785,15 +757,11 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   in ltr8-io/ltr8-unicode-identifier#34, whose two cases a count of marks alone misses belong in the tests. Until
   that library has it, the check is this repository's own.
 
-- [ ] **A number of ten characters holds a reader for minutes, or its writer for memory.** `number` admits any
-  exponent a `BigDecimal` holds, and the work is by the digits it stands for. `DecimalParser`'s `multiple_of` is
-  `value.remainder(m)`: against `0.01`, `1e1000000` takes 0.8 s, `1e10000000` 28 s, and `tson validate` of
-  `1e80000000` was stopped at 60 s. So was `5` against `multiple_of: 1e-80000000`, a schema that loads.
+- [ ] **A caller's decimal of a large exponent holds a writer for memory.** A read holds an exact decimal to
+  decimal128's exponents (`SPEC-FEEDBACK.md` #17), and a writer takes the caller's `BigDecimal` as it is:
   `JsonDataEmitter`, `JsonNumber.of` and `ComplexParser.write` call `toPlainString()`, which writes `1e80000000` as
-  eighty million digits and runs out of memory at `1e2147483647`; `NumberNarrowing` takes 1.2 s to make a `BigInteger`
-  of `1e10000000`. Bounds by comparison, the digit facets and a set are not affected. Hold an exact decimal to a
-  length written out, and a facet's number to a digit count and an exponent range, as `SPEC-FEEDBACK.md` #17 states
-  them, before any arithmetic.
+  eighty million digits and runs out of memory at `1e2147483647`. Refuse a value outside the range a read takes, or
+  write it with its exponent.
 
 - [ ] **The schema parser reads at the default limits, and an argument list's depth is unbounded** ([TSON-DATA] §9.1;
   [TSON-SCHEMA] §11.5, §5.2). §9.1 wants a refusal naming the limit and its threshold "rather than … a stack

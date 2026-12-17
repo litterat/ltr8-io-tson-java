@@ -3,6 +3,7 @@ package io.ltr8.tson.schema.unicode;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
+import io.ltr8.tson.base.diagnostics.IdentifierDiagnostics;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.net.UriType;
@@ -161,9 +162,11 @@ public record IdentifierType(TypeChain chain,
         incoherence.forEach(problem -> violations.add(problem.message()));
         if (incoherence.isEmpty()) {
             IdentifierProfile profile = builder.build();
-            members.ifPresent(set -> set.forEach(member -> profile.violation(normalization.apply(member))
-                    .ifPresent(why -> violations.add("member '" + member + "' is not an identifier: "
-                            + why.message()))));
+            members.ifPresent(set -> set.forEach(member -> {
+                String value = normalization.apply(member);
+                profile.violation(value).ifPresent(why -> violations.add("member '" + member + "' is not an identifier: "
+                        + IdentifierDiagnostics.violation(value, why, profile)));
+            }));
         }
         return List.copyOf(violations);
     }

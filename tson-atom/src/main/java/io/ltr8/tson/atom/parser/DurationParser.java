@@ -1,9 +1,9 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.datetime.DurationConstraintException.Constraint;
-import io.ltr8.datetime.DurationReader;
 import io.ltr8.datetime.DurationRefusal;
 import io.ltr8.datetime.Durations;
+import io.ltr8.datetime.SpanLimitException.Limit;
 import io.ltr8.datetime.SpanSyntaxException.Reason;
 import io.ltr8.datetime.SpanTextException;
 import io.ltr8.tson.atom.AtomType;
@@ -32,7 +32,7 @@ public final class DurationParser implements AtomTypeParser<Duration> {
     public static final DurationParser UNCONSTRAINED = new DurationParser(DurationType.UNCONSTRAINED);
 
     private final DurationType constraints;
-    private final DurationReader<Duration> reader;
+    private final io.ltr8.datetime.DurationParser<Duration> parser;
 
     /**
      * @throws IllegalStateException if the facets admit no duration, or name one past the magnitude, which coherence
@@ -40,8 +40,9 @@ public final class DurationParser implements AtomTypeParser<Duration> {
      */
     public DurationParser(DurationType constraints) {
         this.constraints = constraints;
-        this.reader = TemporalRefusal.build(() -> {
-            io.ltr8.datetime.DurationParser.Builder builder = Durations.parser();
+        this.parser = TemporalRefusal.build(() -> {
+            io.ltr8.datetime.DurationParser.Builder<Duration> builder = Durations.parser()
+                    .reading(Duration::ofSeconds, new Refusal(constraints));
             constraints.min().ifPresent(builder::min);
             constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
             constraints.max().ifPresent(builder::max);
@@ -49,7 +50,7 @@ public final class DurationParser implements AtomTypeParser<Duration> {
             constraints.fractionDigits().ifPresent(digits -> builder.fractionDigits(Math.toIntExact(digits)));
             constraints.multipleOf().ifPresent(builder::multipleOf);
             return builder.build();
-        }).reader(Duration::ofSeconds, new Refusal(constraints));
+        });
     }
 
     public DurationParser(Optional<Duration> min, Optional<Duration> max) {
@@ -62,7 +63,7 @@ public final class DurationParser implements AtomTypeParser<Duration> {
 
     @Override
     public Duration read(String text) {
-        return reader.read(text);
+        return parser.parse(text);
     }
 
     /** Throws this vocabulary's exception in its own words, so a refused read builds one exception. */
@@ -70,11 +71,22 @@ public final class DurationParser implements AtomTypeParser<Duration> {
 
         @Override
         public Duration syntax(CharSequence text, int from, int to, Reason reason, int index) {
-            throw TemporalRefusal.duration(text.toString(), reason, index);
+            throw TemporalRefusal.duration(text.toString(), reason);
+        }
+
+        /** No facet sets a length: the library's default maximum stands, and a text past it is refused. */
+        @Override
+        public Duration length(CharSequence text, int from, int to, Constraint constraint, int bound) {
+            throw LengthRefusal.of(TYPENAME, bound);
         }
 
         @Override
-        public Duration constraint(CharSequence text, int from, int to, io.ltr8.datetime.DurationParser parser,
+        public Duration limit(CharSequence text, int from, int to, Limit limit, long bound, int index) {
+            throw TemporalRefusal.limit(text.toString(), limit, bound, index, TYPENAME);
+        }
+
+        @Override
+        public Duration constraint(CharSequence text, int from, int to, io.ltr8.datetime.DurationParser<?> parser,
                 Constraint constraint, long seconds, int nano) {
             String quoted = text.toString();
             throw switch (constraint) {
@@ -92,7 +104,7 @@ public final class DurationParser implements AtomTypeParser<Duration> {
         try {
             return Durations.text(value);
         } catch (SpanTextException e) {
-            throw TemporalRefusal.unwritable(e, TYPENAME);
+            throw TemporalRefusal.unwritable(value, e, TYPENAME);
         }
     }
 

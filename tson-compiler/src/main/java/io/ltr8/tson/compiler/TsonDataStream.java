@@ -8,6 +8,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.ParseException;
+import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.atom.AtomParseException;
@@ -148,7 +149,7 @@ public final class TsonDataStream implements TsonEventSource {
      */
     private boolean rootPending;
 
-    /** [TSON-DATA] §9.1's bounds -- consulted by {@link #advance()} as containers open. */
+    /** [TSON-DATA] §9.1's bounds -- consulted by {@link #advance()} as containers open and numbers are read. */
     private final LimitsPolicy limits;
 
     /** §8.2's token surface, or {@code null} where a read named none -- see {@link #checkTokenPolicy}. */
@@ -515,6 +516,17 @@ public final class TsonDataStream implements TsonEventSource {
                 }
             }
             case RBRACE, RBRACKET, RPAREN -> nesting = Math.max(0, nesting - 1);
+            // A numeric token's text is ASCII, so its UTF-16 length is its code points.
+            case UNQUOTED -> {
+                int most = limits.maxNumericLiteralLength();
+                if (t.text().length() > most && DataNumbers.isNumeric(t.text())) {
+                    throw new LimitExceededException("a numeric literal longer than this processor reads (" + most
+                            + " code points); the document is not being judged, and a processor configured for more "
+                            + "would read it", most, "at most " + most + " code points",
+                            "more than " + most + " code points",
+                            new Position(t.startLine(), t.startColumn(), t.startByteOffset()));
+                }
+            }
             default -> { }
         }
         if (pending != null) {

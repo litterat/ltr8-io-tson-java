@@ -3,8 +3,14 @@ package io.ltr8.tson.atom.parser;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
-import io.ltr8.unicode.identifier.IdentifierProfile;
+import io.ltr8.tson.base.LimitExceededException;
+import io.ltr8.tson.base.diagnostics.IdentifierDiagnostics;
 import io.ltr8.tson.schema.unicode.IdentifierType;
+import io.ltr8.unicode.identifier.IdentifierConstraintException.Constraint;
+import io.ltr8.unicode.identifier.IdentifierLimitException.Limit;
+import io.ltr8.unicode.identifier.IdentifierProfile;
+import io.ltr8.unicode.identifier.IdentifierRefusal;
+import io.ltr8.unicode.identifier.Violation;
 
 import java.util.Optional;
 
@@ -22,9 +28,10 @@ import java.util.Optional;
  * refinement's {@code pattern} or {@code members} is only ever asked of a well-formed name; the facets are
  * {@link TextParser}'s, applied to the same value.
  *
- * <p><b>The profile itself is {@link IdentifierProfile}'s</b>, beside the UCD tables it reads, built once here
- * so a read builds nothing. What is here is only the atom: the rule that a name the profile refuses is a
- * <em>parse</em> failure, which is this position's answer rather than the profile's. Every other caller of the
+ * <p><b>The profile itself is {@link IdentifierProfile}'s</b>, beside the UCD tables it reads, and the read is the
+ * library's {@link io.ltr8.unicode.identifier.IdentifierParser}, built once here so a read builds nothing. What is
+ * here is only the atom: the rule that a name the profile refuses is a <em>parse</em> failure, which is this
+ * position's answer rather than the profile's. Every other caller of the
  * profile -- the lexer's grammar, the schema parser, the resolver, the linker -- owes a different one, which is
  * why the check reports a violation and each caller decides what it becomes.
  *
@@ -39,13 +46,21 @@ public final class IdentifierParser implements AtomTypeParser<String> {
     /** The one grammar {@code expected} fragment this reports, per {@code AtomTypeException}'s vocabulary. */
     private static final String EXPECTED = "an identifier";
 
+    /** The library's greatest {@code maxLength}, of the value: a name is not bounded short of it here. */
+    private static final int MAX_LENGTH = 2_048;
+
     private final IdentifierType constraints;
     private final IdentifierProfile profile;
+    private final io.ltr8.unicode.identifier.IdentifierParser<String> parser;
     private final TextParser text;
 
     public IdentifierParser(IdentifierType constraints) {
         this.constraints = constraints;
         this.profile = constraints.profile();
+        this.parser = io.ltr8.unicode.identifier.IdentifierParser.builder(profile).maxLength(MAX_LENGTH)
+                .reading((written, from, to, name) -> name,
+                        IdentifierRefusal.of(this::refused, IdentifierParser::tooLong, IdentifierParser::limit))
+                .build();
         this.text = new TextParser(constraints.textConstraints());
     }
 
@@ -56,17 +71,52 @@ public final class IdentifierParser implements AtomTypeParser<String> {
 
     @Override
     public String read(String text) {
-        String value = constraints.normalization().apply(text);
-        String subject = TextParser.subject(text, value, constraints.normalization());
-        var violation = profile.violation(value);
-        if (violation.isPresent()) {
-            // The profile locates a character by its index in the value, so the value stays in its sentence; the
-            // written spelling leads it wherever the form changed the text.
-            String why = violation.get().message();
-            throw new AtomParseException(value.equals(text) ? why : subject + ": " + why, EXPECTED);
-        }
-        this.text.validate(value, subject);
+        String value = parser.parse(text);
+        this.text.validate(value, TextParser.subject(text, value, constraints.normalization()));
         return value;
+    }
+
+    /**
+     * The value locates the character refused by its index in the value, so the value stays in its sentence; the
+     * written spelling leads it wherever the form changed the text. A lone surrogate is refused before the form is
+     * applied, with no value, and is located in the text.
+     */
+    private String refused(CharSequence written, int from, int to, Violation.Rule rule, int index,
+                           Optional<String> value, int valueIndex) {
+        String text = written.toString();
+        String why = value.isPresent()
+                ? IdentifierDiagnostics.refused(value.get(), rule, codePointAt(value.get(), valueIndex), valueIndex,
+                        profile)
+                : IdentifierDiagnostics.refused(text, rule, codePointAt(text, index), index, profile);
+        throw new AtomParseException(value.isEmpty() ? why
+                : TextParser.subject(text, value.get(), constraints.normalization()) + ": " + why, EXPECTED);
+    }
+
+    /** The text facets' {@code min_length} is {@link TextParser}'s, so the library is given no {@code minLength}. */
+    private static String tooLong(CharSequence written, int from, int to, Constraint constraint, int bound) {
+        throw switch (constraint) {
+            case MAX_LENGTH -> LengthRefusal.normalized("identifier", bound);
+            case MIN_LENGTH -> new IllegalStateException("an identifier refused by a minLength it was not given");
+        };
+    }
+
+    /**
+     * A text past one of the library's limits may be a name another processor reads, so it is no verdict: refused as
+     * [TSON-DATA] §9.1's limits are, though §9.1 states neither (SPEC-FEEDBACK.md #20).
+     */
+    private static String limit(CharSequence written, int from, int to, Limit limit, int bound, int index) {
+        String counted = switch (limit) {
+            case INPUT_LENGTH -> " code points";
+            case MARKS_IN_A_ROW -> " marks in a row";
+        };
+        throw new LimitExceededException("an identifier past what this processor reads (at most " + bound + counted
+                + "); the document is not being judged", bound, "at most " + bound + counted,
+                "more than " + bound + counted, null);
+    }
+
+    /** The code point at {@code index}, or -1 past the end, where an empty name has none. */
+    private static int codePointAt(String text, int index) {
+        return index < text.length() ? text.codePointAt(index) : -1;
     }
 
     @Override

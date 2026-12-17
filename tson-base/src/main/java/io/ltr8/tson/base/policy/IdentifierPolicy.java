@@ -1,6 +1,7 @@
 package io.ltr8.tson.base.policy;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.diagnostics.IdentifierDiagnostics;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.unicode.identifier.RestrictionLevel;
 import io.ltr8.unicode.identifier.Unicode;
@@ -177,7 +178,8 @@ public final class IdentifierPolicy {
             return script.isEmpty() ? List.of()
                     : List.of(new Violation(Diagnostic.Code.RESTRICTED_SCRIPT, script.get()));
         }
-        Violation character = new Violation(Diagnostic.Code.RESTRICTED_CHARACTER, restricted.get().message());
+        Violation character = new Violation(Diagnostic.Code.RESTRICTED_CHARACTER,
+                IdentifierDiagnostics.violation(name, restricted.get(), profile));
         return script.isEmpty() ? List.of(character)
                 : List.of(character, new Violation(Diagnostic.Code.RESTRICTED_SCRIPT, script.get()));
     }

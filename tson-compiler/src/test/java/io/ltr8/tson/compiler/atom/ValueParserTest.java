@@ -1,9 +1,8 @@
 package io.ltr8.tson.compiler.atom;
 
-import io.ltr8.tson.atom.AtomValidationException;
-import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
+import io.ltr8.tson.base.LimitExceededException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -47,8 +46,8 @@ class ValueParserTest {
     }
 
     @Test
-    void aNumberThisProcessorCannotHoldIsAConstraintViolationStatingTheRange() {
-        assertEquals(NumberNarrowing.HELD, assertThrows(AtomValidationException.class,
+    void aNumberWhoseExponentIsOutsideDecimal128sIsALimitRefusal() {
+        assertEquals("an exponent from -6176 to 6144", assertThrows(LimitExceededException.class,
                 () -> ValueParser.INSTANCE.read(unquoted("1e9007199254740993"))).expected());
     }
 

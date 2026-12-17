@@ -31,7 +31,7 @@ class RefusedTextQuotingTest {
 
     @Test
     void aLongRefusedAtomIsQuotedToItsBound() {
-        String message = refusal(AtomParseException.class, () -> INT32.read("x".repeat(1 << 20)));
+        String message = refusal(AtomParseException.class, () -> INT32.read("x".repeat(1_000)));
         assertTrue(message.startsWith("\"" + "x".repeat(40) + "...\" is not a valid integer"), message);
         assertTrue(message.length() < 400, message);
     }
@@ -54,7 +54,7 @@ class RefusedTextQuotingTest {
     @Test
     void aLongRefusedRegexIsQuotedToItsBound() {
         String message = refusal(AtomParseException.class,
-                () -> RegexParser.UNCONSTRAINED.read("(" + "a".repeat(1 << 16)));
+                () -> RegexParser.UNCONSTRAINED.read("(" + "a".repeat(1_000)));
         assertTrue(message.startsWith("\"(" + "a".repeat(39) + "...\" is not a valid I-Regexp (RFC 9485): "),
                 message);
         assertTrue(message.length() < 400, message);

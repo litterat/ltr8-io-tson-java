@@ -33,8 +33,8 @@ public final class AtomBinder {
     }
 
     /**
-     * @throws ArithmeticException where {@code value} is a number whose exact value this processor cannot hold
-     *         ({@link NumberNarrowing#HELD})
+     * @throws io.ltr8.tson.base.LimitExceededException where {@code value} is a number whose exponent is outside
+     *         the range this processor reads ({@link NumberNarrowing#exponent(long)})
      */
     public static Object bind(BaseValue value, Class<?> target) throws DataBindException {
         return switch (value) {
@@ -80,7 +80,7 @@ public final class AtomBinder {
         if (form instanceof NumberForm.FloatForm floatForm) {
             // A target no decimal reaches refuses this value whatever it is, which outranks a refusal of its size.
             return bindDecimal(NumberNarrowing.narrowsDecimal(target, false)
-                    ? NumberForms.toBigDecimal(floatForm) : BigDecimal.ZERO, target);
+                    ? NumberNarrowing.exact(floatForm) : BigDecimal.ZERO, target);
         }
         throw new DataBindException("unrecognised number form: " + form);
     }

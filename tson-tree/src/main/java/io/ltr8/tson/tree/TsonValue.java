@@ -1,7 +1,6 @@
 package io.ltr8.tson.tree;
 
-import io.ltr8.jsonpointer.JsonPointer;
-import io.ltr8.jsonpointer.JsonPointerRefusal;
+import io.ltr8.jsonpointer.JsonPointerConstraintException;
 import io.ltr8.jsonpointer.JsonPointerSyntaxException;
 
 import java.math.BigDecimal;
@@ -116,9 +115,10 @@ public sealed interface TsonValue
      * and their outcome would say nothing about the document. On a missing node {@code at} returns that node.
      *
      * @throws JsonPointerSyntaxException if {@code pointer} is not an RFC 6901 pointer, whatever the tree holds
+     * @throws JsonPointerConstraintException if {@code pointer} is longer than {@code ltr8-jsonpointer} reads
      */
     default TsonValue at(String pointer) {
-        return JsonPointer.parse(pointer, this, new PointerWalk(pointer), JsonPointerRefusal.throwing());
+        return PointerWalk.walk(this, pointer);
     }
 
     // --- value (empty for a non-atom / TsonMissing; TsonAtom overrides as) ---

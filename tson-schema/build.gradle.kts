@@ -5,7 +5,7 @@ plugins {
 dependencies {
     api(project(":tson-base"))
     // `RationalType`'s bounds are `Rational` values, so a caller naming one names the library's type.
-    api(project(":ltr8-number"))
+    api("io.ltr8:ltr8-number:1.0.0")
     // A client of the binder: the model classes are bind targets, each bound to its schema version.
     api(project(":ltr8-bind"))
 
@@ -13,10 +13,10 @@ dependencies {
     // is an internal library like any other and the check belongs beside the length checks that share its
     // method, so the constraint model carries the dependency rather than splitting one coherence rule
     // across two modules. `implementation`: no public schema-model signature names a ltr8-iregex type.
-    implementation("io.ltr8:ltr8-iregex:1.0.0")
+    implementation("io.ltr8:ltr8-iregex:1.1.0")
     // A member's length is counted in code points through ltr8-unicode-units, as the atom's parser counts a value's.
     // `implementation`: no public signature names the library.
-    implementation(project(":ltr8-unicode-units"))
+    implementation("io.ltr8:ltr8-unicode-units:1.0.0")
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

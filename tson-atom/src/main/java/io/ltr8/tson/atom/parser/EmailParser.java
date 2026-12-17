@@ -5,6 +5,7 @@ import java.util.Optional;
 import io.ltr8.iregex.IRegex;
 import io.ltr8.internet.Mailbox;
 import io.ltr8.internet.MailboxParser;
+import io.ltr8.internet.MailboxRefusal;
 import io.ltr8.tson.atom.AtomParseException;
 import io.ltr8.tson.atom.AtomType;
 import io.ltr8.tson.atom.AtomValidationException;
@@ -35,14 +36,23 @@ public record EmailParser(EmailType constraints) implements AtomTypeParser<Strin
     /** {@code email => !net.email_type {}} -- the unconstrained address, net.tn's own {@code email}. */
     public static final EmailParser UNCONSTRAINED = new EmailParser(EmailType.UNCONSTRAINED);
 
-    /** §5.5's {@code addr-spec}: RFC 5322's {@code dot-atom-text} on each side, with no length limit. */
-    private static final MailboxParser ADDR_SPEC = Mailbox.parser().allowDotAtomDomain(true).build();
+    /**
+     * §5.5's {@code addr-spec}: RFC 5322's {@code dot-atom-text} on each side, whether it is one. A text past the
+     * library's length, which no author moves, is §9.1's refusal and not this verdict.
+     */
+    private static final MailboxParser<Boolean> ADDR_SPEC = Mailbox.parser().allowDotAtomDomain(true)
+            .reading((text, from, to, at) -> Boolean.TRUE, MailboxRefusal.of(
+                    (text, from, to, reason, index) -> Boolean.FALSE,
+                    (text, from, to, constraint, bound) -> {
+                        throw LengthRefusal.of(TYPENAME, bound);
+                    }))
+            .build();
 
     @Override
     public String read(String written) {
         String text = constraints.normalization().apply(written);
         String subject = TextParser.subject(written, text, constraints.normalization());
-        if (!ADDR_SPEC.isValid(text)) {
+        if (!ADDR_SPEC.parse(text)) {
             throw new AtomParseException(subject + " is not a valid email address -- expected RFC 5322's "
                     + "dot-atom form, local@domain (quoted local parts, domain literals and comments are not "
                     + "accepted; see EmailParser)", "an RFC 5322 dot-atom address");

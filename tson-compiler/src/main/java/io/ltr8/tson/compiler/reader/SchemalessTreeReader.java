@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.diagnostics.ConfusableDiagnostics;
 import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
@@ -235,6 +236,8 @@ public final class SchemalessTreeReader {
         if (atom.isPresent()) {
             try {
                 value = atom.get().read(tokenValue.text());
+            } catch (LimitExceededException limit) {
+                throw limit.at(token.position());
             } catch (AtomTypeException e) {
                 TypeTagCheck.violation(ctx, typeRef.orElseThrow(), e, token.text());
                 return new TsonVoid(typeRef, annotations);
@@ -242,6 +245,8 @@ public final class SchemalessTreeReader {
         } else {
             try {
                 value = ValueParser.INSTANCE.read(tokenValue);
+            } catch (LimitExceededException limit) {
+                throw limit.at(token.position());
             } catch (AtomValidationException e) {
                 AtomRefusal refusal = AtomRefusal.of(e, token.text(), Object.class);
                 ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());

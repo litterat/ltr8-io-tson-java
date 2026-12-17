@@ -46,7 +46,7 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
 
     @Override
     public Complex read(String text) {
-
+        LengthRefusal.number(text);
         Optional<ComplexForm> complexForm = DataNumbers.GRAMMAR.tryParseComplex(text);
         if (complexForm.isPresent()) {
             ComplexForm f = complexForm.get();
@@ -91,7 +91,7 @@ public record ComplexParser() implements AtomTypeParser<Complex> {
     private static BigDecimal toBigDecimal(NumberForm form, String text) {
         return (form instanceof NumberForm.IntegerForm intForm)
                 ? new BigDecimal(NumberForms.toBigInteger(intForm))
-                : NumberNarrowing.exact((NumberForm.FloatForm) form, text);
+                : NumberNarrowing.exact((NumberForm.FloatForm) form);
     }
 
     private static BigDecimal applySign(Optional<NumberForm.Sign> sign, BigDecimal magnitude) {

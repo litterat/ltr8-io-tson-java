@@ -93,14 +93,13 @@ public record Diagnostic(Optional<String> path, Optional<String> schemaPointer, 
      * before the {@code RuntimeException} that reaches {@code ofBaseSyntaxError}. Routing it through that
      * method instead would report a configured bound as malformed input.
      *
-     * <p>{@code expected}/{@code actual} carry the pair a sender can act on: the depth the reader admits
-     * against the depth the document reached at the point it was stopped. They are the constraint that
+     * <p>{@code expected}/{@code actual} carry the pair a sender can act on: the bound the reader admits
+     * against what the document reached at the point it was stopped. They are the constraint that
      * failed, in {@code AtomTypeException}'s own vocabulary, rather than the type's name.
      */
     public static Diagnostic ofLimitExceeded(LimitExceededException e) {
         return new Diagnostic(Optional.of(""), Optional.empty(), "", Code.LIMIT_EXCEEDED, e.getMessage(),
-                "at most " + e.limit() + " levels of nesting", "more than " + e.limit(),
-                Optional.of(e.position()), Optional.empty());
+                e.expected(), e.actual(), Optional.ofNullable(e.position()), Optional.empty());
     }
 
     /**

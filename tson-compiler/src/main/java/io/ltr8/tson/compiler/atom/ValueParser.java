@@ -5,7 +5,6 @@ import io.ltr8.tson.compiler.base.BaseTypeResolver;
 import io.ltr8.tson.compiler.base.BaseValue;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
-import io.ltr8.tson.atom.AtomValidationException;
 import io.ltr8.tson.atom.NumberNarrowing;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -30,7 +29,8 @@ public final class ValueParser {
     /**
      * The host value {@code token} resolves to.
      *
-     * @throws AtomValidationException where it is a number whose exact value this processor cannot hold
+     * @throws io.ltr8.tson.base.LimitExceededException where it is a number whose exponent is outside the range this
+     *         processor reads
      */
     public Object read(TokenValue token) {
         return narrow(BaseTypeResolver.resolve(token), token.text());
@@ -59,7 +59,7 @@ public final class ValueParser {
             return NumberForms.toBigInteger(form);
         }
         if (form instanceof NumberForm.FloatForm floatForm) {
-            return NumberNarrowing.exact(floatForm, text);
+            return NumberNarrowing.exact(floatForm);
         }
         throw new IllegalArgumentException("unrecognised number form: " + form);
     }

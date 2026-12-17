@@ -74,6 +74,7 @@ public record IntegerParser(IntegerType constraints) implements AtomTypeParser<N
 
     @Override
     public Number read(String text) {
+        LengthRefusal.number(text);
         return (Number) narrowTo(text, constraints.size().isPresent()
                 ? hostType(constraints.size().get())
                 : BigInteger.class);

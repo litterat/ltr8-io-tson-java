@@ -1,9 +1,9 @@
 package io.ltr8.tson.atom.parser;
 
 import io.ltr8.datetime.PeriodConstraintException.Constraint;
-import io.ltr8.datetime.PeriodReader;
 import io.ltr8.datetime.PeriodRefusal;
 import io.ltr8.datetime.Periods;
+import io.ltr8.datetime.SpanLimitException.Limit;
 import io.ltr8.datetime.SpanSyntaxException.Reason;
 import io.ltr8.datetime.SpanTextException;
 import io.ltr8.tson.atom.AtomType;
@@ -30,20 +30,21 @@ public final class PeriodParser implements AtomTypeParser<Period> {
     public static final PeriodParser UNCONSTRAINED = new PeriodParser(PeriodType.UNCONSTRAINED);
 
     private final PeriodType constraints;
-    private final PeriodReader<Period> reader;
+    private final io.ltr8.datetime.PeriodParser<Period> parser;
 
     /** @throws IllegalStateException if the facets admit no period, which coherence refuses */
     public PeriodParser(PeriodType constraints) {
         this.constraints = constraints;
-        this.reader = TemporalRefusal.build(() -> {
-            io.ltr8.datetime.PeriodParser.Builder builder = Periods.parser();
+        this.parser = TemporalRefusal.build(() -> {
+            io.ltr8.datetime.PeriodParser.Builder<Period> builder = Periods.parser()
+                    .reading(Periods::of, new Refusal(constraints));
             constraints.min().ifPresent(builder::min);
             constraints.exclusiveMin().ifPresent(builder::exclusiveMin);
             constraints.max().ifPresent(builder::max);
             constraints.exclusiveMax().ifPresent(builder::exclusiveMax);
             constraints.multipleOf().ifPresent(builder::multipleOf);
             return builder.build();
-        }).reader(Periods::of, new Refusal(constraints));
+        });
     }
 
     public PeriodParser(Optional<Period> min, Optional<Period> max) {
@@ -56,7 +57,7 @@ public final class PeriodParser implements AtomTypeParser<Period> {
 
     @Override
     public Period read(String text) {
-        return reader.read(text);
+        return parser.parse(text);
     }
 
     /** Throws this vocabulary's exception in its own words, so a refused read builds one exception. */
@@ -67,8 +68,19 @@ public final class PeriodParser implements AtomTypeParser<Period> {
             throw TemporalRefusal.period(text.toString(), reason);
         }
 
+        /** No facet sets a length: the library's default maximum stands, and a text past it is refused. */
         @Override
-        public Period constraint(CharSequence text, int from, int to, io.ltr8.datetime.PeriodParser parser,
+        public Period length(CharSequence text, int from, int to, Constraint constraint, int bound) {
+            throw LengthRefusal.of(TYPENAME, bound);
+        }
+
+        @Override
+        public Period limit(CharSequence text, int from, int to, Limit limit, long bound, int index) {
+            throw TemporalRefusal.limit(text.toString(), limit, bound, index, TYPENAME);
+        }
+
+        @Override
+        public Period constraint(CharSequence text, int from, int to, io.ltr8.datetime.PeriodParser<?> parser,
                 Constraint constraint, int months) {
             throw constraint == Constraint.MULTIPLE_OF
                     ? TemporalRefusal.multiple(text.toString(), constraints.multipleOf().orElseThrow())
@@ -83,7 +95,7 @@ public final class PeriodParser implements AtomTypeParser<Period> {
         try {
             return Periods.text(value);
         } catch (SpanTextException e) {
-            throw TemporalRefusal.unwritable(e, TYPENAME);
+            throw TemporalRefusal.unwritable(value, e, TYPENAME);
         }
     }
 

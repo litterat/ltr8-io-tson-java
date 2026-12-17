@@ -76,7 +76,9 @@ class PolicySchemaTest {
 
     /**
      * {@link LimitsPolicy} carries the same table as {@code policy.limits}, component for field in the same order and
-     * each default the schema's, so the policy a processor reports reads back as the record it states.
+     * each default the schema's but one, so the policy a processor reports reads back as the record it states. The one
+     * is the numeric literal length, whose default here is {@code ltr8-number}'s, a lower figure §9.1 admits a
+     * processor to document.
      */
     @Test
     void limitsPolicyMirrorsTheLimitsRecord() throws ReflectiveOperationException {
@@ -89,6 +91,8 @@ class PolicySchemaTest {
             String name = component.getName().replaceAll("([A-Z])", "_$1").toLowerCase(Locale.ROOT);
             policy.put(name, ((Number) component.getAccessor().invoke(LimitsPolicy.defaults())).longValue());
         }
+        assertEquals(4_096L,
+                schema.put("max_numeric_literal_length", (long) LimitsPolicy.DEFAULT_MAX_NUMERIC_LITERAL_LENGTH));
         assertEquals(List.copyOf(schema.entrySet()), List.copyOf(policy.entrySet()));
     }
 
