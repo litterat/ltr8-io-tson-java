@@ -520,6 +520,12 @@ Each library implements a published standard, says what it covers and refuses th
 Java, TypeScript, Go, Rust, Python and C#. Each is in its own repository, `ltr8-bind` aside, whose own steps are in
 `ltr8-bind/BACKLOG.md`; the entries below are libraries still to make.
 
+- [ ] **`ltr8-unicode-identifier`'s two exceptions disagree on a `default` arm.** `IdentifierLimitException`'s
+  `limit()` says a caller that matches every limit keeps a `default` arm, since a minor version may add a `Limit`;
+  `IdentifierParserException` says a switch over the sealed kinds needs no `default`. Side by side they read as a
+  contradiction, though they are about different types: each says which it is about and why the other differs.
+  A patch of the Java port (`ltr8-unicode-identifier-java`), and the hub's `docs/surface.md` if it repeats either.
+
 - [ ] **`ltr8-http` holds the values an HTTP field carries.** The library holds the media type alone. Candidates: RFC 9651
   (structured fields), RFC 9110's field grammars (tokens, quoted strings, lists, quality values, entity tags, ranges,
   HTTP-date, challenges and credentials), RFC 6838 with the media type the module holds, RFC 8187 (extended parameters), RFC
@@ -752,10 +758,12 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   and for what is normalized and is no name -- an unquoted token, a map key, a set's element, a text atom with a
   `normalization` -- a `LIMIT_EXCEEDED` for a run of more than 30 combining marks, found before the text is
   normalized, in both encodings. Counting the token length (the entry above) is not enough, its default admitting the
-  worst case here. The counting belongs in `ltr8-unicode-identifier`, which holds the versioned character data it
-  reads, General_Category and the default ignorables, and not in `ltr8-unicode-units`, which holds none: it is stated
-  in ltr8-io/ltr8-unicode-identifier#34, whose two cases a count of marks alone misses belong in the tests. Until
-  that library has it, the check is this repository's own.
+  worst case here. An `identifier_type` value is guarded already, by `ltr8-unicode-identifier`'s parser
+  (`IdentifierLimitTest`); the library exposes no guard for the other paths, by ruling, so their plan is this
+  repository's. Measured at 65,536 marks in descending combining class: 3 to 7 s each for a data field name, a map
+  key, a schema type name and a JSON key read against a schema, quadratic in `Lexer.checkNfc`, in `Unicode.nfc` and in
+  `Unicode.skeleton`, the last on the confusable check of a name; a schema field name, read through the parser, takes
+  2 ms. When the plan lands, `ltr8-unicode-identifier` may take a release that carries what it needs.
 
 - [ ] **A caller's decimal of a large exponent holds a writer for memory.** A read holds an exact decimal to
   decimal128's exponents (`SPEC-FEEDBACK.md` #17), and a writer takes the caller's `BigDecimal` as it is:
