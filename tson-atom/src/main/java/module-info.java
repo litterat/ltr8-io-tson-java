@@ -14,7 +14,8 @@
  * <ul>
  *   <li>{@code io.ltr8.tson.atom} -- what a caller names: {@code AtomType}, the two indices over it
  *       ({@code BuiltinTypeVocabulary} by name, {@code HostAtoms} by host class), {@code AtomParsers} from
- *       a resolved body, the exceptions a refusal arrives as, {@code IdentifierGrammar}, which is
+ *       a resolved body, the {@code AtomVocabulary} all three answer from and the {@code AtomLibrary} each
+ *       document declares into it, the exceptions a refusal arrives as, {@code IdentifierGrammar}, which is
  *       [TSON-DATA] §7.7's name grammar as much as it is an atom, built over {@code ltr8-unicode-identifier}'s
  *       {@code IdentifierProfile}, and {@code DataNumbers}, §7.6's number grammar as {@code ltr8-number}'s
  *       switches set it.</li>
