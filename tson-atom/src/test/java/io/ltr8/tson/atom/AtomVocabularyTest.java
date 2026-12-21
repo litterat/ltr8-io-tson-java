@@ -38,7 +38,13 @@ class AtomVocabularyTest {
 
     @Test
     void a_family_declared_twice_is_refused() {
-        refusesTwice(TextType.class.getName(), library -> library.family(TextType.class, TextParser::new));
+        refusesTwice(TextType.class.getName(),
+                library -> library.family(TextType.class, TextParser::new));
+    }
+
+    @Test
+    void a_host_class_given_two_identities_is_refused() {
+        refusesTwice("identity of host class 'java.lang.String'", library -> library.identity(String.class, text -> text));
     }
 
     @Test

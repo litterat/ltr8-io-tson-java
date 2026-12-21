@@ -1,16 +1,21 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.bind.DataBindContext;
+import io.ltr8.bind.annotation.Typename;
+import io.ltr8.tson.atom.AtomVocabulary;
+import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.tree.TsonValue;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /**
- * A {@code constructor name -> ValueReaderFactory} table, one per mode -- {@link #tree}/{@link
- * #bind(DataBindContext)} are the two instances a caller actually wants.
+ * The {@link ValueReaderFactory} for each resolved body, one table per mode -- {@link #tree}/{@link
+ * #bind(DataBindContext)} are the two instances a caller actually wants. A body of an atom family {@link
+ * AtomVocabulary#STANDARD} declares reaches the one atom factory, {@link AtomTypeReader#ATOM}, which asks {@code
+ * AtomParsers} which parser the body wants; every other body reaches the factory registered under its constructor
+ * name.
  *
  * <p><b>Fully self-contained within this package</b> -- every entry is either this package's own
  * composite factory ({@code record}/{@code array}/{@code map}/{@code tuple}) or one of {@link
@@ -34,16 +39,21 @@ import java.util.function.UnaryOperator;
  * <p><b>{@code declared_type} is shared between both modes</b>, registered once via {@link
  * DeclaredReader#FACTORY}: it selects the reader of the type the value names and builds nothing of its own.
  *
- * <p><b>Every {@code ~}-marked constructor the kernel and the three libraries declare has an entry</b> -- verified
- * against both files directly, not assumed -- and every one of them now builds a real reader.
+ * <p><b>A body no family declares and no constructor name registers has no factory</b>, so a constructor this library
+ * has never seen, which any schema may declare, reaches NOT_IMPLEMENTED instead of being guessed at from whatever
+ * body it happened to resolve to.
  */
 public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResolver {
 
+    private final ValueReaderFactory atom;
     private final Map<String, ValueReaderFactory> factories;
     private final DataBindContext binding;
 
-    private ValueReaderFactoryRegistry(Map<String, ValueReaderFactory> factories, DataBindContext binding) {
-        this.factories = factories;
+    private ValueReaderFactoryRegistry(ValueReaderFactory record, ValueReaderFactory array, ValueReaderFactory map,
+            ValueReaderFactory tuple, ValueReaderFactory enumFactory, ValueReaderFactory voidFactory,
+            UnaryOperator<ValueReaderFactory> leaf, ValueReaderFactory choice, DataBindContext binding) {
+        this.atom = leaf.apply(AtomTypeReader.ATOM);
+        this.factories = baseFactories(record, array, map, tuple, leaf.apply(enumFactory), voidFactory, atom, choice);
         this.binding = binding;
     }
 
@@ -56,7 +66,11 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
     }
 
     @Override
-    public ValueReaderFactory resolve(String name) {
+    public ValueReaderFactory resolve(Top body) {
+        if (AtomVocabulary.STANDARD.familyOf(body).isPresent()) {
+            return atom;
+        }
+        String name = constructorNameOf(body);
         ValueReaderFactory factory = factories.get(name);
         if (factory == null) {
             throw new IllegalStateException("no ValueReaderFactory registered for constructor '" + name + "'");
@@ -65,16 +79,31 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
     }
 
     /**
+     * The constructor name a resolved body identifies as, e.g. {@code "meta.record"}/{@code "numeric.float_type"}.
+     * A value entry is built by no constructor and is never asked.
+     *
+     * @throws IllegalStateException where {@code body}'s class names no constructor
+     */
+    public static String constructorNameOf(Top body) {
+        Typename typename = body.getClass().getAnnotation(Typename.class);
+        if (typename == null) {
+            throw new IllegalStateException(body.getClass() + " has no @Typename -- every body a constructor "
+                    + "builds carries one, naming the constructor it is the body of");
+        }
+        return typename.name();
+    }
+
+    /**
      * Object-binding mode. Every record reader checks its schema against the class bound to it as it is
      * built, so a disagreement is a {@code BindMismatchException} at compile rather than a value quietly
      * lost on every read.
      */
     public static ValueReaderFactoryRegistry bind(DataBindContext context) {
-        return new ValueReaderFactoryRegistry(baseFactories(
+        return new ValueReaderFactoryRegistry(
                 new RecordBindReader.Factory(context), new ArrayBindReader.Factory(context),
                 new MapBindReader.Factory(context), new TupleBindReader.Factory(),
                 AtomTypeReader.ATOM, AtomTypeReader.VOID, UnaryOperator.identity(),
-                ChoiceReader.FACTORY), context);
+                ChoiceReader.FACTORY, context);
     }
 
     /**
@@ -85,33 +114,19 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
      * boolean} reads a real {@code Boolean} rather than the text {@code "true"}/{@code "false"}.
      */
     public static ValueReaderFactoryRegistry tree() {
-        return new ValueReaderFactoryRegistry(baseFactories(
+        return new ValueReaderFactoryRegistry(
                 new RecordTreeReader.Factory(), new ArrayTreeReader.Factory(), new MapTreeReader.Factory(),
                 new TupleTreeReader.Factory(), AtomTypeReader.ATOM, TREE_VOID, AtomTreeFactory::new,
-                ChoiceReader.FACTORY), null);
+                ChoiceReader.FACTORY, null);
     }
 
     /** Tree mode's {@code void_type} factory: {@link VoidTreeReader} over {@link AtomTypeReader#VOID}'s reader. */
     private static final ValueReaderFactory TREE_VOID = (name, definition, context) ->
             new VoidTreeReader(AtomTypeReader.VOID.create(name, definition, context), AnnotationTypes.of(context));
 
-    /** The atom constructors the kernel and the three libraries declare, by path. */
-    private static final List<String> ATOM_CONSTRUCTORS = List.of(
-            // meta.tn, under meta
-            "numeric.integer_type", "unicode.text_type", "unicode.identifier_type", "unicode.regex_type", "net.iri_type",
-            "meta.ref", "binary.bytes_type",
-            // numeric.tn, under numeric
-            "numeric.float_type", "numeric.decimal_type", "numeric.rational_type", "numeric.complex_type",
-            // temporal.tn, under temporal
-            "temporal.date_type", "temporal.time_type", "temporal.datetime_type", "temporal.duration_type",
-            "temporal.period_type",
-            // net.tn, under net
-            "net.uri_type", "net.uuid_type", "net.email_type", "net.mac_type", "net.ipv4_type", "net.ipv6_type",
-            "net.cidr4_type", "net.cidr6_type", "net.hostname_type", "net.host_type", "net.media_type_type");
-
     private static Map<String, ValueReaderFactory> baseFactories(ValueReaderFactory record, ValueReaderFactory array,
             ValueReaderFactory map, ValueReaderFactory tuple, ValueReaderFactory enumFactory,
-            ValueReaderFactory voidFactory, UnaryOperator<ValueReaderFactory> leaf, ValueReaderFactory choice) {
+            ValueReaderFactory voidFactory, ValueReaderFactory atom, ValueReaderFactory choice) {
         Map<String, ValueReaderFactory> factories = new LinkedHashMap<>();
 
         factories.put("meta.void_type", voidFactory);
@@ -119,20 +134,10 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
         factories.put("meta.array", array);
         factories.put("meta.map", map);
         factories.put("meta.tuple", tuple);
-        factories.put("meta.enum_type", leaf.apply(enumFactory));
+        factories.put("meta.enum_type", enumFactory);
         factories.put("meta.choice", choice);
         factories.put("meta.declared_type", DeclaredReader.FACTORY);
-
-        // Every atom constructor routes to one factory, so what varies is the key and not the value:
-        // AtomTypeReader.ATOM asks AtomParsers which parser the resolved body wants, and that mapping is
-        // stated once, there. What the key set carries is the other fact -- *which constructors are atoms*
-        // -- which nothing else states: BuiltinTypeVocabulary is keyed by type name (`int32`) rather than
-        // constructor name (`integer_type`), and AtomParsers switches on the body's own class. Listing them
-        // is also what makes a constructor this library has never seen, which any schema may declare, reach
-        // NOT_IMPLEMENTED instead of being guessed at from whatever body it happened to resolve to.
-        for (String atomConstructor : ATOM_CONSTRUCTORS) {
-            factories.put(atomConstructor, leaf.apply(AtomTypeReader.ATOM));
-        }
+        factories.put("meta.ref", atom);
 
         // Collections.unmodifiableMap, not Map.copyOf -- preserves the LinkedHashMap's own insertion order
         // (Map.copyOf's own iteration order is unspecified), so the table reads at runtime as it does here.

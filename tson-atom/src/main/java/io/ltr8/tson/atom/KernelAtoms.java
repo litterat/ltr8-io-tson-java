@@ -19,14 +19,16 @@ import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.tson.schema.unicode.TextType;
+import io.ltr8.unicode.identifier.Unicode;
 import java.math.BigInteger;
 import java.net.URI;
+import java.nio.ByteBuffer;
 
 /** The kernel's atoms, {@code meta.tn}'s. */
 final class KernelAtoms {
 
     static final AtomLibrary LIBRARY = AtomLibrary.declaredBy("meta.tn")
-            .family(IntegerType.class, IntegerParser::new)
+            .family(IntegerType.class, IntegerParser::new, AtomFamily.Form.NUMBER, body -> true)
             .family(TextType.class, TextParser::new)
             .family(IdentifierType.class, IdentifierParser::new)
             .family(RegexType.class, RegexParser::new)
@@ -46,12 +48,20 @@ final class KernelAtoms {
             // answer it only for a reader that had been told.
             .name(TextParser.TYPENAME, TextParser.UNCONSTRAINED)
             .reads(String.class, TYPED, TextParser.UNCONSTRAINED)
+            // [TSON-DATA] §2.6 makes NFC the minimum a processor relates, and the lexer leaves a quoted string as
+            // written: a quoted decomposed "café" and an unquoted café are one value.
+            .identity(String.class, Unicode::nfc)
 
             .reads(BigInteger.class, NUMBER, IntegerParser.UNCONSTRAINED)
 
             // One name over one value space: a schemaless document has no type to carry the encoding selector,
             // and [TSON-DATA] §5.3 fixes base64 rather than offering a name per alphabet.
             .atom(BytesParser.TYPENAME, byte[].class, STRING, BytesParser.BASE64)
+            // A byte[] carries Java's identity equality, so without this no two decoded binary values are equal: a
+            // set admits every duplicate and a FIXED field rejects the one value it exists to accept. ByteBuffer.wrap
+            // is a view, not a copy, adding the value equality and hash the array does not have; nothing mutates a
+            // decoded value, so sharing is safe.
+            .identity(byte[].class, ByteBuffer::wrap)
 
             .name(IriParser.TYPENAME, IriParser.UNCONSTRAINED)
             .name(IriParser.REFERENCE_TYPENAME, IriParser.REFERENCE)

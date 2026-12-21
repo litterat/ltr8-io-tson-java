@@ -1,18 +1,29 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
+import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.meta.Alias;
+import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.EnumBody;
+import io.ltr8.tson.schema.meta.Extern;
+import io.ltr8.tson.schema.meta.IncompleteEntry;
+import io.ltr8.tson.schema.meta.NamespaceBody;
+import io.ltr8.tson.schema.meta.ParametricEntry;
+import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.DeclaredType;
+import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -22,10 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * {@link ValueReaderFactoryRegistry} is a fixed, non-extensible {@code constructor name ->
- * ValueReaderFactory} table -- unlike its predecessor, there's no builder to assemble a scoped
- * subset, so this only exercises {@link ValueReaderFactoryResolver#resolve} itself: an unregistered
- * name still fails clearly, a registered one dispatches to a real factory, and {@link
+ * {@link ValueReaderFactoryRegistry} is a fixed, non-extensible table with no builder to assemble a scoped subset, so
+ * this only exercises {@link ValueReaderFactoryResolver#resolve} itself: an unregistered body still fails clearly, a
+ * registered one dispatches to a real factory, every bundled body has one, and {@link
  * ValueReaderFactoryRegistry#tree}/{@link ValueReaderFactoryRegistry#bind} both read {@code boolean} as a
  * real {@code Boolean} (they share the object-binding enum factory; see {@link ValueReaderFactoryRegistry}'s
  * own Javadoc).
@@ -46,14 +56,47 @@ class ValueReaderFactoryRegistryTest {
     void resolveThrowsForAnUnregisteredConstructor() {
         ValueReaderFactoryRegistry registry = ValueReaderFactoryRegistry.tree();
 
-        assertThrows(IllegalStateException.class, () -> registry.resolve("no_such_constructor"));
+        assertThrows(IllegalStateException.class, () -> registry.resolve(ApplyBody.of("pair", "text")));
     }
 
     @Test
     void resolveReturnsTheSameRegisteredFactoryEveryTime() {
         ValueReaderFactoryRegistry registry = ValueReaderFactoryRegistry.tree();
 
-        assertSame(registry.resolve("meta.record"), registry.resolve("meta.record"));
+        Top record = RecordBody.of(RecordBody.fieldMap());
+        assertSame(registry.resolve(record), registry.resolve(record));
+    }
+
+    /**
+     * Every body a bundled schema's entry is compiled through a factory with has one, in both modes, so none of them
+     * is a gap: an atom family a library leaves undeclared is named here, not met as an {@code ErrorReader} at read.
+     */
+    @Test
+    void everyBundledBodyDispatchedToAFactoryHasOne() {
+        TsonCompiledVocabularyRegistry standard = TsonCompiledVocabularyRegistry.withStandardLibrary(
+                ProcessorConfig.defaults());
+        List<String> gaps = new ArrayList<>();
+        for (String id : TsonBundledSchemas.IDS) {
+            TsonSchema linked = standard.resolveLinked(id);
+            for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
+                Top body = entry.getValue();
+                if (ParametricEntry.isParametric(body) || body instanceof Alias || body instanceof Extern
+                        || body instanceof ValueEntry || body instanceof IncompleteEntry) {
+                    continue;
+                }
+                Top read = body instanceof NamespaceBody namespace ? namespace.read() : body;
+                for (ValueReaderFactoryRegistry registry : List.of(ValueReaderFactoryRegistry.tree(),
+                        ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext()))) {
+                    try {
+                        registry.resolve(read);
+                    } catch (IllegalStateException gap) {
+                        gaps.add(id + " " + entry.getKey() + " (" + (registry.binding() == null ? "tree" : "bind")
+                                + "): " + gap.getMessage());
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), gaps, "a bundled body no factory backs");
     }
 
     /**
@@ -73,7 +116,7 @@ class ValueReaderFactoryRegistryTest {
 
         for (ValueReaderFactoryRegistry registry : List.of(ValueReaderFactoryRegistry.tree(),
                 ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext()))) {
-            TsonTypeReader<?> reader = registry.resolve("meta.declared_type").create("declared", declared, CONTEXT);
+            TsonTypeReader<?> reader = registry.resolve(declared).create("declared", declared, CONTEXT);
             assertFalse(reader instanceof ErrorReader, () -> "declared_type errors: " + reader);
         }
     }
@@ -82,10 +125,10 @@ class ValueReaderFactoryRegistryTest {
     void treeAndBindBothReadBooleanEnumMembersAsRealBooleans() {
         Top booleanEntry = new EnumBody(List.of("true", "false"));
 
-        TsonTypeReader<?> treeReader = ValueReaderFactoryRegistry.tree().resolve("meta.enum_type")
+        TsonTypeReader<?> treeReader = ValueReaderFactoryRegistry.tree().resolve(booleanEntry)
                 .create("boolean", booleanEntry, CONTEXT);
         TsonTypeReader<?> bindReader = ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext())
-                .resolve("meta.enum_type").create("boolean", booleanEntry, CONTEXT);
+                .resolve(booleanEntry).create("boolean", booleanEntry, CONTEXT);
 
         // Both use the object-binding enum factory, so boolean reads as a real Boolean (tree wraps it in a TsonAtom).
         assertEquals(Boolean.TRUE, Dom.of((TsonValue) treeReader.read(TestDocuments.document("true"))));
@@ -96,10 +139,10 @@ class ValueReaderFactoryRegistryTest {
     void treeAndBindReadAnOrdinaryEnumMemberAsItsText() {
         Top statusEntry = new EnumBody(List.of("ACTIVE", "INACTIVE"));
 
-        TsonTypeReader<?> treeReader = ValueReaderFactoryRegistry.tree().resolve("meta.enum_type")
+        TsonTypeReader<?> treeReader = ValueReaderFactoryRegistry.tree().resolve(statusEntry)
                 .create("status", statusEntry, CONTEXT);
         TsonTypeReader<?> bindReader = ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext())
-                .resolve("meta.enum_type").create("status", statusEntry, CONTEXT);
+                .resolve(statusEntry).create("status", statusEntry, CONTEXT);
 
         assertEquals("ACTIVE", Dom.of((TsonValue) treeReader.read(TestDocuments.document("ACTIVE"))));
         assertEquals("ACTIVE", bindReader.read(TestDocuments.document("ACTIVE")));

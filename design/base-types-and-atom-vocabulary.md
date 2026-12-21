@@ -14,6 +14,8 @@ reads typed ones. Current form only; history lives in git.
 - `NumberGrammar` identifies and extracts a `NumberForm`; it does not convert to a host numeric type — binding does.
 - Three questions — name (`BuiltinTypeVocabulary`), resolved body (`AtomParsers`), host class (`HostAtoms`) — answered
   by one `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a second table drifts.
+  A family also states its [TSON-JSON] §5 form and its class stability, and a host class's
+  identity is its library's: the engines ask the vocabulary and enumerate no family.
 - Pattern facets are `String`, validated and matched through `ltr8-iregex` (I-Regexp), never `java.util.regex`.
 - Every atom is told apart by its body's constructor, never by its declared name — `value`, `void` and
   `meta.identifier` included, each with a constructor of its own. `boolean` is the one name-keyed read, and only for

@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.compiler.reader.ErrorReader;
+import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.reader.ValueReaderFactory;
@@ -29,9 +29,9 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
     }
 
     /**
-     * Compiles {@code linked} through {@code resolver}'s factories as vocabulary. Every body is dispatched to the
-     * factory for its class's constructor; a body no factory backs stands in as an {@link ErrorReader} ({@link
-     * #unbuildable}), so the schema compiles and only reading a value against that entry fails.
+     * Compiles {@code linked} through {@code resolver}'s factories as vocabulary. Every body is dispatched to its
+     * factory; a body no factory backs stands in as an {@link ErrorReader} ({@link #unbuildable}), so the schema
+     * compiles and only reading a value against that entry fails.
      */
     static TsonCompiledVocabulary compile(TsonSchema linked, ValueReaderFactoryResolver resolver) {
         return compileWith(linked, resolver, Set.of(), false, null);
@@ -49,11 +49,12 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
     private static TsonCompiledVocabulary compileWith(TsonSchema linked, ValueReaderFactoryResolver resolver,
                                                       Set<String> pending, boolean checkpoint,
                                                       TsonSchemaCompiler.ForeignSchemas foreign) {
-        return new TsonCompiledVocabulary(TsonSchemaCompiler.compileWith(linked, name -> {
+        return new TsonCompiledVocabulary(TsonSchemaCompiler.compileWith(linked, body -> {
             try {
-                return resolver.resolve(name);
+                return resolver.resolve(body);
             } catch (RuntimeException noFactory) {
-                return unbuildable(name, noFactory);
+                // A body naming no constructor throws again here: a broken invariant, never a stand-in.
+                return unbuildable(ValueReaderFactoryRegistry.constructorNameOf(body), noFactory);
             }
         }, pending, checkpoint, foreign, TsonSchemaCompiler.bindingOf(resolver), false));
     }
@@ -114,19 +115,5 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
         return (entryName, definition, context) -> new ErrorReader(entryName,
                 new UnsupportedOperationException("'" + entryName + "' holds a '" + constructorName + "' body, which "
                         + "no reader factory backs: " + cause.getMessage(), cause));
-    }
-
-    /**
-     * The constructor name a resolved body identifies as -- its own {@code @Typename}, e.g. {@code "meta.record"}/{@code
-     * "numeric.float_type"}. Package-private so {@link TsonSchemaCompiler} dispatches a body to its factory the same way
-     * this class scopes one. A value entry is built by no constructor and is never dispatched.
-     */
-    static String typenameOf(Top body) {
-        Typename typename = body.getClass().getAnnotation(Typename.class);
-        if (typename == null) {
-            throw new IllegalStateException(body.getClass() + " has no @Typename -- every body a constructor "
-                    + "builds carries one, naming the constructor it is the body of");
-        }
-        return typename.name();
     }
 }

@@ -4,12 +4,10 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.json.reader.*;
 import io.ltr8.tson.json.reader.ValueReaderFactory;
-import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.NamespaceBody;
-import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeInline;
@@ -49,7 +47,7 @@ public final class JsonSchemaCompiler {
         return compile(linkedSchema, ValueReaderFactoryRegistry.tree());
     }
 
-    /** Compiles every entry, dispatching each resolved body to {@code factories} by its constructor name. */
+    /** Compiles every entry, dispatching each resolved body to its factory in {@code factories}. */
     public static JsonCompiledSchema compile(TsonSchema linkedSchema,
                                              ValueReaderFactoryResolver factories) {
         return compile(linkedSchema, factories, null);
@@ -115,7 +113,7 @@ public final class JsonSchemaCompiler {
 
         JsonTypeReader<?> build(TypeInline type) {
             Top read = type.of();
-            return factories.resolve(constructorOf(read)).create(type.text(), read,
+            return factories.resolve(read).create(type.text(), read,
                     new ValueReaderContext(linked, readers, binding));
         }
     }
@@ -197,29 +195,8 @@ public final class JsonSchemaCompiler {
             // A namespace type's value is the map it describes (NamespaceBody#read), its keys read under its key
             // family.
             Top read = body instanceof NamespaceBody namespace ? namespace.read() : body;
-            ValueReaderFactory factory = factories.resolve(constructorOf(read));
+            ValueReaderFactory factory = factories.resolve(read);
             return factory.create(name, read, context);
         }
-    }
-
-    /**
-     * Which constructor a resolved body is an instance of -- the name every {@code Top} leaf carries, so a parametric
-     * record takes {@code record}'s factory, which answers it with the refusal of a parametric record named where a type is
-     * read ([TSON-SCHEMA] §5.10). A value entry names the ordinary type it is a value of, which has no factory:
-     * nothing is typed by such an entry, and its reader is the refusal; an incomplete entry, no type either, the same.
-     */
-    private static String constructorOf(Top body) {
-        if (body instanceof ValueEntry value) {
-            return value.type();
-        }
-        if (body instanceof io.ltr8.tson.schema.meta.IncompleteEntry) {
-            throw new IllegalStateException("an incomplete entry is no type, and has no reader");
-        }
-        Class<?> leaf = body.getClass();
-        Typename typename = leaf.getAnnotation(Typename.class);
-        if (typename == null) {
-            throw new IllegalStateException(leaf + " has no @Typename -- every Top leaf must carry one");
-        }
-        return typename.name();
     }
 }

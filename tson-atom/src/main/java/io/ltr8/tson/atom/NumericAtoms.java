@@ -42,12 +42,15 @@ final class NumericAtoms {
 
     private static AtomLibrary library() {
         AtomLibrary.Builder library = AtomLibrary.declaredBy("numeric.tn")
-                .family(DecimalType.class, DecimalParser::new)
-                .family(FloatType.class, FloatParser::new)
-                .family(RationalType.class, RationalParser::new)
+                .family(DecimalType.class, DecimalParser::new, AtomFamily.Form.NUMBER, body -> true)
+                // A NaN or an infinity is a number token in TSON text and a string in JSON.
+                .family(FloatType.class, FloatParser::new, AtomFamily.Form.NUMBER_OR_STRING,
+                        body -> !body.allowNan() && !body.allowInfinity())
+                // A rational's typed forms straddle classes, as a complex's do, so neither has one.
+                .family(RationalType.class, RationalParser::new, AtomFamily.Form.STRING, body -> false)
                 // The body selects the parser without configuring it: ComplexParser does not model its component
                 // facet.
-                .family(ComplexType.class, body -> ComplexParser.UNCONSTRAINED);
+                .family(ComplexType.class, body -> ComplexParser.UNCONSTRAINED, AtomFamily.Form.STRING, body -> false);
 
         for (int bits : INTEGER_WIDTHS) {
             library.name("int" + bits, signed(bits))
@@ -61,6 +64,12 @@ final class NumericAtoms {
         return library
                 .name(DecimalParser.TYPENAME, DecimalParser.UNCONSTRAINED)
                 .reads(BigDecimal.class, NUMBER, DecimalParser.UNCONSTRAINED)
+                // Scale is a spelling, not part of the value: [TSON-SCHEMA] §5.5 puts the value space outside the
+                // lexical one, so 1 and 1.0 are one `number` and 199.90 and 199.9 are one too. BigDecimal.equals
+                // separates them by scale, which would have a `= 1.0` field turn away a document writing 1,
+                // refusing a conforming document rather than admitting a malformed one. stripTrailingZeros
+                // normalises both directions, including 100 and 1E+2.
+                .identity(BigDecimal.class, BigDecimal::stripTrailingZeros)
                 .name(FloatParser.FLOAT32.typeName(), FloatParser.FLOAT32)
                 .reads(float.class, NUMBER, FloatParser.FLOAT32).reads(Float.class, NUMBER, FloatParser.FLOAT32)
                 .name(FloatParser.FLOAT64.typeName(), FloatParser.FLOAT64)

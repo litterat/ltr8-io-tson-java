@@ -29,39 +29,20 @@ import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ParamRef;
 import io.ltr8.tson.schema.meta.Atom;
-import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.ChoiceBody;
-import io.ltr8.tson.schema.net.Cidr4Type;
-import io.ltr8.tson.schema.net.Cidr6Type;
-import io.ltr8.tson.schema.numeric.ComplexType;
-import io.ltr8.tson.schema.temporal.DateTimeType;
-import io.ltr8.tson.schema.temporal.DateType;
 import io.ltr8.tson.schema.meta.DeclaredType;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.TypeSlots;
 import io.ltr8.tson.schema.meta.DependentBody;
-import io.ltr8.tson.schema.numeric.DecimalType;
-import io.ltr8.tson.schema.temporal.DurationType;
-import io.ltr8.tson.schema.temporal.PeriodType;
-import io.ltr8.tson.schema.net.EmailType;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.meta.FieldGroup;
 import io.ltr8.tson.schema.meta.FieldRole;
-import io.ltr8.tson.schema.numeric.FloatType;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RefBody;
-import io.ltr8.tson.schema.net.HostType;
-import io.ltr8.tson.schema.net.HostnameType;
-import io.ltr8.tson.schema.net.MediaTypeType;
-import io.ltr8.tson.schema.net.Ipv4Type;
-import io.ltr8.tson.schema.net.Ipv6Type;
-import io.ltr8.tson.schema.net.MacType;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.ValueEntry;
-import io.ltr8.tson.schema.numeric.RationalType;
 import io.ltr8.tson.schema.meta.Product;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
@@ -69,9 +50,6 @@ import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.compiler.resolver.Externs;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Extern;
-import io.ltr8.tson.schema.unicode.RegexType;
-import io.ltr8.tson.schema.unicode.TextType;
-import io.ltr8.tson.schema.temporal.TimeType;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TupleBody;
@@ -82,11 +60,8 @@ import io.ltr8.tson.schema.meta.TypeExpr;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.Sum;
-import io.ltr8.tson.schema.net.IriType;
-import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.tson.schema.meta.VoidType;
 import io.ltr8.tson.schema.unicode.IdentifierType;
-import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.Restatement;
@@ -1729,61 +1704,7 @@ public final class TsonSchemaLinker {
                 });
                 checkReferenceNarrows(entryName, reference, namespace, hops);
             }
-            case VoidType ignored -> {
-            }
-            case IdentifierType ignored -> {
-            }
-            case EnumBody ignored -> {
-            }
-            case IntegerType ignored -> {
-            }
-            case TextType ignored -> {
-            }
-            case UriType ignored -> {
-            }
-            case IriType ignored -> {
-            }
-            case RegexType ignored -> {
-            }
-            case DecimalType ignored -> {
-            }
-            case FloatType ignored -> {
-            }
-            case RationalType ignored -> {
-            }
-            case UuidType ignored -> {
-            }
-            case BytesType ignored -> {
-            }
-            case DateType ignored -> {
-            }
-            case TimeType ignored -> {
-            }
-            case DateTimeType ignored -> {
-            }
-            case DurationType ignored -> {
-            }
-            case PeriodType ignored -> {
-            }
-            case Cidr4Type ignored -> {
-            }
-            case Cidr6Type ignored -> {
-            }
-            case EmailType ignored -> {
-            }
-            case MacType ignored -> {
-            }
-            case Ipv4Type ignored -> {
-            }
-            case Ipv6Type ignored -> {
-            }
-            case HostnameType ignored -> {
-            }
-            case HostType ignored -> {
-            }
-            case MediaTypeType ignored -> {
-            }
-            case ComplexType ignored -> {
+            case Atom ignored -> {
             }
             case DeclaredType ignored -> {
             }
