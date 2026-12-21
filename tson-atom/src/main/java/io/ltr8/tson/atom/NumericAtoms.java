@@ -1,6 +1,6 @@
 package io.ltr8.tson.atom;
 
-import static io.ltr8.tson.atom.AtomLibrary.Content.NUMBER;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.NUMBER;
 
 import io.ltr8.number.Complex;
 import io.ltr8.number.Rational;
@@ -9,6 +9,8 @@ import io.ltr8.tson.atom.parser.DecimalParser;
 import io.ltr8.tson.atom.parser.FloatParser;
 import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.atom.parser.RationalParser;
+import io.ltr8.tson.schema.atom.AtomFamily;
+import io.ltr8.tson.schema.atom.AtomLibrary;
 import io.ltr8.tson.schema.numeric.ComplexType;
 import io.ltr8.tson.schema.numeric.DecimalType;
 import io.ltr8.tson.schema.numeric.FloatType;

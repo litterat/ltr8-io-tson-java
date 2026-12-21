@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.schema.atom;
 
 import java.util.Optional;
 

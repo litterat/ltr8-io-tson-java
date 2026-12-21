@@ -25,6 +25,7 @@ import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.KernelNames;
+import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -66,7 +67,7 @@ public final class DataClassObjectWriter {
      * see {@link VocabularyAtoms}. A per-writer mutable copy so a future caller can extend it with their own
      * {@code AtomType}, the write-side mirror of {@code DataBindContext#registerAtom}.
      */
-    private final Map<Class<?>, VocabularyAtoms.Entry> vocabularyAtoms = VocabularyAtoms.defaults();
+    private final Map<Class<?>, WrittenAtom> vocabularyAtoms = VocabularyAtoms.defaults();
 
     /**
      * Re-emits a structurally-read annotation value; see {@link #writeAnnotations}. Held here rather than
@@ -298,7 +299,7 @@ public final class DataClassObjectWriter {
      * formatting difference.
      */
     private void writeAtom(Object value, TsonDataEmitter writer) throws DataBindException {
-        VocabularyAtoms.Entry vocab = vocabularyAtoms.get(value.getClass());
+        WrittenAtom vocab = vocabularyAtoms.get(value.getClass());
         if (vocab != null) {
             writer.typeRef(vocab.typeRef(value)).quotedString(vocab.write(value));
         } else {

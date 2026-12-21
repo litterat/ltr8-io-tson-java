@@ -1,8 +1,8 @@
 package io.ltr8.tson.atom;
 
-import static io.ltr8.tson.atom.AtomLibrary.Content.NUMBER;
-import static io.ltr8.tson.atom.AtomLibrary.Content.STRING;
-import static io.ltr8.tson.atom.AtomLibrary.Content.TYPED;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.NUMBER;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.TYPED;
 
 import io.ltr8.internet.Iri;
 import io.ltr8.tson.atom.parser.BooleanParser;
@@ -15,6 +15,9 @@ import io.ltr8.tson.atom.parser.TextParser;
 import io.ltr8.tson.atom.parser.UriParser;
 import io.ltr8.tson.atom.parser.TypeRefParser;
 import io.ltr8.tson.atom.parser.ValueRefParser;
+import io.ltr8.tson.schema.atom.AtomFamily;
+import io.ltr8.tson.schema.atom.AtomLibrary;
+import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.net.IriType;
@@ -75,9 +78,9 @@ final class KernelAtoms {
             // A URI reads as iri_reference, the widest of the four atoms the class holds: every URI, URI-reference
             // and IRI is an IRI-reference, so the class alone names no narrower contract.
             .reads(URI.class, STRING, IriParser.REFERENCE_AS_JAVA_URI)
-            .writes(URI.class, new VocabularyAtoms.Entry(KernelAtoms::uriTypeRef, IriParser.REFERENCE_AS_JAVA_URI))
+            .writes(URI.class, new WrittenAtom(KernelAtoms::uriTypeRef, IriParser.REFERENCE_AS_JAVA_URI))
             .reads(Iri.class, STRING, IriParser.REFERENCE)
-            .writes(Iri.class, new VocabularyAtoms.Entry(KernelAtoms::iriTypeRef, IriParser.REFERENCE))
+            .writes(Iri.class, new WrittenAtom(KernelAtoms::iriTypeRef, IriParser.REFERENCE))
             .build();
 
     private KernelAtoms() {

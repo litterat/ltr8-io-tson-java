@@ -4,6 +4,7 @@ import io.ltr8.tson.atom.parser.BooleanParser;
 import io.ltr8.tson.atom.parser.EnumParser;
 import io.ltr8.tson.atom.parser.TypeRefParser;
 import io.ltr8.tson.atom.parser.ValueRefParser;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.meta.RefBody;
@@ -100,6 +101,6 @@ public final class AtomParsers {
     public static Optional<AtomType<?>> forRead(Top body, Normalization enumForm) {
         return body instanceof EnumBody enumeration
                 ? Optional.of(new EnumParser(enumeration, enumForm))
-                : AtomVocabulary.STANDARD.forBody(body);
+                : StandardAtoms.VOCABULARY.forBody(body);
     }
 }

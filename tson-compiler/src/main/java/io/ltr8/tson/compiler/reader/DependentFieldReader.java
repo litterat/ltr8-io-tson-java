@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.bind.annotation.Annotated;
-import io.ltr8.tson.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.atom.ReferenceGrammar;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.compiler.TsonReadContext;

@@ -185,7 +185,7 @@ RuntimeException
 │   └── SchemaRefusalException    the schema-side §8.2 refusal; .code() is which of the three rules fired
 ├── SchemaFetchException       io.ltr8.tson.base — .uri(), .reason(); the ONLY exception a SchemaSource may throw
 ├── ContentHashMismatchException  io.ltr8.tson.base — a ?sha256= pin did not match the fetched content
-├── AtomTypeException              io.ltr8.tson.atom (sealed) — .expected()
+├── AtomTypeException              io.ltr8.tson.schema.atom (sealed) — .expected()
 │   ├── AtomParseException         the token is not this atom's grammar (ATOM_FORM_INVALID)
 │   └── AtomValidationException    it parsed, then failed the atom's constraint or range (ATOM_CONSTRAINT_VIOLATION)
 ├── LexException                   (unexported lexer package) malformed UTF-8, non-NFC unquoted token, …

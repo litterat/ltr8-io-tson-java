@@ -3,7 +3,7 @@ package io.ltr8.tson.atom.parser;
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.IriConversionException;
 import io.ltr8.internet.JavaUriConversionException;
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomType;
 import java.net.URI;
 import java.util.Optional;
 

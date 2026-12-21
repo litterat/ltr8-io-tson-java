@@ -9,6 +9,8 @@ import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.atom.parser.MacParser;
 import io.ltr8.tson.atom.parser.TextParser;
 import io.ltr8.tson.atom.parser.UuidParser;
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.numeric.FloatType;

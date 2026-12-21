@@ -1,7 +1,7 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.tson.atom.AtomParseException;
-import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.schema.atom.AtomParseException;
+import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.unicode.units.Quote;
 import java.util.Base64;

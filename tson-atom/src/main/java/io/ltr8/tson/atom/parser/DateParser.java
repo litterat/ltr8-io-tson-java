@@ -5,7 +5,7 @@ import io.ltr8.datetime.DateRefusal;
 import io.ltr8.datetime.DateTimeSyntaxException.Reason;
 import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.datetime.Dates;
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.schema.temporal.DateType;
 import java.time.LocalDate;

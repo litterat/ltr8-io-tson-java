@@ -1,8 +1,8 @@
 # tson-schema — the resolved-schema value model and the registry
 
 The resolved-schema model (pure records, sealed interfaces, enums — §8's model), one package per namespace its entries
-are declared in (`schema.meta`, `unicode`, `numeric`, `net`, `binary`, `temporal`; the unexported `schema.atom` holds the
-families' shared facet mechanics), `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`,
+are declared in (`schema.meta`, `unicode`, `numeric`, `net`, `binary`, `temporal`; `schema.atom` holds the atom
+contract and the families' shared facet mechanics), `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`,
 `TsonBundledSchemas`, and `schema.resolved`, exported to `tson-compiler` alone. Read
 `design/linking-and-compilation.md` for the registry and identity, `design/namespace-types-and-value-entries.md` for
 `NamespaceBody`, `Namespace` and `ValueEntry`, `design/parametric-records.md` for a parametric record (`RecordBody`

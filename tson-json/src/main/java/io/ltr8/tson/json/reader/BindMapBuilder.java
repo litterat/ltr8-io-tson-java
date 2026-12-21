@@ -9,7 +9,7 @@ import io.ltr8.bind.DataClassAnnotated;
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.schema.meta.Namespace;

@@ -57,8 +57,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   One package per namespace its entries are declared in, so a
   kernel name binds by its path (`numeric.integer_type` to `schema.numeric.IntegerType`): `schema.meta` (`Top`, the
   constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`,
-  `schema.net`, `schema.binary` and `schema.temporal` (the atom families), and the unexported `schema.atom` (the
-  facet-comparison mechanics every family shares, `AtomNarrowing` and `AtomCoherence`). **The host
+  `schema.net`, `schema.binary` and `schema.temporal` (the atom families), and `schema.atom` (what every family
+  shares: the contract a library states, `AtomType`, `AtomFamily`, `AtomLibrary` and `AtomVocabulary`, held below the
+  parsers so a registry can carry a vocabulary, and the facet-comparison mechanics, `AtomNarrowing` and
+  `AtomCoherence`). **The host
   value types are not here**: `Rational` and `Complex` are `ltr8-number`'s and the `CidrNetwork` pair `ltr8-internet`'s,
   because *what do I get back from `!rational`?* is a question about the type system rather than about §8's model, and
   they depend on nothing. The model reads them structurally — `RationalType`'s
@@ -89,11 +91,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   parsing contracts). **A module rather than a package inside an engine, because the vocabulary is not an engine's** —
   [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser exactly as a TSON quoted token's text would be, so
   which families a reader binds, and what they read to, is a property of the type system and not of the encoding that carried
-  them. Two packages, split by who touches them: `io.ltr8.tson.atom` is what a caller names — `AtomType`, the two indices
-  over it (`BuiltinTypeVocabulary` by name, `HostAtoms` by host class), `AtomParsers` from a resolved body, `VocabularyAtoms`
-  for the write direction, `IdentifierGrammar` (§7.7's name grammar, built from the kernel's `meta.identifier`),
+  them. Two packages, split by who touches them: `io.ltr8.tson.atom` is what a caller names — the two indices over
+  `tson-schema`'s `AtomType` (`BuiltinTypeVocabulary` by name, `HostAtoms` by host class), `AtomParsers` from a
+  resolved body, `VocabularyAtoms` for the write direction, `IdentifierGrammar` (§7.7's name grammar, built from the
+  kernel's `meta.identifier`),
   `DataNumbers` (§7.6's number grammar, `ltr8-number`'s with every switch on), `NumberNarrowing` (an exact value to
-  the host class a binding asks for) and the exceptions a refusal arrives as;
+  the host class a binding asks for);
   `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
   own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`,
   `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-iregex`, `ltr8-uuid`, `ltr8-datetime`,

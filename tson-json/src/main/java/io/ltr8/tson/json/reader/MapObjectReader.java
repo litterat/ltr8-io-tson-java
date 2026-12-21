@@ -2,8 +2,8 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.bind.DataClassBridge;
 import io.ltr8.tson.atom.AtomRefusal;
-import io.ltr8.tson.atom.AtomType;
-import io.ltr8.tson.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.identifier.ConfusableScope;
 import io.ltr8.tson.json.JsonReadContext;

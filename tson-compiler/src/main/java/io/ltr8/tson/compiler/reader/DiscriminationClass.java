@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.AtomFamily;
-import io.ltr8.tson.atom.AtomVocabulary;
+import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
@@ -113,7 +113,7 @@ public enum DiscriminationClass {
      * none.
      */
     private static Optional<DiscriminationClass> ofAtom(Atom atom) {
-        return AtomVocabulary.STANDARD.familyOf(atom)
+        return StandardAtoms.VOCABULARY.familyOf(atom)
                 .filter(family -> family.classStableFor(atom))
                 .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
     }

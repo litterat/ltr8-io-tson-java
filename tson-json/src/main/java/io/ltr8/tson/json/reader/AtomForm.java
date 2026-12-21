@@ -1,8 +1,8 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.atom.AtomFamily;
-import io.ltr8.tson.atom.AtomType;
-import io.ltr8.tson.atom.AtomVocabulary;
+import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.schema.atom.AtomFamily;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.EnumBody;
@@ -60,7 +60,7 @@ enum AtomForm {
     static AtomForm of(Top body) {
         return switch (body) {
             case EnumBody ignored -> ENUM;
-            case Atom atom -> AtomVocabulary.STANDARD.familyOf(atom).map(family -> switch (family.form()) {
+            case Atom atom -> StandardAtoms.VOCABULARY.familyOf(atom).map(family -> switch (family.form()) {
                 case NUMBER -> NUMBER;
                 case NUMBER_OR_STRING -> NUMBER_OR_STRING;
                 case STRING -> STRING;

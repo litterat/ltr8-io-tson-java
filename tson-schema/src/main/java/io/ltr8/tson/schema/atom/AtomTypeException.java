@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.schema.atom;
 
 /**
  * A built-in vocabulary atom type (§5) rejected a token, either at {@link AtomParseException parse}

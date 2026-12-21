@@ -6,9 +6,9 @@ import io.ltr8.iregex.IRegex;
 import io.ltr8.internet.Mailbox;
 import io.ltr8.internet.MailboxParser;
 import io.ltr8.internet.MailboxRefusal;
-import io.ltr8.tson.atom.AtomParseException;
-import io.ltr8.tson.atom.AtomType;
-import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.schema.atom.AtomParseException;
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.net.EmailType;
 
 /**

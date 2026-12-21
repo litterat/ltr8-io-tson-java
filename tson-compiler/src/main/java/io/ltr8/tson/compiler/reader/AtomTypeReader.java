@@ -12,11 +12,11 @@ import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.atom.AtomRefusal;
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.compiler.atom.RawTokenParser;
-import io.ltr8.tson.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.stream.TokenEvent;
 import io.ltr8.tson.compiler.stream.TsonEvent;
@@ -80,7 +80,7 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
      * says strictly less than the message already does -- a consumer wanting the bound has to recover it by
      * regexing the sentence, which is the one thing {@link Diagnostic}'s structured half exists to avoid.
      * The atom knows the facet it just violated and carries it on the exception; see {@link
-     * io.ltr8.tson.atom.AtomTypeException} for the vocabulary. The name still leads the
+     * io.ltr8.tson.schema.atom.AtomTypeException} for the vocabulary. The name still leads the
      * <em>message</em>, which is where the author needs to see it.
      */
     private final String name;

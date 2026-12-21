@@ -6,7 +6,7 @@ import io.ltr8.datetime.Durations;
 import io.ltr8.datetime.SpanLimitException.Limit;
 import io.ltr8.datetime.SpanSyntaxException.Reason;
 import io.ltr8.datetime.SpanTextException;
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.schema.temporal.DurationType;
 import java.time.Duration;

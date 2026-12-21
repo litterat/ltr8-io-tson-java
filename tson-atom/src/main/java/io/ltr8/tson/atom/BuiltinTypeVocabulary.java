@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom;
 
+import io.ltr8.tson.schema.atom.AtomType;
 import java.util.Optional;
 
 /**
@@ -13,6 +14,6 @@ public final class BuiltinTypeVocabulary {
     }
 
     public static Optional<AtomType<?>> lookup(String typeRef) {
-        return AtomVocabulary.STANDARD.forName(typeRef);
+        return StandardAtoms.VOCABULARY.forName(typeRef);
     }
 }
