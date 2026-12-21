@@ -3,26 +3,16 @@ package io.ltr8.tson.atom;
 import static io.ltr8.tson.atom.AtomLibrary.Content.NUMBER;
 import static io.ltr8.tson.atom.AtomLibrary.Content.STRING;
 import static io.ltr8.tson.atom.AtomLibrary.Content.TYPED;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.tson.atom.parser.TextParser;
-import io.ltr8.tson.schema.meta.Atom;
-import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.meta.RefBody;
-import io.ltr8.tson.schema.meta.VoidType;
 import io.ltr8.tson.schema.unicode.TextType;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 
 class AtomVocabularyTest {
-
-    /** The kernel's own shapes, which {@code AtomParsers} reads by more than the body. */
-    private static final Set<Class<?>> NOT_FAMILIES = Set.of(VoidType.class, EnumBody.class, RefBody.class);
 
     private static final AtomType<?> PARSER = TextParser.UNCONSTRAINED;
 
@@ -82,15 +72,5 @@ class AtomVocabularyTest {
     @Test
     void a_host_class_written_twice_is_refused() {
         refusesTwice("written host class 'java.lang.String'", library -> library.writes(String.class, "text", PARSER));
-    }
-
-    @Test
-    void every_atom_family_is_declared_by_a_standard_library() {
-        List<String> undeclared = Arrays.stream(Atom.class.getPermittedSubclasses())
-                .filter(body -> !NOT_FAMILIES.contains(body))
-                .filter(body -> AtomVocabulary.STANDARD.family(body).isEmpty())
-                .map(Class::getName)
-                .toList();
-        assertEquals(List.of(), undeclared, "an atom family with no AtomLibrary declaring it");
     }
 }

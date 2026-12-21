@@ -1,31 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
-import io.ltr8.tson.schema.binary.BytesType;
-import io.ltr8.tson.schema.net.Cidr4Type;
-import io.ltr8.tson.schema.net.Cidr6Type;
-import io.ltr8.tson.schema.net.EmailType;
-import io.ltr8.tson.schema.net.HostType;
-import io.ltr8.tson.schema.net.HostnameType;
-import io.ltr8.tson.schema.net.Ipv4Type;
-import io.ltr8.tson.schema.net.Ipv6Type;
-import io.ltr8.tson.schema.net.IriType;
-import io.ltr8.tson.schema.net.MacType;
-import io.ltr8.tson.schema.net.MediaTypeType;
-import io.ltr8.tson.schema.net.UriType;
-import io.ltr8.tson.schema.net.UuidType;
-import io.ltr8.tson.schema.numeric.ComplexType;
-import io.ltr8.tson.schema.numeric.DecimalType;
-import io.ltr8.tson.schema.numeric.FloatType;
-import io.ltr8.tson.schema.numeric.IntegerType;
-import io.ltr8.tson.schema.numeric.RationalType;
-import io.ltr8.tson.schema.temporal.DateTimeType;
-import io.ltr8.tson.schema.temporal.DateType;
-import io.ltr8.tson.schema.temporal.DurationType;
-import io.ltr8.tson.schema.temporal.PeriodType;
-import io.ltr8.tson.schema.temporal.TimeType;
-import io.ltr8.tson.schema.unicode.IdentifierType;
-import io.ltr8.tson.schema.unicode.RegexType;
-import io.ltr8.tson.schema.unicode.TextType;
+import io.ltr8.bind.annotation.Union;
 import java.util.List;
 
 /**
@@ -33,18 +8,17 @@ import java.util.List;
  * Top} variant IS-A this. {@link VoidType} backs {@code void}, the atom with no constraint vocabulary; {@link
  * EnumBody} backs {@code boolean} and the kernel's other
  * internal enumerations, a listed set of names; {@link RefBody} backs {@code reference}, a computed one -- the
- * names of the entries whose values are of one type; the remaining variants are the atom constraint-vocabulary
- * families, one per {@code *_type} constructor. {@link DeclaredType} is the sibling sum case -- see {@link
- * Sum}, not here.
+ * names of the entries whose values are of one type; every other variant is an atom constraint-vocabulary family,
+ * one per {@code *_type} constructor. {@link DeclaredType} is the sibling sum case -- see {@link Sum}, not here.
+ *
+ * <p><b>Not sealed, so a library's bodies can live in the module that holds its schema</b>: a sealed type's
+ * permitted subtypes share its module. What that costs is exhaustiveness, so no switch tells one family from
+ * another by its class: a reader, writer or check that needs a family's parser, form or class asks the atom
+ * vocabulary for the family of the body in hand. {@link Union} is what binding reads in the seal's place: each
+ * body described joins.
  */
-public sealed interface Atom extends Type permits VoidType, EnumBody, RefBody, IntegerType,
-        TextType,
-        IdentifierType,
-        UriType, IriType, RegexType,
-        DecimalType, FloatType, RationalType, UuidType, BytesType, DateType, TimeType, DateTimeType, DurationType,
-        PeriodType,
-        Cidr4Type, Cidr6Type, EmailType, MacType, Ipv4Type, Ipv6Type, HostnameType, HostType, MediaTypeType,
-        ComplexType {
+@Union
+public non-sealed interface Atom extends Type {
 
     /**
      * Reports how {@code refined} fails to narrow this atom's own constraints -- an empty list
@@ -100,7 +74,7 @@ public sealed interface Atom extends Type permits VoidType, EnumBody, RefBody, I
      * so a body with several reports them all in one pass -- and the same "only where it is decidable
      * by ordinary value comparison" limit. A family carrying no orderable facet at all ({@link VoidType},
      * and every selector-only family) keeps the default; a family whose bounds are unparsed text
-     * ({@link DurationType}) records why it does the same.
+     * ({@code temporal.duration_type}) records why it does the same.
      */
     default List<String> coherenceCheck() {
         return List.of();

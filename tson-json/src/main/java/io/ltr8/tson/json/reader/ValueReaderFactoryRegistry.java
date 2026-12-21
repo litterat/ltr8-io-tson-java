@@ -115,7 +115,6 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
         Map<String, ValueReaderFactory> factories = new LinkedHashMap<>();
         factories.put("meta.void_type", leaf.apply(AtomReader.VOID));
         factories.put("meta.enum_type", leaf.apply(AtomReader.ATOM));
-        factories.put("meta.ref", leaf.apply(AtomReader.ATOM));
         return factories;
     }
 

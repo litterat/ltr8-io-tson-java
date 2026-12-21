@@ -53,7 +53,7 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
             ValueReaderFactory tuple, ValueReaderFactory enumFactory, ValueReaderFactory voidFactory,
             UnaryOperator<ValueReaderFactory> leaf, ValueReaderFactory choice, DataBindContext binding) {
         this.atom = leaf.apply(AtomTypeReader.ATOM);
-        this.factories = baseFactories(record, array, map, tuple, leaf.apply(enumFactory), voidFactory, atom, choice);
+        this.factories = baseFactories(record, array, map, tuple, leaf.apply(enumFactory), voidFactory, choice);
         this.binding = binding;
     }
 
@@ -126,7 +126,7 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
 
     private static Map<String, ValueReaderFactory> baseFactories(ValueReaderFactory record, ValueReaderFactory array,
             ValueReaderFactory map, ValueReaderFactory tuple, ValueReaderFactory enumFactory,
-            ValueReaderFactory voidFactory, ValueReaderFactory atom, ValueReaderFactory choice) {
+            ValueReaderFactory voidFactory, ValueReaderFactory choice) {
         Map<String, ValueReaderFactory> factories = new LinkedHashMap<>();
 
         factories.put("meta.void_type", voidFactory);
@@ -137,7 +137,6 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
         factories.put("meta.enum_type", enumFactory);
         factories.put("meta.choice", choice);
         factories.put("meta.declared_type", DeclaredReader.FACTORY);
-        factories.put("meta.ref", atom);
 
         // Collections.unmodifiableMap, not Map.copyOf -- preserves the LinkedHashMap's own insertion order
         // (Map.copyOf's own iteration order is unspecified), so the table reads at runtime as it does here.

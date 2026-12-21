@@ -55,7 +55,7 @@ enum AtomForm {
      * §5's table, read off the <em>resolved body</em> rather than off a name -- so a schema's own refinement
      * of a family ({@code price => !decimal ^ { min: 0 }}) takes its parent's form without being listed
      * anywhere, and a family added to the vocabulary takes the form its {@link AtomFamily} states. An atom no
-     * family declares ({@code meta.ref}, {@code void}) is a string.
+     * family declares ({@code void}) is a string.
      */
     static AtomForm of(Top body) {
         return switch (body) {

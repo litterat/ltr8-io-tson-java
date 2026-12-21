@@ -15,7 +15,6 @@ import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Sum;
 
 import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.RecordBody;
 
@@ -90,7 +89,6 @@ public enum DiscriminationClass {
 
     private static Optional<DiscriminationClass> classify(Top def, Function<String, ? extends Top> namespace) {
         return switch (def) {
-            case RefBody ignored -> Optional.of(STRING); // a name, written as a token
             case EnumBody members -> ofEnum(members);
             case RecordBody record when record.isParametric() -> Optional.empty(); // never named bare (§5.10)
             case RecordBody ignored -> Optional.of(BRACE);
