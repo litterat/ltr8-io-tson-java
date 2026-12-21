@@ -8,7 +8,6 @@ import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -80,7 +79,7 @@ class BindingTableTest {
             .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(SOURCES)))).resolve(SOURCES.get(HOST));
 
     private static DataBindContext context(DataNameBinder binder) {
-        return DataBindContext.builder().nameBinder(binder).registerAtoms(AtomContext.hostTypes()).build();
+        return DataBindContext.builder().nameBinder(binder).build();
     }
 
     private static BindingTable strict(Map<String, Class<?>> bound) {

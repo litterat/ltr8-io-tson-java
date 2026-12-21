@@ -8,7 +8,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -83,7 +82,7 @@ class JsonExternLocalSubtypeTest {
                             "mine", Mine.class, "memo", Memo.class)),
                     CanonicalIdentity.canonicalize(ORDER), DataNameBinder.ofMap(Map.of("order", Order.class,
                             "line", Line.class))),
-            DataNameBinder.ofMap(Map.of()))).registerAtoms(AtomContext.hostTypes()).build();
+            DataNameBinder.ofMap(Map.of()))).build();
 
     private static ProcessorConfig config() {
         SchemaSource source = uri -> DOCUMENTS.entrySet().stream()

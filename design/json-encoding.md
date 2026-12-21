@@ -76,9 +76,10 @@ takes a registry of linked schemas and the config they were linked under (`Json.
 keeps JEP 540's static `parse`/`toDisplayString` because a consumer arriving from the JDK's API should find them;
 `Tson` keeps `resolve`, `validate` and the registries.
 
-Both front doors' defaults start from `AtomContext`, because §5.1 hands a string's content to the atom's own parser as
-a TSON quoted token's text would be: which families a reader binds is the type system's property, not the encoding's,
-and a `UUID` component must not be a scalar at one door and taken apart at the other. The conversion is the family's,
+Both front doors register the standard libraries' scalars on the context they are given, because §5.1 hands a
+string's content to the atom's own parser as a TSON quoted token's text would be: which families a reader binds is
+the type system's property, not the encoding's, and a `UUID` component must not be a scalar at one door and taken
+apart at the other. The conversion is the family's,
 through `HostAtoms` (`design/json-facades-binding-writing.md`).
 
 ## The on-ramp, and what it constrains

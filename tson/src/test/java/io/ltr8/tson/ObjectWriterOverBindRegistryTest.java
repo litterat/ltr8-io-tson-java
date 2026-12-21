@@ -6,7 +6,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.MissingBindingException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.schema.TsonSchema;
 
@@ -140,8 +139,7 @@ class ObjectWriterOverBindRegistryTest {
     void aWriterOverAContextAloneCannotDescribeASchema() {
         Tson tson = world.tson(pets(Dog.class, Cat.class));
         TsonSchema home = tson.loader().resolveLinked(HOME);
-        DataBindContext swapped = DataBindContext.builder().nameBinder(pets(Cat.class, Dog.class))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext swapped = DataBindContext.builder().nameBinder(pets(Cat.class, Dog.class)).build();
 
         IllegalStateException refused = assertThrows(IllegalStateException.class,
                 () -> new TsonObjectWriter(swapped).describing(home, "home"));

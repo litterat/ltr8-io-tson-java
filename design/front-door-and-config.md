@@ -18,7 +18,7 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   work, never state. `registerAtom(Class)` asks `ClassBinder.atomForm` first and falls back to a bare `DataClassAtom`
   only for a class declaring none: **the order is the point**, since the bare form written first would settle the class
   in the descriptor cache and make an explicit registration worse than none. The vocabulary for building a context is
-  `ltr8-bind`'s (`DataNameBinder.ofMap`, `orElse`, `registerAtoms(AtomContext.hostTypes())`), so `ProcessorConfig` has
+  `ltr8-bind`'s (`DataNameBinder.ofMap`, `orElse`, `registerAtom`), so `ProcessorConfig` has
   no binding setters restating it; under `orElse` the caller's binder authors a failure, since a name neither knows is a
   missing line of the caller's configuration.
 - **One bind context serves schemas and data.** `Tson.Builder.build()` composes the schema model's binder over its
@@ -29,7 +29,11 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   `build()`. A fixed name never binds a consumer class, one no class binds (`enum`, `numeric.ieee_format`) included;
   the set is read from the documents, so it cannot drift. A library binding no class (core.tn, policy.tn) fixes
   nothing: its values are data. Every other name is the consumer's, `meta.token` and an open map member a consumer
-  schema adds included. The libraries' scalars are registered where the consumer's context lacks them. A value entry
+  schema adds included. The libraries' scalars are registered where the consumer's context lacks them
+  (`TsonLibrary.registerScalars`), by `Tson` and by every facade over a context with no registry behind it
+  (`Json.of(config)`, the two object readers and writers), so a consumer registers none and its own registration of
+  one, bridge and all, stands; a context lacking none is bound through as it is, or each facade built over it would
+  describe its classes again. A facade over a registry takes its config's context, already composed. A value entry
   whose type no class binds is held as a tree. `Tson.dataBindContext()` is the composed
   context, and `objectReader()` and `objectWriter()` are built over the bind registry and take its context, so a
   write tags by the bindings a read inverts. Every reader a `Tson` hands out reads under its registry's processor

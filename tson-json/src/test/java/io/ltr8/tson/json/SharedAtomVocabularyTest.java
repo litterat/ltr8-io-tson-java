@@ -1,66 +1,133 @@
 package io.ltr8.tson.json;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataBindException;
-import io.ltr8.bind.DataClassAtom;
+import io.ltr8.bind.bridge.DataBridge;
+import io.ltr8.tson.Tson;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
+import io.ltr8.tson.compiler.TsonObjectReader;
+import io.ltr8.tson.compiler.TsonObjectWriter;
+import io.ltr8.tson.schema.TsonLibrary;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Both front doors start from one atom vocabulary.
- *
- * <p>[TSON-JSON] §5.1 hands a string's content to the atom's own parser exactly as a TSON quoted token's
- * text would be, so which host types the built-in families read to is a property of the type system and not
- * of the encoding that carried them. {@link AtomContext} therefore lives in {@code tson-atom} beside
- * {@code HostAtoms}, the index from these same classes back to the family that produces each -- and this
- * pins that the JSON front door starts from it rather than from a bare context.
- *
- * <p><b>What this does not claim</b> is that a schemaless read can convert one. A host type is registered so
- * that {@code ltr8-bind} treats it as a scalar rather than taking it apart structurally; the
- * string-to-host-value conversion is the position's own atom parser's, under a schema. A schemaless bind of
- * a {@code UUID} component fails on both encodings alike -- which is the point, since they fail alike --
- * and {@code BACKLOG.md}'s "Binding" section carries the shared conversion that would close it.
+ * Both encodings bind the standard libraries' scalars through a consumer's context that registers none of them: every
+ * front door and facade built over a context registers each it lacks, and keeps the consumer's own registration of
+ * one. [TSON-JSON] §5.1 hands a string's content to the atom's own parser exactly as a TSON quoted token's text would
+ * be, so which classes bind as scalars is the type system's and not either encoding's.
  */
 class SharedAtomVocabularyTest {
 
-    /**
-     * The vocabulary itself, not a copy of it -- a second list here would pass while the two drifted, which
-     * is the failure this test exists to catch.
-     */
-    private static final List<Class<?>> ATOM_HOST_TYPES = AtomContext.hostTypes();
+    public record Stamp(LocalDate on, UUID id) {
+    }
+
+    private static final Stamp STAMP = new Stamp(LocalDate.of(2026, 12, 21),
+            UUID.fromString("9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09"));
+
+    private static final String TSON_STAMP = "{ on: !date 2026-12-21  id: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09 }";
+
+    private static final String JSON_STAMP = "{\"on\":\"2026-12-21\",\"id\":\"9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09\"}";
+
+    private static DataBindContext bare() {
+        return DataBindContext.builder().build();
+    }
+
+    /** A bridge spelling a date as {@code yyyyMMdd}, which the {@code date} atom does not read. */
+    public static final class BasicDateBridge implements DataBridge<String, LocalDate> {
+        @Override
+        public String toData(LocalDate date) {
+            return date.format(DateTimeFormatter.BASIC_ISO_DATE);
+        }
+
+        @Override
+        public LocalDate toObject(String text) {
+            return LocalDate.parse(text, DateTimeFormatter.BASIC_ISO_DATE);
+        }
+    }
+
+    private static DataBindContext bridged() {
+        return DataBindContext.builder().registerAtom(LocalDate.class, new BasicDateBridge()).build();
+    }
 
     @Test
-    void theJsonFrontDoorStartsFromTheSharedVocabulary() throws DataBindException {
-        DataBindContext context = Json.standard().dataBindContext();
+    void aContextRegisteringEveryScalarIsTheOneBoundThroughSoItsDescriptorsAreShared() {
+        DataBindContext composed = TsonLibrary.withScalars(bare(), StandardLibraries.ALL);
+        DataBindContext lacking = bare();
 
-        for (Class<?> type : ATOM_HOST_TYPES) {
-            assertInstanceOf(DataClassAtom.class, context.getDescriptor(type),
-                    () -> type.getSimpleName() + " binds as an atom, not structurally");
+        assertSame(composed, TsonLibrary.withScalars(composed, StandardLibraries.ALL));
+        assertSame(composed, JsonObjectReader.using(composed).dataBindContext());
+        assertSame(composed, Json.of(ProcessorConfig.defaults().withDataBindContext(composed)).dataBindContext());
+        assertNotSame(lacking, JsonObjectReader.using(lacking).dataBindContext());
+    }
+
+    @Test
+    void theDefaultConfigurationRegistersNoScalar() {
+        DataBindContext.Builder defaults = ProcessorConfig.defaults().dataBindContext().toBuilder();
+
+        for (TsonLibrary library : StandardLibraries.ALL) {
+            for (Class<?> scalar : library.scalars()) {
+                assertFalse(defaults.registersAtom(scalar), scalar.getName());
+            }
         }
     }
 
     @Test
-    void soDoesTheStandaloneReader() throws DataBindException {
-        DataBindContext context = JsonObjectReader.standard().dataBindContext();
+    void theTsonFrontDoorBindsTheScalarsThroughABareContext() {
+        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(bare()));
 
-        for (Class<?> type : ATOM_HOST_TYPES) {
-            assertInstanceOf(DataClassAtom.class, context.getDescriptor(type),
-                    () -> type.getSimpleName() + " binds as an atom, not structurally");
-        }
+        assertEquals(STAMP, tson.objectReader().read(TSON_STAMP, Stamp.class));
+        assertEquals(STAMP, tson.objectReader().read(tson.objectWriter().toTson(STAMP), Stamp.class));
     }
 
-    /** A caller's own context still wins -- the default is a starting point, not an override. */
     @Test
-    void aSuppliedContextIsUsedAsGiven() {
-        DataBindContext own = AtomContext.defaultContext();
+    void theTsonFacadesBindTheScalarsThroughABareContext() {
+        assertEquals(STAMP, new TsonObjectReader(bare()).read(TSON_STAMP, Stamp.class));
+        assertEquals(STAMP, new TsonObjectReader(bare()).read(new TsonObjectWriter(bare()).toTson(STAMP), Stamp.class));
+    }
 
-        assertSame(own, Json.of(ProcessorConfig.defaults().withDataBindContext(own)).dataBindContext());
-        assertSame(own, JsonObjectReader.using(own).dataBindContext());
+    @Test
+    void theJsonFrontDoorBindsTheScalarsThroughABareContext() {
+        Json json = Json.of(ProcessorConfig.defaults().withDataBindContext(bare()));
+
+        assertEquals(STAMP, json.objectReader().read(JSON_STAMP, Stamp.class));
+        assertEquals(JSON_STAMP, json.objectWriter().toJson(STAMP));
+    }
+
+    @Test
+    void theJsonFacadesBindTheScalarsThroughABareContext() {
+        assertEquals(STAMP, JsonObjectReader.using(bare()).read(JSON_STAMP, Stamp.class));
+        assertEquals(JSON_STAMP, JsonObjectWriter.using(bare()).toJson(STAMP));
+    }
+
+    @Test
+    void aConsumersOwnBridgeForAScalarStandsInTson() {
+        String written = new TsonObjectWriter(bridged()).toTson(STAMP);
+
+        assertTrue(written.contains("20261221"), written);
+        assertEquals(STAMP, new TsonObjectReader(bridged()).read(written, Stamp.class));
+        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(bridged()));
+        assertEquals(written, tson.objectWriter().toTson(STAMP));
+        assertEquals(STAMP, tson.objectReader().read(written, Stamp.class));
+    }
+
+    @Test
+    void aConsumersOwnBridgeForAScalarStandsInJson() {
+        String written = JsonObjectWriter.using(bridged()).toJson(STAMP);
+
+        assertTrue(written.contains("\"20261221\""), written);
+        assertEquals(STAMP, JsonObjectReader.using(bridged()).read(written, Stamp.class));
+        Json json = Json.of(ProcessorConfig.defaults().withDataBindContext(bridged()));
+        assertEquals(written, json.objectWriter().toJson(STAMP));
+        assertEquals(STAMP, json.objectReader().read(written, Stamp.class));
     }
 }

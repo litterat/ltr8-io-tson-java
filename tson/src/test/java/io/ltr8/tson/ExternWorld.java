@@ -3,7 +3,6 @@ package io.ltr8.tson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -73,7 +72,7 @@ final class ExternWorld {
     /** A processor binding classes through {@code binder}, beside the schema model's own. */
     Tson tson(DataNameBinder binder) {
         return Tson.of(config().withDataBindContext(DataBindContext.builder()
-                .nameBinder(binder).registerAtoms(AtomContext.hostTypes()).build()));
+                .nameBinder(binder).build()));
     }
 
     private ProcessorConfig config() {

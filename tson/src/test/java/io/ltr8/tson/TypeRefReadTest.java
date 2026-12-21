@@ -5,7 +5,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -184,8 +183,7 @@ class TypeRefReadTest {
         Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("typed", Typed.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE))
-                        .registerAtoms(AtomContext.hostTypes()).build()));
+                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
 
         Typed typed = tson.objectReader().read("!!import:\"" + IDS + "\"\n!typed { t: inner }", Typed.class);
 
@@ -200,8 +198,7 @@ class TypeRefReadTest {
         Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("ledger", Ledger.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE))
-                        .registerAtoms(AtomContext.hostTypes()).build()));
+                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
 
         Ledger ledger = tson.objectReader().read("!!import:\"" + IDS + "\"\n!ledger { named: stock_id }",
                 Ledger.class);

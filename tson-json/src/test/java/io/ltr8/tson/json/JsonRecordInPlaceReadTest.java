@@ -6,7 +6,6 @@ import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
@@ -64,8 +63,7 @@ class JsonRecordInPlaceReadTest {
     private static final TsonSchema LINKED = Tson.standard().resolve(SCHEMA);
 
     private static JsonCompiledSchema bound(Map<String, Class<?>> bindings) {
-        DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)).build();
         return JsonSchemaCompiler.compile(LINKED, ValueReaderFactoryRegistry.bind(binding));
     }
 

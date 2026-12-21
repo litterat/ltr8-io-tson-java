@@ -5,7 +5,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.json.tree.JsonValue;
 import org.junit.jupiter.api.Test;
 
@@ -149,8 +148,7 @@ class JsonDeclaredReadTest {
 
     private static Json bound() {
         DataBindContext binding = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("envelope", Envelope.class, "note", Note.class)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+                .nameBinder(DataNameBinder.ofMap(Map.of("envelope", Envelope.class, "note", Note.class))).build();
         Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
         tson.resolve(HOST_SCHEMA);
         return Json.of(tson.schemaRegistry());

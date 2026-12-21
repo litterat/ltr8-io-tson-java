@@ -9,10 +9,7 @@ import io.ltr8.tson.schema.meta.NameRef;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.TypeRef;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 
 /**
  * The scalars the libraries state ({@link TsonLibrary#scalars()}) plus the registrations that cannot live beside
@@ -56,7 +53,7 @@ public final class ResolverBindContext {
     /** {@code builder} with the scalars of {@code libraries} and the schema model's own registrations added. */
     public static DataBindContext.Builder registerDefaults(DataBindContext.Builder builder,
             List<TsonLibrary> libraries) {
-        return builder.registerAtoms(List.copyOf(scalars(libraries)))
+        return TsonLibrary.registerScalars(builder, libraries)
                 .registerAtom(Token.class)
                 .registerAtom(Rational.class)
                 .registerAtom(SourcePosition.class, new SourcePositionStringBridge())
@@ -72,16 +69,11 @@ public final class ResolverBindContext {
 
     /**
      * {@link #registerDefaults(DataBindContext.Builder, List)}, adding each registration only where {@code builder}
-     * does not already hold it -- for a builder derived from a consumer's context, which already registers the
-     * scalars it binds.
+     * does not already hold it -- for a builder derived from a consumer's context, whose own registrations stand.
      */
     public static DataBindContext.Builder registerAbsent(DataBindContext.Builder builder,
             List<TsonLibrary> libraries) {
-        for (Class<?> atom : scalars(libraries)) {
-            if (!builder.registersAtom(atom)) {
-                builder.registerAtom(atom);
-            }
-        }
+        TsonLibrary.registerScalars(builder, libraries);
         if (!builder.registersAtom(Token.class)) {
             builder.registerAtom(Token.class);
         }
@@ -97,14 +89,5 @@ public final class ResolverBindContext {
                 .registerAtom(NameRef.class, new TypeRefNameBridge.ForName());
         }
         return builder;
-    }
-
-    /** One registration each: two libraries may state one scalar. */
-    private static Set<Class<?>> scalars(List<TsonLibrary> libraries) {
-        Set<Class<?>> scalars = new LinkedHashSet<>();
-        for (TsonLibrary library : Objects.requireNonNull(libraries, "libraries")) {
-            scalars.addAll(library.scalars());
-        }
-        return scalars;
     }
 }

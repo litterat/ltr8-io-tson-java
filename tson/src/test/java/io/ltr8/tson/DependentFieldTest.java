@@ -5,7 +5,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -403,8 +402,7 @@ class DependentFieldTest {
         DataNameBinder binder = name -> "cell".equals(name) ? cell : SchemaModelNameBinder.INSTANCE.resolve(name);
         return Tson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, CELLS))))
-                .withDataBindContext(DataBindContext.builder().nameBinder(binder)
-                        .registerAtoms(AtomContext.hostTypes()).registerAtom(Object.class).build()));
+                .withDataBindContext(DataBindContext.builder().nameBinder(binder).registerAtom(Object.class).build()));
     }
 
     @Test
@@ -429,8 +427,7 @@ class DependentFieldTest {
                 : SchemaModelNameBinder.INSTANCE.resolve(name);
         Tson tson = Tson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, CELLS))))
-                .withDataBindContext(DataBindContext.builder().nameBinder(binder)
-                        .registerAtoms(AtomContext.hostTypes()).registerAtom(Object.class).build()));
+                .withDataBindContext(DataBindContext.builder().nameBinder(binder).registerAtom(Object.class).build()));
         String header = "!!import:\"" + ID + "\"\n";
         Grouped grouped = tson.objectReader().read(header + "!grouped { kind: int32  v: 5 }", Grouped.class);
         assertEquals(5, ((Number) grouped.v()).intValue());

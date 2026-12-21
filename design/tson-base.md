@@ -85,13 +85,12 @@ requires a host: a library entry is never fetched.
 
 The host values the built-in atoms read to are libraries' and the JDK's: `Rational` and `Complex` are
 `ltr8-number`'s, the network values (`Iri`, the `CidrNetwork` pair) `ltr8-internet`'s, which this module requires
-transitively. **`io.ltr8.tson.base.bind`** is what a deployment binds with:
-`AtomContext` registers the host values it can name with a `DataBindContext`, so a
-class binds the same under every encoding ([TSON-JSON] §5.1). **That is why this module requires
-`ltr8-bind`, and why doing so costs it nothing**: `ltr8-bind` is a general engine that binds a `DataValue`
-to a Java object and has never heard of a schema — system-library standing, like the `java.net.http` this
-module already rests on. The property that matters holds: nothing here knows what a TSON document or
-a JSON one looks like.
+transitively. `ProcessorConfig` carries the `DataBindContext` a deployment binds with, bare by default: which
+host classes bind as scalars is the libraries' to state ([TSON-JSON] §5.1), and this module sees none of them. **That
+is why this module requires `ltr8-bind`, and why doing so costs it nothing**: `ltr8-bind` is a general engine that
+binds a `DataValue` to a Java object and has never heard of a schema — system-library standing, like the
+`java.net.http` this module already rests on. The property that matters holds: nothing here knows what a TSON
+document or a JSON one looks like.
 **`io.ltr8.tson.base.diagnostics`** is what a **rule** says when a document breaks one — `Refusal`, the four
 `Diagnostic` components a rule determines (code, message, `expected`, `actual`), and a class per family
 stating them once for every encoding. §9.4 makes that an obligation rather than a tidiness: one vocabulary

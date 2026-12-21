@@ -8,7 +8,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.identifier.RestrictionLevel;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.bind.AtomContext;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -52,8 +51,7 @@ final class DiagnosticsSchema {
     }
 
     static TsonCompiledSchema compiled() {
-        DataBindContext context =
-                DataBindContext.builder().nameBinder(BINDER).registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext context = DataBindContext.builder().nameBinder(BINDER).build();
         Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(context));
         return tson.bindRegistry().compile(tson.resolve(readResource("/diagnostics.tn")));
     }

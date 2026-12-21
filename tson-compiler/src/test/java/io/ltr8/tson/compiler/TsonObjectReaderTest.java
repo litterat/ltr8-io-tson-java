@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.bind.annotation.Tuple;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -13,6 +12,7 @@ import io.ltr8.bind.annotation.Typename;
 import io.ltr8.bind.annotation.Union;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
+import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassUnion;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.internet.CidrInet4Network;
@@ -920,8 +920,8 @@ class TsonObjectReaderTest {
     void builtinUuidAnnotationBindsDirectlyThroughTheMapper() throws DataBindException {
         // Unlike Rational/Complex, UUID isn't a Java record, so it doesn't collide with
         // ltr8-bind's record auto-detection -- but it also can't self-declare @Atom (it's a JDK
-        // class), so TsonObjectReader's default DataBindContext pre-registers it (see
-        // AtomContext.defaultContext()) rather than requiring every caller to do so themselves.
+        // class), so TsonObjectReader registers it, with the libraries' other scalars, on the context
+        // it is given rather than requiring every caller to do so themselves.
         UuidHolder h = mapper.read("{ value: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09 }", UuidHolder.class);
         assertEquals(UUID.fromString("9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09"), h.value());
     }
@@ -963,9 +963,8 @@ class TsonObjectReaderTest {
     @Test
     void builtinIpv4AnnotationBindsDirectlyThroughTheMapper() throws DataBindException, UnknownHostException {
         // Ipv4Parser#read always returns Inet4Address specifically (never the broader InetAddress),
-        // and TsonObjectReader's default context registers exactly that class -- see
-        // AtomContext's Javadoc on why the field must be declared Inet4Address, not
-        // InetAddress, to bind directly.
+        // and TsonObjectReader registers exactly that class as a scalar, so the field must be
+        // declared Inet4Address, not InetAddress, to bind directly.
         Ipv4Holder h = mapper.read("{ value: !ipv4 192.168.0.1 }", Ipv4Holder.class);
         assertEquals(InetAddress.getByAddress(new byte[]{(byte) 192, (byte) 168, 0, 1}), h.value());
     }
@@ -1197,15 +1196,16 @@ class TsonObjectReaderTest {
     }
 
     @Test
-    void directBindingToByteArrayFailsWithoutTsonObjectReadersDefaultPreRegistration() throws DataBindException {
-        // byte[].isArray() is true, so ClassBinder's array auto-detection would claim it
-        // ahead of the atom/vocabulary path -- the same shape of collision Rational/Complex have
-        // with record auto-detection, just against arrays instead of records -- on a bare context
-        // that hasn't pre-registered byte[].class the way TsonObjectReader's own default
-        // constructor does (see AtomContext.defaultContext()). This documents *why* that
-        // pre-registration exists.
-        TsonObjectReader bareMapper = new TsonObjectReader(DataBindContext.builder().build());
-        assertThrows(ReadException.class, () -> bareMapper.read("{ value: !bytes TWFu }", BytesHolder.class));
+    void aBareContextBindsByteArrayAsTheScalarTheReaderRegisters() throws DataBindException {
+        // byte[].isArray() is true, so ClassBinder's array auto-detection claims it ahead of the
+        // atom/vocabulary path -- the same shape of collision Rational/Complex have with record
+        // auto-detection -- on a context registering no atom for it, so the reader registers it.
+        DataBindContext bare = DataBindContext.builder().build();
+        assertFalse(bare.getDescriptor(byte[].class) instanceof DataClassAtom);
+
+        BytesHolder h = new TsonObjectReader(bare).read("{ value: !bytes TWFu }", BytesHolder.class);
+
+        assertArrayEquals("Man".getBytes(java.nio.charset.StandardCharsets.UTF_8), h.value());
     }
 
     @Test
@@ -1406,8 +1406,7 @@ class TsonObjectReaderTest {
     @Test
     void anOpenUnionsMemberIsFoundByNameBeforeAnythingHasRegisteredIt() throws DataBindException {
         DataBindContext fresh = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("hexagon", Hexagon.class)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+                .nameBinder(DataNameBinder.ofMap(Map.of("hexagon", Hexagon.class))).build();
         assertEquals(0, ((DataClassUnion) fresh.getDescriptor(OpenShape.class)).memberTypes().length,
                 "nothing has registered a member yet, which is the case under test");
 
@@ -1421,8 +1420,7 @@ class TsonObjectReaderTest {
     @Test
     void aDiscoveredClassThatIsNoMemberIsStillRefused() {
         DataBindContext fresh = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("circle", Circle.class)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+                .nameBinder(DataNameBinder.ofMap(Map.of("circle", Circle.class))).build();
         DiagnosticsCollector collected = new DiagnosticsCollector();
 
         new TsonObjectReader(fresh).withHostTypes().withDiagnostics(collected)
@@ -1459,8 +1457,7 @@ class TsonObjectReaderTest {
     }
 
     private static String openMarkOutcome(boolean sealedFirst) {
-        TsonObjectReader reader = new TsonObjectReader(DataBindContext.builder()
-                .registerAtoms(AtomContext.hostTypes()).build()).withHostTypes();
+        TsonObjectReader reader = new TsonObjectReader(DataBindContext.builder().build()).withHostTypes();
         if (sealedFirst) {
             reader.read("{ mark: !tick { n: 1 } }", SealedMarkHolder.class);
         }

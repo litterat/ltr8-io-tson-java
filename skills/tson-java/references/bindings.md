@@ -105,11 +105,13 @@ another type, declared as its own instance — `hexdigest => !binary.bytes_type 
 type this schema declares or imports, and is read in full as that type; an untagged value there is refused. A
 tree read hands back the value as that type reads it, and a bind the bound object of that type's class.
 
-**The host types are registered on the context, and that is the step nothing reminds you of.**
-`AtomContext.hostTypes()` (`io.ltr8.tson.base.bind`) is the list, `AtomContext.defaultContext()` a context
-with nothing else, and `DataBindContext.builder().registerAtoms(AtomContext.hostTypes())` the way into your
-own. `ResolverBindContext.registerDefaults(builder)` (`io.ltr8.tson.compiler.config`) does the same for the
-schema pipeline's own context.
+**The host types are registered for you.** `Tson.of`, `Json.of(config)`, `TsonObjectReader`, `TsonObjectWriter`,
+`JsonObjectReader.using` and `JsonObjectWriter.using` each register every scalar the standard libraries state
+(`TsonLibrary.scalars()`) that your context does not, and leave a class you registered yourself, bridge and all, as
+you registered it. A context nothing composes — one handed to a compiler directly — takes them through
+`TsonLibrary.registerScalars(builder, StandardLibraries.ALL)`. A facade given a context lacking one binds through a
+copy of it, with a descriptor cache of its own; build many readers over `TsonLibrary.withScalars(context,
+StandardLibraries.ALL)`, or a `Tson`'s `dataBindContext()`, and they share one.
 
 ## Naming the classes for a schema's types
 
@@ -117,13 +119,11 @@ schema pipeline's own context.
 Tson tson = Tson.of(ProcessorConfig.defaults()
         .withDataBindContext(DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "customer", Customer.class)))
-                .registerAtoms(AtomContext.hostTypes())
                 .build()));
 ```
 
-**The vocabulary for building a context is `ltr8-bind`'s**, so all three steps are written out — and two
-of them are the ones a caller forgets: `registerAtoms(AtomContext.hostTypes())`, without which the atoms
-are unbound, and `DataNameBinder.orElse` where a caller's own names should sit *over* the kernel's rather
+**The vocabulary for building a context is `ltr8-bind`'s**, so the steps are written out — and one is the
+step a caller forgets: `DataNameBinder.orElse` where a caller's own names should sit *over* the kernel's rather
 than replace them. **A name outside the map is an error naming the map**, not a class-not-found from
 whatever was consulted last: `orElse` composes the caller's binder over the kernel's, and the caller's is
 the one that authors the failure, because a name neither knows is a missing line of *their* configuration.
@@ -242,8 +242,7 @@ public record Order(String sku, int quantity, String currency) {
 }
 
 Tson v3 = Tson.of(ProcessorConfig.defaults().withDataBindContext(
-        DataBindContext.builder().nameBinder(…).profile("api-3")
-                .registerAtoms(AtomContext.hostTypes()).build()));
+        DataBindContext.builder().nameBinder(…).profile("api-3").build()));
 ```
 
 A `Tson` is one profile: a server speaking two schema versions with one class per type builds one instance

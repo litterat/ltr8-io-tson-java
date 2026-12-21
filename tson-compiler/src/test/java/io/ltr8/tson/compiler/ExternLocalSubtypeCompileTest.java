@@ -4,7 +4,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -94,7 +93,7 @@ class ExternLocalSubtypeCompileTest {
                         CanonicalIdentity.canonicalize(LOCAL), DataNameBinder.ofMap(Map.of("holder", Holder.class,
                                 "mine", Mine.class, "memo", Memo.class)),
                         CanonicalIdentity.canonicalize(ORDER), DataNameBinder.ofMap(Map.of("order", Order.class))),
-                DataNameBinder.ofMap(Map.of()))).registerAtoms(AtomContext.hostTypes()).build();
+                DataNameBinder.ofMap(Map.of()))).build();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linked(), ValueReaderFactoryRegistry.bind(context));
         List<Diagnostic> problems = new ArrayList<>();
         assertEquals(new Holder(new Mine("r", "noon", new Memo("n"))), read(compiled, MINE, problems));

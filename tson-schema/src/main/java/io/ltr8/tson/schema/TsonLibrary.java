@@ -1,5 +1,6 @@
 package io.ltr8.tson.schema;
 
+import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.atom.AtomFamily;
@@ -136,6 +137,40 @@ public final class TsonLibrary {
     /** The host classes a binding treats as scalars, in the order stated. */
     public List<Class<?>> scalars() {
         return scalars;
+    }
+
+    /**
+     * {@code builder} with every scalar of {@code libraries} registered that it registers no atom for: a class the
+     * builder already registers, with or without a bridge, keeps its registration.
+     */
+    public static DataBindContext.Builder registerScalars(DataBindContext.Builder builder,
+            List<TsonLibrary> libraries) {
+        registerAbsent(builder, libraries);
+        return builder;
+    }
+
+    /**
+     * {@code context} itself where it registers every scalar of {@code libraries}, and otherwise a context derived
+     * from it by {@link #registerScalars}. A derived context describes each class again, so a caller building many
+     * readers over one context passes one that registers the scalars, and its descriptors are shared.
+     */
+    public static DataBindContext withScalars(DataBindContext context, List<TsonLibrary> libraries) {
+        DataBindContext.Builder builder = context.toBuilder();
+        return registerAbsent(builder, libraries) ? builder.build() : context;
+    }
+
+    private static boolean registerAbsent(DataBindContext.Builder builder, List<TsonLibrary> libraries) {
+        Objects.requireNonNull(builder, "builder");
+        boolean registered = false;
+        for (TsonLibrary library : Objects.requireNonNull(libraries, "libraries")) {
+            for (Class<?> scalar : library.scalars) {
+                if (!builder.registersAtom(scalar)) {
+                    builder.registerAtom(scalar);
+                    registered = true;
+                }
+            }
+        }
+        return registered;
     }
 
     @Override

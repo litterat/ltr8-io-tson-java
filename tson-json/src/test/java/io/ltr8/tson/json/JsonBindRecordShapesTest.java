@@ -6,7 +6,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -66,8 +65,7 @@ class JsonBindRecordShapesTest {
             "address", Address.class, "letter", Letter.class);
 
     private static ProcessorConfig config(Map<String, Class<?>> bindings) {
-        DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)).build();
         return ProcessorConfig.defaults().withDataBindContext(binding);
     }
 

@@ -7,7 +7,6 @@ import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.EntryKey;
@@ -102,8 +101,7 @@ class JsonExternBindTest {
             identity(PETS), DataNameBinder.ofMap(Map.of("pet", Pet.class, "dog", Dog.class, "cat", Cat.class))),
             DataNameBinder.ofMap(Map.of()));
 
-    private static final DataBindContext BINDING = DataBindContext.builder().nameBinder(BINDER)
-            .registerAtoms(AtomContext.hostTypes()).build();
+    private static final DataBindContext BINDING = DataBindContext.builder().nameBinder(BINDER).build();
 
     private static ProcessorConfig config() {
         SchemaSource source = uri -> DOCUMENTS.entrySet().stream()

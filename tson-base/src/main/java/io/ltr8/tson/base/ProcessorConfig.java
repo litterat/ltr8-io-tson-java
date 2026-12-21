@@ -5,7 +5,6 @@ import io.ltr8.tson.base.policy.*;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.policy.TokenPolicy;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.unicode.identifier.RestrictionLevel;
 import java.util.Objects;
 
@@ -53,7 +52,8 @@ public final class ProcessorConfig {
     }
 
     public static ProcessorConfig defaults() {
-        return new ProcessorConfig( AtomContext.defaultContext(), SchemaAccess.registeredOnly(), ProcessorPolicy.defaults());
+        return new ProcessorConfig(DataBindContext.builder().build(), SchemaAccess.registeredOnly(),
+                ProcessorPolicy.defaults());
     }
 
     public SchemaAccess schemaAccess() {
@@ -95,7 +95,9 @@ public final class ProcessorConfig {
 
     /**
      * The {@link DataBindContext} a processor built from this configuration binds its object readers and
-     * writers against -- defaults to {@link AtomContext#defaultContext()}.
+     * writers against -- defaults to a context with nothing registered. A consumer registers none of the host classes
+     * the libraries read to ({@code UUID}, {@code LocalDate}, ...): the front door or facade built over a context
+     * registers each that the context does not.
      *
      * <p><b>The vocabulary for building one is {@code ltr8-bind}'s, not this class's</b>, so there is one
      * place to learn it and one place it can drift:
@@ -103,7 +105,6 @@ public final class ProcessorConfig {
      * <pre>{@code
      * DataBindContext.builder()
      *         .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class)))
-     *         .registerAtoms(AtomContext.hostTypes())
      *         .build()
      * }</pre>
      *

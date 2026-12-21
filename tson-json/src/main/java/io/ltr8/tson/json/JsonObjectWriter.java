@@ -2,9 +2,10 @@ package io.ltr8.tson.json;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.base.bind.AtomContext;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.io.ByteSink;
 import io.ltr8.tson.json.writer.DataClassObjectWriter;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 
 import java.io.OutputStream;
@@ -47,22 +48,25 @@ public final class JsonObjectWriter {
     private final String indent;
     private final boolean stripAnnotations;
 
-    /** Over {@code context}'s bindings, writing the atoms {@link StandardAtoms#VOCABULARY} declares. */
+    /**
+     * Over {@code context}'s bindings with each scalar of {@link StandardLibraries#ALL} registered that it registers
+     * no atom for, writing the atoms {@link StandardAtoms#VOCABULARY} declares.
+     */
     public static JsonObjectWriter using(DataBindContext context) {
-        return using(context, StandardAtoms.VOCABULARY);
+        return using(TsonLibrary.withScalars(context, StandardLibraries.ALL), StandardAtoms.VOCABULARY);
     }
 
-    /** Over {@code context}'s bindings, writing the atoms {@code atoms} declares. */
+    /** Over {@code context}'s bindings as they stand, writing the atoms {@code atoms} declares. */
     static JsonObjectWriter using(DataBindContext context, AtomVocabulary atoms) {
         return new JsonObjectWriter(context, atoms, "", false);
     }
 
     /**
-     * Over the default bindings -- the JDK scalars and the host types the built-in atom vocabulary reads to
-     * ({@code AtomContext.defaultContext()}), which is what {@link JsonObjectReader#standard()} reads into.
+     * Over a context binding no class of the caller's -- the JDK scalars and the scalars of {@link
+     * StandardLibraries#ALL} -- which is what {@link JsonObjectReader#standard()} reads into.
      */
     public static JsonObjectWriter standard() {
-        return using(AtomContext.defaultContext());
+        return using(DataBindContext.builder().build());
     }
 
     private JsonObjectWriter(DataBindContext context, AtomVocabulary atoms, String indent, boolean stripAnnotations) {

@@ -8,7 +8,6 @@ import io.ltr8.bind.annotation.Profile;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.base.bind.AtomContext;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,11 +18,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * {@link ProcessorConfig#bindings} and {@link ProcessorConfig#profile} -- saying what an application binds in the one
  * place it configures everything else.
- *
- * <p>What it replaces was four lines with two invisible steps in them: a {@code DataNameBinder} over the
- * caller's own names, chained rather than replacing, wrapped in {@code AtomContext.registerDefaults}.
- * Miss the last and atoms are unbound; every test in this repo repeated the incantation, one third of it
- * unnecessary.
  */
 class BindingsConfigTest {
 
@@ -63,11 +57,10 @@ class BindingsConfigTest {
             }
             """;
 
-    /** The binding these tests configure: a map over the kernel's vocabulary, with the atoms registered. */
+    /** The binding these tests configure: a map over the kernel's vocabulary, registering no atom. */
     private static DataBindContext binding(Map<String, Class<?>> names, String profile) {
         DataBindContext.Builder builder = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(names).orElse(SchemaModelNameBinder.INSTANCE))
-                .registerAtoms(AtomContext.hostTypes());
+                .nameBinder(DataNameBinder.ofMap(names).orElse(SchemaModelNameBinder.INSTANCE));
         if (profile != null) {
             builder.profile(profile);
         }

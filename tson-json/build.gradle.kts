@@ -23,7 +23,7 @@ dependencies {
     api(project(":tson-base"))
     api(project(":ltr8-bind"))
 
-    // The atom vocabulary -- TsonAtomContext, so this encoding's default reader binds the host types the
+    // The atom vocabulary -- StandardLibraries' scalars, so this encoding's readers bind the host types the
     // built-in families read to exactly as the TSON text one does. [TSON-JSON] §5.1 is why that is right
     // rather than convenient: a string's content is handed to the atom's own parser exactly as a TSON
     // quoted token's text would be. §5-§8's schema-directed decode needs the rest of it.

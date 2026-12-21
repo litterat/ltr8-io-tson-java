@@ -3,7 +3,7 @@ package io.ltr8.tson.json.perf;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
-import io.ltr8.tson.base.bind.AtomContext;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
@@ -16,6 +16,7 @@ import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.JsonTreeReader;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.perf.AllocationProbe;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -99,9 +100,9 @@ class JsonAllocationHarnessTest {
         Tson tson = Tson.standard();
         TsonSchema linked = tson.resolve(SCHEMA);
         schemaReader = Json.of(tson.schemaRegistry()).treeReader().withSchema(SCHEMA_ID);
-        DataBindContext binding = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext binding = TsonLibrary.registerScalars(DataBindContext.builder()
+                .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class))),
+                StandardLibraries.ALL).build();
         boundOrder = JsonSchemaCompiler.compile(linked, ValueReaderFactoryRegistry.bind(binding))
                 .get("order");
         for (int i = 0; i < 2_000; i++) {

@@ -1,19 +1,20 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.compiler.reader.DataClassObjectReader;
 import io.ltr8.tson.compiler.reader.NamespaceInstanceReader;
 import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.stream.DocumentEnd;
 import io.ltr8.tson.compiler.stream.DocumentStart;
 import io.ltr8.tson.compiler.stream.TsonEvent;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.Namespace;
 
@@ -63,7 +64,6 @@ import java.util.Optional;
  */
 public final class TsonObjectReader {
 
-    private final DataBindContext dataBindContext;
     private final DataClassObjectReader schemaless;
 
     /**
@@ -104,8 +104,7 @@ public final class TsonObjectReader {
     }
 
     private TsonObjectReader(TsonSchemaRegistry registry, TsonCompiledSchemaRegistry bind) {
-        this(registry.config().dataBindContext(),
-                new DataClassObjectReader(registry.config().dataBindContext(), registry.atoms()), bind,
+        this(new DataClassObjectReader(registry.config().dataBindContext(), registry.atoms()), bind,
                 DiagnosticsReceiver.throwing(), null, registry.config().processorPolicy());
     }
 
@@ -120,7 +119,8 @@ public final class TsonObjectReader {
 
     /**
      * Schemaless -- binds to the target class alone, ignoring any {@code !!import} the document declares -- under
-     * {@link ProcessorPolicy#defaults()}.
+     * {@link ProcessorPolicy#defaults()}, through {@code context} with each scalar of {@link StandardLibraries#ALL}
+     * registered that it registers no atom for.
      */
     public TsonObjectReader(DataBindContext context) {
         this(context, ProcessorPolicy.defaults());
@@ -132,20 +132,19 @@ public final class TsonObjectReader {
      * ambient. A schemaless read has no registry to take a policy from, so this is where it is stated.
      */
     public TsonObjectReader(DataBindContext context, ProcessorPolicy policy) {
-        this(context, new DataClassObjectReader(context, StandardAtoms.VOCABULARY), null,
-                DiagnosticsReceiver.throwing(), null, Objects.requireNonNull(policy, "policy"));
+        this(new DataClassObjectReader(TsonLibrary.withScalars(context, StandardLibraries.ALL),
+                StandardAtoms.VOCABULARY), null, DiagnosticsReceiver.throwing(), null,
+                Objects.requireNonNull(policy, "policy"));
     }
 
-    /** Schemaless, over {@link AtomContext#defaultContext()}. */
+    /** Schemaless, over a context binding no class of the caller's. */
     public TsonObjectReader() {
-        this(AtomContext.defaultContext());
+        this(DataBindContext.builder().build());
     }
 
     /** Shares {@code bind} and {@code schemaless} rather than rebuilding them -- a derived reader must keep the original's compiled-schema cache, not start an empty one. */
-    private TsonObjectReader(DataBindContext dataBindContext, DataClassObjectReader schemaless,
-                             TsonCompiledSchemaRegistry bind, DiagnosticsReceiver receiver, List<String> schemaUris,
-                             ProcessorPolicy policy) {
-        this.dataBindContext = dataBindContext;
+    private TsonObjectReader(DataClassObjectReader schemaless, TsonCompiledSchemaRegistry bind,
+                             DiagnosticsReceiver receiver, List<String> schemaUris, ProcessorPolicy policy) {
         this.schemaless = schemaless;
         this.bind = bind;
         this.receiver = receiver;
@@ -164,7 +163,7 @@ public final class TsonObjectReader {
             throw new IllegalStateException("a schemaless TsonObjectReader has no schema environment to resolve '"
                     + schemaUri + "' through -- obtain one from Tson.objectReader()");
         }
-        return new TsonObjectReader(dataBindContext, schemaless, bind, receiver, List.of(schemaUri), policy);
+        return new TsonObjectReader(schemaless, bind, receiver, List.of(schemaUri), policy);
     }
 
     /**
@@ -177,7 +176,7 @@ public final class TsonObjectReader {
             throw new IllegalArgumentException("withImports needs at least one schema to read under");
         }
         withSchema(imports.getFirst()); // refuses a schemaless reader, naming the schema
-        return new TsonObjectReader(dataBindContext, schemaless, bind, receiver, List.copyOf(imports), policy);
+        return new TsonObjectReader(schemaless, bind, receiver, List.copyOf(imports), policy);
     }
 
     /**
@@ -198,7 +197,7 @@ public final class TsonObjectReader {
      * that carries its own receiver, and that one wins.
      */
     public TsonObjectReader withDiagnostics(DiagnosticsReceiver receiver) {
-        return new TsonObjectReader(dataBindContext, schemaless, bind, receiver, schemaUris, policy);
+        return new TsonObjectReader(schemaless, bind, receiver, schemaUris, policy);
     }
 
     /**
@@ -212,7 +211,7 @@ public final class TsonObjectReader {
      * names are still checked, so {@code !uuid nope} remains a problem. Affects the schemaless path only.
      */
     public TsonObjectReader preservingUnknownTypeRefs() {
-        return new TsonObjectReader(dataBindContext, schemaless.preservingUnknownTypeRefs(),
+        return new TsonObjectReader(schemaless.preservingUnknownTypeRefs(),
                 bind, receiver, schemaUris, policy);
     }
 
@@ -231,7 +230,7 @@ public final class TsonObjectReader {
      * schema, the schema names the types.
      */
     public TsonObjectReader withHostTypes() {
-        return new TsonObjectReader(dataBindContext, schemaless.withHostTypes(), bind, receiver, schemaUris, policy);
+        return new TsonObjectReader(schemaless.withHostTypes(), bind, receiver, schemaUris, policy);
     }
 
     /**
@@ -251,7 +250,7 @@ public final class TsonObjectReader {
      * schemaless path only -- under a schema the rule is the schema's, and there is nothing here to relax.
      */
     public TsonObjectReader ignoringUnknownFields() {
-        return new TsonObjectReader(dataBindContext, schemaless.ignoringUnknownFields(),
+        return new TsonObjectReader(schemaless.ignoringUnknownFields(),
                 bind, receiver, schemaUris, policy);
     }
 
@@ -619,7 +618,7 @@ public final class TsonObjectReader {
      */
     private <T> T counted(Function<TsonObjectReader, T> read) {
         CountingReceiver counting = new CountingReceiver(receiver);
-        T value = read.apply(new TsonObjectReader(dataBindContext, schemaless, bind, counting, schemaUris, policy));
+        T value = read.apply(new TsonObjectReader(schemaless, bind, counting, schemaUris, policy));
         return counting.reported() ? null : value;
     }
 

@@ -7,7 +7,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
@@ -63,8 +62,7 @@ class SkeletonDistinctnessPolicyTest {
                 .withIdentifierPolicy(identifiers)
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("registry", Registry.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE))
-                        .registerAtoms(AtomContext.hostTypes()).build()));
+                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
     }
 
     private static List<Diagnostic.Code> codes(List<Diagnostic> problems) {

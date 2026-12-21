@@ -4,13 +4,13 @@ plugins {
 
 dependencies {
     // A general binding engine with no knowledge of TSON -- the same standing as `ltr8-iregex` and the
-    // JDK's own `java.net.http`, both of which this module already rests on. `base.bind` states what a
+    // JDK's own `java.net.http`, both of which this module already rests on. `ProcessorConfig` carries what a
     // deployment binds with; the engine that does it is a system library, not a layer above this one.
     api(project(":ltr8-bind"))
-    // Native recognizers for network text formats. `api`: their values are host types
-    // this module's AtomContext binds, so a consumer naming one in a class needs the module readable.
+    // Native recognizers for network text formats. `api`: `CanonicalIdentity` and the sources split a reference
+    // with `Iri`, and their values are host types the libraries bind, so a consumer naming one needs it readable.
     api("io.ltr8:ltr8-internet:1.0.1")
-    // The media type. `api` for the same reason: `MediaType` is a host type AtomContext binds.
+    // The media type. `api` for the same reason: `MediaType` is a host type the libraries bind.
     api("io.ltr8:ltr8-http:1.0.0")
     // Unicode's identifier mechanisms, a library of its own repository like ltr8-iregex. `api`: the engines above read
     // the tables directly (NFC, NFKC_Casefold, XID), so a module that requires this one reads them without naming a

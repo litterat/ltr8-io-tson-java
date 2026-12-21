@@ -8,7 +8,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.compiler.TsonObjectReader;
@@ -81,8 +80,7 @@ class PeekThenReadTest {
         };
         DataNameBinder binder =
                 name -> "order".equals(name) ? Order.class : SchemaModelNameBinder.INSTANCE.resolve(name);
-        DataBindContext context = DataBindContext.builder().nameBinder(binder).profile(profile)
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext context = DataBindContext.builder().nameBinder(binder).profile(profile).build();
         return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)).withDataBindContext(context));
     }
 
