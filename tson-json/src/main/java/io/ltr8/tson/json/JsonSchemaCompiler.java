@@ -113,7 +113,7 @@ public final class JsonSchemaCompiler {
 
         JsonTypeReader<?> build(TypeInline type) {
             Top read = type.of();
-            return factories.resolve(read).create(type.text(), read,
+            return factories.resolve(linked.registry().atoms(), read).create(type.text(), read,
                     new ValueReaderContext(linked, readers, binding));
         }
     }
@@ -195,7 +195,7 @@ public final class JsonSchemaCompiler {
             // A namespace type's value is the map it describes (NamespaceBody#read), its keys read under its key
             // family.
             Top read = body instanceof NamespaceBody namespace ? namespace.read() : body;
-            ValueReaderFactory factory = factories.resolve(read);
+            ValueReaderFactory factory = factories.resolve(context.atoms(), read);
             return factory.create(name, read, context);
         }
     }

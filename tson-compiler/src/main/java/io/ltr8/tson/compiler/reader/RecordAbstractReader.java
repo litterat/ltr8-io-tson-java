@@ -470,7 +470,7 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
                 throw new IllegalStateException("'" + name + "': name_type '" + body.nameTypeName() + "' reached a "
                         + "reader as no identifier family; the linker admits only one");
             }
-            return new TsonReadContext.FieldNameRule(body.nameTypeName(), AtomParsers.forType(identifiers)
+            return new TsonReadContext.FieldNameRule(body.nameTypeName(), AtomParsers.forType(context.atoms(), identifiers)
                     .orElseThrow(() -> new IllegalStateException("'" + name + "': name_type '" + body.nameTypeName()
                             + "' has no reader of its own")), identifiers.profile(),
                     context.linked().nameForm(name, body));

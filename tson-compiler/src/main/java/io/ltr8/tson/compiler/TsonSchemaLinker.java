@@ -22,8 +22,10 @@ import io.ltr8.tson.compiler.resolver.KindMembers;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.*;
 import io.ltr8.tson.atom.AtomParsers;
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -183,8 +185,8 @@ public final class TsonSchemaLinker {
         }
         // The bootstrap is this library's own artifact, not user input, so it is linked under the default
         // rather than under whatever a caller configured -- a policy should not be able to break the kernel.
-        return linkWith(bootstrap, new TsonSchemaRegistry(ProcessorConfig.defaults()), null,
-                IdentifierPolicy.defaults(), null, Set.of());
+        return linkWith(bootstrap, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY),
+                null, IdentifierPolicy.defaults(), null, Set.of());
     }
 
     /**
@@ -708,10 +710,10 @@ public final class TsonSchemaLinker {
         merged = computeDisjointness(merged, pending, hops);
         // Before the name checks: a member that is not a value of its enum's name type is the more basic verdict,
         // and the per-name rules would otherwise report it as a restricted character.
-        Set<String> refusedEnums = checkEnumTypes(schema, merged, facts, localNames, merged::get,
+        Set<String> refusedEnums = checkEnumTypes(schema, merged, facts, localNames, merged::get, hops.atoms(),
                 receiver);
         Set<String> refusedRecords = checkFieldNameTypes(schema, merged, facts, localNames, merged::get,
-                receiver);
+                hops.atoms(), receiver);
         refusedEnums.addAll(refusedRecords);
         for (String name : localNames) {
             if (!refusedRecords.contains(name)) {
@@ -724,7 +726,7 @@ public final class TsonSchemaLinker {
         Set<String> blamedOnce = new LinkedHashSet<>();
         Map<String, Top> namespace = merged;
         Function<String, Optional<String>> constructors = name -> constructorOf(name, namespace.get(name), facts);
-        ValuesByName byName = new ValuesByName(schema, merged, facts, origins, values, hops.identities());
+        ValuesByName byName = new ValuesByName(schema, merged, facts, origins, values, hops.identities(), hops.atoms());
         // Named by what the author wrote: its declared name, or the form or application an entry with no source
         // position records.
         Function<Map.Entry<String, Top>, RuntimeException> judged = entry -> {
@@ -808,14 +810,15 @@ public final class TsonSchemaLinker {
 
         checkValuesByName(schema, merged, facts, origins, localNames, values, hops, receiver);
         checkEveryEntryIsInhabited(schema, merged, facts, applications, localNames, receiver);
-        checkRecordExtension(schema, merged, facts, applications, localNames, origins, enumForms, receiver);
+        checkRecordExtension(schema, merged, facts, applications, localNames, origins, enumForms, hops.atoms(),
+                receiver);
 
         AnnotatedMap<String, Top> annotated = withNameAnnotations(merged, schema, registry);
         checkDisjointAssertions(schema, annotated, facts, localNames, receiver);
         checkTaggedVariantsAreNamed(schema, annotated, facts, localNames, receiver);
         checkChoiceVariantsAreDisjoint(schema, annotated, facts, localNames, hops, receiver);
         closure.set(annotated);
-        reached.set(new ValuesByName(schema, annotated, facts, origins, values, hops.identities()));
+        reached.set(new ValuesByName(schema, annotated, facts, origins, values, hops.identities(), hops.atoms()));
 
         TsonSchema linked = new TsonSchema(schema.id(), schema.imports(),
                 new Namespace<>(KernelNames.SCHEMA, annotated), schema.bootstrap(), facts, schema.restatements(), origins,
@@ -899,7 +902,7 @@ public final class TsonSchemaLinker {
                                         Map<String, EntryFacts> facts, Map<String, String> origins,
                                         Set<String> localNames, IdentifierPolicy identifiers,
                                         DataBindContext values, ExternHops hops, DiagnosticsReceiver receiver) {
-        ValuesByName names = new ValuesByName(schema, merged, facts, origins, values, hops.identities());
+        ValuesByName names = new ValuesByName(schema, merged, facts, origins, values, hops.identities(), hops.atoms());
         HeldValues held = new HeldValues(linked, schema.heldValues(), merged, identifiers);
         for (String name : localNames) {
             held.check(name, names,
@@ -929,7 +932,7 @@ public final class TsonSchemaLinker {
                                           Map<String, String> origins, Set<String> localNames,
                                           DataBindContext values, ExternHops hops,
                                           DiagnosticsReceiver receiver) {
-        ValuesByName judged = new ValuesByName(schema, merged, facts, origins, values, hops.identities());
+        ValuesByName judged = new ValuesByName(schema, merged, facts, origins, values, hops.identities(), hops.atoms());
         for (String name : localNames) {
             Top definition = merged.get(name);
             List<ValueByName> held = schema.valuesByName().get(name);
@@ -993,9 +996,9 @@ public final class TsonSchemaLinker {
     private static Set<String> checkEnumTypes(TsonResolvedSchema schema, Map<String, Top> merged,
                                               Map<String, EntryFacts> facts,
                                               Set<String> localNames, Function<String, Top> structure,
-                                              DiagnosticsReceiver receiver) {
+                                              AtomVocabulary atoms, DiagnosticsReceiver receiver) {
         Set<String> refused = new LinkedHashSet<>();
-        for (EnumLabels.Violation violation : EnumLabels.check(merged, facts, localNames, structure)) {
+        for (EnumLabels.Violation violation : EnumLabels.check(atoms, merged, facts, localNames, structure)) {
             report(receiver, schema, violation.entry(), at(facts, violation.entry()), violation.message());
             refused.add(violation.entry());
         }
@@ -1011,9 +1014,9 @@ public final class TsonSchemaLinker {
     private static Set<String> checkFieldNameTypes(TsonResolvedSchema schema, Map<String, Top> merged,
                                                    Map<String, EntryFacts> facts,
                                                    Set<String> localNames, Function<String, Top> structure,
-                                                   DiagnosticsReceiver receiver) {
+                                                   AtomVocabulary atoms, DiagnosticsReceiver receiver) {
         Set<String> refused = new LinkedHashSet<>();
-        for (EnumLabels.Violation violation : FieldNames.check(merged, localNames, structure)) {
+        for (EnumLabels.Violation violation : FieldNames.check(atoms, merged, localNames, structure)) {
             report(receiver, schema, violation.entry(), at(facts, violation.entry()), violation.message());
             refused.add(violation.entry());
         }
@@ -1037,9 +1040,10 @@ public final class TsonSchemaLinker {
                                              Map<String, EntryFacts> facts,
                                              Map<String, ApplyBody> applications,
                                              Set<String> localNames, Map<String, String> origins,
-                                             Map<String, Normalization> enumForms, DiagnosticsReceiver receiver) {
+                                             Map<String, Normalization> enumForms, AtomVocabulary atoms,
+                                             DiagnosticsReceiver receiver) {
         for (RecordExtension.Violation violation
-                : RecordExtension.check(merged, facts, applications, localNames, origins, enumForms)) {
+                : RecordExtension.check(atoms, merged, facts, applications, localNames, origins, enumForms)) {
             report(receiver, schema, violation.entry(), at(facts, violation.entry()), violation.message());
         }
     }
@@ -2135,7 +2139,7 @@ public final class TsonSchemaLinker {
                 return Optional.empty();
             }
         } else {
-            Optional<AtomType<?>> parser = valueParser(inherited.typeExpr(), namespace, constructors);
+            Optional<AtomType<?>> parser = valueParser(hops.atoms(), inherited.typeExpr(), namespace, constructors);
             if (parser.isEmpty()) {
                 return Optional.empty();
             }
@@ -2171,7 +2175,7 @@ public final class TsonSchemaLinker {
      * The parser a field's {@code ~}/{@code =} value is read by, an enum in its label form; empty where no token is a
      * value of the type. A type written in place has no entry a label form is recorded under.
      */
-    private static Optional<AtomType<?>> valueParser(TypeExpr type, Map<String, Top> namespace,
+    private static Optional<AtomType<?>> valueParser(AtomVocabulary atoms, TypeExpr type, Map<String, Top> namespace,
                                                      Function<String, Optional<String>> constructors) {
         Optional<Top> target = valueBody(type, namespace);
         if (target.isEmpty()) {
@@ -2182,7 +2186,7 @@ public final class TsonSchemaLinker {
         }
         Optional<String> constructor = type instanceof TypeRef reference
                 ? constructors.apply(AliasChain.terminal(reference.name(), namespace)) : Optional.empty();
-        return AtomParsers.forType(target.get(), EnumLabels.labelForm(target.get(), constructor, namespace,
+        return AtomParsers.forType(atoms, target.get(), EnumLabels.labelForm(target.get(), constructor, namespace,
                 namespace::get));
     }
 
@@ -2291,7 +2295,7 @@ public final class TsonSchemaLinker {
                     TypeRef.of(value.text()), reference.of().name());
             return;
         }
-        Optional<AtomType<?>> parser = valueParser(field.typeExpr(), namespace, constructors);
+        Optional<AtomType<?>> parser = valueParser(hops.atoms(), field.typeExpr(), namespace, constructors);
         if (parser.isEmpty()) {
             throw notAScalarType(entryName, fieldName, field, value, target);
         }

@@ -5,6 +5,7 @@ import io.ltr8.tson.atom.parser.EnumParser;
 import io.ltr8.tson.atom.parser.TypeRefParser;
 import io.ltr8.tson.atom.parser.ValueRefParser;
 import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.meta.RefBody;
@@ -13,7 +14,8 @@ import java.util.Optional;
 
 /**
  * A resolved atom body to the {@link AtomType} that parses tokens against it -- the answer to "does this
- * token satisfy this type?" for a caller that holds a schema-model body and nothing else.
+ * token satisfy this type?" for a caller that holds a schema-model body and the vocabulary it reads in, a linked
+ * schema's registry's ({@code TsonSchemaRegistry.atoms()}).
  *
  * <p><b>Distinct from {@link BuiltinTypeVocabulary}, which answers a different question.</b> That maps a
  * built-in <em>name</em> ({@code int32}) to a parser with the constraints §5 fixes for it; this maps a
@@ -41,14 +43,19 @@ public final class AtomParsers {
      *
      * <p><b>{@code void} yields nothing.</b> It is the type with no value, so no token is one.
      */
+    public static Optional<AtomType<?>> forType(AtomVocabulary atoms, Top body) {
+        return forType(atoms, body, Normalization.NONE);
+    }
+
+    /** {@link #forType(AtomVocabulary, Top)} in {@link StandardAtoms#VOCABULARY}, for a kernel constant. */
     public static Optional<AtomType<?>> forType(Top body) {
-        return forType(body, Normalization.NONE);
+        return forType(StandardAtoms.VOCABULARY, body);
     }
 
     /**
-     * {@link #forType(Top)}, with the form an enum matches its members in: its name type's {@code normalization}
-     * ([TSON-SCHEMA] §5.5), which the body does not carry -- {@code enum_type.name_type} names an entry the governing
-     * meta may hold, which only linking sees, so the caller supplies what linking recorded
+     * {@link #forType(AtomVocabulary, Top)}, with the form an enum matches its members in: its name type's {@code
+     * normalization} ([TSON-SCHEMA] §5.5), which the body does not carry -- {@code enum_type.name_type} names an
+     * entry the governing meta may hold, which only linking sees, so the caller supplies what linking recorded
      * ({@code TsonSchema.enumForms}). Ignored for every other body.
      *
      * <p>A reference that names values is this library's gap here, an {@link UnsupportedOperationException}: these
@@ -56,13 +63,13 @@ public final class AtomParsers {
      * schema links, and such a reference's value is judged by what its name reaches, which only the schema's own link
      * can follow -- the linker judges a field's {@code ~}/{@code =} there itself.
      */
-    public static Optional<AtomType<?>> forType(Top body, Normalization enumForm) {
+    public static Optional<AtomType<?>> forType(AtomVocabulary atoms, Top body, Normalization enumForm) {
         if (body instanceof RefBody reference && !reference.namesTypes()) {
             throw new UnsupportedOperationException("a value a schema writes at a reference-typed position ('meta.ref<"
                     + reference.of().text()
                     + ">') is not yet judged: a reference's value is judged by what its name reaches");
         }
-        return forRead(body, enumForm);
+        return forRead(atoms, body, enumForm);
     }
 
     /**
@@ -87,20 +94,21 @@ public final class AtomParsers {
      * reads the host value its members stand for, a {@code Boolean}, through the vocabulary's own parser, so it reads
      * alike with a schema and without one; every other entry reads as its body does.
      */
-    public static Optional<AtomType<?>> forEntry(String name, Top body, Normalization enumForm) {
+    public static Optional<AtomType<?>> forEntry(AtomVocabulary atoms, String name, Top body,
+            Normalization enumForm) {
         if (body instanceof EnumBody && BooleanParser.TYPENAME.equals(name)) {
             return Optional.of(BooleanParser.INSTANCE);
         }
-        return forRead(body, enumForm);
+        return forRead(atoms, body, enumForm);
     }
 
     /**
-     * {@link #forType(Top, Normalization)} for a position a data document is read at, where a reference that names
-     * values is read too: its closure is the reading document's.
+     * {@link #forType(AtomVocabulary, Top, Normalization)} for a position a data document is read at, where a
+     * reference that names values is read too: its closure is the reading document's.
      */
-    public static Optional<AtomType<?>> forRead(Top body, Normalization enumForm) {
+    public static Optional<AtomType<?>> forRead(AtomVocabulary atoms, Top body, Normalization enumForm) {
         return body instanceof EnumBody enumeration
                 ? Optional.of(new EnumParser(enumeration, enumForm))
-                : StandardAtoms.VOCABULARY.forBody(body);
+                : atoms.forBody(body);
     }
 }

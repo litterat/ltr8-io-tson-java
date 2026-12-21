@@ -6,6 +6,7 @@ import io.ltr8.tson.compiler.reader.*;
 import io.ltr8.tson.compiler.reader.DeferredTypeReader;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.ParametricEntry;
@@ -25,7 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 /**
  * Compiles a {@link TsonSchema} into a {@link TsonCompiledSchema} -- the "compile" stage of
@@ -118,7 +119,7 @@ public final class TsonSchemaCompiler {
      * Each foreign schema compiled once for one compile and whatever it reaches, in that compile's mode, for a compile
      * with no compiled registry to share them through.
      */
-    private static ForeignSchemas onePerCompile(Function<Top, ValueReaderFactory> factoryFor,
+    private static ForeignSchemas onePerCompile(BiFunction<AtomVocabulary, Top, ValueReaderFactory> factoryFor,
                                                 io.ltr8.bind.DataBindContext binding, boolean strict) {
         Map<String, TsonCompiledSchema> compiled = new java.util.HashMap<>();
         return new ForeignSchemas() {
@@ -164,8 +165,9 @@ public final class TsonSchemaCompiler {
      * BindingTable#checkpoint}), of which the compiled schema answers nothing.
      */
     static TsonCompiledSchema compileWith(
-            TsonSchema linkedSchema, Function<Top, ValueReaderFactory> factoryFor, Set<String> pending,
-            boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding, boolean strict) {
+            TsonSchema linkedSchema, BiFunction<AtomVocabulary, Top, ValueReaderFactory> factoryFor,
+            Set<String> pending, boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding,
+            boolean strict) {
         BindingTable bindings = binding == null ? null
                 : strict ? BindingTable.strict(linkedSchema, binding) : BindingTable.checkpoint(linkedSchema, binding);
         Compilation compilation = new Compilation(linkedSchema, factoryFor, pending, checkpoint,
@@ -194,12 +196,12 @@ public final class TsonSchemaCompiler {
      */
     private static final class InlineReaders {
         private final TsonSchema linked;
-        private final Function<Top, ValueReaderFactory> factoryFor;
+        private final BiFunction<AtomVocabulary, Top, ValueReaderFactory> factoryFor;
         private final Map<String, Set<String>> namesMeaning;
         private final BindingTable loaded;
         private CompiledReaders readers;
 
-        InlineReaders(TsonSchema linked, Function<Top, ValueReaderFactory> factoryFor,
+        InlineReaders(TsonSchema linked, BiFunction<AtomVocabulary, Top, ValueReaderFactory> factoryFor,
                       Map<String, Set<String>> namesMeaning, BindingTable loaded) {
             this.linked = linked;
             this.factoryFor = factoryFor;
@@ -209,7 +211,7 @@ public final class TsonSchemaCompiler {
 
         TsonTypeReader<?> build(TypeInline type) {
             Top read = type.of();
-            ValueReaderFactory factory = factoryFor.apply(read);
+            ValueReaderFactory factory = factoryFor.apply(linked.registry().atoms(), read);
             TsonTypeReader<?> built = factory.create(type.text(), read,
                     new ValueReaderContext(linked, readers, namesMeaning, loaded));
             // §7.2 at the position: no tag names a type written in place, so the guard admits none.
@@ -232,7 +234,7 @@ public final class TsonSchemaCompiler {
      */
     private static final class Compilation {
         private final TsonSchema linked;
-        private final Function<Top, ValueReaderFactory> factoryFor;
+        private final BiFunction<AtomVocabulary, Top, ValueReaderFactory> factoryFor;
         private final Map<String, TsonTypeReader<?>> finished = new LinkedHashMap<>();
         private final Set<String> building = new LinkedHashSet<>();
 
@@ -265,8 +267,8 @@ public final class TsonSchemaCompiler {
         /** What each entry binds to under {@link #binding}, loaded before any reader is built; null for trees. */
         private final BindingTable loaded;
 
-        Compilation(TsonSchema linked, Function<Top, ValueReaderFactory> factoryFor, Set<String> pending,
-                    boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding,
+        Compilation(TsonSchema linked, BiFunction<AtomVocabulary, Top, ValueReaderFactory> factoryFor,
+                    Set<String> pending, boolean checkpoint, ForeignSchemas foreign, io.ltr8.bind.DataBindContext binding,
                     BindingTable loaded) {
             this.foreign = foreign;
             this.binding = binding;
@@ -456,7 +458,7 @@ public final class TsonSchemaCompiler {
             // A namespace type's value is the map it describes (NamespaceBody#read), its keys read under its key
             // family.
             Top read = body instanceof NamespaceBody namespace ? namespace.read() : body;
-            ValueReaderFactory factory = factoryFor.apply(read);
+            ValueReaderFactory factory = factoryFor.apply(linked.registry().atoms(), read);
             TsonTypeReader<?> built = factory.create(name, read,
                     new ValueReaderContext(linked, readers, namesMeaning, loaded));
             if (body instanceof NamespaceBody && KernelNames.SCHEMA.equals(name) && linked.isKernel(name)) {

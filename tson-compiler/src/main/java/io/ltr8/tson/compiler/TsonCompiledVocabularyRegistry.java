@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.*;
@@ -145,7 +146,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
 
     /** A core over a fresh, empty registry under the defaults with {@code context} and {@code source}. */
     public TsonCompiledVocabularyRegistry(DataBindContext context, SchemaSource source) {
-        this(new TsonSchemaRegistry(configOf(context, source)));
+        this(new TsonSchemaRegistry(configOf(context, source), StandardAtoms.VOCABULARY));
     }
 
     private static ProcessorConfig configOf(DataBindContext context, SchemaSource source) {

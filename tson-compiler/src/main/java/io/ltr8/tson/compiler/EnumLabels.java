@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.compiler.reader.ValueIdentity;
 import io.ltr8.tson.compiler.resolver.NameType;
@@ -59,19 +60,20 @@ final class EnumLabels {
     }
 
     /** Every violation among {@code localNames}, in their order. */
-    static List<Violation> check(Map<String, Top> merged, Map<String, EntryFacts> facts,
+    static List<Violation> check(AtomVocabulary atoms, Map<String, Top> merged, Map<String, EntryFacts> facts,
                                  Set<String> localNames, Function<String, Top> structure) {
         List<Violation> violations = new ArrayList<>();
         for (String name : localNames) {
             if (merged.get(name) instanceof EnumBody body) {
-                check(name, body, TsonSchemaLinker.constructorOf(name, body, facts), merged, structure)
+                check(atoms, name, body, TsonSchemaLinker.constructorOf(name, body, facts), merged, structure)
                         .ifPresent(violations::add);
             }
         }
         return List.copyOf(violations);
     }
 
-    private static Optional<Violation> check(String name, EnumBody body, Optional<String> constructor,
+    private static Optional<Violation> check(AtomVocabulary atoms, String name, EnumBody body,
+                                             Optional<String> constructor,
                                              Map<String, Top> merged,
                                              Function<String, Top> structure) {
         Optional<NameType.Resolved> resolved = NameType.of(body, constructor, merged::get, structure);
@@ -94,7 +96,7 @@ final class EnumLabels {
                         + "cannot judge names -- " + form.get()));
             }
         }
-        Optional<AtomType<?>> parser = AtomParsers.forType(label.definition());
+        Optional<AtomType<?>> parser = AtomParsers.forType(atoms, label.definition());
         if (parser.isEmpty()) {
             return Optional.empty(); // a text family this library has no parser for: nothing to judge members by
         }

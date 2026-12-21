@@ -5,6 +5,7 @@ import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -40,6 +41,10 @@ public record ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver reade
      */
     public ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver readers) {
         this(linked, readers, Subsumption.namesMeaning(linked.entries()));
+    }
+
+    public AtomVocabulary atoms() {
+        return linked.registry().atoms();
     }
 
     /**

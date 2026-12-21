@@ -132,10 +132,10 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
         AtomType<?> parser = (switch (field.typeExpr()) {
             case io.ltr8.tson.schema.meta.TypeRef reference -> {
                 String terminal = AliasChain.terminal(reference.name(), entries::get);
-                yield AtomParsers.forRead(entries.get(terminal), linked.enumForm(terminal));
+                yield AtomParsers.forRead(linked.registry().atoms(), entries.get(terminal), linked.enumForm(terminal));
             }
             case io.ltr8.tson.schema.meta.TypeInline inline ->
-                    AtomParsers.forRead(inline.of(), Normalization.NONE);
+                    AtomParsers.forRead(linked.registry().atoms(), inline.of(), Normalization.NONE);
         }).orElseThrow(() -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
                 + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
         return new Selector(Unicode.nfc(name), parser);

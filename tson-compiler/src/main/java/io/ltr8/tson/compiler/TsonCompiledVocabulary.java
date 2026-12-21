@@ -49,9 +49,9 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
     private static TsonCompiledVocabulary compileWith(TsonSchema linked, ValueReaderFactoryResolver resolver,
                                                       Set<String> pending, boolean checkpoint,
                                                       TsonSchemaCompiler.ForeignSchemas foreign) {
-        return new TsonCompiledVocabulary(TsonSchemaCompiler.compileWith(linked, body -> {
+        return new TsonCompiledVocabulary(TsonSchemaCompiler.compileWith(linked, (atoms, body) -> {
             try {
-                return resolver.resolve(body);
+                return resolver.resolve(atoms, body);
             } catch (RuntimeException noFactory) {
                 // A body naming no constructor throws again here: a broken invariant, never a stand-in.
                 return unbuildable(ValueReaderFactoryRegistry.constructorNameOf(body), noFactory);

@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.compiler.reader.ValueIdentity;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.TsonSchema;
@@ -64,17 +65,17 @@ final class FieldNames {
     }
 
     /** Every violation among the records in {@code localNames}, in their order. */
-    static List<EnumLabels.Violation> check(Map<String, Top> merged, Set<String> localNames,
+    static List<EnumLabels.Violation> check(AtomVocabulary atoms, Map<String, Top> merged, Set<String> localNames,
                                             Function<String, Top> structure) {
         List<EnumLabels.Violation> violations = new ArrayList<>();
         for (String name : localNames) {
             Top definition = merged.get(name);
             // A parametric record's field names are each application's, so they are judged once, here.
             Optional<EnumLabels.Violation> violation = definition instanceof RecordBody record
-                    ? check(name, "'" + name + "'", definition, record, merged, structure) : Optional.empty();
+                    ? check(atoms, name, "'" + name + "'", definition, record, merged, structure) : Optional.empty();
             for (TypeInline inline : inPlace(definition)) {
-                violation = violation.or(() -> check(name, inPlace(name, inline), inline.of(), (RecordBody) inline.of(),
-                        merged, structure));
+                violation = violation.or(() -> check(atoms, name, inPlace(name, inline), inline.of(),
+                        (RecordBody) inline.of(), merged, structure));
             }
             violation.ifPresent(violations::add);
         }
@@ -121,7 +122,8 @@ final class FieldNames {
     }
 
     /** {@code body}'s violation, reported against {@code name} and named in its message as {@code who}. */
-    private static Optional<EnumLabels.Violation> check(String name, String who, Top definition, RecordBody body,
+    private static Optional<EnumLabels.Violation> check(AtomVocabulary atoms, String name, String who, Top definition,
+                                                        RecordBody body,
                                                         Map<String, Top> merged,
                                                         Function<String, Top> structure) {
         Optional<NameType.Resolved> resolved = NameType.of(definition, Optional.empty(), merged::get, structure);
@@ -161,7 +163,7 @@ final class FieldNames {
                         + "keyed by text ([TSON-SCHEMA] §5.2)"));
             }
         }
-        Optional<AtomType<?>> parser = AtomParsers.forType(type.definition());
+        Optional<AtomType<?>> parser = AtomParsers.forType(atoms, type.definition());
         if (parser.isEmpty()) {
             return Optional.empty();
         }

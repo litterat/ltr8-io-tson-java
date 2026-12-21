@@ -4,6 +4,7 @@ import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
 
@@ -32,6 +33,10 @@ public record ValueReaderContext(TsonSchema linked, TypeReaderResolver readers,
     /** A context a tree-mode compile builds within, which binds nothing. */
     public ValueReaderContext(TsonSchema linked, TypeReaderResolver readers) {
         this(linked, readers, null);
+    }
+
+    public AtomVocabulary atoms() {
+        return linked.registry().atoms();
     }
 
     /**

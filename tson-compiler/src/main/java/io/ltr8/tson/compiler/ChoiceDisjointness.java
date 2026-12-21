@@ -41,9 +41,9 @@ final class ChoiceDisjointness {
         Set<DiscriminationClass> seen = EnumSet.noneOf(DiscriminationClass.class);
         for (TypeExpr variant : choice.variants()) {
             Optional<DiscriminationClass> variantClass = variant instanceof TypeRef reference
-                    ? hops.discrimination(reference.name()).orElseGet(() -> DiscriminationClass.of(variant,
-                            namespace::get))
-                    : DiscriminationClass.of(variant, namespace::get);
+                    ? hops.discrimination(reference.name()).orElseGet(() -> DiscriminationClass.of(hops.atoms(),
+                            variant, namespace::get))
+                    : DiscriminationClass.of(hops.atoms(), variant, namespace::get);
             if (variantClass.isEmpty() || !seen.add(variantClass.get())) {
                 return false;
             }

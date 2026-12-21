@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -44,7 +45,8 @@ class RecordTreeReaderTest {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("integer", integerEntry);
         entries.put("point", RecordBody.of(RecordBody.fieldMap(valueField)));
-        return new TsonSchema("test-schema", List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults()));
+        return new TsonSchema("test-schema", List.of(), entries,
+                new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY));
     }
 
     private static Top atomEntry(IntegerType body) {

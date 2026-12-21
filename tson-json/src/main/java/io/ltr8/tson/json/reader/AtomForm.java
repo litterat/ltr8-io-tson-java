@@ -1,8 +1,8 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.EnumBody;
@@ -54,13 +54,13 @@ enum AtomForm {
     /**
      * §5's table, read off the <em>resolved body</em> rather than off a name -- so a schema's own refinement
      * of a family ({@code price => !decimal ^ { min: 0 }}) takes its parent's form without being listed
-     * anywhere, and a family added to the vocabulary takes the form its {@link AtomFamily} states. An atom no
+     * anywhere, and a family added to {@code atoms} takes the form its {@link AtomFamily} states. An atom no
      * family declares ({@code void}) is a string.
      */
-    static AtomForm of(Top body) {
+    static AtomForm of(AtomVocabulary atoms, Top body) {
         return switch (body) {
             case EnumBody ignored -> ENUM;
-            case Atom atom -> StandardAtoms.VOCABULARY.familyOf(atom).map(family -> switch (family.form()) {
+            case Atom atom -> atoms.familyOf(atom).map(family -> switch (family.form()) {
                 case NUMBER -> NUMBER;
                 case NUMBER_OR_STRING -> NUMBER_OR_STRING;
                 case STRING -> STRING;
@@ -71,11 +71,11 @@ enum AtomForm {
     }
 
     /**
-     * {@link #of(Top)} for a body read by {@code parser}: an enum whose members stand for a {@code Boolean}, as {@code
-     * boolean}'s do ({@code AtomParsers.forEntry}), is written as a JSON boolean.
+     * {@link #of(AtomVocabulary, Top)} for a body read by {@code parser}: an enum whose members stand for a {@code
+     * Boolean}, as {@code boolean}'s do ({@code AtomParsers.forEntry}), is written as a JSON boolean.
      */
-    static AtomForm of(Top body, AtomType<?> parser) {
-        return body instanceof EnumBody && parser.boundTo(Boolean.class).isPresent() ? BOOLEAN : of(body);
+    static AtomForm of(AtomVocabulary atoms, Top body, AtomType<?> parser) {
+        return body instanceof EnumBody && parser.boundTo(Boolean.class).isPresent() ? BOOLEAN : of(atoms, body);
     }
 
     /**

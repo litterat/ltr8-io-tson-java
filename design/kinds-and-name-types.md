@@ -160,7 +160,7 @@ atom, string-class like any other (`design/choice-disjointness.md`).
 - **The form is recorded, because no reader can recompute it.** An enum matches its members in its name type's
   `normalization` ([TSON-SCHEMA] §5.5). No reader resolves a name type, so the linker records each enum whose form is
   not `NONE` in `TsonSchema.enumForms` (`EnumLabels.labelForm`), each judged in the schema that declares it. Every
-  site that builds an enum parser passes the form to `AtomParsers.forType(body, form)`; the linker's own field-value
+  site that builds an enum parser passes the form to `AtomParsers.forType(atoms, body, form)`; the linker's own field-value
   check asks `labelForm`, and `RecordExtension`'s pin check reads the map.
 
 ## What a record's `name_type` obliges (`FieldNames`, §5.2)

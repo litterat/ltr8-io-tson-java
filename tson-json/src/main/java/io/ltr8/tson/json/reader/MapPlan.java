@@ -101,7 +101,7 @@ record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean vo
         AliasChain.Landed terminal = AliasChain.landed(linked, keyTypeName).orElseThrow(() ->
                 new IllegalStateException("'" + keyTypeName + "' does not resolve -- linking should have refused it"));
         return terminal.definition() instanceof Atom atom
-                ? AtomParsers.forRead(atom, terminal.in().enumForm(terminal.name()))
+                ? AtomParsers.forRead(terminal.in().registry().atoms(), atom, terminal.in().enumForm(terminal.name()))
                 : Optional.empty();
     }
 }

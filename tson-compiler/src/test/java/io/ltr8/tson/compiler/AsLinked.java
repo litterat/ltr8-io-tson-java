@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -21,7 +22,7 @@ public final class AsLinked {
     }
 
     public static TsonSchema of(TsonResolvedSchema schema, Map<String, String> entryOrigins) {
-        return of(schema, entryOrigins, new TsonSchemaRegistry(ProcessorConfig.defaults()));
+        return of(schema, entryOrigins, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY));
     }
 
     public static TsonSchema of(TsonResolvedSchema schema, TsonSchemaRegistry registry) {

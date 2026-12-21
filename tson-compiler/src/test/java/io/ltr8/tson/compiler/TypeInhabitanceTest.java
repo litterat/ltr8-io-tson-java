@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaSource;
@@ -254,7 +255,7 @@ class TypeInhabitanceTest {
                 RecordBody.fieldMap(Map.entry("x", RecordField.required(TypeRef.of("x"))))));
 
         TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/two.tn",
-                List.of(), entries), new TsonSchemaRegistry(ProcessorConfig.defaults()), problems);
+                List.of(), entries), new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY), problems);
 
         List<Diagnostic> reported = problems.diagnostics();
         assertTrue(reported.size() >= 2, () -> "expected one per entry, got " + reported);

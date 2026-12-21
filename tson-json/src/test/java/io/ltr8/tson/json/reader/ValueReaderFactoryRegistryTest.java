@@ -3,6 +3,7 @@ package io.ltr8.tson.json.reader;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.ltr8.tson.Tson;
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Alias;
@@ -39,7 +40,7 @@ class ValueReaderFactoryRegistryTest {
                 Top read = body instanceof NamespaceBody namespace ? namespace.read() : body;
                 modes.forEach((mode, registry) -> {
                     try {
-                        registry.resolve(read);
+                        registry.resolve(StandardAtoms.VOCABULARY, read);
                     } catch (IllegalStateException gap) {
                         gaps.add(id + " " + entry.getKey() + " (" + mode + "): " + gap.getMessage());
                     }
