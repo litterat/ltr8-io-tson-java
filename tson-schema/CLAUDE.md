@@ -1,9 +1,10 @@
 # tson-schema — the resolved-schema value model and the registry
 
 The resolved-schema model (pure records, sealed interfaces, enums — §8's model), one package per namespace its entries
-are declared in (`schema.meta`, `unicode`, `numeric`, `net`, `binary`, `temporal`; `schema.atom` holds the atom
-contract and the families' shared facet mechanics), `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`,
-`TsonBundledSchemas`, and `schema.resolved`, exported to `tson-compiler` alone. Read
+are declared in (`schema.meta`, `unicode`, `numeric`, `net`, `binary`; `schema.atom` holds the atom contract and the
+families' shared facet mechanics; temporal.tn's records are `ltr8-tson-temporal`'s),
+`TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`, `TsonBundledSchemas`, and `schema.resolved`, exported to
+`tson-compiler` alone. Read
 `design/linking-and-compilation.md` for the registry and identity, `design/namespace-types-and-value-entries.md` for
 `NamespaceBody`, `Namespace` and `ValueEntry`, `design/parametric-records.md` for a parametric record (`RecordBody`
 with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
@@ -33,4 +34,6 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 - `register` refuses a schema linked in another registry, a fork's base included: a schema built by hand names the
   registry it is registered in.
 - The registry never overwrites an identity. Bundled schema text comes from `spec/m/` at build time and is verified
-  against `TsonBundledSchemas`' digests on every load: after editing one, run `scripts/restamp-bundled-schemas.sh`.
+  against the held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`) on every load: after editing one, run
+  `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves five of the six; temporal.tn's text is its
+  library's.

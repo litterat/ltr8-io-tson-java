@@ -674,10 +674,10 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 }
 
 public final class TsonBundledSchemas {
-    public static final String META_ID / NUMERIC_ID / TEMPORAL_ID / NET_ID / CORE_ID / POLICY_ID; // META_ID: kernel
-    public static final String META_SHA256 / NUMERIC_SHA256 / TEMPORAL_SHA256 / NET_SHA256 / CORE_SHA256 / POLICY_SHA256;
+    public static final String META_ID / NUMERIC_ID / NET_ID / CORE_ID / POLICY_ID; // META_ID: kernel
+    public static final String META_SHA256 / NUMERIC_SHA256 / NET_SHA256 / CORE_SHA256 / POLICY_SHA256;
     public static boolean isKernel(String identity);    // meta.tn, the one kernel document, pre-loaded
-    public static String fetch(String uri);
+    public static String fetch(String uri);             // the five above; temporal.tn is TsonTemporal's
 }
 
 public final class TsonLibrary {                        // one pre-loaded document; no equals
@@ -699,7 +699,16 @@ public final class TsonLibrary {                        // one pre-loaded docume
 ```
 
 `StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the six as `TsonLibrary` values, `META`, `NUMERIC`,
-`TEMPORAL`, `NET`, `CORE`, `POLICY`, and `ALL` in dependency order.
+`TEMPORAL`, `NET`, `CORE`, `POLICY`, and `ALL` in dependency order. `TEMPORAL` is `TsonTemporal.LIBRARY`, of the module
+`ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole:
+
+```java
+public final class TsonTemporal {
+    public static final String ID;                      // https://tson.io/2026/40/m/temporal.tn
+    public static final String SHA256;                  // its content-hash digest
+    public static final TsonLibrary LIBRARY;            // the text, the five families and their atoms
+}
+```
 
 `policy.tn` is the processor policy's vocabulary, every entry a member of its `policy` map — `policy.restriction_level`,
 `policy.token_policy`, `policy.identifier_policy` (`level`, `per_segment`, `skeleton_distinctness`, `permitting`),
@@ -726,7 +735,8 @@ interfaces and enums, §8's `Top` and its bodies — one package per namespace i
 `io.ltr8.tson.schema.meta` (`Top`, `Type`, `Atom`, the constructor bodies, `Namespace`, `ValueEntry`, `TypeRef`, …),
 `unicode` (`TextType`, `IdentifierType`, `RegexType`, `TextFamily`), `numeric` (`IntegerType`, `IntegerSize`,
 `DecimalType`, `FloatType`, `RationalType`, `ComplexType`), `net` (`IriType`, `UriType`, `EmailType`, `UuidType`, …),
-`binary` (`BytesType`) and `temporal` (`DateType`, `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`). A schema
+`binary` (`BytesType`); temporal.tn's (`DateType`, `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in
+`ltr8-tson-temporal`'s `io.ltr8.tson.temporal`. A schema
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key
@@ -1232,8 +1242,8 @@ and none for a whole second, and an offset of zero as `Z`; it refuses a year out
 seconds. A duration is a number of seconds, its magnitude at most 2^63 - 1 nanoseconds; a period a number of months
 within an `int`, its bounds and step compared on the months. With a caller's functions that capture nothing, a parse,
 a refusal and `writeText` allocate nothing; `isValid` builds no value. `!date`, `!time`, `!datetime`, `!duration` and
-`!period` read through readers bound to the refusal of `tson-atom`'s own exceptions, their facets the options, and
-write through `text`, its refusal a `WriteException`.
+`!period` read through readers bound to the refusal of `ltr8-tson-temporal`'s own exceptions, their facets the
+options, and write through `text`, its refusal a `WriteException`.
 
 ## `io.ltr8.bytes` (module `ltr8-bytes`)
 

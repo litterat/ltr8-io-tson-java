@@ -23,7 +23,7 @@ only). It implements both spec parts — Class 1
 (the text data format) and Class 2 (the schema layer) — passes the shared conformance suite, and carries a
 JSON encoding of the same data model ([TSON-JSON], Part 3, drafted in the repository).
 
-Nineteen JPMS modules, all published together as `io.ltr8:<module>`:
+Twenty JPMS modules, all published together as `io.ltr8:<module>`:
 
 | Module           | Java module name          | What it is                                                     |
 | ---------------- | ------------------------- | -------------------------------------------------------------- |
@@ -31,6 +31,7 @@ Nineteen JPMS modules, all published together as `io.ltr8:<module>`:
 | `tson-compiler`  | `io.ltr8.tson.compiler`   | the engine: lexer, both grammars, readers, writers, registries  |
 | `tson-base`      | `io.ltr8.tson.base`       | what every encoding shares: `Diagnostic`, `ProcessorConfig`, the policies, schema sources |
 | `tson-atom`      | `io.ltr8.tson.atom`       | the built-in atom vocabulary: which tokens each atom accepts, what Java value results |
+| `ltr8-tson-temporal` | `io.ltr8.tson.temporal` | temporal.tn's library, `TsonTemporal`: the document, its constraint records (`DateType`, `DurationType`, …) and its five atoms' parsers |
 | `tson-encoding`  | `io.ltr8.tson.encoding`   | `TsonTypeBinding`: which Java class a schema type binds to, as a compiled schema's `binding(…)` answers it |
 | `tson-tree`      | `io.ltr8.tson.tree`       | `TsonValue` and its node types — the read output of tree mode   |
 | `tson-schema`    | `io.ltr8.tson.schema`     | the resolved-schema value model and the registry                |

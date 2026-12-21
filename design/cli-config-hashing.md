@@ -1,9 +1,10 @@
 # CLI, bundled schemas, and content hashing
 
-The outer ring: the bundled schema resources (`TsonBundledSchemas`), content hashing (`TsonContentHash`) and the
-commands on it, the `tson` command (`tson-cli`), and the two default bind contexts. The restamp procedure is
-`design/process.md`'s; pin verification per identity is `design/compiled-registries.md`'s; the exit-code ranking's
-reasons are `TsonCli.exitCodeFor`'s Javadoc. Each command's class Javadoc carries its own decisions.
+The outer ring: the bundled schema resources (`TsonBundledSchemas`, and `TsonTemporal` for temporal.tn), content
+hashing (`TsonContentHash`) and the commands on it, the `tson` command (`tson-cli`), and the two default bind
+contexts. The restamp procedure is `design/process.md`'s; pin verification per identity is
+`design/compiled-registries.md`'s; the exit-code ranking's reasons are `TsonCli.exitCodeFor`'s Javadoc. Each command's
+class Javadoc carries its own decisions.
 
 **Invariants**
 
@@ -11,8 +12,9 @@ reasons are `TsonCli.exitCodeFor`'s Javadoc. Each command's class Javadoc carrie
   reference carrying a pin is checked before use. "Content hash" is the spec's term ([TSON-DATA] §2.2.1,
   [TSON-SCHEMA] §10.2), never shortened to "hash" in a type name.
 - The content hash covers every byte past the `!!id` line's terminator; a leading BOM is stripped, never hashed.
-- `TsonBundledSchemas`' digests are over the `spec/m/` bytes, the one copy on disk (`processResources` packages
-  it), and are checked against the packaged resource on every load. Editing a bundled schema moves the whole pinned
+- The held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`) are over the `spec/m/` bytes, the one copy on disk
+  (each module's `processResources` packages its documents), and are checked against the packaged resource on every
+  load. Editing a bundled schema moves the whole pinned
   chain bottom-up; `scripts/restamp-bundled-schemas.sh` does it and `--check` reports staleness and writes nothing.
 - Files are classified as schema or data by the root's tag (`!schema`) and matched by embedded `!!id`, never
   filename; `-` is stdin, at most once, always data. `.json` is the one extension read, on [TSON-JSON] §3.1's

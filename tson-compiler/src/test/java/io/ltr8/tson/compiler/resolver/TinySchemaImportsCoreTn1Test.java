@@ -15,6 +15,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -84,7 +85,7 @@ class TinySchemaImportsCoreTn1Test {
         DataBindContext context = ResolverBindContext.registerDefaults(DataBindContext.builder()
                 .nameBinder(MANUAL_BINDER)).build();
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
-                .withDataBindContext(context).withSchemaAccess(SchemaAccess.of(TsonBundledSchemas::fetch)),
+                .withDataBindContext(context).withSchemaAccess(SchemaAccess.of(BundledTexts::fetch)),
                 StandardLibraries.ALL);
         TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry);
         TsonCompiledSchemaLoader loader = registry;
@@ -92,7 +93,7 @@ class TinySchemaImportsCoreTn1Test {
         // the kernel's own bootstrap case, registered explicitly -- see TsonBundledSchemas's own
         // class Javadoc for why this step can't just be another loader.load(...) call.
         SchemaDocument metaKernelDocument = new TsonSchemaParser(
-                TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
+                BundledTexts.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
         TsonResolvedSchema resolvedMetaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
         registry.register(resolvedMetaKernel);
 

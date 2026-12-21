@@ -5,6 +5,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.net.Ipv4Type;
@@ -69,7 +70,7 @@ class KernelUnderMetaTest {
         assertEquals(Set.of("number", "rational", "complex", "int8", "int16", "int32", "int128", "int256",
                 "uint8", "uint16", "uint32", "uint64", "uint128", "uint256", "float32", "float64"),
                 rootNames(TsonBundledSchemas.NUMERIC_ID));
-        assertEquals(Set.of("date", "time", "datetime", "duration", "period"), rootNames(TsonBundledSchemas.TEMPORAL_ID));
+        assertEquals(Set.of("date", "time", "datetime", "duration", "period"), rootNames(TsonTemporal.ID));
         assertEquals(Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
                 "uri_reference", "uri", "uuid"), rootNames(TsonBundledSchemas.NET_ID));
         assertEquals(Set.of("deprecated", "title", "comment", "examples", "read_only", "write_only"),
@@ -78,7 +79,7 @@ class KernelUnderMetaTest {
         TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NET_ID), core.originOf("net.uuid_type"));
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NUMERIC_ID), core.originOf("int32"));
-        assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.TEMPORAL_ID),
+        assertEquals(CanonicalIdentity.canonicalize(TsonTemporal.ID),
                 core.originOf("temporal.date_type"));
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.META_ID), core.originOf("binary.bytes_type"));
         assertTrue(core.isKernel("binary.bytes_type") && core.isKernel("bytes"));
@@ -91,8 +92,8 @@ class KernelUnderMetaTest {
     /** A library imports the kernel alone: a schema importing one sees its names and the kernel's, and no other's. */
     @Test
     void aLibraryImportedAloneBringsItsOwnNamesAndTheKernels() {
-        assertEquals(List.of(), problems(TsonBundledSchemas.TEMPORAL_ID, "event => { at: date  label: text }"));
-        assertFalse(problems(TsonBundledSchemas.TEMPORAL_ID, "count => { n: int32 }").isEmpty());
+        assertEquals(List.of(), problems(TsonTemporal.ID, "event => { at: date  label: text }"));
+        assertFalse(problems(TsonTemporal.ID, "count => { n: int32 }").isEmpty());
         assertFalse(problems(TsonBundledSchemas.NUMERIC_ID, "who => { id: uuid }").isEmpty());
         assertEquals(List.of(), problems(TsonBundledSchemas.NUMERIC_ID, "date => { day: uint8  month: uint8 }"),
                 "temporal.tn's root names are free to a schema that does not import it");
@@ -145,7 +146,7 @@ class KernelUnderMetaTest {
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NUMERIC_ID), core.originOf("numeric.decimal_type"));
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NET_ID), core.originOf("net.uri_type"));
         for (String map : List.of("atom", "numeric", "unicode", "net", "binary")) {
-            assertFalse(problems(TsonBundledSchemas.TEMPORAL_ID, map + " => { n: integer }").isEmpty(), map);
+            assertFalse(problems(TsonTemporal.ID, map + " => { n: integer }").isEmpty(), map);
         }
     }
 
@@ -272,11 +273,11 @@ class KernelUnderMetaTest {
         assertEquals(Ipv4Type.class, SchemaModelNameBinder.INSTANCE.resolve("net.ipv4_type"));
         assertEquals(io.ltr8.tson.schema.numeric.DecimalType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("numeric.decimal_type"));
-        assertEquals(io.ltr8.tson.schema.temporal.DateType.class,
+        assertEquals(io.ltr8.tson.temporal.DateType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("temporal.date_type"));
         assertEquals(io.ltr8.tson.schema.binary.BytesType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("binary.bytes_type"));
-        assertEquals(io.ltr8.tson.schema.temporal.DateTimeType.class,
+        assertEquals(io.ltr8.tson.temporal.DateTimeType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("temporal.datetime_type"));
         assertEquals(io.ltr8.tson.schema.numeric.IntegerType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("numeric.integer_type"));

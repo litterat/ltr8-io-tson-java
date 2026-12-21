@@ -2,6 +2,7 @@ package io.ltr8.tson.atom;
 
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
+import io.ltr8.tson.temporal.TsonTemporal;
 import java.util.List;
 
 /** The six documents this library bundles, each with the atoms it declares. */
@@ -12,7 +13,7 @@ public final class StandardLibraries {
 
     public static final TsonLibrary NUMERIC = NumericAtoms.LIBRARY;
 
-    public static final TsonLibrary TEMPORAL = TemporalAtoms.LIBRARY;
+    public static final TsonLibrary TEMPORAL = TsonTemporal.LIBRARY;
 
     public static final TsonLibrary NET = NetAtoms.LIBRARY;
 

@@ -1,7 +1,6 @@
 package io.ltr8.tson.atom;
 
 import io.ltr8.tson.atom.parser.BytesParser;
-import io.ltr8.tson.atom.parser.DateParser;
 import io.ltr8.tson.atom.parser.DecimalParser;
 import io.ltr8.tson.atom.parser.EnumParser;
 import io.ltr8.tson.atom.parser.FloatParser;
@@ -125,7 +124,8 @@ class AtomTypeExceptionTest {
      */
     @Test
     void aParseFailureNamesTheProductionTheTokenHadToSatisfy() {
-        assertEquals("an RFC 3339 full-date", rejecting(DateParser.UNCONSTRAINED, "not-a-date").expected());
+        assertEquals("an RFC 3339 full-date",
+                rejecting(StandardAtoms.VOCABULARY.forName("date").orElseThrow(), "not-a-date").expected());
         assertEquals("an integer or based-integer form", rejecting(IntegerParser.UNCONSTRAINED, "twelve").expected());
         assertEquals("a UUID", rejecting(UuidParser.UNCONSTRAINED, "nope").expected());
         assertEquals("an EUI-48 MAC address", rejecting(MacParser.UNCONSTRAINED, "nope").expected());

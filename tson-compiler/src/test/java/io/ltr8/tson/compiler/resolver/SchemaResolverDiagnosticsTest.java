@@ -9,6 +9,7 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.base.SchemaValidationException;
 import org.junit.jupiter.api.Test;
@@ -56,11 +57,11 @@ class SchemaResolverDiagnosticsTest {
 
     private static TsonCompiledSchemaLoader standardLibrary() {
         DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(context, TsonBundledSchemas::fetch);
+        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(context, BundledTexts::fetch);
         TsonCompiledSchemaLoader loader = registry;
 
         SchemaDocument metaKernel = new TsonSchemaParser(
-                TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
+                BundledTexts.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
         registry.register(new SchemaResolver(loader).resolveSchema(metaKernel));
         loader.loadVocabulary(TsonBundledSchemas.META_ID);
         loader.resolveLinked(TsonBundledSchemas.CORE_ID);

@@ -9,6 +9,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.reader.Dom;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.tson.schema.TsonSchema;
@@ -50,7 +51,7 @@ class CoreSchemaImportTest {
     private static Loaded loadMetaKernelMetaAndCore() {
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
                 .withDataBindContext(SchemaModelNameBinder.defaultContext())
-                .withSchemaAccess(SchemaAccess.of(TsonBundledSchemas::fetch)), StandardLibraries.ALL);
+                .withSchemaAccess(SchemaAccess.of(BundledTexts::fetch)), StandardLibraries.ALL);
         TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry);
         TsonCompiledSchemaLoader loader = registry;
 
@@ -60,7 +61,7 @@ class CoreSchemaImportTest {
         // resolved ordinarily against this same loader (whose own bootstrap branch supplies the
         // structure namespace).
         SchemaDocument metaKernelDocument = new TsonSchemaParser(
-                TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
+                BundledTexts.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
         TsonResolvedSchema resolvedMetaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
         registry.register(resolvedMetaKernel);
 

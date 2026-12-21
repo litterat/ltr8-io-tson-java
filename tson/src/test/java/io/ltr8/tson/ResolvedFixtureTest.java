@@ -3,6 +3,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.meta.Top;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,7 +90,7 @@ class ResolvedFixtureTest {
     private static final Map<String, String> FIXTURES = Map.of(
             "meta-resolved.tn", TsonBundledSchemas.META_ID,
             "numeric-resolved.tn", TsonBundledSchemas.NUMERIC_ID,
-            "temporal-resolved.tn", TsonBundledSchemas.TEMPORAL_ID,
+            "temporal-resolved.tn", TsonTemporal.ID,
             "net-resolved.tn", TsonBundledSchemas.NET_ID,
             "core-resolved.tn", TsonBundledSchemas.CORE_ID);
 

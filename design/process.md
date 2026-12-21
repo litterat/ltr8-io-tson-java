@@ -45,8 +45,8 @@ there are none: no release, no remote repository, every version `-SNAPSHOT`. The
 dependency order (meta.tn; numeric.tn, temporal.tn and net.tn; core.tn; policy.tn), and the getting-started example,
 which pins core and so has a digest that moves with it. It does not write Part 2 §13.2's artifact rows, which are
 edited by hand so the table names the bytes beside it; its Part 1 and Guide rows stay at the revision those documents
-are. `tson hash spec/m/<name>.tn` is the check. `TsonBundledSchemas`, `InitCommand` and `README.md` carry the
-published values too.
+are. `tson hash spec/m/<name>.tn` is the check. `TsonBundledSchemas`, `TsonTemporal` (temporal.tn's, its library
+being its own module's), `InitCommand` and `README.md` carry the published values too.
 
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what
 lets a schema change land across several commits with the integrity checks left on.

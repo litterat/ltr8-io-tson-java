@@ -9,15 +9,16 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * The real, published identities of the six schema documents this library bundles and pre-loads -- meta (the kernel:
- * the one wait cycle a processor closes by pre-loading, every name it references and the concepts that belong with
- * them, [TSON-SCHEMA] §3.4), the three data-format libraries importing it alone, numeric (the exact and approximate
- * numbers), temporal (dates, times, durations and periods) and net (addresses, networks, host names, URIs and UUIDs),
- * core (importing the three, so one import has every bundled type, and declaring the author annotations) and policy
- * (the processor policy's vocabulary, [TSON-DATA] §8.2, §9.1) -- plus {@link #fetch}, their raw source text, straight
- * off this module's own classpath. Each document's root holds the vocabulary an author writes, and its machinery
- * sits under open nested maps: the kernel's under six ({@link KernelNames}), the libraries' constructors under
- * {@code numeric}, {@code temporal} and {@code net}, numeric's and net's being two of the kernel's.
+ * The real, published identities of five of the schema documents this library bundles and pre-loads -- meta (the
+ * kernel: the one wait cycle a processor closes by pre-loading, every name it references and the concepts that belong
+ * with them, [TSON-SCHEMA] §3.4), two of the three data-format libraries importing it alone, numeric (the exact and
+ * approximate numbers) and net (addresses, networks, host names, URIs and UUIDs), core (importing the three, so one
+ * import has every bundled type, and declaring the author annotations) and policy (the processor policy's vocabulary,
+ * [TSON-DATA] §8.2, §9.1) -- plus {@link #fetch}, their raw source text, straight off this module's own classpath. The
+ * third library, temporal, is its own module's, {@code ltr8-tson-temporal}, which holds its identity and its text.
+ * Each document's root holds the vocabulary an author writes, and its machinery sits under open nested maps: the
+ * kernel's under six ({@link KernelNames}), the libraries' constructors under {@code numeric}, {@code temporal} and
+ * {@code net}, numeric's and net's being two of the kernel's.
  *
  * <p>Both the identities and their source text live here, in {@code tson-schema}: "what these documents
  * are" (identity) and "where their content lives" (fetch) sit in the one module every consumer of them
@@ -28,7 +29,9 @@ import java.util.regex.Pattern;
  * <p>{@link #fetch} is a static method on a class of constants, so there is no instance to implement
  * {@link io.ltr8.tson.base.source.SchemaSource} with. Its shape is that interface's single abstract method
  * exactly -- {@code String fetch(String uri)} -- so a caller needing a {@code SchemaSource} passes the
- * method reference {@code TsonBundledSchemas::fetch}, and no adapter class exists on either side.
+ * method reference {@code TsonBundledSchemas::fetch}, and no adapter class exists on either side. Such a source
+ * serves these five alone: core.tn imports temporal.tn, so a source core.tn is loaded through serves that library's
+ * text beside them.
  */
 public final class TsonBundledSchemas {
 
@@ -41,9 +44,6 @@ public final class TsonBundledSchemas {
 
     /** numeric's own real, published identity -- see {@code spec/m/numeric.tn}'s own {@code !!id}. */
     public static final String NUMERIC_ID = "https://tson.io/2026/40/m/numeric.tn";
-
-    /** temporal's own real, published identity -- see {@code spec/m/temporal.tn}'s own {@code !!id}. */
-    public static final String TEMPORAL_ID = "https://tson.io/2026/40/m/temporal.tn";
 
     /** net's own real, published identity -- see {@code spec/m/net.tn}'s own {@code !!id}. */
     public static final String NET_ID = "https://tson.io/2026/40/m/net.tn";
@@ -64,9 +64,6 @@ public final class TsonBundledSchemas {
     /** numeric's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/numeric.tn}'s !!id. */
     public static final String NUMERIC_SHA256 = "0337c18854a0e689ce53d9cae47e1cfd32bd54026acd6a3bac9abae358cb86f7";
 
-    /** temporal's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/temporal.tn}'s !!id. */
-    public static final String TEMPORAL_SHA256 = "3d516776324209f0406523dac4cc7bac85af0d530599de85a55cdc0b3ef77b20";
-
     /** net's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/net.tn}'s {@code !!id}. */
     public static final String NET_SHA256 = "80b8d1c1af70469b6513891498781454595202cdb3a49501b70b216b5108ea7d";
 
@@ -79,7 +76,6 @@ public final class TsonBundledSchemas {
     private static final Map<String, String> RESOURCES = Map.of(
             CanonicalIdentity.canonicalize(META_ID), "/meta.tn",
             CanonicalIdentity.canonicalize(NUMERIC_ID), "/numeric.tn",
-            CanonicalIdentity.canonicalize(TEMPORAL_ID), "/temporal.tn",
             CanonicalIdentity.canonicalize(NET_ID), "/net.tn",
             CanonicalIdentity.canonicalize(CORE_ID), "/core.tn",
             CanonicalIdentity.canonicalize(POLICY_ID), "/policy.tn");
@@ -125,12 +121,12 @@ public final class TsonBundledSchemas {
     }
 
     /**
-     * Returns one of the six bundled schemas' own raw source text, straight off this module's own
+     * Returns one of the five schemas' own raw source text, straight off this module's own
      * classpath -- the resources {@code tson-schema/build.gradle.kts}'s {@code processResources} task
      * copies in from the repo's own {@code spec/m/}. Matched by canonical identity, so an {@code !!import} that
      * pins its target ({@code core.tn}'s of the libraries) is served as written.
      *
-     * @throws IllegalStateException if {@code uri} names none of the six
+     * @throws IllegalStateException if {@code uri} names none of the five
      */
     public static String fetch(String uri) {
         String resource;
@@ -142,7 +138,7 @@ public final class TsonBundledSchemas {
         if (resource == null) {
             throw new IllegalStateException(
                     "'" + uri + "' is not one of this library's own bundled schemas "
-                            + "(meta, numeric, temporal, net, core, policy)");
+                            + "(meta, numeric, net, core, policy)");
         }
         try (InputStream in = TsonBundledSchemas.class.getResourceAsStream(resource)) {
             if (in == null) {
