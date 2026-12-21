@@ -37,6 +37,30 @@ public class ClassNameBinderTest {
     public record Unnamed(String id) {
     }
 
+    /** A schema held as one class: its types are its member classes, and the class lists them. */
+    public static final class Catalogue {
+
+        @Typename(name = "catalogue.item")
+        public record Item(String sku, Price price) {
+        }
+
+        @Typename(name = "catalogue.price")
+        public record Price(long cents) {
+        }
+
+        private Catalogue() {
+        }
+    }
+
+    @Test
+    void aSchemaHeldAsOneClassBindsItsMemberClasses() throws DataBindException {
+        DataBindContext context = DataBindContext.builder()
+                .nameBinder(DataNameBinder.ofClasses(List.of(Catalogue.class.getClasses()))).build();
+
+        assertEquals(Catalogue.Item.class, context.getDescriptor("catalogue.item").typeClass());
+        assertEquals(Catalogue.Price.class, context.getDescriptor("catalogue.price").typeClass());
+    }
+
     @Test
     void eachClassBindsUnderTheNameItDeclares() throws DataBindException {
         DataNameBinder binder = DataNameBinder.ofClasses(List.of(Order.class, Line.class));
