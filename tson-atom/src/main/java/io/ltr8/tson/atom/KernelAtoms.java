@@ -13,7 +13,10 @@ import io.ltr8.tson.atom.parser.IriParser;
 import io.ltr8.tson.atom.parser.RegexParser;
 import io.ltr8.tson.atom.parser.TextParser;
 import io.ltr8.tson.atom.parser.UriParser;
+import io.ltr8.tson.atom.parser.TypeRefParser;
+import io.ltr8.tson.atom.parser.ValueRefParser;
 import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.net.IriType;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.IdentifierType;
@@ -35,6 +38,10 @@ final class KernelAtoms {
             .family(IriType.class, IriParser::new)
             // The alphabet rides the body's own encoding selector, like every other facet.
             .family(BytesType.class, BytesParser::new)
+            // A reference that names types judges membership in the closure its members were computed over, the
+            // reading document's ([TSON-SCHEMA] §4.2); one that names values reads its qualified name and judges
+            // what it reaches in that closure, as the linker judges a value body's names (§5.12).
+            .family(RefBody.class, body -> body.namesTypes() ? new TypeRefParser(body) : new ValueRefParser(body))
 
             .name(BooleanParser.TYPENAME, BooleanParser.INSTANCE)
             .reads(boolean.class, TYPED, BooleanParser.INSTANCE)

@@ -6,7 +6,6 @@ import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Atom;
-import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -66,7 +65,6 @@ enum DiscriminationClass {
             case MapBody map -> MapPlan.isObjectForm(linked, map) ? Optional.of(BRACE) : Optional.empty();
             case ArrayBody ignored -> Optional.of(BRACKET);
             case TupleBody ignored -> Optional.of(BRACKET);
-            case RefBody ignored -> Optional.of(STRING);
             case Atom atom -> ofAtom(atom);
             // A nested choice and `declared` have no class: §5.4 gives them none, so they can only be reached
             // with a tag.

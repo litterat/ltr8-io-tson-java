@@ -26,8 +26,8 @@ import java.util.Optional;
  * lets a phase running before compilation -- {@code TsonSchemaLinker}, checking a field's {@code ~}/{@code =}
  * value against the field's declared type -- ask the question at all.
  *
- * <p><b>An empty result means "not a scalar type", never "unsupported".</b> A record, container, choice or
- * reference body has no token-level answer to give, and neither does {@code void}. A caller is expected to
+ * <p><b>An empty result means "not a scalar type", never "unsupported".</b> A record, container or choice body
+ * has no token-level answer to give, and neither does {@code void}. A caller is expected to
  * have its own handling for one rather than to treat the absence as a failure.
  */
 public final class AtomParsers {
@@ -94,17 +94,12 @@ public final class AtomParsers {
     }
 
     /**
-     * {@link #forType(Top, Normalization)} for a position a data document is read at. A reference that names types
-     * judges membership in the closure its members were computed over, which is the reading document's ([TSON-SCHEMA]
-     * §4.2). One that names values reads its qualified name and judges what it reaches in that closure ({@link
-     * ValueRefParser}), as the linker judges a value body's names (§5.12).
+     * {@link #forType(Top, Normalization)} for a position a data document is read at, where a reference that names
+     * values is read too: its closure is the reading document's.
      */
     public static Optional<AtomType<?>> forRead(Top body, Normalization enumForm) {
-        return switch (body) {
-            case RefBody reference -> Optional.of(reference.namesTypes() ? new TypeRefParser(reference)
-                    : new ValueRefParser(reference));
-            case EnumBody enumeration -> Optional.of(new EnumParser(enumeration, enumForm));
-            default -> AtomVocabulary.STANDARD.forBody(body);
-        };
+        return body instanceof EnumBody enumeration
+                ? Optional.of(new EnumParser(enumeration, enumForm))
+                : AtomVocabulary.STANDARD.forBody(body);
     }
 }
