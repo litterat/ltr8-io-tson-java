@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.schema.atom;
 
 /**
  * A token parsed successfully under the atom's grammar but the resulting value violates one of the

@@ -5,7 +5,7 @@ import io.ltr8.internet.CidrNetwork;
 import io.ltr8.internet.CidrNetworkParser;
 import io.ltr8.internet.CidrSyntaxException;
 import io.ltr8.internet.InternetAddressConstraintException;
-import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.unicode.units.Quote;
 import java.util.List;
 import java.util.Optional;

@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import io.ltr8.tson.atom.AtomParseException;
-import io.ltr8.tson.atom.AtomType;
-import io.ltr8.tson.atom.AtomTypeException;
-import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.schema.atom.AtomParseException;
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.net.HostnameType;
 import io.ltr8.tson.schema.net.IriType;
 import io.ltr8.tson.schema.net.UriType;

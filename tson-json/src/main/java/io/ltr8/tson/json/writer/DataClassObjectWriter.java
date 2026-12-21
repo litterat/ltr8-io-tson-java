@@ -17,6 +17,7 @@ import io.ltr8.bind.DataClassUnion;
 import io.ltr8.tson.atom.VocabularyAtoms;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.json.JsonDataEmitter;
+import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.meta.Namespace;
 
 import java.io.UncheckedIOException;
@@ -72,7 +73,7 @@ public final class DataClassObjectWriter {
      * a vocabulary atom" and "how is it spelled", where dispatching on {@code instanceof Number} would put a
      * {@code long} and a {@code BigInteger} down one branch and write neither by its family.
      */
-    private final Map<Class<?>, VocabularyAtoms.Entry> vocabularyAtoms = VocabularyAtoms.defaults();
+    private final Map<Class<?>, WrittenAtom> vocabularyAtoms = VocabularyAtoms.defaults();
 
     /** Whether a non-empty annotation set is dropped ({@code true}) or refused (§4.3's default). */
     private final boolean stripAnnotations;
@@ -175,7 +176,7 @@ public final class DataClassObjectWriter {
      * text.
      */
     private void writeAtom(Object value, JsonDataEmitter out) {
-        VocabularyAtoms.Entry vocabulary = vocabularyAtoms.get(value.getClass());
+        WrittenAtom vocabulary = vocabularyAtoms.get(value.getClass());
         if (vocabulary != null) {
             out.stringValue(vocabulary.write(value));
             return;
@@ -297,7 +298,7 @@ public final class DataClassObjectWriter {
                     + "has no JSON spelling");
         }
         Object wire = keyClass.bridge().isPresent() ? keyClass.bridge().get().toData().invoke(key) : key;
-        VocabularyAtoms.Entry vocabulary = vocabularyAtoms.get(wire.getClass());
+        WrittenAtom vocabulary = vocabularyAtoms.get(wire.getClass());
         return vocabulary != null ? vocabulary.write(wire) : String.valueOf(wire);
     }
 

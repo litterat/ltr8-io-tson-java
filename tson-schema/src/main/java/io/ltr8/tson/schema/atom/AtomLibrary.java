@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.schema.atom;
 
 import io.ltr8.tson.schema.meta.Atom;
 import java.util.ArrayList;
@@ -38,7 +38,7 @@ public final class AtomLibrary {
     record Read(Class<?> host, Content content, AtomType<?> parser) {
     }
 
-    record Write(Class<?> host, VocabularyAtoms.Entry entry) {
+    record Write(Class<?> host, WrittenAtom entry) {
     }
 
     record Identity(Class<?> host, Function<Object, ?> reduction) {
@@ -137,12 +137,12 @@ public final class AtomLibrary {
 
         /** Values of {@code host}, written by {@code parser} under the type-ref {@code typeRef}. */
         public Builder writes(Class<?> host, String typeRef, AtomType<?> parser) {
-            return writes(host, new VocabularyAtoms.Entry(Objects.requireNonNull(typeRef, "typeRef"),
+            return writes(host, new WrittenAtom(Objects.requireNonNull(typeRef, "typeRef"),
                     Objects.requireNonNull(parser, "parser")));
         }
 
         /** Values of {@code host}, written as {@code entry} says. */
-        public Builder writes(Class<?> host, VocabularyAtoms.Entry entry) {
+        public Builder writes(Class<?> host, WrittenAtom entry) {
             writes.add(new Write(Objects.requireNonNull(host, "host"), Objects.requireNonNull(entry, "entry")));
             return this;
         }

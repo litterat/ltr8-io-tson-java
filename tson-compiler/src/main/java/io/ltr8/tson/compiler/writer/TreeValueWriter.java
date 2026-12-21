@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler.writer;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.tson.atom.VocabularyAtoms;
 import io.ltr8.tson.compiler.TsonDataEmitter;
+import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.tree.TsonVoid;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonArray;
@@ -31,7 +32,7 @@ import java.util.Optional;
  */
 public final class TreeValueWriter {
 
-    private final Map<Class<?>, VocabularyAtoms.Entry> vocabularyAtoms = VocabularyAtoms.defaults();
+    private final Map<Class<?>, WrittenAtom> vocabularyAtoms = VocabularyAtoms.defaults();
 
     /** Writes {@code node} into {@code out}, contributing no header and no framing of its own. */
     public void write(TsonValue node, TsonDataEmitter out) throws DataBindException {
@@ -130,7 +131,7 @@ public final class TreeValueWriter {
             out.reference(reference.name());
             return;
         }
-        VocabularyAtoms.Entry vocab = vocabularyAtoms.get(value.getClass());
+        WrittenAtom vocab = vocabularyAtoms.get(value.getClass());
         if (vocab != null) {
             out.typeRef(node.typeRef().orElseGet(() -> vocab.typeRef(value))).quotedString(vocab.write(value));
         } else {

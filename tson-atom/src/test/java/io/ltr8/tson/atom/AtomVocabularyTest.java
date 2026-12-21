@@ -1,12 +1,15 @@
 package io.ltr8.tson.atom;
 
-import static io.ltr8.tson.atom.AtomLibrary.Content.NUMBER;
-import static io.ltr8.tson.atom.AtomLibrary.Content.STRING;
-import static io.ltr8.tson.atom.AtomLibrary.Content.TYPED;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.NUMBER;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.TYPED;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.tson.atom.parser.TextParser;
+import io.ltr8.tson.schema.atom.AtomLibrary;
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.unicode.TextType;
 import java.util.List;
 import java.util.function.UnaryOperator;

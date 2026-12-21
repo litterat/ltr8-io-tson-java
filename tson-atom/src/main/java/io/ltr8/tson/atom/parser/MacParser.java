@@ -4,8 +4,8 @@ import io.ltr8.internet.MacAddress;
 import io.ltr8.internet.MacAddressParser;
 import java.util.Optional;
 
-import io.ltr8.tson.atom.AtomParseException;
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomParseException;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.net.MacType;
 import io.ltr8.unicode.units.Quote;
 

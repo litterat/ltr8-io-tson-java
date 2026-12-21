@@ -6,7 +6,7 @@ import io.ltr8.unicode.units.CodePoints;
 
 /**
  * A text longer than the library reading its atom takes, refused as [TSON-DATA] §9.1's limits are: the text is not
- * judged, so this is a refusal and never an {@link io.ltr8.tson.atom.AtomTypeException}. The reader that handed the
+ * judged, so this is a refusal and never an {@link io.ltr8.tson.schema.atom.AtomTypeException}. The reader that handed the
  * atom its text states the position.
  */
 final class LengthRefusal {

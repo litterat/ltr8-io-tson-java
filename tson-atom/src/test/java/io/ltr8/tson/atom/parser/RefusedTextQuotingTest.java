@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.ltr8.tson.atom.AtomParseException;
-import io.ltr8.tson.atom.AtomTypeException;
-import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.schema.atom.AtomParseException;
+import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.numeric.IntegerSize;
 import io.ltr8.tson.schema.unicode.TextType;
 import java.util.Optional;

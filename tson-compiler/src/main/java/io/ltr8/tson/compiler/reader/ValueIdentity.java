@@ -1,7 +1,8 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.bind.annotation.Annotated;
-import io.ltr8.tson.atom.AtomVocabulary;
+import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonAtom;
 
@@ -44,7 +45,7 @@ public final class ValueIdentity {
     public static Object of(Object decoded) {
         return switch (decoded) {
             case TsonAtom atom -> new Atom(of(atom.value()), atom.typeRef(), atom.annotations());
-            default -> AtomVocabulary.STANDARD.identity(decoded);
+            default -> StandardAtoms.VOCABULARY.identity(decoded);
         };
     }
 

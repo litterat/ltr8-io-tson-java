@@ -1,6 +1,6 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.atom.ReferenceGrammar;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.json.JsonReadContext;

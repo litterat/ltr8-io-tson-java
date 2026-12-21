@@ -5,7 +5,7 @@ import io.ltr8.bind.DataClass;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.atom.AtomRefusal;
-import io.ltr8.tson.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.compiler.stream.*;
 import io.ltr8.tson.compiler.stream.VoidEvent;
 

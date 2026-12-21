@@ -8,7 +8,7 @@ import io.ltr8.datetime.DateTimeTextException;
 import io.ltr8.datetime.DateTimes;
 import io.ltr8.datetime.ZReading;
 import io.ltr8.datetime.ZeroOffset;
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.schema.temporal.DateTimeType;
 import java.time.OffsetDateTime;

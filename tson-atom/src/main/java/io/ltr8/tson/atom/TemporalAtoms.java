@@ -1,12 +1,13 @@
 package io.ltr8.tson.atom;
 
-import static io.ltr8.tson.atom.AtomLibrary.Content.STRING;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
 
 import io.ltr8.tson.atom.parser.DateParser;
 import io.ltr8.tson.atom.parser.DateTimeParser;
 import io.ltr8.tson.atom.parser.DurationParser;
 import io.ltr8.tson.atom.parser.PeriodParser;
 import io.ltr8.tson.atom.parser.TimeParser;
+import io.ltr8.tson.schema.atom.AtomLibrary;
 import io.ltr8.tson.schema.temporal.DateTimeType;
 import io.ltr8.tson.schema.temporal.DateType;
 import io.ltr8.tson.schema.temporal.DurationType;

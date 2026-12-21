@@ -5,7 +5,7 @@ import io.ltr8.internet.IriConstraintException;
 import io.ltr8.internet.IriReferenceParser;
 import io.ltr8.internet.IriRefusal;
 import io.ltr8.internet.IriSyntaxException;
-import io.ltr8.tson.atom.AtomParseException;
+import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.base.diagnostics.IriDiagnostics;
 import io.ltr8.tson.schema.net.UriType;
 

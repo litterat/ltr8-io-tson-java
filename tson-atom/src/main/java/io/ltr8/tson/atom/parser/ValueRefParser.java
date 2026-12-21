@@ -1,7 +1,7 @@
 package io.ltr8.tson.atom.parser;
 
-import io.ltr8.tson.atom.AtomType;
-import io.ltr8.tson.atom.AtomValidationException;
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.atom.ReferenceGrammar;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.ValueRef;

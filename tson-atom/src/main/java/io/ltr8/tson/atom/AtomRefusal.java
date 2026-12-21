@@ -1,6 +1,10 @@
 package io.ltr8.tson.atom;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.schema.atom.AtomParseException;
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.unicode.units.Quote;
 
 /**

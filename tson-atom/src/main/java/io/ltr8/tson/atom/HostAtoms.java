@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom;
 
+import io.ltr8.tson.schema.atom.AtomType;
 import java.util.Optional;
 
 /**
@@ -34,7 +35,7 @@ public final class HostAtoms {
      * this is a separate index rather than a widening of {@link #forStringContentHostType}.
      */
     public static Optional<AtomType<?>> forNumberContentHostType(Class<?> hostType) {
-        return AtomVocabulary.STANDARD.forNumberContent(hostType);
+        return StandardAtoms.VOCABULARY.forNumberContent(hostType);
     }
 
     /**
@@ -61,7 +62,7 @@ public final class HostAtoms {
      * rather than as atoms. A caller falls back to base type resolution for those.
      */
     public static Optional<AtomType<?>> forTypedPosition(Class<?> hostType) {
-        return AtomVocabulary.STANDARD.forTypedPosition(hostType);
+        return StandardAtoms.VOCABULARY.forTypedPosition(hostType);
     }
 
     /**
@@ -75,6 +76,6 @@ public final class HostAtoms {
      * become a {@code BigInteger} because a field is declared one would overrule base type resolution with a class.
      */
     public static Optional<AtomType<?>> forStringContentHostType(Class<?> hostType) {
-        return AtomVocabulary.STANDARD.forStringContent(hostType);
+        return StandardAtoms.VOCABULARY.forStringContent(hostType);
     }
 }

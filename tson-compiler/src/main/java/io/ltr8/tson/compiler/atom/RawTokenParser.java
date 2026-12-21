@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler.atom;
 
 import java.util.Optional;
 
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomType;
 
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;

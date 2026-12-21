@@ -1,6 +1,7 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.atom.AtomVocabulary;
+import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.json.tree.JsonArray;
 import io.ltr8.tson.json.tree.JsonNumber;
 import io.ltr8.tson.json.tree.JsonObject;
@@ -37,7 +38,7 @@ final class ValueIdentity {
         return switch (decoded) {
             case Identified identified -> identified.identity();
             case JsonValue node -> ofNode(node);
-            default -> AtomVocabulary.STANDARD.identity(decoded);
+            default -> StandardAtoms.VOCABULARY.identity(decoded);
         };
     }
 

@@ -1,6 +1,6 @@
 package io.ltr8.tson.atom;
 
-import static io.ltr8.tson.atom.AtomLibrary.Content.STRING;
+import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
 
 import io.ltr8.http.MediaType;
 import io.ltr8.internet.CidrInet4Network;
@@ -18,6 +18,7 @@ import io.ltr8.tson.atom.parser.MacParser;
 import io.ltr8.tson.atom.parser.MediaTypeParser;
 import io.ltr8.tson.atom.parser.UriParser;
 import io.ltr8.tson.atom.parser.UuidParser;
+import io.ltr8.tson.schema.atom.AtomLibrary;
 import io.ltr8.tson.schema.net.Cidr4Type;
 import io.ltr8.tson.schema.net.Cidr6Type;
 import io.ltr8.tson.schema.net.EmailType;

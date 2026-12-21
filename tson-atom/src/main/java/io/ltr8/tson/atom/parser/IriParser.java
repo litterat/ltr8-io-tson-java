@@ -2,7 +2,7 @@ package io.ltr8.tson.atom.parser;
 
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.IriReferenceParser;
-import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.net.IriType;
 import java.net.URI;
 import java.util.Optional;

@@ -1,8 +1,9 @@
 package io.ltr8.tson.atom;
 
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.WrittenAtom;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Function;
 
 /**
  * The reverse of {@link BuiltinTypeVocabulary}'s name-&gt;{@link AtomType} table: which {@code AtomType}
@@ -15,31 +16,6 @@ import java.util.function.Function;
  * nowhere is written bare on the default-atom path -- see {@code TsonObjectWriter.toTson}.
  */
 public final class VocabularyAtoms {
-
-    /**
-     * Pairs an {@link AtomType} with the type-ref name a writer emits a value under. The name is the
-     * value's: one host class can hold values of more than one atom, and a {@code java.net.URI} is written
-     * under the narrowest of {@code uri}, {@code uri_reference}, {@code iri} and {@code iri_reference} that
-     * admits it -- {@code iri} once a character is beyond US-ASCII, {@code _reference} where there is no
-     * scheme -- so that it reads back.
-     */
-    public record Entry(Function<Object, String> typeRefOf, AtomType<?> atomType) {
-
-        /** One type-ref name for every value of the host class. */
-        public Entry(String typeRef, AtomType<?> atomType) {
-            this(value -> typeRef, atomType);
-        }
-
-        /** The type-ref name {@code value} is written under. */
-        public String typeRef(Object value) {
-            return typeRefOf.apply(value);
-        }
-
-        @SuppressWarnings("unchecked")
-        public String write(Object value) {
-            return ((AtomType<Object>) atomType).write(value);
-        }
-    }
 
     private VocabularyAtoms() {
     }
@@ -56,7 +32,7 @@ public final class VocabularyAtoms {
      * point is {@code DataBindContext.Builder.registerAtom} and {@code @Atom}, one layer down, where the
      * crossing is stated once and serves both directions.
      */
-    public static Map<Class<?>, Entry> defaults() {
-        return new HashMap<>(AtomVocabulary.STANDARD.writes());
+    public static Map<Class<?>, WrittenAtom> defaults() {
+        return new HashMap<>(StandardAtoms.VOCABULARY.writes());
     }
 }

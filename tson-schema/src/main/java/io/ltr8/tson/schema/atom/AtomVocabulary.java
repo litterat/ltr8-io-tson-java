@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.schema.atom;
 
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.Top;
@@ -19,21 +19,17 @@ import java.util.function.Function;
  */
 public final class AtomVocabulary {
 
-    /** The bundled documents' atoms: the kernel's, {@code numeric.tn}'s, {@code temporal.tn}'s and {@code net.tn}'s. */
-    public static final AtomVocabulary STANDARD = of(List.of(
-            KernelAtoms.LIBRARY, NumericAtoms.LIBRARY, TemporalAtoms.LIBRARY, NetAtoms.LIBRARY));
-
     private final Map<Class<?>, AtomFamily<?>> families;
     private final Map<String, AtomType<?>> names;
     private final Map<Class<?>, AtomType<?>> stringContent;
     private final Map<Class<?>, AtomType<?>> numberContent;
     private final Map<Class<?>, AtomType<?>> typedPosition;
-    private final Map<Class<?>, VocabularyAtoms.Entry> writes;
+    private final Map<Class<?>, WrittenAtom> writes;
     private final Map<Class<?>, Function<Object, ?>> identities;
 
     private AtomVocabulary(Map<Class<?>, AtomFamily<?>> families, Map<String, AtomType<?>> names,
             Map<Class<?>, AtomType<?>> stringContent, Map<Class<?>, AtomType<?>> numberContent,
-            Map<Class<?>, AtomType<?>> typedPosition, Map<Class<?>, VocabularyAtoms.Entry> writes,
+            Map<Class<?>, AtomType<?>> typedPosition, Map<Class<?>, WrittenAtom> writes,
             Map<Class<?>, Function<Object, ?>> identities) {
         this.families = Map.copyOf(families);
         this.names = Map.copyOf(names);
@@ -56,7 +52,7 @@ public final class AtomVocabulary {
         Index<Class<?>, AtomType<?>> stringContent = new Index<>("the string-content host class");
         Index<Class<?>, AtomType<?>> numberContent = new Index<>("the number-content host class");
         Index<Class<?>, AtomType<?>> typedPosition = new Index<>("the typed-position host class");
-        Index<Class<?>, VocabularyAtoms.Entry> writes = new Index<>("the written host class");
+        Index<Class<?>, WrittenAtom> writes = new Index<>("the written host class");
         Index<Class<?>, Function<Object, ?>> identities = new Index<>("the identity of host class");
         for (AtomLibrary library : libraries) {
             String document = library.document();
@@ -137,7 +133,7 @@ public final class AtomVocabulary {
     }
 
     /** How each host class is written, keyed by that class. */
-    public Map<Class<?>, VocabularyAtoms.Entry> writes() {
+    public Map<Class<?>, WrittenAtom> writes() {
         return writes;
     }
 

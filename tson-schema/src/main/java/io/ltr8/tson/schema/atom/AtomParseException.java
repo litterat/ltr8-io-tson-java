@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.schema.atom;
 
 /**
  * A token's content doesn't match the atom's parsing contract (§5.2) -- e.g. {@code twelve} under

@@ -296,14 +296,15 @@ public final class TokenPolicy {                           // §8.2's token poli
 ## `io.ltr8.tson.atom` (module `tson-atom`) — the built-in atom vocabulary
 
 Which tokens each atom family accepts and what host value results, over a `String`, shared by both
-encodings. Exports `io.ltr8.tson.atom`; the per-family parsers are in the unexported `parser` package.
+encodings. Exports `io.ltr8.tson.atom`; the per-family parsers are in the unexported `parser` package. The contract
+they implement, `AtomType` and its exceptions, is `tson-schema`'s `io.ltr8.tson.schema.atom`.
 `!rational` and `!complex` read to `ltr8-number`'s `Rational` and `Complex` (below), the network atoms to
 `ltr8-internet`'s values and the JDK's `Inet4Address`/`Inet6Address`.
 
 ```java
 public interface AtomType<T> { … }                 // an atom's parsing contract over text (§5.2)
 public final class VocabularyAtoms {                // the atom host classes, and how each binds
-    public static Map<Class<?>, Entry> defaults(); … }
+    public static Map<Class<?>, WrittenAtom> defaults(); … }
 public sealed abstract class AtomTypeException extends RuntimeException
         permits AtomParseException, AtomValidationException { public String expected(); }
 ```
