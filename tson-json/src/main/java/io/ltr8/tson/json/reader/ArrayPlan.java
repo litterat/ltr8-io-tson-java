@@ -3,6 +3,7 @@ package io.ltr8.tson.json.reader;
 import io.ltr8.tson.base.diagnostics.ArrayDiagnostics;
 import io.ltr8.tson.json.JsonSchemaLocation;
 import io.ltr8.tson.json.JsonTypeReader;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.unicode.IdentifierType;
@@ -28,7 +29,7 @@ import java.util.Optional;
  */
 record ArrayPlan(String displayName, JsonSchemaLocation schemaLocation, boolean voidableElements, boolean unique,
                  Optional<Long> minItems, Optional<Long> maxItems, JsonTypeReader<?> schemaElement,
-                 ArrayDiagnostics rules, boolean elementsAreNames) {
+                 ArrayDiagnostics rules, boolean elementsAreNames, AtomVocabulary atoms) {
 
     static ArrayPlan of(String name, Top definition, ValueReaderContext context) {
         ArrayBody body = (ArrayBody) definition;
@@ -41,6 +42,7 @@ record ArrayPlan(String displayName, JsonSchemaLocation schemaLocation, boolean 
                 body.uniqueItems() && body.elementType() instanceof TypeRef element
                         && AliasChain.landed(context.linked(), element.name())
                         .map(terminal -> terminal.definition() instanceof IdentifierType)
-                        .orElse(false));
+                        .orElse(false),
+                context.atoms());
     }
 }

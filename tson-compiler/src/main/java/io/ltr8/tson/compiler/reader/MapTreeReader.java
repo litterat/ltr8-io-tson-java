@@ -4,6 +4,7 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.tree.*;
 import io.ltr8.tson.tree.TsonMap;
 import io.ltr8.tson.schema.meta.MapBody;
@@ -22,10 +23,10 @@ import java.util.Optional;
  */
 final class MapTreeReader extends MapAbstractReader<TsonValue> {
 
-    public MapTreeReader(String name, String displayName, MapBody body, TsonTypeReaderResolver resolver,
-                         SchemaLocation schemaLocation, AnnotationTypes annotationTypes, boolean keysAreNames,
-                         Optional<String> tag) {
-        super(name, displayName, body, resolver, schemaLocation, keysAreNames);
+    public MapTreeReader(String name, String displayName, MapBody body, AtomVocabulary atoms,
+                         TsonTypeReaderResolver resolver, SchemaLocation schemaLocation,
+                         AnnotationTypes annotationTypes, boolean keysAreNames, Optional<String> tag) {
+        super(name, displayName, body, atoms, resolver, schemaLocation, keysAreNames);
         this.annotationTypes = annotationTypes;
         this.tag = tag;
     }
@@ -44,7 +45,7 @@ final class MapTreeReader extends MapAbstractReader<TsonValue> {
             if (!(typeDefinition instanceof MapBody body)) {
                 throw new IllegalStateException("'" + name + "' is not map-shaped: " + typeDefinition);
             }
-            return new MapTreeReader(name, context.displayName(name, typeDefinition), body, resolver,
+            return new MapTreeReader(name, context.displayName(name, typeDefinition), body, context.atoms(), resolver,
                     context.locationOf(name), AnnotationTypes.of(context),
                     keysAreNames(body, context), context.tagOf(name));
         }

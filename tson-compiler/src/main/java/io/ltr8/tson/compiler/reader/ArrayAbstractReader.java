@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.diagnostics.ArrayDiagnostics;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.unicode.identifier.ConfusableScope;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
@@ -54,6 +55,7 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
     final String displayName;
 
     final ArrayBody body;
+    final AtomVocabulary atoms;
     final TsonTypeReader<?> elementParser;
     final SchemaLocation schemaLocation;
 
@@ -65,9 +67,9 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
      */
     final boolean elementsAreNames;
 
-    ArrayAbstractReader(String name, String displayName, ArrayBody body, TsonTypeReaderResolver resolver,
-                         SchemaLocation schemaLocation, boolean elementsAreNames) {
-        this(name, displayName, body, resolver.resolve(body.elementType()), schemaLocation,
+    ArrayAbstractReader(String name, String displayName, ArrayBody body, AtomVocabulary atoms,
+                        TsonTypeReaderResolver resolver, SchemaLocation schemaLocation, boolean elementsAreNames) {
+        this(name, displayName, body, atoms, resolver.resolve(body.elementType()), schemaLocation,
                 elementsAreNames);
     }
 
@@ -77,11 +79,12 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
      * rather than in the element loop keeps that loop, which both modes share, free of anything only one of
      * them needs.
      */
-    ArrayAbstractReader(String name, String displayName, ArrayBody body, TsonTypeReader<?> elementParser,
-                         SchemaLocation schemaLocation, boolean elementsAreNames) {
+    ArrayAbstractReader(String name, String displayName, ArrayBody body, AtomVocabulary atoms,
+                        TsonTypeReader<?> elementParser, SchemaLocation schemaLocation, boolean elementsAreNames) {
         this.name = name;
         this.displayName = displayName;
         this.body = body;
+        this.atoms = atoms;
         this.elementParser = elementParser;
         this.schemaLocation = schemaLocation;
         this.rules = new ArrayDiagnostics(displayName);
@@ -144,7 +147,7 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
             Object decoded = ctx.peek() instanceof VoidEvent ? defaultOrRequire(index, ctx)
                     : elementParser.read(ctx.index(index));
             if (seen != null && decoded != null) {
-                if (!seen.add(ValueIdentity.of(decoded))) {
+                if (!seen.add(ValueIdentity.of(atoms, decoded))) {
                     ctx.index(index).report(rules.repeatedElement(Rendered.value(decoded)));
                 } else if (names != null && ValueIdentity.nameOf(decoded) instanceof String name) {
                     Optional<ConfusableScope.Collision> collision = names.add(name);

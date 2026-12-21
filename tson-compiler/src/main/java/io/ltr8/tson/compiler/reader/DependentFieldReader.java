@@ -8,6 +8,7 @@ import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.compiler.resolver.AliasChain;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.TypeExpr;
 import io.ltr8.tson.schema.meta.TypeInline;
@@ -58,13 +59,15 @@ public final class DependentFieldReader implements TsonTypeReader<Object> {
     private final ValueReaderContext context;
 
     /** What a schema document holds the value as: the schemaless tree, its type-refs kept as written. */
-    private static final SchemalessTreeReader HELD = SchemalessTreeReader.preserving();
+    private final SchemalessTreeReader held;
 
-    DependentFieldReader(String field, String sibling, TsonTypeReaderResolver readers, ValueReaderContext context) {
+    DependentFieldReader(String field, String sibling, TsonTypeReaderResolver readers, ValueReaderContext context,
+                         AtomVocabulary atoms) {
         this.field = field;
         this.sibling = sibling;
         this.readers = readers;
         this.context = context;
+        this.held = new SchemalessTreeReader(atoms).preserving();
     }
 
     /**
@@ -134,7 +137,7 @@ public final class DependentFieldReader implements TsonTypeReader<Object> {
     Object readAgainst(TsonReadContext ctx, TypeExpr named, TsonReadContext siblingCtx,
                        RecordDiagnostics rules) {
         if (ctx.readsSchemaNames()) {
-            return HELD.read(ctx);
+            return held.read(ctx);
         }
         if (named == null) {
             TsonReadContext.skipUnjudged(ctx);

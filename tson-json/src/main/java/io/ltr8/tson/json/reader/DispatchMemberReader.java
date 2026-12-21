@@ -7,6 +7,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.Refusal;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.json.JsonReadContext;
@@ -88,6 +89,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
     private final RecordExtensionDiagnostics extension;
     private final RecordDiagnostics rules;
     private final String pinned;
+    private final AtomVocabulary atoms;
 
     /**
      * <b>The selectors arrive already chosen</b> ({@code FamilySelectors}), each read off the base's own fields.
@@ -98,6 +100,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
                            Set<String> subtypes,
                            ValueReaderContext context, JsonSchemaLocation schemaLocation,
                            RecordDiagnostics rules) {
+        this.atoms = context.atoms();
         this.selfNames = Set.copyOf(selfNames);
         this.displayName = displayName;
         this.schemaLocation = schemaLocation;
@@ -173,7 +176,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
             }
             Token pin = field.get().value().get();
             try {
-                key.add(ValueIdentity.of(selector.parser().read(pin.text())));
+                key.add(ValueIdentity.of(atoms, selector.parser().read(pin.text())));
             } catch (AtomTypeException notThisType) {
                 return null;
             }
@@ -294,7 +297,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
             return null;
         }
         try {
-            return ValueIdentity.of(selector.parser().read(content));
+            return ValueIdentity.of(atoms, selector.parser().read(content));
         } catch (AtomTypeException notThisType) {
             return null;
         }

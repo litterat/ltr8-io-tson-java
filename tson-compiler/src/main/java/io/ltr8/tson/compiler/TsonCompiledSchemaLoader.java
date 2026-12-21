@@ -5,6 +5,7 @@ import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 
 import java.util.Set;
@@ -83,4 +84,10 @@ public interface TsonCompiledSchemaLoader {
      * governed schema's namespace value -- is judged as a name, as it is in a data document.
      */
     IdentifierPolicy identifierPolicy();
+
+    /**
+     * The atoms the schemas this loader resolves are read and written by: what a value read in a resolution compares
+     * as, and how one is written back.
+     */
+    AtomVocabulary atoms();
 }

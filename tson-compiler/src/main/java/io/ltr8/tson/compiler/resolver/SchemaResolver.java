@@ -415,7 +415,7 @@ public final class SchemaResolver {
 
         // The same compiled reader serves both hooks; they differ in what the caller does with the result,
         // which is why they are separate types rather than one Object-returning one.
-        DefinitionResolver resolver = new DefinitionResolver(reads,
+        DefinitionResolver resolver = new DefinitionResolver(loader.atoms(), reads,
                 // An annotation names an ordinary entry, not a constructor (§6), so this goes through the
                 // compiled schema's own reader for that name rather than the constructor vocabulary. Its value is
                 // as opaque to the linker as a value entry's, so it is read under the policy too.

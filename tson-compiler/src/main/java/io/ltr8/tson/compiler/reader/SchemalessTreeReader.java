@@ -10,8 +10,8 @@ import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.compiler.atom.ValueParser;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.unicode.identifier.ConfusableScope;
 import io.ltr8.tson.compiler.stream.*;
 import io.ltr8.tson.tree.*;
@@ -68,25 +68,28 @@ import java.util.Set;
  */
 public final class SchemalessTreeReader {
 
+    private final AtomVocabulary atoms;
+
     /** Whether a type-ref that links to nothing is preserved silently rather than reported -- see {@link #preserving()}. */
     private final boolean preserveUnknownTypeRefs;
 
-    /** Reports a type-ref that names no built-in type ({@link TypeTagCheck}'s rule 3). */
-    public SchemalessTreeReader() {
-        this(false);
+    /** Reports a type-ref that names no built-in type of {@code atoms} ({@link TypeTagCheck}'s rule 3). */
+    public SchemalessTreeReader(AtomVocabulary atoms) {
+        this(atoms, false);
     }
 
-    private SchemalessTreeReader(boolean preserveUnknownTypeRefs) {
+    private SchemalessTreeReader(AtomVocabulary atoms, boolean preserveUnknownTypeRefs) {
+        this.atoms = atoms;
         this.preserveUnknownTypeRefs = preserveUnknownTypeRefs;
     }
 
     /**
-     * A reader that keeps a type-ref naming no built-in type on the node without reporting it, carried all
+     * This reader, keeping a type-ref naming no built-in type on the node without reporting it, carried all
      * the way to the tree. For reading the wire form of a document whose own {@code !!import} defines those
      * names but is deliberately not in scope -- a reading of its structure, not a verdict on it.
      */
-    public static SchemalessTreeReader preserving() {
-        return new SchemalessTreeReader(true);
+    public SchemalessTreeReader preserving() {
+        return new SchemalessTreeReader(atoms, true);
     }
 
     /**
@@ -136,7 +139,7 @@ public final class SchemalessTreeReader {
             return Optional.empty();
         }
         String name = typeRef.get();
-        Optional<AtomType<?>> atom = BuiltinTypeVocabulary.lookup(name);
+        Optional<AtomType<?>> atom = atoms.forName(name);
         if (atom.isEmpty()) {
             if (!preserveUnknownTypeRefs) {
                 TypeTagCheck.unknown(ctx, name);
@@ -206,7 +209,7 @@ public final class SchemalessTreeReader {
                 ctx.report(Diagnostic.Code.TYPE_MISMATCH,
                         "the void sentinel '_' must not appear as a map key (§2.9)",
                         "a real map key, never the void sentinel '_'", "_");
-            } else if (!seen.add(keyIdentity(key))) {
+            } else if (!seen.add(keyIdentity(atoms, key))) {
                 // §2.6, the map half of readRecord's rule.
                 ctx.report(Diagnostic.Code.DUPLICATE_MAP_KEY,
                         "duplicate key '" + keySegment(key) + "' -- a map states each key at most once (§2.6), "
@@ -301,18 +304,18 @@ public final class SchemalessTreeReader {
      * more keys equal still. So {@code 0xFF} and {@code 255} are textually distinct and one key here, which
      * is also what the host {@code Map} would have done with them.
      */
-    private static Object keyIdentity(TsonValue key) {
+    private static Object keyIdentity(AtomVocabulary atoms, TsonValue key) {
         return switch (key) {
-            case TsonAtom atom -> ValueIdentity.of(atom.value());
-            case TsonArray array -> array.elements().stream().map(SchemalessTreeReader::keyIdentity).toList();
-            case TsonTuple tuple -> tuple.elements().stream().map(SchemalessTreeReader::keyIdentity).toList();
+            case TsonAtom atom -> ValueIdentity.of(atoms, atom.value());
+            case TsonArray array -> array.elements().stream().map(element -> keyIdentity(atoms, element)).toList();
+            case TsonTuple tuple -> tuple.elements().stream().map(element -> keyIdentity(atoms, element)).toList();
             case TsonRecord record -> {
                 Map<String, Object> identity = new LinkedHashMap<>();
-                record.fields().forEach((name, value) -> identity.put(name, keyIdentity(value)));
+                record.fields().forEach((name, value) -> identity.put(name, keyIdentity(atoms, value)));
                 yield identity;
             }
             case TsonMap map -> map.entries().stream()
-                    .map(entry -> List.of(keyIdentity(entry.key()), keyIdentity(entry.value()))).toList();
+                    .map(entry -> List.of(keyIdentity(atoms, entry.key()), keyIdentity(atoms, entry.value()))).toList();
             // No payload to compare: the kind is the whole identity, and a distinct constant per kind keeps
             // a no-value key apart from the string `null`, which is what that token now resolves to. A `_`
             // key never reaches here at all -- readMap refuses it first, §2.9 -- so this identity is only

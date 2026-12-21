@@ -97,7 +97,7 @@ final class MapPairsReader implements JsonTypeReader<Object> {
         }
         Object entry = MapEntries.value(plan, value, at.index(1), String.valueOf(index));
         if (decodedKey != null && at.reported() == before
-                && byIdentity.putIfAbsent(ValueIdentity.of(decodedKey), index) != null) {
+                && byIdentity.putIfAbsent(ValueIdentity.of(plan.atoms(), decodedKey), index) != null) {
             at.report(plan.rules().duplicateKey(String.valueOf(decodedKey)));
         }
         if (!(at.peek() instanceof JsonEvent.ArrayEnd)) {

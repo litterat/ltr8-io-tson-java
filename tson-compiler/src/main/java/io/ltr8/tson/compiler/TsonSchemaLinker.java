@@ -2144,8 +2144,8 @@ public final class TsonSchemaLinker {
                 return Optional.empty();
             }
             try {
-                if (ValueIdentity.of(parser.get().read(pin.text()))
-                        .equals(ValueIdentity.of(parser.get().read(restatedPin.text())))) {
+                if (ValueIdentity.of(hops.atoms(), parser.get().read(pin.text()))
+                        .equals(ValueIdentity.of(hops.atoms(), parser.get().read(restatedPin.text())))) {
                     return Optional.empty();
                 }
             } catch (AtomTypeException notAValue) {

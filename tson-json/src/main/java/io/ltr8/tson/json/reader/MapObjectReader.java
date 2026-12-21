@@ -92,7 +92,7 @@ final class MapObjectReader implements JsonTypeReader<Object> {
                 // as a repeat of the first.
                 continue;
             }
-            Object identity = ValueIdentity.of(key);
+            Object identity = ValueIdentity.of(plan.atoms(), key);
             Integer slot = byIdentity.putIfAbsent(identity, keys.size());
             if (slot != null) {
                 at.report(plan.rules().duplicateKey(member.name()));

@@ -23,6 +23,7 @@ import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.json.atom.JsonAtoms;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.json.stream.JsonEventSource;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 
 import java.lang.invoke.MethodHandle;
 import java.util.ArrayList;
@@ -79,9 +80,12 @@ public final class DataClassObjectReader {
      */
     private final IdentifierPolicy identifierPolicy;
 
+    private final AtomVocabulary atoms;
+
     public DataClassObjectReader(DataBindContext context, boolean ignoreUnknownMembers,
-                                 IdentifierPolicy identifierPolicy) {
+                                 IdentifierPolicy identifierPolicy, AtomVocabulary atoms) {
         this.context = context;
+        this.atoms = atoms;
         this.ignoreUnknownMembers = ignoreUnknownMembers;
         this.identifierPolicy = identifierPolicy;
     }
@@ -113,7 +117,7 @@ public final class DataClassObjectReader {
             return null;
         }
         return switch (target) {
-            case DataClassAtom atom -> JsonAtoms.bind(ctx, first, atom);
+            case DataClassAtom atom -> JsonAtoms.bind(atoms, ctx, first, atom);
             case DataClassRecord record -> bindRecord(ctx, first, record);
             case DataClassArray array -> bindArray(ctx, first, array);
             case DataClassMap map -> bindMap(ctx, first, map);
@@ -473,7 +477,7 @@ public final class DataClassObjectReader {
                             "'%s' is already a key of this map, and a key appears once".formatted(member.name()),
                             "each key stated once", "'" + member.name() + "' stated again");
                 }
-                Object boundKey = JsonAtoms.bind(at,
+                Object boundKey = JsonAtoms.bind(atoms, at,
                         new JsonEvent.StringValue(member.name(), member.position()), key);
                 Object value = bind(at, at.next(), target.valueDataClass());
                 if (boundKey != null) {

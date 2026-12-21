@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.diagnostics.MapDiagnostics;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.unicode.identifier.ConfusableScope;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
@@ -64,6 +65,7 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
     final String displayName;
 
     final MapBody body;
+    final AtomVocabulary atoms;
     final TsonTypeReader<?> keyParser;
     final TsonTypeReader<?> valueParser;
     final SchemaLocation schemaLocation;
@@ -80,9 +82,9 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
     /** How a TSON text document spells absence ([TSON-DATA] §2.9), for a key's or entry value's state rule. */
     private static final String VOID = "_";
 
-    MapAbstractReader(String name, String displayName, MapBody body, TsonTypeReaderResolver resolver,
-                       SchemaLocation schemaLocation, boolean keysAreNames) {
-        this(name, displayName, body, resolver.resolve(body.keyType().name()),
+    MapAbstractReader(String name, String displayName, MapBody body, AtomVocabulary atoms,
+                      TsonTypeReaderResolver resolver, SchemaLocation schemaLocation, boolean keysAreNames) {
+        this(name, displayName, body, atoms, resolver.resolve(body.keyType().name()),
                 resolver.resolve(body.valueType()), schemaLocation, keysAreNames);
     }
 
@@ -92,11 +94,12 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
      * boxed {@code Annotated<T>}. Wrapping here rather than inside {@link #readInto} keeps the entry loop,
      * which both modes share, free of anything only one of them needs.
      */
-    MapAbstractReader(String name, String displayName, MapBody body, TsonTypeReader<?> keyParser,
+    MapAbstractReader(String name, String displayName, MapBody body, AtomVocabulary atoms, TsonTypeReader<?> keyParser,
                       TsonTypeReader<?> valueParser, SchemaLocation schemaLocation, boolean keysAreNames) {
         this.name = name;
         this.displayName = displayName;
         this.body = body;
+        this.atoms = atoms;
         this.keyParser = keyParser;
         this.valueParser = valueParser;
         this.schemaLocation = schemaLocation;
@@ -184,7 +187,7 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
                 keySegment = ValueIdentity.nameOf(key) instanceof String name ? name : String.valueOf(key);
             }
             if (ctx.reported() == before) {
-                if (!seen.add(ValueIdentity.of(key))) {
+                if (!seen.add(ValueIdentity.of(atoms, key))) {
                     ctx.field(keySegment).report(rules.duplicateKey(keySegment));
                 } else if (names != null && ValueIdentity.nameOf(key) instanceof String name) {
                     Optional<ConfusableScope.Collision> collision = names.add(name);

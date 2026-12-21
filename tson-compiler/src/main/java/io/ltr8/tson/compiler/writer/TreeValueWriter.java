@@ -1,8 +1,8 @@
 package io.ltr8.tson.compiler.writer;
 
 import io.ltr8.bind.DataBindException;
-import io.ltr8.tson.atom.VocabularyAtoms;
 import io.ltr8.tson.compiler.TsonDataEmitter;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.tree.TsonVoid;
 import io.ltr8.tson.tree.TsonAnnotation;
@@ -14,6 +14,7 @@ import io.ltr8.tson.tree.TsonRecord;
 import io.ltr8.tson.tree.TsonTuple;
 import io.ltr8.tson.tree.TsonValue;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,7 +33,12 @@ import java.util.Optional;
  */
 public final class TreeValueWriter {
 
-    private final Map<Class<?>, WrittenAtom> vocabularyAtoms = VocabularyAtoms.defaults();
+    /** A copy per writer, so no writer can alter what another emits. */
+    private final Map<Class<?>, WrittenAtom> vocabularyAtoms;
+
+    public TreeValueWriter(AtomVocabulary atoms) {
+        this.vocabularyAtoms = new HashMap<>(atoms.writes());
+    }
 
     /** Writes {@code node} into {@code out}, contributing no header and no framing of its own. */
     public void write(TsonValue node, TsonDataEmitter out) throws DataBindException {

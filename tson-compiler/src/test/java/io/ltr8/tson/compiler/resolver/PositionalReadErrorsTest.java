@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.Position;
@@ -73,7 +74,7 @@ class PositionalReadErrorsTest {
         Map<SchemaMap.Declaration, Position> declarationPositions = schemaParser.declarationPositions();
 
         Map<String, Top> entries = new LinkedHashMap<>();
-        DefinitionResolver resolver = new DefinitionResolver(
+        DefinitionResolver resolver = new DefinitionResolver(StandardAtoms.VOCABULARY,
                 (type, value) -> { throw new UnsupportedOperationException("not exercised by this test"); },
                 name -> null, entries::get);
 

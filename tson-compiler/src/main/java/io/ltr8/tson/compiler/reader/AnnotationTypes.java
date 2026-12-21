@@ -21,18 +21,23 @@ import java.util.Optional;
  * {@link #validating()} exists separately from an empty {@link #readerFor}: the first is not a defect (a
  * Class 1 read preserves annotations without validating them, [TSON-DATA] §3.1), the second is an unresolved
  * reference worth a diagnostic.
+ *
+ * <p>{@code structural} reads the value of an annotation whose name resolves to nothing under the governing schema
+ * ({@link AnnotationCapture}). It is null in the two schemaless vocabularies: a schemaless read passes its own reader,
+ * and {@link #DISCARDED} reads no value.
  */
-record AnnotationTypes(boolean capture, Optional<TsonSchema> schema, TsonTypeReaderResolver readers) {
+record AnnotationTypes(boolean capture, Optional<TsonSchema> schema, TsonTypeReaderResolver readers,
+                       SchemalessTreeReader structural) {
 
     /** No governing schema: every annotation is preserved as authored, none is resolved or checked. */
-    static final AnnotationTypes UNVALIDATED = new AnnotationTypes(true, Optional.empty(), name -> null);
+    static final AnnotationTypes UNVALIDATED = new AnnotationTypes(true, Optional.empty(), name -> null, null);
 
     /**
      * No governing schema <em>and</em> nowhere to put an annotation: consumed and dropped, unexamined. The
      * schemaless counterpart of {@link #discarding()}, and the only case in which dropping and not checking
      * are the same decision.
      */
-    static final AnnotationTypes DISCARDED = new AnnotationTypes(false, Optional.empty(), name -> null);
+    static final AnnotationTypes DISCARDED = new AnnotationTypes(false, Optional.empty(), name -> null, null);
 
     /**
      * The vocabulary a compiled schema offers -- its own entries, which already include everything it
@@ -42,7 +47,8 @@ record AnnotationTypes(boolean capture, Optional<TsonSchema> schema, TsonTypeRea
      * the compilation that built it.
      */
     static AnnotationTypes of(ValueReaderContext context) {
-        return new AnnotationTypes(true, Optional.of(context.linked()), context.readers());
+        return new AnnotationTypes(true, Optional.of(context.linked()), context.readers(),
+                new SchemalessTreeReader(context.atoms()).preserving());
     }
 
     /**
@@ -58,7 +64,7 @@ record AnnotationTypes(boolean capture, Optional<TsonSchema> schema, TsonTypeRea
      * validity depend on the shape of a class it has never heard of.
      */
     AnnotationTypes discarding() {
-        return capture ? new AnnotationTypes(false, schema, readers) : this;
+        return capture ? new AnnotationTypes(false, schema, readers, structural) : this;
     }
 
     /** Whether a governing schema is in scope at all, and so whether an unresolvable name is a defect. */

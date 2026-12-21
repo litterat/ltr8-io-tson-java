@@ -114,7 +114,7 @@ final class EnumLabels {
                         + ": " + refused.getMessage()
                         + (identifier ? " -- a closed set of text that is no name is '!text ^ { members: [...] }'" : "")));
             }
-            String earlier = seen.putIfAbsent(ValueIdentity.of(value), member);
+            String earlier = seen.putIfAbsent(ValueIdentity.of(atoms, value), member);
             if (earlier != null) {
                 return Optional.of(new Violation(name, "'" + name + "': members '" + earlier + "' and '" + member
                         + "' are one " + (identifier ? "identifier" : "value of its name_type '" + body.nameType() + "'")

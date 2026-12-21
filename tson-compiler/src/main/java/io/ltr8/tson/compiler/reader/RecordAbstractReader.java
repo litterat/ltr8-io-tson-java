@@ -11,6 +11,7 @@ import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.stream.*;
@@ -184,6 +185,7 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
 
     /** Each FIXED field's check, filled by {@link #settleHeldValues}. */
     private final FixedCheck[] fixedCheck;
+    private final AtomVocabulary atoms;
     final int positionalFieldIndex;
 
     /**
@@ -241,9 +243,10 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
      */
     private final boolean siblingMayBeAbsent;
 
-    RecordAbstractReader(String name, String displayName, RecordBody body, FieldReaders readers,
-                          SchemaLocation schemaLocation, TsonReadContext.FieldNameRule fieldNames) {
+    RecordAbstractReader(String name, String displayName, RecordBody body, AtomVocabulary atoms, FieldReaders readers,
+                         SchemaLocation schemaLocation, TsonReadContext.FieldNameRule fieldNames) {
         this.name = name;
+        this.atoms = atoms;
         this.fieldNames = fieldNames;
         this.displayName = displayName;
         this.schemaLocation = schemaLocation;
@@ -345,7 +348,7 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
          * two readers by this rule alone.
          */
         static FieldReaders byType(TsonTypeReaderResolver resolver, ValueReaderContext context) {
-            return (name, field) -> declared(resolver, context, name, field);
+            return (name, field) -> declared(resolver, context, context.atoms(), name, field);
         }
 
         /**
@@ -354,15 +357,15 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
          * DependentFieldReader}, which the record hands that value. A type still written as an application is one a
          * resolution in progress has not closed yet, whose head is no type: an {@link UnclosedApplicationReader}.
          */
-        static TsonTypeReader<?> declared(TsonTypeReaderResolver resolver, ValueReaderContext context, String name,
-                                          RecordField field) {
+        static TsonTypeReader<?> declared(TsonTypeReaderResolver resolver, ValueReaderContext context,
+                                          AtomVocabulary atoms, String name, RecordField field) {
             return switch (field.type()) {
                 case TypeRef type -> resolver.resolve(type.name());
                 case io.ltr8.tson.schema.meta.TypeInline inline
                         when inline.of() instanceof io.ltr8.tson.schema.meta.ApplyBody apply ->
                         new UnclosedApplicationReader(name, apply);
                 case io.ltr8.tson.schema.meta.TypeInline inline when inline.dependentOn().isPresent() ->
-                        new DependentFieldReader(name, inline.dependentOn().get(), resolver, context);
+                        new DependentFieldReader(name, inline.dependentOn().get(), resolver, context, atoms);
                 case io.ltr8.tson.schema.meta.TypeInline inline -> resolver.resolve(inline);
             };
         }
@@ -962,7 +965,7 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
             // of nothing.
             return;
         }
-        if (!Objects.equals(ValueIdentity.of(written), ValueIdentity.of(check.value()))) {
+        if (!Objects.equals(ValueIdentity.of(atoms, written), ValueIdentity.of(atoms, check.value()))) {
             fieldCtx.report(rules.fixedFieldContradicted(fieldName, Rendered.value(check.value()),
                     Rendered.value(written)));
             return;

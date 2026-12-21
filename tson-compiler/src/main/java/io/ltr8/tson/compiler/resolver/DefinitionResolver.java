@@ -33,6 +33,7 @@ import io.ltr8.tson.compiler.ast.schema.TypeDef;
 import io.ltr8.tson.compiler.ast.schema.TypeExpr;
 import io.ltr8.tson.compiler.SchemaPositions;
 import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Atom;
@@ -210,7 +211,10 @@ final class DefinitionResolver {
      * {@link #resolveAtomRefinement}. Structural, not incidental: the merge has to happen on the wire
      * record, so this is the only way to get the source's already-bound facets back into one.
      */
-    private final DataClassObjectWriter writer = new DataClassObjectWriter();
+    private final DataClassObjectWriter writer;
+
+    /** What a value read here compares as ({@link IncompleteEntries#requirePinned}). */
+    private final AtomVocabulary atoms;
 
     private final ConstructionReader constructionReader;
     private final AnnotationValueReader annotationValueReader;
@@ -283,17 +287,20 @@ final class DefinitionResolver {
      * No annotation reader: an annotation's name is kept, its value is out of reach, and no name is checked
      * against the imported entries. See {@link AnnotationValueReader}.
      */
-    DefinitionResolver(ConstructionReader constructionReader, DefinitionGetter vocabularyDefinitions,
-                       DefinitionGetter namespaceDefinitions) {
-        this(constructionReader, null, vocabularyDefinitions, namespaceDefinitions, null,
+    DefinitionResolver(AtomVocabulary atoms, ConstructionReader constructionReader,
+                       DefinitionGetter vocabularyDefinitions, DefinitionGetter namespaceDefinitions) {
+        this(atoms, constructionReader, null, vocabularyDefinitions, namespaceDefinitions, null,
                 SchemaPositions.none(), new LinkedHashMap<>(), name -> true, name -> true, null);
     }
 
-    DefinitionResolver(ConstructionReader constructionReader, AnnotationValueReader annotationValueReader,
+    DefinitionResolver(AtomVocabulary atoms, ConstructionReader constructionReader,
+                       AnnotationValueReader annotationValueReader,
                        DefinitionGetter vocabularyDefinitions, DefinitionGetter namespaceDefinitions,
                        ApplicationCloser applicationCloser, SchemaPositions positions,
                        Map<String, EntryFacts> facts, Predicate<String> kernel,
                        Predicate<String> vocabularyKernel, Restatements restatements) {
+        this.atoms = Objects.requireNonNull(atoms, "atoms");
+        this.writer = new DataClassObjectWriter(atoms);
         this.restatements = restatements;
         this.kernel = Objects.requireNonNull(kernel, "kernel");
         this.vocabularyKernel = Objects.requireNonNull(vocabularyKernel, "vocabularyKernel");
@@ -1487,7 +1494,7 @@ final class DefinitionResolver {
                         : new BindMismatchException(where);
             }
             if (declared.role() == FieldRole.FIXED) {
-                IncompleteEntries.requirePinned(name, constructorName, field, bound,
+                IncompleteEntries.requirePinned(atoms, name, constructorName, field, bound,
                         readPin(name, constructorName, field, type.name(), declared.value().orElseThrow()));
             }
             if (bound != null) {

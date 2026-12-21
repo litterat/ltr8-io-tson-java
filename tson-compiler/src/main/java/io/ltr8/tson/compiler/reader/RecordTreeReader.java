@@ -33,8 +33,8 @@ final class RecordTreeReader extends RecordAbstractReader<TsonValue> {
                             FieldNameRule fieldNames) {
         // By schema type alone: a tree reader has no binding target to consult (see FieldReaders). A field whose
         // type a resolution in progress has not made ready yet decodes a held value as written, which a node wraps.
-        super(name, displayName, body, (field, declared) -> {
-            TsonTypeReader<?> reader = FieldReaders.declared(resolver, context, field, declared);
+        super(name, displayName, body, context.atoms(), (field, declared) -> {
+            TsonTypeReader<?> reader = FieldReaders.declared(resolver, context, context.atoms(), field, declared);
             return switch (reader) {
                 case PendingTypeReader pending -> new AtomTreeReader(pending, pending.entry(), annotationTypes);
                 case UnclosedApplicationReader unclosed -> new AtomTreeReader(unclosed, unclosed.application().text(),

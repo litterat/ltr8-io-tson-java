@@ -46,22 +46,19 @@ import java.util.Optional;
  */
 final class AnnotationCapture {
 
-    /**
-     * Reads an annotation's value when its name resolves to nothing under a governing schema. Preserving,
-     * deliberately: §1.5 already keeps an annotation this read cannot interpret, so rejecting the type-refs
-     * inside its value would take back with one hand what that rule gives with the other. A read that is
-     * <em>itself</em> schemaless passes its own reader instead (see {@link #annotations(TsonReadContext,
-     * AnnotationTypes, SchemalessTreeReader)}), so an annotation value is checked exactly as strictly as the
-     * value it annotates.
-     */
-    private static final SchemalessTreeReader STRUCTURAL = SchemalessTreeReader.preserving();
-
     private AnnotationCapture() {
     }
 
-    /** {@link #annotations(TsonReadContext, AnnotationTypes, SchemalessTreeReader)} with the preserving structural fallback -- for a schema-driven reader, which has no schemaless reader of its own. */
+    /**
+     * {@link #annotations(TsonReadContext, AnnotationTypes, SchemalessTreeReader)} with the governing schema's
+     * structural fallback ({@link AnnotationTypes#structural}) -- for a schema-driven reader, which has no schemaless
+     * reader of its own. Preserving, deliberately: §1.5 already keeps an annotation this read cannot interpret, so
+     * rejecting the type-refs inside its value would take back with one hand what that rule gives with the other. A
+     * read that is <em>itself</em> schemaless passes its own reader instead, so an annotation value is checked exactly
+     * as strictly as the value it annotates.
+     */
     static List<TsonAnnotation> annotations(TsonReadContext ctx, AnnotationTypes types) {
-        return annotations(ctx, types, STRUCTURAL);
+        return annotations(ctx, types, types.structural());
     }
 
     /**
@@ -100,7 +97,7 @@ final class AnnotationCapture {
         Annotations.Builder annotations = new Annotations.Builder();
         while (ctx.peek() instanceof AnnotationStart start) {
             ctx.next();
-            annotations.add(new Annotation(start.name(), value(ctx, start, types, STRUCTURAL)));
+            annotations.add(new Annotation(start.name(), value(ctx, start, types, types.structural())));
         }
         return annotations.build();
     }
@@ -144,7 +141,7 @@ final class AnnotationCapture {
             ctx.next();
             // Reads the value through the reader for the type the annotation names, reporting what does not
             // fit and consuming the AnnotationEnd either way. The value itself has nowhere to go.
-            value(ctx, start, types, STRUCTURAL);
+            value(ctx, start, types, types.structural());
         }
     }
 

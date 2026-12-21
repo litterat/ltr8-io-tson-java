@@ -1,9 +1,11 @@
 package io.ltr8.tson.json;
 
 import io.ltr8.bind.DataBindContext;
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSink;
 import io.ltr8.tson.json.writer.DataClassObjectWriter;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 
 import java.io.OutputStream;
 
@@ -40,13 +42,19 @@ import java.io.OutputStream;
 public final class JsonObjectWriter {
 
     private final DataBindContext context;
+    private final AtomVocabulary atoms;
     private final DataClassObjectWriter engine;
     private final String indent;
     private final boolean stripAnnotations;
 
-    /** Over {@code context}'s bindings. */
+    /** Over {@code context}'s bindings, writing the atoms {@link StandardAtoms#VOCABULARY} declares. */
     public static JsonObjectWriter using(DataBindContext context) {
-        return new JsonObjectWriter(context, "", false);
+        return using(context, StandardAtoms.VOCABULARY);
+    }
+
+    /** Over {@code context}'s bindings, writing the atoms {@code atoms} declares. */
+    static JsonObjectWriter using(DataBindContext context, AtomVocabulary atoms) {
+        return new JsonObjectWriter(context, atoms, "", false);
     }
 
     /**
@@ -54,12 +62,13 @@ public final class JsonObjectWriter {
      * ({@code AtomContext.defaultContext()}), which is what {@link JsonObjectReader#standard()} reads into.
      */
     public static JsonObjectWriter standard() {
-        return new JsonObjectWriter(AtomContext.defaultContext(), "", false);
+        return using(AtomContext.defaultContext());
     }
 
-    private JsonObjectWriter(DataBindContext context, String indent, boolean stripAnnotations) {
+    private JsonObjectWriter(DataBindContext context, AtomVocabulary atoms, String indent, boolean stripAnnotations) {
         this.context = context;
-        this.engine = new DataClassObjectWriter(context, stripAnnotations);
+        this.atoms = atoms;
+        this.engine = new DataClassObjectWriter(context, stripAnnotations, atoms);
         this.indent = indent;
         this.stripAnnotations = stripAnnotations;
     }
@@ -69,7 +78,7 @@ public final class JsonObjectWriter {
      * {@code ""} restores the compact form, which is the default and the one to send.
      */
     public JsonObjectWriter indented(String indent) {
-        return new JsonObjectWriter(context, indent, stripAnnotations);
+        return new JsonObjectWriter(context, atoms, indent, stripAnnotations);
     }
 
     /** {@link #indented(String)} at two spaces, the shape most JSON is read in. */
@@ -84,7 +93,7 @@ public final class JsonObjectWriter {
      * as though its annotation sets were empty.
      */
     public JsonObjectWriter strippingAnnotations() {
-        return new JsonObjectWriter(context, indent, true);
+        return new JsonObjectWriter(context, atoms, indent, true);
     }
 
     /** The bindings this writer writes through. */

@@ -5,6 +5,7 @@ import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
@@ -83,6 +84,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
     private final TsonTypeReaderResolver readerFor;
     private final RecordExtensionDiagnostics extension;
     private final String pinned;
+    private final AtomVocabulary atoms;
 
     /**
      * <b>The selectors arrive already chosen</b> ({@code FamilySelectors}), each read off the base's own fields.
@@ -93,6 +95,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
                                SequencedMap<String, RecordField> selectorFields, Set<String> subtypes,
                                ValueReaderContext context, TsonTypeReaderResolver readerFor) {
         Namespace<Top> entries = context.linked().entries();
+        this.atoms = context.atoms();
         this.base = base;
         this.selfNames = Set.copyOf(selfNames);
         this.readerFor = readerFor;
@@ -254,7 +257,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
 
     private Object decode(Selector selector, String text) {
         try {
-            return ValueIdentity.of(selector.parser().read(text));
+            return ValueIdentity.of(atoms, selector.parser().read(text));
         } catch (AtomTypeException notThisType) {
             return null;
         }

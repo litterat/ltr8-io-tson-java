@@ -206,7 +206,8 @@ public final class Json {
 
     /** A {@link JsonObjectWriter} over this instance's bindings -- the inverse of {@link #objectReader()}. */
     public JsonObjectWriter objectWriter() {
-        return JsonObjectWriter.using(config.dataBindContext());
+        return schemas == null ? JsonObjectWriter.using(config.dataBindContext())
+                : JsonObjectWriter.using(config.dataBindContext(), schemas.schemaRegistry().atoms());
     }
 
     // ── JEP 540's entry points ───────────────────────────────────────────

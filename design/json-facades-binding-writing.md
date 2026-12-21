@@ -167,12 +167,12 @@ the only order that expresses §5.4, where one approximate family admits a JSON 
 encoding's question, so it is answered by the four Java types `float`/`double` and their boxes rather than by asking
 an `AtomType` about JSON kinds.
 
-`HostAtoms` supplies both halves: `forNumberContentHostType` for §5.3's exact tier and §5.4's approximate one,
-`forStringContentHostType` for §5.6's string-content families. The two indices are disjoint so that `"123"` cannot
-become a `BigInteger` because a field is declared one. The number index maps a Java type to the family of that width
-(`int` → `int32`, `BigDecimal` → `number`, every primitive beside its box); its Javadoc states the mapping and why it
-is an interpretation. **The text encoding does not consult it and must not**: [TSON-DATA] §4 classifies an untyped
-token first there, and the target is a narrowing question afterwards (`AtomBinder`).
+The vocabulary's host-class indices supply both halves: `forNumberContent` for §5.3's exact tier and §5.4's
+approximate one, `forStringContent` for §5.6's string-content families. The two indices are disjoint so that `"123"`
+cannot become a `BigInteger` because a field is declared one. The number index maps a Java type to the family of that
+width (`int` → `int32`, `BigDecimal` → `number`, every primitive beside its box); `HostAtoms`' Javadoc states the
+mapping and why it is an interpretation. **The text encoding does not consult it and must not**: [TSON-DATA] §4
+classifies an untyped token first there, and the target is a narrowing question afterwards (`AtomBinder`).
 
 **Numbers convert exactly or error** (§3.1, "error, never round silently"), and routing to the family is what gives
 each refusal its own reason. `1.5` at an `int` is not an integer *form* (§5.3's contract rejection, as the token `1.5`
@@ -234,12 +234,12 @@ equality of **text**, not merely of value. Only whitespace is not preserved, whi
 array or a leaf, and nothing inspects a value to guess. An `int`'s width and a tuple's tuple-ness live in the class, so
 a document written here is self-describing only to a reader holding one.
 
-**One lookup answers both "is this a vocabulary atom" and "how is it spelled".** `VocabularyAtoms` is keyed by the wire
-class, and every entry — a `UUID`, a `LocalDate`, a `byte[]` — encodes as a JSON string, the table holding exactly the
-vocabulary's host types that are not numbers or booleans. What falls through is what §5.3 and §5.4 spell as JSON's own
-kinds; a `BigDecimal` writes its own digits. Dispatching on `instanceof Number` instead would put a `long` and a
-`BigInteger` down one branch and write neither by its family. A map key's member name goes through the same lookup,
-after its bridge.
+**One lookup answers both "is this a vocabulary atom" and "how is it spelled".** `AtomVocabulary.writes()` is keyed by
+the wire class, and every entry — a `UUID`, a `LocalDate`, a `byte[]` — encodes as a JSON string, the table holding
+exactly the vocabulary's host types that are not numbers or booleans. What falls through is what §5.3 and §5.4 spell
+as JSON's own kinds; a `BigDecimal` writes its own digits. Dispatching on `instanceof Number` instead would put a
+`long` and a `BigInteger` down one branch and write neither by its family. A map key's member name goes through the
+same lookup, after its bridge.
 
 **A `Namespace` writes as the map it holds**, its `entries` through their own descriptor: the schema position typing it
 names the constructor, as at a TSON slot (`design/writers-and-document-header.md`).

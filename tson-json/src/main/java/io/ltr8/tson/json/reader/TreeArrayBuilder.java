@@ -23,7 +23,8 @@ final class TreeArrayBuilder implements ArrayBuilder {
      */
     static final ValueReaderFactory FACTORY = (name, definition, context) -> {
         ArrayPlan plan = ArrayPlan.of(name, definition, context);
-        JsonTypeReader<?> element = plan.unique() ? TreeAtomReader.keyed(plan.schemaElement()) : plan.schemaElement();
+        JsonTypeReader<?> element = plan.unique() ? TreeAtomReader.keyed(plan.schemaElement(), plan.atoms())
+                : plan.schemaElement();
         return new ArrayReader(plan, element, INSTANCE);
     };
 

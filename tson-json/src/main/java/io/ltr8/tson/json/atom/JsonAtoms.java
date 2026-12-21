@@ -4,8 +4,8 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassBridge;
 import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.atom.HostAtoms;
 import io.ltr8.tson.atom.NumberNarrowing;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.json.JsonReadContext;
@@ -46,14 +46,14 @@ import java.util.Optional;
  *
  * <p><b>A string-content family is read by its own parser</b> (§5.1): the string's content is handed to the
  * atom's parser exactly as a TSON quoted token's text would be, and the target class picks which parser,
- * there being no type-ref to name one. {@link HostAtoms#forStringContentHostType} is that lookup, and it is
+ * there being no type-ref to name one. {@link AtomVocabulary#forStringContent} is that lookup, and it is
  * the same index {@code DataClassObjectReader} consults on the text side when no type-ref supplies a name
  * -- one vocabulary, so a {@code UUID} component reads alike whichever encoding carried it. It is restricted
  * to §5.6's string-content families on purpose: the numeric families read from a JSON number and not from a
  * string, and letting {@code "123"} become a {@code BigInteger} because a field is declared one would let a
  * class overrule the encoding's own kinds.
  *
- * <p><b>The numeric families go through the same door</b>, by {@link HostAtoms#forNumberContentHostType} --
+ * <p><b>The numeric families go through the same door</b>, by {@link AtomVocabulary#forNumberContent} --
  * the inverse of {@code IntegerParser.hostType}, so {@code int} reaches {@code int32} and {@code double}
  * reaches {@code float64}. What that buys over narrowing a host value the encoding chose: §5.3's contract
  * rejection is a rejection ({@code 1.0} at an {@code int} is not an integer, as the token {@code 1.0} is
@@ -71,10 +71,13 @@ public final class JsonAtoms {
     private JsonAtoms() {
     }
 
-    /** {@code leaf} at {@code atom}'s type, bridge applied. {@code null} only where the leaf was JSON null. */
-    public static Object bind(JsonReadContext ctx, JsonEvent leaf, DataClassAtom atom) {
+    /**
+     * {@code leaf} at {@code atom}'s type, read by the family {@code atoms} names for it, bridge applied. {@code null}
+     * only where the leaf was JSON null.
+     */
+    public static Object bind(AtomVocabulary atoms, JsonReadContext ctx, JsonEvent leaf, DataClassAtom atom) {
         Class<?> wire = atom.dataClass();
-        Object value = leaf instanceof JsonEvent.NullValue ? null : bindTo(ctx, leaf, wire);
+        Object value = leaf instanceof JsonEvent.NullValue ? null : bindTo(atoms, ctx, leaf, wire);
         DataClassBridge bridge = atom.bridge().orElse(null);
         if (bridge == null || value == null) {
             return value;
@@ -101,7 +104,7 @@ public final class JsonAtoms {
      * family's, {@code text} accepting every JSON string (§5.6) and {@code boolean} being the general enum
      * rule applied (§5.2). {@code Object} names no family, so the JSON kind answers for it too.
      */
-    private static Object bindTo(JsonReadContext ctx, JsonEvent leaf, Class<?> target) {
+    private static Object bindTo(AtomVocabulary atoms, JsonReadContext ctx, JsonEvent leaf, Class<?> target) {
         if (target == boolean.class || target == Boolean.class) {
             return leaf instanceof JsonEvent.BooleanValue bool ? bool.value() : mismatch(ctx, describe(leaf), target);
         }
@@ -111,11 +114,11 @@ public final class JsonAtoms {
         if (target == char.class || target == Character.class) {
             return character(ctx, leaf, target);
         }
-        Optional<AtomType<?>> numeric = HostAtoms.forNumberContentHostType(target);
+        Optional<AtomType<?>> numeric = atoms.forNumberContent(target);
         if (numeric.isPresent()) {
             return number(ctx, leaf, numeric.get(), target);
         }
-        Optional<AtomType<?>> stringContent = HostAtoms.forStringContentHostType(target);
+        Optional<AtomType<?>> stringContent = atoms.forStringContent(target);
         if (stringContent.isPresent()) {
             return leaf instanceof JsonEvent.StringValue string
                     ? content(ctx, stringContent.get(), string.value(), target)
