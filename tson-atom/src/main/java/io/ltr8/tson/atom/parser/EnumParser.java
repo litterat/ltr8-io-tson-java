@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.tson.schema.atom.AtomTypeParser;
 import java.util.Optional;
 
 import io.ltr8.tson.schema.atom.AtomType;

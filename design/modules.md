@@ -59,7 +59,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`,
   `schema.net`, `schema.binary` and `schema.temporal` (the atom families), and `schema.atom` (what every family
   shares: the contract a library states, `AtomType`, `AtomFamily`, `AtomLibrary` and `AtomVocabulary`, held below the
-  parsers so a registry can carry a vocabulary, and the facet-comparison mechanics, `AtomNarrowing` and
+  parsers so a registry can carry a vocabulary; what a parser is written with, `AtomTypeParser` and `LengthRefusal`,
+  so a library's parsers need no module but this one; and the facet-comparison mechanics, `AtomNarrowing` and
   `AtomCoherence`). **The host
   value types are not here**: `Rational` and `Complex` are `ltr8-number`'s and the `CidrNetwork` pair `ltr8-internet`'s,
   because *what do I get back from `!rational`?* is a question about the type system rather than about §8's model, and

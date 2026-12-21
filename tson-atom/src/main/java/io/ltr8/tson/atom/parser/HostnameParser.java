@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.internet.HostName;
 import io.ltr8.internet.HostNameConstraintException;
 import io.ltr8.internet.HostNameRefusal;
