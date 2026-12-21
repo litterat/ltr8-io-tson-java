@@ -4,7 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Extern;
@@ -29,7 +30,7 @@ class ValueReaderFactoryRegistryTest {
         Map<String, ValueReaderFactoryRegistry> modes = Map.of("tree", ValueReaderFactoryRegistry.tree(),
                 "bind", ValueReaderFactoryRegistry.bind(tson.dataBindContext()));
         List<String> gaps = new ArrayList<>();
-        for (String id : TsonBundledSchemas.IDS) {
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
             TsonSchema linked = tson.loader().loadVocabulary(id).schema();
             for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
                 Top body = entry.getValue();

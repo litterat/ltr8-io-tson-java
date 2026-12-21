@@ -1,6 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.bind.annotation.AnnotatedMap;
@@ -158,7 +158,7 @@ class ApplyConstructionTest {
     }
 
     private static final TsonSchemaRegistry NO_IMPORTS =
-            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
+            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
 
     /**
      * A resolved form is held to where an application may stand: outside a parametric record, or inside one over names

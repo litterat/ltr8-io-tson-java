@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
@@ -117,7 +117,7 @@ class RecordBindReaderTest {
                         new Token("NONE", Token.Form.UNQUOTED))))));
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(
                 new TsonSchema("https://example.test/s.tn",
-                        List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY)),
+                        List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)),
                 ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext()));
 
         // stating the fixed value is fine, and the bound field still gets the narrowed Integer

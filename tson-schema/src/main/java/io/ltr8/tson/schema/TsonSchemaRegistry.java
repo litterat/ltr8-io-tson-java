@@ -4,6 +4,8 @@ import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,6 +64,9 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      */
     private final Map<String, TsonSchema> schemas;
     private final ProcessorConfig config;
+    /** Canonical identity -&gt; library, in the order given. */
+    private final Map<String, TsonLibrary> libraries;
+    private final List<TsonLibrary> inOrder;
     private final AtomVocabulary atoms;
     /**
      * The registry this one was forked from, {@code null} for a root: where a schema this one holds a copy of was
@@ -77,18 +82,36 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     private final Object registration = new Object();
     private volatile boolean locked;
 
-    /** An empty root registry, whose schemas are linked under {@code config} and read with {@code atoms}. */
-    public TsonSchemaRegistry(ProcessorConfig config, AtomVocabulary atoms) {
-        this(Objects.requireNonNull(config, "config"), Objects.requireNonNull(atoms, "atoms"), null,
-                new ConcurrentHashMap<>());
+    /**
+     * An empty root registry, whose schemas are linked under {@code config} and read with the atoms {@code
+     * libraries} declare. It links none of the libraries' documents: {@code TsonCompiledVocabularyRegistry} does.
+     *
+     * @throws IllegalArgumentException if two of {@code libraries} name one identity
+     */
+    public TsonSchemaRegistry(ProcessorConfig config, List<TsonLibrary> libraries) {
+        this(Objects.requireNonNull(config, "config"), byIdentity(libraries), List.copyOf(libraries),
+                AtomVocabulary.of(libraries.stream().map(TsonLibrary::atoms).toList()), null, new ConcurrentHashMap<>());
     }
 
-    private TsonSchemaRegistry(ProcessorConfig config, AtomVocabulary atoms, TsonSchemaRegistry base,
-            Map<String, TsonSchema> schemas) {
+    private TsonSchemaRegistry(ProcessorConfig config, Map<String, TsonLibrary> libraries, List<TsonLibrary> inOrder,
+            AtomVocabulary atoms, TsonSchemaRegistry base, Map<String, TsonSchema> schemas) {
         this.config = config;
+        this.libraries = libraries;
+        this.inOrder = inOrder;
         this.atoms = atoms;
         this.base = base;
         this.schemas = schemas;
+    }
+
+    private static Map<String, TsonLibrary> byIdentity(List<TsonLibrary> libraries) {
+        Map<String, TsonLibrary> byIdentity = new LinkedHashMap<>();
+        for (TsonLibrary library : Objects.requireNonNull(libraries, "libraries")) {
+            String identity = CanonicalIdentity.canonicalize(library.id());
+            if (byIdentity.putIfAbsent(identity, library) != null) {
+                throw new IllegalArgumentException("two libraries name the identity '" + identity + "'");
+            }
+        }
+        return Collections.unmodifiableMap(byIdentity);
     }
 
     /** The registry this one was forked from, empty for a root. */
@@ -121,11 +144,21 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     }
 
     /**
-     * The atoms every lookup made on behalf of a schema held here reads: a fork has its base's, so a schema and
-     * its copies in the forks read alike.
+     * The atoms every lookup made on behalf of a schema held here reads, the ones its {@link #libraries()} declare: a
+     * fork has its base's, so a schema and its copies in the forks read alike.
      */
     public AtomVocabulary atoms() {
         return atoms;
+    }
+
+    /** The libraries this registry was built over, in the order given; a fork has its base's. */
+    public List<TsonLibrary> libraries() {
+        return inOrder;
+    }
+
+    /** The library naming {@code uri}'s identity, in any spelling of it. */
+    public Optional<TsonLibrary> library(String uri) {
+        return Optional.ofNullable(libraries.get(CanonicalIdentity.canonicalize(uri)));
     }
 
     /**
@@ -157,7 +190,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     private TsonSchemaRegistry forkUnder(ProcessorConfig config) {
         synchronized (registration) {
-            TsonSchemaRegistry fork = new TsonSchemaRegistry(config, atoms, this,
+            TsonSchemaRegistry fork = new TsonSchemaRegistry(config, libraries, inOrder, atoms, this,
                     new ConcurrentHashMap<>(schemas.size()));
             schemas.forEach((identity, schema) -> fork.schemas.put(identity, schema.heldBy(fork)));
             return fork;

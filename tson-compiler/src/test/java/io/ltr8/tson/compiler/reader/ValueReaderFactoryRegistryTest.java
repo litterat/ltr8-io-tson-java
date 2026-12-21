@@ -1,7 +1,8 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
@@ -52,7 +53,7 @@ class ValueReaderFactoryRegistryTest {
     private static final ValueReaderContext CONTEXT =
             new ValueReaderContext(
                     new TsonSchema("id", List.of(), Map.of(),
-                            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY)),
+                            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)),
                     NEVER_CALLED);
 
     @Test
@@ -81,7 +82,7 @@ class ValueReaderFactoryRegistryTest {
         TsonCompiledVocabularyRegistry standard = TsonCompiledVocabularyRegistry.withStandardLibrary(
                 ProcessorConfig.defaults());
         List<String> gaps = new ArrayList<>();
-        for (String id : TsonBundledSchemas.IDS) {
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
             TsonSchema linked = standard.resolveLinked(id);
             for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
                 Top body = entry.getValue();

@@ -1,0 +1,177 @@
+package io.ltr8.tson.schema;
+
+import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.schema.atom.AtomFamily;
+import io.ltr8.tson.schema.atom.AtomLibrary;
+import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.WrittenAtom;
+import io.ltr8.tson.schema.meta.Atom;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+/**
+ * One schema document a processor pre-loads, as its library states it: the document's identity, its published
+ * content-hash digest ([TSON-SCHEMA] §10.2), its source text, and the atoms it declares ({@link AtomLibrary}). A
+ * registry is built over a list of them ({@link TsonSchemaRegistry#TsonSchemaRegistry(
+ * io.ltr8.tson.base.ProcessorConfig, java.util.List)}), each loaded after the ones it imports.
+ *
+ * <p>The builder states the atoms as {@link AtomLibrary.Builder} does, so a document with none is
+ * {@code TsonLibrary.of(id, sha256, text).build()}.
+ */
+public final class TsonLibrary {
+
+    private final String id;
+    private final String sha256;
+    private final Supplier<String> text;
+    private final AtomLibrary atoms;
+
+    private TsonLibrary(Builder builder) {
+        this.id = builder.id;
+        this.sha256 = builder.sha256;
+        this.text = builder.text;
+        this.atoms = builder.atoms.build();
+    }
+
+    /**
+     * A library for the document {@code id} names, whose text hashes to {@code sha256} (lowercase hex) and is
+     * what {@code text} returns, each time it is asked; the text is checked against the digest where it is loaded.
+     *
+     * @throws io.ltr8.tson.base.SchemaValidationException if {@code id} names no identity
+     * @throws IllegalArgumentException if {@code sha256} is not 64 lowercase hex digits
+     */
+    public static Builder of(String id, String sha256, Supplier<String> text) {
+        CanonicalIdentity.canonicalize(Objects.requireNonNull(id, "id"));
+        return new Builder(id, checkedDigest(sha256), Objects.requireNonNull(text, "text"));
+    }
+
+    /**
+     * {@link #of(String, String, Supplier)} over the UTF-8 resource {@code resource}, read through {@code
+     * anchor.getResourceAsStream}. In a named module the resource must be outside every package (the module's root,
+     * or a directory whose name is no package name) or in a package the module opens to {@code io.ltr8.tson.schema}.
+     */
+    public static Builder of(String id, String sha256, Class<?> anchor, String resource) {
+        Objects.requireNonNull(anchor, "anchor");
+        Objects.requireNonNull(resource, "resource");
+        return of(id, sha256, () -> read(anchor, resource));
+    }
+
+    private static String read(Class<?> anchor, String resource) {
+        try (InputStream in = anchor.getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new IllegalStateException("'" + resource + "' is not readable through " + anchor.getName());
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String checkedDigest(String sha256) {
+        Objects.requireNonNull(sha256, "sha256");
+        if (sha256.length() != 64 || !sha256.chars().allMatch(c -> c >= '0' && c <= '9' || c >= 'a' && c <= 'f')) {
+            throw new IllegalArgumentException("'" + sha256 + "' is not a SHA-256 digest in lowercase hex");
+        }
+        return sha256;
+    }
+
+    /**
+     * The document's identity as given, a reference to it: a canonical identity is no reference, so a lookup by
+     * reference could not take it back.
+     */
+    public String id() {
+        return id;
+    }
+
+    public String sha256() {
+        return sha256;
+    }
+
+    /**
+     * The document's source text, asked of the supplier each time.
+     *
+     * @throws IllegalStateException if the supplier returns {@code null}
+     */
+    public String text() {
+        String document = text.get();
+        if (document == null) {
+            throw new IllegalStateException("the text of the library '" + id + "' is null");
+        }
+        return document;
+    }
+
+    public AtomLibrary atoms() {
+        return atoms;
+    }
+
+    @Override
+    public String toString() {
+        return "TsonLibrary[" + id + "]";
+    }
+
+    /** A library's atoms, each statement as {@link AtomLibrary.Builder}'s of the same name. */
+    public static final class Builder {
+
+        private final String id;
+        private final String sha256;
+        private final Supplier<String> text;
+        private final AtomLibrary.Builder atoms;
+
+        private Builder(String id, String sha256, Supplier<String> text) {
+            this.id = id;
+            this.sha256 = sha256;
+            this.text = text;
+            this.atoms = AtomLibrary.declaredBy(id);
+        }
+
+        public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser) {
+            atoms.family(body, parser);
+            return this;
+        }
+
+        public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser,
+                AtomFamily.Form form, Predicate<? super B> classStable) {
+            atoms.family(body, parser, form, classStable);
+            return this;
+        }
+
+        public Builder name(String name, AtomType<?> parser) {
+            atoms.name(name, parser);
+            return this;
+        }
+
+        public Builder reads(Class<?> host, AtomLibrary.Content content, AtomType<?> parser) {
+            atoms.reads(host, content, parser);
+            return this;
+        }
+
+        public Builder writes(Class<?> host, String typeRef, AtomType<?> parser) {
+            atoms.writes(host, typeRef, parser);
+            return this;
+        }
+
+        public Builder writes(Class<?> host, WrittenAtom entry) {
+            atoms.writes(host, entry);
+            return this;
+        }
+
+        public <H> Builder identity(Class<H> host, Function<? super H, ?> identity) {
+            atoms.identity(host, identity);
+            return this;
+        }
+
+        public Builder atom(String name, Class<?> host, AtomLibrary.Content content, AtomType<?> parser) {
+            atoms.atom(name, host, content, parser);
+            return this;
+        }
+
+        public TsonLibrary build() {
+            return new TsonLibrary(this);
+        }
+    }
+}

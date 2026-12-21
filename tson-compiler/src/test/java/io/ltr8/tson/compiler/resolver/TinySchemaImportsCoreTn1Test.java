@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
@@ -85,7 +85,7 @@ class TinySchemaImportsCoreTn1Test {
                 .nameBinder(MANUAL_BINDER)).build();
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
                 .withDataBindContext(context).withSchemaAccess(SchemaAccess.of(TsonBundledSchemas::fetch)),
-                StandardAtoms.VOCABULARY);
+                StandardLibraries.ALL);
         TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry);
         TsonCompiledSchemaLoader loader = registry;
 

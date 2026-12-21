@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TestDocuments;
@@ -60,7 +60,7 @@ class VariantTreeReaderTest {
     }
 
     private static TsonCompiledSchema compiled() {
-        TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
+        TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
         TsonSchema registered = schemaRegistry.register(TsonSchemaLinker.link(compileableSchema(), schemaRegistry));
         return TsonSchemaCompiler.compile(registered, ValueReaderFactoryRegistry.tree());
     }

@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.CanonicalIdentity;
@@ -207,7 +207,7 @@ public final class KernelBootstrapResolver {
         private final DataBindContext context = SchemaModelNameBinder.defaultContext();
         /** What each checkpoint is linked in: empty, the kernel importing nothing and naming no extern (§3.4). */
         private final TsonSchemaRegistry linkedIn = new TsonSchemaRegistry(ProcessorConfig.defaults(),
-                StandardAtoms.VOCABULARY);
+                StandardLibraries.ALL);
 
         Bootstrap(SchemaDocument document, SchemaPositions positions,
                   Map<String, EntryFacts> facts) {

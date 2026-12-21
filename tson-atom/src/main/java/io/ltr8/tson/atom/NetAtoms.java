@@ -18,7 +18,8 @@ import io.ltr8.tson.atom.parser.MacParser;
 import io.ltr8.tson.atom.parser.MediaTypeParser;
 import io.ltr8.tson.atom.parser.UriParser;
 import io.ltr8.tson.atom.parser.UuidParser;
-import io.ltr8.tson.schema.atom.AtomLibrary;
+import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.net.Cidr4Type;
 import io.ltr8.tson.schema.net.Cidr6Type;
 import io.ltr8.tson.schema.net.EmailType;
@@ -37,7 +38,8 @@ import java.util.UUID;
 /** {@code net.tn}'s atoms. */
 final class NetAtoms {
 
-    static final AtomLibrary LIBRARY = AtomLibrary.declaredBy("net.tn")
+    static final TsonLibrary LIBRARY = TsonLibrary.of(TsonBundledSchemas.NET_ID, TsonBundledSchemas.NET_SHA256,
+                () -> TsonBundledSchemas.fetch(TsonBundledSchemas.NET_ID))
             .family(UriType.class, UriParser::new)
             .family(UuidType.class, UuidParser::new)
             .family(EmailType.class, EmailParser::new)

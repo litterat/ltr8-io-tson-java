@@ -11,7 +11,6 @@ import io.ltr8.tson.compiler.TsonDiagnostics;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.base.CanonicalIdentity;
 
 import java.io.IOException;
@@ -117,7 +116,7 @@ final class ValidateCommand {
                 return 2;
             }
             try {
-                binding = new JsonBinding(register(schemaFile, schemas, declaredIds), binding.rootType());
+                binding = new JsonBinding(register(tson, schemaFile, schemas, declaredIds), binding.rootType());
             } catch (RuntimeException e) {
                 System.out.println(format.render(ValidationRun.failed(policy,
                         Diagnostic.Code.SCHEMA_ERROR, schemaFile + ": " + unloadable(e))));
@@ -148,7 +147,7 @@ final class ValidateCommand {
                     continue;   // named by --schema as well, and already loaded
                 }
                 try {
-                    register(file, schemas, declaredIds);
+                    register(tson, file, schemas, declaredIds);
                 } catch (RuntimeException e) {
                     System.out.println(format.render(ValidationRun.failed(policy,
                             Diagnostic.Code.SCHEMA_ERROR, file + ": " + unloadable(e))));
@@ -346,22 +345,17 @@ final class ValidateCommand {
         };
     }
 
-    /** The bundled standard-library identities, which {@code ProcessorConfig} always serves from its own resources. */
-    private static boolean isBundledId(String id) {
-        return TsonBundledSchemas.IDS.contains(id);
-    }
-
     /**
-     * Loads one schema file into the run and returns the {@code !!id} it declares. A file declaring a bundled
-     * schema's identity is noted and left out, since the standard library is always served underneath.
+     * Loads one schema file into the run and returns the {@code !!id} it declares. A file declaring the identity of
+     * one of {@code tson}'s libraries is noted and left out, since those are always served underneath.
      */
-    private static String register(Path file, Map<String, String> schemas, List<String> declaredIds) {
+    private static String register(Tson tson, Path file, Map<String, String> schemas, List<String> declaredIds) {
         String text = Io.readFile(file);
         String id = new TsonSchemaParser(text).parseSchemaDocument().id().orElseThrow(() ->
                 new SchemaValidationException("schema " + file + " has no !!id"));
-        if (isBundledId(id)) {
+        if (tson.schemaRegistry().library(id).isPresent()) {
             System.err.println("note: " + file + " declares the built-in schema id \"" + id
-                    + "\" -- overriding a bundled schema (meta, core, net, policy) is not supported; ignoring this file");
+                    + "\" -- overriding a bundled schema is not supported; ignoring this file");
         } else {
             // Key by canonical identity so a data file's plain !!import resolves against a schema whose
             // !!id carries a ?sha256= pin (the hash is not identity, §2.2.1).

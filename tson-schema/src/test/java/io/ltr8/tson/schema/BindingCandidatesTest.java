@@ -3,7 +3,6 @@ package io.ltr8.tson.schema;
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Extern;
@@ -26,13 +25,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class BindingCandidatesTest {
 
-    private static final AtomVocabulary ATOMS = AtomVocabulary.of(List.of());
+    private static final List<TsonLibrary> LIBRARIES = List.of();
 
     private static final String ID = "https://example.test/candidates.tn";
 
     private static final String IDENTITY = "example.test/candidates.tn";
 
-    private static final TsonSchemaRegistry REGISTRY = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
+    private static final TsonSchemaRegistry REGISTRY = new TsonSchemaRegistry(ProcessorConfig.defaults(), LIBRARIES);
 
     private record At(int line) implements SourcePosition {
 
@@ -143,7 +142,7 @@ class BindingCandidatesTest {
 
     /** A registry holding {@code foreign.tn}, declaring {@code x}, which an extern resolves through. */
     private static TsonSchemaRegistry withForeign() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), LIBRARIES);
         Map<String, Top> foreignEntries = new LinkedHashMap<>();
         foreignEntries.put("x", new VoidType());
         registry.register(new TsonSchema("https://example.test/foreign.tn", List.of(), foreignEntries, registry));

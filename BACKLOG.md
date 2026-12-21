@@ -270,7 +270,7 @@ loaded. `TsonSchema.contentHash` is an `Optional` only because of the four cases
   `TsonCompiledVocabularyRegistry.register(TsonResolvedSchema)` is held with an empty hash. Refuse it, and move the
   tests that register a hand-built schema onto documents.
 - [ ] **The kernel's bootstrap form carries the kernel document's hash.** It is built with none, though it stands
-  for `meta.tn`, an ordinary document whose digest the library holds (`TsonBundledSchemas.declaredSha256`). A pinned
+  for `meta.tn`, an ordinary document whose digest the library holds (`StandardLibraries.META.sha256()`). A pinned
   reference to the kernel while only the stand-in is loaded is therefore verified by hashing the bundled bytes again
   on each lookup (`TsonCompiledVocabularyRegistry.loadVocabulary`).
 - [ ] **The linker's intermediate forms are not `TsonSchema`s.** `TsonSchemaLinker.linkReady` returns a

@@ -7,7 +7,6 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -58,9 +57,8 @@ public final class TsonBundledSchemas {
 
     /**
      * The kernel's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/meta.tn}'s own {@code
-     * !!id}. [TSON-SCHEMA] §10.2's "implementation-held digest": the library holds it so a hash-pinned reference to a
-     * pre-loaded schema can be verified, and so the shipped resource can be checked against its own published digest
-     * ({@link #declaredSha256}).
+     * !!id}. [TSON-SCHEMA] §10.2's "implementation-held digest": the kernel's {@link TsonLibrary} states it, so a
+     * hash-pinned reference to a pre-loaded schema can be verified, and the shipped resource checked against it.
      */
     public static final String META_SHA256 = "291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd";
 
@@ -80,12 +78,6 @@ public final class TsonBundledSchemas {
     public static final String POLICY_SHA256 = "ffcecb04bf6be35c8e2c93375bf2c1bb1d09603f874823495ed7d8cf107fb408";
 
     /**
-     * The six identities in dependency order: the kernel, the three libraries importing it alone, core importing the
-     * libraries, and policy. An entry's document precedes every document importing it.
-     */
-    public static final List<String> IDS = List.of(META_ID, NUMERIC_ID, TEMPORAL_ID, NET_ID, CORE_ID, POLICY_ID);
-
-    /**
      * The data-format libraries, each importing the kernel alone and declaring its constructors under a schema map of
      * its own name ({@code numeric}, {@code temporal}, {@code net}), in dependency order.
      */
@@ -98,14 +90,6 @@ public final class TsonBundledSchemas {
             CanonicalIdentity.canonicalize(NET_ID), "/net.tn",
             CanonicalIdentity.canonicalize(CORE_ID), "/core.tn",
             CanonicalIdentity.canonicalize(POLICY_ID), "/policy.tn");
-
-    private static final Map<String, String> DIGESTS = Map.of(
-            CanonicalIdentity.canonicalize(META_ID), META_SHA256,
-            CanonicalIdentity.canonicalize(NUMERIC_ID), NUMERIC_SHA256,
-            CanonicalIdentity.canonicalize(TEMPORAL_ID), TEMPORAL_SHA256,
-            CanonicalIdentity.canonicalize(NET_ID), NET_SHA256,
-            CanonicalIdentity.canonicalize(CORE_ID), CORE_SHA256,
-            CanonicalIdentity.canonicalize(POLICY_ID), POLICY_SHA256);
 
     private static final String KERNEL_IDENTITY = CanonicalIdentity.canonicalize(META_ID);
 
@@ -147,23 +131,13 @@ public final class TsonBundledSchemas {
         return identity != null && KERNEL_OF_ANY_REVISION.matcher(identity).matches();
     }
 
-
-    /**
-     * The published content-hash digest this library holds for {@code uri} if it names a pre-loaded
-     * bundled schema, else empty ([TSON-SCHEMA] §10.2). Matched by canonical identity, so a plain or a
-     * {@code ?sha256=}-pinned reference both find it.
-     */
-    public static Optional<String> declaredSha256(String uri) {
-        return Optional.ofNullable(DIGESTS.get(CanonicalIdentity.canonicalize(uri)));
-    }
-
     /**
      * Returns one of the six bundled schemas' own raw source text, straight off this module's own
      * classpath -- the resources {@code tson-schema/build.gradle.kts}'s {@code processResources} task
-     * copies in from the repo's own {@code spec/m/}. Matched by canonical identity, as {@link #declaredSha256} is,
-     * so an {@code !!import} that pins its target ({@code core.tn}'s of the libraries) is served as written.
+     * copies in from the repo's own {@code spec/m/}. Matched by canonical identity, so an {@code !!import} that
+     * pins its target ({@code core.tn}'s of the libraries) is served as written.
      *
-     * @throws IllegalStateException if {@code uri} names none of {@link #IDS}
+     * @throws IllegalStateException if {@code uri} names none of the six
      */
     public static String fetch(String uri) {
         String resource;

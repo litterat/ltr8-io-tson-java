@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
 import io.ltr8.bind.DataBindContext;
@@ -55,7 +55,7 @@ class NetSchemaImportTest {
 
     @Test
     void mergesTheKernelIntoNetTnsOwnDeclarations() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
 
         TsonResolvedSchema net = parseNet(registry);
         // `net`, its eleven constructors and the twelve instances at the root; the arrays its fields write --
@@ -74,7 +74,7 @@ class NetSchemaImportTest {
 
     @Test
     void registeringAConstructorWithoutItsImportedVocabularyCorrectlyFailsValidation() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
 
         TsonResolvedSchema net = parseNet(registry);
         Top cidr4Type = net.entries().get("net.cidr4_type");

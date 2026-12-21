@@ -16,8 +16,9 @@ reads typed ones. Current form only; history lives in git.
   by an `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a second table drifts.
   No engine reads a static vocabulary: each is given one, and a reader or writer made for a schema, a registry, a
   `Tson` or a `Json` is given the registry's (`TsonSchemaRegistry.atoms()`), so a schemaless read through a `Tson`
-  answers in the vocabulary its schemas link in. Only a facade built with no registry, the bootstrap registries and the
-  kernel's own constants name `StandardAtoms.VOCABULARY`, which is what every registry is built with.
+  answers in the vocabulary its schemas link in. A registry's vocabulary is the atoms of the libraries it is built over
+  (`TsonLibrary.atoms()`); only a facade built with no registry and the kernel's own constants name
+  `StandardAtoms.VOCABULARY`, the atoms of `StandardLibraries.ALL`.
   A family also states its [TSON-JSON] §5 form and its class stability, and a host class's
   identity is its library's: the engines ask the vocabulary and enumerate no family.
 - `Atom` is not sealed, so a library's bodies can live in its own module, and no switch tells one family from another

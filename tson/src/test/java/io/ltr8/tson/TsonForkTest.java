@@ -3,6 +3,8 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.ValueRef;
@@ -141,7 +143,7 @@ class TsonForkTest {
         assertTrue(library.base().isEmpty());
         assertThrows(IllegalStateException.class, () -> registry.fork(ProcessorConfig.defaults()));
         TsonSchemaRegistry other = library.fork(ProcessorConfig.defaults());
-        for (String id : TsonBundledSchemas.IDS) {
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
             assertSame(library.get(id).orElseThrow().entries(), other.get(id).orElseThrow().entries(), id);
             assertSame(library.get(id).orElseThrow().entries(), registry.get(id).orElseThrow().entries(), id);
         }

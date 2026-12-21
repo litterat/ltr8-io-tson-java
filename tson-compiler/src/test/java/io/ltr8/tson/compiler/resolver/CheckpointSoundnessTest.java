@@ -7,6 +7,8 @@ import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.RecordValue;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.suite.Sidecar;
 import io.ltr8.tson.suite.SuiteBindings;
 import io.ltr8.tson.suite.SuiteCheckout;
@@ -127,7 +129,7 @@ class CheckpointSoundnessTest {
     @Test
     void theBundledSchemasReadAtEachCheckpointAsInTheFullClosure() {
         int reads = 0;
-        for (String id : TsonBundledSchemas.IDS) {
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
             if (TsonBundledSchemas.isKernel(id)) {
                 continue; // read through its pre-loaded stand-in, at no checkpoint
             }
