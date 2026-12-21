@@ -175,8 +175,9 @@ other position.
   A class of your own can instead implement `ToData<S>` and declare a public constructor taking exactly `S`.
 - **A cyclic type graph resolves.** A record that reaches itself is described; the edge back is resolved on first use.
 - **Names and interfaces.** `getDescriptor(String)` resolves a name a format carries to a class through the context's
-  `DataNameBinder` (`DataNameBinder.ofMap(...)`, or one of your own), and `getProtocol(Class)` describes a public
-  interface as `DataExchange`s, each a request, a response and declared errors.
+  `DataNameBinder` (`DataNameBinder.ofMap(...)`, `ofClasses(...)` for classes carrying `@Typename`, or one of your
+  own), and `getProtocol(Class)` describes a public interface as `DataExchange`s, each a request, a response and
+  declared errors.
 
 ## Background
 

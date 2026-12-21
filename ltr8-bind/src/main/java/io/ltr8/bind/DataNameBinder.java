@@ -1,5 +1,9 @@
 package io.ltr8.bind;
 
+import io.ltr8.bind.annotation.Typename;
+
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -55,11 +59,39 @@ public interface DataNameBinder {
      * <p>The map is copied, so a caller may keep and change theirs.
      */
     static DataNameBinder ofMap(Map<String, Class<?>> bindings) {
-        Map<String, Class<?>> copy = Map.copyOf(bindings);
+        return holding(Map.copyOf(bindings), "the binding map holds");
+    }
+
+    /**
+     * Each of {@code classes} under the name it declares for itself ({@link Typename}), and no other name -- for a
+     * caller whose classes state their own names, where a map would state each a second time and the two could
+     * disagree. A miss names what the classes do declare, as {@link #ofMap}'s names what its map holds.
+     *
+     * @throws IllegalArgumentException where a class declares no name or a blank one, or two classes declare one name
+     */
+    static DataNameBinder ofClasses(List<Class<?>> classes) {
+        Map<String, Class<?>> declared = new LinkedHashMap<>();
+        for (Class<?> declaring : classes) {
+            Typename typename = declaring.getAnnotation(Typename.class);
+            if (typename == null || typename.name().isBlank()) {
+                throw new IllegalArgumentException(declaring.getName() + (typename == null ? " carries no @Typename"
+                        : " carries a blank @Typename") + ", so it declares no name to bind under: give it one, or "
+                        + "bind it by name with DataNameBinder.ofMap");
+            }
+            Class<?> other = declared.putIfAbsent(typename.name(), declaring);
+            if (other != null && other != declaring) {
+                throw new IllegalArgumentException(other.getName() + " and " + declaring.getName()
+                        + " both declare the name '" + typename.name() + "', and a name binds one class");
+            }
+        }
+        return holding(Map.copyOf(declared), "the classes declare");
+    }
+
+    private static DataNameBinder holding(Map<String, Class<?>> bindings, String held) {
         return name -> {
-            Class<?> bound = copy.get(name);
+            Class<?> bound = bindings.get(name);
             if (bound == null) {
-                throw new DataBindException("'" + name + "' is not bound: the binding map holds " + copy.keySet());
+                throw new DataBindException("'" + name + "' is not bound: " + held + " " + bindings.keySet());
             }
             return bound;
         };

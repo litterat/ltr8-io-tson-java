@@ -33,23 +33,24 @@ steps after it build on.
    there on JDK 25: a handle adapted once reads a record of four fields in 14.8 ns against 16.7 ns for `invoke` with
    `Object` arguments, a map of eight in 34 ns against 89 ns, and allocates what the same work written directly does.
 5. [ ] **What a class says is read where it is judged.** Eleven classes of `analysis` read an annotation, and
-   `DataClass`'s constructor reads `@Typename`. `ClassSignals` collects a class's own marks into a value `Kind.of`
-   decides from, and `ComponentAnnotations` merges a component's `@Field`, `@Union` and `@Unbound` across its
-   members; the rest read an annotation where they judge it. Collect what a class and its members say (marks,
-   names, required, bridges, order, profiles, union members, type name) into one model, so that no binder reads an
-   annotation; the tests hold the behaviour. Whether the model is then a source a caller supplies is a ruling for a
-   second source to inform: Jackson's annotations, in a module of its own so this one keeps no dependency. A source
-   keeps two rules of this module: a mark it does not read refuses the class (`IgnoredAnnotationRefusalTest`), and
-   a refusal names the mark as the class wrote it.
+   `DataClass`'s constructor and `DataNameBinder.ofClasses` read `@Typename`. `ClassSignals` collects a class's own
+   marks into a value `Kind.of` decides from, and `ComponentAnnotations` merges a component's `@Field`, `@Union`
+   and `@Unbound` across its members; the rest read an annotation where they judge it. Collect what a class and its
+   members say (marks, names, required, bridges, order, profiles, union members, type name) into one model, so that
+   no binder reads an annotation; the tests hold the behaviour. Whether the model is then a source a caller
+   supplies is a ruling for a second source to inform: Jackson's annotations, in a module of its own so this one
+   keeps no dependency. A source keeps two rules of this module: a mark it does not read refuses the class
+   (`IgnoredAnnotationRefusalTest`), and a refusal names the mark as the class wrote it.
 6. [ ] **A namespace has no Java form, awaiting a ruling.** A format's name reaches a class through a
-   `DataNameBinder` the caller writes, a map or a package scan, and `getProtocol` describes an interface's methods
-   and nothing it nests. A class or interface nesting its records is a namespace in Java: the nest is the
-   namespace, a nested class's name its type's, and an interface's methods exchanges over those types. Rule on
-   whether a nest is described as one thing, its member types by name and its exchanges where it has methods, and
-   on whether `DataProtocol`, `DataExchange` and `DataExchangeHandler` are in a first release as they stand: they
-   are exercised in this build by their own tests alone, and `ProtocolBinder` refuses promise-typed returns so that
-   async can arrive as a handler type of its own. `getDescriptor(String schemaTypeName)` names a schema in a module
-   that knows none; the ruling names what it takes.
+   `DataNameBinder` the caller writes, a map, a package scan or the classes' own `@Typename`s, and `getProtocol`
+   describes an interface's methods and nothing it nests. A class or interface nesting its records is a namespace
+   in Java: the nest is the namespace, a nested class's name its type's, and an interface's methods exchanges over
+   those types. Rule on whether a nest is described as one thing, its member types by name and its exchanges where
+   it has methods, and on whether `DataProtocol`, `DataExchange` and `DataExchangeHandler` are in a first release
+   as they stand: they are exercised in this build by their own tests alone, and `ProtocolBinder` refuses
+   promise-typed returns so that async can arrive as a handler type of its own.
+   `getDescriptor(String schemaTypeName)` names a schema in a module that knows none; the ruling names what it
+   takes.
 7. [ ] **An enum is written as its constants' names and nothing else, awaiting a ruling.** `EnumStringBridge` crosses
    by `name()` and `valueOf`, so a constant cannot stand for text that is no Java identifier. The root backlog's
    "Whether a closed set of text binds to a host enum" may rule that such a set binds to an enum; a constant then
