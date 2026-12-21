@@ -46,7 +46,7 @@ class SchemalessValidationTest {
                     id: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09
                     count: !int32 5
                     tags: [a b "c"]
-                    when: !date 2026-01-15
+                    host: !ipv4 192.0.2.1
                 }""");
         assertEquals(List.of(), diagnostics);
     }
@@ -140,7 +140,7 @@ class SchemalessValidationTest {
     /** New coverage the AST walk never had: an annotation's value is a data-value (§3.1), so it is checked too. */
     @Test
     void aBadAtomInsideAnAnnotationValueIsReported() {
-        List<Diagnostic> diagnostics = validate("{ a: @since:!date nope 1 }");
+        List<Diagnostic> diagnostics = validate("{ a: @since:!uuid nope 1 }");
         assertEquals(1, diagnostics.size(), diagnostics.toString());
         assertEquals(Diagnostic.Code.ATOM_FORM_INVALID, diagnostics.getFirst().code());
     }

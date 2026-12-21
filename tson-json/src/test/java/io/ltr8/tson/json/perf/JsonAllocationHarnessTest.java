@@ -1,9 +1,10 @@
 package io.ltr8.tson.json.perf;
 
+import io.ltr8.tson.bundled.TemporalTson;
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
@@ -76,6 +77,7 @@ class JsonAllocationHarnessTest {
             !!id:"https://example.test/orders.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               line  => { sku: text  quantity: int32  price: float64 }
               order => { id: uuid  customer: text  placed: datetime  lines: [line]  note: text }
@@ -91,18 +93,19 @@ class JsonAllocationHarnessTest {
     static void startUp() {
         assumeTrue(AllocationProbe.supported(), "needs HotSpot's per-thread allocation counter");
 
-        reader = JsonObjectReader.standard();
+        // Over a registry composed with temporal.tn's library, whose `datetime` an order's `placed` is.
+        Tson tson = TemporalTson.standard();
+        reader = Json.of(tson.schemaRegistry()).objectReader();
         // Everything a first read builds -- the bind descriptors above all -- is startup state under this
         // design, so it is built here rather than measured as a read's cost.
         for (int i = 0; i < 2_000; i++) {
             AllocationProbe.sink = reader.read(DOCUMENT, Order.class);
         }
-        Tson tson = Tson.standard();
         TsonSchema linked = tson.resolve(SCHEMA);
         schemaReader = Json.of(tson.schemaRegistry()).treeReader().withSchema(SCHEMA_ID);
         DataBindContext binding = TsonLibrary.registerScalars(DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class))),
-                StandardLibraries.ALL).build();
+                WithTemporal.LIBRARIES).build();
         boundOrder = JsonSchemaCompiler.compile(linked, ValueReaderFactoryRegistry.bind(binding))
                 .get("order");
         for (int i = 0; i < 2_000; i++) {

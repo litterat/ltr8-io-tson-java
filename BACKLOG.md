@@ -33,7 +33,7 @@ distinction, and a misfiled entry is how a wrong classification gets adopted rat
 
 ## Resolution & linking generality
 
-Every real schema resolved so far (the six bundled schemas, meta.tn to policy.tn, and hand-built test fixtures)
+Every real schema resolved so far (the bundled schemas, meta.tn to policy.tn, and hand-built test fixtures)
 happens to fit a narrow shape this pipeline already handles — declared in dependency order, with
 callers hand-sequencing registration themselves. What follows is what's missing for the *general*,
 spec-required case:
@@ -794,6 +794,13 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the same automaton a thousand times. An `IRegex` is immutable and safe to share. Parse the pattern once, where the
   type's parser is built, and match every value against that one, with `:tson:allocationReport` before and after
   for a read of a patterned field.
+- [ ] **A processor over a root of its own allocates about 280 B more per schema-driven read than one over the
+  shared standard root.** `TsonCompiledVocabularyRegistry.withLibraries` links a root for any list but
+  `StandardLibraries.ALL`, which is what `tson-cli` and every test composing temporal.tn build over. With the same
+  documents the allocation harness reads 20,088 B per read against 19,784, and 3,238 B per bound record against
+  3,158. Making `withLibraries` link a root for the standard list too reproduces it; the binder's shared
+  `Vocabulary` is not the cause. Find what a read reaches through the shared root alone, with
+  `:tson:allocationReport` before and after.
 - [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
   against a `pattern` "is a separate capability built on `ltr8-iregex`'s AST (see `BACKLOG.md`)"; values are matched
   today, by `IRegex.matches`, and the library exports no AST. State what the class does.

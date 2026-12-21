@@ -31,7 +31,7 @@ final class CompileCommand {
      *         library ({@link TsonCli#exitCodeFor} ranks a mixed run)
      */
     static int run(Path schemaFile, OutputFormat format, PolicyOptions policies) {
-        Tson tson = Tson.of(policies.applyTo(ProcessorConfig.defaults()));
+        Tson tson = CliProcessor.of(policies.applyTo(ProcessorConfig.defaults()));
         // Read off the Tson that judged, not rebuilt from a default: a schema's declared names face
         // [TSON-DATA] §8.2 at link time, so this run can refuse one, and a refusal is only interpretable
         // beside the policy that produced it.

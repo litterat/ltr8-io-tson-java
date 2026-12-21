@@ -1,4 +1,5 @@
 package io.ltr8.tson;
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -39,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ResolvedFixtureTest {
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
+        return TemporalTson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
     }
 
     // ── The comparison ───────────────────────────────────────────────────

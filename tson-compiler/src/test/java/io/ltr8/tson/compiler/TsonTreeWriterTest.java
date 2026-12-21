@@ -5,7 +5,8 @@ import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
-import java.time.LocalDate;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -50,7 +51,7 @@ class TsonTreeWriterTest {
                   name: "Ada"
                   age: 30
                   id: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09
-                  joined: !date 1843-12-10
+                  host: !ipv4 192.0.2.1
                   address: { city: "London" }
                   scores: [1 2 3]
                   active: true
@@ -67,7 +68,7 @@ class TsonTreeWriterTest {
         assertEquals(BigInteger.valueOf(30), second.at("/age").asBigInteger().orElseThrow());
         assertEquals(UUID.fromString("9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09"),
                 second.at("/id").as(UUID.class).orElseThrow());              // !uuid type-ref survived
-        assertEquals(LocalDate.of(1843, 12, 10), second.at("/joined").as(LocalDate.class).orElseThrow());
+        assertEquals(InetAddress.ofLiteral("192.0.2.1"), second.at("/host").as(Inet4Address.class).orElseThrow());
         assertEquals(Optional.of("London"), second.at("/address/city").asString());
         assertEquals(BigInteger.valueOf(3), second.at("/scores/2").asBigInteger().orElseThrow());
         assertEquals(Boolean.TRUE, second.at("/active").asBoolean().orElseThrow());

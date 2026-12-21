@@ -67,8 +67,10 @@ with no compatibility guarantee between revisions — so a schema `!!id` pinned 
 ## Workflow
 
 1. **Decide whether you need a schema at all.** Reading one document with no schema is one
-   constructor and one call — `new TsonTreeReader().read(text)`. `Tson.standard()` bootstraps the six
-   bundled schemas (meta, numeric, temporal, net, core, policy) and is what you need only once a *schema* is in play.
+   constructor and one call — `new TsonTreeReader().read(text)`. `Tson.standard()` bootstraps the five
+   standard libraries (meta, numeric, net, core, policy) and is what you need only once a *schema* is in play; a
+   `Tson` that reads temporal.tn's `date`, `time`, `datetime`, `duration` and `period` is built with its library,
+   `Tson.builder().library(TsonTemporal.LIBRARY).build()`, schemaless `!date` included.
 2. **Pick the reader from the matrix below** — the two questions are *what drives the interpretation*
    (the wire alone, your Java class, or a TSON schema) and *what you want out* (a `TsonValue` tree, or
    a bound Java object).
@@ -118,13 +120,16 @@ import io.ltr8.tson.base.*;        // Diagnostic, the receivers, ProcessorConfig
 import io.ltr8.tson.base.policy.*; // IdentifierPolicy, TokenPolicy, LimitsPolicy, ProcessorPolicy, FetchPolicy
 import io.ltr8.tson.base.source.*; // SchemaAccess, SchemaSource, the two fetching sources
 import io.ltr8.tson.compiler.*;    // the readers, writers, registries
+import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.tree.TsonValue;
 
-Tson tson = Tson.standard();   // bootstraps meta.tn (the kernel), numeric.tn, temporal.tn, net.tn, core.tn, policy.tn
+// the standard libraries (meta.tn, numeric.tn, net.tn, core.tn, policy.tn) and temporal.tn's, for `date`
+Tson tson = Tson.builder().library(TsonTemporal.LIBRARY).build();
 
 String schema = """
         !!id:"https://example.com/2027/41/app/order-1.tn"
         !!import:"https://tson.io/2027/41/m/core.tn"
+        !!import:"https://tson.io/2027/41/m/temporal.tn"
         !schema {
           order => {
             order_id: int32
@@ -238,22 +243,22 @@ succeeds.
 ## Reading into your own classes
 
 ```java
-public record Server(String hostname, Inet4Address address, UUID id, LocalDate deployedOn) {}
+public record Server(String hostname, Inet4Address address, UUID id, String contact) {}
 
 Server server = new TsonObjectReader().read("""
         {
             hostname: "web-01"
             address: !ipv4 192.0.2.10
             id: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09
-            deployedOn: !date 2026-01-15
+            contact: !email "ops@example.com"
         }""", Server.class);
 ```
 
-Records, `Map<K, V>`, `List<E>`, tuples, plain enums, sealed-interface unions and the whole built-in
-vocabulary bind with no custom code — **the target class must be `public`**, since the library binds it
-reflectively from another module. Under a schema, name the class for a schema type with
-`DataNameBinder.ofMap(Map.of("order", Order.class))` on the bind context, and read with
-`tson.objectReader().withSchema(uri).readAs(source, "order", Order.class)`.
+Records, `Map<K, V>`, `List<E>`, tuples, plain enums, sealed-interface unions and the standard libraries' built-in
+vocabulary bind with no custom code (temporal.tn's `LocalDate` and kin through a `Tson` built with its library) —
+**the target class must be `public`**, since the library binds it reflectively from another module. Under a
+schema, name the class for a schema type with `DataNameBinder.ofMap(Map.of("order", Order.class))` on the bind
+context, and read with `tson.objectReader().withSchema(uri).readAs(source, "order", Order.class)`.
 
 **A schemaless bind is closed too**: a field the class does not declare is `UNRECOGNIZED_FIELD`, because a
 field added later can change what the others mean (a `currency` beside an `amount`). `ignoringUnknownFields()`
@@ -332,7 +337,8 @@ project shipped exactly that bug.
 
 ## Fetching schemas
 
-Out of the box a `Tson` serves only the six bundled schemas (meta, numeric, temporal, net, core, policy):
+Out of the box a `Tson` serves only the five standard libraries' schemas (meta, numeric, net, core, policy), and
+temporal.tn beside them when built with `TsonTemporal.LIBRARY`:
 `SchemaAccess.registeredOnly()` is the default, so anything else must be registered first or reachable through a
 configured source. Two fetching sources ship, plus a non-fetching third:
 

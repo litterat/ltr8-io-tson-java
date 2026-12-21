@@ -61,9 +61,9 @@ class BuiltinTypeVocabularyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"date", "time", "datetime", "duration"})
-    void temporalAtomsAreRegistered(String name) {
-        assertTrue(BuiltinTypeVocabulary.lookup(name).isPresent());
+    @ValueSource(strings = {"date", "time", "datetime", "duration", "period"})
+    void temporalNamesAreNoStandardLibrarysBecauseTemporalTnIsComposedByTheProcessorThatNamesIt(String name) {
+        assertTrue(BuiltinTypeVocabulary.lookup(name).isEmpty());
     }
 
     @org.junit.jupiter.api.Test

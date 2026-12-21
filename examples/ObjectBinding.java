@@ -7,7 +7,7 @@
 ///   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/ObjectBinding.java
 ///
 /// `import module io.ltr8.tson;` pulls in the front door and its transitive modules;
-/// `import module java.base;` (implicit for a compact source file) gives `UUID`/`LocalDate`/etc.
+/// `import module java.base;` (implicit for a compact source file) gives `UUID`/`Inet4Address`/etc.
 import module io.ltr8.tson;
 
 void main() {
@@ -16,16 +16,16 @@ void main() {
                 hostname: "web-01"
                 address: !ipv4 192.0.2.10
                 id: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09
-                deployedOn: !date 2026-01-15
+                contact: !email "ops@example.com"
             }""", Server.class);
 
     IO.println("hostname:   " + server.hostname());
     IO.println("address:    " + server.address());
     IO.println("id:         " + server.id());
-    IO.println("deployedOn: " + server.deployedOn());
+    IO.println("contact:    " + server.contact());
 }
 
 // The target shape. Records, Map/List, tuples, enums and sealed unions all bind with no custom code;
-// the built-in vocabulary (!ipv4/!uuid/!date/...) maps to the matching java.base types. It must be
+// the built-in vocabulary (!ipv4/!uuid/!email/...) maps to the matching java.base types. It must be
 // `public` so the library (a different module) can bind it reflectively.
-public record Server(String hostname, Inet4Address address, UUID id, LocalDate deployedOn) {}
+public record Server(String hostname, Inet4Address address, UUID id, String contact) {}

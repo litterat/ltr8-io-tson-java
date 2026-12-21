@@ -35,8 +35,6 @@ module io.ltr8.tson.atom {
     requires transitive io.ltr8.tson.schema;
     requires transitive io.ltr8.tson.base;
     requires transitive io.ltr8.number;
-    // A schema over StandardLibraries.TEMPORAL holds the library's constraint records as its bodies.
-    requires transitive io.ltr8.tson.temporal;
     requires io.ltr8.iregex;
     requires io.ltr8.uuid;
     requires io.ltr8.bytes;

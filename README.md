@@ -59,8 +59,9 @@ including records, record groups, enums and some in-built types. The `2027/41` i
 URIs is the draft year/revision marker from the spec's release scheme.
 
 ```tson
-!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=7fb4838778cccee734f2f123b18a0d8fdcaeeae760d55e43dd0b968f43ce428b"
-!!import:"https://tson.io/2027/41/m/core.tn?sha256=f5d0aa1ad26ae5af69a7c2cd50f539b588bca0feba8ed068e083d0f3c4530515"
+!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=172a51547d752b0e99d7905775f95f6a45cf0b4c62d8be01319e641c75574b69"
+!!import:"https://tson.io/2027/41/m/core.tn?sha256=c2b24bc6371d6be50cf59c5ebcd546bcb42ba98376dae84f9d6fe335a9da8578"
+!!import:"https://tson.io/2027/41/m/temporal.tn?sha256=eb6875cbf065deafd533306ac8dd69168983103ed0ccf48bc2e38e05373dbf06"
 @doc:"An example schema from `tson init-example` -- a short tour of TSON. Edit this file or person-data.tn, then re-run tson validate to see what changes."
 !schema {
   role => !enum [admin member guest]
@@ -85,12 +86,12 @@ URIs is the draft year/revision marker from the spec's release scheme.
 }
 ```
 
-The root's `!schema` tag is what makes this a schema document; `!!import` brings in the standard library,
-`core.tn`, and with it everything `core.tn` imports.
+The root's `!schema` tag is what makes this a schema document; the `!!import`s bring in the bundled libraries
+it names types from: `core.tn`, with everything `core.tn` imports, and `temporal.tn` for `date`.
 
 Every reference is *hash-pinned*. The `?sha256=…` on `!!id` is the schema's own content digest — its
 identity is the URL, but its integrity is the hash, so this file *is* content-addressed. The digest
-on `!!import` pins the exact standard-library version this schema was written against;
+on each `!!import` pins the exact version of the library this schema was written against;
 if a fetched `core.tn` doesn't hash to it, `validate`/`compile` refuse it rather than
 resolve against something subtly different. Run `tson hash person.tn` any time to (re)compute the
 content digest and stamp it onto `!!id` — the id line itself is excluded from the hash, so re-stamping
@@ -197,8 +198,10 @@ UTF-8 here rather than through an `OutputStreamWriter`, so an unpaired surrogate
 silently written as `?`.
 
 A schemaless read still holds a `!type-ref` to account, since it is the only contract on offer: a built-in
-name (`!uuid`, `!int32`, `!date`) must sit on a scalar and satisfy that type, and any other name is
-reported, exactly as `tson validate` reports it — so a typo like `!Uuid` doesn't quietly disable the check
+name (`!uuid`, `!int32`, `!ipv4`) must sit on a scalar and satisfy that type, and any other name is
+reported, exactly as `tson validate` reports it. A name is built in when a library the processor is composed with
+declares it: `!date` is temporal.tn's, read by a `Tson` built with `TsonTemporal.LIBRARY` and by the `tson` command, and
+an unknown type to `Tson.of` and to a reader built with no `Tson` — so a typo like `!Uuid` doesn't quietly disable the check
 you asked for. Add `withHostTypes()` to an object reader to make the classes you bind into the schema for
 tags: `!order` then links to an `Order`, and `!circle` chooses that member of a sealed `Shape`, which a
 schemaless bind into a sealed hierarchy needs. Add `preservingUnknownTypeRefs()` when you *want* names carried
@@ -225,26 +228,25 @@ binds to the wire, or your Java class, alone (Jackson-style). That's what the ex
 ### 1. Bind to a Java class — `TsonObjectReader`
 
 Schemaless (Class 1). Records, `Map<K, V>`, `List<E>`, tuples, plain enums, sealed-interface unions (tagged,
-under `withHostTypes()`), and the whole built-in vocabulary (`!uuid`/`!ipv4`/`!date`/`!uint8`/…) all bind with no
-custom code — your Java class is the shape the data is checked against, no schema document involved:
+under `withHostTypes()`), and the standard libraries' built-in vocabulary (`!uuid`/`!ipv4`/`!email`/`!uint8`/…) all
+bind with no custom code — your Java class is the shape the data is checked against, no schema document involved:
 
 ```java
 import io.ltr8.tson.compiler.TsonObjectReader;
 
 import java.net.Inet4Address;
-import java.time.LocalDate;
 import java.util.UUID;
 
-record Server(String hostname, Inet4Address address, UUID id, LocalDate deployedOn) {}
+record Server(String hostname, Inet4Address address, UUID id, String contact) {}
 
 Server server = new TsonObjectReader().read("""
         {
             hostname: "web-01"
             address: !ipv4 192.0.2.10
             id: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09
-            deployedOn: !date 2026-01-15
+            contact: !email "ops@example.com"
         }""", Server.class);
-// Server[hostname=web-01, address=/192.0.2.10, id=9f1c8e2a-…, deployedOn=2026-01-15]
+// Server[hostname=web-01, address=/192.0.2.10, id=9f1c8e2a-…, contact=ops@example.com]
 ```
 
 ▶ Runnable: [`examples/ObjectBinding.java`](examples/ObjectBinding.java) — `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/ObjectBinding.java`
@@ -478,7 +480,7 @@ both encodings, since a value an encoding cannot take is the processor's fact ra
 
 ```java
 String text = new TsonObjectWriter().toTson(server);
-// { hostname: "web-01" address: !ipv4 "192.0.2.10" id: !uuid "9f1c8e2a-…" deployedOn: !date "2026-01-15" }
+// { hostname: "web-01" address: !ipv4 "192.0.2.10" id: !uuid "9f1c8e2a-…" contact: "ops@example.com" }
 ```
 
 `TsonTreeWriter` is the inverse of `TsonTreeReader`: a `TsonValue` tree back to TSON text. Because the
@@ -595,9 +597,11 @@ written by its path (`meta.record`, `meta.identifier`, `meta.type_ref`, `meta.re
 `net.uuid_type`). The kernel, meta.tn, holds the structural vocabulary; the data-format libraries numeric.tn,
 temporal.tn and net.tn each import it alone, with their instances at their root (`int32`, `date`, `uuid`) and their
 constructors under a map of their own (`numeric.decimal_type`, `temporal.date_type`, `net.uuid_type`); core.tn imports
-the three and adds the author annotations (`@title`, `@deprecated`, …). Import core.tn to get everything, or only the
-libraries you want: a schema importing temporal.tn alone sees `date` and no `int32`. A schema importing core reserves
-`meta`, `atom`, `numeric`, `unicode`, `net`, `binary`, `temporal` and every root name of those documents and of core, leaving
+numeric.tn and net.tn and adds the author annotations (`@title`, `@deprecated`, …). Import core.tn for those, temporal.tn
+beside it for `date` and its kin, or only the libraries you want: a schema importing temporal.tn alone sees `date` and no
+`int32`. temporal.tn is a library a processor is composed with (`Tson.builder().library(TsonTemporal.LIBRARY)`, which the
+`tson` command does), not one of the standard libraries `Tson.of` serves. A schema importing core reserves
+`meta`, `atom`, `numeric`, `unicode`, `net`, `binary` and every root name of those documents and of core, leaving
 `record`, `identifier`, `type_ref` and `kind` free. The
 kernel imports nothing and applies only its own constructors, a cycle closed by pre-loading a hand-written bootstrap
 (`KernelBootstrapResolver`) rather than resolving it from a document. See

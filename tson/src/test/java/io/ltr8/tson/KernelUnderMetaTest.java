@@ -1,5 +1,7 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.bundled.TemporalTson;
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -30,8 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The bundled documents' roots hold the vocabulary an author writes and their machinery sits under a map of each
  * document's own name ([TSON-SCHEMA] §9): meta.tn, the kernel, holds its wait cycle's closure and the
  * concepts that go with it under the open {@code meta}; numeric.tn, temporal.tn and net.tn each import the kernel alone
- * and declare their constructors under {@code numeric}, {@code temporal} and {@code net}; core.tn imports the three and
- * declares the author annotations; and a schema importing a document reserves its map names and its roots' names.
+ * and declare their constructors under {@code numeric}, {@code temporal} and {@code net}; core.tn imports numeric.tn
+ * and net.tn and declares the author annotations; and a schema importing a document reserves its map names and its
+ * roots' names. The processor is composed with temporal.tn's library, which only one that names it serves.
  */
 class KernelUnderMetaTest {
 
@@ -46,7 +49,7 @@ class KernelUnderMetaTest {
     private static List<Diagnostic> problems(List<String> imported, String body) {
         StringBuilder imports = new StringBuilder();
         imported.forEach(id -> imports.append("!!import:\"").append(id).append("\"\n"));
-        return Tson.standard().validateSchema("""
+        return TemporalTson.standard().validateSchema("""
                 !!id:"https://example.test/k.tn"
                 %s!schema {
                 %s
@@ -55,7 +58,7 @@ class KernelUnderMetaTest {
     }
 
     private static TsonSchema linked(String id) {
-        return Tson.standard().schemaRegistry().get(id).orElseThrow();
+        return TemporalTson.standard().schemaRegistry().get(id).orElseThrow();
     }
 
     /**
@@ -79,8 +82,8 @@ class KernelUnderMetaTest {
         TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NET_ID), core.originOf("net.uuid_type"));
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NUMERIC_ID), core.originOf("int32"));
-        assertEquals(CanonicalIdentity.canonicalize(TsonTemporal.ID),
-                core.originOf("temporal.date_type"));
+        assertFalse(core.entries().containsKey("temporal.date_type") || core.entries().containsKey("date"),
+                "core.tn's closure holds no temporal.tn entry");
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.META_ID), core.originOf("binary.bytes_type"));
         assertTrue(core.isKernel("binary.bytes_type") && core.isKernel("bytes"));
         assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("net.uuid_type"));
@@ -171,9 +174,17 @@ class KernelUnderMetaTest {
     @Test
     void theCommonVocabularyIsReservedAtTheRoot() {
         for (String name : List.of("integer", "boolean", "text", "bytes", "doc", "enum", "set", "iri", "uuid", "int32",
-                "date", "title", "meta", "numeric", "temporal", "net")) {
+                "title", "meta", "numeric", "net")) {
             assertFalse(problems(name + " => { x: uuid }").isEmpty(), name);
         }
+    }
+
+    /** core.tn imports no temporal.tn, so its names and its map's name are free to a schema importing core alone. */
+    @Test
+    void aSchemaImportingCoreAloneMayDeclareTemporalTnsNames() {
+        assertEquals(List.of(), problems("date => { day: uint8  month: uint8  year: int32 }"));
+        assertEquals(List.of(), problems("temporal => { era: text }"));
+        assertFalse(problems(List.of(TsonBundledSchemas.CORE_ID, TsonTemporal.ID), "date => { day: uint8 }").isEmpty());
     }
 
     /** {@code enum} is at the kernel's root, so an enumeration applies it bare, and there is no {@code meta.enum}. */
@@ -274,11 +285,11 @@ class KernelUnderMetaTest {
         assertEquals(io.ltr8.tson.schema.numeric.DecimalType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("numeric.decimal_type"));
         assertEquals(io.ltr8.tson.temporal.schema.DateType.class,
-                SchemaModelNameBinder.INSTANCE.resolve("temporal.date_type"));
+                SchemaModelNameBinder.of(WithTemporal.LIBRARIES).resolve("temporal.date_type"));
         assertEquals(io.ltr8.tson.schema.binary.BytesType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("binary.bytes_type"));
         assertEquals(io.ltr8.tson.temporal.schema.DateTimeType.class,
-                SchemaModelNameBinder.INSTANCE.resolve("temporal.datetime_type"));
+                SchemaModelNameBinder.of(WithTemporal.LIBRARIES).resolve("temporal.datetime_type"));
         assertEquals(io.ltr8.tson.schema.numeric.IntegerType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("numeric.integer_type"));
         assertEquals(io.ltr8.tson.schema.unicode.TextType.class,

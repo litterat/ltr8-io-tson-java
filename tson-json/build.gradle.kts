@@ -5,6 +5,10 @@ plugins {
 // The allocation probe, shared with :tson's harness -- see that srcDir's note there.
 sourceSets["test"].java.srcDir("../tson-base/src/testShared/java")
 
+// The standard libraries with temporal.tn's, and a Tson over them, for a test reading a temporal type.
+sourceSets["test"].java.srcDir("../tson-compiler/src/testShared/java")
+sourceSets["test"].java.srcDir("../tson/src/testShared/java")
+
 dependencies {
     // A JSON stack of its own -- lexer, event stream, tree, readers -- rather than a second front end over
     // `tson-compiler`'s `TsonEventSource`. The lexical, structural and tree layers depend on nothing: RFC 8259
@@ -48,6 +52,9 @@ dependencies {
     // included, rather than against a value model assembled by hand. It is also what a cross-encoding parity
     // test needs, since asserting one verdict over both encodings means running both.
     testImplementation(project(":tson"))
+
+    // temporal.tn's library, which no main module here composes: a test reading a temporal type composes it.
+    testImplementation(project(":ltr8-tson-temporal"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.annotation.Transparent;
 import io.ltr8.bind.DataBindContext;
@@ -322,8 +323,8 @@ class TsonObjectWriterTest {
 
         DataBindContext durationContext = DataBindContext.builder()
                 .registerAtom(UserDuration.class, new UserDurationBridge()).build();
-        TsonObjectReader durationReader = new TsonObjectReader(durationContext);
-        TsonObjectWriter durationWriter = new TsonObjectWriter(durationContext);
+        TsonObjectReader durationReader = WithTemporal.objectReader(durationContext);
+        TsonObjectWriter durationWriter = WithTemporal.objectWriter(durationContext);
         UserDurationHolder duration =
                 durationReader.read("{ value: !duration PT4H5M6S }", UserDurationHolder.class);
         assertEquals("{ value: !duration \"PT4H5M6S\" }", durationWriter.toTson(duration));

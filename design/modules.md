@@ -100,8 +100,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   the host class a binding asks for);
   `io.ltr8.tson.atom.parser` is the kernel's, numeric.tn's and net.tn's family implementations and is **unexported**, on
   the same terms as `tson-compiler`'s own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint
-  record), `tson-base`, `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-tson-temporal`
-  (transitively: a schema over `StandardLibraries.TEMPORAL` holds that module's records as its bodies), `ltr8-iregex`,
+  record), `tson-base`, `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-iregex`,
   `ltr8-uuid`, `ltr8-bytes` and `ltr8-unicode-units`, which quotes the text a refusal names by the rule every `ltr8`
   library quotes by.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
@@ -119,6 +118,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `schema.atom`'s. Its text is `spec/m/temporal.tn`, packaged at the module's root, outside every package, because
   `TsonLibrary` reads it from `tson-schema` through the anchor class and a package resource would need an `opens`. So
   `TsonBundledSchemas` holds five documents, and its `fetch` does not serve temporal.tn.
+  **No standard library, and only `tson-cli` in main code depends on it.** A processor has the built-in names of
+  the libraries it is composed with and no others, a schemaless document's included, so whether `!date` reads is
+  the processor's composition and not the engine's: `Tson.of` reads it as an unknown type, `Tson.builder()` with
+  `TsonTemporal.LIBRARY` reads a date. core.tn does not import temporal.tn, so composing the library is what makes
+  its import loadable, and a schema naming `date` imports it beside core.tn. The tests and both conformance runners
+  compose it through `testShared`'s `WithTemporal`.
 - **`tson-encoding`** — `io.ltr8.tson.encoding`: `TsonTypeBinding`, the answer to which host class an entry of a
   linked schema binds to, which a compiled schema of either encoding gives (`binding(name)`, `binding(key)`); and
   `io.ltr8.tson.encoding.plan`, exported only to `tson-compiler` and `tson-json`, holding the one implementation
@@ -274,7 +279,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-compiler`. Parity with the TSON stack is guarded by `CrossEncodingParityTest`, and which class an entry binds
   to is shared code (`tson-encoding`). `design/json-encoding.md` has the design.
 - **`tson-cli`** — the `tson` command-line application. Depends on nothing depending on it (exports
-  nothing).
+  nothing), and is the one module whose main code depends on `ltr8-tson-temporal`, composing it into every command's
+  processor.
 
 **JPMS enforcement is real, not just convention.** An unexported package is genuinely unreachable from
 other modules (verified by scratch-importing across a boundary and watching it fail). Main code only: tests compile

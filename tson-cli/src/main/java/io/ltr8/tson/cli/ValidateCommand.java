@@ -94,7 +94,7 @@ final class ValidateCommand {
         // One Tson for the whole run, so the identifier policy governs the schema files' own declared names
         // at link time and the data documents' names at read time alike -- it is one processor, and a flag
         // that reached only one of the two ends would be a trap.
-        Tson tson = Tson.of(policies.applyTo(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))));
+        Tson tson = CliProcessor.of(policies.applyTo(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))));
         CliPolicy policy = CliPolicy.from(tson.processorPolicy());
 
         // A --schema naming a file joins the run's schemas first and binds by the !!id it declares, so the

@@ -69,7 +69,7 @@ public final class DataClassObjectWriter {
      *
      * <p><b>Every entry in it encodes as a JSON string</b>, and that is not a coincidence to be rechecked
      * per family: the table holds the host types the vocabulary reads to that are not numbers or booleans --
-     * a {@code UUID}, a {@code LocalDate}, a {@code byte[]} -- and §5.1 hands a JSON string's content to the
+     * a {@code UUID}, an {@code Inet4Address}, a {@code byte[]} -- and §5.1 hands a JSON string's content to the
      * atom's own parser exactly as a TSON quoted token's text would be. So one lookup answers both "is this
      * a vocabulary atom" and "how is it spelled", where dispatching on {@code instanceof Number} would put a
      * {@code long} and a {@code BigInteger} down one branch and write neither by its family.

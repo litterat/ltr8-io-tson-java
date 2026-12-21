@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.bundled.WithTemporal;
 
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -91,19 +92,31 @@ class Class2ConformanceSuiteTest {
         return Vectors.in("class2", "validate", Class2ConformanceSuiteTest::checkValidateVector);
     }
 
+    /** A fork of one processor: a list of libraries other than the standard one links a root on every build. */
     static Tson newTson() {
-        // The schema.meta-resolving context, because a `schema/` vector binds a resolved-form document back
-        // into the value model to compare it. It changes nothing for the other two layers. Both it and the meta
-        // name binder add a host class for each record a corpus fixture's namespace types hold (SuiteBindings): a
-        // value of one reads only into a class, when the resolver binds it and when its resolved output is
-        // read back.
-        //
-        // The source serves the corpus's own schemas beside the bundled ones, which is what lets a subject
-        // `!!import` a fixture: the link layer's §2.2.3 vectors need a second schema document, and the
-        // corpus publishes those under its own identity prefix rather than inventing a file convention.
-        return Tson.of(ProcessorConfig.defaults()
-                .withDataBindContext(SuiteBindings.context())
-                .withSchemaAccess(SchemaAccess.of(Class2ConformanceSuiteTest::fetchSuiteSchema)));
+        return Processor.BASE.fork();
+    }
+
+    private static final class Processor {
+
+        static final Tson BASE = build();
+
+        private static Tson build() {
+            // The schema.meta-resolving context, because a `schema/` vector binds a resolved-form document back
+            // into the value model to compare it. It changes nothing for the other two layers. Both it and the meta
+            // name binder add a host class for each record a corpus fixture's namespace types hold (SuiteBindings): a
+            // value of one reads only into a class, when the resolver binds it and when its resolved output is
+            // read back.
+            //
+            // Composed with temporal.tn's library beside the standard ones: the corpus exercises every bundled library.
+            //
+            // The source serves the corpus's own schemas beside the bundled ones, which is what lets a subject
+            // `!!import` a fixture: the link layer's §2.2.3 vectors need a second schema document, and the
+            // corpus publishes those under its own identity prefix rather than inventing a file convention.
+            return Tson.builder().libraries(WithTemporal.AFTER_KERNEL).config(ProcessorConfig.defaults()
+                    .withDataBindContext(SuiteBindings.context())
+                    .withSchemaAccess(SchemaAccess.of(Class2ConformanceSuiteTest::fetchSuiteSchema))).build();
+        }
     }
 
     /** The corpus's own schemas, by the path under {@code schemas/} their identity ends in. */

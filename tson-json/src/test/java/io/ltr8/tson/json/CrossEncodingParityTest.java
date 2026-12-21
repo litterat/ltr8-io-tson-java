@@ -1,5 +1,6 @@
 package io.ltr8.tson.json;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.bind.annotation.Tuple;
@@ -71,6 +72,7 @@ class CrossEncodingParityTest {
             !!id:"https://example.test/parity-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               person => {
                 name:   text
@@ -213,7 +215,7 @@ class CrossEncodingParityTest {
             }
             """;
 
-    private static final Tson TSON = Tson.of(ProcessorConfig.defaults()
+    private static final Tson TSON = TemporalTson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
 
     private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(TSON.resolve(SCHEMA));
@@ -357,7 +359,7 @@ class CrossEncodingParityTest {
     @Test
     void aLockedRegistryRefusesASchemaItDoesNotHoldInBothEncodings() {
         List<String> fetched = new ArrayList<>();
-        Tson locked = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> {
+        Tson locked = TemporalTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> {
             fetched.add(uri);
             return SCHEMA;
         })));
@@ -396,7 +398,7 @@ class CrossEncodingParityTest {
         for (boolean strict : List.of(true, false)) {
             ProcessorConfig config = ProcessorConfig.defaults()
                     .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> schema));
-            Tson tson = Tson.of(strict ? config.withTokenPolicy(TokenPolicy.asciiOnly()) : config);
+            Tson tson = TemporalTson.of(strict ? config.withTokenPolicy(TokenPolicy.asciiOnly()) : config);
             tson.resolve(schema);
             Json json = Json.of(tson.schemaRegistry());
             List<Diagnostic> text = new ArrayList<>();
@@ -1562,7 +1564,7 @@ class CrossEncodingParityTest {
         DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of(entry, bound))).build();
         ProcessorConfig config = ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> BIND_SCHEMA));
-        Tson tson = Tson.of(config.withDataBindContext(context));
+        Tson tson = TemporalTson.of(config.withDataBindContext(context));
         BindMismatchException fromTson = assertThrows(BindMismatchException.class,
                 () -> tson.bindRegistry().get(BIND_ID));
         BindMismatchException fromJson = assertThrows(BindMismatchException.class,
@@ -1588,14 +1590,14 @@ class CrossEncodingParityTest {
 
     /** A {@code Json} over a registry holding {@code BIND_SCHEMA}, linked under {@code context}. */
     private static Json bindJson(DataBindContext context) {
-        Tson tson = Tson.of(bindConfig().withDataBindContext(context));
+        Tson tson = TemporalTson.of(bindConfig().withDataBindContext(context));
         tson.resolve(BIND_SCHEMA);
         return Json.of(tson.schemaRegistry());
     }
 
     /** {@code pct}, read in TSON as {@code type} under {@code context}, reporting into {@code problems}. */
     private static Object tsonPct(DataBindContext context, Class<?> type, List<Diagnostic> problems) {
-        return Tson.of(bindConfig().withDataBindContext(context)).objectReader().withDiagnostics(problems::add)
+        return TemporalTson.of(bindConfig().withDataBindContext(context)).objectReader().withDiagnostics(problems::add)
                 .read("!!import:\"%s\"\n!pct { n: 1 }".formatted(BIND_ID), type);
     }
 
@@ -1607,7 +1609,7 @@ class CrossEncodingParityTest {
 
     /** {@code type} read in TSON as {@code root} under {@code context}, from {@code body}. */
     private static Object tsonRead(DataBindContext context, String root, String body, Class<?> type) {
-        return Tson.of(bindConfig().withDataBindContext(context)).objectReader()
+        return TemporalTson.of(bindConfig().withDataBindContext(context)).objectReader()
                 .read("!!import:\"%s\"\n!%s %s".formatted(BIND_ID, root, body), type);
     }
 
@@ -1700,7 +1702,7 @@ class CrossEncodingParityTest {
     @Test
     void bothCompiledSchemasAnswerTheBindingTheirReadsBindBy() {
         DataBindContext context = binding("small", Small.class);
-        Tson tson = Tson.of(bindConfig().withDataBindContext(context));
+        Tson tson = TemporalTson.of(bindConfig().withDataBindContext(context));
         TsonCompiledSchema compiled = tson.bindRegistry().get(BIND_ID);
         JsonCompiledSchema json = JsonCompiledSchemaRegistry.bind(tson.schemaRegistry()).get(BIND_ID).orElseThrow();
 
@@ -1751,7 +1753,7 @@ class CrossEncodingParityTest {
 
     /** {@code KERNEL_SCHEMA}, linked under a context binding {@code holder} and {@code request} to this test's records. */
     private static Tson kernelTson() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder()
+        Tson tson = TemporalTson.of(ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("holder", Holder.class, "request", Request.class))).build()));
         tson.resolve(KERNEL_SCHEMA);
         return tson;
@@ -1798,7 +1800,7 @@ class CrossEncodingParityTest {
      */
     @Test
     void aTreeHeldValueEntryIsRefusedByBothBindCompiles() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding("small", Small.class)));
+        Tson tson = TemporalTson.of(ProcessorConfig.defaults().withDataBindContext(binding("small", Small.class)));
         tson.resolve(HELD_SCHEMA);
         Json json = Json.of(tson.schemaRegistry());
         List<Diagnostic> fromTson = new ArrayList<>();

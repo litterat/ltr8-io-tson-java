@@ -232,8 +232,9 @@ public final class JsonObjectReader {
 
     /**
      * Over a context binding no class of the caller's -- records, arrays, maps, tuples, the primitive and
-     * boxed atoms, and the scalars of {@link StandardLibraries#ALL} ({@code UUID}, the temporal, network and
-     * identifier families).
+     * boxed atoms, and the scalars of {@link StandardLibraries#ALL} ({@code UUID}, the network and identifier
+     * families). A library's scalars beyond them, temporal.tn's among them, come with a {@link Json} over a registry
+     * composed with it.
      *
      * <p><b>The same scalars the TSON text reader registers</b>, per [TSON-JSON] §5.1: a consumer must
      * not have to discover that one front door treats their {@code UUID} component as a scalar and the

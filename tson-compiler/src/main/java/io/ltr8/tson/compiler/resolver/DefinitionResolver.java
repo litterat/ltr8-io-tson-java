@@ -34,6 +34,8 @@ import io.ltr8.tson.compiler.ast.schema.TypeExpr;
 import io.ltr8.tson.compiler.SchemaPositions;
 import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.compiler.config.ResolverBindContext;
+import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Atom;
@@ -300,7 +302,7 @@ final class DefinitionResolver {
                        Map<String, EntryFacts> facts, Predicate<String> kernel,
                        Predicate<String> vocabularyKernel, Restatements restatements) {
         this.atoms = Objects.requireNonNull(atoms, "atoms");
-        this.writer = new DataClassObjectWriter(atoms);
+        this.writer = new DataClassObjectWriter(writingContext(atoms), atoms);
         this.restatements = restatements;
         this.kernel = Objects.requireNonNull(kernel, "kernel");
         this.vocabularyKernel = Objects.requireNonNull(vocabularyKernel, "vocabularyKernel");
@@ -1596,6 +1598,21 @@ final class DefinitionResolver {
                     + "bindings (§5.5), found " + newBindings.coreValue());
         }
         return new DataValue(newBindings.annotations(), Optional.of(constructorName), new RecordValue(List.copyOf(merged.values())));
+    }
+
+    /**
+     * The schema model's context with every host class {@code atoms} reads from a string's content registered as an
+     * atom, as {@link io.ltr8.tson.schema.TsonLibrary#scalars()} registers it: a refinement source holds the values
+     * of whichever libraries the registry is composed with, and the defaults describe only the standard ones'.
+     */
+    private static DataBindContext writingContext(AtomVocabulary atoms) {
+        DataBindContext.Builder builder = ResolverBindContext.registerDefaults(DataBindContext.builder());
+        for (Class<?> host : atoms.writes().keySet()) {
+            if (atoms.forStringContent(host).isPresent() && !builder.registersAtom(host)) {
+                builder.registerAtom(host);
+            }
+        }
+        return builder.build();
     }
 
     private CoreValue sourceSerializedFields(String name, Top sourceBody) {

@@ -1,10 +1,11 @@
 package io.ltr8.tson.json;
 
+import io.ltr8.tson.bundled.TemporalTson;
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.bind.annotation.Tuple;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -49,6 +50,7 @@ class JsonBindContainerReadTest {
             !!id:"https://example.test/bind-containers-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               address => { street: text  city: text }
               names   => [text]
@@ -99,7 +101,7 @@ class JsonBindContainerReadTest {
     public record Holder(Pair pair, Loose loose) {
     }
 
-    private static final TsonSchema LINKED = Tson.standard().resolve(SCHEMA);
+    private static final TsonSchema LINKED = TemporalTson.standard().resolve(SCHEMA);
 
     public record Point(int x, int y) {
     }
@@ -113,7 +115,7 @@ class JsonBindContainerReadTest {
 
     private static JsonCompiledSchema compile(Map<String, Class<?>> bindings) {
         DataBindContext binding = TsonLibrary.registerScalars(
-                DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)), StandardLibraries.ALL).build();
+                DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)), WithTemporal.LIBRARIES).build();
         return JsonSchemaCompiler.compile(LINKED, ValueReaderFactoryRegistry.bind(binding));
     }
 

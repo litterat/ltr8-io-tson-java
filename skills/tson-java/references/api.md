@@ -53,20 +53,21 @@ public final class Tson {
 ```
 
 `Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
-holding the six bundled schemas — meta.tn (the kernel), numeric.tn, temporal.tn, net.tn, core.tn and policy.tn —
+holding the five standard libraries' schemas — meta.tn (the kernel), numeric.tn, net.tn, core.tn and policy.tn —
 linked once per process, every registry holding a copy of each that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
 own, so two requests may send different documents under one `!!id`.
 `Tson.builder()` serves the libraries it is given and no others: `Tson.builder().library(StandardLibraries.NUMERIC)
-.build()` holds meta.tn and numeric.tn, and refuses a schema importing temporal.tn as `SCHEMA_NOT_PERMITTED`. A
-library of one's own is `TsonLibrary.of(id, sha256, () -> text).build()` (or `of(id, sha256, anchor, resource)`, a
-classpath resource; the builder also states the document's atoms as `AtomLibrary.Builder` does), and a schema
-importing it loads under the default source. A library states the classes its entries bind to, each under the name
-its `@Typename` declares, in any package: every `family` body, and `binds(Class)` for a model class that is no
-family's. Such a library fixes those names and every name its document declares at a path: they bind there whatever
-the consumer's binder answers, and one no class binds is refused. A host class it reads from string content, or states
-with `scalar(Class)`, binds as one value in the `Tson`'s context. Only the standard list shares its root across the
-process; any other links its own at each `build()`.
+.build()` holds meta.tn and numeric.tn, and refuses a schema importing temporal.tn as `SCHEMA_NOT_PERMITTED`, as
+`Tson.of` does: temporal.tn is no standard library, and a `Tson` reads its types, a schemaless `!date` included, only
+when built with `TsonTemporal.LIBRARY`. A library of one's own is `TsonLibrary.of(id, sha256, () -> text).build()` (or
+`of(id, sha256, anchor, resource)`, a classpath resource; the builder also states the document's atoms as
+`AtomLibrary.Builder` does), and a schema importing it loads under the default source. A library states the classes its
+entries bind to, each under the name its `@Typename` declares, in any package: every `family` body, and `binds(Class)`
+for a model class that is no family's. Such a library fixes those names and every name its document declares at a path:
+they bind there whatever the consumer's binder answers, and one no class binds is refused. A host class it reads from
+string content, or states with `scalar(Class)`, binds as one value in the `Tson`'s context. Only the standard list
+shares its root across the process; any other links its own at each `build()`.
 `tson.lock()` closes the library ([TSON-SCHEMA] §10.1): it compiles every schema the instance holds in tree and bind
 mode, throwing the first failure (`lock(receiver)` reports each, at its schema's root), and from then on loads
 nothing. A document naming a schema it does not hold is `SCHEMA_NOT_PERMITTED`, with nothing fetched, the message
@@ -698,9 +699,10 @@ public final class TsonLibrary {                        // one pre-loaded docume
 }
 ```
 
-`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the six as `TsonLibrary` values, `META`, `NUMERIC`,
-`TEMPORAL`, `NET`, `CORE`, `POLICY`, and `ALL` in dependency order. `TEMPORAL` is `TsonTemporal.LIBRARY`, of the module
-`ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole:
+`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the five as `TsonLibrary` values, `META`, `NUMERIC`,
+`NET`, `CORE`, `POLICY`, and `ALL` in dependency order. temporal.tn is no standard library: its `TsonLibrary` is
+`TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and
+which the `tson` command composes:
 
 ```java
 public final class TsonTemporal {

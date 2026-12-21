@@ -1,8 +1,8 @@
-!!id:"https://tson.io/2027/41/m/temporal.tn?sha256=6b3dc8b8c6cb28017445c56bae429fb03d2eda1e80b09e73df00be389d92b16d"
+!!id:"https://tson.io/2027/41/m/temporal.tn?sha256=eb6875cbf065deafd533306ac8dd69168983103ed0ccf48bc2e38e05373dbf06"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd"
 @doc:"""
   The TSON temporal library: `date`, `time`, `datetime`, `duration` and
-  `period`, each RFC 3339's. A schema imports it, or core.tn, to write them
+  `period`, each RFC 3339's. A schema imports it to write them
   ([TSON-DATA] §5.4, [TSON-SCHEMA] §5.5). numeric.tn's shared rules for bounds
   and `multiple_of` apply.
   """

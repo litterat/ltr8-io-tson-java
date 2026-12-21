@@ -1,4 +1,5 @@
 package io.ltr8.tson;
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -501,13 +502,14 @@ class TsonValidateTest {
                 !!id:"https://example.test/facets-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/temporal.tn"
                 !schema {
                   status => !enum [PENDING SHIPPED DELIVERED]
                   label  => !text ^ { max_length: 4 }
                   order  => { status: status  label: label  when: date }
                 }
                 """;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> {
+        Tson tson = TemporalTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> {
             if (uri.equals(schemaId)) {
                 return schema;
             }
@@ -566,7 +568,7 @@ class TsonValidateTest {
 
         assertEquals(Diagnostic.Code.ATOM_FORM_INVALID, only(tson, "{ a: !uuid nope }").code());
         assertEquals(Diagnostic.Code.TYPE_MISMATCH, only(tson, "!uuid { a: 1 }").code());
-        assertEquals(Diagnostic.Code.TYPE_MISMATCH, only(tson, "!date [1 2]").code());
+        assertEquals(Diagnostic.Code.TYPE_MISMATCH, only(tson, "!ipv4 [1 2]").code());
         assertEquals(Diagnostic.Code.UNKNOWN_TYPE_REF, only(tson, "{ a: !nosuchtype 1 }").code());
         assertEquals(Diagnostic.Code.UNKNOWN_TYPE_REF, only(tson, "!nosuchtype { a: 1 }").code());
 
@@ -577,7 +579,7 @@ class TsonValidateTest {
     @Test
     void anAnnotationsOwnValueIsValidatedToo() {
         assertEquals(Diagnostic.Code.ATOM_FORM_INVALID,
-                only(tsonWithPoint(), "{ a: @since:!date nope 1 }").code());
+                only(tsonWithPoint(), "{ a: @since:!uuid nope 1 }").code());
     }
 
     /** Several independent problems come back from one pass, not just the first. */

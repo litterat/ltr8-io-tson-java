@@ -10,10 +10,12 @@ import io.ltr8.tson.atom.parser.TextParser;
 import io.ltr8.tson.atom.parser.UuidParser;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.numeric.FloatType;
 import io.ltr8.tson.schema.numeric.IntegerSize;
+import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -33,6 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * {@code expected()} is the constraint standing alone, and neither is the other's prefix.
  */
 class AtomTypeExceptionTest {
+
+    private static final AtomVocabulary TEMPORAL = AtomVocabulary.of(List.of(TsonTemporal.LIBRARY.atoms()));
 
     private static String token(String text) {
         return text;
@@ -125,7 +129,7 @@ class AtomTypeExceptionTest {
     @Test
     void aParseFailureNamesTheProductionTheTokenHadToSatisfy() {
         assertEquals("an RFC 3339 full-date",
-                rejecting(StandardAtoms.VOCABULARY.forName("date").orElseThrow(), "not-a-date").expected());
+                rejecting(TEMPORAL.forName("date").orElseThrow(), "not-a-date").expected());
         assertEquals("an integer or based-integer form", rejecting(IntegerParser.UNCONSTRAINED, "twelve").expected());
         assertEquals("a UUID", rejecting(UuidParser.UNCONSTRAINED, "nope").expected());
         assertEquals("an EUI-48 MAC address", rejecting(MacParser.UNCONSTRAINED, "nope").expected());

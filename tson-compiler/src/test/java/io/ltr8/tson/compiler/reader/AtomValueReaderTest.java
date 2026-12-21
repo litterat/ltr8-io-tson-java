@@ -4,7 +4,10 @@ import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
+import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.binary.BytesType;
@@ -44,6 +47,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class AtomValueReaderTest {
 
+    private static final TsonSchemaRegistry TEMPORAL =
+            new TsonSchemaRegistry(ProcessorConfig.defaults(), WithTemporal.LIBRARIES);
+
     private static Object readValue(Top atomBody, String source) {
         Top atomEntry = atomBody;
         Map<String, Top> entries = new LinkedHashMap<>();
@@ -52,7 +58,8 @@ class AtomValueReaderTest {
                 RecordField.required(TypeRef.of("field"))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn",
                 List.of(), entries);
-        TsonSchema linkedSchema = AsLinked.of(schema);
+        // In a registry over temporal.tn too, since its families are among those read here.
+        TsonSchema linkedSchema = AsLinked.of(schema, TEMPORAL);
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.tree());
 
         @SuppressWarnings("unchecked")

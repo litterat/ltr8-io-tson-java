@@ -8,7 +8,8 @@ import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
-import java.time.LocalDate;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -49,7 +50,7 @@ class TsonTreeReaderTest {
                   name: "Ada"
                   age: 30
                   id: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09
-                  joined: !date 1843-12-10
+                  host: !ipv4 192.0.2.1
                   address: { city: "London" }
                   skills: ["a" "b"]
                   active: true
@@ -64,7 +65,7 @@ class TsonTreeReaderTest {
         assertEquals(BigInteger.valueOf(30), node.get("age").asBigInteger().orElseThrow()); // schemaless -> BigInteger
         assertEquals(Optional.of("uuid"), node.get("id").typeRef());
         assertTrue(node.get("id").as(UUID.class).isPresent());                        // built-in atom typing
-        assertEquals(LocalDate.of(1843, 12, 10), node.at("/joined").as(LocalDate.class).orElseThrow());
+        assertEquals(InetAddress.ofLiteral("192.0.2.1"), node.at("/host").as(Inet4Address.class).orElseThrow());
         assertTrue(node.get("address").isRecord());                                   // nested record stays a record
         assertEquals(Optional.of("London"), node.at("/address/city").asString());
         assertTrue(node.get("skills").isArray());                                     // array, never tuple (schemaless)
@@ -111,7 +112,7 @@ class TsonTreeReaderTest {
         assertEquals(Optional.of(""), problems.get(0).path());
         assertTrue(problems.get(0).message().contains("!uuid"));
 
-        assertEquals(Diagnostic.Code.TYPE_MISMATCH, problemsIn("!date [1 2]").get(0).code());
+        assertEquals(Diagnostic.Code.TYPE_MISMATCH, problemsIn("!ipv4 [1 2]").get(0).code());
     }
 
     /** Reported, but the value is still read -- so a collecting pass finds the atom problem underneath too. */
@@ -185,7 +186,7 @@ class TsonTreeReaderTest {
     /** An annotation's value is a data-value (§3.1), so the same rules reach inside it. */
     @Test
     void anAnnotationsOwnValueIsCheckedToo() {
-        assertEquals(Diagnostic.Code.ATOM_FORM_INVALID, problemsIn("@since:!date nope 1").get(0).code());
+        assertEquals(Diagnostic.Code.ATOM_FORM_INVALID, problemsIn("@since:!uuid nope 1").get(0).code());
     }
 
     @Test

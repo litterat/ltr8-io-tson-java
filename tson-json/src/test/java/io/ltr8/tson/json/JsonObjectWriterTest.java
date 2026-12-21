@@ -1,5 +1,6 @@
 package io.ltr8.tson.json;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.WriteException;
@@ -13,7 +14,6 @@ import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.net.URI;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.OffsetTime;
 import java.time.ZoneOffset;
@@ -54,7 +54,7 @@ class JsonObjectWriterTest {
     public record Scores(Map<String, Integer> byName) {
     }
 
-    public record Diary(Map<LocalDate, Integer> byDate) {
+    public record Diary(Map<UUID, Integer> byId) {
     }
 
     public record Numbers(int i, long l, double d, BigInteger big, BigDecimal exact) {
@@ -63,7 +63,7 @@ class JsonObjectWriterTest {
     public record Approximate(double d, float f) {
     }
 
-    public record Contents(UUID id, LocalDate on, URI where, byte[] payload) {
+    public record Contents(UUID id, URI where, byte[] payload) {
     }
 
     public record Moments(OffsetTime at, OffsetDateTime when) {
@@ -120,8 +120,11 @@ class JsonObjectWriterTest {
         void writes_a_time_and_a_datetime_through_the_atoms_text_with_whole_seconds_spelled() {
             Moments moments = new Moments(OffsetTime.of(10, 15, 0, 500_000_000, ZoneOffset.UTC),
                     OffsetDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneOffset.ofHours(-8)));
-            assertEquals("{\"at\":\"10:15:00.5Z\",\"when\":\"2026-01-01T00:00:00-08:00\"}", WRITER.toJson(moments));
-            assertEquals(moments, roundTrip(moments, Moments.class));
+            // temporal.tn's atoms, which only a facade over a registry composed with its library writes.
+            Json json = Json.of(TemporalTson.standard().schemaRegistry());
+            String written = json.objectWriter().toJson(moments);
+            assertEquals("{\"at\":\"10:15:00.5Z\",\"when\":\"2026-01-01T00:00:00-08:00\"}", written);
+            assertEquals(moments, json.objectReader().read(written, Moments.class));
         }
 
         @Test
@@ -144,10 +147,10 @@ class JsonObjectWriterTest {
 
         @Test
         void writes_a_non_string_map_key_through_its_own_atom() {
-            // §5.1 hands a member name's content to the key type's own parser, so a LocalDate key writes its
-            // date spelling and reads back through the same one.
-            Diary diary = new Diary(Map.of(LocalDate.of(2026, 9, 10), 7));
-            assertEquals("{\"byDate\":{\"2026-09-10\":7}}", WRITER.toJson(diary));
+            // §5.1 hands a member name's content to the key type's own parser, so a UUID key writes its
+            // text and reads back through the same one.
+            Diary diary = new Diary(Map.of(UUID.fromString("6ba7b810-9dad-11d1-80b4-00c04fd430c8"), 7));
+            assertEquals("{\"byId\":{\"6ba7b810-9dad-11d1-80b4-00c04fd430c8\":7}}", WRITER.toJson(diary));
             assertEquals(diary, roundTrip(diary, Diary.class));
         }
 
@@ -178,15 +181,13 @@ class JsonObjectWriterTest {
         @Test
         void writes_every_string_content_family_as_a_string() {
             Contents contents = new Contents(UUID.fromString("6ba7b810-9dad-11d1-80b4-00c04fd430c8"),
-                    LocalDate.of(2026, 9, 10), URI.create("https://example.com/a"), new byte[]{1, 2, 3});
+                    URI.create("https://example.com/a"), new byte[]{1, 2, 3});
             String written = WRITER.toJson(contents);
             assertTrue(written.contains("\"id\":\"6ba7b810-9dad-11d1-80b4-00c04fd430c8\""), written);
-            assertTrue(written.contains("\"on\":\"2026-09-10\""), written);
             assertTrue(written.contains("\"where\":\"https://example.com/a\""), written);
 
             Contents back = roundTrip(contents, Contents.class);
             assertEquals(contents.id(), back.id());
-            assertEquals(contents.on(), back.on());
             assertEquals(contents.where(), back.where());
             assertArrayEquals(contents.payload(), back.payload());
         }

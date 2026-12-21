@@ -20,7 +20,7 @@ import io.ltr8.number.NumberForm;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.atom.BuiltinTypeVocabulary;
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.internet.CidrNetwork;
@@ -74,7 +74,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 /**
  * Runs every vector in the shared {@code ltr8-io-tson-test-suite} corpus (see its own README for
  * the vector/sidecar format) against this implementation's real {@link Lexer}, {@link TsonDataParser},
- * {@link BaseTypeResolver}, and {@link BuiltinTypeVocabulary}.
+ * {@link BaseTypeResolver}, and the atoms of every bundled library ({@link WithTemporal}): a schemaless vector names
+ * the built-in names of all three data-format libraries, so the reader is composed with each.
  *
  * <p><b>{@code RUNNER.md} in that repo is normative for this class.</b> It is what feeds a subject as
  * raw bytes rather than a re-encoded string, checks an {@code error} vector's §8.1 category at every
@@ -99,6 +100,8 @@ import static org.junit.jupiter.api.Assertions.fail;
  * shared corpus on every push, like the ports are.
  */
 class ConformanceSuiteTest {
+
+    private static final TsonTreeReader SCHEMALESS = WithTemporal.treeReader();
 
     @TestFactory
     Stream<DynamicTest> lexerVectors() {
@@ -359,13 +362,13 @@ class ConformanceSuiteTest {
         byte[] raw = subjectBytes(subject);
         switch (outcomeOf(sidecar)) {
             case "valid" -> {
-                TsonValue actual = new TsonTreeReader().read(new ByteArrayInputStream(raw));
+                TsonValue actual = SCHEMALESS.readWithoutSchema(new ByteArrayInputStream(raw));
                 assertReaderValueMatches((RecordValue) fieldCore(outcomePayload(sidecar), "value"), actual);
             }
             case "error" -> {
                 new TsonDataParser(new ByteArrayInputStream(raw)).parseDocument();
                 List<Diagnostic> reported = new ArrayList<>();
-                new TsonTreeReader().withDiagnostics(reported::add).read(new ByteArrayInputStream(raw));
+                SCHEMALESS.withDiagnostics(reported::add).readWithoutSchema(new ByteArrayInputStream(raw));
                 assertTrue(!reported.isEmpty(),
                         "the document parses, so the reader is what must reject it -- none reported");
                 reported.forEach(diagnostic -> assertFalse(diagnostic.code().isNameRefusal(),
@@ -404,7 +407,7 @@ class ConformanceSuiteTest {
         // A refusal is not a parse failure: the document is well-formed and the reader refuses it.
         new TsonDataParser(new ByteArrayInputStream(raw)).parseDocument();
         List<Diagnostic> reported = new ArrayList<>();
-        new TsonTreeReader().withDiagnostics(reported::add).read(new ByteArrayInputStream(raw));
+        SCHEMALESS.withDiagnostics(reported::add).readWithoutSchema(new ByteArrayInputStream(raw));
 
         assertTrue(reported.stream().anyMatch(diagnostic -> diagnostic.code().isNameRefusal()),
                 "expected a §8.2 policy refusal (" + fieldText(refusal, "mechanism") + "); got " + reported);
@@ -636,7 +639,7 @@ class ConformanceSuiteTest {
                 () -> new AssertionError("vocabulary vector .tn must carry a type-ref"));
         TokenValue token = assertInstanceOf(TokenValue.class, root.coreValue(),
                 "vocabulary vector .tn must be a type-ref'd token");
-        AtomType<?> atomType = BuiltinTypeVocabulary.lookup(typeRef)
+        AtomType<?> atomType = WithTemporal.VOCABULARY.forName(typeRef)
                 .orElseThrow(() -> new AssertionError("unrecognized type-ref in vocabulary vector: " + typeRef));
 
         assertEquals(fieldText(sidecar, "type-ref"), typeRef,

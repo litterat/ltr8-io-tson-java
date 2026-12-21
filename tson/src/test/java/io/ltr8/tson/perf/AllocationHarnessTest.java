@@ -1,4 +1,5 @@
 package io.ltr8.tson.perf;
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
@@ -62,6 +63,7 @@ class AllocationHarnessTest {
             !!id:"https://example.test/orders-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               order => { id: uuid  customer: text  placed: datetime  lines: [line]  note: text }
               line => { sku: text  quantity: int32  price: float64 }
@@ -121,12 +123,13 @@ class AllocationHarnessTest {
     static void startUp() {
         assumeTrue(AllocationProbe.supported(), "needs HotSpot's per-thread allocation counter");
 
-        tson = Tson.of(config());
+        tson = TemporalTson.of(config());
         reader = tson.objectReader();
-        restrictedReader = Tson.of(config().withTokenPolicy(TokenPolicy.highlyRestrictive())).objectReader();
-        // The same bind context, so what separates this from `reader` is the schema and nothing else -- the
-        // classes stand in for it, which is what lets the root's `!order` link to Order.
-        schemalessReader = new TsonObjectReader(tson.dataBindContext()).withHostTypes();
+        restrictedReader = TemporalTson.of(config().withTokenPolicy(TokenPolicy.highlyRestrictive())).objectReader();
+        // The same processor, so what separates this from `reader` is the schema and nothing else -- the
+        // classes stand in for it, which is what lets the root's `!order` link to Order. The root names no schema,
+        // so the read is schemaless, in the atoms of the libraries the processor is composed with.
+        schemalessReader = tson.objectReader().withHostTypes();
 
         // Everything a first read builds -- the compiled schema, the reader graph, the bind descriptors --
         // is startup state under this design, so it is built here rather than measured as a read's cost.

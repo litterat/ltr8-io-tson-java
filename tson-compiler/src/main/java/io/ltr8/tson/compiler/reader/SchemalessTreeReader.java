@@ -30,7 +30,7 @@ import java.util.Set;
  * Jackson's {@code readTree}: the wire structure is the source of truth. Leaves are typed by §4 base
  * resolution ({@code Boolean}/{@code BigInteger}/{@code BigDecimal}/{@code Double}/{@code String}), or by the
  * built-in vocabulary when a leaf carries a type-ref for one (e.g. {@code !uuid},
- * {@code !date}); a container carries its own wire type-ref (e.g. {@code !person}) when present.
+ * {@code !ipv4}); a container carries its own wire type-ref (e.g. {@code !person}) when present.
  *
  * <p><b>Streams the event source directly</b> (a {@link TsonDataStream}), the same way {@code
  * TsonObjectReader} does -- building nodes as events arrive, never materializing an intermediate {@code

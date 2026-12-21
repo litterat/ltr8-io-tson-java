@@ -18,7 +18,10 @@ reads typed ones. Current form only; history lives in git.
   `Tson` or a `Json` is given the registry's (`TsonSchemaRegistry.atoms()`), so a schemaless read through a `Tson`
   answers in the vocabulary its schemas link in. A registry's vocabulary is the atoms of the libraries it is built over
   (`TsonLibrary.atoms()`); only a facade built with no registry and the kernel's own constants name
-  `StandardAtoms.VOCABULARY`, the atoms of `StandardLibraries.ALL`.
+  `StandardAtoms.VOCABULARY`, the atoms of `StandardLibraries.ALL`, which temporal.tn's are not: a no-registry facade
+  reads `!date` as an unknown type, and so does any engine default that names `StandardLibraries.ALL` where it
+  should ask its registry. The resolver's refinement writer is one such: it registers every string-content host of
+  its registry's vocabulary, or a temporal refinement would fail to re-serialise its source.
   A family also states its [TSON-JSON] §5 form and its class stability, and a host class's
   identity is its library's: the engines ask the vocabulary and enumerate no family.
 - `Atom` is not sealed, so a library's bodies can live in its own module, and no switch tells one family from another

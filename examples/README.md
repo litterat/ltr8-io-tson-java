@@ -29,7 +29,7 @@ java --module-path tson/build/modules --add-modules io.ltr8.tson examples/Docume
 - `--add-modules io.ltr8.tson` resolves the front-door module (and, transitively, `tson-compiler`,
   `tson-schema`, `ltr8-bind`), making them readable from the program's own code.
 - Inside each file, `import module io.ltr8.tson;` imports the front door and its transitive modules in
-  one line; `IO.println` and `java.base` types (`UUID`, `LocalDate`, …) come for free from a compact
+  one line; `IO.println` and `java.base` types (`UUID`, `Inet4Address`, …) come for free from a compact
   source file's implicit `java.base` import.
 
 Requires **Java 25** (see the main [README](../README.md#getting-started) for how to get it).
