@@ -112,8 +112,8 @@ class ProcessorPolicyConfigTest {
     void theIdentifierHalfOfAWholePolicyReachesTheLinker() {
         List<Diagnostic> refused = Tson.of(ProcessorConfig.defaults().withProcessorPolicy(TIGHTENED)).validateSchema("""
                 !!id:"https://example.test/whole-policy.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema { p%sy => text }
                 """.formatted(CYR_A));
 
@@ -137,8 +137,8 @@ class ProcessorPolicyConfigTest {
         int levels = LimitsPolicy.defaults().maxDepth() + 6;
         String schema = """
                 !!id:"https://example.test/deep.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   t => %stext%s
                 }

@@ -32,8 +32,8 @@ class InlineTupleBindTest {
     private static final String ID = "https://example.test/inline-tuple-1.tn";
     private static final String SCHEMA = """
             !!id:"https://example.test/inline-tuple-1.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               holder   => { pair: [text, int32] }
               loose    => { pair: [text, int32?] }

@@ -34,7 +34,7 @@ class LibraryBindingTest {
 
     private static final String GEO = """
             !!id:"https://example.test/lib/geo.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema
             {
               geo => !schema {
@@ -45,7 +45,7 @@ class LibraryBindingTest {
 
     private static final String ATLAS = """
             !!id:"https://example.test/lib/atlas.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema
             {
               place => { x: integer  y: integer }

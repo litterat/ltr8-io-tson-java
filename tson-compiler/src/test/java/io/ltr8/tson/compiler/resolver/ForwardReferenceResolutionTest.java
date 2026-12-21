@@ -25,7 +25,7 @@ class ForwardReferenceResolutionTest {
     private static TsonResolvedSchema resolve(String body) {
         String document = """
                 !!id:"https://example.test/fwd.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
                 """ + body + "\n}\n";
         SchemaResolver resolver =

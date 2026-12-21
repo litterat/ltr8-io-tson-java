@@ -22,8 +22,8 @@ import java.nio.file.Path;
 final class InitCommand {
 
     private static final String SCHEMA = """
-            !!id:"https://example.com/2026/40/getting-started/person.tn?sha256=1db107ec9fc3708817ab76390f1327696f1b26bea1f869515c28c17a03a967cf"
-            !!import:"https://tson.io/2026/40/m/core.tn?sha256=00eaf2174c7ba05510ce8410a4b7577bf6fd4bf6db8f099a7c8ec02edd053241"
+            !!id:"https://example.com/2027/41/getting-started/person.tn?sha256=7fb4838778cccee734f2f123b18a0d8fdcaeeae760d55e43dd0b968f43ce428b"
+            !!import:"https://tson.io/2027/41/m/core.tn?sha256=f5d0aa1ad26ae5af69a7c2cd50f539b588bca0feba8ed068e083d0f3c4530515"
             @doc:"An example schema from `tson init-example` -- a short tour of TSON. Edit this file or person-data.tn, then re-run tson validate to see what changes."
             !schema {
               role => !enum [admin member guest]
@@ -49,7 +49,7 @@ final class InitCommand {
             """;
 
     private static final String DATA = """
-            !!import:"https://example.com/2026/40/getting-started/person.tn"
+            !!import:"https://example.com/2027/41/getting-started/person.tn"
             !person {
               id: !uuid 9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09
               name: "Ada Lovelace"

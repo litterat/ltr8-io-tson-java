@@ -31,7 +31,7 @@ class ChoiceSugarResolutionTest {
     private static TsonResolvedSchema resolve(String body) {
         String document = """
                 !!id:"https://example.test/choice-sugar.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
                 %s
                 }

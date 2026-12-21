@@ -37,8 +37,8 @@ class AliasedArgumentIdentityTest {
     private static TsonSchema resolve() {
         return Tson.standard().resolve("""
                 !!id:"%s"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   user_id  => uuid
                   stock_id => uuid

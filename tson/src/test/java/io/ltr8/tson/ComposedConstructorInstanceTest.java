@@ -41,8 +41,8 @@ class ComposedConstructorInstanceTest {
     private static String schema(String body) {
         return """
                 !!id:"https://example.test/composed.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   my_list => meta.array & { min_items?: = 1 }
                 """ + body + "\n}\n";

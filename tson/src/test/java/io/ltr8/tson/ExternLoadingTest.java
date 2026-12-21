@@ -220,7 +220,7 @@ class ExternLoadingTest {
         world.schema("https://example.test/old.tn", "thing => { t: text }", "https://tson.io/2026/39/m/meta.tn");
         assertEquals(List.of("SCHEMA_ERROR : 'x' is an extern of 'thing' in 'https://example.test/old.tn', whose "
                         + "schema does not load: its closure holds the kernel 'tson.io/2026/39/m/meta.tn', and the "
-                        + "schema naming it holds the kernel 'tson.io/2026/40/m/meta.tn' -- an extern's schema holds "
+                        + "schema naming it holds the kernel 'tson.io/2027/41/m/meta.tn' -- an extern's schema holds "
                         + "the importer's kernel, one kernel by identity ([TSON-SCHEMA] §5.13)"),
                 world.validate(extern("x", "https://example.test/old.tn", "thing")));
     }

@@ -24,7 +24,7 @@ class FamilyJoinersTest {
 
     private static final String LIB = """
             !!id:"https://example.test/family.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema {
               route => { kind: text =?  path: text }
               get   => route & { kind?: = "get" }

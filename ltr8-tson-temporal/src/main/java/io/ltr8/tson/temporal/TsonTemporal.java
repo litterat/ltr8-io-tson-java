@@ -19,13 +19,13 @@ import java.time.ZoneOffset;
 public final class TsonTemporal {
 
     /** temporal.tn's published identity, its {@code !!id} without the pin. */
-    public static final String ID = "https://tson.io/2026/40/m/temporal.tn";
+    public static final String ID = "https://tson.io/2027/41/m/temporal.tn";
 
     /**
      * temporal.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2),
      * which the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "3d516776324209f0406523dac4cc7bac85af0d530599de85a55cdc0b3ef77b20";
+    public static final String SHA256 = "6b3dc8b8c6cb28017445c56bae429fb03d2eda1e80b09e73df00be389d92b16d";
 
     /** temporal.tn's five families and their instances, over its packaged text. */
     public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonTemporal.class, "/temporal.tn")

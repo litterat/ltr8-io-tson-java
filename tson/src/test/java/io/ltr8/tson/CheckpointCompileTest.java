@@ -28,7 +28,7 @@ class CheckpointCompileTest {
 
     private static final String HEADER = """
             !!id:"https://example.test/checkpoint.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
             """;
 

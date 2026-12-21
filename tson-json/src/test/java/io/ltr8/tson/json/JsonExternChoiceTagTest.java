@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class JsonExternChoiceTagTest {
 
-    static final String CORE = "https://tson.io/2026/40/m/core.tn";
+    static final String CORE = "https://tson.io/2027/41/m/core.tn";
     static final String A1 = "https://example.test/a1.tn";
     static final String A2 = "https://example.test/a2.tn";
     static final String ENV = "https://example.test/env.tn";

@@ -28,8 +28,8 @@ class JsonValidateTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/cli-json.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               person => { name: text  tries?: int32 ~ 0 }
             }
@@ -90,17 +90,17 @@ class JsonValidateTest {
     void aForeignValueThroughAnExternValidates(@TempDir Path dir) throws IOException {
         Path one = write(dir, "order-1.tn", """
                 !!id:"https://example.test/cli-order-1.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema { order => { id: text  payment: card }  card => { number: text } }
                 """);
         Path two = write(dir, "order-2.tn", """
                 !!id:"https://example.test/cli-order-2.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema { order => { sku: text  payment: card }  card => { number: text } }
                 """);
         Path shipping = write(dir, "shipping.tn", """
                 !!id:"https://example.test/cli-shipping.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   order_v1 => !meta.extern { schema: "https://example.test/cli-order-1.tn"  type: order }
                   order_v2 => !meta.extern { schema: "https://example.test/cli-order-2.tn"  type: order }
@@ -206,8 +206,8 @@ class JsonValidateTest {
     void aBoundSchemaWithAGapIsExitSeventy(@TempDir Path dir) throws IOException {
         Path schema = write(dir, "gap.tn", """
                 !!id:"https://example.test/cli-gap.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   c => meta.product & { extra: text }
                   x => !c { extra: "hello" }

@@ -32,7 +32,7 @@ class ExternTargetResolutionTest {
 
     private static final Map<String, String> SOURCES = Map.of(ORDER, """
             !!id:"https://example.test/order.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               order => { ref: text }
               order_alias => order
@@ -40,13 +40,13 @@ class ExternTargetResolutionTest {
             }
             """, LIB, """
             !!id:"https://example.test/lib.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               lib_order => !meta.extern { schema: "https://example.test/order.tn"  type: order_alias }
             }
             """, USER, """
             !!id:"https://example.test/user.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !!import:"https://example.test/lib.tn"
             !schema {
               own_order => !meta.extern { schema: "https://example.test/order.tn"  type: order }
@@ -54,7 +54,7 @@ class ExternTargetResolutionTest {
             }
             """, REFUSING, """
             !!id:"https://example.test/refusing.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               x => !meta.extern { schema: "https://example.test/order.tn"  type: an_order }
             }

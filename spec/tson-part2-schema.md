@@ -2204,12 +2204,12 @@ The whitespace requirement before removal `-` is a lexer fact restated as a rule
 | TSON-DATA | TSON Part 1: Text Data Format | https://tson.io/2026/40/tson-part1-data |
 | TSON-JSON | TSON Part 3: JSON Encoding | https://tson.io/2026/40/tson-part3-json |
 | TSON-GUIDE | TSON Developer Guide (non-normative) | https://tson.io/2026/40/tson-guide |
-| meta.tn | TSON Kernel (companion artifact, pre-loaded) | https://tson.io/2026/40/m/meta.tn?sha256=291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd |
-| numeric.tn | TSON Numeric Library (companion artifact) | https://tson.io/2026/40/m/numeric.tn?sha256=0337c18854a0e689ce53d9cae47e1cfd32bd54026acd6a3bac9abae358cb86f7 |
-| temporal.tn | TSON Temporal Library (companion artifact) | https://tson.io/2026/40/m/temporal.tn?sha256=3d516776324209f0406523dac4cc7bac85af0d530599de85a55cdc0b3ef77b20 |
-| net.tn | TSON Network and Identifier Library (companion artifact) | https://tson.io/2026/40/m/net.tn?sha256=80b8d1c1af70469b6513891498781454595202cdb3a49501b70b216b5108ea7d |
-| core.tn | TSON Core Bundle (companion artifact) | https://tson.io/2026/40/m/core.tn?sha256=00eaf2174c7ba05510ce8410a4b7577bf6fd4bf6db8f099a7c8ec02edd053241 |
-| policy.tn | TSON Processor Policy (companion artifact) | https://tson.io/2026/40/m/policy.tn?sha256=ffcecb04bf6be35c8e2c93375bf2c1bb1d09603f874823495ed7d8cf107fb408 |
+| meta.tn | TSON Kernel (companion artifact, pre-loaded) | https://tson.io/2027/41/m/meta.tn?sha256=291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd |
+| numeric.tn | TSON Numeric Library (companion artifact) | https://tson.io/2027/41/m/numeric.tn?sha256=3a59e33aa6e056c43133ec618a17191db36fc0bc16b2a3dfa5f614b3dd38a5f6 |
+| temporal.tn | TSON Temporal Library (companion artifact) | https://tson.io/2027/41/m/temporal.tn?sha256=6b3dc8b8c6cb28017445c56bae429fb03d2eda1e80b09e73df00be389d92b16d |
+| net.tn | TSON Network and Identifier Library (companion artifact) | https://tson.io/2027/41/m/net.tn?sha256=3cd6f1e8e26c57255a4e3e4cc07968abcb3f71ef6874f45e81c99d71e7771a3c |
+| core.tn | TSON Core Bundle (companion artifact) | https://tson.io/2027/41/m/core.tn?sha256=f5d0aa1ad26ae5af69a7c2cd50f539b588bca0feba8ed068e083d0f3c4530515 |
+| policy.tn | TSON Processor Policy (companion artifact) | https://tson.io/2027/41/m/policy.tn?sha256=05fb520a2e501e590fbc4d147e569e0c113d92314daf60123ed607bc55b658cb |
 
 ### 13.3 Informative References
 

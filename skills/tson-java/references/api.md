@@ -704,7 +704,7 @@ public final class TsonLibrary {                        // one pre-loaded docume
 
 ```java
 public final class TsonTemporal {
-    public static final String ID;                      // https://tson.io/2026/40/m/temporal.tn
+    public static final String ID;                      // https://tson.io/2027/41/m/temporal.tn
     public static final String SHA256;                  // its content-hash digest
     public static final TsonLibrary LIBRARY;            // the text, the five families and their atoms
 }

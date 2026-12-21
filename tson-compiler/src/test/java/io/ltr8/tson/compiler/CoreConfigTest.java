@@ -31,8 +31,8 @@ class CoreConfigTest {
     /** A Latin abbreviation beside a Cyrillic word: refused whole-name by the default level, admitted per segment. */
     private static final String SCHEMA = """
             !!id:"https://example.test/compound.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema { rec => { id_%s: text } }
             """.formatted(new String(Character.toChars(0x043F)));
 

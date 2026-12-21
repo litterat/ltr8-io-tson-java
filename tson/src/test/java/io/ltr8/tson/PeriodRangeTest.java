@@ -25,8 +25,8 @@ class PeriodRangeTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/period-range.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema { box => { p: period } }
             """;
 
@@ -107,8 +107,8 @@ class PeriodRangeTest {
                 "t => { p?: period ~ P9999999999M }"}) {
             List<Diagnostic> reported = Tson.standard().validateSchema("""
                     !!id:"https://example.test/period-range-schema.tn"
-                    !!import:"https://tson.io/2026/40/m/meta.tn"
-                    !!import:"https://tson.io/2026/40/m/core.tn"
+                    !!import:"https://tson.io/2027/41/m/meta.tn"
+                    !!import:"https://tson.io/2027/41/m/core.tn"
                     !schema { %s }
                     """.formatted(declaration));
             assertEquals(1, reported.size(), reported.toString());

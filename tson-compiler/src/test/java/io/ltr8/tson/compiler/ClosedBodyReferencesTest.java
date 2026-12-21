@@ -30,7 +30,7 @@ class ClosedBodyReferencesTest {
     private static TsonSchema linked(String declarations, List<Diagnostic> problems) {
         String text = """
                 !!id:"https://example.test/closed-body-refs.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
                   box => <T> { v: T }
                   %s
@@ -63,7 +63,7 @@ class ClosedBodyReferencesTest {
     private static TsonCompiledSchema compiled(String declarations) {
         String text = """
                 !!id:"https://example.test/closed-body-refs.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
                   box => <T> { v: T }
                   %s

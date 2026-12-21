@@ -98,7 +98,7 @@ class ParametricEntryResolvedFormTest {
     @Test
     void aParametricRecordValidatesAsARecord() {
         assertEquals(List.of(), ResolvedForm.validateResolved(tson(), """
-                !!import:"https://tson.io/2026/40/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
                   page => !meta.record {
                     parameters: [ !meta.param { name: T } ]
@@ -119,7 +119,7 @@ class ParametricEntryResolvedFormTest {
     @Test
     void aParametricRecordReadsBackWithItsParameters() {
         Map<String, Object> read = ResolvedForm.readResolved(metaBoundTson(), """
-                !!import:"https://tson.io/2026/40/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
                   page => !meta.record {
                     parameters: [ !meta.param { name: T } ]
@@ -149,8 +149,8 @@ class ParametricEntryResolvedFormTest {
         Tson tson = tson();
         tson.resolve("""
                 !!id:"https://example.com/shapes.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   base     => { id: text }
                   pair     => <A, B> { first: A  second: B }

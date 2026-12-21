@@ -24,11 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ImportedHeadSelectionTest {
 
-    private static final String META = "!!import:\"https://tson.io/2026/40/m/meta.tn\"\n";
+    private static final String META = "!!import:\"https://tson.io/2027/41/m/meta.tn\"\n";
 
     private static final String LIB = """
             !!id:"https://example.test/lib.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema {
               handler  => abstract { name: text }
               route    => { kind: text =?  path: text }

@@ -43,7 +43,7 @@ class NamespaceEntryTest {
     static {
         DOCUMENTS.put(META, """
                 !!id:"https://example.test/meta-api.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
                   status_name => meta.identifier
                   method    => { request?: meta.ref<meta.record>  response?: meta.type_ref
@@ -76,7 +76,7 @@ class NamespaceEntryTest {
         DOCUMENTS.put(id, """
                 !!id:"%s"
                 !!import:"https://example.test/meta-api.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   order      => { sku: text }
                   order_list => [order]

@@ -48,18 +48,19 @@ A from-scratch Java implementation of TSON (Typed Schema Object Notation), built
 - Part 3 — the JSON encoding, **drafted in this repo**: `spec/tson-part3-json.md`
 
 The spec is a working revision that changes without compatibility guarantees. When in doubt, **re-fetch the current URL**
-and check the revision number rather than trusting a cached copy. `spec/` is a cache of Parts 1 and 2 (Revision 40, not
-edited here) with **two exceptions that are live**: `spec/m/{meta,numeric,temporal,net,core,policy}.tn` are packaged
-from here at build time, and `spec/tson-part3-json.md` is edited in place. **Editing a bundled schema means
-re-stamping** (`scripts/restamp-bundled-schemas.sh`), or `Tson.standard()` fails and most of the suite with it.
-`spec/CLAUDE.md` has the rules for each.
+and check the revision number rather than trusting a cached copy. On this branch `spec/` holds **Revision 41's proposed
+text, edited in place**: Parts 1, 2 and 3, with `spec/tson-rev41-changelog.md` recording the change, so
+`git diff main -- spec/` is the proposal. `spec/m/{meta,numeric,temporal,net,core,policy}.tn` are packaged from here at
+build time. **Editing a bundled schema means re-stamping** (`scripts/restamp-bundled-schemas.sh`), or
+`Tson.standard()` fails and most of the suite with it. `spec/CLAUDE.md` has the rules for each.
 
 **Branches.** `main` is the reference implementation of the *published* revision (40): identities `/2026/40/m/`,
 version `0.40.0-SNAPSHOT`. Published revisions are tags (`r2026-32`, then `r2026-34` to `r2026-39`), each added when
-the next revision merges. **No proposal branch is open, so work goes to `main`.** Work the published spec cannot carry
-opens `r2026-41-proposal`, with a corpus branch of the same name, carrying Revision 41 identities and version
-`0.41.0-SNAPSHOT`; it merges when the spec lands and not before. **While a proposal branch is open, all work branches
-off it and PRs into it**, a fix `main` could carry included. Check the branch before quoting identities or the version.
+the next revision merges. **`r2027-41-proposal` is open**, with a corpus branch of the same name, for work the
+published spec cannot carry; it carries Revision 41 identities (`/2027/41/m/`: the series year moves, the revision
+number keeps counting) and version `0.41.0-SNAPSHOT`, and merges when the spec lands and not before. **While it is
+open, all work branches off it and PRs into it**, a fix `main` could carry included. Check the branch before quoting
+identities or the version.
 `design/process.md` has the procedure.
 
 **Nothing here is frozen, and nothing is owed to a user who does not exist.** No published releases, every version
@@ -174,7 +175,7 @@ No system Gradle — always the wrapper. `build` also runs javadoc (doclint), so
 ./gradlew :tson-base:test :tson-json:test
 ./gradlew :tson-cli:installDist      # then tson-cli/build/install/tson/bin/tson validate ...
 ./gradlew :tson:allocationReport     # allocation harness, numbers on stdout
-./gradlew publishToMavenLocal        # io.ltr8:<module>:0.40.0-SNAPSHOT; no remote repository, deliberately
+./gradlew publishToMavenLocal        # io.ltr8:<module>:0.41.0-SNAPSHOT; no remote repository, deliberately
 scripts/restamp-bundled-schemas.sh --check
 ```
 

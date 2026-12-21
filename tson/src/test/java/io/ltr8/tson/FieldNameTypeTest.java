@@ -41,8 +41,8 @@ class FieldNameTypeTest {
 
     private static final String HEADER = """
             !!id:"https://example.test/%s.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema
             """;
 

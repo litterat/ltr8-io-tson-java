@@ -18,8 +18,8 @@ class RegexPatternLimitTest {
     private static List<Diagnostic> schemaWith(String pattern) {
         return Tson.standard().validateSchema("""
                 !!id:"https://example.test/regex-limit.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema { t => !text ^ { pattern: "%s" } }
                 """.formatted(pattern));
     }

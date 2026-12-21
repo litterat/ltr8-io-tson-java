@@ -24,7 +24,7 @@ class TsonBuilderTest {
 
     private static final String SHAPES = """
             !!id:"https://example.test/lib/shapes.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema
             {
               point => { x: integer  y: integer }
@@ -39,7 +39,7 @@ class TsonBuilderTest {
 
     private static final String IMPORTS_TEMPORAL = """
             !!id:"https://example.test/meeting.tn"
-            !!import:"https://tson.io/2026/40/m/temporal.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema
             {
               meeting => { on: date }
@@ -101,7 +101,7 @@ class TsonBuilderTest {
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
                 () -> Tson.builder().library(StandardLibraries.NUMERIC).library(StandardLibraries.NUMERIC).build());
 
-        assertTrue(refused.getMessage().contains("tson.io/2026/40/m/numeric.tn"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("tson.io/2027/41/m/numeric.tn"), refused.getMessage());
     }
 
     @Test
@@ -117,7 +117,7 @@ class TsonBuilderTest {
     void aLibraryImportingOneNotBeforeItIsRefusedNamingTheImport() {
         TsonLibrary importsTemporal = library("""
                 !!id:"https://example.test/lib/calendar.tn"
-                !!import:"https://tson.io/2026/40/m/temporal.tn"
+                !!import:"https://tson.io/2027/41/m/temporal.tn"
                 !schema
                 {
                   holiday => { on: date }

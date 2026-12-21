@@ -16,9 +16,9 @@ import io.ltr8.tson.base.SchemaValidationException;
  */
 class RestatedImportedFormTest {
 
-    private static final String META = "https://tson.io/2026/40/m/meta.tn";
-    private static final String CORE = "https://tson.io/2026/40/m/core.tn";
-    private static final String KERNEL = "https://tson.io/2026/40/m/meta.tn";
+    private static final String META = "https://tson.io/2027/41/m/meta.tn";
+    private static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    private static final String KERNEL = "https://tson.io/2027/41/m/meta.tn";
 
     /** meta.tn writes {@code [meta.type_ref]} in place; a declaration of the same form is this schema's own. */
     @Test

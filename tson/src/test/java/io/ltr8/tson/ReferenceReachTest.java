@@ -34,7 +34,7 @@ class ReferenceReachTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/reach.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema {
               word    => !unicode.identifier_type { medial: " " }
               upper   => !unicode.identifier_type { start: ASCII  continue: ASCII  normalization: ASCII_CASEFOLD }
@@ -201,8 +201,8 @@ class ReferenceReachTest {
 
     private static final String HEADER = """
             !!id:"https://example.test/dotted-%s.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/net.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/net.tn"
             !schema {
             %s
             }""";

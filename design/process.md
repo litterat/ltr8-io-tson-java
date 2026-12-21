@@ -18,8 +18,8 @@ Related: `design/cli-config-hashing.md` (bundled schemas at run time), `design/c
 ## Branches and revisions
 
 **`main` is the reference implementation of the published revision.** Each published revision stays reachable by tag
-(`r2026-NN`) at the point it was the whole of `main`, tagged just before the next proposal merges, in the corpus repo
-too. A revision's work happens on `r2026-NN-proposal`, with a corpus branch of the same name and `SUITE_PIN` following
+(`rYYYY-NN`) at the point it was the whole of `main`, tagged just before the next proposal merges, in the corpus repo
+too. A revision's work happens on `rYYYY-NN-proposal`, with a corpus branch of the same name and `SUITE_PIN` following
 it. The branch is the argument: there the register's entries state what is *running*. It merges when the spec lands
 and not before, since merging a divergence early costs `main` the one signal it exists to give.
 
@@ -120,7 +120,7 @@ every other declaration's verdict with it, so the schema pipeline reports it bes
 `Diagnostic.Code.NOT_IMPLEMENTED` keeps it apart; the exception's class is what picks the code.
 `DefinitionResolver`'s Javadoc lists the boundary.
 
-**A project-owned schema's `!!id`** is `https://tson.io/2026/40/io/ltr8/<group>/<name>.tn`: `/2026/40` the spec
+**A project-owned schema's `!!id`** is `https://tson.io/2027/41/io/ltr8/<group>/<name>.tn`: `/2027/41` the spec
 revision, `io/ltr8` the publisher, `<group>` the subsystem (`cli`), `<name>` the schema. While the build version
 carries `-SNAPSHOT` nothing has published the identity, so the schema is edited in place; once a release ships
 carrying it, [TSON-SCHEMA] §10 fixes the document under that `!!id`. The extension is `.tn`: `.tn1` is a stability

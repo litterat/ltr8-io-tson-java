@@ -1,9 +1,10 @@
 # spec/ — the spec cache, the bundled schemas, the Part 3 draft
 
-`tson-part1-data.md` and `tson-part2-schema.md` are a cache of the published revision: read here, never edited, bar
-Part 2 §13.2's artifact rows. The published text is at `https://tson.io/raw/2026/40/`; when in doubt, re-fetch and
-check the revision number. `tson-rev40-changelog.md` is the closed revision's change log, which keeps every register
-entry Revision 40 answered under its number. Three things here are live:
+On this branch `tson-part1-data.md` and `tson-part2-schema.md` are Revision 41's proposed text, edited in place, with
+`tson-rev41-changelog.md` recording each change: `git diff main -- spec/` is the proposal. The published text is at
+`https://tson.io/raw/2026/40/`; when in doubt, re-fetch and check the revision number. `tson-rev40-changelog.md` is
+the closed revision's change log, which keeps every register entry Revision 40 answered under its number. Three
+things here are live:
 
 - **`m/*.tn` are the bundled schemas, packaged from here at build time.** Editing one means re-stamping: the library
   verifies the packaged bytes against the held digests (`TsonBundledSchemas`', `TsonTemporal`'s) on every load, so one

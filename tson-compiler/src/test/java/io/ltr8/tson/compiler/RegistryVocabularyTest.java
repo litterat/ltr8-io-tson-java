@@ -102,7 +102,7 @@ class RegistryVocabularyTest {
                     if (CanonicalIdentity.sameIdentity(uri, id)) {
                         return """
                                 !!id:"https://example.test/colours.tn"
-                                !!import:"https://tson.io/2026/40/m/meta.tn"
+                                !!import:"https://tson.io/2027/41/m/meta.tn"
                                 !schema
                                 {
                                   colour => !enum [ red Red ]

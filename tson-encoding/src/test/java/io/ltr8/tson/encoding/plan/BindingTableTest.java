@@ -45,7 +45,7 @@ class BindingTableTest {
 
     private static final Map<String, String> SOURCES = Map.of(HOST, """
             !!id:"https://example.test/host.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               t    => { n: int32 }
               near => t
@@ -55,7 +55,7 @@ class BindingTableTest {
             }
             """, LIB, """
             !!id:"https://example.test/lib.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               x => { n: int32 }
             }
@@ -224,8 +224,8 @@ class BindingTableTest {
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonSchema composed = Tson.of(ProcessorConfig.defaults().withDataBindContext(context)).resolve("""
                 !!id:"https://example.test/composed.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   my_list => meta.array & { min_items?: = 1 }
                 }
@@ -234,7 +234,7 @@ class BindingTableTest {
 
         TsonTypeBinding myList = table.get("my_list").orElseThrow();
         assertEquals(new EntryKey("example.test/composed.tn", "my_list"), myList.key());
-        assertEquals(new EntryKey("tson.io/2026/40/m/meta.tn", "meta.array"), myList.boundAs());
+        assertEquals(new EntryKey("tson.io/2027/41/m/meta.tn", "meta.array"), myList.boundAs());
     }
 
     /** Every candidate is asked once, at load, and no question afterwards reaches the binder. */

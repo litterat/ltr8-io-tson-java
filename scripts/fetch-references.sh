@@ -16,7 +16,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REF_DIR="$REPO_ROOT/.references"
 
 SUITE_REPO="https://github.com/litterat/ltr8-io-tson-test-suite"
-SUITE_PIN=ac243231000173e09a97b8c54b8e653ab4bc6ae3
+SUITE_PIN=608e99d3d1a82d60880bf6dc42ad77496a0faf99
 
 if [ "${1:-}" = "--force" ]; then
   echo "==> --force: removing $REF_DIR"

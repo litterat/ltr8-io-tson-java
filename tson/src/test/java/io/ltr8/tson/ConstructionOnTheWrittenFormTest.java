@@ -37,7 +37,7 @@ class ConstructionOnTheWrittenFormTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/written-form-%s.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema {
               box => <T> { v: T }
             %s

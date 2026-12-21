@@ -34,8 +34,8 @@ class JsonRecordInPlaceReadTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/json-records-in-place.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               order      => { id: text }
               page       => <T> { items: [T]  size?: int32 ~ 10 }
@@ -138,8 +138,8 @@ class JsonRecordInPlaceReadTest {
 
     private static final TsonSchema WRITTEN = Tson.standard().resolve("""
             !!id:"https://example.test/json-records-written-in-place.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               shipment => {
                 at:      { x: int32  y: int32 }

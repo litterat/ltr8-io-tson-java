@@ -27,7 +27,7 @@ class ExternTagsTest {
 
     private static final Map<String, String> SOURCES = Map.of(HOST, """
             !!id:"https://example.test/tags-host.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               y     => !meta.extern { schema: "https://example.test/tags-lib.tn"  type: x }
               h     => { v: y }
@@ -35,7 +35,7 @@ class ExternTagsTest {
             }
             """, "https://example.test/tags-lib.tn", """
             !!id:"https://example.test/tags-lib.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               x => { n: int32 }
             }

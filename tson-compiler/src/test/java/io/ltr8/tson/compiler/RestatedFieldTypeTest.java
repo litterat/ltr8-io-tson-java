@@ -24,8 +24,8 @@ class RestatedFieldTypeTest {
     private static TsonSchema link(String body) {
         String schema = """
                 !!id:"https://example.test/restated.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema
                 """ + body;
         return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), uri -> {
@@ -298,14 +298,14 @@ class RestatedFieldTypeTest {
     void anImportedParametricRecordsRestatementIsJudgedWhereItIsApplied() {
         String library = """
                 !!id:"https://example.test/wrap.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                 """ + WRAP + "}\n";
         String importer = """
                 !!id:"https://example.test/restated.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !!import:"https://example.test/wrap.tn"
                 !schema {
                   wrap_text => wrap<text>

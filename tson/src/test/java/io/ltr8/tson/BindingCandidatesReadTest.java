@@ -36,7 +36,7 @@ class BindingCandidatesReadTest {
 
     private static final Map<String, String> SOURCES = Map.of(HOST, """
             !!id:"https://example.test/host.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               t    => { n: int32 }
               near => t
@@ -46,7 +46,7 @@ class BindingCandidatesReadTest {
             }
             """, LIB, """
             !!id:"https://example.test/lib.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               x => { n: int32 }
             }

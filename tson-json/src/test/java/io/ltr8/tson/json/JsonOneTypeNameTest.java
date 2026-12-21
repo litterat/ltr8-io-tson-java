@@ -31,7 +31,7 @@ class JsonOneTypeNameTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/json-one-type-name.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               shape    => abstract { name: text }
               circle   => shape & { r: int32 }

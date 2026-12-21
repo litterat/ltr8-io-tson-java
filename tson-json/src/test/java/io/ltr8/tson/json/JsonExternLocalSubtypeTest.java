@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class JsonExternLocalSubtypeTest {
 
-    static final String CORE = "https://tson.io/2026/40/m/core.tn";
+    static final String CORE = "https://tson.io/2027/41/m/core.tn";
     static final String ORDER = "https://example.test/order.tn";
     static final String LOCAL = "https://example.test/local.tn";
 

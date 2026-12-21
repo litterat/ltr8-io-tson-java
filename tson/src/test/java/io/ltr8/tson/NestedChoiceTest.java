@@ -29,8 +29,8 @@ class NestedChoiceTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/nested-choice.tn"
-            !!import:"https://tson.io/2026/40/m/meta.tn"
-            !!import:"https://tson.io/2026/40/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
               narrow       => ( int32 | text )
               narrow_alias => narrow
@@ -141,8 +141,8 @@ class NestedChoiceTest {
     void neitherReadModeReadsAgainstARefusedSchema() {
         String refused = """
                 !!id:"https://example.test/nested-choice-refused.tn"
-                !!import:"https://tson.io/2026/40/m/meta.tn"
-                !!import:"https://tson.io/2026/40/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   a      => { x: text }
                   b      => { y: text }
