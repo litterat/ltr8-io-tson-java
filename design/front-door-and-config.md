@@ -21,15 +21,16 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   `ltr8-bind`'s (`DataNameBinder.ofMap`, `orElse`, `registerAtoms(AtomContext.hostTypes())`), so `ProcessorConfig` has
   no binding setters restating it; under `orElse` the caller's binder authors a failure, since a name neither knows is a
   missing line of the caller's configuration.
-- **One bind context serves schemas and data.** `Tson.of` composes `SchemaModelNameBinder.INSTANCE` with the configured
-  binder (`SchemaModelNameBinder.over`): the split is by name, never by a failed lookup. An entry of meta.tn (a root
-  name or a member of one of its maps) or a library's member under its map (`numeric`, `temporal`, `net`) binds to the
-  schema model by its path, each segment a sub-package of `io.ltr8.tson.schema` and the last mangled to PascalCase
-  (alias table where the name does not reach its class), and never to a consumer class; the set is read from the
-  bundled sources, so it cannot drift. Every other name is the consumer's, an open map member a consumer schema adds
-  and a name mangling to a model class no entry declares (`meta.token`) included, and a vocabulary name the model binds
-  no class for (`enum`) still never is. core.tn and policy.tn hold data and are
-  outside the set. A value entry whose type no class binds is held as a tree. `Tson.dataBindContext()` is the composed
+- **One bind context serves schemas and data.** `Tson.Builder.build()` composes the schema model's binder over its
+  libraries with the configured binder (`SchemaModelNameBinder.over`): the split is by name, never by the consumer's
+  failed lookup. An entry of meta.tn binds by its path, mangled into `io.ltr8.tson.schema`'s packages. A library
+  binding classes fixes every name its document declares at a path and every name its classes declare, through one
+  `DataNameBinder.ofClasses` over all the libraries, so two binding one name, or one a kernel name, are refused at
+  `build()`. A fixed name never binds a consumer class, one no class binds (`enum`, `numeric.ieee_format`) included;
+  the set is read from the documents, so it cannot drift. A library binding no class (core.tn, policy.tn) fixes
+  nothing: its values are data. Every other name is the consumer's, `meta.token` and an open map member a consumer
+  schema adds included. The libraries' scalars are registered where the consumer's context lacks them. A value entry
+  whose type no class binds is held as a tree. `Tson.dataBindContext()` is the composed
   context, and `objectReader()` and `objectWriter()` are built over the bind registry and take its context, so a
   write tags by the bindings a read inverts. Every reader a `Tson` hands out reads under its registry's processor
   policy, set at construction and not derivable, so `Tson.processorPolicy()` is the policy every read applies.

@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -76,12 +75,6 @@ public final class TsonBundledSchemas {
 
     /** policy's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/policy.tn}'s !!id. */
     public static final String POLICY_SHA256 = "ffcecb04bf6be35c8e2c93375bf2c1bb1d09603f874823495ed7d8cf107fb408";
-
-    /**
-     * The data-format libraries, each importing the kernel alone and declaring its constructors under a schema map of
-     * its own name ({@code numeric}, {@code temporal}, {@code net}), in dependency order.
-     */
-    public static final List<String> LIBRARY_IDS = List.of(NUMERIC_ID, TEMPORAL_ID, NET_ID);
 
     private static final Map<String, String> RESOURCES = Map.of(
             CanonicalIdentity.canonicalize(META_ID), "/meta.tn",

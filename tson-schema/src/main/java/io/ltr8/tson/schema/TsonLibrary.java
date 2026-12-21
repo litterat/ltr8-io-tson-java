@@ -1,5 +1,6 @@
 package io.ltr8.tson.schema;
 
+import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.schema.atom.AtomLibrary;
@@ -10,19 +11,27 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
  * One schema document a processor pre-loads, as its library states it: the document's identity, its published
- * content-hash digest ([TSON-SCHEMA] §10.2), its source text, and the atoms it declares ({@link AtomLibrary}). A
- * registry is built over a list of them ({@link TsonSchemaRegistry#TsonSchemaRegistry(
- * io.ltr8.tson.base.ProcessorConfig, java.util.List)}), each loaded after the ones it imports.
+ * content-hash digest ([TSON-SCHEMA] §10.2), its source text, the atoms it declares ({@link AtomLibrary}), the model
+ * classes its entries bind to, and the host classes a binding treats as scalars. A registry is built over a list of
+ * them ({@link TsonSchemaRegistry#TsonSchemaRegistry(io.ltr8.tson.base.ProcessorConfig, java.util.List)}), each
+ * loaded after the ones it imports.
  *
  * <p>The builder states the atoms as {@link AtomLibrary.Builder} does, so a document with none is
- * {@code TsonLibrary.of(id, sha256, text).build()}.
+ * {@code TsonLibrary.of(id, sha256, text).build()}. A class is bound under the name it declares for itself ({@link
+ * DataNameBinder#ofClasses}): every family's body is one, and {@link Builder#binds} adds a model class that is no
+ * family's. A host class read from a string's content is a scalar, so a component of it binds as one value; {@link
+ * Builder#scalar} adds one no read states.
  */
 public final class TsonLibrary {
 
@@ -30,12 +39,22 @@ public final class TsonLibrary {
     private final String sha256;
     private final Supplier<String> text;
     private final AtomLibrary atoms;
+    private final List<Class<?>> bound;
+    private final List<Class<?>> scalars;
 
     private TsonLibrary(Builder builder) {
         this.id = builder.id;
         this.sha256 = builder.sha256;
         this.text = builder.text;
         this.atoms = builder.atoms.build();
+        this.bound = List.copyOf(builder.bound);
+        this.scalars = List.copyOf(builder.scalars);
+        try {
+            DataNameBinder.ofClasses(bound);
+        } catch (IllegalArgumentException unnamed) {
+            throw new IllegalArgumentException("the library '" + id + "' binds a class by the name it declares: "
+                    + unnamed.getMessage(), unnamed);
+        }
     }
 
     /**
@@ -109,18 +128,34 @@ public final class TsonLibrary {
         return atoms;
     }
 
+    /** The classes this library's entries bind to, each under the name it declares, in the order stated. */
+    public List<Class<?>> bound() {
+        return bound;
+    }
+
+    /** The host classes a binding treats as scalars, in the order stated. */
+    public List<Class<?>> scalars() {
+        return scalars;
+    }
+
     @Override
     public String toString() {
         return "TsonLibrary[" + id + "]";
     }
 
-    /** A library's atoms, each statement as {@link AtomLibrary.Builder}'s of the same name. */
+    /**
+     * A library's atoms, each statement as {@link AtomLibrary.Builder}'s of the same name, and the classes it binds.
+     *
+     * <p>{@link #build()} refuses a bound class that declares no name, or two that declare one, naming them.
+     */
     public static final class Builder {
 
         private final String id;
         private final String sha256;
         private final Supplier<String> text;
         private final AtomLibrary.Builder atoms;
+        private final List<Class<?>> bound = new ArrayList<>();
+        private final Set<Class<?>> scalars = new LinkedHashSet<>();
 
         private Builder(String id, String sha256, Supplier<String> text) {
             this.id = id;
@@ -131,12 +166,26 @@ public final class TsonLibrary {
 
         public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser) {
             atoms.family(body, parser);
+            bound.add(body);
             return this;
         }
 
         public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser,
                 AtomFamily.Form form, Predicate<? super B> classStable) {
             atoms.family(body, parser, form, classStable);
+            bound.add(body);
+            return this;
+        }
+
+        /** A model class an entry binds to that is no family's body. */
+        public Builder binds(Class<?> model) {
+            bound.add(Objects.requireNonNull(model, "model"));
+            return this;
+        }
+
+        /** A host class bound as one value, that no read from a string's content states. */
+        public Builder scalar(Class<?> host) {
+            scalars.add(Objects.requireNonNull(host, "host"));
             return this;
         }
 
@@ -147,6 +196,7 @@ public final class TsonLibrary {
 
         public Builder reads(Class<?> host, AtomLibrary.Content content, AtomType<?> parser) {
             atoms.reads(host, content, parser);
+            readFrom(host, content);
             return this;
         }
 
@@ -167,7 +217,19 @@ public final class TsonLibrary {
 
         public Builder atom(String name, Class<?> host, AtomLibrary.Content content, AtomType<?> parser) {
             atoms.atom(name, host, content, parser);
+            readFrom(host, content);
             return this;
+        }
+
+        /**
+         * A class read from a string's content is opaque to the binder, which would otherwise take a record apart
+         * (a CIDR network) or refuse a class it cannot ({@code LocalDate}); one read from a number or from typed
+         * content is a scalar the binder registers itself.
+         */
+        private void readFrom(Class<?> host, AtomLibrary.Content content) {
+            if (content == AtomLibrary.Content.STRING) {
+                scalars.add(host);
+            }
         }
 
         public TsonLibrary build() {

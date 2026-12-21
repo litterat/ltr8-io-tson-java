@@ -7,7 +7,8 @@
  * adds. Each is a constraint record of the kernel's {@code *_type} shape; the host values they read to are the JDK's
  * and {@code ltr8-number}'s ({@code io.ltr8.number}).
  *
- * <p>A class here is bound by its entry's path, {@code numeric.integer_type} to {@code IntegerType}, as every name of
- * the kernel and its libraries binds into the package of the namespace that declares it.
+ * <p>The kernel's classes here are bound by their entry's path, {@code numeric.integer_type} to {@code IntegerType},
+ * as every kernel name binds into the package of the namespace that declares it; numeric.tn's by the name each
+ * declares, as its library states them.
  */
 package io.ltr8.tson.schema.numeric;

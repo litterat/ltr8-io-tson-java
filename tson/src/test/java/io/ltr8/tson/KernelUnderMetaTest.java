@@ -261,9 +261,8 @@ class KernelUnderMetaTest {
     }
 
     /**
-     * The schema model binds what the kernel declares, and the members of the libraries' {@code numeric}, {@code
-     * temporal} and {@code net}, by path into the package of its namespace; a path a consumer contributes to an open
-     * map is the consumer's binder's.
+     * The schema model binds what the kernel declares, by path into the package of its namespace, and the members of
+     * the libraries' {@code numeric}, {@code temporal} and {@code net}, to the classes the libraries bind.
      */
     @Test
     void theSchemaModelBindsTheKernelDocumentsDeclarations() throws Exception {

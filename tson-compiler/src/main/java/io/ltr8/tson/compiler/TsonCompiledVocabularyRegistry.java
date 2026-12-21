@@ -6,7 +6,6 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.*;
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
@@ -214,7 +213,8 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
                     + "it is pre-loaded by special resolution ([TSON-SCHEMA] §3.4), so put it first");
         }
         TsonCompiledVocabularyRegistry loader = new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(
-                configOf(SchemaModelNameBinder.over(AtomContext.defaultContext()), SchemaSource.registeredOnly()),
+                configOf(SchemaModelNameBinder.over(DataBindContext.builder().build(), libraries),
+                        SchemaSource.registeredOnly()),
                 libraries));
         for (TsonLibrary library : libraries) {
             loader.registerLibrary(library);
