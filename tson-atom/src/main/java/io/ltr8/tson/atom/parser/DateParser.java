@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.datetime.DateConstraintException.Constraint;
 import io.ltr8.datetime.DateRefusal;
 import io.ltr8.datetime.DateTimeSyntaxException.Reason;

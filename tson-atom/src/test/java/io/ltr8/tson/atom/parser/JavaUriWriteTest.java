@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.tson.schema.atom.AtomTypeParser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 

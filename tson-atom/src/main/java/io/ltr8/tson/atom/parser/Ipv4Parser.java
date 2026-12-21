@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.InternetAddress;
 import io.ltr8.internet.Inet4AddressRefusal;

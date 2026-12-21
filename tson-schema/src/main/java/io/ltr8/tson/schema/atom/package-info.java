@@ -4,7 +4,9 @@
  * <p>The contract a family's library states and a reader asks: {@code AtomType}, which reads text to a host value and
  * refuses with an {@code AtomTypeException}; the {@code AtomFamily} a constraint record is read by; and the
  * {@code AtomLibrary} a schema document declares its families in, composed into an {@code AtomVocabulary}. It is here,
- * below every parser, so that a registry of schemas can carry the vocabulary its schemas are read by.
+ * below every parser, so that a registry of schemas can carry the vocabulary its schemas are read by. A parser is
+ * written with {@code AtomTypeParser}'s answers to a binding and {@code LengthRefusal}, so a library in a module of
+ * its own needs this package and no other module's.
  *
  * <p>And the facet-comparison mechanics: {@code AtomNarrowing}, behind {@code Atom.constraintsCheck} (does a
  * refinement tighten its source?), and {@code AtomCoherence}, behind {@code Atom.coherenceCheck} and

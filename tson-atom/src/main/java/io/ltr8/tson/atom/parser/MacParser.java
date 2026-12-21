@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom.parser;
 
+import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.internet.MacAddress;
 import io.ltr8.internet.MacAddressParser;
 import java.util.Optional;
