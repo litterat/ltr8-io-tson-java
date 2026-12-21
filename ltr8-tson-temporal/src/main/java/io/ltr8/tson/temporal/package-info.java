@@ -1,11 +1,6 @@
 /**
- * temporal.tn's library, {@link io.ltr8.tson.temporal.TsonTemporal#LIBRARY}: the document, the {@code temporal}
- * namespace's constraint records ({@link io.ltr8.tson.temporal.DateType}, {@link io.ltr8.tson.temporal.TimeType},
- * {@link io.ltr8.tson.temporal.DateTimeType}, {@link io.ltr8.tson.temporal.DurationType} and {@link
- * io.ltr8.tson.temporal.PeriodType}, each of the kernel's {@code *_type} shape), and the parsers that read the five
- * atoms through {@code ltr8-datetime}.
- *
- * <p>A record here is bound by the name it declares, its entry's path ({@code temporal.date_type} for {@code
- * DateType}), as the library states it.
+ * temporal.tn's library, {@link io.ltr8.tson.temporal.TsonTemporal#LIBRARY}: the document, and the parsers that read
+ * its five atoms through {@code ltr8-datetime}. The records the library's constructors bind to are {@link
+ * io.ltr8.tson.temporal.schema}'s.
  */
 package io.ltr8.tson.temporal;

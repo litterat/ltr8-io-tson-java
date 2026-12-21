@@ -1,4 +1,4 @@
-package io.ltr8.tson.temporal;
+package io.ltr8.tson.temporal.schema;
 
 import org.junit.jupiter.api.Test;
 

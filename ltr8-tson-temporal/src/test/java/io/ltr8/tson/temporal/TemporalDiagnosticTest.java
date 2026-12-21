@@ -1,5 +1,8 @@
 package io.ltr8.tson.temporal;
 
+import io.ltr8.tson.temporal.schema.DateType;
+import io.ltr8.tson.temporal.schema.TimeType;
+import io.ltr8.tson.temporal.schema.DateTimeType;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;

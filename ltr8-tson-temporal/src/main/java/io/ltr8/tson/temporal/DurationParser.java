@@ -1,5 +1,6 @@
 package io.ltr8.tson.temporal;
 
+import io.ltr8.tson.temporal.schema.DurationType;
 import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.tson.schema.atom.LengthRefusal;
 import io.ltr8.datetime.DurationConstraintException.Constraint;

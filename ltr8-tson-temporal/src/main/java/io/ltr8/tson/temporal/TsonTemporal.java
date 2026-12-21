@@ -1,5 +1,10 @@
 package io.ltr8.tson.temporal;
 
+import io.ltr8.tson.temporal.schema.DateType;
+import io.ltr8.tson.temporal.schema.TimeType;
+import io.ltr8.tson.temporal.schema.DateTimeType;
+import io.ltr8.tson.temporal.schema.DurationType;
+import io.ltr8.tson.temporal.schema.PeriodType;
 import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
 
 import io.ltr8.tson.schema.TsonLibrary;

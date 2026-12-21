@@ -273,11 +273,11 @@ class KernelUnderMetaTest {
         assertEquals(Ipv4Type.class, SchemaModelNameBinder.INSTANCE.resolve("net.ipv4_type"));
         assertEquals(io.ltr8.tson.schema.numeric.DecimalType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("numeric.decimal_type"));
-        assertEquals(io.ltr8.tson.temporal.DateType.class,
+        assertEquals(io.ltr8.tson.temporal.schema.DateType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("temporal.date_type"));
         assertEquals(io.ltr8.tson.schema.binary.BytesType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("binary.bytes_type"));
-        assertEquals(io.ltr8.tson.temporal.DateTimeType.class,
+        assertEquals(io.ltr8.tson.temporal.schema.DateTimeType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("temporal.datetime_type"));
         assertEquals(io.ltr8.tson.schema.numeric.IntegerType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("numeric.integer_type"));

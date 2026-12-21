@@ -31,7 +31,7 @@ Twenty JPMS modules, all published together as `io.ltr8:<module>`:
 | `tson-compiler`  | `io.ltr8.tson.compiler`   | the engine: lexer, both grammars, readers, writers, registries  |
 | `tson-base`      | `io.ltr8.tson.base`       | what every encoding shares: `Diagnostic`, `ProcessorConfig`, the policies, schema sources |
 | `tson-atom`      | `io.ltr8.tson.atom`       | the built-in atom vocabulary: which tokens each atom accepts, what Java value results |
-| `ltr8-tson-temporal` | `io.ltr8.tson.temporal` | temporal.tn's library, `TsonTemporal`: the document, its constraint records (`DateType`, `DurationType`, …) and its five atoms' parsers |
+| `ltr8-tson-temporal` | `io.ltr8.tson.temporal` | temporal.tn's library, `TsonTemporal`: the document and its five atoms' parsers; its constraint records (`DateType`, `DurationType`, …) in `io.ltr8.tson.temporal.schema` |
 | `tson-encoding`  | `io.ltr8.tson.encoding`   | `TsonTypeBinding`: which Java class a schema type binds to, as a compiled schema's `binding(…)` answers it |
 | `tson-tree`      | `io.ltr8.tson.tree`       | `TsonValue` and its node types — the read output of tree mode   |
 | `tson-schema`    | `io.ltr8.tson.schema`     | the resolved-schema value model and the registry                |

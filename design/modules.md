@@ -109,7 +109,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue`,
   `BaseTypeResolver` and its result `BaseValue`, JSON having no token forms.
 - **`ltr8-tson-temporal`** — `io.ltr8.tson.temporal`: temporal.tn's library whole, `TsonTemporal` (`ID`, `SHA256`,
-  `LIBRARY`), the five constraint records, and their parsers, package-private, reached through the library's atoms.
+  `LIBRARY`) and the parsers, package-private, reached through the library's atoms; and `temporal.schema`, the five
+  constraint records. **The records are a package of their own**: they are the library's data, bound from a schema
+  document and walked by a caller, and the split keeps the parsers unexported without a public class between them.
   **One module per bundled schema's library**: what temporal.tn states — its text, its records, its parsers — changes
   together and needs nothing of the other libraries'. Depends on `tson-schema` (`requires transitive`: the
   library is a `TsonLibrary` and the records are `meta.Atom` bodies), `ltr8-bind`, `ltr8-datetime` and

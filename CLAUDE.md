@@ -148,7 +148,7 @@ fact that must survive its entry goes in the note, the Javadoc or the test that 
 names in their own code; internal machinery is bare (`Lexer`, `SchemaResolver`). `tson-base` drops it; `tson-json`
 uses `Json` on the same terms. A module that knows nothing of TSON is named `ltr8-<name>`, carries no prefix and lives
 at `io.ltr8.<name>` (`ltr8-bind`), usable on its own. A module holding one bundled schema's library is
-`ltr8-tson-<name>` at `io.ltr8.tson.<name>` (`ltr8-tson-temporal`).
+`ltr8-tson-<name>` at `io.ltr8.tson.<name>` (`ltr8-tson-temporal`), its schema's records in `io.ltr8.tson.<name>.schema`.
 
 **Exception classification is a policy.** `SchemaValidationException`: the author's schema is wrong and the spec
 says so. `UnsupportedOperationException`: this library has not implemented that yet. `IllegalStateException`: an

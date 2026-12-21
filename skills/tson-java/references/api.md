@@ -736,7 +736,7 @@ interfaces and enums, §8's `Top` and its bodies — one package per namespace i
 `unicode` (`TextType`, `IdentifierType`, `RegexType`, `TextFamily`), `numeric` (`IntegerType`, `IntegerSize`,
 `DecimalType`, `FloatType`, `RationalType`, `ComplexType`), `net` (`IriType`, `UriType`, `EmailType`, `UuidType`, …),
 `binary` (`BytesType`); temporal.tn's (`DateType`, `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in
-`ltr8-tson-temporal`'s `io.ltr8.tson.temporal`. A schema
+`ltr8-tson-temporal`'s `io.ltr8.tson.temporal.schema`. A schema
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key

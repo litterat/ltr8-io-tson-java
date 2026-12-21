@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.tson.temporal.DurationType;
+import io.ltr8.tson.temporal.schema.DurationType;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

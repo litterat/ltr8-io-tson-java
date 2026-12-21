@@ -1,5 +1,7 @@
 package io.ltr8.tson.temporal;
 
+import io.ltr8.tson.temporal.schema.DurationType;
+import io.ltr8.tson.temporal.schema.PeriodType;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

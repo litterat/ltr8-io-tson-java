@@ -1,5 +1,6 @@
 package io.ltr8.tson.temporal;
 
+import io.ltr8.tson.temporal.schema.DurationType;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
