@@ -1,13 +1,13 @@
 package io.ltr8.tson.json.reader;
 
+import io.ltr8.tson.atom.AtomFamily;
+import io.ltr8.tson.atom.AtomVocabulary;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
+import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.RefBody;
-import io.ltr8.tson.schema.numeric.DecimalType;
 import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.numeric.FloatType;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.TupleBody;
@@ -31,10 +31,11 @@ import java.util.Optional;
  * pairs form (§6.4), a JSON array. Every classed type is therefore class-stable (§8.3): each of its values arrives
  * as its own class's kind.
  *
- * <p><b>The derivation itself is the type system's and is shared with the TSON reader by duplication</b>, not
- * by a common class: {@code tson-compiler} keeps its own in an unexported package. The two must agree, and
- * the cross-encoding parity test is what holds them to it -- a choice that dispatches one way in text and
- * another in JSON is the drift that matters most here, since the fact is derived from the schema alone.
+ * <p><b>The derivation itself is the type system's.</b> An atom's class is its family's, from {@code tson-atom}'s
+ * vocabulary, which the TSON reader asks too; the rest is shared with the TSON reader by duplication, not by a
+ * common class: {@code tson-compiler} keeps its own in an unexported package. The two must agree, and the
+ * cross-encoding parity test is what holds them to it -- a choice that dispatches one way in text and another in
+ * JSON is the drift that matters most here, since the fact is derived from the schema alone.
  */
 enum DiscriminationClass {
 
@@ -59,43 +60,29 @@ enum DiscriminationClass {
 
     private static Optional<DiscriminationClass> classify(TsonSchema linked, Top definition) {
         return switch (definition) {
-            case IntegerType ignored -> Optional.of(NUMBER);
-            case DecimalType ignored -> Optional.of(NUMBER);
-            case FloatType floats -> floats.allowNan() || floats.allowInfinity()
-                    ? Optional.empty() : Optional.of(NUMBER);
             case EnumBody members -> ofEnum(members);
             case RecordBody record when record.isParametric() -> Optional.empty(); // never named bare (§5.10)
             case RecordBody ignored -> Optional.of(BRACE);
             case MapBody map -> MapPlan.isObjectForm(linked, map) ? Optional.of(BRACE) : Optional.empty();
             case ArrayBody ignored -> Optional.of(BRACKET);
             case TupleBody ignored -> Optional.of(BRACKET);
-            // Every remaining atom family is string-content (§5.6). `rational`, `complex`, `value`,
-            // `void`, a nested choice and `declared` fall through to empty: §5.4 gives them no class, so
-            // they can only be reached with a tag.
-            case io.ltr8.tson.schema.unicode.TextType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.unicode.IdentifierType ignored -> Optional.of(STRING);
             case RefBody ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.UriType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.IriType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.unicode.RegexType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.UuidType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.temporal.DateType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.temporal.TimeType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.temporal.DateTimeType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.temporal.DurationType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.temporal.PeriodType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.binary.BytesType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.EmailType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.Ipv4Type ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.HostnameType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.HostType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.MediaTypeType ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.Ipv6Type ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.Cidr4Type ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.Cidr6Type ignored -> Optional.of(STRING);
-            case io.ltr8.tson.schema.net.MacType ignored -> Optional.of(STRING);
+            case Atom atom -> ofAtom(atom);
+            // A nested choice and `declared` have no class: §5.4 gives them none, so they can only be reached
+            // with a tag.
             default -> Optional.empty();
         };
+    }
+
+    /**
+     * An atom family's class, where the family holds every untagged value of {@code atom} to one: a number-carried
+     * family's is NUMBER and a string-carried one's STRING (§5.6). A body no family declares, {@code void} among them,
+     * has none.
+     */
+    private static Optional<DiscriminationClass> ofAtom(Atom atom) {
+        return AtomVocabulary.STANDARD.familyOf(atom)
+                .filter(family -> family.classStableFor(atom))
+                .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
     }
 
     /**

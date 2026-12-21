@@ -1,15 +1,20 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.bind.DataBindContext;
+import io.ltr8.bind.annotation.Typename;
+import io.ltr8.tson.atom.AtomVocabulary;
+import io.ltr8.tson.schema.meta.IncompleteEntry;
+import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.schema.meta.ValueEntry;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /**
- * A {@code constructor name -> ValueReaderFactory} table, one per read mode: {@link #tree()} and
- * {@link #bind(DataBindContext)}.
+ * The {@link ValueReaderFactory} for each resolved body, one table per read mode: {@link #tree()} and {@link
+ * #bind(DataBindContext)}. A body of an atom family {@link AtomVocabulary#STANDARD} declares reaches the one atom
+ * factory; every other body reaches the factory registered under its constructor name.
  *
  * <p><b>The atom factories are shared and only the wrapper differs.</b> An atom reader produces its family's
  * natural host value whichever mode is compiling, so tree mode wraps each leaf to yield the node the document
@@ -22,38 +27,26 @@ import java.util.function.UnaryOperator;
  * so every mode registers the same ones. So does a concrete record's loop ({@link RecordReader}); what is the
  * mode's own is the factory that builds it and the {@link RecordBuilder} it hands its slots to.
  *
- * <p><b>An unregistered constructor is a gap, not a fault.</b> {@link #resolve} raises, {@code
- * JsonSchemaCompiler} catches, and the entry becomes a {@link ErrorReader} -- so a schema whose types this
- * encoding cannot read still compiles, and each unreadable value costs a verdict on itself alone. Every
- * constructor the bundled schemas declare is registered, so what reaches this is a constructor another schema
- * declares.
+ * <p><b>A body no family declares and no constructor name registers is a gap, not a fault.</b> {@link #resolve}
+ * raises, {@code JsonSchemaCompiler} catches, and the entry becomes a {@link ErrorReader} -- so a schema whose types
+ * this encoding cannot read still compiles, and each unreadable value costs a verdict on itself alone. Every body the
+ * bundled schemas declare has a factory, so what reaches this is a constructor another schema declares.
  */
 public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResolver {
 
-    /** The atom constructors the kernel and the three libraries declare, by path. */
-    private static final List<String> ATOM_CONSTRUCTORS = List.of(
-            // meta.tn, under meta
-            "numeric.integer_type", "unicode.text_type", "unicode.identifier_type", "unicode.regex_type", "net.iri_type",
-            "meta.ref", "binary.bytes_type",
-            // numeric.tn, under numeric
-            "numeric.float_type", "numeric.decimal_type", "numeric.rational_type", "numeric.complex_type",
-            // temporal.tn, under temporal
-            "temporal.date_type", "temporal.time_type", "temporal.datetime_type", "temporal.duration_type",
-            "temporal.period_type",
-            // net.tn, under net
-            "net.uri_type", "net.uuid_type", "net.email_type", "net.mac_type", "net.ipv4_type", "net.ipv6_type",
-            "net.cidr4_type", "net.cidr6_type", "net.hostname_type", "net.host_type", "net.media_type_type");
-
+    private final ValueReaderFactory atom;
     private final Map<String, ValueReaderFactory> factories;
 
     /** The context bind mode binds with; null for every other registry. */
     private final DataBindContext binding;
 
-    private ValueReaderFactoryRegistry(Map<String, ValueReaderFactory> factories) {
-        this(factories, null);
+    private ValueReaderFactoryRegistry(UnaryOperator<ValueReaderFactory> leaf, Map<String, ValueReaderFactory> factories) {
+        this(leaf, factories, null);
     }
 
-    private ValueReaderFactoryRegistry(Map<String, ValueReaderFactory> factories, DataBindContext binding) {
+    private ValueReaderFactoryRegistry(UnaryOperator<ValueReaderFactory> leaf, Map<String, ValueReaderFactory> factories,
+                                       DataBindContext binding) {
+        this.atom = leaf.apply(AtomReader.ATOM);
         this.factories = factories;
         this.binding = binding;
     }
@@ -73,8 +66,7 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
      * question a mode hides: <em>what did the parser produce</em>, which tree mode discards by design.
      */
     public static ValueReaderFactoryRegistry atoms() {
-        Map<String, ValueReaderFactory> factories = vocabulary(UnaryOperator.identity());
-        return new ValueReaderFactoryRegistry(Map.copyOf(factories));
+        return new ValueReaderFactoryRegistry(UnaryOperator.identity(), Map.copyOf(vocabulary(UnaryOperator.identity())));
     }
 
     /**
@@ -86,14 +78,15 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
      * value reads in bind mode, where a class says what to build.
      */
     public static ValueReaderFactoryRegistry tree() {
-        Map<String, ValueReaderFactory> factories = vocabulary(TreeAtomReader::over);
+        UnaryOperator<ValueReaderFactory> leaf = TreeAtomReader::over;
+        Map<String, ValueReaderFactory> factories = vocabulary(leaf);
         factories.put("meta.record", DispatchFactories.over(TreeRecordBuilder.FACTORY));
         factories.put("meta.array", TreeArrayBuilder.FACTORY);
         factories.put("meta.tuple", TreeTupleBuilder.FACTORY);
         factories.put("meta.map", TreeMapBuilder.FACTORY);
         factories.put("meta.choice", DispatchChoiceReader.FACTORY);
         factories.put("meta.declared_type", DispatchDeclaredReader.FACTORY);
-        return new ValueReaderFactoryRegistry(Map.copyOf(factories));
+        return new ValueReaderFactoryRegistry(leaf, Map.copyOf(factories));
     }
 
     /**
@@ -114,27 +107,51 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
         factories.put("meta.map", BindMapBuilder.FACTORY);
         factories.put("meta.choice", DispatchChoiceReader.FACTORY);
         factories.put("meta.declared_type", DispatchDeclaredReader.FACTORY);
-        return new ValueReaderFactoryRegistry(Map.copyOf(factories), binding);
+        return new ValueReaderFactoryRegistry(UnaryOperator.identity(), Map.copyOf(factories), binding);
     }
 
-    /** §5's atom constructors, each leaf passed through {@code leaf} so a mode can wrap what it produces. */
+    /** §5's constructors that no family declares, each leaf passed through {@code leaf} so a mode can wrap it. */
     private static Map<String, ValueReaderFactory> vocabulary(UnaryOperator<ValueReaderFactory> leaf) {
         Map<String, ValueReaderFactory> factories = new LinkedHashMap<>();
         factories.put("meta.void_type", leaf.apply(AtomReader.VOID));
         factories.put("meta.enum_type", leaf.apply(AtomReader.ATOM));
-        for (String constructor : ATOM_CONSTRUCTORS) {
-            factories.put(constructor, leaf.apply(AtomReader.ATOM));
-        }
+        factories.put("meta.ref", leaf.apply(AtomReader.ATOM));
         return factories;
     }
 
     @Override
-    public ValueReaderFactory resolve(String name) {
+    public ValueReaderFactory resolve(Top body) {
+        if (AtomVocabulary.STANDARD.familyOf(body).isPresent()) {
+            return atom;
+        }
+        String name = constructorOf(body);
         ValueReaderFactory factory = factories.get(name);
         if (factory == null) {
             throw new IllegalStateException("no JSON reader is registered for constructor '" + name
                     + "', which no bundled schema declares");
         }
         return factory;
+    }
+
+    /**
+     * Which constructor a resolved body is an instance of -- the name every {@code Top} leaf carries, so a parametric
+     * record takes {@code record}'s factory, which answers it with the refusal of a parametric record named where a
+     * type is read ([TSON-SCHEMA] §5.10). A value entry names the ordinary type it is a value of, which has no
+     * factory: nothing is typed by such an entry, and its reader is the refusal; an incomplete entry, no type either,
+     * the same.
+     */
+    private static String constructorOf(Top body) {
+        if (body instanceof ValueEntry value) {
+            return value.type();
+        }
+        if (body instanceof IncompleteEntry) {
+            throw new IllegalStateException("an incomplete entry is no type, and has no reader");
+        }
+        Class<?> leaf = body.getClass();
+        Typename typename = leaf.getAnnotation(Typename.class);
+        if (typename == null) {
+            throw new IllegalStateException(leaf + " has no @Typename -- every Top leaf must carry one");
+        }
+        return typename.name();
     }
 }

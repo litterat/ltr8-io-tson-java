@@ -12,6 +12,7 @@ import io.ltr8.tson.atom.ReferenceGrammar;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.reader.DependentFieldReader;
+import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.resolver.KindMembers;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.compiler.resolver.AliasChain;
@@ -523,7 +524,7 @@ final class ValuesByName {
         if (constructor != null && space.isConstructor(tag, constructor)) {
             return source;
         }
-        return new Typed(space, TsonCompiledVocabulary.typenameOf(definition));
+        return new Typed(space, ValueReaderFactoryRegistry.constructorNameOf(definition));
     }
 
     /**

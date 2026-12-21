@@ -1,12 +1,11 @@
 package io.ltr8.tson.json.reader;
 
+import io.ltr8.tson.atom.AtomFamily;
 import io.ltr8.tson.atom.AtomType;
+import io.ltr8.tson.atom.AtomVocabulary;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.meta.Atom;
-import io.ltr8.tson.schema.numeric.DecimalType;
 import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.numeric.FloatType;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.Top;
 
 /**
@@ -55,15 +54,17 @@ enum AtomForm {
     /**
      * §5's table, read off the <em>resolved body</em> rather than off a name -- so a schema's own refinement
      * of a family ({@code price => !decimal ^ { min: 0 }}) takes its parent's form without being listed
-     * anywhere, and a family added to the vocabulary lands in the right branch by its body's own type.
+     * anywhere, and a family added to the vocabulary takes the form its {@link AtomFamily} states. An atom no
+     * family declares ({@code meta.ref}, {@code void}) is a string.
      */
     static AtomForm of(Top body) {
         return switch (body) {
             case EnumBody ignored -> ENUM;
-            case IntegerType ignored -> NUMBER;
-            case DecimalType ignored -> NUMBER;
-            case FloatType ignored -> NUMBER_OR_STRING;
-            case Atom ignored -> STRING;
+            case Atom atom -> AtomVocabulary.STANDARD.familyOf(atom).map(family -> switch (family.form()) {
+                case NUMBER -> NUMBER;
+                case NUMBER_OR_STRING -> NUMBER_OR_STRING;
+                case STRING -> STRING;
+            }).orElse(STRING);
             default -> throw new IllegalStateException(
                     "an atom form was asked of a non-atom body: " + body.getClass().getSimpleName());
         };

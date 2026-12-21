@@ -5,15 +5,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * The atoms one schema document declares, for an {@link AtomVocabulary} to index.
  *
- * <p><b>Four kinds of statement, each made alone</b>, because a document declares them independently: its atom
+ * <p><b>Five kinds of statement, each made alone</b>, because a document declares them independently: its atom
  * families (the constructors it defines), its built-in names (instances, of its own families or another
  * document's: {@code numeric.tn}'s {@code int32} is an instance of the kernel's {@code numeric.integer_type}), the
- * host classes it reads, and the host classes it writes. {@link Builder#atom} states the last three at once for an
- * atom whose name, host class and unconstrained parser agree.
+ * host classes it reads, the host classes it writes, and what a host class it reads compares as. {@link
+ * Builder#atom} states a name, a read and a write at once for an atom whose name, host class and unconstrained parser
+ * agree.
  *
  * <p>A library states nothing twice and checks nothing itself: the vocabulary built from it refuses what two
  * statements, in one library or two, both claim.
@@ -39,11 +41,15 @@ public final class AtomLibrary {
     record Write(Class<?> host, VocabularyAtoms.Entry entry) {
     }
 
+    record Identity(Class<?> host, Function<Object, ?> reduction) {
+    }
+
     private final String document;
     private final List<AtomFamily<?>> families;
     private final List<Named> names;
     private final List<Read> reads;
     private final List<Write> writes;
+    private final List<Identity> identities;
 
     private AtomLibrary(Builder builder) {
         this.document = builder.document;
@@ -51,6 +57,7 @@ public final class AtomLibrary {
         this.names = List.copyOf(builder.names);
         this.reads = List.copyOf(builder.reads);
         this.writes = List.copyOf(builder.writes);
+        this.identities = List.copyOf(builder.identities);
     }
 
     /** A library for the document {@code document} names, the name a duplicate is reported under. */
@@ -78,6 +85,10 @@ public final class AtomLibrary {
         return writes;
     }
 
+    List<Identity> identities() {
+        return identities;
+    }
+
     @Override
     public String toString() {
         return "AtomLibrary[" + document + "]";
@@ -90,14 +101,24 @@ public final class AtomLibrary {
         private final List<Named> names = new ArrayList<>();
         private final List<Read> reads = new ArrayList<>();
         private final List<Write> writes = new ArrayList<>();
+        private final List<Identity> identities = new ArrayList<>();
 
         private Builder(String document) {
             this.document = document;
         }
 
-        /** The family whose resolved body is a {@code body}, read by the parser {@code parser} builds from it. */
+        /**
+         * A family the document declares, whose resolved body is a {@code body}, read by the parser {@code parser}
+         * builds from it, carried as a string and class-stable whatever the body.
+         */
         public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser) {
-            families.add(new AtomFamily<>(body, parser));
+            return family(body, parser, AtomFamily.Form.STRING, resolved -> true);
+        }
+
+        /** {@link #family(Class, Function)} for a family carried as {@code form}, class-stable where it says. */
+        public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser,
+                AtomFamily.Form form, Predicate<? super B> classStable) {
+            families.add(new AtomFamily<>(body, parser, form, classStable));
             return this;
         }
 
@@ -123,6 +144,14 @@ public final class AtomLibrary {
         /** Values of {@code host}, written as {@code entry} says. */
         public Builder writes(Class<?> host, VocabularyAtoms.Entry entry) {
             writes.add(new Write(Objects.requireNonNull(host, "host"), Objects.requireNonNull(entry, "entry")));
+            return this;
+        }
+
+        /** A value of {@code host} compares as what {@code identity} reduces it to. */
+        public <H> Builder identity(Class<H> host, Function<? super H, ?> identity) {
+            Objects.requireNonNull(host, "host");
+            Objects.requireNonNull(identity, "identity");
+            identities.add(new Identity(host, value -> identity.apply(host.cast(value))));
             return this;
         }
 

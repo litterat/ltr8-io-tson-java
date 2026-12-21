@@ -1,5 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.atom.AtomFamily;
+import io.ltr8.tson.atom.AtomVocabulary;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
@@ -12,41 +14,17 @@ import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Sum;
 
-import io.ltr8.tson.schema.binary.BytesType;
-import io.ltr8.tson.schema.net.Cidr4Type;
-import io.ltr8.tson.schema.net.Cidr6Type;
-import io.ltr8.tson.schema.temporal.DateTimeType;
-import io.ltr8.tson.schema.temporal.DateType;
-import io.ltr8.tson.schema.numeric.DecimalType;
-import io.ltr8.tson.schema.temporal.DurationType;
-import io.ltr8.tson.schema.temporal.PeriodType;
-import io.ltr8.tson.schema.net.EmailType;
 import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.numeric.FloatType;
-import io.ltr8.tson.schema.unicode.IdentifierType;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RefBody;
-import io.ltr8.tson.schema.net.HostType;
-import io.ltr8.tson.schema.net.HostnameType;
-import io.ltr8.tson.schema.net.MediaTypeType;
-import io.ltr8.tson.schema.net.Ipv4Type;
-import io.ltr8.tson.schema.net.Ipv6Type;
-import io.ltr8.tson.schema.net.MacType;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.RecordBody;
 
-import io.ltr8.tson.schema.unicode.RegexType;
-import io.ltr8.tson.schema.unicode.TextType;
-import io.ltr8.tson.schema.temporal.TimeType;
 import io.ltr8.tson.schema.meta.TupleBody;
 import io.ltr8.tson.schema.meta.TypeExpr;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.tson.schema.net.IriType;
-import io.ltr8.tson.schema.net.UriType;
-import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.tson.schema.meta.VoidType;
 
 import java.util.Optional;
@@ -112,31 +90,7 @@ public enum DiscriminationClass {
 
     private static Optional<DiscriminationClass> classify(Top def, Function<String, ? extends Top> namespace) {
         return switch (def) {
-            case IntegerType ignored -> Optional.of(NUMBER);
-            case DecimalType ignored -> Optional.of(NUMBER);
-            case FloatType f -> f.allowNan() || f.allowInfinity() ? Optional.empty() : Optional.of(NUMBER);
-            case TextType ignored -> Optional.of(STRING);
-            case IdentifierType ignored -> Optional.of(STRING);
             case RefBody ignored -> Optional.of(STRING); // a name, written as a token
-            case UriType ignored -> Optional.of(STRING);
-            case IriType ignored -> Optional.of(STRING);
-            case RegexType ignored -> Optional.of(STRING);
-            case UuidType ignored -> Optional.of(STRING);
-            case DateType ignored -> Optional.of(STRING);
-            case TimeType ignored -> Optional.of(STRING);
-            case DateTimeType ignored -> Optional.of(STRING);
-            case DurationType ignored -> Optional.of(STRING);
-            case PeriodType ignored -> Optional.of(STRING);
-            case BytesType ignored -> Optional.of(STRING);
-            case EmailType ignored -> Optional.of(STRING);
-            case Ipv4Type ignored -> Optional.of(STRING);
-            case HostnameType ignored -> Optional.of(STRING);
-            case HostType ignored -> Optional.of(STRING);
-            case MediaTypeType ignored -> Optional.of(STRING);
-            case Ipv6Type ignored -> Optional.of(STRING);
-            case Cidr4Type ignored -> Optional.of(STRING);
-            case Cidr6Type ignored -> Optional.of(STRING);
-            case MacType ignored -> Optional.of(STRING);
             case EnumBody members -> ofEnum(members);
             case RecordBody record when record.isParametric() -> Optional.empty(); // never named bare (§5.10)
             case RecordBody ignored -> Optional.of(BRACE);
@@ -145,7 +99,7 @@ public enum DiscriminationClass {
             case ArrayBody ignored -> Optional.of(BRACKET);
             case TupleBody ignored -> Optional.of(BRACKET);
             case ApplyBody ignored -> Optional.empty(); // an application stands only inside a parametric record
-            case Atom ignored -> Optional.empty(); // rational/complex (need a tag), value, void, unknown
+            case Atom atom -> ofAtom(atom);
             case Sum ignored -> Optional.empty(); // a choice or a scope, classified through what it admits
             case Alias ignored -> Optional.empty();
             // Classified at its landing, in the foreign namespace, by a caller holding the link (ExternHops).
@@ -153,6 +107,17 @@ public enum DiscriminationClass {
             case ValueEntry ignored -> Optional.empty();
             case io.ltr8.tson.schema.meta.IncompleteEntry ignored -> Optional.empty(); // no type, refused at link
         };
+    }
+
+    /**
+     * An atom family's class, where the family holds every untagged value of {@code atom} to one: a number-carried
+     * family's is NUMBER and a string-carried one's STRING. A body no family declares, {@code void} among them, has
+     * none.
+     */
+    private static Optional<DiscriminationClass> ofAtom(Atom atom) {
+        return AtomVocabulary.STANDARD.familyOf(atom)
+                .filter(family -> family.classStableFor(atom))
+                .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
     }
 
     /**
