@@ -6,7 +6,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonObjectReader;
@@ -103,8 +102,7 @@ class NestedBindTargetTest {
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND, "only " + ID, null);
         };
         DataBindContext context = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of(type, bound, "point", Point.class)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+                .nameBinder(DataNameBinder.ofMap(Map.of(type, bound, "point", Point.class))).build();
         TsonObjectReader reader = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context)).objectReader().withSchema(ID).withDiagnostics(diagnostics::add);
         return reader.readAs(document, type, bound);

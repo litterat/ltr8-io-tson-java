@@ -5,7 +5,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
@@ -57,8 +56,7 @@ class BindingCandidatesReadTest {
     }
 
     private static Tson tson(Map<String, Class<?>> bound) {
-        DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bound))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bound)).build();
         return Tson.of(ProcessorConfig.defaults().withDataBindContext(context)
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(SOURCES))));
     }

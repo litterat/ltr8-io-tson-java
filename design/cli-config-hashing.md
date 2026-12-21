@@ -34,11 +34,11 @@ reasons are `TsonCli.exitCodeFor`'s Javadoc. Each command's class Javadoc carrie
 - A policy flag never means nothing: `--token-scripts` alone raises the token level to `SINGLE_SCRIPT`, a relaxation
   against a stated level that scans nothing is a usage error, and `--max-depth` or `--max-wait-depth` below 1 is
   refused rather than clamped.
-- Two default bind contexts over one atom list (`AtomContext.hostTypes()`), distinct because a `DataNameBinder` is
-  fixed when a `DataBindContext` is built. `AtomContext.defaultContext()` has no name binder: the consumer and
-  schemaless default, what `ProcessorConfig.dataBindContext()` holds unless stated. `SchemaModelNameBinder.defaultContext()`
-  adds the schema model's registrations (`ResolverBindContext.registerDefaults`) and its binder, and nothing else: the
-  context of the kernel's bootstrap and of a registry built with no consumer classes, never a consumer default. How
+- `ProcessorConfig.dataBindContext()` defaults to a bare context, the consumer and schemaless default: the front door
+  or facade binding through it adds the libraries' scalars. `SchemaModelNameBinder.defaultContext()`, distinct because
+  a `DataNameBinder` is fixed when a `DataBindContext` is built, adds the scalars, the schema model's registrations
+  (`ResolverBindContext.registerDefaults`) and its binder, and nothing else: the context of the kernel's bootstrap and
+  of a registry built with no consumer classes, never a consumer default. How
   `Tson.of` composes the two is `design/front-door-and-config.md`'s.
 
 Related: `design/diagnostic-model.md` (the codes the exit codes ride on), `design/compiled-registries.md`,

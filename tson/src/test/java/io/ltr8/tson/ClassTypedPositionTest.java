@@ -5,7 +5,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonObjectReader;
@@ -54,7 +53,6 @@ class ClassTypedPositionTest {
     private static Tson tson() {
         DataBindContext context = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("box", Box.class)))
-                .registerAtoms(AtomContext.hostTypes())
                 .build();
         Tson tson = Tson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, SCHEMA))))

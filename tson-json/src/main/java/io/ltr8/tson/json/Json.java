@@ -2,10 +2,12 @@ package io.ltr8.tson.json;
 
 import java.util.List;
 import java.util.ArrayList;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.policy.LimitsPolicy;
@@ -64,8 +66,8 @@ public final class Json {
      * The unconfigured environment: the default bind vocabulary and the default policy.
      * {@code Tson.standard()} is the TSON text front door's counterpart, and the two answer alike.
      *
-     * <p>The bind context is {@link AtomContext#defaultContext()} -- the same vocabulary the other front
-     * door starts from, so a class binds the same under both encodings. [TSON-JSON] §5.1 is why that is
+     * <p>The bind context registers the scalars of {@link StandardLibraries#ALL} -- the same ones the other front
+     * door registers, so a class binds the same under both encodings. [TSON-JSON] §5.1 is why that is
      * right rather than merely convenient: a string's content is handed to the atom's own parser exactly as
      * a TSON quoted token's text would be, which makes the vocabulary the type system's rather than either
      * encoding's.
@@ -82,11 +84,16 @@ public final class Json {
      * one statement, and stating it twice is two places for it to differ. A deployment reading both
      * encodings builds one {@code ProcessorConfig} and hands it to both.
      *
+     * <p>It binds through {@code config}'s bind context with each scalar of {@link StandardLibraries#ALL} registered
+     * that the context registers no atom for, as {@code Tson} does.
+     *
      * <p>An instance from here names no schema: a schema-directed read is one over a schema registry ({@link
      * #of(TsonSchemaRegistry)}), whose config it reads under.
      */
     public static Json of(ProcessorConfig config) {
-        return new Json(Objects.requireNonNull(config, "config"), null, null);
+        Objects.requireNonNull(config, "config");
+        return new Json(config.withDataBindContext(TsonLibrary.withScalars(config.dataBindContext(),
+                StandardLibraries.ALL)), null, null);
     }
 
     /**
@@ -195,7 +202,7 @@ public final class Json {
      */
     public JsonObjectReader objectReader() {
         return objects == null
-                ? JsonObjectReader.using(config.dataBindContext(), config.processorPolicy())
+                ? JsonObjectReader.through(config.dataBindContext(), config.processorPolicy())
                 : JsonObjectReader.over(objects);
     }
 
@@ -206,8 +213,8 @@ public final class Json {
 
     /** A {@link JsonObjectWriter} over this instance's bindings -- the inverse of {@link #objectReader()}. */
     public JsonObjectWriter objectWriter() {
-        return schemas == null ? JsonObjectWriter.using(config.dataBindContext())
-                : JsonObjectWriter.using(config.dataBindContext(), schemas.schemaRegistry().atoms());
+        return JsonObjectWriter.using(config.dataBindContext(),
+                schemas == null ? StandardAtoms.VOCABULARY : schemas.schemaRegistry().atoms());
     }
 
     // ── JEP 540's entry points ───────────────────────────────────────────

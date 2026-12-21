@@ -6,7 +6,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonObjectReader;
@@ -87,8 +86,7 @@ class HostRefusalTest {
             }
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND, "only " + ID, null);
         };
-        DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)).build();
         return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context)).objectReader().withSchema(ID).withDiagnostics(into::add);
     }

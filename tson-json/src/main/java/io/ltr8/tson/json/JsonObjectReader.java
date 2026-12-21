@@ -1,12 +1,12 @@
 package io.ltr8.tson.json;
 
 import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.CountingReceiver;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -16,6 +16,7 @@ import io.ltr8.tson.json.reader.DataClassObjectReader;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.json.stream.JsonEventSource;
 import io.ltr8.tson.json.stream.JsonStream;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import java.io.InputStream;
 import java.util.Objects;
@@ -153,10 +154,7 @@ public final class JsonObjectReader {
 
 
 
-    /**
-     * The bind context this reader binds through -- {@link AtomContext#defaultContext()} unless a caller
-     * supplied one. {@code TsonObjectReader}'s counterpart on the other encoding.
-     */
+    /** The bind context this reader binds through. {@code TsonObjectReader}'s counterpart on the other encoding. */
     public DataBindContext dataBindContext() {
         return context;
     }
@@ -210,7 +208,10 @@ public final class JsonObjectReader {
                 Objects.requireNonNull(uri, "uri"));
     }
 
-    /** Over a caller's own bind context — one per binding profile, descriptors cached inside it. */
+    /**
+     * Over a caller's own bind context — one per binding profile — with each scalar of {@link StandardLibraries#ALL}
+     * registered that it registers no atom for, descriptors cached inside the context that results.
+     */
     public static JsonObjectReader using(DataBindContext context) {
         return using(context, ProcessorPolicy.defaults());
     }
@@ -220,16 +221,21 @@ public final class JsonObjectReader {
      * from, so this is where it is stated; a schema-directed reader's is its registry's.
      */
     public static JsonObjectReader using(DataBindContext context, ProcessorPolicy policy) {
+        return through(TsonLibrary.withScalars(context, StandardLibraries.ALL), policy);
+    }
+
+    /** Over {@code context} as it stands, which already registers the scalars: {@code Json}'s, composed once. */
+    static JsonObjectReader through(DataBindContext context, ProcessorPolicy policy) {
         return new JsonObjectReader(context, false, DiagnosticsReceiver.throwing(),
                 Objects.requireNonNull(policy, "policy"), null, null);
     }
 
     /**
-     * Over {@link AtomContext#defaultContext()} -- records, arrays, maps, tuples, the primitive and
-     * boxed atoms, and the host types the built-in atom families read to ({@code UUID}, the temporal,
-     * network and identifier families).
+     * Over a context binding no class of the caller's -- records, arrays, maps, tuples, the primitive and
+     * boxed atoms, and the scalars of {@link StandardLibraries#ALL} ({@code UUID}, the temporal, network and
+     * identifier families).
      *
-     * <p><b>The same vocabulary the TSON text reader starts from</b>, per [TSON-JSON] §5.1: a consumer must
+     * <p><b>The same scalars the TSON text reader registers</b>, per [TSON-JSON] §5.1: a consumer must
      * not have to discover that one front door treats their {@code UUID} component as a scalar and the
      * other takes it apart.
      */
@@ -239,7 +245,7 @@ public final class JsonObjectReader {
 
     /** {@link #standard()} under {@code policy}, as {@link #using(DataBindContext, ProcessorPolicy)} states one. */
     public static JsonObjectReader standard(ProcessorPolicy policy) {
-        return using(AtomContext.defaultContext(), policy);
+        return using(DataBindContext.builder().build(), policy);
     }
 
     /**

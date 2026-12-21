@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
@@ -8,6 +9,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
 import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
 import io.ltr8.tson.compiler.writer.ExternTags;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -68,11 +70,12 @@ public final class TsonObjectWriter {
     }
 
     /**
-     * Schemaless, over {@code context}, writing the atoms {@link StandardAtoms#VOCABULARY} declares: {@link
-     * #describing(TsonSchema, String)} is refused.
+     * Schemaless, over {@code context} with each scalar of {@link StandardLibraries#ALL} registered that it registers
+     * no atom for, writing the atoms {@link StandardAtoms#VOCABULARY} declares: {@link #describing(TsonSchema,
+     * String)} is refused.
      */
     public TsonObjectWriter(DataBindContext context) {
-        this(context, null, StandardAtoms.VOCABULARY);
+        this(TsonLibrary.withScalars(context, StandardLibraries.ALL), null, StandardAtoms.VOCABULARY);
     }
 
     /** Schemaless, over {@link ResolverBindContext#defaultContext()}. */

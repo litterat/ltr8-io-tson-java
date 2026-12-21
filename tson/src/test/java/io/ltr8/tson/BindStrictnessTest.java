@@ -10,7 +10,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.bind.AtomContext;
 import java.util.List;
 import java.util.Optional;
 import io.ltr8.bind.DataClassField;
@@ -96,8 +95,7 @@ class BindStrictnessTest {
         SchemaSource source = uri -> schema;
         DataNameBinder binder = name -> "order".equals(name) ? bound : SchemaModelNameBinder.INSTANCE.resolve(name);
         return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
-                .withDataBindContext(DataBindContext.builder().nameBinder(binder)
-                        .registerAtoms(AtomContext.hostTypes()).build()));
+                .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
     }
 
     private static Object read(Tson tson, Class<?> bound, DiagnosticsReceiver receiver) {
@@ -264,8 +262,7 @@ class BindStrictnessTest {
         SchemaSource source = uri -> MONEY_SCHEMA;
         DataNameBinder binder = name -> "order".equals(name) ? OrderPriced.class
                 : SchemaModelNameBinder.INSTANCE.resolve(name);
-        DataBindContext.Builder builder = DataBindContext.builder().nameBinder(binder)
-                .registerAtoms(AtomContext.hostTypes());
+        DataBindContext.Builder builder = DataBindContext.builder().nameBinder(binder);
         return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext((registered ? builder.registerAtom(Money.class, new MoneyBridge())
                         : builder).build()));

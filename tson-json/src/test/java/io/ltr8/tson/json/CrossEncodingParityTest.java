@@ -11,7 +11,6 @@ import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
@@ -1560,8 +1559,7 @@ class CrossEncodingParityTest {
 
     /** Both encodings refuse {@code bound} for {@code entry} when the schema compiles, in one sentence. */
     private static void bothRefuseTheClass(String entry, Class<?> bound, String reason) {
-        DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of(entry, bound)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of(entry, bound))).build();
         ProcessorConfig config = ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> BIND_SCHEMA));
         Tson tson = Tson.of(config.withDataBindContext(context));
@@ -1581,8 +1579,7 @@ class CrossEncodingParityTest {
     }
 
     private static DataBindContext binding(String entry, Class<?> bound) {
-        return DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of(entry, bound)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        return DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of(entry, bound))).build();
     }
 
     private static ProcessorConfig bindConfig() {
@@ -1659,8 +1656,7 @@ class CrossEncodingParityTest {
     @Test
     void aNamedTupleAtAComponentBindsTheComponentsClassInBoth() {
         DataBindContext context = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("duo", Duo.class, "duo_box", DuoBox.class)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+                .nameBinder(DataNameBinder.ofMap(Map.of("duo", Duo.class, "duo_box", DuoBox.class))).build();
         DuoBox box = new DuoBox(new WideDuo("a", 3L));
         assertEquals(box, tsonRead(context, "duo_box", "{ d: [a, 3] }", DuoBox.class));
         assertEquals(box, jsonRead(context, "duo_box", "{\"d\": [\"a\", 3]}", DuoBox.class));
@@ -1756,8 +1752,7 @@ class CrossEncodingParityTest {
     /** {@code KERNEL_SCHEMA}, linked under a context binding {@code holder} and {@code request} to this test's records. */
     private static Tson kernelTson() {
         Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("holder", Holder.class, "request", Request.class)))
-                .registerAtoms(AtomContext.hostTypes()).build()));
+                .nameBinder(DataNameBinder.ofMap(Map.of("holder", Holder.class, "request", Request.class))).build()));
         tson.resolve(KERNEL_SCHEMA);
         return tson;
     }

@@ -8,7 +8,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -234,7 +233,7 @@ class TsonLockTest {
 
     private static DataBindContext binding(Map<String, Class<?>> classes) {
         return DataBindContext.builder().nameBinder(DataNameBinder.ofMap(classes).orElse(SchemaModelNameBinder.INSTANCE))
-                .registerAtoms(AtomContext.hostTypes()).build();
+                .build();
     }
 
     private Tson mismatched() {

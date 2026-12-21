@@ -5,7 +5,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.json.tree.JsonValue;
@@ -119,7 +118,7 @@ class JsonNestedChoiceTest {
 
     private static DataBindContext binding() {
         return DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of("h", H.class)))
-                .registerAtoms(AtomContext.hostTypes()).registerAtom(Object.class).build();
+                .registerAtom(Object.class).build();
     }
 
     @Test

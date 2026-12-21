@@ -6,7 +6,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -174,8 +173,7 @@ class ReferenceReachTest {
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("holder", Holder.class, "typed", Typed.class,
                                         "site", Site.class, "header", Header.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE))
-                        .registerAtoms(AtomContext.hostTypes()).build()));
+                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
         return tson.objectReader().read("!!import:\"" + ID + "\"\n" + data, host);
     }
 

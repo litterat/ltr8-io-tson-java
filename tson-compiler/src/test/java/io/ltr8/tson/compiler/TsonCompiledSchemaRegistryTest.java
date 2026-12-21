@@ -8,7 +8,6 @@ import io.ltr8.bind.annotation.Union;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.base.CanonicalIdentity;
@@ -68,7 +67,7 @@ class TsonCompiledSchemaRegistryTest {
 
     /** {@link #MANUAL_BINDER} with the schema model's own registrations beside it. */
     private static final DataBindContext MANUAL_CONTEXT = ResolverBindContext.registerAbsent(DataBindContext.builder()
-            .nameBinder(MANUAL_BINDER).registerAtoms(AtomContext.hostTypes())).build();
+            .nameBinder(MANUAL_BINDER)).build();
 
     /** {@link #core(DataBindContext)} under the schema model's default context, which binds no class of this test. */
     private static TsonCompiledVocabularyRegistry core() {

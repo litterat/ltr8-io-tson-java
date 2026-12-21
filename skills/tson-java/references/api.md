@@ -100,7 +100,8 @@ public final class ProcessorConfig {                 // io.ltr8.tson.base
 
     public ProcessorConfig withSchemaAccess(SchemaAccess access);      // where a schema may come from
     public ProcessorConfig withDataBindContext(DataBindContext ctx);   // which classes the types bind to,
-                                                                       // data and value entries alike
+                                                                       // data and value entries alike; bare by
+                                                                       // default, the scalars added where bound
 
     public ProcessorConfig withProcessorPolicy(ProcessorPolicy policy);   // the whole value
     public ProcessorConfig withIdentifierPolicy(IdentifierPolicy policy); // every name, and its scopes
@@ -289,8 +290,6 @@ public final class TokenPolicy {                           // §8.2's token poli
 
 ### The other `tson-base` packages
 
-- `io.ltr8.tson.base.bind` — `AtomContext`: `hostTypes()` (the list to `registerAtoms` on a builder) and
-  `defaultContext()`, the context both front doors start from.
 - `io.ltr8.tson.base.io` — `ByteSource`/`ByteSink`: bytes, never characters; closing releases only what was
   acquired, and closing is not flushing.
 - `io.ltr8.unicode.identifier` (library `io.ltr8:ltr8-unicode-identifier`) — the Unicode mechanisms beneath it,
@@ -690,6 +689,10 @@ public final class TsonLibrary {                        // one pre-loaded docume
     public AtomLibrary atoms();
     public List<Class<?>> bound();                      // family bodies and binds(...), in the order stated
     public List<Class<?>> scalars();                    // read from STRING content, or scalar(...), in order
+    public static DataBindContext.Builder registerScalars(DataBindContext.Builder builder, List<TsonLibrary> libs);
+                                                        // each scalar builder registers no atom for
+    public static DataBindContext withScalars(DataBindContext context, List<TsonLibrary> libs);
+                                                        // context itself where it lacks none, so its cache is shared
     // Builder: family/name/reads/writes/identity/atom as AtomLibrary.Builder's, binds(Class), scalar(Class);
     // build() refuses a bound class declaring no @Typename, naming it
 }
@@ -1385,7 +1388,7 @@ dependency on `tson-compiler`**. Exports `io.ltr8.tson.json`, `io.ltr8.tson.json
 
 ```java
 public final class Json {
-    public static Json standard();                      // AtomContext.defaultContext(), default policy; schemaless
+    public static Json standard();                      // a bare bind context, default policy; schemaless
     public static Json of(ProcessorConfig config);      // the same value Tson.of takes; schemaless
     public static Json of(TsonSchemaRegistry schemas);  // tson.schemaRegistry(): its schemas, under its config
 

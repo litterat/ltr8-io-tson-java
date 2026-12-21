@@ -6,7 +6,6 @@ import io.ltr8.tson.base.io.ByteSource;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -115,8 +114,7 @@ class AllocationHarnessTest {
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class,
                                         "named", Names.class, "labelled", Names.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE))
-                        .registerAtoms(AtomContext.hostTypes()).build());
+                                .orElse(SchemaModelNameBinder.INSTANCE)).build());
     }
 
     @BeforeAll

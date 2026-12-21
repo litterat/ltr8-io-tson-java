@@ -9,7 +9,6 @@ import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.CanonicalIdentity;
 import org.junit.jupiter.api.Test;
@@ -59,7 +58,7 @@ class MapBindReaderTest {
                 : SchemaModelNameBinder.INSTANCE.resolve(schemaTypeName);
         DataBindContext context =
                 ResolverBindContext.registerAbsent(
-                        DataBindContext.builder().nameBinder(binder).registerAtoms(AtomContext.hostTypes())).build();
+                        DataBindContext.builder().nameBinder(binder)).build();
         SchemaSource source = uri -> {
             if (CanonicalIdentity.sameIdentity(uri, ID)) {
                 return SCHEMA;

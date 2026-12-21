@@ -4,7 +4,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -314,7 +313,7 @@ class NestedChoiceTest {
         Tson bound = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("h", H.class)).orElse(SchemaModelNameBinder.INSTANCE))
-                        .registerAtoms(AtomContext.hostTypes()).registerAtom(Object.class).build()));
+                        .registerAtom(Object.class).build()));
         return bound.objectReader().read("!!import:\"" + ID + "\"\n!h " + body, H.class);
     }
 

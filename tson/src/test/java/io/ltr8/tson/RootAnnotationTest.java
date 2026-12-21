@@ -8,7 +8,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.tree.TsonValue;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -108,8 +107,7 @@ class RootAnnotationTest {
 
         DataNameBinder binder = name -> "api".equals(name) ? Api.class : SchemaModelNameBinder.INSTANCE.resolve(name);
         Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
-                .withDataBindContext(DataBindContext.builder().nameBinder(binder)
-                        .registerAtoms(AtomContext.hostTypes()).build()));
+                .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
 
         Api api = tson.objectReader().read(document, Api.class);
 

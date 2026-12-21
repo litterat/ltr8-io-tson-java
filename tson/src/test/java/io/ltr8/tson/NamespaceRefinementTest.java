@@ -5,7 +5,6 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
@@ -309,7 +308,6 @@ class NamespaceRefinementTest {
         return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> API_SCHEMA))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("method", Method.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE))
-                        .registerAtoms(AtomContext.hostTypes()).build()));
+                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
     }
 }

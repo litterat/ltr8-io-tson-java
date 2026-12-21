@@ -5,7 +5,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -84,8 +83,7 @@ class WrongShapedHostTest {
                                                         UnaryOperator<DataBindContext.Builder> more) {
         DataNameBinder binder = name -> bound.containsKey(name) ? bound.get(name)
                 : SchemaModelNameBinder.INSTANCE.resolve(name);
-        DataBindContext context = more.apply(DataBindContext.builder().nameBinder(binder)
-                .registerAtoms(AtomContext.hostTypes())).build();
+        DataBindContext context = more.apply(DataBindContext.builder().nameBinder(binder)).build();
         Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(context)
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, SCHEMA)))));
         return assertThrows(BindMismatchException.class, () -> tson.bindRegistry().get(ID));

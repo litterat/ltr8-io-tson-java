@@ -4,7 +4,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
@@ -45,8 +44,7 @@ class ReaderPolicyIsTheRegistrysTest {
         ProcessorConfig config = ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(DataBindContext.builder()
-                        .nameBinder(DataNameBinder.ofMap(Map.of("person", Person.class)))
-                        .registerAtoms(AtomContext.hostTypes()).build());
+                        .nameBinder(DataNameBinder.ofMap(Map.of("person", Person.class))).build());
         Tson tson = Tson.of(strict ? config.withTokenPolicy(TokenPolicy.asciiOnly()) : config);
         tson.resolve(SCHEMA);
         return tson;

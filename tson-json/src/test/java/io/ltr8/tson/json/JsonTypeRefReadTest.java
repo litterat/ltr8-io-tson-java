@@ -6,7 +6,6 @@ import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.json.stream.JsonStream;
@@ -106,7 +105,7 @@ class JsonTypeRefReadTest {
     @Test
     void bindModeReadsTheNameIntoText() {
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of("ledger",
-                Ledger.class))).registerAtoms(AtomContext.hostTypes()).build();
+                Ledger.class))).build();
         Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
         tson.resolve(SCHEMA);
         Json json = Json.of(tson.schemaRegistry());

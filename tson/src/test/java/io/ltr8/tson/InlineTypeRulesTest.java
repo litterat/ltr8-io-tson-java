@@ -127,8 +127,7 @@ class InlineTypeRulesTest {
         SchemaSource source = uri -> text;
         io.ltr8.bind.DataBindContext context = io.ltr8.bind.DataBindContext.builder()
                 .nameBinder(io.ltr8.bind.DataNameBinder.ofMap(java.util.Map.of("setting", Setting.class))
-                        .orElse(io.ltr8.tson.compiler.config.SchemaModelNameBinder.INSTANCE))
-                .registerAtoms(io.ltr8.tson.base.bind.AtomContext.hostTypes()).registerAtom(Object.class)
+                        .orElse(io.ltr8.tson.compiler.config.SchemaModelNameBinder.INSTANCE)).registerAtom(Object.class)
                 .build();
         Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context));

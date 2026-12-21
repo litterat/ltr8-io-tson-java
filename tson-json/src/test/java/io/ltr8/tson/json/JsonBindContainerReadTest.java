@@ -4,15 +4,16 @@ import io.ltr8.bind.annotation.Tuple;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.MissingBindingException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import org.junit.jupiter.api.Test;
 
@@ -111,8 +112,8 @@ class JsonBindContainerReadTest {
             "holder", Holder.class, "point", Point.class, "weights", Weights.class);
 
     private static JsonCompiledSchema compile(Map<String, Class<?>> bindings) {
-        DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings))
-                .registerAtoms(AtomContext.hostTypes()).build();
+        DataBindContext binding = TsonLibrary.registerScalars(
+                DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)), StandardLibraries.ALL).build();
         return JsonSchemaCompiler.compile(LINKED, ValueReaderFactoryRegistry.bind(binding));
     }
 

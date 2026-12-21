@@ -6,7 +6,6 @@ import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.compiler.TsonObjectReader;
@@ -48,8 +47,7 @@ class AllOrNothingReadTest {
 
     private static ProcessorConfig config() {
         DataBindContext binding = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("point", Point.class, "route", Route.class)))
-                .registerAtoms(AtomContext.hostTypes()).build();
+                .nameBinder(DataNameBinder.ofMap(Map.of("point", Point.class, "route", Route.class))).build();
         return ProcessorConfig.defaults().withDataBindContext(binding);
     }
 
@@ -125,7 +123,7 @@ class AllOrNothingReadTest {
         read.put("tson tree", new TsonTreeReader(policy).withDiagnostics(tsonTree)
                 .read("{ text: \"" + text + "\" }"));
         DiagnosticsCollector tsonBind = new DiagnosticsCollector();
-        read.put("tson bind", new TsonObjectReader(AtomContext.defaultContext(), policy).withDiagnostics(tsonBind)
+        read.put("tson bind", new TsonObjectReader(DataBindContext.builder().build(), policy).withDiagnostics(tsonBind)
                 .read("{ text: \"" + text + "\" }", Note.class));
 
         DiagnosticsCollector jsonTree = new DiagnosticsCollector();

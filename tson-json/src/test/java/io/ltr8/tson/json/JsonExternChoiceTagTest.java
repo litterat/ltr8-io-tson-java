@@ -7,7 +7,6 @@ import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 
@@ -122,7 +121,7 @@ class JsonExternChoiceTagTest {
                 identity(A2), DataNameBinder.ofMap(Map.of("order", Order.class, "rush", Rush2.class))),
                 DataNameBinder.ofMap(Map.of()));
         return ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)).withDataBindContext(
-                DataBindContext.builder().nameBinder(binder).registerAtoms(AtomContext.hostTypes()).build());
+                DataBindContext.builder().nameBinder(binder).build());
     }
 
     static final Tson TSON = Tson.of(config());

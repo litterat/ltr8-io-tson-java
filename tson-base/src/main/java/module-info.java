@@ -2,7 +2,7 @@
  * What every encoding and every phase of this library reports through, and what a deployment constrains it
  * with.
  *
- * <p>Four packages, and <b>the root names none of them</b> --
+ * <p>Three packages, and <b>the root names none of them</b> --
  * every dependency runs inward, so a subpackage may be read on its own and the vocabulary at the centre
  * stays free of the machinery around it.
  *
@@ -14,7 +14,6 @@
  *       algorithm for how a schema is named; and the exceptions.
  *   <li>{@code io.ltr8.tson.base.policy} -- what this processor will admit and spend.
  *   <li>{@code io.ltr8.tson.base.source} -- where it will obtain a schema.
- *   <li>{@code io.ltr8.tson.base.bind} -- what a deployment binds with.
  * </ul>
  *
  * <p><b>The exceptions stay at the root rather than following their subject</b>, which is what keeps the
@@ -33,9 +32,9 @@
  * <p><b>And what a deployment constrains.</b> The two Unicode policies and the limits say what this
  * processor will admit and spend; {@code SchemaSource} and its two implementations say what it will
  * <em>fetch</em>, which [TSON-JSON] §10.4 names as the restriction an application processing untrusted
- * input sets; {@code AtomContext} says what it <em>binds</em> with. They are the same kind of statement --
- * a constraint this deployment chose, which another may choose differently -- and none of them depends on
- * which encoding carried the document.
+ * input sets; {@code ProcessorConfig}'s bind context says what it <em>binds</em> with. They are the same kind of
+ * statement -- a constraint this deployment chose, which another may choose differently -- and none of them
+ * depends on which encoding carried the document.
  *
  * <p><b>The two engines it rests on are system libraries, not layers above it.</b> {@code java.net.http}
  * and {@code io.ltr8.bind} are both general and both know nothing of TSON -- {@code ltr8-bind} binds a
@@ -54,15 +53,14 @@ module io.ltr8.tson.base {
     requires transitive java.net.http;
 
     // A dependency-free binding engine that knows nothing about TSON -- system-library standing, like
-    // java.net.http above and ltr8-iregex elsewhere. What this module adds is the TSON-side configuration:
-    // which host types bind as atoms, and (in time) the rest of what a deployment states about binding.
+    // java.net.http above and ltr8-iregex elsewhere. ProcessorConfig carries the context a deployment binds with.
     requires transitive io.ltr8.bind;
 
     // Network text formats, recognised natively -- system-library standing again. CanonicalIdentity and
-    // SchemaReference split a reference with Iri, and the formats' values are host types AtomContext binds.
+    // SchemaReference split a reference with Iri.
     requires transitive io.ltr8.internet;
 
-    // The media type -- system-library standing again. MediaType is a host type AtomContext binds.
+    // The media type -- system-library standing again. MediaTypeDiagnostics states its syntax refusals.
     requires transitive io.ltr8.http;
 
     // Unicode properties and algorithms -- system-library standing again. The policies are built on its profiles
@@ -114,9 +112,4 @@ module io.ltr8.tson.base {
      */
     exports io.ltr8.tson.base.source;
 
-    /**
-     * What a deployment binds with. {@code AtomContext} registers the host values the built-in atoms read to
-     * with a {@code DataBindContext}, so a class binds the same under every encoding.
-     */
-    exports io.ltr8.tson.base.bind;
 }

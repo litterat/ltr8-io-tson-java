@@ -6,7 +6,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.bind.AtomContext;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonObjectReader;
@@ -92,8 +91,7 @@ class AtomBoundClassUnderSchemaTest {
     /** {@code invoice} binds to {@code bound}; every other name resolves as the schema model's own. */
     private static DataBindContext context(Class<?> bound, boolean withBridge) {
         DataNameBinder binder = name -> "invoice".equals(name) ? bound : SchemaModelNameBinder.INSTANCE.resolve(name);
-        DataBindContext.Builder builder = DataBindContext.builder().nameBinder(binder)
-                .registerAtoms(AtomContext.hostTypes());
+        DataBindContext.Builder builder = DataBindContext.builder().nameBinder(binder);
         return (withBridge ? builder.registerAtom(Money.class, new MoneyBridge()) : builder).build();
     }
 
