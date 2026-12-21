@@ -797,3 +797,58 @@ the limit and its figure, and not a finding that the name is wrong.
 **Suggested resolution.** §9.1 lists two limits with recommended defaults: the marks in a row, 30, counted as #17
 has it, on every text put in a form; and the length of a text put in a form, 8,192 code points, four times a name's
 upper bound in #17. §5.5 says a value past either is refused as §9.1's refusal, before its form and its facets.
+
+## 23. §9, §5.13, [TSON-DATA] §2.2.1: the kernel types a schema reference as `iri_reference`, and so holds part of `net`
+
+**The problem.** §9 puts "the network and identifier families" in a library outside the kernel, and `net.tn` declares
+them. The IRI family is the exception: `meta.tn` declares `net.iri_type`, `net.scheme_name` and `net.scheme_set` under
+`net`, and the root names `iri` and `iri_reference`, because two of the kernel's own declarations name them:
+
+```
+extern             => meta.top & { schema: iri_reference  type: text }
+atom.specification => { spec: iri }
+```
+
+A third use is outside the schema: [TSON-DATA] §2.2.1 makes an `!!id` or `!!import` value an IRI-reference. Two
+things follow.
+
+- **The type is wider than the value.** §5.13 says `schema` is "a reference to a published schema document on an
+  `!!import` value's terms", and [TSON-DATA] §2.2.1 says what that is: a spelling of a document's identity that reads
+  to its canonical form (a path-only reference among them), with an optional `?sha256=` pin. `iri_reference` admits
+  more: any scheme, userinfo, a port, a fragment. So `!meta.extern { schema: "mailto:a@example.com"  type: t }`
+  conforms to the type the kernel declares and is refused by a rule the type does not state.
+- **`net` has two declaring documents.** `net.tn`'s `uri_type` is declared "with `net.iri_type`'s facets" and types
+  `schemes` with the kernel's `net.scheme_set`. A processor that loads a library as a unit (its document, its atom
+  parsers, the host classes its values bind to) cannot hold the network families in one: the IRI's constructor, and
+  the host classes an IRI or a URI reads to, are the kernel's, and the URI's constructor is the library's.
+
+`numeric` is shared the same way and should stay so: the kernel's own facets count with `integer` and `numeric.count`
+(`min_items`, `max_length`), so the type system cannot describe itself without them. It has no such need of RFC 3987.
+
+**What is running.** As `meta.tn` declares. An `!!id` or `!!import` value and an extern's `schema` are read by the
+`iri_reference` atom and then to a canonical identity by the processor's own reference grammar; a value with no
+canonical identity is a resolver error. The resolved model holds an extern's `schema` as its text, and the identity
+and the pin are read out of that text again at each use. The kernel's atoms read `iri` and `iri_reference` to the
+host's IRI and URI classes, and a writer names an ASCII value of either class `uri` or `uri_reference`, which are
+`net.tn`'s names. What follows is a proposal: none of it is built.
+
+**Suggested resolution.**
+- **The kernel declares a reference type of its own**, an atom whose value is [TSON-DATA] §2.2.1's reference and
+  nothing wider: what an `!!import` value may be, read to its canonical identity, with its optional pin. `extern`'s
+  `schema` is typed with it, and §2.2.1 names it as the type of a header value, so the grammar a processor already
+  applies to a reference is the one the kernel states. Its name is open (`meta.reference` would do).
+- **Its value is a schema reference and no IRI**: the document's identity, and the content hash where the reference
+  pins one. The pin is part of the value and no part of the identity (§2.2.1), so two references name one document
+  where their identities are equal and are one value where their pins are equal too; the scheme and the host's
+  spelling stay spellings. A processor then holds it in a value type of its own, built for it, carrying the identity
+  and the pin as read, and never in its host's IRI or URI type: nothing a schema reference is judged by is RFC 3987's
+  once it is read, and no library's host type is claimed by the kernel.
+- **`net.tn` declares all of `net`**: `iri_type`, `scheme_name` and `scheme_set` move there beside `uri_type`, with
+  the root names `iri` and `iri_reference`. §9's table and its "what the kernel holds" paragraph lose `iri`.
+- **`atom.specification`'s `spec` needs a ruling**, since a specification's address is no schema reference. Either it
+  becomes `text`, which is enough if no rule reads it as an IRI, or the kernel's type is the general one, an
+  IRI-reference with no facets, serving both fields and leaving the first point above as it is.
+
+**What it costs.** `iri` and `iri_reference` are names every schema writes with no import today. A schema using
+either then imports `net.tn` or `core.tn`, which is the price §9 already sets on every other network family. The
+kernel's content and identity change, so this is a revision's change and not an erratum.
