@@ -852,3 +852,34 @@ host's IRI and URI classes, and a writer names an ASCII value of either class `u
 **What it costs.** `iri` and `iri_reference` are names every schema writes with no import today. A schema using
 either then imports `net.tn` or `core.tn`, which is the price §9 already sets on every other network family. The
 kernel's content and identity change, so this is a revision's change and not an erratum.
+
+## 24. §9, [TSON-DATA] §1.5, §3.2, §5.1: `core.tn` imports every library, and the vocabulary is one unit
+
+**The problem.** Two rules of Revision 40 make the three libraries one unit a processor cannot divide.
+- **`core.tn` imports all three** (§9), and it is the import nearly every schema writes, so a processor that loads
+  `core.tn` loads `numeric.tn`, `temporal.tn` and `net.tn` whichever of them the schema uses.
+- **The built-in vocabulary is implemented as a unit** ([TSON-DATA] §1.5), "a property of the revision and not of
+  the deployment" (§3.2), so a data-format processor reads every row of §5 or does not conform.
+
+A library is otherwise a separable thing: it imports the kernel alone, declares its names under a map of its own,
+and its atoms need a parser and a host value an implementation gets from somewhere. An implementation that holds
+each library as a module of its own (its document, its constraint records, its parsers, the host classes its values
+bind to) cannot offer a processor without the temporal one, and a consumer that reads no date carries the library
+that parses them.
+
+**What is running.** The text on this branch.
+- `core.tn` imports `numeric.tn` and `net.tn`. A schema writing `date`, `time`, `datetime`, `duration` or `period`
+  imports `temporal.tn`, and in a schema whose closure does not hold it those names and `temporal` are free.
+- A processor is built over the kernel and the libraries it is given. The vocabulary a document with no import has
+  is the kernel's rows and those libraries' rows, each library whole. `!date` under a processor not given the
+  temporal library is the resolver error any name outside the vocabulary is.
+- The `tson` command is built over all three, and so are the conformance runners: the corpus exercises every row.
+
+**What it costs.** A verdict on a schemaless document is no longer a property of its bytes alone: `!date 2027-01-01`
+is read by a processor carrying the temporal library and rejected by one that does not, and the rejection is worded
+as it is for `!uiid`, which no processor reads. §3.2 now says so. The alternative that keeps the two apart, not
+built: a name in a row of §5 whose library the processor does not carry is a refusal naming the library (§9.1's
+category, the document not judged), which needs every processor to know the rows of the libraries it does not carry.
+
+**Open with it.** Whether `net.tn` leaves `core.tn` the same way once the kernel no longer needs it (#23), and what
+`core.tn` is for once it bundles one library.
