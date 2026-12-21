@@ -35,7 +35,6 @@ public record ValueReaderContext(TsonSchema linked, TypeReaderResolver readers,
         this(linked, readers, null);
     }
 
-    /** The atoms {@link #linked} reads with: its registry's. */
     public AtomVocabulary atoms() {
         return linked.registry().atoms();
     }

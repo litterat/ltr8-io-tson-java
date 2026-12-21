@@ -47,7 +47,8 @@ class ValueReaderFactoryRegistryTest {
         throw new UnsupportedOperationException("resolver not expected to be consulted for '" + name + "'");
     };
 
-    // These atom/enum factories consult only name/definition, never the enclosing schema, so an empty one suffices.
+    // These atom/enum factories read no entry of the enclosing schema, only its registry's atoms, so an empty one
+    // suffices.
     private static final ValueReaderContext CONTEXT =
             new ValueReaderContext(
                     new TsonSchema("id", List.of(), Map.of(),

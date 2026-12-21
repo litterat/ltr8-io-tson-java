@@ -32,9 +32,8 @@ import java.util.Optional;
  * <p><b>The derivation itself is the type system's.</b> An atom's class is its family's, from the vocabulary of the
  * registry holding the schema, which the TSON reader asks too; the rest is shared with the TSON reader by
  * duplication, not by a common class: {@code tson-compiler} keeps its own in an unexported package. The two must
- * agree, and the
- * cross-encoding parity test is what holds them to it -- a choice that dispatches one way in text and another in
- * JSON is the drift that matters most here, since the fact is derived from the schema alone.
+ * agree, and the cross-encoding parity test is what holds them to it -- a choice that dispatches one way in text and
+ * another in JSON is the drift that matters most here, since the fact is derived from the schema alone.
  */
 enum DiscriminationClass {
 

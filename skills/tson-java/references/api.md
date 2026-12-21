@@ -634,7 +634,7 @@ public record EntryFacts(Optional<SourcePosition> position, Annotations annotati
 }
 
 public final class TsonSchemaRegistry implements TsonSchemaLoader {
-    public TsonSchemaRegistry(ProcessorConfig config, AtomVocabulary atoms); // an empty root; StandardAtoms.VOCABULARY
+    public TsonSchemaRegistry(ProcessorConfig config, AtomVocabulary atoms); // an empty root
     public ProcessorConfig config();                        // what the schemas linked in it are linked under
     public AtomVocabulary atoms();                          // what its schemas' atoms are read with; a fork's, its root's
     public TsonSchemaRegistry fork();                       // a copy of each schema, held by the fork; then apart

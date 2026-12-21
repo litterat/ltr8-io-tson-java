@@ -82,7 +82,8 @@ class DuplicateFieldTest {
         entries.put("holder", RecordBody.of(RecordBody.fieldMap(
                 Map.entry("value", RecordField.required(TypeRef.of("int8"))))));
         TsonCompiledSchema compiled = compile(new TsonSchema(
-                "https://example.test/dup-field.tn", List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY)));
+                "https://example.test/dup-field.tn", List.of(), entries,
+                new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY)));
         DiagnosticsCollector problems = new DiagnosticsCollector();
 
         compiled.get("holder").read(TestDocuments.document("{ value: 1  value: 2  value: 3 }", problems));
