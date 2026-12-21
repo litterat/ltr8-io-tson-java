@@ -12,8 +12,8 @@ reads typed ones. Current form only; history lives in git.
 - There is no `null`: absence is `_` and is lexical, never a `TokenValue`; the unquoted token `null` is the string
   `null`.
 - `NumberGrammar` identifies and extracts a `NumberForm`; it does not convert to a host numeric type — binding does.
-- Three indices, three questions, and no fourth: `BuiltinTypeVocabulary` (name), `AtomParsers` (resolved body),
-  `HostAtoms` (host class); a second body→parser table is what drifts.
+- Three questions — name (`BuiltinTypeVocabulary`), resolved body (`AtomParsers`), host class (`HostAtoms`) — answered
+  by one `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a second table drifts.
 - Pattern facets are `String`, validated and matched through `ltr8-iregex` (I-Regexp), never `java.util.regex`.
 - Every atom is told apart by its body's constructor, never by its declared name — `value`, `void` and
   `meta.identifier` included, each with a constructor of its own. `boolean` is the one name-keyed read, and only for
@@ -38,12 +38,13 @@ whose §4.4 rule is that a quoted token is a string (`ValueParser`, what an unty
 *is* the token because §8's resolved form records the spelling (`RawTokenParser`). Those two,
 `TokenValue`/`TokenForm` and `BaseTypeResolver` stay in `tson-compiler`, JSON having no token forms.
 
-**Three indices, three questions, and no fourth.** `BuiltinTypeVocabulary` maps a built-in *name* to a parser carrying
-the constraints §5 fixes; `AtomParsers` maps a resolved *body* to one carrying whatever the schema resolved, which is
-what a user's own `!integer ^ { max: 100 }` needs; `HostAtoms` maps a *host class* back to the family that produces
-it. `VocabularyAtoms` is the write direction. The compiled readers (`AtomTypeReader.ATOM`, one factory for every atom
-family) and the linker both ask `AtomParsers`, so there is no second opinion about which parser reads which body; a
-second table restating it entry for entry is what lets a family be present in one and missing from the other.
+**Three questions, one vocabulary.** `BuiltinTypeVocabulary` maps a built-in *name* to a parser carrying the
+constraints §5 fixes; `AtomParsers` maps a resolved *body* to one carrying whatever the schema resolved, which is what a
+user's own `!integer ^ { max: 100 }` needs; `HostAtoms` maps a *host class* back to the family that produces it.
+`VocabularyAtoms` is the write direction. All four answer from one `AtomVocabulary`, built from the `AtomLibrary` each
+document declares (its families, names, and the host classes it reads and writes) and refusing a key stated twice, so
+a family is stated once, by its document. The compiled readers (`AtomTypeReader.ATOM`) and the linker both ask
+`AtomParsers`, so there is no second opinion about which parser reads which body.
 `meta.void_type` is the *encoding's*: `AtomParsers` declines it, its reading depending on a sentinel no token is.
 
 `HostAtoms` answers by **what may reach the position**. `forStringContentHostType` and `forNumberContentHostType` are

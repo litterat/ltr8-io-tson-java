@@ -1,66 +1,13 @@
 package io.ltr8.tson.atom;
 
 import io.ltr8.tson.atom.parser.BooleanParser;
-import io.ltr8.tson.atom.parser.BytesParser;
-import io.ltr8.tson.atom.parser.Cidr4Parser;
-import io.ltr8.tson.atom.parser.Cidr6Parser;
-import io.ltr8.tson.atom.parser.ComplexParser;
-import io.ltr8.tson.atom.parser.DateParser;
-import io.ltr8.tson.atom.parser.DateTimeParser;
-import io.ltr8.tson.atom.parser.DecimalParser;
-import io.ltr8.tson.atom.parser.DurationParser;
-import io.ltr8.tson.atom.parser.EmailParser;
 import io.ltr8.tson.atom.parser.EnumParser;
-import io.ltr8.tson.atom.parser.IdentifierParser;
-import io.ltr8.tson.atom.parser.FloatParser;
-import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.atom.parser.TypeRefParser;
 import io.ltr8.tson.atom.parser.ValueRefParser;
-import io.ltr8.tson.atom.parser.HostParser;
-import io.ltr8.tson.atom.parser.HostnameParser;
-import io.ltr8.tson.atom.parser.MediaTypeParser;
-import io.ltr8.tson.atom.parser.Ipv4Parser;
-import io.ltr8.tson.atom.parser.Ipv6Parser;
-import io.ltr8.tson.atom.parser.MacParser;
-import io.ltr8.tson.atom.parser.PeriodParser;
-import io.ltr8.tson.atom.parser.RationalParser;
-import io.ltr8.tson.atom.parser.RegexParser;
-import io.ltr8.tson.atom.parser.TextParser;
-import io.ltr8.tson.atom.parser.TimeParser;
-import io.ltr8.tson.atom.parser.IriParser;
-import io.ltr8.tson.atom.parser.UriParser;
-import io.ltr8.tson.atom.parser.UuidParser;
 import io.ltr8.unicode.identifier.Normalization;
-import io.ltr8.tson.schema.binary.BytesType;
-import io.ltr8.tson.schema.net.Cidr4Type;
-import io.ltr8.tson.schema.net.Cidr6Type;
-import io.ltr8.tson.schema.numeric.ComplexType;
-import io.ltr8.tson.schema.temporal.DateTimeType;
-import io.ltr8.tson.schema.temporal.DateType;
-import io.ltr8.tson.schema.numeric.DecimalType;
-import io.ltr8.tson.schema.temporal.DurationType;
-import io.ltr8.tson.schema.net.EmailType;
 import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.numeric.FloatType;
-import io.ltr8.tson.schema.unicode.IdentifierType;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RefBody;
-import io.ltr8.tson.schema.net.HostType;
-import io.ltr8.tson.schema.net.HostnameType;
-import io.ltr8.tson.schema.net.MediaTypeType;
-import io.ltr8.tson.schema.net.Ipv4Type;
-import io.ltr8.tson.schema.net.Ipv6Type;
-import io.ltr8.tson.schema.net.MacType;
-import io.ltr8.tson.schema.temporal.PeriodType;
-import io.ltr8.tson.schema.numeric.RationalType;
-import io.ltr8.tson.schema.unicode.RegexType;
-import io.ltr8.tson.schema.unicode.TextType;
-import io.ltr8.tson.schema.temporal.TimeType;
 import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.tson.schema.net.IriType;
-import io.ltr8.tson.schema.net.UriType;
-import io.ltr8.tson.schema.net.UuidType;
-import io.ltr8.tson.schema.meta.VoidType;
 import java.util.Optional;
 
 /**
@@ -90,10 +37,6 @@ public final class AtomParsers {
 
     /**
      * The parser for an entry with body {@code body}, or empty if that entry is not a scalar type.
-     *
-     * <p>{@code complex} hands back its unconstrained singleton: its body's {@code component} facet is one the
-     * parser does not model (see {@code ComplexParser}), so the body selects the parser without configuring it.
-     * Every other family is constructed from the body it was given.
      *
      * <p><b>{@code void} yields nothing.</b> It is the type with no value, so no token is one.
      */
@@ -157,40 +100,11 @@ public final class AtomParsers {
      * ValueRefParser}), as the linker judges a value body's names (§5.12).
      */
     public static Optional<AtomType<?>> forRead(Top body, Normalization enumForm) {
-        if (body instanceof RefBody reference) {
-            return Optional.of(reference.namesTypes() ? new TypeRefParser(reference) : new ValueRefParser(reference));
-        }
-        return Optional.ofNullable(switch (body) {
-            case VoidType ignored -> null;
-            case IdentifierType t -> new IdentifierParser(t);
-            case IntegerType t -> new IntegerParser(t);
-            case TextType t -> new TextParser(t);
-            case DecimalType t -> new DecimalParser(t);
-            case FloatType t -> new FloatParser(t);
-            case RationalType t -> new RationalParser(t);
-            case UuidType t -> new UuidParser(t);
-            // The alphabet rides the body's own encoding selector, like every other facet here.
-            case BytesType t -> new BytesParser(t);
-            case DateType t -> new DateParser(t);
-            case TimeType t -> new TimeParser(t);
-            case DateTimeType t -> new DateTimeParser(t);
-            case DurationType t -> new DurationParser(t);
-            case PeriodType t -> new PeriodParser(t);
-            case UriType t -> new UriParser(t);
-            case IriType t -> new IriParser(t);
-            case RegexType t -> new RegexParser(t);
-            case MacType t -> new MacParser(t);
-            case EmailType t -> new EmailParser(t);
-            case Cidr4Type t -> new Cidr4Parser(t);
-            case Cidr6Type t -> new Cidr6Parser(t);
-            case EnumBody t -> new EnumParser(t, enumForm);
-            case ComplexType ignored -> ComplexParser.UNCONSTRAINED;
-            case Ipv4Type t -> Ipv4Parser.of(t);
-            case HostnameType t -> new HostnameParser(t);
-            case HostType t -> new HostParser(t);
-            case MediaTypeType t -> new MediaTypeParser(t);
-            case Ipv6Type t -> Ipv6Parser.of(t);
-            default -> null;
-        });
+        return switch (body) {
+            case RefBody reference -> Optional.of(reference.namesTypes() ? new TypeRefParser(reference)
+                    : new ValueRefParser(reference));
+            case EnumBody enumeration -> Optional.of(new EnumParser(enumeration, enumForm));
+            default -> AtomVocabulary.STANDARD.forBody(body);
+        };
     }
 }
