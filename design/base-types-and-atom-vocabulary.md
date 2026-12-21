@@ -16,6 +16,8 @@ reads typed ones. Current form only; history lives in git.
   by one `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a second table drifts.
   A family also states its [TSON-JSON] §5 form and its class stability, and a host class's
   identity is its library's: the engines ask the vocabulary and enumerate no family.
+- `Atom` is not sealed, so a library's bodies can live in its own module, and no switch tells one family from another
+  by its class. Its `@Union` is what binding describes `meta.atom` by in the seal's place.
 - Pattern facets are `String`, validated and matched through `ltr8-iregex` (I-Regexp), never `java.util.regex`.
 - Every atom is told apart by its body's constructor, never by its declared name — `value`, `void` and
   `meta.identifier` included, each with a constructor of its own. `boolean` is the one name-keyed read, and only for
