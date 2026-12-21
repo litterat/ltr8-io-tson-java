@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
@@ -1603,7 +1604,7 @@ class DefinitionResolverTest {
     private static TsonCompiledVocabulary bundledCompiled(String... ids) {
         io.ltr8.tson.schema.TsonSchemaRegistry registry =
                 new io.ltr8.tson.schema.TsonSchemaRegistry(ProcessorConfig.defaults(),
-                        io.ltr8.tson.atom.StandardAtoms.VOCABULARY);
+                        io.ltr8.tson.atom.StandardLibraries.ALL);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledSchemaLoader throwawayLoader = new TsonCompiledVocabularyRegistry(context,
                 uri -> TsonBundledSchemas.fetch(uri.contains("?") ? uri.substring(0, uri.indexOf('?')) : uri));

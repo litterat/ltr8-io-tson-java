@@ -1,0 +1,131 @@
+package io.ltr8.tson;
+
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
+import io.ltr8.tson.compiler.TsonSchemaParser;
+import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonLibrary;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** A {@code Tson} serves the libraries it is built over, each after those it imports, and no others. */
+class TsonBuilderTest {
+
+    private static final String SHAPES_ID = "https://example.test/lib/shapes.tn";
+
+    private static final String SHAPES = """
+            !!id:"https://example.test/lib/shapes.tn"
+            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !schema
+            {
+              point => { x: integer  y: integer }
+              label => { text: text  at: point }
+            }
+            """;
+
+    private static TsonLibrary library(String text) {
+        return TsonLibrary.of(new TsonSchemaParser(text).parseSchemaDocument().id().orElseThrow(),
+                new TsonSchemaParser(text).contentHash().orElseThrow(), () -> text).build();
+    }
+
+    private static final String IMPORTS_TEMPORAL = """
+            !!id:"https://example.test/meeting.tn"
+            !!import:"https://tson.io/2026/40/m/temporal.tn"
+            !schema
+            {
+              meeting => { on: date }
+            }
+            """;
+
+    @Test
+    void aSchemaImportingALibraryTheTsonWasNotBuiltOverIsRefused() {
+        Tson numericOnly = Tson.builder().library(StandardLibraries.NUMERIC).build();
+
+        assertFalse(numericOnly.validateSchema(IMPORTS_TEMPORAL).isEmpty());
+        assertTrue(numericOnly.schemaRegistry().get(TsonBundledSchemas.TEMPORAL_ID).isEmpty());
+    }
+
+    @Test
+    void aSchemaImportingALibraryTheTsonWasBuiltOverLoads() {
+        Tson withTemporal = Tson.builder().library(StandardLibraries.NUMERIC).library(StandardLibraries.TEMPORAL)
+                .build();
+
+        assertEquals(List.of(), withTemporal.validateSchema(IMPORTS_TEMPORAL));
+        assertEquals(List.of(), withTemporal.validate("""
+                !!import:"https://example.test/meeting.tn"
+                !meeting { on: 2026-12-21 }
+                """));
+    }
+
+    @Test
+    void aLibraryOfItsOwnIsServedUnderTheDefaultSource() {
+        Tson tson = Tson.builder().library(library(SHAPES)).build();
+
+        tson.resolve("""
+                !!id:"https://example.test/drawing.tn"
+                !!import:"https://example.test/lib/shapes.tn"
+                !schema
+                {
+                  drawing => { labels: [label] }
+                }
+                """);
+
+        assertTrue(tson.schemaRegistry().get(SHAPES_ID).isPresent());
+        assertEquals(List.of(), tson.validate("""
+                !!import:"https://example.test/drawing.tn"
+                !drawing { labels: [ { text: origin  at: { x: 0  y: 0 } } ] }
+                """));
+    }
+
+    @Test
+    void aLibraryWhoseTextDoesNotHashToItsDigestIsRefused() {
+        TsonLibrary misstated = TsonLibrary.of(SHAPES_ID, "0".repeat(64), () -> SHAPES).build();
+
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> Tson.builder().library(misstated).build());
+
+        assertTrue(refused.getMessage().contains("example.test/lib/shapes.tn"), refused.getMessage());
+    }
+
+    @Test
+    void twoLibrariesOfOneIdentityAreRefused() {
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(StandardLibraries.NUMERIC).library(StandardLibraries.NUMERIC).build());
+
+        assertTrue(refused.getMessage().contains("tson.io/2026/40/m/numeric.tn"), refused.getMessage());
+    }
+
+    @Test
+    void aListNotStartingWithTheKernelIsRefusedNamingTheFix() {
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> TsonCompiledVocabularyRegistry.withLibraries(ProcessorConfig.defaults(),
+                        List.of(StandardLibraries.NUMERIC, StandardLibraries.META)));
+
+        assertTrue(refused.getMessage().contains("StandardLibraries.META"), refused.getMessage());
+    }
+
+    @Test
+    void aLibraryImportingOneNotBeforeItIsRefusedNamingTheImport() {
+        TsonLibrary importsTemporal = library("""
+                !!id:"https://example.test/lib/calendar.tn"
+                !!import:"https://tson.io/2026/40/m/temporal.tn"
+                !schema
+                {
+                  holiday => { on: date }
+                }
+                """);
+
+        SchemaFetchException refused = assertThrows(SchemaFetchException.class,
+                () -> Tson.builder().library(importsTemporal).library(StandardLibraries.TEMPORAL).build());
+
+        assertTrue(refused.getMessage().contains("temporal.tn"), refused.getMessage());
+    }
+}

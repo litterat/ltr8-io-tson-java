@@ -16,7 +16,8 @@ import io.ltr8.tson.atom.parser.UriParser;
 import io.ltr8.tson.atom.parser.TypeRefParser;
 import io.ltr8.tson.atom.parser.ValueRefParser;
 import io.ltr8.tson.schema.atom.AtomFamily;
-import io.ltr8.tson.schema.atom.AtomLibrary;
+import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.RefBody;
@@ -33,7 +34,8 @@ import java.nio.ByteBuffer;
 /** The kernel's atoms, {@code meta.tn}'s. */
 final class KernelAtoms {
 
-    static final AtomLibrary LIBRARY = AtomLibrary.declaredBy("meta.tn")
+    static final TsonLibrary LIBRARY = TsonLibrary.of(TsonBundledSchemas.META_ID, TsonBundledSchemas.META_SHA256,
+                () -> TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID))
             .family(IntegerType.class, IntegerParser::new, AtomFamily.Form.NUMBER, body -> true)
             .family(TextType.class, TextParser::new)
             .family(IdentifierType.class, IdentifierParser::new)

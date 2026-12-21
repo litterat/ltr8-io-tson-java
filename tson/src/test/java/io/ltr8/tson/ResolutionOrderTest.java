@@ -9,6 +9,8 @@ import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -135,7 +137,7 @@ class ResolutionOrderTest {
     @Test
     void eachBundledSchemaResolvesTheSameInAnyOrder() {
         Tson tson = tson();
-        for (String id : TsonBundledSchemas.IDS) {
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
             assertOrderIndependent(tson, id, TsonBundledSchemas.fetch(id));
         }
     }

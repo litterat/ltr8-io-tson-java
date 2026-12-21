@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -59,7 +59,7 @@ class ChoiceDisjointnessTest {
     private boolean disjoint(TypeRef... variants) {
         return ChoiceDisjointness.derive(new ChoiceBody(List.of(variants)), namespace,
                 new ExternHops(namespace, name -> "",
-                        new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY)));
+                        new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)));
     }
 
     private static FloatType float64(boolean allowNan, boolean allowInfinity) {

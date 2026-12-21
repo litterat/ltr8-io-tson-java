@@ -9,7 +9,8 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.base.bind.AtomContext;
-import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -123,7 +124,7 @@ class TsonCompiledSchemaRegistryTest {
         TsonSchemaRegistry two = TsonCompiledVocabularyRegistry
                 .withStandardLibrary(MANUAL_CONTEXT, SchemaSource.registeredOnly()).schemaRegistry();
 
-        for (String id : TsonBundledSchemas.IDS) {
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
             String identity = CanonicalIdentity.canonicalize(id);
             TsonSchema inOne = one.getByCanonicalIdentity(identity).orElseThrow();
             TsonSchema inTwo = two.getByCanonicalIdentity(identity).orElseThrow();
@@ -141,7 +142,7 @@ class TsonCompiledSchemaRegistryTest {
     void aResolutionCompilesNothingIntoTheCore() {
         TsonCompiledVocabularyRegistry core = core();
 
-        for (String id : TsonBundledSchemas.IDS) {
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
             assertTrue(core.schemaRegistry().get(id).isPresent(), id);
             assertTrue(core.get(id).isEmpty(), id);
         }

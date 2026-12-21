@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.*;
@@ -50,7 +50,7 @@ class CoreSchemaImportTest {
     private static Loaded loadMetaKernelMetaAndCore() {
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
                 .withDataBindContext(SchemaModelNameBinder.defaultContext())
-                .withSchemaAccess(SchemaAccess.of(TsonBundledSchemas::fetch)), StandardAtoms.VOCABULARY);
+                .withSchemaAccess(SchemaAccess.of(TsonBundledSchemas::fetch)), StandardLibraries.ALL);
         TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry);
         TsonCompiledSchemaLoader loader = registry;
 

@@ -10,7 +10,8 @@ import io.ltr8.tson.atom.parser.FloatParser;
 import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.atom.parser.RationalParser;
 import io.ltr8.tson.schema.atom.AtomFamily;
-import io.ltr8.tson.schema.atom.AtomLibrary;
+import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.numeric.ComplexType;
 import io.ltr8.tson.schema.numeric.DecimalType;
 import io.ltr8.tson.schema.numeric.FloatType;
@@ -37,13 +38,14 @@ final class NumericAtoms {
 
     private static final int[] INTEGER_WIDTHS = {8, 16, 32, 64, 128, 256};
 
-    static final AtomLibrary LIBRARY = library();
+    static final TsonLibrary LIBRARY = library();
 
     private NumericAtoms() {
     }
 
-    private static AtomLibrary library() {
-        AtomLibrary.Builder library = AtomLibrary.declaredBy("numeric.tn")
+    private static TsonLibrary library() {
+        TsonLibrary.Builder library = TsonLibrary.of(TsonBundledSchemas.NUMERIC_ID, TsonBundledSchemas.NUMERIC_SHA256,
+                () -> TsonBundledSchemas.fetch(TsonBundledSchemas.NUMERIC_ID))
                 .family(DecimalType.class, DecimalParser::new, AtomFamily.Form.NUMBER, body -> true)
                 // A NaN or an infinity is a number token in TSON text and a string in JSON.
                 .family(FloatType.class, FloatParser::new, AtomFamily.Form.NUMBER_OR_STRING,

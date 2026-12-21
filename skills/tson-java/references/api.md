@@ -16,7 +16,8 @@ from another module.
 ```java
 public final class Tson {
     public static Tson standard();                     // ProcessorConfig.defaults()
-    public static Tson of(ProcessorConfig config);
+    public static Tson of(ProcessorConfig config);     // builder() with the five standard libraries after the kernel
+    public static Builder builder();                   // the kernel's library alone, ProcessorConfig.defaults()
     public Tson fork();             // a fork of this registry: same config and bind context, compiles afresh
 
     public TsonDocumentPeek begin(String|InputStream source);   // the header, before the body
@@ -39,6 +40,14 @@ public final class Tson {
     public TsonCompiledSchemaRegistry bindRegistry();
     public TsonSchemaRegistry schemaRegistry();
     public TsonCompiledSchemaLoader loader();
+
+    public static final class Builder {
+        public Builder library(TsonLibrary library);         // appended: a library follows every one it imports
+        public Builder libraries(List<TsonLibrary> libraries);
+        public Builder config(ProcessorConfig config);
+        public Tson build();   // IllegalArgumentException: one identity twice; SchemaFetchException: an import
+                               // no library before it holds; IllegalStateException: text not hashing to its digest
+    }
 }
 ```
 
@@ -47,6 +56,12 @@ holding the six bundled schemas — meta.tn (the kernel), numeric.tn, temporal.t
 linked once per process, every registry holding a copy of each that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
 own, so two requests may send different documents under one `!!id`.
+`Tson.builder()` serves the libraries it is given and no others: `Tson.builder().library(StandardLibraries.NUMERIC)
+.build()` holds meta.tn and numeric.tn, and refuses a schema importing temporal.tn as `SCHEMA_NOT_PERMITTED`. A
+library of one's own is `TsonLibrary.of(id, sha256, () -> text).build()` (or `of(id, sha256, anchor, resource)`, a
+classpath resource; the builder also states the document's atoms as `AtomLibrary.Builder` does), and a schema
+importing it loads under the default source. Only the standard list shares its root across the process; any other
+links its own at each `build()`.
 `tson.lock()` closes the library ([TSON-SCHEMA] §10.1): it compiles every schema the instance holds in tree and bind
 mode, throwing the first failure (`lock(receiver)` reports each, at its schema's root), and from then on loads
 nothing. A document naming a schema it does not hold is `SCHEMA_NOT_PERMITTED`, with nothing fetched, the message
@@ -634,9 +649,12 @@ public record EntryFacts(Optional<SourcePosition> position, Annotations annotati
 }
 
 public final class TsonSchemaRegistry implements TsonSchemaLoader {
-    public TsonSchemaRegistry(ProcessorConfig config, AtomVocabulary atoms); // an empty root
+    public TsonSchemaRegistry(ProcessorConfig config, List<TsonLibrary> libraries); // an empty root; one identity
+                                                            // twice is an IllegalArgumentException
     public ProcessorConfig config();                        // what the schemas linked in it are linked under
-    public AtomVocabulary atoms();                          // what its schemas' atoms are read with; a fork's, its root's
+    public List<TsonLibrary> libraries();                   // in the order given; a fork's, its root's
+    public Optional<TsonLibrary> library(String uri);       // by any spelling of the identity
+    public AtomVocabulary atoms();                          // the libraries' atoms; a fork's, its root's
     public TsonSchemaRegistry fork();                       // a copy of each schema, held by the fork; then apart
     public TsonSchemaRegistry fork(ProcessorConfig config); // a root's only: IllegalStateException on a fork
     public void lock();                                     // registers nothing more; still forks
@@ -653,13 +671,23 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 public final class TsonBundledSchemas {
     public static final String META_ID / NUMERIC_ID / TEMPORAL_ID / NET_ID / CORE_ID / POLICY_ID; // META_ID: kernel
     public static final String META_SHA256 / NUMERIC_SHA256 / TEMPORAL_SHA256 / NET_SHA256 / CORE_SHA256 / POLICY_SHA256;
-    public static final List<String> IDS;               // all six, in dependency order
     public static final List<String> LIBRARY_IDS;       // numeric, temporal, net: each imports the kernel alone
     public static boolean isKernel(String identity);    // meta.tn, the one kernel document, pre-loaded
-    public static Optional<String> declaredSha256(String uri);
     public static String fetch(String uri);
 }
+
+public final class TsonLibrary {                        // one pre-loaded document; no equals
+    public static Builder of(String id, String sha256, Supplier<String> text);
+    public static Builder of(String id, String sha256, Class<?> anchor, String resource);
+    public String id();                                 // as given: a reference
+    public String sha256();
+    public String text();
+    public AtomLibrary atoms();
+}
 ```
+
+`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the six as `TsonLibrary` values, `META`, `NUMERIC`,
+`TEMPORAL`, `NET`, `CORE`, `POLICY`, and `ALL` in dependency order.
 
 `policy.tn` is the processor policy's vocabulary, every entry a member of its `policy` map — `policy.restriction_level`,
 `policy.token_policy`, `policy.identifier_policy` (`level`, `per_segment`, `skeleton_distinctness`, `permitting`),

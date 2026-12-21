@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaFetchException;
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.*;
@@ -16,6 +16,7 @@ import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -25,6 +26,7 @@ import io.ltr8.tson.base.SchemaValidationException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -56,10 +58,10 @@ import java.util.function.Supplier;
  * A reference's {@code ?sha256=} pin is verified along the way against the content fetched and against the schema it
  * resolves to ({@link TsonSchema#verifyPin}, [TSON-DATA] §2.2.1, [TSON-SCHEMA] §10.2).
  *
- * <p><b>{@link #withStandardLibrary} is the ordinary entry point</b>: it builds a core over a fork of the standard
- * library under a config, the six bundled schemas ({@link TsonBundledSchemas#IDS}) already in it -- read straight
- * from {@link TsonBundledSchemas}, so it works whatever the configured source. The plain constructors leave the
- * registry empty, for a caller that populates it itself.
+ * <p><b>{@link #withLibraries} is the ordinary entry point</b>: it builds a core over a fork, under a config, of a
+ * root holding the documents of a list of {@link TsonLibrary libraries} -- read from each library's own text, so it
+ * works whatever the configured source -- and {@link #withStandardLibrary} is that over {@link
+ * StandardLibraries#ALL}. The plain constructors leave the registry empty, for a caller that populates it itself.
  *
  * <p><b>Keyed by canonical identity</b> ({@link CanonicalIdentity#canonicalize}, scheme and query
  * stripped), matching the paired {@link TsonSchemaRegistry}. So two differently-spelled-but-equivalent
@@ -147,7 +149,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
 
     /** A core over a fresh, empty registry under the defaults with {@code context} and {@code source}. */
     public TsonCompiledVocabularyRegistry(DataBindContext context, SchemaSource source) {
-        this(new TsonSchemaRegistry(configOf(context, source), StandardAtoms.VOCABULARY));
+        this(new TsonSchemaRegistry(configOf(context, source), StandardLibraries.ALL));
     }
 
     private static ProcessorConfig configOf(DataBindContext context, SchemaSource source) {
@@ -175,13 +177,50 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * A core over a fork of the standard library under {@code config}: a registry holding a copy of each of this
-     * library's six bundled schemas ({@link TsonBundledSchemas#IDS}), linked once per process in a locked registry of
-     * their own. This is the ordinary way to get a working core; the plain constructors leave the
-     * registry empty (for a caller that populates it itself, e.g. a test bootstrapping in isolation).
+     * {@link #withLibraries} over {@link StandardLibraries#ALL}, whose root is linked once per process and shared by
+     * every core this builds.
      */
     public static TsonCompiledVocabularyRegistry withStandardLibrary(ProcessorConfig config) {
-        return new TsonCompiledVocabularyRegistry(StandardLibrary.registry().fork(config));
+        return withLibraries(config, StandardLibraries.ALL);
+    }
+
+    /**
+     * A core over a fork under {@code config} of a locked root holding a copy of each document {@code libraries}
+     * names, linked in the order given, so each library follows every one its document imports. {@link
+     * StandardLibraries#ALL} has the root {@link #withStandardLibrary} shares; any other list links a root of its own.
+     *
+     * @throws IllegalArgumentException if {@code libraries} does not start with {@link StandardLibraries#META}, or
+     *         two of them name one identity
+     * @throws SchemaFetchException if a library's document imports one no library before it holds
+     * @throws IllegalStateException if a library's text does not hash to its digest
+     */
+    public static TsonCompiledVocabularyRegistry withLibraries(ProcessorConfig config, List<TsonLibrary> libraries) {
+        Objects.requireNonNull(config, "config");
+        TsonSchemaRegistry root = libraries.equals(StandardLibraries.ALL) ? StandardLibrary.registry()
+                : linkedRoot(libraries);
+        return new TsonCompiledVocabularyRegistry(root.fork(config));
+    }
+
+    /**
+     * A locked registry holding the documents of {@code libraries} and nothing else. They resolve under the default
+     * limits, link under the default identifier policy and bind through the schema model's own context, so a root is
+     * a function of the libraries alone, and a linked form is immutable. A core still compiles the kernel's
+     * vocabulary itself, against its own bind context.
+     */
+    private static TsonSchemaRegistry linkedRoot(List<TsonLibrary> libraries) {
+        if (libraries.isEmpty() || libraries.getFirst() != StandardLibraries.META) {
+            throw new IllegalArgumentException("the libraries start with " + (libraries.isEmpty() ? "none"
+                    : libraries.getFirst()) + ", and a list starts with the kernel's, StandardLibraries.META: "
+                    + "it is pre-loaded by special resolution ([TSON-SCHEMA] §3.4), so put it first");
+        }
+        TsonCompiledVocabularyRegistry loader = new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(
+                configOf(SchemaModelNameBinder.over(AtomContext.defaultContext()), SchemaSource.registeredOnly()),
+                libraries));
+        for (TsonLibrary library : libraries) {
+            loader.registerLibrary(library);
+        }
+        loader.schemaRegistry.lock();
+        return loader.schemaRegistry;
     }
 
     /** {@link #withStandardLibrary(ProcessorConfig)} under the defaults with {@code context} and {@code source}. */
@@ -243,13 +282,8 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * The registry holding the six bundled schemas and nothing else, linked once per process and locked: the root
-     * every registry {@link #withStandardLibrary} builds is forked from.
-     *
-     * <p><b>Shared because no configuration reaches them.</b> They resolve under the default limits, link under the
-     * default identifier policy and bind through the schema model's own context, so they are a function of the
-     * packaged bytes alone, and a linked form is immutable. A core still compiles the kernel's vocabulary itself,
-     * against its own bind context.
+     * {@link #linkedRoot} over {@link StandardLibraries#ALL}, linked once per process: the root every registry {@link
+     * #withStandardLibrary} builds is forked from, shared because no configuration reaches it.
      */
     private static final class StandardLibrary {
 
@@ -265,40 +299,27 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
                 synchronized (StandardLibrary.class) {
                     library = loaded;
                     if (library == null) {
-                        library = load();
+                        library = linkedRoot(StandardLibraries.ALL);
                         loaded = library;
                     }
                 }
             }
             return library;
         }
-
-        /**
-         * Each document in dependency order, its own {@code !!import} targets registered by the time they are needed;
-         * the kernel is resolved against its pre-loaded stand-in ({@link #loadVocabulary}).
-         */
-        private static TsonSchemaRegistry load() {
-            TsonCompiledVocabularyRegistry loader = new TsonCompiledVocabularyRegistry(
-                    SchemaModelNameBinder.over(AtomContext.defaultContext()));
-            for (String id : TsonBundledSchemas.IDS) {
-                loader.registerBundled(id);
-            }
-            loader.schemaRegistry.lock();
-            return loader.schemaRegistry;
-        }
     }
 
     /**
-     * Fetches one bundled schema's own source straight from {@link TsonBundledSchemas} (never the configured
-     * {@code source}), checks it against the digest the library holds, resolves it against this registry and
-     * registers it.
+     * Reads {@code library}'s own text (never the configured {@code source}), checks it against the library's digest
+     * and identity, resolves it against this registry and registers it. The kernel is resolved against its
+     * pre-loaded stand-in ({@link #loadVocabulary}).
      */
-    private TsonSchema registerBundled(String id) {
-        TsonSchemaParser parser = new TsonSchemaParser(TsonBundledSchemas.fetch(id));
-        verifyContent(parser.contentHash(), id);
+    private TsonSchema registerLibrary(TsonLibrary library) {
+        TsonSchemaParser parser = new TsonSchemaParser(library.text());
+        verifyContent(parser.contentHash(), library.id());
         SchemaDocument document = parser.parseSchemaDocument();
-        // The library's own schemas are resolved under the default limits: a deployment's configuration should not
-        // be able to break the standard library.
+        crossCheckId(document, library.id(), CanonicalIdentity.canonicalize(library.id()));
+        // A library's schemas are resolved under the default limits: a deployment's configuration should not be able
+        // to break the libraries it is built over.
         TsonResolvedSchema resolved = new SchemaResolver(this, LimitsPolicy.defaults())
                 .resolveSchema(document, parser.schemaPositions());
         return schemaRegistry.register(TsonSchemaLinker.link(resolved, schemaRegistry));
@@ -707,20 +728,20 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     }
 
     /**
-     * Verifies a document's content hash before its schema is used or registered: a bundled schema's shipped bytes
-     * against the digest the library holds ({@link TsonBundledSchemas#declaredSha256}), and {@code uri}'s own pin
-     * against the hash ({@link CanonicalIdentity#verifyPin}). Verification comes first, so a rejected fetch
-     * registers nothing and cannot stand in for a later, valid one ([TSON-SCHEMA] §10.2).
+     * Verifies a document's content hash before its schema is used or registered: a library's text against the
+     * digest it states ({@link TsonSchemaRegistry#library}), and {@code uri}'s own pin against the hash ({@link
+     * CanonicalIdentity#verifyPin}). Verification comes first, so a rejected fetch registers nothing and cannot stand
+     * in for a later, valid one ([TSON-SCHEMA] §10.2).
      */
-    private static void verifyContent(Optional<String> contentHash, String uri) {
-        // An integrity check that the packaged resource is the one the library was built for: a bundled schema's
-        // digest is the authoritative one a pinned reference to it is checked against.
-        TsonBundledSchemas.declaredSha256(uri).ifPresent(held -> {
-            if (!contentHash.equals(Optional.of(held))) {
-                throw new IllegalStateException("bundled schema \"" + CanonicalIdentity.canonicalize(uri)
-                        + "\" content hashes to " + contentHash.orElse("nothing (no line terminator after its !!id "
-                        + "line)") + " but the library holds digest " + held
-                        + " -- the packaged resource does not match its published digest");
+    private void verifyContent(Optional<String> contentHash, String uri) {
+        // A library's digest is the authoritative one a pinned reference to its document is checked against.
+        schemaRegistry.library(uri).ifPresent(library -> {
+            if (!contentHash.equals(Optional.of(library.sha256()))) {
+                throw new IllegalStateException("the library \"" + CanonicalIdentity.canonicalize(library.id())
+                        + "\" has text hashing to "
+                        + contentHash.orElse("nothing (no line terminator after its !!id line)")
+                        + " but states the digest " + library.sha256()
+                        + " -- its text is not the document its digest names");
             }
         });
         CanonicalIdentity.verifyPin(uri, contentHash);

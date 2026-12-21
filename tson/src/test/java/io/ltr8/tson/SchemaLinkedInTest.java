@@ -1,6 +1,8 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import org.junit.jupiter.api.Test;
@@ -40,7 +42,7 @@ class SchemaLinkedInTest {
         TsonSchemaRegistry two = Tson.standard().schemaRegistry();
         TsonSchemaRegistry library = one.base().orElseThrow();
 
-        for (String id : TsonBundledSchemas.IDS) {
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
             TsonSchema linked = library.get(id).orElseThrow();
             assertSame(library, linked.registry(), id);
             assertSame(one, one.get(id).orElseThrow().registry(), id);

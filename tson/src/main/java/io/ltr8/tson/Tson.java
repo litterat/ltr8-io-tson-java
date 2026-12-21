@@ -9,9 +9,11 @@ import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.bind.DataBindContext;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -19,6 +21,7 @@ import io.ltr8.tson.tree.TsonValue;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -121,18 +124,71 @@ public final class Tson {
 
     /**
      * The governed environment for {@code config}, over a fork of the standard library under it: the bundled schemas
-     * are in its registry, linked once per process and shared with every other {@code Tson}.
+     * are in its registry, linked once per process and shared with every other {@code Tson}. It is {@link #builder()}
+     * with the five standard libraries after the kernel.
      *
      * <p>The configuration is a value and lives in {@code tson-base}, so the same one configures every
      * encoding; what cannot live there is this method, which names the compiler's own registry. That split
      * is the whole of why construction is here and settings are there.
      */
     public static Tson of(ProcessorConfig config) {
-        // The registry states the config its schemas are linked under, so it holds the context they are actually
-        // bound with: the configured one, the kernel's names composed under its binder. The access's source is
-        // consulted only for URIs outside the bundled schemas.
-        DataBindContext context = SchemaModelNameBinder.over(config.dataBindContext());
-        return new Tson(TsonCompiledVocabularyRegistry.withStandardLibrary(config.withDataBindContext(context)));
+        return builder().libraries(StandardLibraries.ALL.subList(1, StandardLibraries.ALL.size())).config(config)
+                .build();
+    }
+
+    /**
+     * A builder of a {@code Tson} over the libraries it is given, starting with the kernel's ({@link
+     * StandardLibraries#META}) alone and the defaults: {@code Tson.builder().library(StandardLibraries.NUMERIC)
+     * .build()} serves meta.tn and numeric.tn and nothing else.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /** Builds a {@code Tson}: each library is loaded after those before it, so it follows every one it imports. */
+    public static final class Builder {
+
+        private final List<TsonLibrary> libraries = new ArrayList<>(List.of(StandardLibraries.META));
+        private ProcessorConfig config = ProcessorConfig.defaults();
+
+        private Builder() {
+        }
+
+        /** Appends {@code library}. */
+        public Builder library(TsonLibrary library) {
+            libraries.add(Objects.requireNonNull(library, "library"));
+            return this;
+        }
+
+        /** Appends each of {@code libraries}, in order. */
+        public Builder libraries(List<TsonLibrary> libraries) {
+            for (TsonLibrary library : libraries) {
+                library(library);
+            }
+            return this;
+        }
+
+        public Builder config(ProcessorConfig config) {
+            this.config = Objects.requireNonNull(config, "config");
+            return this;
+        }
+
+        /**
+         * A {@code Tson} whose registry is a fork, under the config, of a root holding the libraries' documents. The
+         * standard libraries in their order share one root per process; any other list links its own on each call.
+         *
+         * @throws IllegalArgumentException if two libraries name one identity
+         * @throws SchemaFetchException if a library's document imports one no library before it holds
+         * @throws IllegalStateException if a library's text does not hash to its digest
+         */
+        public Tson build() {
+            // The registry states the config its schemas are linked under, so it holds the context they are actually
+            // bound with: the configured one, the kernel's names composed under its binder. The access's source is
+            // consulted only for URIs outside the libraries.
+            DataBindContext context = SchemaModelNameBinder.over(config.dataBindContext());
+            return new Tson(TsonCompiledVocabularyRegistry.withLibraries(config.withDataBindContext(context),
+                    List.copyOf(libraries)));
+        }
     }
 
     /**

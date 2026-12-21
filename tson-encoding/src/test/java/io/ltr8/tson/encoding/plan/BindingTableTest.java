@@ -1,6 +1,6 @@
 package io.ltr8.tson.encoding.plan;
 
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataNameBinder;
@@ -264,7 +264,7 @@ class BindingTableTest {
         entries.put("lost", new Alias(TypeRef.of("pending")));
         entries.put("v", new VoidType());
         TsonSchema building = new TsonSchema("https://example.test/building.tn", List.of(), entries,
-                new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY));
+                new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL));
         DataBindContext context = context(DataNameBinder.ofMap(Map.of()));
 
         assertTrue(BindingTable.checkpoint(building, context).get("lost").isEmpty());

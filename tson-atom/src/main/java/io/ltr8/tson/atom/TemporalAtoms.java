@@ -7,7 +7,8 @@ import io.ltr8.tson.atom.parser.DateTimeParser;
 import io.ltr8.tson.atom.parser.DurationParser;
 import io.ltr8.tson.atom.parser.PeriodParser;
 import io.ltr8.tson.atom.parser.TimeParser;
-import io.ltr8.tson.schema.atom.AtomLibrary;
+import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.temporal.DateTimeType;
 import io.ltr8.tson.schema.temporal.DateType;
 import io.ltr8.tson.schema.temporal.DurationType;
@@ -23,7 +24,8 @@ import java.time.ZoneOffset;
 /** {@code temporal.tn}'s atoms. */
 final class TemporalAtoms {
 
-    static final AtomLibrary LIBRARY = AtomLibrary.declaredBy("temporal.tn")
+    static final TsonLibrary LIBRARY = TsonLibrary.of(TsonBundledSchemas.TEMPORAL_ID, TsonBundledSchemas.TEMPORAL_SHA256,
+                () -> TsonBundledSchemas.fetch(TsonBundledSchemas.TEMPORAL_ID))
             .family(DateType.class, DateParser::new)
             .family(TimeType.class, TimeParser::new)
             .family(DateTimeType.class, DateTimeParser::new)

@@ -6,6 +6,7 @@ import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.atom.AtomLibrary;
@@ -79,13 +80,18 @@ class RegistryVocabularyTest {
     };
 
     /** {@code word} names {@link Word}, and two words compare as one where they differ only in case. */
-    private static final AtomVocabulary WORDS = AtomVocabulary.of(List.of(AtomLibrary.declaredBy("words.tn")
+    private static final TsonLibrary WORDS_LIBRARY = TsonLibrary.of("https://example.test/words.tn", "0".repeat(64),
+                    () -> {
+                        throw new AssertionError("no root is linked from this library");
+                    })
             .atom("word", Word.class, AtomLibrary.Content.STRING, WORD)
             .identity(Word.class, word -> word.text().toLowerCase(Locale.ROOT))
-            .build()));
+            .build();
 
-    private static TsonCompiledVocabularyRegistry core(AtomVocabulary atoms) {
-        return new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(ProcessorConfig.defaults(), atoms));
+    private static final AtomVocabulary WORDS = AtomVocabulary.of(List.of(WORDS_LIBRARY.atoms()));
+
+    private static TsonCompiledVocabularyRegistry core(TsonLibrary library) {
+        return new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(ProcessorConfig.defaults(), List.of(library)));
     }
 
     @Test
@@ -121,7 +127,7 @@ class RegistryVocabularyTest {
 
     @Test
     void aSchemalessReadFindsATypeRefInTheRegistrysVocabulary() {
-        TsonTreeReader reader = new TsonTreeReader(TsonCompiledSchemaRegistry.tree(core(WORDS)));
+        TsonTreeReader reader = new TsonTreeReader(TsonCompiledSchemaRegistry.tree(core(WORDS_LIBRARY)));
 
         TsonAtom atom = assertInstanceOf(TsonAtom.class, reader.read("!word Hello"));
 
@@ -132,7 +138,7 @@ class RegistryVocabularyTest {
     void aSchemalessReadComparesMapKeysInTheRegistrysVocabulary() {
         List<Diagnostic> problems = new ArrayList<>();
         DiagnosticsReceiver collecting = problems::add;
-        TsonTreeReader reader = new TsonTreeReader(TsonCompiledSchemaRegistry.tree(core(WORDS)))
+        TsonTreeReader reader = new TsonTreeReader(TsonCompiledSchemaRegistry.tree(core(WORDS_LIBRARY)))
                 .withDiagnostics(collecting);
 
         TsonValue read = reader.read("{ !word hello => 1, !word HELLO => 2 }");

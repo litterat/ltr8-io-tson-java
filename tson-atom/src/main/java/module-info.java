@@ -14,7 +14,8 @@
  * <ul>
  *   <li>{@code io.ltr8.tson.atom} -- what a caller names: the two indices over {@code AtomType}
  *       ({@code BuiltinTypeVocabulary} by name, {@code HostAtoms} by host class), {@code AtomParsers} from
- *       a resolved body, the {@code StandardAtoms} vocabulary all three answer from, {@code IdentifierGrammar}, which is
+ *       a resolved body, {@code StandardLibraries}, the bundled documents with the atoms each declares, and the
+ *       {@code StandardAtoms} vocabulary they make, which all three answer from, {@code IdentifierGrammar}, which is
  *       [TSON-DATA] §7.7's name grammar as much as it is an atom, built over {@code ltr8-unicode-identifier}'s
  *       {@code IdentifierProfile}, and {@code DataNumbers}, §7.6's number grammar as {@code ltr8-number}'s
  *       switches set it.</li>

@@ -5,7 +5,8 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonContentHash;
-import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import org.junit.jupiter.api.Test;
@@ -50,8 +51,8 @@ class SchemaContentHashTest {
 
     @Test
     void aBundledSchemaCarriesTheDigestTheLibraryHolds() {
-        for (String id : TsonBundledSchemas.IDS) {
-            assertEquals(TsonBundledSchemas.declaredSha256(id),
+        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+            assertEquals(Tson.standard().schemaRegistry().library(id).map(TsonLibrary::sha256),
                     Tson.standard().schemaRegistry().get(id).orElseThrow().contentHash(), id);
         }
     }

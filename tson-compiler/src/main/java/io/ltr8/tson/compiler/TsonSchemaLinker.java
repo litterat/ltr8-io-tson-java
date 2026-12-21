@@ -22,7 +22,7 @@ import io.ltr8.tson.compiler.resolver.KindMembers;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.*;
 import io.ltr8.tson.atom.AtomParsers;
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -185,7 +185,7 @@ public final class TsonSchemaLinker {
         }
         // The bootstrap is this library's own artifact, not user input, so it is linked under the default
         // rather than under whatever a caller configured -- a policy should not be able to break the kernel.
-        return linkWith(bootstrap, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY),
+        return linkWith(bootstrap, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL),
                 null, IdentifierPolicy.defaults(), null, Set.of());
     }
 
