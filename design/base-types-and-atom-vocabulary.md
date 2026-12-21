@@ -14,9 +14,10 @@ reads typed ones. Current form only; history lives in git.
 - `NumberGrammar` identifies and extracts a `NumberForm`; it does not convert to a host numeric type — binding does.
 - Three questions — name (`BuiltinTypeVocabulary`), resolved body (`AtomParsers`), host class (`HostAtoms`) — answered
   by an `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a second table drifts.
-  A linked schema's body is read in the vocabulary of the registry holding it (`TsonSchemaRegistry.atoms()`), never
-  a static one; every registry is built with `StandardAtoms.VOCABULARY`, which the name and host-class questions and
-  the kernel's own constants read.
+  No engine reads a static vocabulary: each is given one, and a reader or writer made for a schema, a registry, a
+  `Tson` or a `Json` is given the registry's (`TsonSchemaRegistry.atoms()`), so a schemaless read through a `Tson`
+  answers in the vocabulary its schemas link in. Only a facade built with no registry, the bootstrap registries and the
+  kernel's own constants name `StandardAtoms.VOCABULARY`, which is what every registry is built with.
   A family also states its [TSON-JSON] §5 form and its class stability, and a host class's
   identity is its library's: the engines ask the vocabulary and enumerate no family.
 - `Atom` is not sealed, so a library's bodies can live in its own module, and no switch tells one family from another
@@ -70,7 +71,7 @@ types a position, and names a declared host type naming a §5 family among what 
 read *into a Java class* is **typed**: `{ i: "12" }` reads as `12` at an `int`, exactly as at a schema's `int32`. §4 is
 reached only where nothing types the position: a **tree** read (`TsonValue`, and `JsonValue` beside it), and targets
 no built-in family names — `char`, an opaque `Object`, a host type outside §5's vocabulary. [TSON-JSON] §4.1 and §5.7
-answer the same way. `HostAtoms.forTypedPosition` is the lookup (`DataClassObjectReader`), and
+answer the same way. `AtomVocabulary.forTypedPosition` is the lookup (`DataClassObjectReader`), and
 `ClassTypedPositionTest` asserts every case against a schema declaring the same types, the schema being the oracle.
 
 - **Identification is separate from binding to a host numeric type.** `NumberGrammar` decides which grammar

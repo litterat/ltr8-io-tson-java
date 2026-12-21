@@ -277,7 +277,7 @@ final class RecordExtension {
             if (value == null) {
                 return null; // the pin is not a value of the declared type -- checkFieldValue's verdict
             }
-            pins.add(ValueIdentity.of(value));
+            pins.add(ValueIdentity.of(atoms, value));
         }
         return pins;
     }

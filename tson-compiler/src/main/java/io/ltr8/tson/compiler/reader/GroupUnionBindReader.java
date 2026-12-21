@@ -11,6 +11,7 @@ import io.ltr8.tson.compiler.TsonReadContext.FieldNameRule;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.compiler.atom.RawTokenParser;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.RecordBody;
 
 import java.util.Map;
@@ -48,17 +49,17 @@ final class GroupUnionBindReader extends RecordAbstractReader<Object> {
     /** Schema field name → the union member that field selects, already resolved. */
     private final Map<String, DataClassRecord> members;
 
-    GroupUnionBindReader(String name, String displayName, RecordBody body, Map<String, DataClassRecord> members,
-                          TsonTypeReaderResolver resolver, SchemaLocation schemaLocation,
-                          FieldNameRule fieldNames) {
+    GroupUnionBindReader(String name, String displayName, RecordBody body, AtomVocabulary atoms,
+                         Map<String, DataClassRecord> members, TsonTypeReaderResolver resolver,
+                         SchemaLocation schemaLocation, FieldNameRule fieldNames) {
         // Per field, so a member whose own component is a Token reads the token where its sibling of the
         // same schema type reads the value -- see RecordBindReader.tokenAware for why a slot wants one.
-        super(name, displayName, body, (fieldName, field) -> {
+        super(name, displayName, body, atoms, (fieldName, field) -> {
             DataClassRecord member = members.get(fieldName);
             Class<?> component = member == null ? null : member.fields()[0].type();
             return component == io.ltr8.tson.schema.meta.Token.class
                     ? AtomTypeReader.of(name, RawTokenParser.INSTANCE, schemaLocation)
-                    : FieldReaders.declared(resolver, null, fieldName, field);
+                    : FieldReaders.declared(resolver, null, atoms, fieldName, field);
         }, schemaLocation, fieldNames);
         this.members = members;
         CompiledReaders.afterEveryReader(resolver, this::settleHeldValues);

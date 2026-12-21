@@ -1,5 +1,6 @@
 package io.ltr8.tson.json.reader;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.bind.DataBindContext;
@@ -33,7 +34,7 @@ class DataClassObjectReaderTest {
 
     private static final DataClassObjectReader ENGINE =
             new DataClassObjectReader(DataBindContext.builder().build(), false,
-                    IdentifierPolicy.none());
+                    IdentifierPolicy.none(), StandardAtoms.VOCABULARY);
 
     @Test
     void it_binds_one_value_and_leaves_the_source_where_that_value_ended() {

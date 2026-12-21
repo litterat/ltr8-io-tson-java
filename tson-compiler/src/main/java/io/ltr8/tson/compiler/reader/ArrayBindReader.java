@@ -14,6 +14,7 @@ import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -65,10 +66,10 @@ final class ArrayBindReader extends ArrayAbstractReader<Object> {
 
     private final DataClassArray descriptor;
 
-    public ArrayBindReader(String name, String displayName, ArrayBody body, DataClassArray descriptor,
-                           TsonTypeReaderResolver resolver, SchemaLocation schemaLocation,
+    public ArrayBindReader(String name, String displayName, ArrayBody body, AtomVocabulary atoms,
+                           DataClassArray descriptor, TsonTypeReaderResolver resolver, SchemaLocation schemaLocation,
                            AnnotationTypes annotationTypes, boolean elementsAreNames) {
-        super(name, displayName, body,
+        super(name, displayName, body, atoms,
                 ElementBridging.wrap(
                         AnnotationBoxing.wrap(resolver.resolve(body.elementType()),
                                 descriptor.arrayDataClass(), annotationTypes),
@@ -78,9 +79,9 @@ final class ArrayBindReader extends ArrayAbstractReader<Object> {
     }
 
     /** Over an element reader already bound to {@code descriptor}'s element -- {@link BindTargets}' rebuild. */
-    ArrayBindReader(String name, String displayName, ArrayBody body, DataClassArray descriptor,
+    ArrayBindReader(String name, String displayName, ArrayBody body, AtomVocabulary atoms, DataClassArray descriptor,
                     TsonTypeReader<?> element, SchemaLocation schemaLocation, boolean elementsAreNames) {
-        super(name, displayName, body, element, schemaLocation, elementsAreNames);
+        super(name, displayName, body, atoms, element, schemaLocation, elementsAreNames);
         this.descriptor = descriptor;
     }
 
@@ -194,7 +195,8 @@ final class ArrayBindReader extends ArrayAbstractReader<Object> {
                 throw new BindMismatchException("'" + name + "' is an array, and " + dataClass.typeClass().getName()
                         + ", which it binds to, is not array-shaped in this bind context");
             }
-            return new ArrayBindReader(name, context.authoredName(name, typeDefinition), body, descriptor, resolver,
+            return new ArrayBindReader(name, context.authoredName(name, typeDefinition), body, context.atoms(),
+                    descriptor, resolver,
                     context.locationOf(name),
                     AnnotationTypes.of(context), elementsAreNames(body, context));
         }

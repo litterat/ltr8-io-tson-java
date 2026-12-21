@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
@@ -9,6 +10,7 @@ import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
 import io.ltr8.tson.compiler.writer.ExternTags;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -58,13 +60,19 @@ public final class TsonObjectWriter {
      * @throws IllegalArgumentException if {@code bind} is a tree-mode registry, which binds no class
      */
     public TsonObjectWriter(TsonCompiledSchemaRegistry bind) {
-        this(TsonCompiledSchemaRegistry.requireBindMode(bind, "TsonObjectWriter").core().schemaRegistry().config()
-                .dataBindContext(), bind);
+        this(TsonCompiledSchemaRegistry.requireBindMode(bind, "TsonObjectWriter").core().schemaRegistry(), bind);
     }
 
-    /** Schemaless, over {@code context}: {@link #describing(TsonSchema, String)} is refused. */
+    private TsonObjectWriter(TsonSchemaRegistry registry, TsonCompiledSchemaRegistry bind) {
+        this(registry.config().dataBindContext(), bind, registry.atoms());
+    }
+
+    /**
+     * Schemaless, over {@code context}, writing the atoms {@link StandardAtoms#VOCABULARY} declares: {@link
+     * #describing(TsonSchema, String)} is refused.
+     */
     public TsonObjectWriter(DataBindContext context) {
-        this(context, null);
+        this(context, null, StandardAtoms.VOCABULARY);
     }
 
     /** Schemaless, over {@link ResolverBindContext#defaultContext()}. */
@@ -72,8 +80,8 @@ public final class TsonObjectWriter {
         this(ResolverBindContext.defaultContext());
     }
 
-    private TsonObjectWriter(DataBindContext context, TsonCompiledSchemaRegistry bind) {
-        this(context, bind, new DataClassObjectWriter(context), TsonDocumentHeader.NONE, Optional.empty());
+    private TsonObjectWriter(DataBindContext context, TsonCompiledSchemaRegistry bind, AtomVocabulary atoms) {
+        this(context, bind, new DataClassObjectWriter(context, atoms), TsonDocumentHeader.NONE, Optional.empty());
     }
 
     private TsonObjectWriter(DataBindContext context, TsonCompiledSchemaRegistry bind, DataClassObjectWriter engine,
@@ -152,7 +160,7 @@ public final class TsonObjectWriter {
                     + "held by the registry this writer came from");
         }
         ExternTags tags = ExternTags.of(schema, scope -> bind.compiled(scope).bindingTable());
-        return new TsonObjectWriter(context, bind, new DataClassObjectWriter(context, tags),
+        return new TsonObjectWriter(context, bind, new DataClassObjectWriter(context, tags, registry.atoms()),
                 header.describing(schema.id()), Optional.of(rootTypeName));
     }
 

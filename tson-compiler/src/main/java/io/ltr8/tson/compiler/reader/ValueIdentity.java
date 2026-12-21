@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.bind.annotation.Annotated;
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonAtom;
@@ -39,13 +38,13 @@ public final class ValueIdentity {
     }
 
     /**
-     * {@code decoded} as the thing it compares as -- itself, for every host type whose Java equality is
-     * already its value equality.
+     * {@code decoded} as the thing it compares as in {@code atoms} -- itself, for every host type whose Java equality
+     * is already its value equality.
      */
-    public static Object of(Object decoded) {
+    public static Object of(AtomVocabulary atoms, Object decoded) {
         return switch (decoded) {
-            case TsonAtom atom -> new Atom(of(atom.value()), atom.typeRef(), atom.annotations());
-            default -> StandardAtoms.VOCABULARY.identity(decoded);
+            case TsonAtom atom -> new Atom(of(atoms, atom.value()), atom.typeRef(), atom.annotations());
+            default -> atoms.identity(decoded);
         };
     }
 

@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.LimitsPolicy;
@@ -13,6 +14,7 @@ import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.stream.DocumentEnd;
 import io.ltr8.tson.compiler.stream.DocumentStart;
 import io.ltr8.tson.compiler.stream.TsonEvent;
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.Namespace;
 
 import java.io.InputStream;
@@ -98,13 +100,13 @@ public final class TsonObjectReader {
      *         TsonValue}s rather than the bound objects this reader hands back
      */
     public TsonObjectReader(TsonCompiledSchemaRegistry bind) {
-        this(TsonCompiledSchemaRegistry.requireBindMode(bind, "TsonObjectReader").core().schemaRegistry().config(),
-                bind);
+        this(TsonCompiledSchemaRegistry.requireBindMode(bind, "TsonObjectReader").core().schemaRegistry(), bind);
     }
 
-    private TsonObjectReader(ProcessorConfig config, TsonCompiledSchemaRegistry bind) {
-        this(config.dataBindContext(), new DataClassObjectReader(config.dataBindContext()), bind,
-                DiagnosticsReceiver.throwing(), null, config.processorPolicy());
+    private TsonObjectReader(TsonSchemaRegistry registry, TsonCompiledSchemaRegistry bind) {
+        this(registry.config().dataBindContext(),
+                new DataClassObjectReader(registry.config().dataBindContext(), registry.atoms()), bind,
+                DiagnosticsReceiver.throwing(), null, registry.config().processorPolicy());
     }
 
     /**
@@ -130,8 +132,8 @@ public final class TsonObjectReader {
      * ambient. A schemaless read has no registry to take a policy from, so this is where it is stated.
      */
     public TsonObjectReader(DataBindContext context, ProcessorPolicy policy) {
-        this(context, new DataClassObjectReader(context), null, DiagnosticsReceiver.throwing(), null,
-                Objects.requireNonNull(policy, "policy"));
+        this(context, new DataClassObjectReader(context, StandardAtoms.VOCABULARY), null,
+                DiagnosticsReceiver.throwing(), null, Objects.requireNonNull(policy, "policy"));
     }
 
     /** Schemaless, over {@link AtomContext#defaultContext()}. */

@@ -17,6 +17,7 @@ import io.ltr8.bind.DataClassAnnotated;
 import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.compiler.stream.*;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassMap;
@@ -28,12 +29,9 @@ import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.atom.HostAtoms;
-import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.compiler.base.AtomBinder;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
 import io.ltr8.tson.compiler.base.BaseValue;
-import io.ltr8.tson.base.bind.AtomContext;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -64,7 +62,7 @@ import java.util.Set;
  * uniform error model regardless of which layer noticed the problem.
  *
  * <p><b>A type-ref must link to something</b>, by {@link TypeTagCheck}'s rules, wherever it is written --
- * not just at an atom leaf. A name {@link BuiltinTypeVocabulary} resolves (§5) is a built-in atom, so it
+ * not just at an atom leaf. A name its {@link AtomVocabulary} resolves (§5) is a built-in atom, so it
  * must sit on a token; any other name is {@code UNKNOWN_TYPE_REF}, a resolver error, exactly as {@code tson
  * validate} reports it: a schemaless document has no source of type names but §5's vocabulary
  * ([TSON-DATA] §3.2), and a verdict that changed with the class a caller binds into would not be one.
@@ -112,17 +110,20 @@ public final class DataClassObjectReader {
     /** Whether a field the target class does not declare is discarded rather than reported -- see {@link #ignoringUnknownFields}. */
     private final boolean ignoreUnknownFields;
 
-    public DataClassObjectReader(DataBindContext context) {
-        this(context, false, false, false);
+    private final AtomVocabulary atoms;
+
+    /** Reads an annotation's value, there being no governing schema to read it by ({@link AnnotationCapture}). */
+    private final SchemalessTreeReader structural;
+
+    public DataClassObjectReader(DataBindContext context, AtomVocabulary atoms) {
+        this(context, atoms, new SchemalessTreeReader(atoms).preserving(), false, false, false);
     }
 
-    public DataClassObjectReader() {
-        this(AtomContext.defaultContext());
-    }
-
-    private DataClassObjectReader(DataBindContext context, boolean preserveUnknownTypeRefs, boolean hostTypes,
-                                  boolean ignoreUnknownFields) {
+    private DataClassObjectReader(DataBindContext context, AtomVocabulary atoms, SchemalessTreeReader structural,
+                                  boolean preserveUnknownTypeRefs, boolean hostTypes, boolean ignoreUnknownFields) {
         this.context = context;
+        this.atoms = atoms;
+        this.structural = structural;
         this.preserveUnknownTypeRefs = preserveUnknownTypeRefs;
         this.hostTypes = hostTypes;
         this.ignoreUnknownFields = ignoreUnknownFields;
@@ -133,7 +134,7 @@ public final class DataClassObjectReader {
      * document's structure while setting its tags aside. Built-in names are still checked.
      */
     public DataClassObjectReader preservingUnknownTypeRefs() {
-        return new DataClassObjectReader(context, true, hostTypes, ignoreUnknownFields);
+        return new DataClassObjectReader(context, atoms, structural, true, hostTypes, ignoreUnknownFields);
     }
 
     /**
@@ -142,7 +143,7 @@ public final class DataClassObjectReader {
      * caller's choice and not the default.
      */
     public DataClassObjectReader withHostTypes() {
-        return new DataClassObjectReader(context, preserveUnknownTypeRefs, true, ignoreUnknownFields);
+        return new DataClassObjectReader(context, atoms, structural, preserveUnknownTypeRefs, true, ignoreUnknownFields);
     }
 
     /**
@@ -153,7 +154,7 @@ public final class DataClassObjectReader {
      * it to, and has decided that the parts they cannot see do not change the parts they can.
      */
     public DataClassObjectReader ignoringUnknownFields() {
-        return new DataClassObjectReader(context, preserveUnknownTypeRefs, hostTypes, true);
+        return new DataClassObjectReader(context, atoms, structural, preserveUnknownTypeRefs, hostTypes, true);
     }
 
     // ── Entry points ─────────────────────────────────────────────────────
@@ -252,7 +253,7 @@ public final class DataClassObjectReader {
             return;
         }
         String name = typeRef.get();
-        if (BuiltinTypeVocabulary.lookup(name).isPresent()) {
+        if (atoms.forName(name).isPresent()) {
             TypeTagCheck.notScalar(ctx, name, ctx.peek());
         } else if (!(hostTypes && TypeTagCheck.names(target, name)) && !preserveUnknownTypeRefs) {
             TypeTagCheck.unknown(ctx, name, target, hostTypes, TypeTagCheck.names(target, name));
@@ -289,7 +290,7 @@ public final class DataClassObjectReader {
         TokenValue tokenValue = new TokenValue(token.text(), token.form());
 
         if (typeRef.isPresent()) {
-            Optional<AtomType<?>> atomType = BuiltinTypeVocabulary.lookup(typeRef.get());
+            Optional<AtomType<?>> atomType = atoms.forName(typeRef.get());
             if (atomType.isPresent()) {
                 return bindBuiltin(ctx, atomType.get(), tokenValue, dataClass.dataClass());
             }
@@ -304,9 +305,9 @@ public final class DataClassObjectReader {
 
         // No type-ref, so the target class is what types this position, and the family it names reads the
         // token -- the same answer a schema declaring that type would give, form included (`12` and `"12"`
-        // are one int32). See HostAtoms.forTypedPosition, and [TSON-DATA] §4.1 for why a class-typed
+        // are one int32). See AtomVocabulary.forTypedPosition, and [TSON-DATA] §4.1 for why a class-typed
         // position is not [TSON-DATA] §4.1's schemaless one.
-        Optional<AtomType<?>> byHostType = HostAtoms.forTypedPosition(dataClass.dataClass());
+        Optional<AtomType<?>> byHostType = atoms.forTypedPosition(dataClass.dataClass());
         if (byHostType.isPresent()) {
             return bindBuiltin(ctx, byHostType.get(), tokenValue, dataClass.dataClass());
         }
@@ -383,7 +384,7 @@ public final class DataClassObjectReader {
             // UNVALIDATED: no governing schema on this path, so an annotation's value is read structurally
             // and nothing is checked against a declared type -- the same treatment the schemaless tree
             // reader gives it.
-            captured = toAnnotations(AnnotationCapture.annotations(ctx, AnnotationTypes.UNVALIDATED));
+            captured = toAnnotations(AnnotationCapture.annotations(ctx, AnnotationTypes.UNVALIDATED, structural));
             checkContainerTypeRef(ctx, EventSkip.typeRef(ctx), dataClass);
         } else {
             containerFraming(ctx, dataClass);
@@ -600,7 +601,7 @@ public final class DataClassObjectReader {
             }
             int beforeKey = ctx.reported();
             Object key = bind(ctx, keyClass);
-            if (ctx.reported() == beforeKey && !statedKeys.add(ValueIdentity.of(key))) {
+            if (ctx.reported() == beforeKey && !statedKeys.add(ValueIdentity.of(atoms, key))) {
                 // §2.6, by bound key value -- a key that failed to bind is left out, since it is not a
                 // key the document stated and a second failure would otherwise read as a repeat of it.
                 ctx.report(Diagnostic.Code.DUPLICATE_MAP_KEY,
@@ -694,7 +695,7 @@ public final class DataClassObjectReader {
             EventSkip.coreValue(ctx);
             return null;
         }
-        if (!hostTypes && BuiltinTypeVocabulary.lookup(typeRef.get()).isEmpty()) {
+        if (!hostTypes && atoms.forName(typeRef.get()).isEmpty()) {
             TypeTagCheck.unknownUnionMember(ctx, typeRef.get(), dataClass.typeClass());
             EventSkip.coreValue(ctx);
             return null;
@@ -762,7 +763,7 @@ public final class DataClassObjectReader {
      * answer {@code Foo} for both spellings and leave a {@code @Typename("foo")} sibling unaddressable.
      */
     private Class<?> resolveUnionMember(DataClassUnion dataClass, String typeName) {
-        Optional<AtomType<?>> family = BuiltinTypeVocabulary.lookup(typeName);
+        Optional<AtomType<?>> family = atoms.forName(typeName);
         if (family.isPresent()) {
             return memberReadBy(dataClass, family.get());
         }
@@ -814,10 +815,10 @@ public final class DataClassObjectReader {
      * The one member {@code family} reads to, or {@code null} where none does or several do -- two members
      * of one family is a union nothing could disambiguate, and saying so beats picking the first.
      */
-    private static Class<?> memberReadBy(DataClassUnion dataClass, AtomType<?> family) {
+    private Class<?> memberReadBy(DataClassUnion dataClass, AtomType<?> family) {
         Class<?> found = null;
         for (Class<?> member : dataClass.memberTypes()) {
-            Optional<AtomType<?>> memberFamily = HostAtoms.forTypedPosition(member);
+            Optional<AtomType<?>> memberFamily = atoms.forTypedPosition(member);
             if (memberFamily.isPresent() && memberFamily.get().getClass() == family.getClass()) {
                 if (found != null) {
                     return null;
@@ -873,7 +874,8 @@ public final class DataClassObjectReader {
      * first would consume the annotations as part of the value's framing and discard them.
      */
     private Object bindAnnotated(TsonReadContext ctx, DataClassAnnotated boxed) {
-        Annotations annotations = toAnnotations(AnnotationCapture.annotations(ctx, AnnotationTypes.UNVALIDATED));
+        Annotations annotations = toAnnotations(AnnotationCapture.annotations(ctx, AnnotationTypes.UNVALIDATED,
+                structural));
         Object value = bind(ctx, boxed.valueClass());
         try {
             return boxed.constructor().invoke(value, annotations);

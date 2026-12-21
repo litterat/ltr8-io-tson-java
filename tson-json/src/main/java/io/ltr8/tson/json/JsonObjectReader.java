@@ -1,5 +1,6 @@
 package io.ltr8.tson.json;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.BindMismatchException;
@@ -133,7 +134,8 @@ public final class JsonObjectReader {
     private JsonObjectReader(DataBindContext context, boolean ignoreUnknownMembers, DiagnosticsReceiver receiver,
                              ProcessorPolicy policy, JsonCompiledSchemaRegistry schemas, String schemaUri) {
         this(context, ignoreUnknownMembers, receiver, policy, schemas, schemaUri,
-                new DataClassObjectReader(context, ignoreUnknownMembers, policy.identifierPolicy()));
+                new DataClassObjectReader(context, ignoreUnknownMembers, policy.identifierPolicy(),
+                        schemas == null ? StandardAtoms.VOCABULARY : schemas.schemaRegistry().atoms()));
     }
 
     /** Sharing {@code engine}, for a copy that differs from its original only in its receiver. */

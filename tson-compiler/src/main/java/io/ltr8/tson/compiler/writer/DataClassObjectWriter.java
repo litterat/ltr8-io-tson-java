@@ -18,13 +18,13 @@ import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
 import io.ltr8.bind.DataClassUnion;
 import io.ltr8.tson.atom.IdentifierGrammar;
-import io.ltr8.tson.atom.VocabularyAtoms;
 import io.ltr8.tson.compiler.TsonDataEmitter;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.KernelNames;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
@@ -38,6 +38,7 @@ import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
 
 import java.io.UncheckedIOException;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -63,34 +64,36 @@ public final class DataClassObjectWriter {
     private final DataBindContext context;
 
     /**
-     * The reverse of the built-in vocabulary's name-&gt;{@code AtomType} map, keyed by bound Java class --
-     * see {@link VocabularyAtoms}. A per-writer mutable copy so a future caller can extend it with their own
+     * The reverse of the vocabulary's name-&gt;{@code AtomType} map, keyed by bound Java class ({@link
+     * AtomVocabulary#writes}). A per-writer mutable copy so a future caller can extend it with their own
      * {@code AtomType}, the write-side mirror of {@code DataBindContext#registerAtom}.
      */
-    private final Map<Class<?>, WrittenAtom> vocabularyAtoms = VocabularyAtoms.defaults();
+    private final Map<Class<?>, WrittenAtom> vocabularyAtoms;
 
     /**
      * Re-emits a structurally-read annotation value; see {@link #writeAnnotations}. Held here rather than
      * built per call, being stateless.
      */
-    private final TreeValueWriter treeWriter = new TreeValueWriter();
+    private final TreeValueWriter treeWriter;
 
     /** The tags a value written at a position typed by an extern carries; {@link ExternTags#NONE} for none. */
     private final ExternTags externs;
 
-    public DataClassObjectWriter(DataBindContext context) {
-        this(context, ExternTags.NONE);
+    public DataClassObjectWriter(DataBindContext context, AtomVocabulary atoms) {
+        this(context, ExternTags.NONE, atoms);
     }
 
     /** A writer whose values at a position typed by an extern are tagged in the enclosing scope ({@code externs}). */
-    public DataClassObjectWriter(DataBindContext context, ExternTags externs) {
+    public DataClassObjectWriter(DataBindContext context, ExternTags externs, AtomVocabulary atoms) {
         this.context = context;
         this.externs = externs;
+        this.vocabularyAtoms = new HashMap<>(atoms.writes());
+        this.treeWriter = new TreeValueWriter(atoms);
     }
 
     /** Over the {@code schema.meta} resolution vocabulary -- what the schema resolver writes through. */
-    public DataClassObjectWriter() {
-        this(ResolverBindContext.defaultContext());
+    public DataClassObjectWriter(AtomVocabulary atoms) {
+        this(ResolverBindContext.defaultContext(), atoms);
     }
 
     // ── Entry points ─────────────────────────────────────────────────────

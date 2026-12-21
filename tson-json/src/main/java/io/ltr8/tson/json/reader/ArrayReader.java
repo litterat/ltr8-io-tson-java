@@ -88,7 +88,7 @@ final class ArrayReader implements JsonTypeReader<Object> {
                 continue;
             }
             if (seen != null) {
-                Object identity = ValueIdentity.of(value);
+                Object identity = ValueIdentity.of(plan.atoms(), value);
                 if (value instanceof ValueIdentity.Identified identified) {
                     value = identified.value();
                 }

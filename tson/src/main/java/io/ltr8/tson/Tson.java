@@ -90,6 +90,8 @@ public final class Tson {
     private final TsonCompiledVocabularyRegistry core;
     private final TsonCompiledSchemaRegistry tree;
     private final TsonCompiledSchemaRegistry bind;
+    /** One for every caller: a tree writer is immutable, and building one copies its vocabulary's write table. */
+    private final TsonTreeWriter treeWriter;
 
     /**
      * Read from the schema registry's config, the one statement of it: what the schemas are linked under is what
@@ -102,6 +104,7 @@ public final class Tson {
         ProcessorConfig config = core.schemaRegistry().config();
         this.policy = config.processorPolicy();
         this.core = core;
+        this.treeWriter = new TsonTreeWriter(core.schemaRegistry().atoms());
         this.dataBindContext = config.dataBindContext();
         this.tree = TsonCompiledSchemaRegistry.tree(core);
         this.bind = TsonCompiledSchemaRegistry.bind(core);
@@ -219,7 +222,7 @@ public final class Tson {
 
     /** A {@link TsonTreeWriter} -- an immutable {@code TsonValue} tree back to TSON text, the inverse of {@link #treeReader()}. */
     public TsonTreeWriter treeWriter() {
-        return new TsonTreeWriter();
+        return treeWriter;
     }
 
     /**

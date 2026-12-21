@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.LimitsPolicy;
@@ -97,7 +98,8 @@ public final class TsonTreeReader {
      *         bound objects this reader cannot assemble into a tree
      */
     public TsonTreeReader(TsonCompiledSchemaRegistry tree) {
-        this(requireTreeMode(tree), DiagnosticsReceiver.throwing(), null, new SchemalessTreeReader(),
+        this(requireTreeMode(tree), DiagnosticsReceiver.throwing(), null,
+                new SchemalessTreeReader(tree.core().schemaRegistry().atoms()),
                 tree.core().schemaRegistry().config().processorPolicy());
     }
 
@@ -134,7 +136,7 @@ public final class TsonTreeReader {
      * read has no registry to take a policy from, so this is where it is stated.
      */
     public TsonTreeReader(ProcessorPolicy policy) {
-        this(null, DiagnosticsReceiver.throwing(), null, new SchemalessTreeReader(),
+        this(null, DiagnosticsReceiver.throwing(), null, new SchemalessTreeReader(StandardAtoms.VOCABULARY),
                 Objects.requireNonNull(policy, "policy"));
     }
 
@@ -189,7 +191,7 @@ public final class TsonTreeReader {
      * schema-aware read resolves type-refs against its compiled schema.
      */
     public TsonTreeReader preservingUnknownTypeRefs() {
-        return new TsonTreeReader(tree, receiver, schemaUris, SchemalessTreeReader.preserving(), policy);
+        return new TsonTreeReader(tree, receiver, schemaUris, schemaless.preserving(), policy);
     }
 
     /**

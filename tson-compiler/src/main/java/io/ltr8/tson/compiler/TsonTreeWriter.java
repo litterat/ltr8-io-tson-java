@@ -2,8 +2,10 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.compiler.writer.TreeValueWriter;
 import io.ltr8.bind.DataBindException;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.tree.*;
 import io.ltr8.tson.tree.TsonDocument;
 import io.ltr8.tson.tree.TsonValue;
@@ -39,19 +41,29 @@ import java.io.UncheckedIOException;
 public final class TsonTreeWriter {
 
     /**
-     * The engine this facade puts a document around -- see {@link TreeValueWriter}. Stateless past its atom
-     * table, so one instance serves every writer.
+     * The engine of every writer over the standard vocabulary -- see {@link TreeValueWriter}. Stateless past its atom
+     * table, so one instance serves all of them.
      */
-    private static final TreeValueWriter ENGINE = new TreeValueWriter();
+    private static final TreeValueWriter STANDARD = new TreeValueWriter(StandardAtoms.VOCABULARY);
+
+    /** The engine this facade puts a document around, shared by every writer derived from this one. */
+    private final TreeValueWriter engine;
 
     /** The document header this writer emits, if any -- see {@link #describing}. */
     private final TsonDocumentHeader header;
 
+    /** A writer of the atoms {@link StandardAtoms#VOCABULARY} declares. */
     public TsonTreeWriter() {
-        this(TsonDocumentHeader.NONE);
+        this(STANDARD, TsonDocumentHeader.NONE);
     }
 
-    private TsonTreeWriter(TsonDocumentHeader header) {
+    /** A writer of the atoms {@code atoms} declares: a registry's ({@code TsonSchemaRegistry#atoms}). */
+    public TsonTreeWriter(AtomVocabulary atoms) {
+        this(new TreeValueWriter(atoms), TsonDocumentHeader.NONE);
+    }
+
+    private TsonTreeWriter(TreeValueWriter engine, TsonDocumentHeader header) {
+        this.engine = engine;
         this.header = header;
     }
 
@@ -71,7 +83,7 @@ public final class TsonTreeWriter {
      * plain writer keeps writing a bare value and a caller opts in per writer, exactly as the readers derive.
      */
     public TsonTreeWriter describing(String schemaUri) {
-        return new TsonTreeWriter(header.describing(schemaUri));
+        return new TsonTreeWriter(engine, header.describing(schemaUri));
     }
 
     /**
@@ -79,7 +91,7 @@ public final class TsonTreeWriter {
      * emitted first when {@link #describing} is also in force (§2.2 fixes the order).
      */
     public TsonTreeWriter identifiedBy(String documentId) {
-        return new TsonTreeWriter(header.identifiedBy(documentId));
+        return new TsonTreeWriter(engine, header.identifiedBy(documentId));
     }
 
     /**
@@ -114,7 +126,7 @@ public final class TsonTreeWriter {
     private TsonTreeWriter forDocument(TsonDocument document) {
         TsonTreeWriter writer = this;
         if (!document.imports().isEmpty()) {
-            writer = new TsonTreeWriter(writer.header.importing(document.imports()));
+            writer = new TsonTreeWriter(engine, writer.header.importing(document.imports()));
         }
         if (document.id().isPresent()) {
             writer = writer.identifiedBy(document.id().get());
@@ -167,7 +179,7 @@ public final class TsonTreeWriter {
         try {
             TsonDataEmitter emitter = new TsonDataEmitter(sink);
             header.emit(emitter);
-            ENGINE.write(node, emitter);
+            engine.write(node, emitter);
             emitter.flush();
         } catch (DataBindException e) {
             throw new WriteException("cannot write TsonValue as TSON: " + e.getMessage(), e);
@@ -183,7 +195,7 @@ public final class TsonTreeWriter {
             requireRootType(node);
             TsonDataEmitter emitter = new TsonDataEmitter(out);
             header.emit(emitter);
-            ENGINE.write(node, emitter);
+            engine.write(node, emitter);
         } catch (DataBindException e) {
             throw new WriteException("cannot write TsonValue as TSON: " + e.getMessage(), e);
         }

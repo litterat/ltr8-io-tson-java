@@ -14,14 +14,15 @@ import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
 import io.ltr8.bind.DataClassUnion;
-import io.ltr8.tson.atom.VocabularyAtoms;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.json.JsonDataEmitter;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.meta.Namespace;
 
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -63,7 +64,7 @@ public final class DataClassObjectWriter {
 
     /**
      * The reverse of the built-in vocabulary's name-&gt;{@code AtomType} map, keyed by the <em>wire</em>
-     * class -- see {@link VocabularyAtoms}. A per-writer mutable copy, the write-side mirror of {@code
+     * class ({@link AtomVocabulary#writes}). A per-writer mutable copy, the write-side mirror of {@code
      * DataBindContext#registerAtom}.
      *
      * <p><b>Every entry in it encodes as a JSON string</b>, and that is not a coincidence to be rechecked
@@ -73,14 +74,15 @@ public final class DataClassObjectWriter {
      * a vocabulary atom" and "how is it spelled", where dispatching on {@code instanceof Number} would put a
      * {@code long} and a {@code BigInteger} down one branch and write neither by its family.
      */
-    private final Map<Class<?>, WrittenAtom> vocabularyAtoms = VocabularyAtoms.defaults();
+    private final Map<Class<?>, WrittenAtom> vocabularyAtoms;
 
     /** Whether a non-empty annotation set is dropped ({@code true}) or refused (§4.3's default). */
     private final boolean stripAnnotations;
 
-    public DataClassObjectWriter(DataBindContext context, boolean stripAnnotations) {
+    public DataClassObjectWriter(DataBindContext context, boolean stripAnnotations, AtomVocabulary atoms) {
         this.context = context;
         this.stripAnnotations = stripAnnotations;
+        this.vocabularyAtoms = new HashMap<>(atoms.writes());
     }
 
     /**

@@ -7,9 +7,7 @@ import java.util.Map;
 
 /**
  * The reverse of {@link BuiltinTypeVocabulary}'s name-&gt;{@link AtomType} table: which {@code AtomType}
- * (and under what type-ref name) writes a given JDK-backed host class's values. Shared by the two writers
- * that turn a value into TSON text -- {@code TsonObjectWriter} (a Java object graph) and
- * {@code TsonTreeWriter} (a {@code TsonValue} tree).
+ * (and under what type-ref name) writes a given JDK-backed host class's values.
  *
  * <p>Stated per host class by the library that declares the atom, not derived from {@code BuiltinTypeVocabulary}
  * wholesale: a host class appears only where one name is the right annotation for its values. One that appears

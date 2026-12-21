@@ -304,7 +304,7 @@ final class RecordReader implements JsonTypeReader<Object>, ExactReader {
         } catch (RuntimeException ignored) {
             return written;   // already reported by the field's own reader
         }
-        if (!Objects.equals(ValueIdentity.of(value), ValueIdentity.of(pin.pinned()))) {
+        if (!Objects.equals(ValueIdentity.of(plan.atoms, value), ValueIdentity.of(plan.atoms, pin.pinned()))) {
             plan.field(ctx, at, memberName).report(plan.rules.fixedFieldContradicted(memberName,
                     Nodes.rendered(pin.pinned()), content));
         }

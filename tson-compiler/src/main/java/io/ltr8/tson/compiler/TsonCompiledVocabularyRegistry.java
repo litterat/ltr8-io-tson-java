@@ -18,6 +18,7 @@ import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -200,6 +201,11 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
     @Override
     public LimitsPolicy limits() {
         return config().processorPolicy().limits();
+    }
+
+    @Override
+    public AtomVocabulary atoms() {
+        return schemaRegistry.atoms();
     }
 
     @Override

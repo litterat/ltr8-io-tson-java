@@ -76,7 +76,7 @@ final class RecordBindReader extends RecordAbstractReader<Object> {
                              TsonTypeReaderResolver resolver, ValueReaderContext context,
                              SchemaLocation schemaLocation,
                              AnnotationTypes annotationTypes) {
-        super(name, displayName, body, tokenAware(name, descriptor.fields(),
+        super(name, displayName, body, context.atoms(), tokenAware(name, descriptor.fields(),
                 descriptor.annotationsCarrier().orElse(null), resolver, context, schemaLocation), schemaLocation,
                 fieldNameRule(name, body, context));
         this.descriptor = descriptor;
@@ -191,7 +191,7 @@ final class RecordBindReader extends RecordAbstractReader<Object> {
                 return AtomTypeReader.of(name, RawTokenParser.INSTANCE, location);
             }
             // Otherwise by the field's declared type, as tree mode does -- see FieldReaders.byType.
-            return FieldReaders.declared(resolver, context, fieldName, field);
+            return FieldReaders.declared(resolver, context, context.atoms(), fieldName, field);
         };
     }
 
@@ -335,7 +335,7 @@ final class RecordBindReader extends RecordAbstractReader<Object> {
             if (context.subtypesOf(name, typeDefinition).isEmpty()) {
                 if (dataClass instanceof DataClassUnion union) {
                     String displayName = context.displayName(name, typeDefinition);
-                    return new GroupUnionBindReader(name, displayName, body,
+                    return new GroupUnionBindReader(name, displayName, body, context.atoms(),
                             labelledChoice(displayName, body, union), resolver, context.locationOf(name),
                             fieldNameRule(name, body, context));
                 }

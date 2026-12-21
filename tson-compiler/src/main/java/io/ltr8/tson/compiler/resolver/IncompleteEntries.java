@@ -6,6 +6,7 @@ import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.ast.EmptyBrace;
 import io.ltr8.tson.compiler.ast.RecordValue;
 import io.ltr8.tson.compiler.reader.ValueIdentity;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.FieldRole;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -84,8 +85,9 @@ public final class IncompleteEntries {
      * written value with ({@link ValueIdentity}). A construction left open is judged where it is declared, since
      * nothing need complete it.
      */
-    static void requirePinned(String name, String constructorName, String field, Object written, Object pinned) {
-        if (written == null || !ValueIdentity.of(written).equals(ValueIdentity.of(pinned))) {
+    static void requirePinned(AtomVocabulary atoms, String name, String constructorName, String field, Object written,
+                              Object pinned) {
+        if (written == null || !ValueIdentity.of(atoms, written).equals(ValueIdentity.of(atoms, pinned))) {
             throw new SchemaValidationException("'" + name + "': " + new RecordDiagnostics(constructorName, "")
                     .fixedFieldContradicted(field, "", "").message());
         }

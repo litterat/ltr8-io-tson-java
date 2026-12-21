@@ -294,7 +294,7 @@ final class BindTargets {
         TsonTypeReader<?> element = to(site.resolver().resolve(array.body.elementType()),
                 collection.arrayDataClass(), what + "'s element", targetName + "'s element", site, false);
         return new ArrayBindReader(top ? site.field() : array.name, top ? site.field() : array.displayName,
-                array.body, collection, element, array.schemaLocation, array.elementsAreNames);
+                array.body, array.atoms, collection, element, array.schemaLocation, array.elementsAreNames);
     }
 
     private static TsonTypeReader<?> map(MapBindReader map, DataClass target, String what, String where, Site site,
@@ -316,7 +316,7 @@ final class BindTargets {
         TsonTypeReader<?> value = to(site.resolver().resolve(map.body.valueType()), keyed.valueDataClass(),
                 what + "'s value", targetName + "'s value", site, false);
         return new MapBindReader(top ? site.field() : map.name, top ? site.field() : map.displayName, map.body,
-                keyed, key, value, map.schemaLocation, map.keysAreNames, map.namespace);
+                map.atoms, keyed, key, value, map.schemaLocation, map.keysAreNames, map.namespace);
     }
 
     /**

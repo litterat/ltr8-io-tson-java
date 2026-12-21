@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
@@ -19,6 +20,7 @@ import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.SchemaPositions;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
@@ -113,6 +115,8 @@ class DefinitionResolverTest {
                     + "false voidable: false role: \"FREE\" } \"signed\" => { type: boolean optional: false "
                     + "voidable: false role: \"FREE\" } } groups: [] extension: \"OPEN\" discriminators: [] }";
 
+    private static final AtomVocabulary ATOMS = StandardAtoms.VOCABULARY;
+
     /** Throws if ever actually invoked -- most tests below never reach {@code Instance}/{@code AtomRefinement} binding at all; the ones that do build their own {@link DefinitionResolver} wrapping a real compiled reader instead of using this field. */
     private static final ConstructionReader NEVER_CALLED = (type, value) -> {
         throw new UnsupportedOperationException("'" + type + "': not exercised by this test");
@@ -132,7 +136,7 @@ class DefinitionResolverTest {
      */
     private final Map<String, Top> resolved = new LinkedHashMap<>();
 
-    private final DefinitionResolver resolver = new DefinitionResolver(NEVER_CALLED, EMPTY_NAMESPACE, resolved::get);
+    private final DefinitionResolver resolver = new DefinitionResolver(ATOMS, NEVER_CALLED, EMPTY_NAMESPACE, resolved::get);
     private final TsonObjectWriter mapper = new TsonObjectWriter();
 
     private static DefinitionResolver definitionResolverFor(TsonCompiledVocabulary vocabulary,
@@ -161,7 +165,7 @@ class DefinitionResolverTest {
                         IdentifierPolicy.none(), (slot, slotType, reference, cell) -> { }, false);
             }
         };
-        return new DefinitionResolver(reader, null, vocabulary.schema().entries()::get, definitionGetter, null,
+        return new DefinitionResolver(ATOMS, reader, null, vocabulary.schema().entries()::get, definitionGetter, null,
                 SchemaPositions.none(), facts, n -> true, vocabulary.compiledSchema()::isKernel, null);
     }
 
@@ -245,7 +249,7 @@ class DefinitionResolverTest {
                 Map.of("unrelated", new io.ltr8.tson.schema.meta.Alias(io.ltr8.tson.schema.meta.TypeRef.of("token")));
         Map<String, Top> entries = new LinkedHashMap<>();
         DefinitionResolver resolverWithIrrelevantNamespace =
-                new DefinitionResolver(NEVER_CALLED, irrelevantStructureNamespace::get, entries::get);
+                new DefinitionResolver(ATOMS, NEVER_CALLED, irrelevantStructureNamespace::get, entries::get);
 
         Top viaResolve = resolverWithIrrelevantNamespace.resolve(declaration);
         assertEquals(EXPECTED_INTEGER_SIZE, write(viaResolve));
@@ -598,7 +602,7 @@ class DefinitionResolverTest {
     @Test
     void aCompositionsNameTypesAreJudgedOnceEveryEntryIsReady() {
         List<String> lookedUp = new java.util.ArrayList<>();
-        DefinitionResolver judging = new DefinitionResolver(NEVER_CALLED, EMPTY_NAMESPACE, name -> {
+        DefinitionResolver judging = new DefinitionResolver(ATOMS, NEVER_CALLED, EMPTY_NAMESPACE, name -> {
             lookedUp.add(name);
             return resolved.get(name);
         });
@@ -1084,7 +1088,7 @@ class DefinitionResolverTest {
         // integer_type is a constructor of types, so `!integer_type ^ { ... }` is its construction left open (§5.5);
         // it has no required field, so nothing is left open, and the construction is written without the `^`.
         Namespace<Top> metaKernelEntries = KernelBootstrapResolver.kernelSchema().entries();
-        DefinitionResolver metaKernelBackedResolver = new DefinitionResolver(NEVER_CALLED, metaKernelEntries::get,
+        DefinitionResolver metaKernelBackedResolver = new DefinitionResolver(ATOMS, NEVER_CALLED, metaKernelEntries::get,
                 metaKernelEntries::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2026/40/m/meta.tn"
@@ -1101,7 +1105,8 @@ class DefinitionResolverTest {
         // top resolves fine (a fresh record) but isn't
         // atom-family -- !top ^ {...} must be rejected (§5.5).
         Namespace<Top> metaKernelEntries = KernelBootstrapResolver.kernelSchema().entries();
-        DefinitionResolver metaKernelBackedResolver = new DefinitionResolver(NEVER_CALLED, EMPTY_NAMESPACE, metaKernelEntries::get);
+        DefinitionResolver metaKernelBackedResolver = new DefinitionResolver(ATOMS, NEVER_CALLED, EMPTY_NAMESPACE,
+                metaKernelEntries::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2026/40/m/meta.tn"
                 !schema { bad => !meta.top ^ { x: integer } }""").parseSchemaDocument().body();
@@ -1469,7 +1474,7 @@ class DefinitionResolverTest {
                 !!import:"https://tson.io/2026/40/m/meta.tn"
                 !schema { bad => !integer ^ { min: 1 } }""").parseSchemaDocument().body();
         Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
-        DefinitionResolver gapResolver = new DefinitionResolver(NEVER_CALLED, namespace::get, namespace::get);
+        DefinitionResolver gapResolver = new DefinitionResolver(ATOMS, NEVER_CALLED, namespace::get, namespace::get);
 
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
                 () -> gapResolver.resolve(schemaMap.declarations().get("bad")));
@@ -1487,7 +1492,7 @@ class DefinitionResolverTest {
                 !schema { bad => !integer ^ { min: 1 } }""").parseSchemaDocument().body();
         Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
         IllegalStateException fault = new IllegalStateException("an invariant broke");
-        DefinitionResolver faulty = new DefinitionResolver((type, value) -> {
+        DefinitionResolver faulty = new DefinitionResolver(ATOMS, (type, value) -> {
             throw fault;
         }, namespace::get, namespace::get);
 
@@ -1503,7 +1508,7 @@ class DefinitionResolverTest {
                 !schema { noted => @integer:1 { x: integer } }""").parseSchemaDocument().body();
         Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
         IllegalStateException fault = new IllegalStateException("an invariant broke");
-        DefinitionResolver faulty = new DefinitionResolver(NEVER_CALLED, (type, value, foreign) -> {
+        DefinitionResolver faulty = new DefinitionResolver(ATOMS, NEVER_CALLED, (type, value, foreign) -> {
             throw fault;
         }, namespace::get, namespace::get, null, SchemaPositions.none(), new LinkedHashMap<>(), name -> true,
                 name -> true, null);

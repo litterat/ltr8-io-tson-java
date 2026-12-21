@@ -14,6 +14,7 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
@@ -61,10 +62,10 @@ final class MapBindReader extends MapAbstractReader<Object> {
      */
     final String namespace;
 
-    public MapBindReader(String name, String displayName, MapBody body, DataClassMap descriptor,
+    public MapBindReader(String name, String displayName, MapBody body, AtomVocabulary atoms, DataClassMap descriptor,
                          TsonTypeReaderResolver resolver, SchemaLocation schemaLocation,
                          AnnotationTypes annotationTypes, boolean keysAreNames, String namespace) {
-        super(name, displayName, body,
+        super(name, displayName, body, atoms,
                 ElementBridging.wrap(AnnotationBoxing.wrap(resolver.resolve(body.keyType().name()),
                         descriptor.keyDataClass(), annotationTypes), descriptor.keyDataClass()),
                 ElementBridging.wrap(AnnotationBoxing.wrap(resolver.resolve(body.valueType()),
@@ -75,9 +76,10 @@ final class MapBindReader extends MapAbstractReader<Object> {
     }
 
     /** Over key and value readers already bound to {@code descriptor}'s own -- {@link BindTargets}' rebuild. */
-    MapBindReader(String name, String displayName, MapBody body, DataClassMap descriptor, TsonTypeReader<?> key,
-                  TsonTypeReader<?> value, SchemaLocation schemaLocation, boolean keysAreNames, String namespace) {
-        super(name, displayName, body, key, value, schemaLocation, keysAreNames);
+    MapBindReader(String name, String displayName, MapBody body, AtomVocabulary atoms, DataClassMap descriptor,
+                  TsonTypeReader<?> key, TsonTypeReader<?> value, SchemaLocation schemaLocation, boolean keysAreNames,
+                  String namespace) {
+        super(name, displayName, body, atoms, key, value, schemaLocation, keysAreNames);
         this.descriptor = descriptor;
         this.namespace = namespace;
     }
@@ -160,7 +162,8 @@ final class MapBindReader extends MapAbstractReader<Object> {
                 throw new BindMismatchException("'" + name + "' is a map, and " + dataClass.typeClass().getName()
                         + ", which it binds to, is not map-shaped in this bind context");
             }
-            return new MapBindReader(name, context.displayName(name, typeDefinition), body, descriptor, resolver,
+            return new MapBindReader(name, context.displayName(name, typeDefinition), body, context.atoms(), descriptor,
+                    resolver,
                     context.locationOf(name), AnnotationTypes.of(context),
                     keysAreNames(body, context), namespace);
         }

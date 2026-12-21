@@ -4,6 +4,7 @@ import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 
 /**
  * Tree mode's atom position: the family's parser runs, and the JSON value comes back unchanged.
@@ -34,8 +35,8 @@ final class TreeAtomReader implements JsonTypeReader<JsonValue> {
      * The reader a set's elements are read at: an atom's is {@link TreeAtomKeyedReader} over the same parser.
      * Any other element is compound, and its node is all a tree read has.
      */
-    static JsonTypeReader<?> keyed(JsonTypeReader<?> element) {
-        return element instanceof TreeAtomReader atom ? new TreeAtomKeyedReader(atom.delegate) : element;
+    static JsonTypeReader<?> keyed(JsonTypeReader<?> element, AtomVocabulary atoms) {
+        return element instanceof TreeAtomReader atom ? new TreeAtomKeyedReader(atom.delegate, atoms) : element;
     }
 
     private final JsonTypeReader<?> delegate;

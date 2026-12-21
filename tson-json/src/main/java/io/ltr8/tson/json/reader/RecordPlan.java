@@ -7,6 +7,7 @@ import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.SubsumptionDiagnostics;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.json.JsonReadContext;
@@ -44,6 +45,7 @@ final class RecordPlan {
 
     final String name;
     final JsonSchemaLocation schemaLocation;
+    final AtomVocabulary atoms;
 
     /**
      * What this type is called in a message ({@link EntryDisplayName}), where {@link #name} is the entry a
@@ -110,6 +112,7 @@ final class RecordPlan {
         RecordBody body = (RecordBody) definition;
         this.name = name;
         this.schemaLocation = context.locationOf(name);
+        this.atoms = context.atoms();
         this.displayName = EntryDisplayName.of(name, context.linked());
         this.selfNames = Set.copyOf(context.admitting(List.of(name)));
         int count = body.fields().size();

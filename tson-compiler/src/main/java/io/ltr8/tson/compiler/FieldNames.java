@@ -177,7 +177,7 @@ final class FieldNames {
             if (problem.isPresent()) {
                 return problem;
             }
-            String earlier = seen.putIfAbsent(ValueIdentity.of(parser.get().read(field)), field);
+            String earlier = seen.putIfAbsent(ValueIdentity.of(atoms, parser.get().read(field)), field);
             if (earlier != null) {
                 return Optional.of(new EnumLabels.Violation(name, who + ": fields '" + earlier + "' and '"
                         + field + "' are one " + (identifier ? "field name"

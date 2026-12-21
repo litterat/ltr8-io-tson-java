@@ -4,6 +4,7 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.tree.*;
 import io.ltr8.tson.tree.TsonVoid;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -23,10 +24,10 @@ import java.util.Optional;
  */
 final class ArrayTreeReader extends ArrayAbstractReader<TsonValue> {
 
-    public ArrayTreeReader(String name, String displayName, ArrayBody body, TsonTypeReaderResolver resolver,
-                           SchemaLocation schemaLocation, AnnotationTypes annotationTypes, boolean elementsAreNames,
-                           Optional<String> tag) {
-        super(name, displayName, body, resolver, schemaLocation, elementsAreNames);
+    public ArrayTreeReader(String name, String displayName, ArrayBody body, AtomVocabulary atoms,
+                           TsonTypeReaderResolver resolver, SchemaLocation schemaLocation,
+                           AnnotationTypes annotationTypes, boolean elementsAreNames, Optional<String> tag) {
+        super(name, displayName, body, atoms, resolver, schemaLocation, elementsAreNames);
         this.annotationTypes = annotationTypes;
         this.tag = tag;
     }
@@ -45,7 +46,7 @@ final class ArrayTreeReader extends ArrayAbstractReader<TsonValue> {
             if (!(typeDefinition instanceof ArrayBody body)) {
                 throw new IllegalStateException("'" + name + "' is not array-shaped: " + typeDefinition);
             }
-            return new ArrayTreeReader(name, context.authoredName(name, typeDefinition), body, resolver,
+            return new ArrayTreeReader(name, context.authoredName(name, typeDefinition), body, context.atoms(), resolver,
                     context.locationOf(name),
                     AnnotationTypes.of(context), elementsAreNames(body, context), context.tagOf(name));
         }

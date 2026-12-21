@@ -240,7 +240,7 @@ public final class KernelBootstrapResolver {
                     return Bootstrap.this.read(type, value);
                 }
             };
-            this.resolver = new DefinitionResolver(reader, null, order, order, null, positions, facts,
+            this.resolver = new DefinitionResolver(linkedIn.atoms(), reader, null, order, order, null, positions, facts,
                     name -> true, name -> true, null);
         }
 
