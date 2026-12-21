@@ -69,11 +69,11 @@ import java.util.Optional;
  * already-resolved, already-linked schema (a registry's own {@code compile}/{@code get}) picks a mode.
  *
  * <p><b>One binding serves schemas and data.</b> The core resolves through the same context the object readers bind
- * with, {@link #dataBindContext()}: the configured context with the kernel's vocabulary composed under its binder and
- * asked first ({@code SchemaModelNameBinder.over}), so every kernel name binds to the schema model whatever the
- * consumer's binder says, and a schema's value entries ({@code create_order => !operation { ... }}) bind to the
- * consumer's classes as its data does. A value entry no class binds is held as a tree: the schema loads and
- * validates, and {@link #bindRegistry()} refuses it with {@code BIND_MISMATCH} at the entry.
+ * with, {@link #dataBindContext()}: the configured context with the libraries' vocabulary composed under its binder
+ * and asked first ({@code SchemaModelNameBinder.over}), so every name the kernel or a library fixes binds to the
+ * schema model whatever the consumer's binder says, and a schema's value entries ({@code create_order => !operation {
+ * ... }}) bind to the consumer's classes as its data does. A value entry no class binds is held as a tree: the schema
+ * loads and validates, and {@link #bindRegistry()} refuses it with {@code BIND_MISMATCH} at the entry.
  *
  * <p>Out of the box this serves only the six bundled schemas, meta.tn (the kernel), numeric.tn, temporal.tn, net.tn,
  * core.tn and policy.tn: {@link SchemaSource#registeredOnly()} is the default source, so a schema importing anything
@@ -177,17 +177,18 @@ public final class Tson {
          * A {@code Tson} whose registry is a fork, under the config, of a root holding the libraries' documents. The
          * standard libraries in their order share one root per process; any other list links its own on each call.
          *
-         * @throws IllegalArgumentException if two libraries name one identity
+         * @throws IllegalArgumentException if two libraries name one identity, two bind one name, or one binds a name
+         *         the kernel declares or a class under a name no entry of a library's document declares
          * @throws SchemaFetchException if a library's document imports one no library before it holds
          * @throws IllegalStateException if a library's text does not hash to its digest
          */
         public Tson build() {
             // The registry states the config its schemas are linked under, so it holds the context they are actually
-            // bound with: the configured one, the kernel's names composed under its binder. The access's source is
+            // bound with: the configured one, the libraries' names composed under its binder. The access's source is
             // consulted only for URIs outside the libraries.
-            DataBindContext context = SchemaModelNameBinder.over(config.dataBindContext());
-            return new Tson(TsonCompiledVocabularyRegistry.withLibraries(config.withDataBindContext(context),
-                    List.copyOf(libraries)));
+            List<TsonLibrary> stated = List.copyOf(libraries);
+            DataBindContext context = SchemaModelNameBinder.over(config.dataBindContext(), stated);
+            return new Tson(TsonCompiledVocabularyRegistry.withLibraries(config.withDataBindContext(context), stated));
         }
     }
 

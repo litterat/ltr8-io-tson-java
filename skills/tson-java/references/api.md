@@ -45,8 +45,9 @@ public final class Tson {
         public Builder library(TsonLibrary library);         // appended: a library follows every one it imports
         public Builder libraries(List<TsonLibrary> libraries);
         public Builder config(ProcessorConfig config);
-        public Tson build();   // IllegalArgumentException: one identity twice; SchemaFetchException: an import
-                               // no library before it holds; IllegalStateException: text not hashing to its digest
+        public Tson build();   // IllegalArgumentException: one identity twice, two libraries binding one name, or
+                               // one binding a kernel name; SchemaFetchException: an import no library before it
+                               // holds; IllegalStateException: text not hashing to its digest
     }
 }
 ```
@@ -60,8 +61,12 @@ own, so two requests may send different documents under one `!!id`.
 .build()` holds meta.tn and numeric.tn, and refuses a schema importing temporal.tn as `SCHEMA_NOT_PERMITTED`. A
 library of one's own is `TsonLibrary.of(id, sha256, () -> text).build()` (or `of(id, sha256, anchor, resource)`, a
 classpath resource; the builder also states the document's atoms as `AtomLibrary.Builder` does), and a schema
-importing it loads under the default source. Only the standard list shares its root across the process; any other
-links its own at each `build()`.
+importing it loads under the default source. A library states the classes its entries bind to, each under the name
+its `@Typename` declares, in any package: every `family` body, and `binds(Class)` for a model class that is no
+family's. Such a library fixes those names and every name its document declares at a path: they bind there whatever
+the consumer's binder answers, and one no class binds is refused. A host class it reads from string content, or states
+with `scalar(Class)`, binds as one value in the `Tson`'s context. Only the standard list shares its root across the
+process; any other links its own at each `build()`.
 `tson.lock()` closes the library ([TSON-SCHEMA] §10.1): it compiles every schema the instance holds in tree and bind
 mode, throwing the first failure (`lock(receiver)` reports each, at its schema's root), and from then on loads
 nothing. A document naming a schema it does not hold is `SCHEMA_NOT_PERMITTED`, with nothing fetched, the message
@@ -557,13 +562,14 @@ everything, are fail-fast by design.
   `FieldName`, `TokenEvent`, `VoidEvent`,
   `EmptyBraceEvent`, `TypeRef`,
   `AnnotationStart`/`End`; `TsonEventSource`, `ListEventSource`.
-- `io.ltr8.tson.compiler.config` — `ResolverBindContext` (`defaultContext()`, `registerDefaults(builder)`: the schema
-  pipeline's own bind context), `SchemaModelNameBinder` (`INSTANCE`, `defaultContext()`, `contextExtendedWith(binder)`,
-  `extendedWith(binder)`, `over(context)`: every entry of meta.tn (its root names and its members of `meta`, `atom`,
-  `numeric`, `unicode`, `net` and `binary`) and each library's members under its map (`numeric`, `temporal`, `net`) bound to
-  the schema model, each by its path (`numeric.integer_type` to `io.ltr8.tson.schema.numeric.IntegerType`), every other
-  name to the consumer's — `over` is what `Tson.of` builds its one
-  context with), and `SourcePositionStringBridge`.
+- `io.ltr8.tson.compiler.config` — `ResolverBindContext` (`defaultContext()`, `registerDefaults(builder[,
+  libraries])`, `registerAbsent(builder[, libraries])`: the schema pipeline's own bind context, the libraries'
+  scalars among it), `SchemaModelNameBinder` (`INSTANCE`, `of(libraries)`, `defaultContext()`,
+  `contextExtendedWith(binder)`, `extendedWith(binder[, libraries])`, `over(context[, libraries])`: every entry of
+  meta.tn bound to the schema model by its path (`numeric.integer_type` to `io.ltr8.tson.schema.numeric.IntegerType`),
+  each name a library binding classes fixes bound to its class, every other name to the consumer's; a form with no
+  libraries takes `StandardLibraries.ALL` — `over` is what `Tson.Builder.build()` builds its one context with), and
+  `SourcePositionStringBridge`.
 
 ---
 
@@ -671,7 +677,6 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 public final class TsonBundledSchemas {
     public static final String META_ID / NUMERIC_ID / TEMPORAL_ID / NET_ID / CORE_ID / POLICY_ID; // META_ID: kernel
     public static final String META_SHA256 / NUMERIC_SHA256 / TEMPORAL_SHA256 / NET_SHA256 / CORE_SHA256 / POLICY_SHA256;
-    public static final List<String> LIBRARY_IDS;       // numeric, temporal, net: each imports the kernel alone
     public static boolean isKernel(String identity);    // meta.tn, the one kernel document, pre-loaded
     public static String fetch(String uri);
 }
@@ -683,6 +688,10 @@ public final class TsonLibrary {                        // one pre-loaded docume
     public String sha256();
     public String text();
     public AtomLibrary atoms();
+    public List<Class<?>> bound();                      // family bodies and binds(...), in the order stated
+    public List<Class<?>> scalars();                    // read from STRING content, or scalar(...), in order
+    // Builder: family/name/reads/writes/identity/atom as AtomLibrary.Builder's, binds(Class), scalar(Class);
+    // build() refuses a bound class declaring no @Typename, naming it
 }
 ```
 

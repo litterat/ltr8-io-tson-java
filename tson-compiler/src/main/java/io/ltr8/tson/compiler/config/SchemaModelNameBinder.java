@@ -7,29 +7,35 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonLibrary;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Stream;
 
 /**
  * The {@link DataNameBinder} for the schema model: the names the kernel, meta.tn, declares -- its root vocabulary and
  * its members of {@code meta}, {@code atom}, {@code numeric}, {@code unicode}, {@code net} and {@code binary} -- and
- * the members numeric.tn adds to {@code numeric}, temporal.tn declares under {@code temporal} and net.tn adds to
- * {@code net}.
+ * the names each other library binding a class fixes: every entry its document declares at a path, and the name of
+ * every class it binds ({@link TsonLibrary#bound()}). A form taking no libraries takes {@link StandardLibraries#ALL}.
  *
- * <p><b>One rule, the one a consumer's dotted name follows</b> ({@link DataNameBinder.DefaultDataNameBinder}): every
- * segment before the last is a sub-package of {@code io.ltr8.tson.schema}, and the last is mangled from snake_case to
- * PascalCase, so {@code numeric.integer_type} is {@code io.ltr8.tson.schema.numeric.IntegerType}, {@code
- * unicode.text_type} is {@code unicode.TextType} and {@code net.ipv4_type} is {@code net.Ipv4Type}. The model has one
- * package per namespace for exactly this reason: a class lives where its entry is declared. {@link #ALIASES}, keyed
- * by the full path, covers a name the mangling does not reach its class from ({@code temporal.datetime_type} is
- * {@code temporal.DateTimeType}). A root name binds into {@code io.ltr8.tson.schema} itself, where no class is any
- * entry's, so none binds a class and the bind lookup moves along its chain.
+ * <p><b>The kernel's names follow the rule a consumer's dotted name follows</b> ({@link
+ * DataNameBinder.DefaultDataNameBinder}): every segment before the last is a sub-package of {@code
+ * io.ltr8.tson.schema}, and the last is mangled from snake_case to PascalCase, so {@code numeric.integer_type} is
+ * {@code io.ltr8.tson.schema.numeric.IntegerType} and {@code unicode.text_type} is {@code unicode.TextType}. The model
+ * has one package per namespace for exactly this reason: a class lives where its entry is declared. {@link #ALIASES},
+ * keyed by the full path, covers a name the mangling does not reach its class from. A root name binds into {@code
+ * io.ltr8.tson.schema} itself, where no class is any entry's, so none binds a class and the bind lookup moves along
+ * its chain. <b>Another library's names bind to its classes</b>, each under the name it declares ({@link
+ * DataNameBinder#ofClasses}), in whatever package it lives: one binder over every library's classes, so two binding
+ * one name are refused naming both, and one binding a name the kernel declares is refused.
  *
  * <p><b>It answers only for that vocabulary, by declaring document.</b> Those entries are the ones whose values the
  * schema model describes; the libraries' roots, core.tn and policy.tn declare ordinary types over them, whose values are
@@ -37,8 +43,9 @@ import java.util.stream.Stream;
  * consumer's own. The packages also hold classes no schema declares -- {@code Token}, {@code ParametricEntry}, {@code
  * ValueEntry} and the like, the resolver's own model -- and a name that merely mangles to one of
  * them ({@code meta.token}) is not this binder's: it refuses it, so a consumer's type of that name binds through the
- * consumer's binder. The vocabulary is read from the bundled sources themselves, once ({@link Vocabulary}), so it
- * cannot drift from them.
+ * consumer's binder. A fixed name no class binds ({@code numeric.ieee_format}) is refused, never the consumer's. The
+ * vocabulary is read from the documents themselves ({@link Vocabulary}), so it cannot drift from them: the standard
+ * libraries' once per process, any other list's where it is composed.
  *
  * <p>A constructor's description in the kernel ({@code record => meta.product & { fields: ... }}) has the
  * shape of the {@code *Body} class that represents a bound instance of it ({@link
@@ -62,7 +69,7 @@ public final class SchemaModelNameBinder {
     private SchemaModelNameBinder() {
     }
 
-    /** The package a vocabulary name's segments before the last are sub-packages of. */
+    /** The package a kernel name's segments before the last are sub-packages of. */
     private static final String PACKAGE = "io.ltr8.tson.schema";
 
     /** Full path to the path its class is mangled from, where the entry's own name does not reach it. */
@@ -77,24 +84,24 @@ public final class SchemaModelNameBinder {
             Map.entry("meta.dependent", "meta.dependent_body"),
             Map.entry("meta.apply", "meta.apply_body"),
             Map.entry("meta.ref", "meta.ref_body"),
-            Map.entry("meta.enum_type", "meta.enum_body"),
-
-            Map.entry("temporal.datetime_type", "temporal.date_time_type"));
+            Map.entry("meta.enum_type", "meta.enum_body"));
 
     private static final DataNameBinder MANGLED = new DataNameBinder.DefaultDataNameBinder(Set.of(PACKAGE), ALIASES);
 
+    /** {@link #of} over {@link StandardLibraries#ALL}. */
+    public static final DataNameBinder INSTANCE = name -> Vocabulary.standard().resolve(name, null);
+
     /**
-     * The schema model's binder: a name the kernel declares, or a library declares under its own map, bound by its
-     * path, each segment before the last a sub-package of {@code io.ltr8.tson.schema}; any other name is refused,
-     * whatever class it would mangle to.
+     * The schema model's binder over {@code libraries}: a name the kernel declares, bound by its path; a name another
+     * of them fixes, bound to its class; any other name is refused, whatever class it would mangle to.
+     *
+     * @throws IllegalArgumentException if two of the libraries bind one name, or one binds a name the kernel declares
+     *         or a class under a name no entry of a library's document declares
      */
-    public static final DataNameBinder INSTANCE = name -> {
-        if (!Vocabulary.NAMES.contains(name)) {
-            throw new DataBindException("'" + name + "' is declared by neither the kernel nor under a bundled "
-                    + "library's 'numeric', 'temporal' or 'net' map, so the schema model does not bind it");
-        }
-        return MANGLED.resolve(name);
-    };
+    public static DataNameBinder of(List<TsonLibrary> libraries) {
+        Vocabulary vocabulary = Vocabulary.of(libraries);
+        return name -> vocabulary.resolve(name, null);
+    }
 
     /**
      * The schema model's default context -- {@link ResolverBindContext}'s own built-in atom
@@ -121,40 +128,60 @@ public final class SchemaModelNameBinder {
         return context(extendedWith(additional));
     }
 
-    /**
-     * The one context a processor binds schemas and data through, from the context a consumer configured: that
-     * context's binder, profile and atom registrations, with {@link #INSTANCE} composed with its binder ({@link
-     * #extendedWith}), and the schema model's own registrations added where it lacks them ({@link
-     * ResolverBindContext#registerAbsent}). The names of the kernel and under the libraries' maps are fixed; every
-     * other name is the consumer's binder's to answer.
-     */
+    /** {@link #over(DataBindContext, List)} over {@link StandardLibraries#ALL}. */
     public static DataBindContext over(DataBindContext consumer) {
-        Objects.requireNonNull(consumer, "consumer");
-        DataBindContext.Builder builder = consumer.toBuilder().nameBinder(extendedWith(consumer.nameBinder()));
-        return ResolverBindContext.registerAbsent(builder).build();
+        return over(consumer, StandardLibraries.ALL);
     }
 
     /**
-     * {@link #INSTANCE} for a name of its vocabulary, {@code additional} for every other -- the
-     * binder half of {@link #contextExtendedWith}, for a caller assembling a {@link DataBindContext} themselves.
+     * The one context a processor binds schemas and data through, from the context a consumer configured: that
+     * context's binder, profile and atom registrations, with the schema model's binder over {@code libraries}
+     * composed with its binder ({@link #extendedWith(DataNameBinder, List)}), and the libraries' scalars and the
+     * schema model's own registrations added where it lacks them ({@link ResolverBindContext#registerAbsent(
+     * DataBindContext.Builder, List)}). The names of the kernel and the libraries are fixed; every other name is the
+     * consumer's binder's to answer.
      *
-     * <p>Decided by the name, never by a failed lookup: a vocabulary name {@link #INSTANCE} binds no class for
-     * ({@code enum}, {@code set}) is still not the consumer's; and a name outside the vocabulary never reaches the
+     * @throws IllegalArgumentException if two of the libraries bind one name, or one binds a name the kernel declares
+     *         or a class under a name no entry of a library's document declares
+     */
+    public static DataBindContext over(DataBindContext consumer, List<TsonLibrary> libraries) {
+        Objects.requireNonNull(consumer, "consumer");
+        DataBindContext.Builder builder = consumer.toBuilder()
+                .nameBinder(extendedWith(consumer.nameBinder(), libraries));
+        return ResolverBindContext.registerAbsent(builder, libraries).build();
+    }
+
+    /** {@link #extendedWith(DataNameBinder, List)} over {@link StandardLibraries#ALL}. */
+    public static DataNameBinder extendedWith(DataNameBinder additional) {
+        return extendedWith(additional, StandardLibraries.ALL);
+    }
+
+    /**
+     * {@link #of} over {@code libraries} for a name of its vocabulary, {@code additional} for every other -- the
+     * binder half of {@link #over(DataBindContext, List)}, for a caller assembling a {@link DataBindContext}
+     * themselves.
+     *
+     * <p>Decided by the name, never by a failed lookup: a vocabulary name no class binds ({@code enum}, {@code set},
+     * {@code numeric.ieee_format}) is still not the consumer's; and a name outside the vocabulary never reaches the
      * schema model, whatever class it would mangle to. A {@link DataBindException} from {@code additional}
      * propagates as it stands: it names what that consumer's own binder searched, which is where the name was
      * expected to be. A type asked within its namespace reaches {@code additional} with it.
+     *
+     * @throws IllegalArgumentException if two of the libraries bind one name, or one binds a name the kernel declares
+     *         or a class under a name no entry of a library's document declares
      */
-    public static DataNameBinder extendedWith(DataNameBinder additional) {
+    public static DataNameBinder extendedWith(DataNameBinder additional, List<TsonLibrary> libraries) {
         Objects.requireNonNull(additional, "additional");
+        Vocabulary vocabulary = Vocabulary.of(libraries);
         return new DataNameBinder() {
             @Override
             public Class<?> resolve(String name) throws DataBindException {
-                return Vocabulary.NAMES.contains(name) ? INSTANCE.resolve(name) : additional.resolve(name);
+                return vocabulary.resolve(name, () -> additional.resolve(name));
             }
 
             @Override
             public Class<?> resolve(String namespace, String name) throws DataBindException {
-                return Vocabulary.NAMES.contains(name) ? INSTANCE.resolve(name) : additional.resolve(namespace, name);
+                return vocabulary.resolve(name, () -> additional.resolve(namespace, name));
             }
         };
     }
@@ -163,40 +190,128 @@ public final class SchemaModelNameBinder {
         return ResolverBindContext.registerDefaults(DataBindContext.builder().nameBinder(binder)).build();
     }
 
+    /** The binder a name outside the vocabulary is asked of. */
+    @FunctionalInterface
+    private interface Outside {
+        Class<?> resolve() throws DataBindException;
+    }
+
     /**
-     * The names {@link #INSTANCE} answers for, read from the bundled sources by the schema parser on first use: every
-     * entry the kernel, meta.tn, declares -- its root vocabulary and its members of its six maps, by path -- and
-     * the members numeric.tn, temporal.tn and net.tn declare under {@code numeric}, {@code temporal} and {@code net}.
-     * The vocabulary is fixed by declaring document, so a member a consumer's schema contributes to an open map is the
-     * consumer's binder's to answer. An {@link #ALIASES} key naming no entry would be an alias nothing can ask for, so
-     * one is a broken invariant.
+     * The names the binder answers for, read from the documents by the schema parser: every entry the kernel,
+     * meta.tn, declares -- its root vocabulary and its members of its six maps, by path -- and, for each other library
+     * binding a class, every entry its document declares at a path, by declaring library, and the classes it binds,
+     * by the entry each is bound under.
+     * The kernel's names are read once per process, as is the whole of the standard libraries'. An {@link #ALIASES}
+     * key naming no kernel entry would be an alias nothing can ask for, so one is a broken invariant.
      */
-    private static final class Vocabulary {
+    private record Vocabulary(Map<String, String> declaredBy, Map<String, Class<?>> bound) {
 
-        static final Set<String> NAMES = read();
+        private static final class Standard {
+            static final Set<String> KERNEL = kernel();
+            static final Vocabulary ALL = read(StandardLibraries.ALL);
+        }
 
-        private static Set<String> read() {
+        static Vocabulary standard() {
+            return Standard.ALL;
+        }
+
+        static Vocabulary of(List<TsonLibrary> libraries) {
+            return libraries.equals(StandardLibraries.ALL) ? Standard.ALL : read(libraries);
+        }
+
+        private static Set<String> kernel() {
             Set<String> names = new LinkedHashSet<>();
-            for (String id : Stream.concat(Stream.of(TsonBundledSchemas.META_ID),
-                    TsonBundledSchemas.LIBRARY_IDS.stream()).toList()) {
-                // The kernel's every entry; each library's every entry under its own map.
-                boolean kernel = id.equals(TsonBundledSchemas.META_ID);
-                Map<String, SchemaMap.Declaration> declared = new TsonSchemaParser(TsonBundledSchemas.fetch(id))
-                        .parseSchemaDocument().body().declarations();
-                declared.forEach((name, declaration) -> {
-                    boolean map = declaration.typeDef() instanceof SchemaMapDef;
-                    if (!map && (SchemaPaths.isPath(name) || kernel)) {
-                        names.add(name);
-                    }
-                });
-            }
+            declarations(StandardLibraries.META).forEach((name, declaration) -> {
+                if (!(declaration.typeDef() instanceof SchemaMapDef)) {
+                    names.add(name);
+                }
+            });
             for (String alias : ALIASES.keySet()) {
                 if (!names.contains(alias)) {
-                    throw new IllegalStateException("alias '" + alias + "' names no entry of meta.tn or of a "
-                            + "bundled library's map");
+                    throw new IllegalStateException("alias '" + alias + "' names no entry of meta.tn");
                 }
             }
             return Set.copyOf(names);
+        }
+
+        private static Vocabulary read(List<TsonLibrary> libraries) {
+            Map<String, String> declaredBy = new HashMap<>();
+            Set<String> declared = new LinkedHashSet<>();
+            Map<Class<?>, TsonLibrary> binding = new LinkedHashMap<>();
+            for (TsonLibrary library : Objects.requireNonNull(libraries, "libraries")) {
+                // A library binding no class describes no model: its types' values are data, the consumer's to bind,
+                // as policy.tn's are the CLI's.
+                if (TsonBundledSchemas.isKernel(library.id()) || library.bound().isEmpty()) {
+                    continue;
+                }
+                declarations(library).forEach((name, declaration) -> {
+                    if (!(declaration.typeDef() instanceof SchemaMapDef)) {
+                        declared.add(name);
+                        if (SchemaPaths.isPath(name)) {
+                            declaredBy.putIfAbsent(name, library.id());
+                        }
+                    }
+                });
+                library.bound().forEach(bound -> binding.putIfAbsent(bound, library));
+            }
+            DataNameBinder classes = DataNameBinder.ofClasses(List.copyOf(binding.keySet()));
+            for (String name : Standard.KERNEL) {
+                Class<?> rebound = bindsOrNull(classes, name);
+                if (rebound != null) {
+                    throw new IllegalArgumentException(rebound.getName() + " declares the name '" + name
+                            + "', which the kernel declares, and a library binds no name of the kernel's");
+                }
+            }
+            // A class's name is ltr8-bind's to read, and its binder answers one name at a time: the names a class can
+            // bind under are the entries the documents declare, so each is asked once here and none at a lookup.
+            Map<String, Class<?>> bound = new HashMap<>();
+            for (String name : declared) {
+                Class<?> binds = bindsOrNull(classes, name);
+                if (binds != null) {
+                    bound.put(name, binds);
+                }
+            }
+            for (Map.Entry<Class<?>, TsonLibrary> stated : binding.entrySet()) {
+                if (!bound.containsValue(stated.getKey())) {
+                    throw new IllegalArgumentException(stated.getKey().getName() + " is bound by the library '"
+                            + stated.getValue().id() + "' under a name no entry of a library's document declares, "
+                            + "so nothing could ask for it: declare the entry, or correct the name the class declares");
+                }
+            }
+            return new Vocabulary(Map.copyOf(declaredBy), Map.copyOf(bound));
+        }
+
+        private static Map<String, SchemaMap.Declaration> declarations(TsonLibrary library) {
+            return new TsonSchemaParser(library.text()).parseSchemaDocument().body().declarations();
+        }
+
+        private static Class<?> bindsOrNull(DataNameBinder classes, String name) {
+            try {
+                return classes.resolve(name);
+            } catch (DataBindException unbound) {
+                return null;
+            }
+        }
+
+        /** {@code outside} is {@code null} where no binder lies past the vocabulary. */
+        Class<?> resolve(String name, Outside outside) throws DataBindException {
+            if (Standard.KERNEL.contains(name)) {
+                return MANGLED.resolve(name);
+            }
+            Class<?> binds = bound.get(name);
+            if (binds != null) {
+                return binds;
+            }
+            String library = declaredBy.get(name);
+            if (library != null) {
+                throw new DataBindException("'" + name + "' is declared by the library '" + library
+                        + "', which binds no class to it, so the schema model does not bind it");
+            }
+            if (outside == null) {
+                throw new DataBindException("'" + name + "' is declared by neither the kernel nor a library, so the "
+                        + "schema model does not bind it");
+            }
+            return outside.resolve();
         }
     }
 }

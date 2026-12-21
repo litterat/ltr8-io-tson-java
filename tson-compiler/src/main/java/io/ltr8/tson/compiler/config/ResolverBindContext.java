@@ -1,17 +1,23 @@
 package io.ltr8.tson.compiler.config;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.tson.base.bind.AtomContext;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.number.Rational;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.meta.NameRef;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.TypeRef;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
- * {@link AtomContext}'s vocabulary plus the registrations that cannot live beside it -- what binding
- * <b>this library's own resolved schema model</b> needs on top of what a consumer's classes need.
+ * The scalars the libraries state ({@link TsonLibrary#scalars()}) plus the registrations that cannot live beside
+ * them -- what binding <b>this library's own resolved schema model</b> needs on top of what a consumer's classes
+ * need. A form taking no libraries takes {@link StandardLibraries#ALL}.
  *
  * <p>None could travel. {@link Token}, {@link ValueRef} and {@link TypeRef} are {@code tson-schema}'s, a reference's
  * text read by {@code tson-atom}'s grammar ({@link TypeRefNameBridge}, registered for {@link NameRef} as well, since a
@@ -38,14 +44,19 @@ public final class ResolverBindContext {
     private ResolverBindContext() {
     }
 
-    /** A fresh context carrying the atom vocabulary and the schema model's own registrations. */
+    /** A fresh context carrying the libraries' scalars and the schema model's own registrations. */
     public static DataBindContext defaultContext() {
         return registerDefaults(DataBindContext.builder()).build();
     }
 
-    /** {@code builder} with the atom vocabulary and the schema model's own registrations added. */
     public static DataBindContext.Builder registerDefaults(DataBindContext.Builder builder) {
-        return builder.registerAtoms(AtomContext.hostTypes())
+        return registerDefaults(builder, StandardLibraries.ALL);
+    }
+
+    /** {@code builder} with the scalars of {@code libraries} and the schema model's own registrations added. */
+    public static DataBindContext.Builder registerDefaults(DataBindContext.Builder builder,
+            List<TsonLibrary> libraries) {
+        return builder.registerAtoms(List.copyOf(scalars(libraries)))
                 .registerAtom(Token.class)
                 .registerAtom(Rational.class)
                 .registerAtom(SourcePosition.class, new SourcePositionStringBridge())
@@ -55,12 +66,18 @@ public final class ResolverBindContext {
                 .registerAtom(Object.class);
     }
 
-    /**
-     * {@link #registerDefaults}, adding each registration only where {@code builder} does not already hold it -- for
-     * a builder derived from a consumer's context, which already registers the atom vocabulary it binds.
-     */
     public static DataBindContext.Builder registerAbsent(DataBindContext.Builder builder) {
-        for (Class<?> atom : AtomContext.hostTypes()) {
+        return registerAbsent(builder, StandardLibraries.ALL);
+    }
+
+    /**
+     * {@link #registerDefaults(DataBindContext.Builder, List)}, adding each registration only where {@code builder}
+     * does not already hold it -- for a builder derived from a consumer's context, which already registers the
+     * scalars it binds.
+     */
+    public static DataBindContext.Builder registerAbsent(DataBindContext.Builder builder,
+            List<TsonLibrary> libraries) {
+        for (Class<?> atom : scalars(libraries)) {
             if (!builder.registersAtom(atom)) {
                 builder.registerAtom(atom);
             }
@@ -80,5 +97,14 @@ public final class ResolverBindContext {
                 .registerAtom(NameRef.class, new TypeRefNameBridge.ForName());
         }
         return builder;
+    }
+
+    /** One registration each: two libraries may state one scalar. */
+    private static Set<Class<?>> scalars(List<TsonLibrary> libraries) {
+        Set<Class<?>> scalars = new LinkedHashSet<>();
+        for (TsonLibrary library : Objects.requireNonNull(libraries, "libraries")) {
+            scalars.addAll(library.scalars());
+        }
+        return scalars;
     }
 }

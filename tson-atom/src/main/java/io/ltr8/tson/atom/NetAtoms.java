@@ -69,6 +69,8 @@ final class NetAtoms {
             .name(HostParser.TYPENAME, HostParser.UNCONSTRAINED)
             .reads(Host.class, STRING, HostParser.UNCONSTRAINED)
             .writes(Host.Address.class, HostParser.TYPENAME, HostParser.UNCONSTRAINED)
+            // Read as the Host it is a case of, so no read states it, and a component of it is still one value.
+            .scalar(Host.Address.class)
             .atom(MediaTypeParser.TYPENAME, MediaType.class, STRING, MediaTypeParser.UNCONSTRAINED)
             .build();
 

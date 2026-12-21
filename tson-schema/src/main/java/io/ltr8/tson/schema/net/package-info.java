@@ -9,7 +9,8 @@
  * io.ltr8.tson.schema.net.UuidType}. Each is a constraint record of the kernel's {@code *_type} shape; the text
  * forms they judge are {@code ltr8-internet}'s.
  *
- * <p>A class here is bound by its entry's path, {@code net.ipv4_type} to {@code Ipv4Type}, as every name of the
- * kernel and its libraries binds into the package of the namespace that declares it.
+ * <p>The kernel's class here is bound by its entry's path, {@code net.iri_type} to {@code IriType}, as every kernel
+ * name binds into the package of the namespace that declares it; net.tn's by the name each declares, as its library
+ * states them.
  */
 package io.ltr8.tson.schema.net;

@@ -12,14 +12,14 @@ door are `design/front-door-and-config.md`'s.
   under that config's context and takes no second: two contexts would describe one class twice and bind one type two
   ways.
 - **A root is linked from the libraries it is given (`TsonLibrary`), in their order, the kernel's first**, under the
-  defaults and the schema model's own context, and locked; every core's registry is a fork of one. No configuration
-  reaches a root, or it would be a function of the first core built and could not be shared: the standard list
-  (`StandardLibraries.ALL`) is linked once per process, any other once per `withLibraries`. Each document is read from
-  its library's text, checked against its digest, under `registeredOnly`, so an import no earlier library holds is
-  refused rather than fetched. The list is composed in code, never discovered (`ServiceLoader`, a classpath scan):
-  what a deployment serves is then what its code says. Each core still compiles the kernel's vocabulary against its
-  own context. The kernel is read from `TsonBundledSchemas` whatever the source: it is the revision the library was
-  built for, and its bootstrap is built from those bytes.
+  defaults and the schema model's own context over those libraries, and locked; every core's registry is a fork of
+  one. No configuration reaches a root, or it would be a function of the first core built and could not be shared:
+  the standard list (`StandardLibraries.ALL`) is linked once per process, any other once per `withLibraries`. Each
+  document is read from its library's text, checked against its digest, under `registeredOnly`, so an import no
+  earlier library holds is refused rather than fetched. The list is composed in code, never discovered
+  (`ServiceLoader`, a classpath scan): what a deployment serves is then what its code says. Each core still compiles
+  the kernel's vocabulary against its own context. The kernel is read from `TsonBundledSchemas` whatever the source:
+  it is the revision the library was built for, and its bootstrap is built from those bytes.
 - **A fork is closed whenever it is taken.** It copies its base's schemas under the base's registration lock: a schema
   is registered after what it imports, and an unexcluded copy of a concurrent map walks its bins in index order, so it
   can see the later entry and miss the earlier (`TsonSchemaRegistryTest` reproduces it). Each copy shares its

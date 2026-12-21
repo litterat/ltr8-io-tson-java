@@ -1,0 +1,168 @@
+package io.ltr8.tson;
+
+import io.ltr8.bind.DataBindContext;
+import io.ltr8.bind.DataBindException;
+import io.ltr8.bind.DataClassAtom;
+import io.ltr8.bind.DataNameBinder;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.compiler.TsonSchemaParser;
+import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
+import io.ltr8.tson.library.KernelNamed;
+import io.ltr8.tson.library.RivalWaypoint;
+import io.ltr8.tson.library.Waypoint;
+import io.ltr8.tson.schema.TsonLibrary;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * A library states the classes its entries bind to and the scalars it reads, and a {@code Tson} built over it binds
+ * through them: the names a library fixes are its own, whatever the consumer's binder answers.
+ */
+class LibraryBindingTest {
+
+    private static final String GEO = """
+            !!id:"https://example.test/lib/geo.tn"
+            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !schema
+            {
+              geo => !schema {
+                waypoint => { x: integer  y: integer }
+              }
+            }
+            """;
+
+    private static final String ATLAS = """
+            !!id:"https://example.test/lib/atlas.tn"
+            !!import:"https://tson.io/2026/40/m/meta.tn"
+            !schema
+            {
+              place => { x: integer  y: integer }
+            }
+            """;
+
+    /** A class no library binds, standing for whatever a consumer's binder would answer. */
+    private record ConsumerClass() {
+    }
+
+    private static TsonLibrary.Builder library(String text) {
+        return TsonLibrary.of(new TsonSchemaParser(text).parseSchemaDocument().id().orElseThrow(),
+                new TsonSchemaParser(text).contentHash().orElseThrow(), () -> text);
+    }
+
+    private static ProcessorConfig consumerBinding(DataNameBinder binder) {
+        return ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder().nameBinder(binder).build());
+    }
+
+    @Test
+    void everyEntryAStandardLibraryDeclaresAtAPathBindsItsClassOrIsRefusedBeforeTheConsumer() throws Exception {
+        DataBindContext context = Tson.of(consumerBinding(name -> ConsumerClass.class)).dataBindContext();
+        List<String> classless = new ArrayList<>();
+
+        for (TsonLibrary library : List.of(StandardLibraries.NUMERIC, StandardLibraries.TEMPORAL,
+                StandardLibraries.NET)) {
+            for (var declared : new TsonSchemaParser(library.text()).parseSchemaDocument().body().declarations()
+                    .entrySet()) {
+                String name = declared.getKey();
+                if (declared.getValue().typeDef() instanceof SchemaMapDef || name.indexOf('.') < 0) {
+                    continue;
+                }
+                Class<?> bound;
+                try {
+                    bound = context.nameBinder().resolve(name);
+                } catch (DataBindException refused) {
+                    classless.add(name);
+                    continue;
+                }
+                assertNotEquals(ConsumerClass.class, bound, name);
+                assertEquals(Optional.of(name), context.getDescriptor(bound).typeName(), name);
+            }
+        }
+
+        assertEquals(List.of("numeric.ieee_format", "numeric.decimal_member_set", "numeric.complex_component"),
+                classless);
+    }
+
+    @Test
+    void aLibraryWhoseClassesAreNoneOfTheModelsBindsDataTheConsumerBinds() throws Exception {
+        DataBindContext context = Tson.of(consumerBinding(name -> ConsumerClass.class)).dataBindContext();
+
+        assertEquals(ConsumerClass.class, context.nameBinder().resolve("policy.processor"));
+    }
+
+    @Test
+    void aLibraryBindsItsClassOutsideTheSchemaModelAndTheConsumerCannotRebindIt() throws Exception {
+        TsonLibrary geo = library(GEO).binds(Waypoint.class).build();
+
+        Tson tson = Tson.builder().library(geo)
+                .config(consumerBinding(DataNameBinder.ofMap(Map.of("geo.waypoint", RivalWaypoint.class))))
+                .build();
+
+        assertEquals(Waypoint.class, tson.dataBindContext().nameBinder().resolve("geo.waypoint"));
+    }
+
+    @Test
+    void twoLibrariesBindingOneNameAreRefusedNamingBoth() {
+        TsonLibrary geo = library(GEO).binds(Waypoint.class).build();
+        TsonLibrary atlas = library(ATLAS).binds(RivalWaypoint.class).build();
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(geo).library(atlas).build());
+
+        assertTrue(refused.getMessage().contains(Waypoint.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains(RivalWaypoint.class.getName()), refused.getMessage());
+    }
+
+    @Test
+    void aLibraryBindingAClassUnderANameNoEntryDeclaresIsRefusedNamingTheClass() {
+        TsonLibrary atlas = library(ATLAS).binds(Waypoint.class).build();
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(atlas).build());
+
+        assertTrue(refused.getMessage().contains(Waypoint.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains("example.test/lib/atlas.tn"), refused.getMessage());
+    }
+
+    @Test
+    void aLibraryBindingANameTheKernelDeclaresIsRefused() {
+        TsonLibrary atlas = library(ATLAS).binds(KernelNamed.class).build();
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(atlas).build());
+
+        assertTrue(refused.getMessage().contains(KernelNamed.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains("meta.record"), refused.getMessage());
+    }
+
+    @Test
+    void aBoundClassDeclaringNoNameIsRefusedWhenTheLibraryIsBuilt() {
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> library(ATLAS).binds(ConsumerClass.class).build());
+
+        assertTrue(refused.getMessage().contains(ConsumerClass.class.getName()), refused.getMessage());
+    }
+
+    @Test
+    void aHostClassIsAScalarWhereALibraryReadsItAndNotWhereNoneDoes() throws Exception {
+        ProcessorConfig bare = ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder().build());
+
+        DataBindContext withTemporal = Tson.builder().library(StandardLibraries.TEMPORAL).config(bare).build()
+                .dataBindContext();
+        DataBindContext without = Tson.builder().config(bare).build().dataBindContext();
+
+        assertInstanceOf(DataClassAtom.class, withTemporal.getDescriptor(LocalDate.class));
+        assertThrows(DataBindException.class, () -> without.getDescriptor(LocalDate.class));
+    }
+}
