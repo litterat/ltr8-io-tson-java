@@ -1,5 +1,6 @@
 package io.ltr8.tson.json;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -25,6 +26,7 @@ class JsonMapReadTest {
             !!id:"https://example.test/maps-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               counts    => { text => int32 }
               by_date   => { date => number }
@@ -38,7 +40,7 @@ class JsonMapReadTest {
             }
             """;
 
-    private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(Tson.standard().resolve(SCHEMA));
+    private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(TemporalTson.standard().resolve(SCHEMA));
 
     private record Read(JsonValue value, List<Diagnostic> problems) {
 

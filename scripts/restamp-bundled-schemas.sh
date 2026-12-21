@@ -113,7 +113,7 @@ example_digest() {
 
 # --- bottom-up: each layer's digest is stamped into the layers above before they are hashed ---
 
-# Dependency order: the kernel, the three libraries importing it alone, core importing the libraries,
+# Dependency order: the kernel, the three libraries importing it alone, core importing numeric and net,
 # and policy. Every document's pins to an earlier one are re-stamped, whichever it imports, so the
 # order is the only thing this list states about the imports.
 DOCUMENTS=(meta numeric temporal net core policy)
@@ -140,13 +140,12 @@ for i in "${!DOCUMENTS[@]}"; do
             "${DIGESTS[$i]}" ;;
     esac
 done
-CORE_ID=${IDS[4]}
-CORE=${DIGESTS[4]}
-
-# The example pins core.tn, so its own digest is over bytes this pass has just changed: stamp that
-# first, then hash it, then stamp its own !!id.
+# The example pins the libraries it imports, so its own digest is over bytes this pass has just changed:
+# stamp those first, then hash it, then stamp its own !!id.
 for carrier in "${CARRIERS[@]}"; do
-    restamp "$carrier" "$CORE_ID" "$CORE"
+    for i in "${!DOCUMENTS[@]}"; do
+        restamp "$carrier" "${IDS[$i]}" "${DIGESTS[$i]}"
+    done
 done
 EXAMPLE_ID=$(awk '/^!!id:"https:\/\/[^"]*person\.tn/ { sub(/^!!id:"/, ""); sub(/[?"].*$/, ""); print; exit }' README.md)
 EXAMPLE=$(example_digest)

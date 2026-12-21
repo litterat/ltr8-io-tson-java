@@ -23,7 +23,8 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       (Part 1 §5.5, §5.6; Part 2 §9), `hostname` is IDNA2008's, in either label form, and `media_type` is RFC 6838's,
       with RFC 9110 parameters
 - [x] Binary type — `bytes`, with its encoding (`base64`, `base64url`, `base32`, `hex`) chosen by the type
-- [x] Temporal types — `date`, `time`, `datetime`, `duration`, `period`
+- [x] Temporal types — `date`, `time`, `datetime`, `duration`, `period`: temporal.tn, a library a processor is
+      composed with (`TsonTemporal.LIBRARY`, which the `tson` command composes), not one of `Tson.of`'s
 - [x] Object binding — Java records, hand-written immutable classes, `Map<K, V>`, tuples, plain
       enums, sealed interfaces/unions
 - [x] Typed field names — `meta.record.name_type` names the identifier family a record's field names belong to, as
@@ -83,9 +84,9 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       `binary.bytes_type`, `@atom.ordering:TOTAL`, `@meta.application`, `@meta.completion`).
       The data-format libraries numeric.tn, temporal.tn and net.tn each import the kernel alone, hold their
       instances at their root (`int32`, `date`, `uuid`) and their constructors under a map of their own
-      (`numeric.decimal_type`, `temporal.date_type`, `net.uuid_type`). core.tn imports the three and its root holds
-      only the author annotations (`@title`, `@deprecated`, …). A schema importing core reserves `meta`, `atom`,
-      `numeric`, `unicode`, `net`, `binary`, `temporal` and the root names of the kernel, the libraries and core, so
+      (`numeric.decimal_type`, `temporal.date_type`, `net.uuid_type`). core.tn imports numeric.tn and net.tn and its
+      root holds only the author annotations (`@title`, `@deprecated`, …). A schema importing core reserves `meta`,
+      `atom`, `numeric`, `unicode`, `net`, `binary` and the root names of the kernel, the two libraries and core, so
       `record`, `identifier`, `type_ref` and `kind` stay free; one importing only temporal.tn sees `date` and no `int32`.
       Any schema may contribute a member to a nested map, which stays its own
 - [x] A constructor is an ordinary record type (Part 2 §4.1) — `net.uuid_type`'s value is
@@ -154,7 +155,7 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       Java object references between per-type parsers (DOM or object-binding mode) for fast repeated
       reads against real TSON data documents (see the README's [Schema pipeline](README.md#schema-pipeline))
 - [x] The full pipeline verified end-to-end, three schemas deep — an ordinary, user-defined schema
-      can `!!import` `core.tn` (itself importing `numeric.tn`, `temporal.tn` and `net.tn`, each importing the kernel,
+      can `!!import` `core.tn` (itself importing `numeric.tn` and `net.tn`, each importing the kernel,
       `meta.tn`) and compile cleanly with real, manually-registered Java classes bound against records composed
       from its imported vocabulary, reading real TSON data through the whole chain
 - [x] Resource limits (§9.1, §11.5) — nesting depth is bounded (64 by default, `ProcessorConfig.withLimits`,

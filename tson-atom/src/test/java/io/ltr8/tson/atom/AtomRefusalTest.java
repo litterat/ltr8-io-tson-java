@@ -2,9 +2,12 @@ package io.ltr8.tson.atom;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -23,6 +26,8 @@ class AtomRefusalTest {
 
     /** {@code int8}, so both refusals are reachable from one family with one target. */
     private static final AtomType<?> INT8 = BuiltinTypeVocabulary.lookup("int8").orElseThrow();
+
+    private static final AtomVocabulary TEMPORAL = AtomVocabulary.of(List.of(TsonTemporal.LIBRARY.atoms()));
 
     private static AtomRefusal refusing(String text) {
         RuntimeException failure = assertThrows(RuntimeException.class, () -> INT8
@@ -93,7 +98,7 @@ class AtomRefusalTest {
     /** A period outside its range is a verdict, as a duration past its magnitude is: the range is the spec's. */
     @Test
     void a_period_outside_its_range_is_a_constraint_violation() {
-        AtomType<?> period = BuiltinTypeVocabulary.lookup("period").orElseThrow();
+        AtomType<?> period = TEMPORAL.forName("period").orElseThrow();
         RuntimeException failure = assertThrows(RuntimeException.class, () -> period.read("P2147483648M"));
 
         AtomRefusal refusal = AtomRefusal.of(failure, "P2147483648M", Object.class);

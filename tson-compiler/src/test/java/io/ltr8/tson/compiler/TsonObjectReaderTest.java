@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.bind.annotation.Tuple;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
@@ -1104,15 +1105,18 @@ class TsonObjectReaderTest {
 
     // ── Temporal types (§5.4) ────────────────────────────────────────────
 
+    /** temporal.tn's names are its library's, which a reader built with no registry is not composed with. */
+    private static final TsonObjectReader TEMPORAL = WithTemporal.objectReader(DataBindContext.builder().build());
+
     public record DateHolder(LocalDate value) {
     }
 
     @Test
     void builtinDateAnnotationBindsDirectlyThroughTheMapper() throws DataBindException {
         // LocalDate isn't a record or an array, so no auto-detection collision -- but it also
-        // can't self-declare @Atom, being a JDK class, so TsonObjectReader's default context
-        // pre-registers it the same way it does UUID.
-        DateHolder h = mapper.read("{ value: !date 2025-03-13 }", DateHolder.class);
+        // can't self-declare @Atom, being a JDK class, so a reader composed with temporal.tn's library
+        // registers it the same way it registers UUID.
+        DateHolder h = TEMPORAL.read("{ value: !date 2025-03-13 }", DateHolder.class);
         assertEquals(LocalDate.of(2025, 3, 13), h.value());
     }
 
@@ -1120,7 +1124,7 @@ class TsonObjectReaderTest {
     void builtinDateAnnotationRejectsExtendedYearThroughTheMapper() throws DataBindException {
         // LocalDate.parse("+12025-03-13") would succeed on its own -- DateParser's own shape check
         // must not accept RFC 3339's stricter 4-digit-year requirement being violated.
-        assertThrows(ReadException.class, () -> mapper.read("{ value: !date +12025-03-13 }", DateHolder.class));
+        assertThrows(ReadException.class, () -> TEMPORAL.read("{ value: !date +12025-03-13 }", DateHolder.class));
     }
 
     public record TimeHolder(OffsetTime value) {
@@ -1128,7 +1132,7 @@ class TsonObjectReaderTest {
 
     @Test
     void builtinTimeAnnotationBindsDirectlyThroughTheMapper() throws DataBindException {
-        TimeHolder h = mapper.read("{ value: !time \"10:15:30Z\" }", TimeHolder.class);
+        TimeHolder h = TEMPORAL.read("{ value: !time \"10:15:30Z\" }", TimeHolder.class);
         assertEquals(OffsetTime.parse("10:15:30Z"), h.value());
     }
 
@@ -1137,7 +1141,7 @@ class TsonObjectReaderTest {
 
     @Test
     void builtinDateTimeAnnotationBindsDirectlyThroughTheMapper() throws DataBindException {
-        DateTimeHolder h = mapper.read("{ value: !datetime \"2025-03-13T10:15:30Z\" }", DateTimeHolder.class);
+        DateTimeHolder h = TEMPORAL.read("{ value: !datetime \"2025-03-13T10:15:30Z\" }", DateTimeHolder.class);
         assertEquals(OffsetDateTime.parse("2025-03-13T10:15:30Z"), h.value());
     }
 
@@ -1147,7 +1151,7 @@ class TsonObjectReaderTest {
     /** {@code duration} reads to {@link java.time.Duration} -- the split left it no calendar part to carry. */
     @Test
     void builtinDurationAnnotationBindsDirectlyThroughTheMapper() throws DataBindException {
-        DurationHolder h = mapper.read("{ value: !duration PT4H5M6S }", DurationHolder.class);
+        DurationHolder h = TEMPORAL.read("{ value: !duration PT4H5M6S }", DurationHolder.class);
         assertEquals(java.time.Duration.ofSeconds(4 * 3600L + 5 * 60L + 6L), h.value());
     }
 
@@ -1157,7 +1161,7 @@ class TsonObjectReaderTest {
     /** And {@code period} to {@link Period}, whose {@code days} is always zero at this position. */
     @Test
     void builtinPeriodAnnotationBindsDirectlyThroughTheMapper() throws DataBindException {
-        PeriodHolder h = mapper.read("{ value: !period P1Y6M }", PeriodHolder.class);
+        PeriodHolder h = TEMPORAL.read("{ value: !period P1Y6M }", PeriodHolder.class);
         assertEquals(18, h.value().toTotalMonths());
     }
 
@@ -1184,7 +1188,7 @@ class TsonObjectReaderTest {
     void durationBindsToAThirdPartyTypeViaRegisteredDataBridge() throws DataBindException {
         DataBindContext context = DataBindContext.builder()
                 .registerAtom(UserDuration.class, new UserDurationBridge()).build();
-        TsonObjectReader bridgedMapper = new TsonObjectReader(context);
+        TsonObjectReader bridgedMapper = WithTemporal.objectReader(context);
 
         UserDurationHolder h = bridgedMapper.read("{ value: !duration PT4H5M6S }", UserDurationHolder.class);
         assertEquals(new UserDuration(4 * 3600L + 5 * 60L + 6L), h.value());

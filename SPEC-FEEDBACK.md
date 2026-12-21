@@ -852,3 +852,65 @@ host's IRI and URI classes, and a writer names an ASCII value of either class `u
 **What it costs.** `iri` and `iri_reference` are names every schema writes with no import today. A schema using
 either then imports `net.tn` or `core.tn`, which is the price §9 already sets on every other network family. The
 kernel's content and identity change, so this is a revision's change and not an erratum.
+
+## 24. §9, [TSON-DATA] §1.5, §3.2, §5.1: `core.tn` imports every library, and the vocabulary is one unit
+
+**The problem.** Two rules make the three libraries one unit a processor cannot divide.
+- **`core.tn` imports all three** (§9), and it is the import nearly every schema writes, so a processor that loads
+  `core.tn` loads `numeric.tn`, `temporal.tn` and `net.tn` whichever of them the schema uses.
+- **The built-in vocabulary is implemented as a unit** ([TSON-DATA] §1.5), "a property of the revision and not of
+  the deployment" (§3.2), so a data-format processor reads every row of §5 or does not conform.
+
+A library is otherwise a separable thing: it imports the kernel alone, declares its names under a map of its own,
+and its atoms need a parser and a host value an implementation gets from somewhere. An implementation that holds
+each library as a module of its own (its document, its constraint records, its parsers, the host classes its values
+bind to) cannot offer a processor without the temporal one, and a consumer that reads no date carries the library
+that parses them.
+
+**What is running.** The behaviour below, which the text of Parts 1 and 2 does not state: `spec/m/core.tn` and
+`spec/m/temporal.tn` are changed, and the two parts are not.
+- `core.tn` imports `numeric.tn` and `net.tn`. A schema writing `date`, `time`, `datetime`, `duration` or `period`
+  imports `temporal.tn`, and in a schema whose closure does not hold it those names and `temporal` are free.
+- A processor is built over the kernel and the libraries it is given. The vocabulary a document with no import has
+  is the kernel's rows and those libraries' rows, each library whole. `!date` under a processor not given the
+  temporal library is the resolver error any name outside the vocabulary is.
+- A schema importing `temporal.tn` under a processor not given the library is refused as a schema that cannot be
+  obtained, the library's identity named.
+- The `tson` command is built over all three, and so are the conformance runners: the corpus exercises every row.
+
+**The statements it diverges from.**
+- §1.5's artifact table: `core.tn` is "The bundle: imports the three libraries".
+- §1.6: the first example imports `core.tn` alone and writes `due?: date`. It is refused, `date` unresolved, until
+  it imports `temporal.tn` too.
+- §2.2.3: a schema importing `core.tn` reserves "the map names `meta`, `atom`, `numeric`, `unicode`, `net`, `binary`
+  and `temporal`", and the libraries' roots, the five temporal ones among them.
+- §3.1: "`core.tn` imports the three libraries so that one import brings every bundled type".
+- §7.1: a schema wanting a library's names imports the library "or `core.tn` for all".
+- §9's table gives `core.tn` the imports `numeric.tn`, `temporal.tn`, `net.tn`, and the paragraph under it says
+  "`core.tn` is the bundle" and "`core.tn` imports the three, so a schema wanting every bundled type imports
+  `core.tn` and reserves those, `temporal` and every root above".
+- §10.2: "`core.tn` pins the libraries", where it pins two.
+- [TSON-DATA] §1.5: a processor "MUST recognise every type-annotation name in the built-in vocabulary … the
+  vocabulary is implemented as a unit, so two conforming processors never disagree on whether a built-in name is
+  meaningful". Two processors given different libraries disagree on `!date`.
+- [TSON-DATA] §3.2: "The vocabulary is a property of the revision and not of the deployment (§1.5), so the
+  rejection is a portable finding about the document — a category error, never a refusal".
+- [TSON-DATA] §5 and §5.4: the vocabulary is "a fixed set", the temporal rows unconditionally in it.
+- [TSON-DATA] §5.1 and §5.5: "`core.tn`, which imports the three libraries and so has every one".
+
+§13.2's digests for `core.tn` and `temporal.tn` are the changed documents'.
+
+**What it costs.** A verdict on a schemaless document is no longer a property of its bytes alone: `!date 2027-01-01`
+is read by a processor given the temporal library and rejected by one that is not, and the rejection is worded as
+it is for `!uiid`, which no processor reads. The alternative that keeps the two apart, not built: a name in a row
+of §5 whose library the processor was not given is a refusal naming the library (§9.1's category, the document not
+judged), which needs every processor to know the rows of the libraries it does not carry.
+
+**Suggested resolution.** §9 and the passages above say `core.tn` imports the numeric and network libraries, and
+§1.6's example imports `temporal.tn`. [TSON-DATA] §5.1 says the vocabulary a processor reads is the kernel's rows
+and the rows of each library it carries, a library carried whole or not at all; §1.5 requires a processor to
+recognise those names and to state which libraries it carries; §3.2 says a name in no row is rejected by every
+processor, and a name of a library not carried by that processor alone.
+
+**Open with it.** Whether `net.tn` leaves `core.tn` the same way once the kernel no longer needs it (#23), and what
+`core.tn` is for once it bundles one library.

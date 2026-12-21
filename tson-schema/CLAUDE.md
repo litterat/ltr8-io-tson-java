@@ -35,5 +35,5 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
   registry it is registered in.
 - The registry never overwrites an identity. Bundled schema text comes from `spec/m/` at build time and is verified
   against the held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`) on every load: after editing one, run
-  `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves five of the six; temporal.tn's text is its
+  `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves the five it holds; temporal.tn's text is its
   library's.

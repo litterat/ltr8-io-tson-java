@@ -56,7 +56,7 @@ class TsonBuilderTest {
 
     @Test
     void aSchemaImportingALibraryTheTsonWasBuiltOverLoads() {
-        Tson withTemporal = Tson.builder().library(StandardLibraries.NUMERIC).library(StandardLibraries.TEMPORAL)
+        Tson withTemporal = Tson.builder().library(StandardLibraries.NUMERIC).library(TsonTemporal.LIBRARY)
                 .build();
 
         assertEquals(List.of(), withTemporal.validateSchema(IMPORTS_TEMPORAL));
@@ -125,7 +125,7 @@ class TsonBuilderTest {
                 """);
 
         SchemaFetchException refused = assertThrows(SchemaFetchException.class,
-                () -> Tson.builder().library(importsTemporal).library(StandardLibraries.TEMPORAL).build());
+                () -> Tson.builder().library(importsTemporal).library(TsonTemporal.LIBRARY).build());
 
         assertTrue(refused.getMessage().contains("temporal.tn"), refused.getMessage());
     }

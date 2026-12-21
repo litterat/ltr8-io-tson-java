@@ -33,6 +33,9 @@ dependencies {
     // module cycle. DefinitionResolver's atom-refinement merge is the caller that forces it.
     implementation(project(":ltr8-bind"))
 
+    // temporal.tn's library, which no main module here composes: a test reading a temporal type composes it.
+    testImplementation(project(":ltr8-tson-temporal"))
+
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

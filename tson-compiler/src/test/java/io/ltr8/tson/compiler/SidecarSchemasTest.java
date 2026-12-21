@@ -2,6 +2,9 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
+import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.suite.SuiteBindings;
@@ -74,13 +77,14 @@ class SidecarSchemasTest {
         String source = read(schemasRoot.resolve(fileName));
         SchemaDocument document = new TsonSchemaParser(source).parseSchemaDocument();
 
-        // The bundled schemas loaded first, as every front door loads them: a schema importing core.tn alone reaches
+        // The bundled schemas loaded first, temporal.tn's among them: a schema importing core.tn alone reaches
         // meta.tn through core's pinned import, which only a registry already holding it serves. A fresh registry per
         // schema file, deliberately, so one file's own failure doesn't leave a shared registry in a half-registered
         // state for the next. Bound as the class2 runner binds, since a fixture's namespace values read only into
         // classes.
-        TsonCompiledSchemaLoader loader = TsonCompiledVocabularyRegistry.withStandardLibrary(SuiteBindings.context(),
-                id -> fetch(schemasRoot, id));
+        TsonCompiledSchemaLoader loader = WithTemporal.registry(ProcessorConfig.defaults()
+                .withDataBindContext(SuiteBindings.context())
+                .withSchemaAccess(SchemaAccess.of(id -> fetch(schemasRoot, id))));
 
         TsonResolvedSchema resolved = new SchemaResolver(loader).resolveSchema(document);
         assertFalse(resolved.entries().isEmpty(), fileName + " resolved with no entries");

@@ -12,8 +12,8 @@ import java.util.regex.Pattern;
  * The real, published identities of five of the schema documents this library bundles and pre-loads -- meta (the
  * kernel: the one wait cycle a processor closes by pre-loading, every name it references and the concepts that belong
  * with them, [TSON-SCHEMA] §3.4), two of the three data-format libraries importing it alone, numeric (the exact and
- * approximate numbers) and net (addresses, networks, host names, URIs and UUIDs), core (importing the three, so one
- * import has every bundled type, and declaring the author annotations) and policy (the processor policy's vocabulary,
+ * approximate numbers) and net (addresses, networks, host names, URIs and UUIDs), core (importing those two, and
+ * declaring the author annotations) and policy (the processor policy's vocabulary,
  * [TSON-DATA] §8.2, §9.1) -- plus {@link #fetch}, their raw source text, straight off this module's own classpath. The
  * third library, temporal, is its own module's, {@code ltr8-tson-temporal}, which holds its identity and its text.
  * Each document's root holds the vocabulary an author writes, and its machinery sits under open nested maps: the
@@ -30,8 +30,7 @@ import java.util.regex.Pattern;
  * {@link io.ltr8.tson.base.source.SchemaSource} with. Its shape is that interface's single abstract method
  * exactly -- {@code String fetch(String uri)} -- so a caller needing a {@code SchemaSource} passes the
  * method reference {@code TsonBundledSchemas::fetch}, and no adapter class exists on either side. Such a source
- * serves these five alone: core.tn imports temporal.tn, so a source core.tn is loaded through serves that library's
- * text beside them.
+ * serves these five alone.
  */
 public final class TsonBundledSchemas {
 
@@ -68,7 +67,7 @@ public final class TsonBundledSchemas {
     public static final String NET_SHA256 = "3cd6f1e8e26c57255a4e3e4cc07968abcb3f71ef6874f45e81c99d71e7771a3c";
 
     /** core's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/core.tn}'s {@code !!id}. */
-    public static final String CORE_SHA256 = "f5d0aa1ad26ae5af69a7c2cd50f539b588bca0feba8ed068e083d0f3c4530515";
+    public static final String CORE_SHA256 = "c2b24bc6371d6be50cf59c5ebcd546bcb42ba98376dae84f9d6fe335a9da8578";
 
     /** policy's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/policy.tn}'s !!id. */
     public static final String POLICY_SHA256 = "05fb520a2e501e590fbc4d147e569e0c113d92314daf60123ed607bc55b658cb";

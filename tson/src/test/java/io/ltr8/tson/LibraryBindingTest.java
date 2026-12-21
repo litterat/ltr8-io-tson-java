@@ -6,12 +6,14 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
 import io.ltr8.tson.library.KernelNamed;
 import io.ltr8.tson.library.RivalWaypoint;
 import io.ltr8.tson.library.Waypoint;
 import io.ltr8.tson.schema.TsonLibrary;
+import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -67,10 +69,11 @@ class LibraryBindingTest {
 
     @Test
     void everyEntryAStandardLibraryDeclaresAtAPathBindsItsClassOrIsRefusedBeforeTheConsumer() throws Exception {
-        DataBindContext context = Tson.of(consumerBinding(name -> ConsumerClass.class)).dataBindContext();
+        DataBindContext context = Tson.builder().libraries(WithTemporal.AFTER_KERNEL)
+                .config(consumerBinding(name -> ConsumerClass.class)).build().dataBindContext();
         List<String> classless = new ArrayList<>();
 
-        for (TsonLibrary library : List.of(StandardLibraries.NUMERIC, StandardLibraries.TEMPORAL,
+        for (TsonLibrary library : List.of(StandardLibraries.NUMERIC, TsonTemporal.LIBRARY,
                 StandardLibraries.NET)) {
             for (var declared : new TsonSchemaParser(library.text()).parseSchemaDocument().body().declarations()
                     .entrySet()) {
@@ -96,7 +99,8 @@ class LibraryBindingTest {
 
     @Test
     void aLibraryWhoseClassesAreNoneOfTheModelsBindsDataTheConsumerBinds() throws Exception {
-        DataBindContext context = Tson.of(consumerBinding(name -> ConsumerClass.class)).dataBindContext();
+        DataBindContext context = Tson.builder().libraries(WithTemporal.AFTER_KERNEL)
+                .config(consumerBinding(name -> ConsumerClass.class)).build().dataBindContext();
 
         assertEquals(ConsumerClass.class, context.nameBinder().resolve("policy.processor"));
     }
@@ -158,7 +162,7 @@ class LibraryBindingTest {
     void aHostClassIsAScalarWhereALibraryReadsItAndNotWhereNoneDoes() throws Exception {
         ProcessorConfig bare = ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder().build());
 
-        DataBindContext withTemporal = Tson.builder().library(StandardLibraries.TEMPORAL).config(bare).build()
+        DataBindContext withTemporal = Tson.builder().library(TsonTemporal.LIBRARY).config(bare).build()
                 .dataBindContext();
         DataBindContext without = Tson.builder().config(bare).build().dataBindContext();
 

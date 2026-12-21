@@ -127,8 +127,11 @@ member of a nested schema map in one sub-package per earlier segment (`geo.route
 `io.ltr8.tson.suite.data.geo.Route`), composed onto the library's own binder
 (`SchemaModelNameBinder.contextExtendedWith`), and handed to the front door as the one context schemas and data bind
 through (`ProcessorConfig.withDataBindContext(SuiteBindings.context())`). `SidecarSchemasTest` resolves the fixtures
-under the same binding. A new fixture record is a new host record beside them; the fixture's `@doc` lists the records
-its value entries hold, which is the corpus's half of the contract (`RUNNER.md`).
+under the same binding. **Every runner's processor is composed with temporal.tn's library** (`WithTemporal`, in
+the same `testShared`), as `RUNNER.md` requires: a `class1/` subject reads `!date` by the built-in names of its
+processor's libraries, and `Tson.of` alone would read it as an unknown type. Composition links a root per build, so
+the class2 runner builds one `Tson` and forks it per vector. A new fixture record is a new host record beside them;
+the fixture's `@doc` lists the records its value entries hold, which is the corpus's half of the contract (`RUNNER.md`).
 **A `schema/` vector's expected side is read under the subject's first `!!import`** (`ResolvedForm.readResolved`, a
 `withImports(…).readAs(text, "meta.schema")` read, its root tag `!schema` the kernel root's alias of `meta.schema`; the
 pre-loaded kernel where the subject imports nothing), and the object reader binds through `SuiteBindings` too: a fixture

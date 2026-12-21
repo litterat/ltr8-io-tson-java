@@ -8,7 +8,9 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.RecordValue;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
-import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.suite.Sidecar;
 import io.ltr8.tson.suite.SuiteBindings;
@@ -98,8 +100,9 @@ class CheckpointSoundnessTest {
         }
     }
 
-    private static final TsonCompiledVocabularyRegistry CORE = TsonCompiledVocabularyRegistry.withStandardLibrary(
-            SuiteBindings.context(), CheckpointSoundnessTest::fetch);
+    private static final TsonCompiledVocabularyRegistry CORE = WithTemporal.registry(ProcessorConfig.defaults()
+            .withDataBindContext(SuiteBindings.context())
+            .withSchemaAccess(SchemaAccess.of(CheckpointSoundnessTest::fetch)));
 
     /** The corpus's own schemas, by the path under {@code schemas/} their identity ends in, beside the bundled. */
     private static String fetch(String uri) {
@@ -130,7 +133,7 @@ class CheckpointSoundnessTest {
     @Test
     void theBundledSchemasReadAtEachCheckpointAsInTheFullClosure() {
         int reads = 0;
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+        for (String id : WithTemporal.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             if (TsonBundledSchemas.isKernel(id)) {
                 continue; // read through its pre-loaded stand-in, at no checkpoint
             }

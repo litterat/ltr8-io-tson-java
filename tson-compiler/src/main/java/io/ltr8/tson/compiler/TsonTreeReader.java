@@ -52,8 +52,9 @@ import java.io.InputStream;
  * whatever it had already found. A fail-fast read still throws, because {@code throwing()} is what throws.
  * A fault in <i>this library</i> is not a document problem and still propagates as itself.
  *
- * <p>A schemaless read also checks type-refs: a built-in name ({@code !uuid}, {@code !date}) must sit on a
- * token and that token must satisfy the atom, and any other name -- having nothing to resolve against -- is
+ * <p>A schemaless read also checks type-refs: a built-in name of the libraries its registry is composed with
+ * ({@code !uuid}, {@code !ipv4}; the standard libraries' alone without one) must sit on a token and that token must
+ * satisfy the atom, and any other name -- having nothing to resolve against -- is
  * {@code UNKNOWN_TYPE_REF}. {@link #preservingUnknownTypeRefs} opts out of that last rule.
  *
  * <p>Wire annotations are captured in both modes: a node carries its own {@code annotations()} (§3.1).

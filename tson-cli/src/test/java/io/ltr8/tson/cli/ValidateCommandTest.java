@@ -195,6 +195,39 @@ class ValidateCommandTest {
         assertEquals("OK", output.strip());
     }
 
+    /** The CLI's processor is composed with temporal.tn's library, so a schemaless document has its names too. */
+    @Test
+    void plainDataWithATemporalAtomValidatesSchemalessly(@TempDir Path dir) throws IOException {
+        Path data = writeFile(dir, "data.tson", "{ on: !date 2026-01-15  at: !datetime \"2026-01-15T10:00:00Z\" }");
+
+        String output = captureStdout(() ->
+                assertEquals(0, ValidateCommand.run(inputs(data), OutputFormat.TEXT, PolicyOptions.DEFAULTS)));
+
+        assertEquals("OK", output.strip());
+    }
+
+    @Test
+    void aSchemaImportingTemporalTnValidatesDataThroughIt(@TempDir Path dir) throws IOException {
+        Path schema = writeFile(dir, "schema.tn", """
+                !!id:"https://example.test/cli-launch.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/temporal.tn"
+                !schema {
+                  launch => { on: date }
+                }
+                """);
+        Path good = writeFile(dir, "good.tson", "!!import:\"https://example.test/cli-launch.tn\"\n!launch { on: 2026-01-15 }");
+        Path bad = writeFile(dir, "bad.tson", "!!import:\"https://example.test/cli-launch.tn\"\n!launch { on: 2026-02-30 }");
+
+        assertEquals("OK", captureStdout(() ->
+                assertEquals(0, ValidateCommand.run(inputs(schema, good), OutputFormat.TEXT, PolicyOptions.DEFAULTS)))
+                .strip());
+        String refused = captureStdout(() ->
+                assertEquals(1, ValidateCommand.run(inputs(schema, bad), OutputFormat.TEXT, PolicyOptions.DEFAULTS)));
+        assertTrue(refused.contains("/on"), refused);
+    }
+
     @Test
     void plainDataWithABadBuiltinAtomIsInvalidSchemalessly(@TempDir Path dir) throws IOException {
         Path data = writeFile(dir, "data.tson", "{ n: !int32 twelve }");

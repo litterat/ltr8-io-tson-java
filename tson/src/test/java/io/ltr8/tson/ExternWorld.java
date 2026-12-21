@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.CanonicalIdentity;
@@ -60,8 +61,9 @@ final class ExternWorld {
         return entry + " => !meta.extern { schema: \"" + schema + "\"  type: " + type + " }\n";
     }
 
+    /** A processor composed with temporal.tn's library too, so an extern may name any bundled document's entry. */
     Tson tson() {
-        return Tson.of(config());
+        return TemporalTson.of(config());
     }
 
     /** A processor binding the schema type names {@code classes} maps, beside the schema model's own. */
@@ -71,7 +73,7 @@ final class ExternWorld {
 
     /** A processor binding classes through {@code binder}, beside the schema model's own. */
     Tson tson(DataNameBinder binder) {
-        return Tson.of(config().withDataBindContext(DataBindContext.builder()
+        return TemporalTson.of(config().withDataBindContext(DataBindContext.builder()
                 .nameBinder(binder).build()));
     }
 

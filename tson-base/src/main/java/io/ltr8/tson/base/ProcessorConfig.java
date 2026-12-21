@@ -96,7 +96,7 @@ public final class ProcessorConfig {
     /**
      * The {@link DataBindContext} a processor built from this configuration binds its object readers and
      * writers against -- defaults to a context with nothing registered. A consumer registers none of the host classes
-     * the libraries read to ({@code UUID}, {@code LocalDate}, ...): the front door or facade built over a context
+     * the libraries read to ({@code UUID}, {@code Inet4Address}, ...): the front door or facade built over a context
      * registers each that the context does not.
      *
      * <p><b>The vocabulary for building one is {@code ltr8-bind}'s, not this class's</b>, so there is one

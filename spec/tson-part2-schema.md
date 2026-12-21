@@ -2206,9 +2206,9 @@ The whitespace requirement before removal `-` is a lexer fact restated as a rule
 | TSON-GUIDE | TSON Developer Guide (non-normative) | https://tson.io/2026/40/tson-guide |
 | meta.tn | TSON Kernel (companion artifact, pre-loaded) | https://tson.io/2027/41/m/meta.tn?sha256=291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd |
 | numeric.tn | TSON Numeric Library (companion artifact) | https://tson.io/2027/41/m/numeric.tn?sha256=3a59e33aa6e056c43133ec618a17191db36fc0bc16b2a3dfa5f614b3dd38a5f6 |
-| temporal.tn | TSON Temporal Library (companion artifact) | https://tson.io/2027/41/m/temporal.tn?sha256=6b3dc8b8c6cb28017445c56bae429fb03d2eda1e80b09e73df00be389d92b16d |
+| temporal.tn | TSON Temporal Library (companion artifact) | https://tson.io/2027/41/m/temporal.tn?sha256=eb6875cbf065deafd533306ac8dd69168983103ed0ccf48bc2e38e05373dbf06 |
 | net.tn | TSON Network and Identifier Library (companion artifact) | https://tson.io/2027/41/m/net.tn?sha256=3cd6f1e8e26c57255a4e3e4cc07968abcb3f71ef6874f45e81c99d71e7771a3c |
-| core.tn | TSON Core Bundle (companion artifact) | https://tson.io/2027/41/m/core.tn?sha256=f5d0aa1ad26ae5af69a7c2cd50f539b588bca0feba8ed068e083d0f3c4530515 |
+| core.tn | TSON Core Bundle (companion artifact) | https://tson.io/2027/41/m/core.tn?sha256=c2b24bc6371d6be50cf59c5ebcd546bcb42ba98376dae84f9d6fe335a9da8578 |
 | policy.tn | TSON Processor Policy (companion artifact) | https://tson.io/2027/41/m/policy.tn?sha256=05fb520a2e501e590fbc4d147e569e0c113d92314daf60123ed607bc55b658cb |
 
 ### 13.3 Informative References

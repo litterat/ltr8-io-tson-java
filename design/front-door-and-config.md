@@ -38,6 +38,11 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   context, and `objectReader()` and `objectWriter()` are built over the bind registry and take its context, so a
   write tags by the bindings a read inverts. Every reader a `Tson` hands out reads under its registry's processor
   policy, set at construction and not derivable, so `Tson.processorPolicy()` is the policy every read applies.
+- **A processor's vocabulary is the libraries it is built over, and nothing else.** `Tson.of` is the standard
+  libraries (`StandardLibraries.ALL`), so it serves neither temporal.tn's document nor its names, and a schemaless
+  `!date` is `UNKNOWN_TYPE_REF` there; `Tson.builder().library(TsonTemporal.LIBRARY)` serves both. Only the
+  standard list shares the process-wide root; any other links a root per `build()`, so a caller building many
+  composes one `Tson` and forks it.
 - **`Tson.fork()` takes its registry's config as it is**, never going back through `Tson.of`: composing the kernel's
   names over an already composed context builds a second context, with its own descriptor cache and open unions, so a
   class would be described twice. A fork and its base share the context, and a fork of a locked `Tson` is unlocked.

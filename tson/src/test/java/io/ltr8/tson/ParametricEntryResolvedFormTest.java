@@ -1,4 +1,5 @@
 package io.ltr8.tson;
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.base.Diagnostic;
@@ -34,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class ParametricEntryResolvedFormTest {
 
     private static Tson tson() {
-        return Tson.standard();
+        return TemporalTson.standard();
     }
 
     /**
@@ -43,7 +44,7 @@ class ParametricEntryResolvedFormTest {
      * visible as a value rather than as a clean verdict.
      */
     private static Tson metaBoundTson() {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
+        return TemporalTson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
     }
 
     /** {@code spec/fixtures}, found by walking up rather than assumed relative to a working directory. */

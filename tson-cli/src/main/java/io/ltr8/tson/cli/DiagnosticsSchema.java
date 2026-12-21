@@ -52,7 +52,7 @@ final class DiagnosticsSchema {
 
     static TsonCompiledSchema compiled() {
         DataBindContext context = DataBindContext.builder().nameBinder(BINDER).build();
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(context));
+        Tson tson = CliProcessor.of(ProcessorConfig.defaults().withDataBindContext(context));
         return tson.bindRegistry().compile(tson.resolve(readResource("/diagnostics.tn")));
     }
 

@@ -6,8 +6,8 @@ Which tokens each family accepts and what host value results, over a `String`, s
 
 - `AtomType` takes text only. Anything depending on *how* a token was written (`value`, `Token`) stays in the encoding.
 - Each family is a constraint record in its namespace's package (`schema.numeric.IntegerType`) plus a same-named
-  `*Parser` in the unexported `atom.parser`. temporal.tn's five are `ltr8-tson-temporal`'s, records and parsers both;
-  `StandardLibraries.TEMPORAL` is its `TsonTemporal.LIBRARY`.
+  `*Parser` in the unexported `atom.parser`. temporal.tn's five are `ltr8-tson-temporal`'s, records and parsers both,
+  and no standard library's: this module does not depend on it, and its tests compose `TsonTemporal.LIBRARY`.
 - Pattern facets are `String`, matched through `ltr8-iregex` (I-Regexp) — never `java.util.regex`.
 - `AtomParsers` is the one answer to "which parser reads this body"; the compiled readers and the linker both ask it.
 - `IdentifierGrammar.PROFILE` is built from `IdentifierType.IDENTIFIER`, never restated; `validate`/`hygiene` report

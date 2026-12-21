@@ -1,5 +1,6 @@
 package io.ltr8.tson.json;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -36,6 +37,7 @@ class JsonAtomReadTest {
             !!id:"https://example.test/atoms-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               count      => int32
               exact_number      => number
@@ -57,7 +59,7 @@ class JsonAtomReadTest {
             }
             """;
 
-    private static final Tson TSON = Tson.standard();
+    private static final Tson TSON = TemporalTson.standard();
 
     /**
      * Compiled over §5's vocabulary alone, with no read mode over it -- so these tests can assert what each

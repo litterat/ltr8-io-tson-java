@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.Diagnostic;
 import org.junit.jupiter.api.Test;
 import java.util.List;
@@ -18,10 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ScalarFieldDefaultTest {
     @Test
     void aPeriodTypedFieldMayCarryADefault() {
-        List<Diagnostic> problems = Tson.standard().validateSchema("""
+        List<Diagnostic> problems = TemporalTson.standard().validateSchema("""
                 !!id:"https://example.test/period-default.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/temporal.tn"
                 !schema {
                   plan => { term?: period ~ P1Y }
                 }
@@ -30,10 +32,11 @@ class ScalarFieldDefaultTest {
     }
     @Test
     void aDurationTypedFieldMayToo() {
-        List<Diagnostic> problems = Tson.standard().validateSchema("""
+        List<Diagnostic> problems = TemporalTson.standard().validateSchema("""
                 !!id:"https://example.test/duration-default.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/temporal.tn"
                 !schema {
                   plan => { gap?: duration ~ PT30M }
                 }

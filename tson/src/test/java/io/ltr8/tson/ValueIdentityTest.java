@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.Diagnostic;
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +25,7 @@ class ValueIdentityTest {
             !!id:"https://example.test/identity.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               digests => set<bytes>
               tags    => set<text>
@@ -46,7 +48,7 @@ class ValueIdentityTest {
             """;
 
     private static Tson tson() {
-        Tson tson = Tson.standard();
+        Tson tson = TemporalTson.standard();
         tson.resolve(SCHEMA);
         return tson;
     }

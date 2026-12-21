@@ -18,10 +18,6 @@ dependencies {
     // `complex` read to its values. `api`: `DataNumbers.GRAMMAR` is a `NumberGrammar`.
     api("io.ltr8:ltr8-number:1.0.0")
 
-    // temporal.tn's library is its own module's; `StandardLibraries.TEMPORAL` is it. `api`: a schema over it holds
-    // the library's constraint records as its bodies, so a caller walking one names their classes.
-    api(project(":ltr8-tson-temporal"))
-
     // TSON pins its `regex` atom to I-Regexp (RFC 9485), so RegexParser validates through the native
     // engine rather than through java.util.regex, which is a laxer superset.
     implementation("io.ltr8:ltr8-iregex:1.1.0")
@@ -37,6 +33,9 @@ dependencies {
     // A refused text is quoted by the rule every ltr8 library quotes by, and a length counted in code points, through
     // ltr8-unicode-units. `implementation`: no public signature names the library.
     implementation("io.ltr8:ltr8-unicode-units:1.0.0")
+
+    // temporal.tn's library, which a test of how a refusal from a library's own module is read composes.
+    testImplementation(project(":ltr8-tson-temporal"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

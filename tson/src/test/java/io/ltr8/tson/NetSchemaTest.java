@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -128,7 +129,7 @@ class NetSchemaTest {
     /** Core claims none of the network names, so a schema importing it alone may declare them. */
     @Test
     void aSchemaImportingTheOtherLibrariesMayDeclareTheNetworkNames() {
-        Tson tson = Tson.standard();
+        Tson tson = TemporalTson.standard();
         tson.resolve("""
                 !!id:"https://example.test/own-mac.tn"
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
@@ -146,7 +147,7 @@ class NetSchemaTest {
 
     @Test
     void aSchemaImportingTheOtherLibrariesDoesNotSeeTheNetworkTypes() {
-        assertThrows(SchemaValidationException.class, () -> Tson.standard().resolve("""
+        assertThrows(SchemaValidationException.class, () -> TemporalTson.standard().resolve("""
                 !!id:"https://example.test/no-net.tn"
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !!import:"https://tson.io/2027/41/m/temporal.tn"

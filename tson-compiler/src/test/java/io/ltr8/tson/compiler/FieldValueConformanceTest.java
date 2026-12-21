@@ -168,7 +168,7 @@ class FieldValueConformanceTest {
                     n?: int32 ~ 3
                     label?: text = "fixed"
                     s?: status ~ PENDING
-                    when?: date ~ "2020-01-01"
+                    addr?: ipv4 ~ "192.0.2.1"
                   }"""));
     }
 

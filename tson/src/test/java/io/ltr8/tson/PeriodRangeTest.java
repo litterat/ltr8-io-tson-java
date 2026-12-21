@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
@@ -27,6 +28,7 @@ class PeriodRangeTest {
             !!id:"https://example.test/period-range.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema { box => { p: period } }
             """;
 
@@ -39,7 +41,7 @@ class PeriodRangeTest {
     private static final Tson TSON = governing();
 
     private static Tson governing() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder()
+        Tson tson = TemporalTson.of(ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("box", Box.class))).build()));
         tson.resolve(SCHEMA);
         return tson;
@@ -105,10 +107,11 @@ class PeriodRangeTest {
     void aSchemaStatingSuchAPeriodIsASchemaError() {
         for (String declaration : new String[] {"t => !period ^ { max: P9999999999M }",
                 "t => { p?: period ~ P9999999999M }"}) {
-            List<Diagnostic> reported = Tson.standard().validateSchema("""
+            List<Diagnostic> reported = TemporalTson.standard().validateSchema("""
                     !!id:"https://example.test/period-range-schema.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
                     !!import:"https://tson.io/2027/41/m/core.tn"
+                    !!import:"https://tson.io/2027/41/m/temporal.tn"
                     !schema { %s }
                     """.formatted(declaration));
             assertEquals(1, reported.size(), reported.toString());

@@ -19,6 +19,10 @@ dependencies {
     // ([TSON-JSON] §3.4's out-of-band binding). One CLI over both encodings is the point:
     // the report, the exit codes and the policy field are the run's, not an encoding's.
     implementation(project(":tson-json"))
+
+    // temporal.tn's library, which the one processor the commands build is composed with (`CliProcessor`).
+    implementation(project(":ltr8-tson-temporal"))
+
     implementation(project(":ltr8-bind"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
