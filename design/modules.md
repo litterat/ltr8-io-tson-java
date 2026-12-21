@@ -57,7 +57,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   One package per namespace its entries are declared in, so a
   kernel name binds by its path (`numeric.integer_type` to `schema.numeric.IntegerType`): `schema.meta` (`Top`, the
   constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`,
-  `schema.net`, `schema.binary` and `schema.temporal` (the atom families), and `schema.atom` (what every family
+  `schema.net` and `schema.binary` (the atom families), and `schema.atom` (what every family
   shares: the contract a library states, `AtomType`, `AtomFamily`, `AtomLibrary` and `AtomVocabulary`, held below the
   parsers so a registry can carry a vocabulary; what a parser is written with, `AtomTypeParser` and `LengthRefusal`,
   so a library's parsers need no module but this one; and the facet-comparison mechanics, `AtomNarrowing` and
@@ -98,14 +98,27 @@ module has a real `module-info.java`; module names mirror each module's root exp
   kernel's `meta.identifier`),
   `DataNumbers` (§7.6's number grammar, `ltr8-number`'s with every switch on), `NumberNarrowing` (an exact value to
   the host class a binding asks for);
-  `io.ltr8.tson.atom.parser` is the 23 family implementations and is **unexported**, on the same terms as `tson-compiler`'s
-  own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint record), `tson-base`,
-  `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-iregex`, `ltr8-uuid`, `ltr8-datetime`,
-  `ltr8-bytes` and `ltr8-unicode-units`, which quotes the text a refusal names by the rule every `ltr8` library quotes by.
+  `io.ltr8.tson.atom.parser` is the kernel's, numeric.tn's and net.tn's family implementations and is **unexported**, on
+  the same terms as `tson-compiler`'s own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint
+  record), `tson-base`, `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-tson-temporal`
+  (transitively: a schema over `StandardLibraries.TEMPORAL` holds that module's records as its bodies), `ltr8-iregex`,
+  `ltr8-uuid`, `ltr8-bytes` and `ltr8-unicode-units`, which quotes the text a refusal names by the rule every `ltr8`
+  library quotes by.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue`,
   `BaseTypeResolver` and its result `BaseValue`, JSON having no token forms.
+- **`ltr8-tson-temporal`** — `io.ltr8.tson.temporal`: temporal.tn's library whole, `TsonTemporal` (`ID`, `SHA256`,
+  `LIBRARY`) and the parsers, package-private, reached through the library's atoms; and `temporal.schema`, the five
+  constraint records. **The records are a package of their own**: they are the library's data, bound from a schema
+  document and walked by a caller, and the split keeps the parsers unexported without a public class between them.
+  **One module per bundled schema's library**: what temporal.tn states — its text, its records, its parsers — changes
+  together and needs nothing of the other libraries'. Depends on `tson-schema` (`requires transitive`: the
+  library is a `TsonLibrary` and the records are `meta.Atom` bodies), `ltr8-bind`, `ltr8-datetime` and
+  `ltr8-unicode-units`, and on nothing of `tson-atom`, which depends on it: what a parser is written with is
+  `schema.atom`'s. Its text is `spec/m/temporal.tn`, packaged at the module's root, outside every package, because
+  `TsonLibrary` reads it from `tson-schema` through the anchor class and a package resource would need an `opens`. So
+  `TsonBundledSchemas` holds five documents, and its `fetch` does not serve temporal.tn.
 - **`tson-encoding`** — `io.ltr8.tson.encoding`: `TsonTypeBinding`, the answer to which host class an entry of a
   linked schema binds to, which a compiled schema of either encoding gives (`binding(name)`, `binding(key)`); and
   `io.ltr8.tson.encoding.plan`, exported only to `tson-compiler` and `tson-json`, holding the one implementation
@@ -185,8 +198,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   rebuild it differently; `build()` refuses what `tson-schema`'s coherence refuses. What the JDK's types cannot hold (a
   leap second, a fraction finer than a nanosecond) is refused under a reason of its own, never approximated; an offset
   beyond `ZoneOffset`'s ±18:00, which RFC 3339 admits to ±23:59, is read to the same instant at UTC, so the host's
-  type never decides a verdict. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s
-  terms.
+  type never decides a verdict. It depends on nothing. `ltr8-tson-temporal` requires it, not transitively, on
+  `ltr8-uuid`'s terms.
 - **`ltr8-bytes`** — not a module of this build: the library `io.ltr8:ltr8-bytes`, of its own
   repository. **Only** `io.ltr8.bytes`: RFC 4648's base64, base64url, base32 and base16, read from a
   `CharSequence` or ASCII octets to a `byte[]`, the caller's included, and written back (`BytesEncoding`), and

@@ -87,8 +87,9 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 |---|---|
 | `tson-base` | Shared by every encoding: `Diagnostic`, policies, schema sources, byte I/O |
 | `ltr8-bind` | Generic `DataValue`↔object binding engine, its binding annotations and the `Annotations` carrier; knows nothing of schemas |
-| `tson-schema` | Resolved-schema value model (`schema.meta`, and a package per namespace), registry, `TsonBundledSchemas` |
+| `tson-schema` | Resolved-schema value model (`schema.meta`, a package per kernel namespace), registry, bundled text |
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
+| `ltr8-tson-temporal` | temporal.tn's library: the document, its constraint records and its five atoms' parsers |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |
 | `tson-tree` | `TsonValue` data tree model; depends only on `io.ltr8:ltr8-jsonpointer` |
 | `tson-compiler` | The engine: lexer, grammars, resolver, linker, compiler, readers, writers, facades |
@@ -146,7 +147,8 @@ fact that must survive its entry goes in the note, the Javadoc or the test that 
 **`Tson` is a prefix, never an infix** (`TsonCompiledSchema`, never `CompiledTsonSchema`), and only on types a consumer
 names in their own code; internal machinery is bare (`Lexer`, `SchemaResolver`). `tson-base` drops it; `tson-json`
 uses `Json` on the same terms. A module that knows nothing of TSON is named `ltr8-<name>`, carries no prefix and lives
-at `io.ltr8.<name>` (`ltr8-bind`), usable on its own.
+at `io.ltr8.<name>` (`ltr8-bind`), usable on its own. A module holding one bundled schema's library is
+`ltr8-tson-<name>` at `io.ltr8.tson.<name>` (`ltr8-tson-temporal`), its schema's records in `io.ltr8.tson.<name>.schema`.
 
 **Exception classification is a policy.** `SchemaValidationException`: the author's schema is wrong and the spec
 says so. `UnsupportedOperationException`: this library has not implemented that yet. `IllegalStateException`: an

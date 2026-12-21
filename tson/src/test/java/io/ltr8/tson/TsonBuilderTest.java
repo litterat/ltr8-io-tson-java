@@ -6,6 +6,7 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.TsonLibrary;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +51,7 @@ class TsonBuilderTest {
         Tson numericOnly = Tson.builder().library(StandardLibraries.NUMERIC).build();
 
         assertFalse(numericOnly.validateSchema(IMPORTS_TEMPORAL).isEmpty());
-        assertTrue(numericOnly.schemaRegistry().get(TsonBundledSchemas.TEMPORAL_ID).isEmpty());
+        assertTrue(numericOnly.schemaRegistry().get(TsonTemporal.ID).isEmpty());
     }
 
     @Test

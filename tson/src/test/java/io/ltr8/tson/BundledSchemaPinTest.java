@@ -3,6 +3,8 @@ package io.ltr8.tson;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTexts;
+import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -23,7 +25,7 @@ class BundledSchemaPinTest {
         // (this is the "check the held digest against what's in the file").
         assertDigestMatches(TsonBundledSchemas.META_ID, TsonBundledSchemas.META_SHA256);
         assertDigestMatches(TsonBundledSchemas.NUMERIC_ID, TsonBundledSchemas.NUMERIC_SHA256);
-        assertDigestMatches(TsonBundledSchemas.TEMPORAL_ID, TsonBundledSchemas.TEMPORAL_SHA256);
+        assertDigestMatches(TsonTemporal.ID, TsonTemporal.SHA256);
         assertDigestMatches(TsonBundledSchemas.NET_ID, TsonBundledSchemas.NET_SHA256);
         assertDigestMatches(TsonBundledSchemas.CORE_ID, TsonBundledSchemas.CORE_SHA256);
         assertDigestMatches(TsonBundledSchemas.POLICY_ID, TsonBundledSchemas.POLICY_SHA256);
@@ -69,6 +71,6 @@ class BundledSchemaPinTest {
 
     private static void assertDigestMatches(String id, String heldDigest) {
         assertEquals(heldDigest,
-                TsonContentHash.sha256(TsonBundledSchemas.fetch(id).getBytes(StandardCharsets.UTF_8)), id);
+                TsonContentHash.sha256(BundledTexts.fetch(id).getBytes(StandardCharsets.UTF_8)), id);
     }
 }

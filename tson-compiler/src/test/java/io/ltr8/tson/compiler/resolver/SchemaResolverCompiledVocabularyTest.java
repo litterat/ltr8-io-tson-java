@@ -11,6 +11,7 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -70,7 +71,7 @@ class SchemaResolverCompiledVocabularyTest {
      * pattern.
      */
     private static TsonCompiledSchemaLoader loadMetaKernelAndMeta() {
-        return loadMetaKernelAndMeta(TsonBundledSchemas::fetch);
+        return loadMetaKernelAndMeta(BundledTexts::fetch);
     }
 
     /** The same, fetching through {@code source}. */
@@ -80,7 +81,7 @@ class SchemaResolverCompiledVocabularyTest {
         TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(context, source);
         TsonCompiledVocabularyRegistry loader = registry;
 
-        String metaKernelSource = TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID);
+        String metaKernelSource = BundledTexts.fetch(TsonBundledSchemas.META_ID);
         SchemaDocument metaKernelDocument = new TsonSchemaParser(metaKernelSource).parseSchemaDocument();
         TsonResolvedSchema metaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
         registry.register(metaKernel);
@@ -103,10 +104,10 @@ class SchemaResolverCompiledVocabularyTest {
     private static TsonResolvedSchema resolveMetaKernelOrdinarily() {
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledVocabularyRegistry throwawayRegistry =
-                new TsonCompiledVocabularyRegistry(context, TsonBundledSchemas::fetch);
+                new TsonCompiledVocabularyRegistry(context, BundledTexts::fetch);
         TsonCompiledSchemaLoader throwawayLoader = throwawayRegistry;
 
-        String metaKernelSource = TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID);
+        String metaKernelSource = BundledTexts.fetch(TsonBundledSchemas.META_ID);
         SchemaDocument metaKernelDocument = new TsonSchemaParser(metaKernelSource).parseSchemaDocument();
         return new SchemaResolver(throwawayLoader).resolveSchema(metaKernelDocument);
     }
@@ -114,7 +115,8 @@ class SchemaResolverCompiledVocabularyTest {
     @Test
     void coreTn1sOwnMetaTargetResolvesToMetaTn1sCompiledReader() {
         TsonCompiledSchemaLoader loader = loadMetaKernelAndMeta();
-        SchemaDocument coreDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(TsonBundledSchemas.CORE_ID)).parseSchemaDocument();
+        SchemaDocument coreDocument =
+                new TsonSchemaParser(BundledTexts.fetch(TsonBundledSchemas.CORE_ID)).parseSchemaDocument();
 
         // core's first !!import names numeric.tn with a ?sha256= pin -- compare by identity.
         assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NUMERIC_ID),
@@ -128,7 +130,8 @@ class SchemaResolverCompiledVocabularyTest {
     @Test
     void theCompiledVocabularyGenuinelyReadsRealData() {
         TsonCompiledSchemaLoader loader = loadMetaKernelAndMeta();
-        SchemaDocument coreDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(TsonBundledSchemas.CORE_ID)).parseSchemaDocument();
+        SchemaDocument coreDocument =
+                new TsonSchemaParser(BundledTexts.fetch(TsonBundledSchemas.CORE_ID)).parseSchemaDocument();
 
         TsonCompiledVocabulary compiledMeta = loader.loadVocabulary(coreDocument.imports().getFirst());
         Object result = compiledMeta.compiledSchema().get("atom.ordering")
@@ -142,7 +145,7 @@ class SchemaResolverCompiledVocabularyTest {
     void theKernelImportsNothingAndItsCompiledReaderReadsRealData() {
         TsonCompiledSchemaLoader loader = loadMetaKernelAndMeta();
         SchemaDocument kernelDocument =
-                new TsonSchemaParser(TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
+                new TsonSchemaParser(BundledTexts.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
 
         assertEquals(List.of(), kernelDocument.imports());
         TsonCompiledVocabulary compiledKernel = loader.loadVocabulary(TsonBundledSchemas.META_ID);
@@ -438,7 +441,7 @@ class SchemaResolverCompiledVocabularyTest {
                         """);
         SchemaSource local = SchemaSource.ofMap(sources);
         TsonCompiledVocabularyRegistry registry = loadMetaKernelAndMeta(uri -> uri.contains("example.test")
-                ? local.fetch(uri) : TsonBundledSchemas.fetch(uri.replaceFirst("\\?.*", "")));
+                ? local.fetch(uri) : BundledTexts.fetch(uri.replaceFirst("\\?.*", "")));
 
         assertNotNull(registry.loadVocabulary(TsonBundledSchemas.META_ID));
         assertNotNull(registry.resolveLinked(TsonBundledSchemas.POLICY_ID));
@@ -499,10 +502,10 @@ class SchemaResolverCompiledVocabularyTest {
         // bootstrap output (TsonSchemaRegistry#register refuses a schema with bootstrap() == true), and then
         // served from the registry, not from the one-off bootstrap stand-in.
         DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(context, TsonBundledSchemas::fetch);
+        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(context, BundledTexts::fetch);
         TsonCompiledSchemaLoader loader = registry;
 
-        String metaKernelSource = TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID);
+        String metaKernelSource = BundledTexts.fetch(TsonBundledSchemas.META_ID);
         SchemaDocument metaKernelDocument = new TsonSchemaParser(metaKernelSource).parseSchemaDocument();
         TsonResolvedSchema metaKernel = new SchemaResolver(loader).resolveSchema(metaKernelDocument);
         registry.register(metaKernel);

@@ -4,6 +4,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.Param;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -73,7 +74,7 @@ class ParametricEntryResolvedFormTest {
         Map<String, String[]> fixtures = new LinkedHashMap<>();
         fixtures.put("meta-resolved.tn", new String[0]);
         fixtures.put("numeric-resolved.tn", new String[] {TsonBundledSchemas.NUMERIC_ID});
-        fixtures.put("temporal-resolved.tn", new String[] {TsonBundledSchemas.TEMPORAL_ID});
+        fixtures.put("temporal-resolved.tn", new String[] {TsonTemporal.ID});
         fixtures.put("net-resolved.tn", new String[] {TsonBundledSchemas.NET_ID});
         fixtures.put("core-resolved.tn", new String[] {TsonBundledSchemas.CORE_ID});
         for (Map.Entry<String, String[]> fixture : fixtures.entrySet()) {
@@ -160,7 +161,7 @@ class ParametricEntryResolvedFormTest {
                 }
                 """);
         List<String> ids = List.of(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
-                TsonBundledSchemas.TEMPORAL_ID, TsonBundledSchemas.NET_ID, TsonBundledSchemas.CORE_ID,
+                TsonTemporal.ID, TsonBundledSchemas.NET_ID, TsonBundledSchemas.CORE_ID,
                 "https://example.com/shapes.tn");
 
         List<String> broken = new ArrayList<>();

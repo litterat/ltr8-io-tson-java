@@ -8,7 +8,7 @@ import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.unicode.TextType;
@@ -37,7 +37,7 @@ class CoreConfigTest {
             """.formatted(new String(Character.toChars(0x043F)));
 
     private static final SchemaSource SOURCE =
-            uri -> uri.equals(ID) ? SCHEMA : TsonBundledSchemas.fetch(uri);
+            uri -> uri.equals(ID) ? SCHEMA : BundledTexts.fetch(uri);
 
     private static TsonCompiledVocabularyRegistry coreOver(ProcessorConfig config) {
         return new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(config

@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
@@ -94,7 +95,7 @@ class TsonForkTest {
         ExternWorld world = new ExternWorld()
                 .schema(LIB, "order => { id: text }\nstandard => !order { id: x }\n")
                 .schema(USER, ExternWorld.extern("o1", LIB, "order")
-                        + ExternWorld.extern("when", TsonBundledSchemas.TEMPORAL_ID, "datetime")
+                        + ExternWorld.extern("when", TsonTemporal.ID, "datetime")
                         + "holder => { o: o1  at: when  r: meta.ref<o1> }\n", LIB);
         Tson base = world.tson(Map.of("holder", Holder.class, "order", Order.class));
         String document = "!!import:\"" + USER + "\"\n!holder { o: { id: a }  at: \"2026-08-24T10:00:00Z\"  r: standard }";
@@ -104,7 +105,7 @@ class TsonForkTest {
         TsonSchemaRegistry registry = fork.schemaRegistry();
         TsonSchema user = registry.get(USER).orElseThrow();
         TsonSchema lib = registry.get(LIB).orElseThrow();
-        TsonSchema temporal = registry.get(TsonBundledSchemas.TEMPORAL_ID).orElseThrow();
+        TsonSchema temporal = registry.get(TsonTemporal.ID).orElseThrow();
 
         for (TsonSchema held : List.of(user, lib, temporal, registry.get(TsonBundledSchemas.CORE_ID).orElseThrow())) {
             assertSame(registry, held.registry(), held.id());

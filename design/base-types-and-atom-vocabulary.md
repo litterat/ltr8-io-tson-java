@@ -172,10 +172,11 @@ such as CommonMark narrows nothing — every string is valid CommonMark — so i
 rather than a facet; that is why `doc`'s CommonMark is its type's documented contract and not a facet. A format that
 does narrow, such as a media type that must parse, is a type of its own.
 
-- **Each constructor splits into two classes across two modules:** a constraint-*values* record in
-  the package of its namespace (`numeric.IntegerType`, `unicode.TextType`, …, the kernel's `*_type` shape) and a
-  same-named `*Parser` in
-  the unexported `atom.parser` that holds one and does the `read`/`write`/validate work.
+- **Each constructor splits into two classes:** a constraint-*values* record in the package of its namespace
+  (`numeric.IntegerType`, `unicode.TextType`, …, the kernel's `*_type` shape) and a same-named `*Parser` in the
+  unexported `atom.parser` that holds one and does the `read`/`write`/validate work. A library with a module of its own
+  holds both: `ltr8-tson-temporal`'s records are public in `io.ltr8.tson.temporal.schema` and its parsers
+  package-private beside the library, in `io.ltr8.tson.temporal`.
 - **`RegexParser` returns `String`, and `TextType.pattern`/`UriType.pattern` are `Optional<String>`, not `Pattern`**:
   `regex` IS-A piece of text (§5.8), and a plain equatable `String` binds generically with no `DataBridge`. The text is
   validated by `IRegex.parse` (`unicode.regex_type`'s `spec` is fixed to RFC 9485; `java.util.regex`'s grammar is a superset)

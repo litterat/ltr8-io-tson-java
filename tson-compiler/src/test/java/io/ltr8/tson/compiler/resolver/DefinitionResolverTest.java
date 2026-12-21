@@ -19,6 +19,8 @@ import io.ltr8.tson.compiler.TsonCompiledVocabulary;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTexts;
+import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.SchemaPositions;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -1591,13 +1593,13 @@ class DefinitionResolverTest {
      */
     private static TsonCompiledVocabulary compiledBundled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
-                TsonBundledSchemas.TEMPORAL_ID, TsonBundledSchemas.NET_ID, TsonBundledSchemas.CORE_ID);
+                TsonTemporal.ID, TsonBundledSchemas.NET_ID, TsonBundledSchemas.CORE_ID);
     }
 
     /** The same, with net.tn resolved and registered over the kernel: its constructors are its own, under {@code net}. */
     private static TsonCompiledVocabulary netCompiled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
-                TsonBundledSchemas.TEMPORAL_ID, TsonBundledSchemas.NET_ID, TsonBundledSchemas.CORE_ID);
+                TsonTemporal.ID, TsonBundledSchemas.NET_ID, TsonBundledSchemas.CORE_ID);
     }
 
     /** Each of {@code ids} resolved and registered in turn, and every one's entries compiled together. */
@@ -1607,11 +1609,11 @@ class DefinitionResolverTest {
                         io.ltr8.tson.atom.StandardLibraries.ALL);
         DataBindContext context = SchemaModelNameBinder.defaultContext();
         TsonCompiledSchemaLoader throwawayLoader = new TsonCompiledVocabularyRegistry(context,
-                uri -> TsonBundledSchemas.fetch(uri.contains("?") ? uri.substring(0, uri.indexOf('?')) : uri));
+                uri -> BundledTexts.fetch(uri.contains("?") ? uri.substring(0, uri.indexOf('?')) : uri));
         Map<String, Top> entries = new LinkedHashMap<>();
         Map<String, EntryFacts> facts = new LinkedHashMap<>();
         for (String id : ids) {
-            SchemaDocument document = new TsonSchemaParser(TsonBundledSchemas.fetch(id)).parseSchemaDocument();
+            SchemaDocument document = new TsonSchemaParser(BundledTexts.fetch(id)).parseSchemaDocument();
             TsonResolvedSchema resolvedSchema = new SchemaResolver(throwawayLoader).resolveSchema(document);
             TsonSchema registered = registry.register(TsonSchemaLinker.link(resolvedSchema, registry));
             // Every registered schema's entries together: the libraries are siblings over meta.tn.

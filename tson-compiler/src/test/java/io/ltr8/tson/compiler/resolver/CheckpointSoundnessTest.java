@@ -7,6 +7,7 @@ import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.RecordValue;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.suite.Sidecar;
@@ -114,7 +115,7 @@ class CheckpointSoundnessTest {
                 throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND, "no such schema", e);
             }
         }
-        return TsonBundledSchemas.fetch(identity);
+        return BundledTexts.fetch(identity);
     }
 
     /** The reads resolving {@code source} made at its checkpoints. */
@@ -133,7 +134,7 @@ class CheckpointSoundnessTest {
             if (TsonBundledSchemas.isKernel(id)) {
                 continue; // read through its pre-loaded stand-in, at no checkpoint
             }
-            Log log = resolved(TsonBundledSchemas.fetch(id));
+            Log log = resolved(BundledTexts.fetch(id));
             assertEquals(List.of(), log.divergences(), id);
             reads += log.reads.size();
         }
