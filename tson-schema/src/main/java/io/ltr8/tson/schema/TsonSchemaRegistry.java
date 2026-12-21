@@ -3,6 +3,7 @@ package io.ltr8.tson.schema;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,6 +62,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      */
     private final Map<String, TsonSchema> schemas;
     private final ProcessorConfig config;
+    private final AtomVocabulary atoms;
     /**
      * The registry this one was forked from, {@code null} for a root: where a schema this one holds a copy of was
      * linked, this one or one up the chain.
@@ -75,13 +77,16 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     private final Object registration = new Object();
     private volatile boolean locked;
 
-    /** An empty root registry, whose schemas are linked under {@code config}. */
-    public TsonSchemaRegistry(ProcessorConfig config) {
-        this(Objects.requireNonNull(config, "config"), null, new ConcurrentHashMap<>());
+    /** An empty root registry, whose schemas are linked under {@code config} and read with {@code atoms}. */
+    public TsonSchemaRegistry(ProcessorConfig config, AtomVocabulary atoms) {
+        this(Objects.requireNonNull(config, "config"), Objects.requireNonNull(atoms, "atoms"), null,
+                new ConcurrentHashMap<>());
     }
 
-    private TsonSchemaRegistry(ProcessorConfig config, TsonSchemaRegistry base, Map<String, TsonSchema> schemas) {
+    private TsonSchemaRegistry(ProcessorConfig config, AtomVocabulary atoms, TsonSchemaRegistry base,
+            Map<String, TsonSchema> schemas) {
         this.config = config;
+        this.atoms = atoms;
         this.base = base;
         this.schemas = schemas;
     }
@@ -116,6 +121,14 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     }
 
     /**
+     * The atoms every lookup made on behalf of a schema held here reads: a fork has its base's, so a schema and
+     * its copies in the forks read alike.
+     */
+    public AtomVocabulary atoms() {
+        return atoms;
+    }
+
+    /**
      * A new, unlocked registry under this one's config, holding a copy of each of this one's schemas whose {@link
      * TsonSchema#registry()} is the fork, every other field shared with the original. It loads from there and never
      * writes to this registry, nor this one to it. The copies are taken with registration excluded, so every identity
@@ -144,7 +157,8 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     private TsonSchemaRegistry forkUnder(ProcessorConfig config) {
         synchronized (registration) {
-            TsonSchemaRegistry fork = new TsonSchemaRegistry(config, this, new ConcurrentHashMap<>(schemas.size()));
+            TsonSchemaRegistry fork = new TsonSchemaRegistry(config, atoms, this,
+                    new ConcurrentHashMap<>(schemas.size()));
             schemas.forEach((identity, schema) -> fork.schemas.put(identity, schema.heldBy(fork)));
             return fork;
         }

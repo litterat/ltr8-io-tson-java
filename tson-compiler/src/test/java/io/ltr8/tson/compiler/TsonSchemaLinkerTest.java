@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.Diagnostic;
@@ -7,6 +8,7 @@ import io.ltr8.tson.base.SchemaRefusalException;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.schema.*;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.bind.annotation.Annotations;
@@ -26,6 +28,7 @@ import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.tson.schema.meta.Param;
 import io.ltr8.tson.schema.meta.ParamRef;
+import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.VoidType;
@@ -58,7 +61,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TsonSchemaLinkerTest {
 
     /** What a schema importing nothing is linked in. */
-    private static final TsonSchemaRegistry NO_IMPORTS = new TsonSchemaRegistry(ProcessorConfig.defaults());
+    private static final TsonSchemaRegistry NO_IMPORTS =
+            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
 
     private static Top textEntry() {
         return TextType.UNCONSTRAINED;
@@ -106,7 +110,7 @@ class TsonSchemaLinkerTest {
      */
     @Test
     void aMergedEntryKeepsTheIdentityOfTheSchemaThatDeclaredIt() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
         registry.register(TsonSchemaLinker.link(
                 schemaOf("https://example.test/c.tn", List.of(), Map.of("c_type", emptyRecord())), registry));
         registry.register(TsonSchemaLinker.link(
@@ -378,6 +382,20 @@ class TsonSchemaLinkerTest {
         assertTrue(ex.getMessage().contains("are not disjoint"), ex.getMessage());
     }
 
+    @Test
+    void aFieldsValueIsReadWithTheAtomsOfTheRegistryItLinksIn() {
+        Map<String, Top> entries = new LinkedHashMap<>();
+        entries.put("integer", IntegerType.UNCONSTRAINED);
+        entries.put("counter", RecordBody.of(RecordBody.fieldMap(Map.entry("n",
+                RecordField.defaulted(TypeRef.of("integer"), new Token("7", Token.Form.UNQUOTED))))));
+        TsonSchemaLinker.link(schemaOf(entries), NO_IMPORTS); // no exception
+
+        TsonSchemaRegistry noAtoms = new TsonSchemaRegistry(ProcessorConfig.defaults(), AtomVocabulary.of(List.of()));
+        SchemaValidationException refused = assertThrows(SchemaValidationException.class,
+                () -> TsonSchemaLinker.link(schemaOf(entries), noAtoms));
+        assertTrue(refused.getMessage().contains("field 'n' is declared 'integer'"), refused.getMessage());
+    }
+
     /** The same choice without the assertion is legal -- §5.4 only ever reports the assertion. */
     @Test
     void acceptsASameClassChoiceThatAssertsNothing() {
@@ -471,7 +489,7 @@ class TsonSchemaLinkerTest {
 
     @Test
     void mergesImportedEntriesBeforeLocalOnesAndValidatesTheWhole() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
         registry.register(AsLinked.of(schemaOf("https://example.test/import.tn", List.of(),
                 Map.of("imported_a", emptyRecord())), registry));
 
@@ -506,7 +524,7 @@ class TsonSchemaLinkerTest {
 
     /** Links a schema declaring {@code name} locally against an import declaring the same name. */
     private static TsonSchema link(String name, Top importedEntry, Top localEntry) {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
         registry.register(AsLinked.of(schemaOf("https://example.test/import.tn", List.of(),
                 Map.of(name, importedEntry)), registry));
 
@@ -519,7 +537,7 @@ class TsonSchemaLinkerTest {
     /** A local declaration of a name an import declares collides (§2.2.3): no hiding and no redefinition. */
     @Test
     void aLocalDeclarationCollidesWithAnImportedName() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
         registry.register(new TsonSchema("https://example.test/lib.tn",
                 List.of(), Map.of("record", emptyRecord()), registry));
 
@@ -577,7 +595,7 @@ class TsonSchemaLinkerTest {
         importedEntries.put("imported_child",
                 ((Type) (RecordBody.of(RecordBody.fieldMap()))).withSupertypes(List.of("imported_base")));
         TsonResolvedSchema imported = schemaOf("https://example.test/import.tn", List.of(), importedEntries);
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
         registry.register(AsLinked.of(imported, registry));
 
         Map<String, Top> localEntries = new LinkedHashMap<>();
@@ -602,7 +620,7 @@ class TsonSchemaLinkerTest {
         // collision: one name cannot denote two types in a flat namespace, so it is still rejected under the
         // identity-based rule (§2.2.3). The ids have to differ for this to be the case under
         // test at all; two copies claiming one id are one schema reached twice, which unifies (below).
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
         registry.register(AsLinked.of(
                 schemaOf("https://example.test/import-one.tn", List.of(), Map.of("shared_name", emptyRecord())),
                 Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/import-one.tn")), registry));
@@ -633,7 +651,7 @@ class TsonSchemaLinkerTest {
         // The origins map link() really produces: every entry recorded under the canonical identity of the
         // schema that declared it, its own locals included. The one-arg constructor would leave it empty and
         // fall back to the raw !!id, which is not what a registered schema ever looks like.
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
         registry.register(AsLinked.of(shared,
                 Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/shared.tn")), registry));
         registry.register(AsLinked.of(
@@ -670,7 +688,7 @@ class TsonSchemaLinkerTest {
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT), wholeName.stream().map(Diagnostic::code).toList());
 
         TsonSchemaRegistry perSegment = new TsonSchemaRegistry(ProcessorConfig.defaults()
-                .withIdentifierPolicy(IdentifierPolicy.defaults().perSegment()));
+                .withIdentifierPolicy(IdentifierPolicy.defaults().perSegment()), StandardAtoms.VOCABULARY);
         TsonSchemaLinker.link(compound, perSegment); // no exception
     }
 
@@ -680,7 +698,7 @@ class TsonSchemaLinkerTest {
         TsonSchemaLinker.link(accented, NO_IMPORTS); // no exception
 
         TsonSchemaRegistry asciiOnly = new TsonSchemaRegistry(ProcessorConfig.defaults()
-                .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.ASCII_ONLY)));
+                .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.ASCII_ONLY)), StandardAtoms.VOCABULARY);
         SchemaRefusalException refused = assertThrows(SchemaRefusalException.class,
                 () -> TsonSchemaLinker.link(accented, asciiOnly));
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, refused.code(), refused.getMessage());
@@ -688,7 +706,7 @@ class TsonSchemaLinkerTest {
 
     /** {@code importer.tn}, importing {@code import.tn}. */
     private static TsonSchema linkImporting() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
         registry.register(new TsonSchema("https://example.test/import.tn",
                 List.of(), Map.of("imported_a", emptyRecord()), registry));
 

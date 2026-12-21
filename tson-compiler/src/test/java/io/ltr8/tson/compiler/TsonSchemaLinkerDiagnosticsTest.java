@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.bind.annotation.AnnotatedMap;
@@ -66,7 +67,8 @@ class TsonSchemaLinkerDiagnosticsTest {
                 Map.of(), Map.of("a", declaredAt(4), "b", declaredAt(5), "c", declaredAt(6), "fine", declaredAt(7)));
     }
 
-    private static final TsonSchemaRegistry NO_IMPORTS = new TsonSchemaRegistry(ProcessorConfig.defaults());
+    private static final TsonSchemaRegistry NO_IMPORTS =
+            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY);
 
     private static List<Diagnostic> linkCollecting(TsonResolvedSchema schema) {
         DiagnosticsCollector collector = new DiagnosticsCollector();

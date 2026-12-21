@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
@@ -57,7 +58,9 @@ class ChoiceUntaggedRecoveryTest {
         Top choiceDef = new ChoiceBody(refs, disjoint);
         entries.put("contact", choiceDef);
         ValueReaderContext context = new ValueReaderContext(
-                new TsonSchema("id", List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults())), readers);
+                new TsonSchema("id", List.of(), entries,
+                        new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardAtoms.VOCABULARY)),
+                readers);
         return ChoiceReader.FACTORY.create("contact", choiceDef, context);
     }
 

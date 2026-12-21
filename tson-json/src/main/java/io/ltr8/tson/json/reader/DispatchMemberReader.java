@@ -155,10 +155,10 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
                 form = Normalization.NONE;
             }
         }
-        AtomType<?> parser = AtomParsers.forRead(definition, form).orElseThrow(
+        AtomType<?> parser = AtomParsers.forRead(linked.registry().atoms(), definition, form).orElseThrow(
                 () -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
                         + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
-        return new Selector(Unicode.nfc(name), parser, AtomForm.of(definition));
+        return new Selector(Unicode.nfc(name), parser, AtomForm.of(linked.registry().atoms(), definition));
     }
 
     /** One member's pins in the base's declaration order, or null where it does not pin them all. */

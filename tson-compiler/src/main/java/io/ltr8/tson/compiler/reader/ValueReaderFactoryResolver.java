@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.compiler.TsonCompiledVocabulary;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.Top;
 
 /**
@@ -13,5 +14,7 @@ import io.ltr8.tson.schema.meta.Top;
  * naming this type.
  */
 public interface ValueReaderFactoryResolver {
-    ValueReaderFactory resolve(Top body);
+
+    /** The factory for {@code body}, an atom's family found in {@code atoms}, the compiled schema's registry's. */
+    ValueReaderFactory resolve(AtomVocabulary atoms, Top body);
 }

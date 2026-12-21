@@ -4,6 +4,7 @@ import io.ltr8.tson.compiler.reader.DiscriminationClass;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -25,6 +26,7 @@ final class ExternHops {
     /** Each extern of the namespace that lands, by its name. */
     private final Map<String, ExternTarget.Landing> landings;
     private final ExternIdentities identities;
+    private final AtomVocabulary atoms;
     private final boolean any;
 
     /** The namespace {@code entries}, whose externs' schemas are found in {@code registry}, the one it is linked in. */
@@ -39,12 +41,18 @@ final class ExternHops {
         });
         this.landings = landings;
         this.identities = new ExternIdentities(entries, originOf, landings);
+        this.atoms = registry.atoms();
         this.any = entries.values().stream().anyMatch(Extern.class::isInstance);
     }
 
     /** Whether the namespace holds an extern at all: every answer below is the plain one where it holds none. */
     boolean any() {
         return any;
+    }
+
+    /** The atoms of the registry the namespace is linked in, which every value it writes is read with. */
+    AtomVocabulary atoms() {
+        return atoms;
     }
 
     /** {@link #identity} and {@link #membership}, holding no schema: what a value's name is judged through. */
@@ -73,6 +81,7 @@ final class ExternHops {
      * outer optional where {@code name} lands through no extern.
      */
     Optional<Optional<DiscriminationClass>> discrimination(String name) {
-        return landing(name).map(end -> DiscriminationClass.of(end.name(), end.in().entries()::get));
+        return landing(name).map(end -> DiscriminationClass.of(end.in().registry().atoms(), end.name(),
+                end.in().entries()::get));
     }
 }

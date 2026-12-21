@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.atom.AtomFamily;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
@@ -69,25 +69,28 @@ public enum DiscriminationClass {
      * the enclosing choice non-disjoint and blocks untagged recovery -- the conservative side, the tag
      * stays required.
      */
-    public static Optional<DiscriminationClass> of(String name, Function<String, ? extends Top> namespace) {
+    public static Optional<DiscriminationClass> of(AtomVocabulary atoms, String name,
+            Function<String, ? extends Top> namespace) {
         // A chain is followed to the type at its end, and an unresolved name or a cycle reaches none -- so
         // neither has a class, which is what the empty result means to every caller.
-        return AliasChain.terminalDefinition(name, namespace).flatMap(def -> classify(def, namespace));
+        return AliasChain.terminalDefinition(name, namespace).flatMap(def -> classify(atoms, def, namespace));
     }
 
     /**
-     * The class of what a type slot holds: a name's, as {@link #of(String, Function)} gives it, or a type written in
-     * place classified by its own body -- an array or a tuple bracket-class, a map brace-class where its keys are
-     * scalar, a reference string-class, and a nested choice none.
+     * The class of what a type slot holds: a name's, as {@link #of(AtomVocabulary, String, Function)} gives it, or a
+     * type written in place classified by its own body -- an array or a tuple bracket-class, a map brace-class where
+     * its keys are scalar, a reference string-class, and a nested choice none.
      */
-    public static Optional<DiscriminationClass> of(TypeExpr type, Function<String, ? extends Top> namespace) {
+    public static Optional<DiscriminationClass> of(AtomVocabulary atoms, TypeExpr type,
+            Function<String, ? extends Top> namespace) {
         return switch (type) {
-            case TypeRef reference -> of(reference.name(), namespace);
-            case TypeInline inline -> classify(inline.of(), namespace);
+            case TypeRef reference -> of(atoms, reference.name(), namespace);
+            case TypeInline inline -> classify(atoms, inline.of(), namespace);
         };
     }
 
-    private static Optional<DiscriminationClass> classify(Top def, Function<String, ? extends Top> namespace) {
+    private static Optional<DiscriminationClass> classify(AtomVocabulary atoms, Top def,
+            Function<String, ? extends Top> namespace) {
         return switch (def) {
             case EnumBody members -> ofEnum(members);
             case RecordBody record when record.isParametric() -> Optional.empty(); // never named bare (§5.10)
@@ -97,7 +100,7 @@ public enum DiscriminationClass {
             case ArrayBody ignored -> Optional.of(BRACKET);
             case TupleBody ignored -> Optional.of(BRACKET);
             case ApplyBody ignored -> Optional.empty(); // an application stands only inside a parametric record
-            case Atom atom -> ofAtom(atom);
+            case Atom atom -> ofAtom(atoms, atom);
             case Sum ignored -> Optional.empty(); // a choice or a scope, classified through what it admits
             case Alias ignored -> Optional.empty();
             // Classified at its landing, in the foreign namespace, by a caller holding the link (ExternHops).
@@ -112,8 +115,8 @@ public enum DiscriminationClass {
      * family's is NUMBER and a string-carried one's STRING. A body no family declares, {@code void} among them, has
      * none.
      */
-    private static Optional<DiscriminationClass> ofAtom(Atom atom) {
-        return StandardAtoms.VOCABULARY.familyOf(atom)
+    private static Optional<DiscriminationClass> ofAtom(AtomVocabulary atoms, Atom atom) {
+        return atoms.familyOf(atom)
                 .filter(family -> family.classStableFor(atom))
                 .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
     }

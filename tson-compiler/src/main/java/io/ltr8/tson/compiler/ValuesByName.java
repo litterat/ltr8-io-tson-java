@@ -8,6 +8,7 @@ import io.ltr8.bind.DataClassRecord;
 import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.atom.ReferenceGrammar;
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -115,14 +116,17 @@ final class ValuesByName {
     private final Map<String, EntryFacts> facts;
     private final Space space;
     private final DataBindContext values;
+    private final AtomVocabulary atoms;
 
     /**
      * @param values the bind context the schema's namespace values were bound under, which a field step reads a
      *               record value through; {@code null} where the link was given none
      */
     ValuesByName(TsonResolvedSchema schema, Map<String, Top> merged, Map<String, EntryFacts> facts,
-                 Map<String, String> origins, DataBindContext values, ExternIdentities externs) {
+                 Map<String, String> origins, DataBindContext values, ExternIdentities externs,
+                 AtomVocabulary atoms) {
         this.merged = merged;
+        this.atoms = atoms;
         this.facts = facts;
         String ownIdentity = CanonicalIdentity.canonicalize(schema.id());
         this.space = new Space(merged, name -> origins.getOrDefault(name, ownIdentity), externs);
@@ -255,7 +259,7 @@ final class ValuesByName {
     /** The family {@code typeName} states, or {@code fallback} where it reaches no identifier family. */
     private Family family(String typeName, Family fallback) {
         if (AliasChain.terminalDefinition(typeName, merged).orElse(null) instanceof IdentifierType identifiers) {
-            Optional<AtomType<?>> reader = AtomParsers.forType(identifiers);
+            Optional<AtomType<?>> reader = AtomParsers.forType(atoms, identifiers);
             if (reader.isPresent()) {
                 return new Family(typeName, reader.get(), identifiers.normalization());
             }

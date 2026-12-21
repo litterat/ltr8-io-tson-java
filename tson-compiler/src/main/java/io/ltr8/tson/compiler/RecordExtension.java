@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
@@ -80,21 +81,22 @@ final class RecordExtension {
      * schema's, reported against the schema itself ({@code ""}) and naming where each member came from. A
      * collision inside one import cannot reach here, since that import was refused when it linked.
      */
-    static List<Violation> check(Map<String, Top> merged, Map<String, EntryFacts> facts,
+    static List<Violation> check(AtomVocabulary atoms, Map<String, Top> merged, Map<String, EntryFacts> facts,
                                  Map<String, ApplyBody> applications, Set<String> localNames,
                                  Map<String, String> origins, Map<String, Normalization> enumForms) {
         List<Violation> violations = new ArrayList<>();
         for (String name : localNames) {
             Top def = merged.get(name);
             if (def instanceof RecordBody record) {
-                checkDeclaration(name, def, record, merged, facts, appliesParametric(name, merged, applications),
-                        violations);
+                checkDeclaration(atoms, name, def, record, merged, facts,
+                        appliesParametric(name, merged, applications), violations);
             }
         }
         for (Map.Entry<String, Top> entry : merged.entrySet()) {
             Top def = entry.getValue();
             if (def instanceof RecordBody && FamilySelectors.dispatchesOnMembers(def)) {
-                checkFamily(entry.getKey(), def, merged, facts, applications, localNames, origins, enumForms, violations);
+                checkFamily(atoms, entry.getKey(), def, merged, facts, applications, localNames, origins, enumForms,
+                        violations);
             }
         }
         return violations;
@@ -102,7 +104,7 @@ final class RecordExtension {
 
     // ── The declaration's own obligations ────────────────────────────────
 
-    private static void checkDeclaration(String name, Top def, RecordBody record,
+    private static void checkDeclaration(AtomVocabulary atoms, String name, Top def, RecordBody record,
                                           Map<String, Top> merged, Map<String, EntryFacts> facts,
                                           boolean appliesParametric, List<Violation> violations) {
         checkNothingComposesOntoFinal(name, def, merged, facts, violations);
@@ -120,7 +122,7 @@ final class RecordExtension {
         for (String selector : declared) {
             RecordField field = selectors.get(selector);
             if (field != null) {
-                checkDiscriminatorField(name, selector, field, record.groups(), merged, facts, violations);
+                checkDiscriminatorField(atoms, name, selector, field, record.groups(), merged, facts, violations);
             }
         }
     }
@@ -160,7 +162,7 @@ final class RecordExtension {
      * each pin differently -- so nothing else asks whether its type could hold a pin at all, and a family whose
      * selector is a record would be discovered only by the subtypes failing one at a time.
      */
-    private static void checkDiscriminatorField(String name, String fieldName, RecordField field,
+    private static void checkDiscriminatorField(AtomVocabulary atoms, String name, String fieldName, RecordField field,
             List<FieldGroup> groups, Map<String, Top> merged, Map<String, EntryFacts> facts,
                     List<Violation> violations) {
         // Group membership is checked first and alone: §5.11 forces a member optional, so the state rule
@@ -176,7 +178,7 @@ final class RecordExtension {
                     + "with nothing to dispatch on, and a pinned or defaulted one fixes in the base what each "
                     + "subtype has to state differently (§5.2, §5.8)"));
         }
-        Optional<AtomType<?>> parser = parserFor(field, merged, facts);
+        Optional<AtomType<?>> parser = parserFor(atoms, field, merged, facts);
         if (parser.isEmpty()) {
             violations.add(new Violation(name, "'" + name + "': discriminator field '" + fieldName
                     + "' is declared '" + field.type().text() + "', which is not an atom or an enum -- a "
@@ -187,14 +189,15 @@ final class RecordExtension {
 
     // ── The family's obligations, over the closure ───────────────────────
 
-    private static void checkFamily(String base, Top def, Map<String, Top> merged,
+    private static void checkFamily(AtomVocabulary atoms, String base, Top def, Map<String, Top> merged,
             Map<String, EntryFacts> facts,
             Map<String, ApplyBody> applications, Set<String> localNames, Map<String, String> origins,
             Map<String, Normalization> enumForms, List<Violation> violations) {
         // The same derivation the dispatchers read, never a second filter over the fields: a check that
         // decided "which fields select" differently from the read could pass a family no reader can place.
         SequencedMap<String, RecordField> selectors = FamilySelectors.of(def);
-        if (selectors.isEmpty() || selectors.values().stream().anyMatch(f -> parserFor(f, merged, facts).isEmpty())) {
+        if (selectors.isEmpty()
+                || selectors.values().stream().anyMatch(f -> parserFor(atoms, f, merged, facts).isEmpty())) {
             return; // already reported against the base, and a pin has nothing to be read at
         }
         Map<List<Object>, String> seen = new LinkedHashMap<>();
@@ -204,7 +207,8 @@ final class RecordExtension {
             if (!(sub instanceof RecordBody record)) {
                 continue;
             }
-            List<Object> pins = pinsOf(base, subtype, selectors, record, merged, facts, localNames, enumForms, violations);
+            List<Object> pins = pinsOf(atoms, base, subtype, selectors, record, merged, facts, localNames, enumForms,
+                    violations);
             if (pins == null) {
                 continue;
             }
@@ -248,7 +252,8 @@ final class RecordExtension {
      * types are the one set known before a subtype is selected, so distinctness has to be judged in the same
      * terms a decoder will compare in. A subtype narrowing the field narrows a subset of that type.
      */
-    private static List<Object> pinsOf(String base, String subtype, SequencedMap<String, RecordField> selectors,
+    private static List<Object> pinsOf(AtomVocabulary atoms, String base, String subtype,
+                                       SequencedMap<String, RecordField> selectors,
                                        RecordBody record, Map<String, Top> merged,
                                        Map<String, EntryFacts> facts, Set<String> localNames,
                                        Map<String, Normalization> enumForms,
@@ -268,7 +273,7 @@ final class RecordExtension {
                 }
                 return null;
             }
-            Object value = decode(selector.getValue(), pinned.value().get(), merged, facts, enumForms);
+            Object value = decode(atoms, selector.getValue(), pinned.value().get(), merged, facts, enumForms);
             if (value == null) {
                 return null; // the pin is not a value of the declared type -- checkFieldValue's verdict
             }
@@ -277,10 +282,9 @@ final class RecordExtension {
         return pins;
     }
 
-    private static Object decode(RecordField selector, Token pin, Map<String, Top> merged, Map<String,
-            EntryFacts> facts,
-                                 Map<String, Normalization> enumForms) {
-        Optional<AtomType<?>> parser = parserFor(selector, merged, facts, enumForms);
+    private static Object decode(AtomVocabulary atoms, RecordField selector, Token pin, Map<String, Top> merged,
+                                 Map<String, EntryFacts> facts, Map<String, Normalization> enumForms) {
+        Optional<AtomType<?>> parser = parserFor(atoms, selector, merged, facts, enumForms);
         try {
             return parser.get().read(pin.text());
         } catch (AtomTypeException notThisType) {
@@ -289,15 +293,14 @@ final class RecordExtension {
     }
 
     /** The parser for a field's type at the end of its alias chain, empty where nothing reads a token. */
-    private static Optional<AtomType<?>> parserFor(RecordField field, Map<String, Top> merged, Map<String,
-            EntryFacts> facts) {
-        return parserFor(field, merged, facts, Map.of());
+    private static Optional<AtomType<?>> parserFor(AtomVocabulary atoms, RecordField field, Map<String, Top> merged,
+            Map<String, EntryFacts> facts) {
+        return parserFor(atoms, field, merged, facts, Map.of());
     }
 
-    /** {@link #parserFor(RecordField, Map)}, an enum selector matching in its name type's form. */
-    private static Optional<AtomType<?>> parserFor(RecordField field, Map<String, Top> merged, Map<String,
-            EntryFacts> facts,
-                                                   Map<String, Normalization> enumForms) {
+    /** {@link #parserFor(AtomVocabulary, RecordField, Map, Map)}, an enum selector matching in its name type's form. */
+    private static Optional<AtomType<?>> parserFor(AtomVocabulary atoms, RecordField field, Map<String, Top> merged,
+            Map<String, EntryFacts> facts, Map<String, Normalization> enumForms) {
         String terminal;
         Top target;
         switch (field.type()) {
@@ -321,7 +324,7 @@ final class RecordExtension {
             // A value's name: the pins compare by the name, and what each reaches is checkFieldValue's to judge.
             return AtomParsers.inSchemaDocument(reference);
         }
-        return AtomParsers.forType(target, enumForms.getOrDefault(terminal, Normalization.NONE));
+        return AtomParsers.forType(atoms, target, enumForms.getOrDefault(terminal, Normalization.NONE));
     }
 
     /** The colliding pin, named the way an author reads it: one value, or the tuple the selectors form. */

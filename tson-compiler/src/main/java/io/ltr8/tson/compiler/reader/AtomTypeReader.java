@@ -32,9 +32,9 @@ import io.ltr8.tson.schema.meta.Top;
  *
  * <p>Every atom-family {@link ValueReaderFactory} lives here too, as a {@code static final}
  * constant, one per constructor name -- see {@link ValueReaderFactoryRegistry} for where they
- * actually get registered. Every one of these reaches {@code context} only for
- * {@link ValueReaderContext#locationOf} (an atom never needs to resolve a child), and {@code name} additionally for
- * the one entry whose parser is keyed on its name ({@link AtomParsers#forEntry}).
+ * actually get registered. None of these resolves a child through {@code context} (an atom has none): the atom
+ * factory finds its parser in {@link ValueReaderContext#atoms}, keyed on {@code name} for the one entry whose parser
+ * is ({@link AtomParsers#forEntry}).
  */
 final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
 
@@ -49,7 +49,7 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
      * fault rather than an author error -- the registry only routes here for names that are atoms.
      */
     static final ValueReaderFactory ATOM = (name, definition, context) -> AtomParsers
-            .forEntry(name, definition, context.linked().enumForm(name))
+            .forEntry(context.atoms(), name, definition, context.linked().enumForm(name))
             .<TsonTypeReader<?>>map(parser -> new AtomTypeReader<>(context.authoredName(name, definition), parser,
                     context.locationOf(name), namesProfile(definition),
                     definition instanceof RefBody kind && kind.namesTypes() ? kind.of().name() : null,

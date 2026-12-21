@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
@@ -41,7 +42,7 @@ class CoreConfigTest {
     private static TsonCompiledVocabularyRegistry coreOver(ProcessorConfig config) {
         return new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(config
                 .withDataBindContext(SchemaModelNameBinder.defaultContext())
-                .withSchemaAccess(SchemaAccess.of(SOURCE))));
+                .withSchemaAccess(SchemaAccess.of(SOURCE)), StandardAtoms.VOCABULARY));
     }
 
     @Test

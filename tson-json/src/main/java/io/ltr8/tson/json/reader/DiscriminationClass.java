@@ -1,6 +1,5 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.TsonSchema;
@@ -30,9 +29,10 @@ import java.util.Optional;
  * pairs form (§6.4), a JSON array. Every classed type is therefore class-stable (§8.3): each of its values arrives
  * as its own class's kind.
  *
- * <p><b>The derivation itself is the type system's.</b> An atom's class is its family's, from {@code tson-atom}'s
- * vocabulary, which the TSON reader asks too; the rest is shared with the TSON reader by duplication, not by a
- * common class: {@code tson-compiler} keeps its own in an unexported package. The two must agree, and the
+ * <p><b>The derivation itself is the type system's.</b> An atom's class is its family's, from the vocabulary of the
+ * registry holding the schema, which the TSON reader asks too; the rest is shared with the TSON reader by
+ * duplication, not by a common class: {@code tson-compiler} keeps its own in an unexported package. The two must
+ * agree, and the
  * cross-encoding parity test is what holds them to it -- a choice that dispatches one way in text and another in
  * JSON is the drift that matters most here, since the fact is derived from the schema alone.
  */
@@ -65,7 +65,7 @@ enum DiscriminationClass {
             case MapBody map -> MapPlan.isObjectForm(linked, map) ? Optional.of(BRACE) : Optional.empty();
             case ArrayBody ignored -> Optional.of(BRACKET);
             case TupleBody ignored -> Optional.of(BRACKET);
-            case Atom atom -> ofAtom(atom);
+            case Atom atom -> ofAtom(linked, atom);
             // A nested choice and `declared` have no class: §5.4 gives them none, so they can only be reached
             // with a tag.
             default -> Optional.empty();
@@ -77,8 +77,8 @@ enum DiscriminationClass {
      * family's is NUMBER and a string-carried one's STRING (§5.6). A body no family declares, {@code void} among them,
      * has none.
      */
-    private static Optional<DiscriminationClass> ofAtom(Atom atom) {
-        return StandardAtoms.VOCABULARY.familyOf(atom)
+    private static Optional<DiscriminationClass> ofAtom(TsonSchema linked, Atom atom) {
+        return linked.registry().atoms().familyOf(atom)
                 .filter(family -> family.classStableFor(atom))
                 .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
     }

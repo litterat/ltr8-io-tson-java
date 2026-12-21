@@ -13,7 +13,10 @@ reads typed ones. Current form only; history lives in git.
   `null`.
 - `NumberGrammar` identifies and extracts a `NumberForm`; it does not convert to a host numeric type — binding does.
 - Three questions — name (`BuiltinTypeVocabulary`), resolved body (`AtomParsers`), host class (`HostAtoms`) — answered
-  by one `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a second table drifts.
+  by an `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a second table drifts.
+  A linked schema's body is read in the vocabulary of the registry holding it (`TsonSchemaRegistry.atoms()`), never
+  a static one; every registry is built with `StandardAtoms.VOCABULARY`, which the name and host-class questions and
+  the kernel's own constants read.
   A family also states its [TSON-JSON] §5 form and its class stability, and a host class's
   identity is its library's: the engines ask the vocabulary and enumerate no family.
 - `Atom` is not sealed, so a library's bodies can live in its own module, and no switch tells one family from another
@@ -45,7 +48,7 @@ whose §4.4 rule is that a quoted token is a string (`ValueParser`, what an unty
 **Three questions, one vocabulary.** `BuiltinTypeVocabulary` maps a built-in *name* to a parser carrying the
 constraints §5 fixes; `AtomParsers` maps a resolved *body* to one carrying whatever the schema resolved, which is what a
 user's own `!integer ^ { max: 100 }` needs; `HostAtoms` maps a *host class* back to the family that produces it.
-`VocabularyAtoms` is the write direction. All four answer from one `AtomVocabulary`, built from the `AtomLibrary` each
+`VocabularyAtoms` is the write direction. All four answer from an `AtomVocabulary`, built from the `AtomLibrary` each
 document declares (its families, names, and the host classes it reads and writes) and refusing a key stated twice, so
 a family is stated once, by its document. The compiled readers (`AtomTypeReader.ATOM`) and the linker both ask
 `AtomParsers`, so there is no second opinion about which parser reads which body.
@@ -132,10 +135,10 @@ linker asks (`EnumLabels`). The one fact a reader needs from it is the name type
 member are compared in that form, so under a case-folding name type `Content-Type` is the member written
 `content-type`. The type may be an imported entry, which only linking resolves, so the linker records each
 enum's form (`EnumLabels.labelForm`, `TsonSchema.enumForms`) and every site that builds an enum parser passes it
-to `AtomParsers.forType(body, form)` — both encodings' atom readers, map keys, pins and selectors, and the linker's own
-default and pin checks. `unicode.text_type.members` is an ordinary facet on the shared parser, which `TextParser` checks
-last, as the numeric tiers do: a member set names the whole value space, so the other facets hold vacuously where it is
-present.
+to `AtomParsers.forType(atoms, body, form)` — both encodings' atom readers, map keys, pins and selectors, and the
+linker's own default and pin checks. `unicode.text_type.members` is an ordinary facet on the shared parser, which
+`TextParser` checks last, as the numeric tiers do: a member set names the whole value space, so the other facets hold
+vacuously where it is present.
 
 **A text family's value is its text in the type's `normalization` form** (`Normalization`, `ltr8-unicode-identifier`'s, which
 the schema model binds the kernel's enum to directly, by name, so the forms it holds beyond the kernel's, `NFD` and

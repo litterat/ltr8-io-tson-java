@@ -2,6 +2,7 @@ package io.ltr8.tson.schema;
 
 import io.ltr8.tson.base.CanonicalIdentity;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -27,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TsonSchemaRegistryTest {
 
+    private static final AtomVocabulary ATOMS = AtomVocabulary.of(List.of());
+
     private static TsonSchema schemaWithARecordField(TsonSchemaRegistry registry) {
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("token", new VoidType());
@@ -49,7 +52,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void registerStoresTheSchemaAndTheResultIsFindableByItsRawId() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         TsonSchema registered = registry.register(linkedSchema(registry));
 
         // register only stores what it was handed, entries untouched.
@@ -62,7 +65,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void aDifferentSchemeFindsTheSameRegisteredSchema() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         registry.register(linkedSchema(registry));
 
         assertTrue(registry.get("http://example.test/registry-test.tn").isPresent());
@@ -76,7 +79,7 @@ class TsonSchemaRegistryTest {
      */
     @Test
     void registerRejectsADuplicateIdentityWhereRegisterIfAbsentTakesTheEntryAlreadyThere() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         TsonSchema first = registry.register(linkedSchema(registry));
 
         assertThrows(SchemaValidationException.class, () -> registry.register(linkedSchema(registry)));
@@ -85,7 +88,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void registerIfAbsentStoresWhenTheIdentityIsFree() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         TsonSchema stored = registry.registerIfAbsent(linkedSchema(registry));
 
         assertSame(stored, registry.get("https://example.test/registry-test.tn").orElseThrow());
@@ -93,7 +96,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void getReturnsEmptyForAnUnregisteredIdentity() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         assertFalse(registry.get("https://example.test/never-registered.tn").isPresent());
     }
 
@@ -111,7 +114,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void rejectsRegisteringTheSameIdentityTwice() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         registry.register(linkedSchema(registry));
 
         assertThrows(SchemaValidationException.class,
@@ -120,7 +123,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void rejectsRegisteringTheSameIdentityTwiceEvenUnderADifferentScheme() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         registry.register(linkedSchema(registry));
 
         TsonSchema linked = new TsonSchema(
@@ -133,12 +136,28 @@ class TsonSchemaRegistryTest {
     void aRegistryStatesTheConfigItWasCreatedWith() {
         ProcessorConfig config = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
 
-        assertSame(config, new TsonSchemaRegistry(config).config());
+        assertSame(config, new TsonSchemaRegistry(config, ATOMS).config());
     }
 
     @Test
     void aRegistryRequiresAConfig() {
-        assertThrows(NullPointerException.class, () -> new TsonSchemaRegistry(null));
+        assertThrows(NullPointerException.class, () -> new TsonSchemaRegistry(null, ATOMS));
+    }
+
+    @Test
+    void aRegistryRequiresItsAtoms() {
+        assertThrows(NullPointerException.class, () -> new TsonSchemaRegistry(ProcessorConfig.defaults(), null));
+    }
+
+    @Test
+    void everyForkReadsWithItsRootsAtoms() {
+        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
+        ProcessorConfig other = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
+
+        assertSame(ATOMS, root.atoms());
+        assertSame(ATOMS, root.fork().atoms());
+        assertSame(ATOMS, root.fork().fork().atoms());
+        assertSame(ATOMS, root.fork(other).atoms());
     }
 
     // ── Fork and lock ──
@@ -154,7 +173,7 @@ class TsonSchemaRegistryTest {
     @Test
     void aForkHoldsACopyOfEachOfItsBasesSchemasSharingItsContentUnderItsBasesConfig() {
         ProcessorConfig config = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
-        TsonSchemaRegistry base = new TsonSchemaRegistry(config);
+        TsonSchemaRegistry base = new TsonSchemaRegistry(config, ATOMS);
         TsonSchema a = base.register(schema(A, base, B));
 
         TsonSchemaRegistry fork = base.fork();
@@ -173,7 +192,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void everySchemaARegistryHoldsNamesThatRegistryAndEachCopySharesItsOriginalsEntries() {
-        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         TsonSchema a = root.register(schema(A, root));
         TsonSchemaRegistry middle = root.fork();
         TsonSchema b = middle.register(schema(B, middle, A));
@@ -196,7 +215,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void aRegistryIsAForkOfItsBasesOnly() {
-        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry root = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         TsonSchemaRegistry fork = root.fork().fork();
         TsonSchemaRegistry sibling = root.fork();
 
@@ -208,7 +227,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void aForkAndItsBaseEachRegisterWhatTheOtherDoesNotSee() {
-        TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         TsonSchemaRegistry fork = base.fork();
 
         fork.register(schema(A, fork));
@@ -222,7 +241,7 @@ class TsonSchemaRegistryTest {
     void aForkIsForkedUnderAnotherConfigOnlyFromARoot() {
         ProcessorConfig other = ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(17));
         ProcessorConfig linkedUnder = ProcessorConfig.defaults();
-        TsonSchemaRegistry root = new TsonSchemaRegistry(linkedUnder);
+        TsonSchemaRegistry root = new TsonSchemaRegistry(linkedUnder, ATOMS);
         TsonSchema a = root.register(schema(A, root));
 
         TsonSchemaRegistry fork = root.fork(other);
@@ -237,7 +256,7 @@ class TsonSchemaRegistryTest {
 
     @Test
     void aLockedRegistryRegistersNothingAndForksAnUnlockedRegistry() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         registry.lock();
 
         assertTrue(registry.isLocked());
@@ -254,18 +273,18 @@ class TsonSchemaRegistryTest {
     /** Handing back what is held registers nothing, so a resolution that lost a race to the lock reads it. */
     @Test
     void aLockedRegistryHandsBackTheSchemaItHoldsUnderAnIdentity() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         TsonSchema held = registry.register(schema(A, registry));
         registry.lock();
 
         assertSame(held, registry.registerIfAbsent(schema(A, registry)));
         assertThrows(IllegalArgumentException.class,
-                () -> registry.registerIfAbsent(schema(A, new TsonSchemaRegistry(ProcessorConfig.defaults()))));
+                () -> registry.registerIfAbsent(schema(A, new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS))));
     }
 
     @Test
     void aRegistryListsItsSchemasByIdentity() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         List<String> ids = List.of("https://example.test/zz.tn", "https://example.test/q/r.tn",
                 "https://example.test/m.tn", "https://example.test/b.tn", "https://example.test/a0.tn");
         for (String id : ids) {
@@ -278,8 +297,8 @@ class TsonSchemaRegistryTest {
 
     @Test
     void aSchemaIsRegisteredOnlyWhereItWasLinked() {
-        TsonSchemaRegistry one = new TsonSchemaRegistry(ProcessorConfig.defaults());
-        TsonSchemaRegistry other = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry one = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
+        TsonSchemaRegistry other = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         TsonSchemaRegistry fork = one.fork();
 
         assertThrows(IllegalArgumentException.class, () -> one.register(schema(A, other)));
@@ -294,7 +313,7 @@ class TsonSchemaRegistryTest {
      */
     @Test
     void aSchemaLinkedInAForksBaseIsRefusedByTheFork() {
-        TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
+        TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
         base.register(schema(A, base));
         TsonSchemaRegistry fork = base.fork();
 
@@ -314,7 +333,7 @@ class TsonSchemaRegistryTest {
     void aForkTakenWhileItsBaseRegistersIsClosed() throws Exception {
         int links = 1_000;
         for (int round = 0; round < 20; round++) {
-            TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults());
+            TsonSchemaRegistry base = new TsonSchemaRegistry(ProcessorConfig.defaults(), ATOMS);
             for (int i = 0; i < 4_000; i++) {
                 base.register(schema("https://example.test/filler-" + i + ".tn", base));
             }

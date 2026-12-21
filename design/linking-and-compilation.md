@@ -36,8 +36,10 @@ are `design/namespace-types-and-value-entries.md`'s.
   trap would meet them), merged through imports. Values held by name and as written stay on the resolved form.
   It names the registry holding it (`registry`, set by the linker, re-pointed in a fork's copy, compared by
   identity), where every identity it reaches is and where a lookup by identity on its behalf goes, an extern's target
-  included; a miss there is an `IllegalStateException`. It holds no other `TsonSchema`, so two schemas belong to one
-  registry exactly when their `registry` is one object.
+  included; a miss there is an `IllegalStateException`. Its registry's `atoms()` is the vocabulary every atom lookup
+  on its behalf reads, the linker's and both engines' readers alike, a fork holding its root's: a schema and its
+  copies read alike, and which families a schema reads is the registry's to state. It holds no other `TsonSchema`,
+  so two schemas belong to one registry exactly when their `registry` is one object.
   It carries its document's content hash (`contentHash`, carried through the resolved form), empty where no
   reference may pin it; a pin is checked against it (`design/compiled-registries.md`).
 - A value entry (`ValueEntry`) is refused at every position a type-ref occupies: it is a value, and nothing is typed

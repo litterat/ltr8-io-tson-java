@@ -2,7 +2,7 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.annotation.Typename;
-import io.ltr8.tson.atom.StandardAtoms;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -13,7 +13,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * The {@link ValueReaderFactory} for each resolved body, one table per read mode: {@link #tree()} and {@link
- * #bind(DataBindContext)}. A body of an atom family {@link StandardAtoms#VOCABULARY} declares reaches the one atom
+ * #bind(DataBindContext)}. A body of an atom family the compiled schema's vocabulary declares reaches the one atom
  * factory; every other body reaches the factory registered under its constructor name.
  *
  * <p><b>The atom factories are shared and only the wrapper differs.</b> An atom reader produces its family's
@@ -119,8 +119,8 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
     }
 
     @Override
-    public ValueReaderFactory resolve(Top body) {
-        if (StandardAtoms.VOCABULARY.familyOf(body).isPresent()) {
+    public ValueReaderFactory resolve(AtomVocabulary atoms, Top body) {
+        if (atoms.familyOf(body).isPresent()) {
             return atom;
         }
         String name = constructorOf(body);

@@ -85,12 +85,12 @@ final class AtomReader<T> implements JsonTypeReader<T> {
     }
 
     private static JsonTypeReader<?> of(String name, Top definition, ValueReaderContext context) {
-        AtomType<?> parser = AtomParsers.forEntry(name, definition, context.linked().enumForm(name)).orElseThrow(
-                () -> new IllegalStateException(
-                "'" + name + "' is registered as an atom but its body has no parser: " + definition));
+        AtomType<?> parser = AtomParsers.forEntry(context.atoms(), name, definition, context.linked().enumForm(name))
+                .orElseThrow(() -> new IllegalStateException(
+                        "'" + name + "' is registered as an atom but its body has no parser: " + definition));
         IdentifierProfile names = definition instanceof IdentifierType identifier ? identifier.profile() : null;
-        return new AtomReader<>(name, parser, AtomForm.of(definition, parser), context.locationOf(name),
-                names, definition instanceof RefBody);
+        return new AtomReader<>(name, parser, AtomForm.of(context.atoms(), definition, parser),
+                context.locationOf(name), names, definition instanceof RefBody);
     }
 
     /**
