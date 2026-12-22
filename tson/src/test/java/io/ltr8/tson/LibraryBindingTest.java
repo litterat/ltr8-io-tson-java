@@ -46,6 +46,32 @@ class LibraryBindingTest {
             }
             """;
 
+    /** A second document declaring {@code geo.waypoint}, and a name beside it. */
+    private static final String MARKS = """
+            !!id:"https://example.test/lib/marks.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !schema
+            {
+              geo => !schema {
+                waypoint => { x: integer  y: integer }
+                marker => { x: integer  y: integer }
+              }
+            }
+            """;
+
+    private static final String TRIP_ID = "https://example.test/app/trip.tn";
+
+    /** A consumer's schema over a library's type. */
+    private static final String TRIP = """
+            !!id:"https://example.test/app/trip.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://example.test/lib/geo.tn"
+            !schema
+            {
+              trip => { from: geo.waypoint  to: geo.waypoint  stops: [geo.waypoint] }
+            }
+            """;
+
     private static final String ATLAS = """
             !!id:"https://example.test/lib/atlas.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
@@ -57,6 +83,18 @@ class LibraryBindingTest {
 
     /** A class no library binds, standing for whatever a consumer's binder would answer. */
     private record ConsumerClass() {
+    }
+
+    /** A class a library binds and does not own, so declares no name of its own. */
+    public record Point(long x, long y) {
+    }
+
+    /** A second class declaring no name. */
+    public record Spot(long x, long y) {
+    }
+
+    /** A consumer's class over the library's. */
+    public record Trip(Point from, Point to, List<Point> stops) {
     }
 
     /**
@@ -184,13 +222,26 @@ class LibraryBindingTest {
     @Test
     void twoLibrariesBindingOneNameAreRefusedNamingBoth() {
         TsonLibrary geo = library(GEO).binds(Waypoint.class).build();
-        TsonLibrary atlas = library(ATLAS).binds(RivalWaypoint.class).build();
+        TsonLibrary marks = library(MARKS).binds(RivalWaypoint.class).build();
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(geo).library(marks).build());
+
+        assertTrue(refused.getMessage().contains(Waypoint.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains(RivalWaypoint.class.getName()), refused.getMessage());
+    }
+
+    @Test
+    void aLibraryBindingANameOnlyAnotherLibrarysDocumentDeclaresIsRefused() {
+        TsonLibrary geo = library(GEO).binds(Waypoint.class).build();
+        TsonLibrary atlas = library(ATLAS).binds("geo.waypoint", Point.class).build();
 
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
                 () -> Tson.builder().library(geo).library(atlas).build());
 
-        assertTrue(refused.getMessage().contains(Waypoint.class.getName()), refused.getMessage());
-        assertTrue(refused.getMessage().contains(RivalWaypoint.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains(Point.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains("example.test/lib/atlas.tn"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("no entry of its document declares"), refused.getMessage());
     }
 
     @Test
@@ -216,11 +267,159 @@ class LibraryBindingTest {
     }
 
     @Test
-    void aBoundClassDeclaringNoNameIsRefusedWhenTheLibraryIsBuilt() {
+    void aBoundClassDeclaringNoNameIsRefusedWhenTheLibraryIsBuiltNamingTheStatedForm() {
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
                 () -> library(ATLAS).binds(ConsumerClass.class).build());
 
         assertTrue(refused.getMessage().contains(ConsumerClass.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains("binds(name, class)"), refused.getMessage());
+    }
+
+    @Test
+    void aLibraryBindsAClassDeclaringNoNameToTheEntryItStates() throws Exception {
+        TsonLibrary geo = library(GEO).binds("geo.waypoint", Point.class).build();
+
+        Tson tson = Tson.builder().library(geo).build();
+
+        assertEquals(Map.of("geo.waypoint", Point.class), geo.bound());
+        assertEquals(Point.class, tson.dataBindContext().nameBinder().resolve("geo.waypoint"));
+    }
+
+    @Test
+    void boundIsEveryNameAndClassInTheOrderFirstStated() {
+        TsonLibrary marks = library(MARKS).binds("geo.marker", Point.class).binds(Waypoint.class)
+                .binds("geo.marker", Point.class).build();
+
+        assertEquals(List.of(Map.entry("geo.marker", Point.class), Map.entry("geo.waypoint", Waypoint.class)),
+                List.copyOf(marks.bound().entrySet()));
+    }
+
+    @Test
+    void aLibrarysTypeBoundByStatedNameReadsInBindModeAtTheRootAndUnderAConsumersSchemaAndWritesBack() {
+        TsonLibrary geo = library(GEO).binds("geo.waypoint", Point.class).build();
+        Tson tson = Tson.builder().standard().library(geo)
+                .config(consumerBinding(DataNameBinder.ofMap(Map.of("trip", Trip.class)))).build();
+        tson.resolve(TRIP);
+
+        Point root = tson.objectReader().read("""
+                !!import:"https://example.test/lib/geo.tn"
+                !geo.waypoint { x: 1  y: 2 }
+                """, Point.class);
+        Trip trip = tson.objectReader().read("!!import:\"" + TRIP_ID + "\"\n"
+                + "!trip { from: { x: 1  y: 2 }  to: { x: 3  y: 4 }  stops: [{ x: 5  y: 6 }] }", Trip.class);
+
+        assertEquals(new Point(1, 2), root);
+        assertEquals(new Trip(new Point(1, 2), new Point(3, 4), List.of(new Point(5, 6))), trip);
+        assertEquals(trip, tson.objectReader().read(tson.objectWriter().describing(TRIP_ID, "trip").toTson(trip),
+                Trip.class));
+    }
+
+    @Test
+    void twoClassesStatedUnderOneNameInOneLibraryAreRefusedNamingBoth() {
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> library(GEO).binds("geo.waypoint", Point.class).binds("geo.waypoint", Spot.class).build());
+
+        assertTrue(refused.getMessage().contains(Point.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains(Spot.class.getName()), refused.getMessage());
+    }
+
+    @Test
+    void aStatedClassAndOneDeclaringTheSameNameAreRefusedNamingBoth() {
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> library(GEO).binds(Waypoint.class).binds("geo.waypoint", Point.class).build());
+
+        assertTrue(refused.getMessage().contains(Waypoint.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains(Point.class.getName()), refused.getMessage());
+    }
+
+    @Test
+    void oneClassStatedUnderTwoNamesIsRefusedNamingBoth() {
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> library(MARKS).binds("geo.waypoint", Point.class).binds("geo.marker", Point.class).build());
+
+        assertTrue(refused.getMessage().contains("'geo.waypoint'"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("'geo.marker'"), refused.getMessage());
+    }
+
+    @Test
+    void aClassStatedUnderANameOtherThanTheOneItDeclaresIsRefusedNamingBoth() {
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> library(MARKS).binds("geo.marker", Waypoint.class).build());
+
+        assertTrue(refused.getMessage().contains("'geo.marker'"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("'geo.waypoint'"), refused.getMessage());
+    }
+
+    @Test
+    void aClassStatedUnderTheNameItDeclaresIsNoConflict() {
+        TsonLibrary geo = library(GEO).binds(Waypoint.class).binds("geo.waypoint", Waypoint.class).build();
+
+        assertEquals(Map.of("geo.waypoint", Waypoint.class), geo.bound());
+    }
+
+    @Test
+    void aBlankStatedNameIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> library(GEO).binds(" ", Point.class));
+    }
+
+    @Test
+    void twoLibrariesStatingOneNameForTwoClassesAreRefusedNamingBoth() {
+        TsonLibrary geo = library(GEO).binds("geo.waypoint", Point.class).build();
+        TsonLibrary marks = library(MARKS).binds("geo.waypoint", Spot.class).build();
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(geo).library(marks).build());
+
+        assertTrue(refused.getMessage().contains(Point.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains(Spot.class.getName()), refused.getMessage());
+    }
+
+    @Test
+    void twoLibrariesStatingOneClassUnderTwoNamesAreRefusedNamingBoth() {
+        TsonLibrary geo = library(GEO).binds("geo.waypoint", Point.class).build();
+        TsonLibrary atlas = library(ATLAS).binds("place", Point.class).build();
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(geo).library(atlas).build());
+
+        assertTrue(refused.getMessage().contains("'geo.waypoint'"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("'place'"), refused.getMessage());
+    }
+
+    @Test
+    void aClassStatedUnderAKernelNameIsRefused() {
+        TsonLibrary atlas = library(ATLAS).binds("meta.record", Point.class).build();
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(atlas).build());
+
+        assertTrue(refused.getMessage().contains(Point.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains("'meta.record'"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("kernel"), refused.getMessage());
+    }
+
+    @Test
+    void aClassStatedUnderANameNoEntryOfItsDocumentDeclaresIsRefused() {
+        TsonLibrary atlas = library(ATLAS).binds("atlas.place", Point.class).build();
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(atlas).build());
+
+        assertTrue(refused.getMessage().contains(Point.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains("'atlas.place'"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("no entry of its document declares"), refused.getMessage());
+    }
+
+    @Test
+    void aConsumerBindingAnotherClassForANameALibraryStatesIsRefusedAtBuild() {
+        TsonLibrary geo = library(GEO).binds("geo.waypoint", Point.class).build();
+        ProcessorConfig rival = consumerBinding(DataNameBinder.ofMap(Map.of("geo.waypoint", Spot.class)));
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(geo).config(rival).build());
+
+        assertTrue(refused.getMessage().contains(Point.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains(Spot.class.getName()), refused.getMessage());
     }
 
     @Test
