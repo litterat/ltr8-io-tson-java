@@ -1,6 +1,7 @@
 package io.ltr8.tson.cli;
 
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.policy.*;
 import io.ltr8.unicode.identifier.RestrictionLevel;
 
@@ -28,11 +29,25 @@ record PolicyOptions(IdentifierPolicy identifierPolicy, TokenPolicy tokenPolicy,
 
     /**
      * What {@code ProcessorConfig} applies to a run that configures nothing, restated here because this is where
-     * the CLI decides whether a report is worth printing to a person ({@link CliPolicy#isDefault()}).
+     * the CLI decides whether a report is worth printing to a person ({@link #isDefault}).
      * {@code PolicyOptionsTest} pins the restatement against a real {@code Tson}.
      */
     static final PolicyOptions DEFAULTS = new PolicyOptions(IdentifierPolicy.defaults(),
             TokenPolicy.unrestricted(), LimitsPolicy.defaults());
+
+    private static final Processor DEFAULT_POLICY = Processor.from(ProcessorPolicy.of(DEFAULTS.identifierPolicy(),
+            DEFAULTS.tokenPolicy(), DEFAULTS.limits()));
+
+    /**
+     * Whether {@code policy} is what a run configures by saying nothing.
+     *
+     * <p>A non-default policy is worth stating even on a clean run: [TSON-DATA] §8.2 requires that a relaxation not
+     * be silent, and a run that passed {@code --identifier-policy unrestricted} and printed {@code OK} would be exactly
+     * that. A run that raised a limit states it on the same terms. The machine formats carry {@code policy} either way.
+     */
+    static boolean isDefault(Processor policy) {
+        return policy.equals(DEFAULT_POLICY);
+    }
 
     /**
      * The level a script list brings with it on a surface whose default scans nothing.

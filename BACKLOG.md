@@ -725,7 +725,7 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 - [ ] **Counting the rest of [TSON-DATA] §9.1's resource limits, and [TSON-SCHEMA] §11.5's.** The whole table is
   stated: `spec/m/policy.tn`'s `policy.limits` declares all sixteen, optional with the spec's defaults, and `LimitsPolicy`
-  and `CliPolicy.CliLimits` carry each one, so every limit is configured and reported. Nesting depth, numeric literal
+  and policy.tn's record `Limits` carry each one, so every limit is configured and reported. Nesting depth, numeric literal
   length and wait depth are counted.
   What is left, per limit, is the counter, a `LIMIT_EXCEEDED` refusal naming the limit and the configured threshold,
   and a `--max-…` flag beside `--max-depth` in `PolicyOptions`. Document side: **token length**, **decoded text
@@ -804,7 +804,7 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the process holds two roots, the same reads through the first processor take 20,064 to 20,088 B and 3,238 B. The
   binder's shared `Vocabulary` is not the cause, and JFR's sampled allocation sites do not resolve a difference that
   small. Find what a read reaches through a root that changes when there are two, with `:tson:allocationReport` and
-  the restricted processor built over a copy of `StandardLibraries.POLICY`.
+  the restricted processor built over a list holding a copy of `StandardLibraries.CORE`.
 - [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
   against a `pattern` "is a separate capability built on `ltr8-iregex`'s AST (see `BACKLOG.md`)"; values are matched
   today, by `IRegex.matches`, and the library exports no AST. State what the class does.

@@ -8,6 +8,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.compiler.TsonDocumentHeader;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
+import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CliProcessorTest {
 
     private static final List<TsonLibrary> CANDIDATES = List.of(StandardLibraries.META, StandardLibraries.NUMERIC,
-            TsonTemporal.LIBRARY, StandardLibraries.NET, StandardLibraries.CORE, StandardLibraries.POLICY);
+            TsonTemporal.LIBRARY, StandardLibraries.NET, StandardLibraries.CORE, TsonPolicy.LIBRARY);
 
     private static final String TEMPORAL_IMPORT =
             "!!import:\"" + TsonTemporal.ID + "?sha256=" + TsonTemporal.SHA256 + "\"\n";

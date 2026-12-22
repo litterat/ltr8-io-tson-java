@@ -4,9 +4,9 @@
 # repo carries. Run it after any edit to spec/m/{meta,numeric,temporal,net,core,policy}.tn: a digest is over the
 # document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin, the !!import pins of numeric.tn,
 # temporal.tn and net.tn and their own !!id pins (their bytes now differ), core.tn's and policy.tn's pins above
-# those, the held digest constants (TsonBundledSchemas', and TsonTemporal's for temporal.tn), the
-# getting-started example's pins in README.md and InitCommand.java, and cli.tn's pins and CliProcessor's
-# digest of it.
+# those, the held digest constants (TsonBundledSchemas', TsonTemporal's for temporal.tn and TsonPolicy's for
+# policy.tn), the getting-started example's pins in README.md and InitCommand.java, and cli.tn's pins and
+# CliProcessor's digest of it.
 #
 #   scripts/restamp-bundled-schemas.sh            re-stamp in place
 #   scripts/restamp-bundled-schemas.sh --check    report what is stale, write nothing (exit 1 if any)
@@ -136,6 +136,8 @@ BUNDLED=tson-schema/src/main/java/io/ltr8/tson/schema/TsonBundledSchemas.java
 for i in "${!DOCUMENTS[@]}"; do
     case ${DOCUMENTS[$i]} in
         temporal) restamp_constant ltr8-tson-temporal/src/main/java/io/ltr8/tson/temporal/TsonTemporal.java \
+            SHA256 "${DIGESTS[$i]}" ;;
+        policy) restamp_constant ltr8-tson-policy/src/main/java/io/ltr8/tson/policy/TsonPolicy.java \
             SHA256 "${DIGESTS[$i]}" ;;
         *) restamp_constant "$BUNDLED" "$(echo "${DOCUMENTS[$i]}" | tr '[:lower:]' '[:upper:]')_SHA256" \
             "${DIGESTS[$i]}" ;;

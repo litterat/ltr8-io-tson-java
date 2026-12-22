@@ -1,4 +1,5 @@
 package io.ltr8.tson.cli;
+import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.Tson;
@@ -35,7 +36,7 @@ final class CompileCommand {
         // Read off the Tson that judged, not rebuilt from a default: a schema's declared names face
         // [TSON-DATA] §8.2 at link time, so this run can refuse one, and a refusal is only interpretable
         // beside the policy that produced it.
-        CliPolicy policy = CliPolicy.from(tson.processorPolicy());
+        Processor policy = Processor.from(tson.processorPolicy());
         List<Diagnostic> problems;
         try {
             problems = tson.validateSchema(Io.readFile(schemaFile));

@@ -34,6 +34,6 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 - `register` refuses a schema linked in another registry, a fork's base included: a schema built by hand names the
   registry it is registered in.
 - The registry never overwrites an identity. Bundled schema text comes from `spec/m/` at build time and is verified
-  against the held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`) on every load: after editing one, run
-  `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves the five it holds; temporal.tn's text is its
-  library's.
+  against the held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`, `TsonPolicy.SHA256`) on every load: after
+  editing one, run `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves the four it holds;
+  temporal.tn's and policy.tn's texts are their libraries'.

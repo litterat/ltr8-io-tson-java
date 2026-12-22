@@ -32,6 +32,7 @@ Twenty JPMS modules, all published together as `io.ltr8:<module>`:
 | `tson-base`      | `io.ltr8.tson.base`       | what every encoding shares: `Diagnostic`, `ProcessorConfig`, the policies, schema sources |
 | `tson-atom`      | `io.ltr8.tson.atom`       | the built-in atom vocabulary: which tokens each atom accepts, what Java value results |
 | `ltr8-tson-temporal` | `io.ltr8.tson.temporal` | temporal.tn's library, `TsonTemporal`: the document and its five atoms' parsers; its constraint records (`DateType`, `DurationType`, …) in `io.ltr8.tson.temporal.schema` |
+| `ltr8-tson-policy` | `io.ltr8.tson.policy` | policy.tn's library, `TsonPolicy`: the document, and the records a policy document binds to (`Processor`, `IdentifierPolicy`, `TokenPolicy`, `Limits`) in `io.ltr8.tson.policy.schema` |
 | `tson-encoding`  | `io.ltr8.tson.encoding`   | `TsonTypeBinding`: which Java class a schema type binds to, as a compiled schema's `binding(…)` answers it |
 | `tson-tree`      | `io.ltr8.tson.tree`       | `TsonValue` and its node types — the read output of tree mode   |
 | `tson-schema`    | `io.ltr8.tson.schema`     | the resolved-schema value model and the registry                |
@@ -67,10 +68,11 @@ with no compatibility guarantee between revisions — so a schema `!!id` pinned 
 ## Workflow
 
 1. **Decide whether you need a schema at all.** Reading one document with no schema is one
-   constructor and one call — `new TsonTreeReader().read(text)`. `Tson.standard()` bootstraps the five
-   standard libraries (meta, numeric, net, core, policy) and is what you need only once a *schema* is in play; a
+   constructor and one call — `new TsonTreeReader().read(text)`. `Tson.standard()` bootstraps the four
+   standard libraries (meta, numeric, net, core) and is what you need only once a *schema* is in play; a
    `Tson` that reads temporal.tn's `date`, `time`, `datetime`, `duration` and `period` is built with its library,
-   `Tson.builder().standard().library(TsonTemporal.LIBRARY).build()`, schemaless `!date` included.
+   `Tson.builder().standard().library(TsonTemporal.LIBRARY).build()`, schemaless `!date` included, and one that
+   reads a policy document (`policy.tn`) with `TsonPolicy.LIBRARY`.
 2. **Pick the reader from the matrix below** — the two questions are *what drives the interpretation*
    (the wire alone, your Java class, or a TSON schema) and *what you want out* (a `TsonValue` tree, or
    a bound Java object).
@@ -123,7 +125,7 @@ import io.ltr8.tson.compiler.*;    // the readers, writers, registries
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.tree.TsonValue;
 
-// the standard libraries (meta.tn, numeric.tn, net.tn, core.tn, policy.tn) and temporal.tn's, for `date`
+// the standard libraries (meta.tn, numeric.tn, net.tn, core.tn) and temporal.tn's, for `date`
 Tson tson = Tson.builder().standard().library(TsonTemporal.LIBRARY).build();
 
 String schema = """
@@ -337,8 +339,8 @@ project shipped exactly that bug.
 
 ## Fetching schemas
 
-Out of the box a `Tson` serves only the five standard libraries' schemas (meta, numeric, net, core, policy), and
-temporal.tn beside them when built with `TsonTemporal.LIBRARY`:
+Out of the box a `Tson` serves only the four standard libraries' schemas (meta, numeric, net, core), and
+temporal.tn or policy.tn beside them when built with `TsonTemporal.LIBRARY` or `TsonPolicy.LIBRARY`:
 `SchemaAccess.registeredOnly()` is the default, so anything else must be registered first or reachable through a
 configured source. Two fetching sources ship, plus a non-fetching third:
 

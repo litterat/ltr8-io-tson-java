@@ -4,7 +4,7 @@ import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
 import java.util.List;
 
-/** The five documents this module bundles, each with the atoms it declares. */
+/** The four documents this module bundles, each with the atoms it declares. */
 public final class StandardLibraries {
 
     /** The kernel, which every list a registry's root is linked from starts with. */
@@ -17,11 +17,8 @@ public final class StandardLibraries {
     public static final TsonLibrary CORE = TsonLibrary.of(TsonBundledSchemas.CORE_ID, TsonBundledSchemas.CORE_SHA256,
             () -> TsonBundledSchemas.fetch(TsonBundledSchemas.CORE_ID)).build();
 
-    public static final TsonLibrary POLICY = TsonLibrary.of(TsonBundledSchemas.POLICY_ID,
-            TsonBundledSchemas.POLICY_SHA256, () -> TsonBundledSchemas.fetch(TsonBundledSchemas.POLICY_ID)).build();
-
-    /** The five in dependency order: each follows every one it imports. */
-    public static final List<TsonLibrary> ALL = List.of(META, NUMERIC, NET, CORE, POLICY);
+    /** The four in dependency order: each follows every one it imports. */
+    public static final List<TsonLibrary> ALL = List.of(META, NUMERIC, NET, CORE);
 
     private StandardLibraries() {
     }

@@ -8,7 +8,7 @@ plugins {
 // src/testShared, added to both test source sets rather than copied into each.
 sourceSets["test"].java.srcDir("../tson-compiler/src/testShared/java")
 
-// A Tson composed with temporal.tn's library, shared with tson-json's tests.
+// A Tson composed with temporal.tn's library or policy.tn's, shared with tson-json's tests.
 sourceSets["test"].java.srcDir("src/testShared/java")
 
 // AllocationProbe is HotSpot's per-thread allocation counter and nothing else -- no TSON, no JSON, no
@@ -29,8 +29,10 @@ dependencies {
     api(project(":ltr8-bind"))
     api(project(":tson-tree"))
 
-    // temporal.tn's library, which no main module here composes: a test reading a temporal type composes it.
+    // temporal.tn's and policy.tn's libraries, which no main module here composes: a test reading a temporal type or
+    // a policy document composes the library.
     testImplementation(project(":ltr8-tson-temporal"))
+    testImplementation(project(":ltr8-tson-policy"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

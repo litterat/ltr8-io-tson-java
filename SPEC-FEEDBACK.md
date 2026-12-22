@@ -878,9 +878,17 @@ that parses them.
   temporal library is the resolver error any name outside the vocabulary is.
 - A schema importing `temporal.tn` under a processor not given the library is refused as a schema that cannot be
   obtained, the library's identity named.
-- The `tson` command is built over all three, and so are the conformance runners: the corpus exercises every row.
+- `policy.tn` is held the same way, though it declares no built-in name: a processor not given its library refuses a
+  document or schema importing it as one that cannot be obtained, the identity named, and a deployment's policy
+  document reads only under a processor given it. The processor built with no libraries named holds the kernel,
+  `numeric.tn`, `net.tn` and `core.tn`.
+- The `tson` command and the Class 2 conformance runner are built over all three and policy.tn's, the Class 1
+  runner over the three: the corpus exercises every row and every bundled document.
 
 **The statements it diverges from.**
+- §9: "Implementations MUST pre-load the kernel (§3.4, §10.1) and SHOULD pre-load the libraries", over "Six bundled
+  documents". A processor here pre-loads the kernel and the documents of the libraries it is given, so one given
+  neither temporal.tn's nor policy.tn's pre-loads four of the six.
 - §1.5's artifact table: `core.tn` is "The bundle: imports the three libraries".
 - §1.6: the first example imports `core.tn` alone and writes `due?: date`. It is refused, `date` unresolved, until
   it imports `temporal.tn` too.
@@ -912,7 +920,9 @@ judged), which needs every processor to know the rows of the libraries it does n
 §1.6's example imports `temporal.tn`. [TSON-DATA] §5.1 says the vocabulary a processor reads is the kernel's rows
 and the rows of each library it carries, a library carried whole or not at all; §1.5 requires a processor to
 recognise those names and to state which libraries it carries; §3.2 says a name in no row is rejected by every
-processor, and a name of a library not carried by that processor alone.
+processor, and a name of a library not carried by that processor alone. §9's pre-loading sentence says a processor
+pre-loads the kernel and each bundled document whose library it carries, and that one which does not carry a
+document's library treats an import of it as a schema it cannot obtain.
 
 **Open with it.** Whether `net.tn` leaves `core.tn` the same way once the kernel no longer needs it (#23), and what
 `core.tn` is for once it bundles one library.

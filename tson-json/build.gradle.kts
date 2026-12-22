@@ -5,7 +5,7 @@ plugins {
 // The allocation probe, shared with :tson's harness -- see that srcDir's note there.
 sourceSets["test"].java.srcDir("../tson-base/src/testShared/java")
 
-// The standard libraries with temporal.tn's, and a Tson over them, for a test reading a temporal type.
+// The standard libraries with temporal.tn's or policy.tn's, and a Tson over them, for a test needing either.
 sourceSets["test"].java.srcDir("../tson-compiler/src/testShared/java")
 sourceSets["test"].java.srcDir("../tson/src/testShared/java")
 
@@ -53,8 +53,10 @@ dependencies {
     // test needs, since asserting one verdict over both encodings means running both.
     testImplementation(project(":tson"))
 
-    // temporal.tn's library, which no main module here composes: a test reading a temporal type composes it.
+    // temporal.tn's and policy.tn's libraries, which no main module here composes: a test reading a temporal type or
+    // a policy document composes the library.
     testImplementation(project(":ltr8-tson-temporal"))
+    testImplementation(project(":ltr8-tson-policy"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

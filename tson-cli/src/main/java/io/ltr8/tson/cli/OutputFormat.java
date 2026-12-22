@@ -1,5 +1,9 @@
 package io.ltr8.tson.cli;
 
+import io.ltr8.tson.policy.schema.IdentifierPolicy;
+import io.ltr8.tson.policy.schema.Limits;
+import io.ltr8.tson.policy.schema.Processor;
+import io.ltr8.tson.policy.schema.TokenPolicy;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.base.WriteException;
@@ -40,7 +44,7 @@ enum OutputFormat {
     }
 
     /**
-     * Renders a {@link CliPolicy} on its own -- {@code tson policy}, which is this record with no document
+     * Renders a {@link Processor} on its own -- {@code tson policy}, which is this record with no document
      * in hand at all.
      *
      * <p>That is the surface the design turns on: a sender that knows the policy before it writes never
@@ -48,7 +52,7 @@ enum OutputFormat {
      * round trip. {@link #TSON} and {@link #JSON} emit the same {@code policy} shape the envelopes carry,
      * so a consumer parses one thing either way.
      */
-    String render(CliPolicy policy) {
+    String render(Processor policy) {
         return switch (this) {
             case TEXT -> renderText(policy);
             case JSON -> renderJson(policy);
@@ -169,9 +173,9 @@ enum OutputFormat {
      *   be exactly that.</li>
      * </ul>
      */
-    private static String policyNote(CliPolicy policy, List<CliDiagnostic> errors) {
+    private static String policyNote(Processor policy, List<CliDiagnostic> errors) {
         boolean refused = errors.stream().anyMatch(error -> error.code().isRefusal());
-        if (!refused && policy.isDefault()) {
+        if (!refused && PolicyOptions.isDefault(policy)) {
             return "";
         }
         return "note: " + (refused ? "refused" : "judged") + " under " + summary(policy) + " -- this"
@@ -180,19 +184,19 @@ enum OutputFormat {
     }
 
     /** A policy on one line: what differs between two deployments that disagree about one name. */
-    private static String summary(CliPolicy policy) {
+    private static String summary(Processor policy) {
         return "identifier policy " + summary(policy.identifierPolicy())
                 + ", token policy " + summary(policy.tokenPolicy())
                 + ", Unicode " + policy.unicodeDataVersion()
                 + ", max depth " + policy.limits().maxDepth();
     }
 
-    private static String summary(CliPolicy.CliIdentifierPolicy policy) {
+    private static String summary(IdentifierPolicy policy) {
         return policy.level() + (policy.perSegment() ? " per segment" : "") + permitting(policy.permitting())
                 + (policy.skeletonDistinctness() ? "" : " without skeleton distinctness");
     }
 
-    private static String summary(CliPolicy.CliTokenPolicy policy) {
+    private static String summary(TokenPolicy policy) {
         return policy.level() + permitting(policy.permitting());
     }
 
@@ -206,7 +210,7 @@ enum OutputFormat {
      * the limits in {@code policy.tn}'s order. Deliberately the same wording as the note a refusal prints, so
      * the two read as one fact stated twice rather than as two things to reconcile.
      */
-    private static String renderText(CliPolicy policy) {
+    private static String renderText(Processor policy) {
         StringBuilder text = new StringBuilder();
         textLine(text, "identifier policy", summary(policy.identifierPolicy()));
         textLine(text, "token policy", summary(policy.tokenPolicy()));
@@ -231,7 +235,7 @@ enum OutputFormat {
      * Every limit by its {@code policy.tn} field name, in that record's order -- the one listing both {@link
      * #renderText} and {@link #renderJson} walk, so the two cannot disagree about which limits there are.
      */
-    private static List<Map.Entry<String, Long>> limits(CliPolicy.CliLimits limits) {
+    private static List<Map.Entry<String, Long>> limits(Limits limits) {
         return List.of(
                 Map.entry("max_depth", limits.maxDepth()),
                 Map.entry("max_token_length", limits.maxTokenLength()),
@@ -344,13 +348,13 @@ enum OutputFormat {
         }
     }
 
-    private static String renderJson(CliPolicy policy) {
+    private static String renderJson(Processor policy) {
         StringBuilder json = new StringBuilder();
         jsonPolicy(json, policy);
         return json.toString();
     }
 
-    private static void jsonPolicy(StringBuilder json, CliPolicy policy) {
+    private static void jsonPolicy(StringBuilder json, Processor policy) {
         json.append("{\"identifier_policy\":{\"level\":")
                 .append(jsonString(policy.identifierPolicy().level().name()))
                 .append(",\"per_segment\":").append(policy.identifierPolicy().perSegment())
@@ -372,7 +376,7 @@ enum OutputFormat {
         json.append("}}");
     }
 
-    private static void jsonTokenPolicy(StringBuilder json, CliPolicy.CliTokenPolicy policy) {
+    private static void jsonTokenPolicy(StringBuilder json, TokenPolicy policy) {
         json.append("{\"level\":").append(jsonString(policy.level().name())).append(',');
         jsonPermitting(json, policy.permitting());
         json.append('}');
@@ -442,7 +446,7 @@ enum OutputFormat {
     }
 
     /** {@code tson policy} as TSON -- the same {@code policy} record the envelopes carry, on its own. */
-    private static String renderTson(CliPolicy policy) {
+    private static String renderTson(Processor policy) {
         try {
             return new TsonObjectWriter().toTson(policy);
         } catch (WriteException e) {

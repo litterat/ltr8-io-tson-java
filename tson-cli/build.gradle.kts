@@ -20,8 +20,10 @@ dependencies {
     // the report, the exit codes and the policy field are the run's, not an encoding's.
     implementation(project(":tson-json"))
 
-    // temporal.tn's library, which the one processor the commands build is composed with (`CliProcessor`).
+    // temporal.tn's and policy.tn's libraries, which the one processor the commands build is composed with
+    // (`CliProcessor`). A report states its policy in policy.tn's records.
     implementation(project(":ltr8-tson-temporal"))
+    implementation(project(":ltr8-tson-policy"))
 
     implementation(project(":ltr8-bind"))
 

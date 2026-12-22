@@ -1,5 +1,6 @@
 package io.ltr8.tson.cli;
 
+import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.unicode.identifier.RestrictionLevel;
@@ -36,7 +37,7 @@ class PolicyOptionsTest {
 
     /**
      * <b>The CLI's restatement of the defaults is pinned against a real {@code Tson}.</b> {@link
-     * PolicyOptions#DEFAULTS} exists so {@link CliPolicy#isDefault()} can decide whether a person needs to
+     * PolicyOptions#DEFAULTS} exists so {@link PolicyOptions#isDefault} can decide whether a person needs to
      * be told the policy at all; if {@code ProcessorConfig} ever changed a default, that decision would silently
      * invert and a relaxed run would stop announcing itself.
      */
@@ -51,7 +52,7 @@ class PolicyOptionsTest {
                 PolicyOptions.DEFAULTS.identifierPolicy().isPerSegment());
         assertEquals(applied.tokenPolicy().level(), PolicyOptions.DEFAULTS.tokenPolicy().level());
         assertEquals(tson.limitsPolicy(), PolicyOptions.DEFAULTS.limits());
-        assertTrue(CliPolicy.from(applied).isDefault(),
+        assertTrue(PolicyOptions.isDefault(Processor.from(applied)),
                 () -> "a run that configures nothing: " + applied);
     }
 

@@ -5,6 +5,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.compiler.TsonDiagnostics;
+import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.identifier.RestrictionLevel;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,7 @@ class OutputFormatTest {
      * one, because every envelope the CLI emits does: [TSON-DATA] §8.2's rules are the deployment's own
      * configuration, so a report that did not state them could not be interpreted anywhere but here.
      */
-    private static final CliPolicy POLICY = CliPolicy.from(ProcessorPolicy.of(
+    private static final Processor POLICY = Processor.from(ProcessorPolicy.of(
             IdentifierPolicy.defaults(), TokenPolicy.unrestricted(),
             LimitsPolicy.defaults()));
 
@@ -240,7 +241,7 @@ class OutputFormatTest {
      */
     @Test
     void tsonOutputRoundTripsARelaxedPolicy() {
-        CliPolicy relaxed = CliPolicy.from(ProcessorPolicy.of(
+        Processor relaxed = Processor.from(ProcessorPolicy.of(
                 IdentifierPolicy.of(RestrictionLevel.MODERATELY_RESTRICTIVE)
                         .permitting(UnicodeScript.LATIN, UnicodeScript.CYRILLIC).perSegment()
                         .withSkeletonDistinctness(false),
@@ -255,20 +256,6 @@ class OutputFormatTest {
         assertEquals(List.of(List.of("Cyrillic", "Latin")), relaxed.identifierPolicy().permitting());
         assertTrue(relaxed.identifierPolicy().perSegment());
         assertFalse(relaxed.identifierPolicy().skeletonDistinctness());
-    }
-
-    /**
-     * A script is written as its UAX #24 property value alias, the name {@code policy.tn} states it by --
-     * never the JDK's upper-cased constant -- and every alias is one {@code --identifier-permit} accepts back.
-     */
-    @Test
-    void aScriptIsWrittenAsItsUnicodeAlias() {
-        assertEquals("Latin", CliPolicy.alias(UnicodeScript.LATIN));
-        assertEquals("Old_Italic", CliPolicy.alias(UnicodeScript.OLD_ITALIC));
-        assertEquals("SignWriting", CliPolicy.alias(UnicodeScript.SIGNWRITING));
-        for (UnicodeScript script : UnicodeScript.values()) {
-            assertEquals(script, UnicodeScript.forName(CliPolicy.alias(script)), script::name);
-        }
     }
 
     /**
@@ -326,7 +313,7 @@ class OutputFormatTest {
      */
     @Test
     void textPrintsANonDefaultPolicyEvenWhenNothingWasRefused() {
-        CliPolicy relaxed = CliPolicy.from(ProcessorPolicy.of(
+        Processor relaxed = Processor.from(ProcessorPolicy.of(
                 IdentifierPolicy.of(RestrictionLevel.MINIMALLY_RESTRICTIVE), TokenPolicy.unrestricted(),
                 LimitsPolicy.defaults()));
 
@@ -385,7 +372,7 @@ class OutputFormatTest {
                 .replaceFirst("max_wait_depth: *64", "max_wait_depth: 9223372036854775807");
         assertTrue(wide.contains("3000000000") && wide.contains("9223372036854775807"), wide);
 
-        CliPolicy reread = (CliPolicy) DiagnosticsSchema.compiled().get("policy.processor")
+        Processor reread = (Processor) DiagnosticsSchema.compiled().get("policy.processor")
                 .read(TestDocuments.document(wide));
         assertEquals(3_000_000_000L, reread.limits().maxDepth());
         assertEquals(Long.MAX_VALUE, reread.limits().maxWaitDepth());

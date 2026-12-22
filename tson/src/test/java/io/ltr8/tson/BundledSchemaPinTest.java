@@ -4,6 +4,7 @@ import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
+import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class BundledSchemaPinTest {
         assertDigestMatches(TsonTemporal.ID, TsonTemporal.SHA256);
         assertDigestMatches(TsonBundledSchemas.NET_ID, TsonBundledSchemas.NET_SHA256);
         assertDigestMatches(TsonBundledSchemas.CORE_ID, TsonBundledSchemas.CORE_SHA256);
-        assertDigestMatches(TsonBundledSchemas.POLICY_ID, TsonBundledSchemas.POLICY_SHA256);
+        assertDigestMatches(TsonPolicy.ID, TsonPolicy.SHA256);
     }
 
     @Test

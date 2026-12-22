@@ -600,9 +600,10 @@ constructors under a map of their own (`numeric.decimal_type`, `temporal.date_ty
 numeric.tn and net.tn and adds the author annotations (`@title`, `@deprecated`, …). Import core.tn for those, temporal.tn
 beside it for `date` and its kin, or only the libraries you want: a schema importing temporal.tn alone sees `date` and no
 `int32`. temporal.tn is a library a processor is composed with (`Tson.builder().standard().library(TsonTemporal.LIBRARY)`,
-as the `tson` command composes it), not one of the standard libraries `Tson.of` serves. A schema importing core reserves
-`meta`, `atom`, `numeric`, `unicode`, `net`, `binary` and every root name of those documents and of core, leaving
-`record`, `identifier`, `type_ref` and `kind` free. The
+as the `tson` command composes it), not one of the standard libraries `Tson.of` serves; so is policy.tn, the
+processor policy's vocabulary (`TsonPolicy.LIBRARY`), whose library binds a policy document to its records. A
+schema importing core reserves `meta`, `atom`, `numeric`, `unicode`, `net`, `binary` and every root name of those
+documents and of core, leaving `record`, `identifier`, `type_ref` and `kind` free. The
 kernel imports nothing and applies only its own constructors, a cycle closed by pre-loading a hand-written bootstrap
 (`KernelBootstrapResolver`) rather than resolving it from a document. See
 [design/resolver-vocabulary-and-bootstrap.md](design/resolver-vocabulary-and-bootstrap.md) for the invariants the

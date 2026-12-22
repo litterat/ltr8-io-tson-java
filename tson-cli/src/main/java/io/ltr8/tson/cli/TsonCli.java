@@ -323,7 +323,7 @@ public final class TsonCli {
      * its [TSON-DATA] §8.2 policy or §9.1 limits, and either way the runner acts by changing what it sent or,
      * for a refusal, this run's configuration (a relaxed policy, {@code --max-depth}). Which of the two it was
      * is the diagnostic's code ({@link Diagnostic.Code#verdict()}, {@link Diagnostic.Code#isRefusal()}), and
-     * what is deployment-specific about a refusal is the run's {@link CliPolicy}, the policy and data version
+     * what is deployment-specific about a refusal is the run's {@code policy}, the policy and data version
      * being properties of the report (§8.2). Above 2 is {@link Outcome#UNDETERMINED}, but for 69: a schema
      * this run would not supply ({@code SCHEMA_NOT_PERMITTED}) is a refusal and its outcome {@code REJECTED},
      * the exit code saying the fix is the reference rather than the document. The two questions part only in

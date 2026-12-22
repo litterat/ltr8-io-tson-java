@@ -7,6 +7,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.compiler.TsonDocumentHeader;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
+import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.temporal.TsonTemporal;
 import java.io.IOException;
@@ -40,7 +41,7 @@ final class CliProcessor {
 
     /** Every library this module has on hand; cli.tn names which of them the command is built over. */
     private static final List<TsonLibrary> CANDIDATES =
-            Stream.concat(StandardLibraries.ALL.stream(), Stream.of(TsonTemporal.LIBRARY)).toList();
+            Stream.concat(StandardLibraries.ALL.stream(), Stream.of(TsonTemporal.LIBRARY, TsonPolicy.LIBRARY)).toList();
 
     /**
      * Composed on first use rather than in a static initializer: a broken invariant then reaches the command's

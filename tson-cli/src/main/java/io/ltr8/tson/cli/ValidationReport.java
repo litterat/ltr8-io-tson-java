@@ -1,5 +1,6 @@
 package io.ltr8.tson.cli;
 
+import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.Diagnostic;
 
 import java.util.List;
@@ -19,13 +20,13 @@ import java.util.List;
  *
  * <p>Public for the same reason {@link CliDiagnostic} is -- see its own Javadoc.
  */
-public record ValidationReport(Outcome outcome, CliPolicy policy, List<CliDiagnostic> errors) {
+public record ValidationReport(Outcome outcome, Processor policy, List<CliDiagnostic> errors) {
 
-    static ValidationReport ok(CliPolicy policy) {
+    static ValidationReport ok(Processor policy) {
         return new ValidationReport(Outcome.ACCEPTED, policy, List.of());
     }
 
-    static ValidationReport failed(CliPolicy policy, Diagnostic.Code code, String message) {
+    static ValidationReport failed(Processor policy, Diagnostic.Code code, String message) {
         List<CliDiagnostic> errors = List.of(CliDiagnostic.minimal(code, message));
         return new ValidationReport(Outcome.of(errors), policy, errors);
     }

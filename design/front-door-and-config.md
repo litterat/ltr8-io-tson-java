@@ -34,7 +34,7 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   it cannot drift. A consumer's binder answering another class for a name a
   library binds, bare or within the library's namespace, is refused at `build()`, naming both classes and the fix,
   never outranked: a precedence would drop a line of the consumer's configuration unread. A library binding no class
-  (core.tn, policy.tn) fixes nothing: its values are data. Every other name is the consumer's, `meta.token` and an
+  (core.tn) fixes nothing: its values are data. Every other name is the consumer's, `meta.token` and an
   open map member a consumer schema adds included. The libraries' scalars are registered where the consumer's
   context lacks them (`TsonLibrary.registerScalars`), by `Tson` and by every facade over a context with no registry behind it
   (`Json.of(config)`, the two object readers and writers), so a consumer registers none and its own registration of
@@ -46,7 +46,8 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   policy, set at construction and not derivable, so `Tson.processorPolicy()` is the policy every read applies.
 - **A processor's vocabulary is the libraries it is built over, and nothing else.** `Tson.of` is the standard
   libraries (`StandardLibraries.ALL`), so it serves neither temporal.tn's document nor its names, and a schemaless
-  `!date` is `UNKNOWN_TYPE_REF` there; `Tson.builder().standard().library(TsonTemporal.LIBRARY)` serves both. Every
+  `!date` is `UNKNOWN_TYPE_REF` there; `Tson.builder().standard().library(TsonTemporal.LIBRARY)` serves both. Nor
+  does it serve policy.tn, whose import there is `SCHEMA_NOT_PERMITTED` as temporal.tn's is. Every
   build over one list of libraries forks one root, whatever its config (`design/compiled-registries.md`).
 - **`Tson.fork()` takes its registry's config as it is**, never going back through `Tson.of`: composing the kernel's
   names over an already composed context builds a second context, with its own descriptor cache and open unions, so a
