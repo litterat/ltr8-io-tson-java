@@ -66,8 +66,10 @@ own, so two requests may send different documents under one `!!id`.
 when built with `TsonTemporal.LIBRARY`. A library of one's own is `TsonLibrary.of(id, sha256, () -> text).build()` (or
 `of(id, sha256, anchor, resource)`, a classpath resource; the builder also states the document's atoms as
 `AtomLibrary.Builder` does), and a schema importing it loads under the default source. A library states the classes its
-entries bind to, each under the name its `@Typename` declares, in any package: every `family` body, and `binds(Class)`
-for a model class that is no family's. Such a library fixes those names and every name its document declares at a path:
+entries bind to, in any package: every `family` body and `binds(Class)` under the name its `@Typename` declares, and
+`binds("geo.waypoint", Waypoint.class)` under the stated entry of its own document, for a class you do not own. A name
+binds one class and a class one name; a class stated under a name other than its own `@Typename` is refused. Such a
+library fixes those names and every name its document declares at a path:
 they bind there, and one no class binds is refused. A consumer's binder answering another class for a name the library
 binds fails `build()` with `IllegalArgumentException`, naming both classes: drop that binding, or build without the
 library; answering the library's own class is fine. A host class it reads from string content, or states with
@@ -693,14 +695,15 @@ public final class TsonLibrary {                        // one pre-loaded docume
     public String sha256();
     public String text();
     public AtomLibrary atoms();
-    public List<Class<?>> bound();                      // family bodies and binds(...), in the order stated
+    public Map<String, Class<?>> bound();               // entry name -> class, family bodies and binds(...), in order
     public List<Class<?>> scalars();                    // read from STRING content, or scalar(...), in order
     public static DataBindContext.Builder registerScalars(DataBindContext.Builder builder, List<TsonLibrary> libs);
                                                         // each scalar builder registers no atom for
     public static DataBindContext withScalars(DataBindContext context, List<TsonLibrary> libs);
                                                         // context itself where it lacks none, so its cache is shared
-    // Builder: family/name/reads/writes/identity/atom as AtomLibrary.Builder's, binds(Class), scalar(Class);
-    // build() refuses a bound class declaring no @Typename, naming it
+    // Builder: family/name/reads/writes/identity/atom as AtomLibrary.Builder's, binds(Class),
+    // binds(String name, Class), scalar(Class); build() refuses, naming them, binds(Class) of a class declaring no
+    // @Typename, two classes under one name, one class under two, and a stated name other than the class's own
 }
 ```
 

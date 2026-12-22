@@ -24,10 +24,14 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
 - **One bind context serves schemas and data.** `Tson.Builder.build()` composes the schema model's binder over its
   libraries with the configured binder (`SchemaModelNameBinder.over`): the split is by name, never by the consumer's
   failed lookup. An entry of meta.tn binds by its path, mangled into `io.ltr8.tson.schema`'s packages. A library
-  binding classes fixes every name its document declares at a path and every name its classes declare, through one
-  `DataNameBinder.ofClasses` over all the libraries, so two binding one name, or one a kernel name, are refused at
-  `build()`. A fixed name never binds a consumer class, one no class binds (`enum`, `numeric.ieee_format`) included;
-  the set is read from the documents, so it cannot drift. A consumer's binder answering another class for a name a
+  binding classes fixes every name its document declares at a path and every name it binds (`TsonLibrary.bound()`):
+  the one a class declares, or the one the library states for a class it cannot annotate, an entry of its own
+  document. A name binds one class and a class one name, in one library and across them, and a class is never stated
+  under a name other than its own, since a write and a schemaless read tag by its own. The library's `build()`
+  refuses a breach within it; the processor's, one across libraries and a name the kernel or no entry of the document
+  declares. A fixed name never binds a
+  consumer class, one no class binds (`enum`, `numeric.ieee_format`) included; the set is read from the documents, so
+  it cannot drift. A consumer's binder answering another class for a name a
   library binds, bare or within the library's namespace, is refused at `build()`, naming both classes and the fix,
   never outranked: a precedence would drop a line of the consumer's configuration unread. A library binding no class
   (core.tn, policy.tn) fixes nothing: its values are data. Every other name is the consumer's, `meta.token` and an

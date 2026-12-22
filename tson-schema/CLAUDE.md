@@ -13,7 +13,7 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
   structurally, declare a stand-in (`schema.meta.Token`, `tson-base`'s `SourcePosition`).
 - A class lives in the package of the namespace its entry is declared in, so the binder reaches a kernel class by
   path (`numeric.integer_type` is `schema.numeric.IntegerType`); a class no entry declares stays in `schema.meta`. A
-  library's classes bind by the name each declares, as its `TsonLibrary` states them.
+  library's classes bind by the name each declares or the library states for it, as its `TsonLibrary` binds them.
 - `Top` is sealed all the way down: `Type`, `Alias`, `Extern`, `ValueEntry`, `IncompleteEntry`. An entry whose tag names an
   ordinary type is a `ValueEntry` wrapping the value (a `Namespace`, a bound object, or a tree); `Namespace` is the
   value of a namespace type and no `Top`. A parametric record is a `RecordBody` with `parameters`, and no type.

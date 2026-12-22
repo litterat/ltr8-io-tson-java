@@ -565,6 +565,12 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   figure is not a fixed cost in disguise. `AllocationProbe` is already shared from `tson-base/src/testShared`
   and needs nothing new.
 
+- [ ] **A union member bound by name writes a tag its read refuses.** `DataClassObjectWriter.memberTypeRef` tags a
+  member by its `@Typename`, else its simple name lowercased, and never by the binding a read inverts, so a class
+  bound by name alone, by a consumer's `DataNameBinder.ofMap` or a library's `binds(name, class)`, writes `!spot` at
+  a choice of `geo.waypoint | geo.marker` and reads back as no member, `describing(TsonSchema, root)` included. A
+  write inside a bind registry asks the binding first, as `ExternTags.tagFor` does at a boundary.
+
 - [ ] **Key-position annotations are lost on the resolved-form round trip.** A schema *source* carries them
   through: §6's name-position channel — `@doc` before a declared name, and the resolver's own
   `@meta.application` — reaches `TsonResolvedSchema.entries()` as key annotations (`Namespace.getAnnotations`) and survives

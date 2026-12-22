@@ -14,8 +14,8 @@ import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
 
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -37,9 +37,9 @@ import java.util.StringJoiner;
  * has one package per namespace for exactly this reason: a class lives where its entry is declared. {@link #ALIASES},
  * keyed by the full path, covers a name the mangling does not reach its class from. A root name binds into {@code
  * io.ltr8.tson.schema} itself, where no class is any entry's, so none binds a class and the bind lookup moves along
- * its chain. <b>Another library's names bind to its classes</b>, each under the name it declares ({@link
- * DataNameBinder#ofClasses}), in whatever package it lives: one binder over every library's classes, so two binding
- * one name are refused naming both, and one binding a name the kernel declares is refused.
+ * its chain. <b>Another library's names bind to its classes</b>, each under the name the library binds it to ({@link
+ * TsonLibrary#bound()}), in whatever package it lives: one map over every library's classes, so two classes bound to
+ * one name, or one class to two, are refused naming both, and one bound to a name the kernel declares is refused.
  *
  * <p><b>It answers only for that vocabulary, by declaring document.</b> Those entries are the ones whose values the
  * schema model describes; the libraries' roots, core.tn and policy.tn declare ordinary types over them, whose values are
@@ -100,8 +100,8 @@ public final class SchemaModelNameBinder {
      * The schema model's binder over {@code libraries}: a name the kernel declares, bound by its path; a name another
      * of them fixes, bound to its class; any other name is refused, whatever class it would mangle to.
      *
-     * @throws IllegalArgumentException if two of the libraries bind one name, or one binds a name the kernel declares
-     *         or a class under a name no entry of a library's document declares
+     * @throws IllegalArgumentException if two of the libraries bind one name to two classes or one class to two
+     *         names, or one binds a name the kernel declares or one no entry of its document declares
      */
     public static DataNameBinder of(List<TsonLibrary> libraries) {
         Vocabulary vocabulary = Vocabulary.of(libraries);
@@ -146,9 +146,9 @@ public final class SchemaModelNameBinder {
      * DataBindContext.Builder, List)}). The names of the kernel and the libraries are fixed; every other name is the
      * consumer's binder's to answer.
      *
-     * @throws IllegalArgumentException if two of the libraries bind one name, or one binds a name the kernel declares
-     *         or a class under a name no entry of a library's document declares, or the consumer's binder answers a
-     *         class for a name a library binds other than the library's
+     * @throws IllegalArgumentException if two of the libraries bind one name to two classes or one class to two
+     *         names, or one binds a name the kernel declares or one no entry of its document declares, or the
+     *         consumer's binder answers a class for a name a library binds other than the library's
      */
     public static DataBindContext over(DataBindContext consumer, List<TsonLibrary> libraries) {
         Objects.requireNonNull(consumer, "consumer");
@@ -177,9 +177,9 @@ public final class SchemaModelNameBinder {
      * and answering any class but the library's is refused: it would be dropped at every lookup, a binding the
      * consumer wrote and nothing reads.
      *
-     * @throws IllegalArgumentException if two of the libraries bind one name, or one binds a name the kernel declares
-     *         or a class under a name no entry of a library's document declares, or {@code additional} answers a
-     *         class for a name a library binds other than the library's
+     * @throws IllegalArgumentException if two of the libraries bind one name to two classes or one class to two
+     *         names, or one binds a name the kernel declares or one no entry of its document declares, or {@code
+     *         additional} answers a class for a name a library binds other than the library's
      */
     public static DataNameBinder extendedWith(DataNameBinder additional, List<TsonLibrary> libraries) {
         Objects.requireNonNull(additional, "additional");
@@ -212,7 +212,7 @@ public final class SchemaModelNameBinder {
      * The names the binder answers for, read from the documents by the schema parser: every entry the kernel,
      * meta.tn, declares -- its root vocabulary and its members of its five maps, by path -- and, for each other library
      * binding a class, every entry its document declares at a path, by declaring library, and the classes it binds,
-     * by the entry each is bound under.
+     * by the entry each is bound under ({@link TsonLibrary#bound()}), which its own document declares.
      * The kernel's names are read once per process, and each list's vocabulary once per list ({@link #READ}). An
      * {@link #ALIASES} key naming no kernel entry would be an alias nothing can ask for, so one is a broken invariant.
      */
@@ -261,14 +261,15 @@ public final class SchemaModelNameBinder {
 
         private static Vocabulary read(List<TsonLibrary> libraries) {
             Map<String, String> declaredBy = new HashMap<>();
-            Set<String> declared = new LinkedHashSet<>();
-            Map<Class<?>, TsonLibrary> binding = new LinkedHashMap<>();
+            Map<String, Fixed> byName = new LinkedHashMap<>();
+            Map<Class<?>, Fixed> byClass = new HashMap<>();
             for (TsonLibrary library : libraries) {
                 // A library binding no class describes no model: its types' values are data, the consumer's to bind,
                 // as policy.tn's are the CLI's.
                 if (TsonBundledSchemas.isKernel(library.id()) || library.bound().isEmpty()) {
                     continue;
                 }
+                Set<String> declared = new HashSet<>();
                 declarations(library).forEach((name, declaration) -> {
                     if (!(declaration.typeDef() instanceof SchemaMapDef)) {
                         declared.add(name);
@@ -277,45 +278,45 @@ public final class SchemaModelNameBinder {
                         }
                     }
                 });
-                library.bound().forEach(bound -> binding.putIfAbsent(bound, library));
+                String namespace = SchemaReference.parse(library.id()).identity();
+                library.bound().forEach((name, binds) -> {
+                    if (Kernel.NAMES.contains(name)) {
+                        throw new IllegalArgumentException("the library '" + library.id() + "' binds "
+                                + binds.getName() + " to '" + name + "', which the kernel declares, and a library "
+                                + "binds no name of the kernel's");
+                    }
+                    if (!declared.contains(name)) {
+                        throw new IllegalArgumentException(binds.getName() + " is bound by the library '"
+                                + library.id() + "' to '" + name + "', which no entry of its document declares, "
+                                + "so nothing could ask for it: declare the entry, or correct the name");
+                    }
+                    Fixed fixed = new Fixed(name, binds, library.id(), namespace);
+                    Fixed rival = byName.putIfAbsent(name, fixed);
+                    if (rival != null && rival.binds() != binds) {
+                        throw new IllegalArgumentException("'" + name + "' is bound by the library '"
+                                + rival.library() + "' to " + rival.binds().getName() + " and by the library '"
+                                + library.id() + "' to " + binds.getName() + ", and a name binds one class");
+                    }
+                    Fixed other = byClass.putIfAbsent(binds, fixed);
+                    if (other != null && !other.name().equals(name)) {
+                        throw new IllegalArgumentException(binds.getName() + " is bound by the library '"
+                                + other.library() + "' to '" + other.name() + "' and by the library '"
+                                + library.id() + "' to '" + name + "', and a class binds under one name");
+                    }
+                });
             }
-            DataNameBinder classes = DataNameBinder.ofClasses(List.copyOf(binding.keySet()));
-            for (String name : Kernel.NAMES) {
-                Class<?> rebound = bindsOrNull(classes, name);
-                if (rebound != null) {
-                    throw new IllegalArgumentException(rebound.getName() + " declares the name '" + name
-                            + "', which the kernel declares, and a library binds no name of the kernel's");
-                }
-            }
-            // A class's name is ltr8-bind's to read, and its binder answers one name at a time: the names a class can
-            // bind under are the entries the documents declare, so each is asked once here and none at a lookup.
             Map<String, Class<?>> bound = new HashMap<>();
-            List<Fixed> fixed = new ArrayList<>();
-            for (String name : declared) {
-                Class<?> binds = bindsOrNull(classes, name);
-                if (binds != null) {
-                    bound.put(name, binds);
-                    String library = binding.get(binds).id();
-                    fixed.add(new Fixed(name, binds, library, SchemaReference.parse(library).identity()));
-                }
-            }
-            for (Map.Entry<Class<?>, TsonLibrary> stated : binding.entrySet()) {
-                if (!bound.containsValue(stated.getKey())) {
-                    throw new IllegalArgumentException(stated.getKey().getName() + " is bound by the library '"
-                            + stated.getValue().id() + "' under a name no entry of a library's document declares, "
-                            + "so nothing could ask for it: declare the entry, or correct the name the class declares");
-                }
-            }
-            return new Vocabulary(Map.copyOf(declaredBy), Map.copyOf(bound), List.copyOf(fixed));
+            byName.forEach((name, fixed) -> bound.put(name, fixed.binds()));
+            return new Vocabulary(Map.copyOf(declaredBy), Map.copyOf(bound), List.copyOf(byName.values()));
         }
 
         private static Map<String, SchemaMap.Declaration> declarations(TsonLibrary library) {
             return new TsonSchemaParser(library.text()).parseSchemaDocument().body().declarations();
         }
 
-        private static Class<?> bindsOrNull(DataNameBinder classes, String name) {
+        private static Class<?> bindsOrNull(DataNameBinder binder, String name) {
             try {
-                return classes.resolve(name);
+                return binder.resolve(name);
             } catch (DataBindException unbound) {
                 return null;
             }
