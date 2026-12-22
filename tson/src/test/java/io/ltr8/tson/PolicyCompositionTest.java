@@ -59,7 +59,7 @@ class PolicyCompositionTest {
     }
 
     @Test
-    void aPolicyDocumentIsASchemaNotObtainedWithoutTheLibrary() {
+    void aPolicyDocumentsImportIsNotObtainedWithoutTheLibrary() {
         Tson standard = Tson.standard();
         List<Diagnostic> problems = standard.validate(DOCUMENT);
 

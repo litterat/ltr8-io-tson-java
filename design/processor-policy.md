@@ -45,7 +45,9 @@ the wait depth are counted. Current form only; history lives in git.
   `TsonPolicy`) declares `policy.processor` and its parts, every entry a member of its `policy` schema map, bound to
   that library's records, and the CLI's `diagnostics.tn` imports it rather than restating it. `PolicySchemaTest`
   holds `policy.restriction_level` to `RestrictionLevel` and `policy.limits` to `LimitsPolicy`. No document
-  selects the policy it is judged under ([TSON-DATA] §8.2), so nothing here reads a policy out of a document.
+  selects the policy it is judged under ([TSON-DATA] §8.2). A deployment's own policy document, named where the
+  processor is configured, is another thing, which §8.2 allows and nothing here applies: a `policy.processor` value
+  reads into the library's records, and no conversion makes a `ProcessorPolicy` of one.
 
 Related: `design/readers-and-diagnostics.md`, `design/reader-naming-and-schema-location.md`, `design/declared-positions.md`,
 `design/record-dispatch.md`, `design/name-hygiene-read-path.md`, `design/diagnostic-model.md`,

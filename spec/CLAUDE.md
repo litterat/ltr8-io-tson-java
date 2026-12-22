@@ -8,8 +8,9 @@ things here are live:
 
 - **`m/*.tn` are the bundled schemas, packaged from here at build time.** Editing one means re-stamping: the library
   verifies the packaged bytes against the held digests (`TsonBundledSchemas`', `TsonTemporal`'s, `TsonPolicy`'s) on
-  every load, so one stale constant fails `Tson.standard()` or the library's processor, and most of the suite. `scripts/restamp-bundled-schemas.sh` re-pins everything
-  in dependency order (`--check` reports only). Part 2 §13.2's table is the one pin it does not write: move it by hand.
+  every load, so one stale constant fails `Tson.standard()` or the library's processor, and most of the suite.
+  `scripts/restamp-bundled-schemas.sh` re-pins everything in dependency order (`--check` reports only). Part 2
+  §13.2's table is the one pin it does not write: move it by hand.
 - **`fixtures/*-resolved.tn` stay in step with `m/`.** `ResolvedFixtureTest` checks them.
 - **`tson-part3-json.md` is drafted here and edited in place.** A finding is an edit in the same session, said in the
   commit. State the rule in the prose and, where the choice was open, why the alternative lost. The document never
