@@ -13,6 +13,7 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.EnumBody;
+import io.ltr8.tson.schema.meta.CountType;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.tson.schema.unicode.TextType;
@@ -103,6 +104,16 @@ class KernelBootstrapResolverTest {
         assertEquals(IntegerType.UNCONSTRAINED, integer);
     }
 
+    /** A count is the kernel's own family, on the wait cycle in the integer family's place. */
+    @Test
+    void countResolvesToAnUnconstrainedCountTypeBodyAndNumericCountIsNoEntry() {
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
+
+        assertEquals(CountType.UNCONSTRAINED, schema.entries().get("meta.count"));
+        assertEquals(java.util.Optional.of("meta.count_type"), schema.constructorOf("meta.count"));
+        assertEquals(null, schema.entries().get("numeric.count"));
+    }
+
     @Test
     void booleanResolvesEvenThoughEnumItselfIsDeclaredLaterInTheFile() {
         // boolean => !enum [true false] appears near the top of the file and enum much later: the order is the
@@ -151,7 +162,7 @@ class KernelBootstrapResolverTest {
     /**
      * The bootstrap runs {@link SchemaDesugarer} over its own document like every other schema does, and the phase
      * adds no declaration: each {@code [X]} at a field's type is the construction written in place there, so the
-     * output is the kernel's 74 declarations -- its five maps' members and the root's own, its three incomplete
+     * output is the kernel's 75 declarations -- its five maps' members and the root's own, its three incomplete
      * entries and alias of one among them -- and the five maps, and
      * {@code record.parents} holds its array in place.
      */
@@ -159,7 +170,7 @@ class KernelBootstrapResolverTest {
     void theFixtureDeclarationsResolveWithNoEntryAdded() {
         TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
-        assertEquals(79, schema.entries().size());
+        assertEquals(80, schema.entries().size());
         io.ltr8.tson.schema.meta.RecordBody chain =
                 (io.ltr8.tson.schema.meta.RecordBody) schema.entries().get("meta.type_chain");
         assertEquals(new io.ltr8.tson.schema.meta.TypeInline(io.ltr8.tson.schema.meta.ArrayBody.of(

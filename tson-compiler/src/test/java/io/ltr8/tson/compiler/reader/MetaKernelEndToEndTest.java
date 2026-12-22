@@ -13,7 +13,6 @@ import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
 
@@ -69,7 +68,7 @@ class MetaKernelEndToEndTest {
         for (String name : registered.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(79, registered.entries().size());
+        assertEquals(80, registered.entries().size());
     }
 
     /**
@@ -111,7 +110,7 @@ class MetaKernelEndToEndTest {
         Map<String, Object> result = (Map<String, Object>) Dom.of((TsonValue) compiled.get("numeric.integer_size")
                 .read(TestDocuments.document("{ bits: 32 signed: true }")));
 
-        assertEquals(BigInteger.valueOf(32), result.get("bits"));
+        assertEquals(32L, result.get("bits"));
         assertEquals(true, result.get("signed")); // boolean => !enum [true false] -- a real Boolean in tree mode
     }
 

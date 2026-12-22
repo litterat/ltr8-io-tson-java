@@ -1,5 +1,5 @@
-!!id:"https://tson.io/2027/41/m/uuid.tn?sha256=2b7caa0ccfdbc9f0ec0044a87ed96aa6ec0bfc1b19e4ab3859869a60430da425"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef"
+!!id:"https://tson.io/2027/41/m/uuid.tn?sha256=4d675215f8707e0ff15c4d245b5546689b5e9b2f149c4e3b15af0d6d5e85aee9"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811"
 @doc:"""
   The TSON UUID library: `uuid` (RFC 9562). A schema imports it, or core.tn,
   to write it ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
@@ -11,7 +11,7 @@
     """
   uuid_type => meta.atom & atom.specification & {
     spec?:    = "https://www.rfc-editor.org/rfc/rfc9562"
-    version?: numeric.count
+    version?: meta.count
   }
 
   @doc:"A UUID (RFC 9562)."

@@ -58,7 +58,7 @@ and of `WaitOrder` and `SchemaResolver.Vocabulary`, carries the mechanism.
   (`TsonSchemaLinker.linkReady`, `TsonSchemaCompiler.compileReady`). The partial link reports nothing, each entry
   being judged when the whole schema links; a finished schema's link refuses an undeclared name.
 - **The bootstrap hand-builds exactly the pre-loaded set** (`KernelBootstrapResolver.PRE_LOADED`: the instances and
-  the two refinements on the kernel's one wait cycle, §3.4, §3.4.1 rule 4) and makes every other entry ready by
+  the one refinement on the kernel's one wait cycle, §3.4, §3.4.1 rule 4) and makes every other entry ready by
   `WaitOrder`, the algorithm every schema runs. `KernelBootstrapResolverTest` measures the cycle with `WaitGraph` from
   `spec/fixtures/meta-resolved.tn` and holds the set to it, so a kernel edit that moves the cycle fails there, and
   `theBootstrapIsTheSameInAnyOrder` holds the output to the kernel's ordinary resolution. A pre-loaded completion

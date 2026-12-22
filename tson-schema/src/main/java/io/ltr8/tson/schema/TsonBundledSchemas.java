@@ -53,13 +53,13 @@ public final class TsonBundledSchemas {
      * !!id}. [TSON-SCHEMA] §10.2's "implementation-held digest": the kernel's {@link TsonLibrary} states it, so a
      * hash-pinned reference to a pre-loaded schema can be verified, and the shipped resource checked against it.
      */
-    public static final String META_SHA256 = "31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef";
+    public static final String META_SHA256 = "2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811";
 
     /** numeric's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/numeric.tn}'s !!id. */
-    public static final String NUMERIC_SHA256 = "fa896221162c7b107f4da8fa7c1d445ab36c47b7af58951049d19000de94d962";
+    public static final String NUMERIC_SHA256 = "1a8dab85703b94076fd3d0974e6aad6b52c87d2ca421e700d243701ff9bdb366";
 
     /** core's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/core.tn}'s {@code !!id}. */
-    public static final String CORE_SHA256 = "350c9914265d7eecbbd4a421d0b07bc9c3547c5553d8d5536dd7f9c6893065cd";
+    public static final String CORE_SHA256 = "c6e6ea5d8c45d8f028485d6ddf128dc0e07fcf7e1850cd0d1bb2aea7a709de1b";
 
     private static final Map<String, String> RESOURCES = Map.of(
             SchemaReference.parse(META_ID).identity(), "/meta.tn",

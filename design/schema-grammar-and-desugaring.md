@@ -76,8 +76,8 @@ does ([TSON-SCHEMA] §3.4.1).
   parameters is its construction in place like any other (`design/desugaring-forms-over-parameters.md`).
 - **Identity is structural.** Two constructions written in place are one type when their constructor and fields are
   equal, compared as values (`TypeInline.equals`, which leaves out the application a record in place is named by and
-  the annotations on its field keys), so `[T; 3]` and `[T; 3..3]`, and a radix-spelled bound and
-  its decimal, are one construction. Nothing is named, so nothing is hashed. The constructor is held on the
+  the annotations on its field keys), so `[T; 3]` and `[T; 3..3]` are one construction, a count having one
+  spelling. Nothing is named, so nothing is hashed. The constructor is held on the
   `TypeInline` beside its body (`TypeInline.constructor`, `@Unbound`: the tag on `of`, no field of the wrapper), the
   entry the construction applies past its alias hops, so a schema's own constructor's construction and the kernel's are
   two types though their bodies are equal, and a completion, `set<text>`, is held under its constructor, `meta.array`.

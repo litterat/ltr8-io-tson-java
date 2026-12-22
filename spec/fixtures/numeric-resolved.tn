@@ -49,8 +49,8 @@
       max             => !meta.record_field { type: number  optional: true }
       exclusive_max   => !meta.record_field { type: number  optional: true }
       multiple_of     => !meta.record_field { type: number  optional: true }
-      total_digits    => !meta.record_field { type: numeric.count  optional: true }
-      fraction_digits => !meta.record_field { type: numeric.count  optional: true }
+      total_digits    => !meta.record_field { type: meta.count  optional: true }
+      fraction_digits => !meta.record_field { type: meta.count  optional: true }
       members         => !meta.record_field { type: numeric.decimal_member_set  optional: true }
     }
     groups: [

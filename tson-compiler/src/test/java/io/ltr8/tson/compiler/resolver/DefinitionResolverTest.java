@@ -115,7 +115,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DefinitionResolverTest {
 
     private static final String EXPECTED_INTEGER_SIZE =
-            "{ chain: { parents: [] supertypes: [] subtypes: [] } parameters: [] fields: { \"bits\" => { type: integer "
+            "{ chain: { parents: [] supertypes: [] subtypes: [] } parameters: [] fields: { \"bits\" => { type: meta.count "
                     + "optional: "
                     + "false voidable: false role: \"FREE\" } \"signed\" => { type: boolean optional: false "
                     + "voidable: false role: \"FREE\" } } groups: [] extension: \"OPEN\" discriminators: [] }";
@@ -193,7 +193,7 @@ class DefinitionResolverTest {
     void resolvesAFreshRecordWithPlainRequiredFields() throws DataBindException {
         SchemaDocument doc = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !schema { integer_size => { bits: integer  signed: boolean } }""").parseSchemaDocument();
+                !schema { integer_size => { bits: meta.count  signed: boolean } }""").parseSchemaDocument();
         SchemaMap.Declaration declaration = doc.body().declarations().get("integer_size");
 
         Top resolved = resolver.resolve(declaration);
@@ -219,7 +219,7 @@ class DefinitionResolverTest {
         SchemaDocument doc = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
-                  integer_size => { bits: integer  signed: boolean }
+                  integer_size => { bits: meta.count  signed: boolean }
                   point => { x: integer  y: integer }
                 }""").parseSchemaDocument();
 
@@ -246,7 +246,7 @@ class DefinitionResolverTest {
         SchemaDocument doc = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
-                  integer_size => { bits: integer  signed: boolean }
+                  integer_size => { bits: meta.count  signed: boolean }
                   point => { x: integer  y: integer }
                 }""").parseSchemaDocument();
         SchemaMap.Declaration declaration = doc.body().declarations().get("integer_size");
@@ -753,8 +753,8 @@ class DefinitionResolverTest {
                         + "false role: \"DEFAULT\" value: false } \"ordered\" => { type: boolean optional: true "
                         + "voidable: false role: \"DEFAULT\" value: true } \"unique_items\" => { type: boolean optional: "
                         + "true voidable: false role: \"DEFAULT\" value: false } \"min_items\" => { type: "
-                        + "numeric.count optional: true voidable: false role: \"FREE\" } \"max_items\" => { "
-                        + "type: numeric.count optional: true voidable: false role: \"FREE\" } } groups: [] "
+                        + "meta.count optional: true voidable: false role: \"FREE\" } \"max_items\" => { "
+                        + "type: meta.count optional: true voidable: false role: \"FREE\" } } groups: [] "
                         + "extension: "
                         + "\"OPEN\" discriminators: [] }",
                 write(array));
@@ -784,8 +784,8 @@ class DefinitionResolverTest {
                         + "voidable: "
                         + "false role: \"FREE\" } \"voidable\" => { type: boolean optional: true voidable: false role: "
                         + "\"DEFAULT\" value: false } \"ordered\" => { type: boolean optional: true voidable: false "
-                        + "role: \"DEFAULT\" value: false } \"min_items\" => { type: numeric.count optional: "
-                        + "true voidable: false role: \"FREE\" } \"max_items\" => { type: numeric.count "
+                        + "role: \"DEFAULT\" value: false } \"min_items\" => { type: meta.count optional: "
+                        + "true voidable: false role: \"FREE\" } \"max_items\" => { type: meta.count "
                         + "optional: true voidable: false role: \"FREE\" } } groups: [] extension: \"OPEN\" "
                         + "discriminators: [] }",
                 write(map));

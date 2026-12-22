@@ -15,12 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * [TSON-DATA] §4.3's numeric equivalence, applied where [TSON-SCHEMA] §8.2 compares a type written in place by its
- * structure. {@code 255} and {@code 0xFF} are one number, read as one count, so a size bound that differs only in
- * which one the author wrote is one construction.
+ * The numbers [TSON-SCHEMA] §8.2 compares where it compares a type written in place by its structure: the counts a
+ * sugar form writes, each a {@code meta.count}, which has one spelling. Two forms stating one size are one
+ * construction, and a size written in a radix, with a sign or with a separator is refused rather than compared.
  *
  * <p><b>The stake is a verdict.</b> §5.4 requires a choice's variants to be distinct types, so {@code ( [float32; 255]
- * | [float32; 0xFF] )} is a choice between two identical variants that no untagged read could ever discriminate.
+ * | [float32; 255..255] )} is a choice between two identical variants that no untagged read could ever discriminate.
  */
 class NumericBoundIdentityTest {
 
@@ -56,30 +56,25 @@ class NumericBoundIdentityTest {
     }
 
     /**
-     * <b>The verdict this exists for.</b> Two spellings of one number are one variant, so §5.4 refuses the
-     * choice -- as it does for two spellings of one name, on the same footing.
+     * <b>The verdict this exists for.</b> Two spellings of one size are one variant, so §5.4 refuses the choice -- as
+     * it does for two spellings of one name, on the same footing.
      */
     @Test
     void aChoiceOfOneTypeSpelledTwoWaysIsRefusedLikeAnyOtherRepeat() {
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                () -> compile("  u => ( [float32; 255] | [float32; 0xFF] )"));
+                () -> compile("  u => ( [float32; 255] | [float32; 255..255] )"));
 
         assertTrue(thrown.getMessage().contains("twice"), thrown.getMessage());
         assertTrue(thrown.getMessage().contains("§5.4"), thrown.getMessage());
     }
 
-    /**
-     * §4.3's equivalence in full: radix, digit separators and a redundant sign all fall away, so the two fields hold
-     * one construction in place, and no entry is added for either.
-     */
+    /** A size is a {@code meta.count}, whose one spelling is decimal digits: another is refused at load. */
     @ParameterizedTest
-    @ValueSource(strings = {"0xFF", "0b1111_1111", "0o377", "+255", "255"})
-    void everyIntegerSpellingOfOneMagnitudeIsOneConstruction(String spelling) {
-        TsonCompiledSchema compiled = compile("  u => { a: [float32; 255]  b: [float32; %s] }".formatted(spelling));
-        io.ltr8.tson.schema.meta.RecordBody u =
-                (io.ltr8.tson.schema.meta.RecordBody) compiled.schema().entries().get("u");
+    @ValueSource(strings = {"0xFF", "0b1111_1111", "0o377", "+255", "2_55"})
+    void aSizeBoundInAnotherSpellingIsRefused(String spelling) {
+        SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
+                () -> compile("  u => { b: [float32; %s] }".formatted(spelling)));
 
-        assertEquals(u.fields().get("a").type(), u.fields().get("b").type(), spelling);
-        assertEquals(List.of(), derivedEntries(compiled), spelling);
+        assertTrue(thrown.getMessage().contains("is not a count"), thrown.getMessage());
     }
 }

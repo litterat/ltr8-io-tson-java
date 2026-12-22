@@ -248,11 +248,11 @@ spec-required case:
   and that comparison tools canonicalise them. State one rule in §8.1 for both, sorted being what the fixtures
   write, except a derived set in §7.5, and bring the fixture notes into line.
 
-- [ ] **A default or a pin does not bind at a constructor's field typed by a refinement of `numeric.count`.** With
-  `capped => !numeric.count ^ { max: 80 }` and `c => unicode.text_type & { max_length?: capped ~ 10 }`, `a => !c {}`
+- [ ] **A default or a pin does not bind at a constructor's field typed by a refinement of `meta.count`.** With
+  `capped => !meta.count ^ { max: 80 }` and `c => unicode.text_type & { max_length?: capped ~ 10 }`, `a => !c {}`
   is refused as a `SCHEMA_ERROR`: "TextType rejected the value the schema admits: java.lang.ClassCastException:
   Cannot cast java.math.BigInteger to java.lang.Long". The pin `= 10` fails the same way. It loads where the field is
-  typed `numeric.count` or an alias of it, where the value is written (`!c { max_length: 9 }`), and where there is no
+  typed `meta.count` or an alias of it, where the value is written (`!c { max_length: 9 }`), and where there is no
   default, so it is the injected value that is read without the field's `Long` binding. `SPEC-FEEDBACK.md` #17's
   upper bounds are written this way, so the kernel cannot state them until it is fixed.
 
@@ -508,6 +508,14 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
+- [ ] **numeric.tn's integer family leaves the kernel, and meta.tn imports nothing of numeric.** `integer`,
+  `int64`, `numeric.integer_type`, `numeric.integer_size` and `numeric.integer_member_set` move to numeric.tn, which
+  is then the only document declaring a `numeric` name; every count facet is `meta.count` already, so no kernel
+  declaration names the family once it moves. A schema using `integer` or `int64` imports numeric.tn (core.tn does),
+  `IntegerType`, `IntegerSize` and `IntegerParser` move with the document's library, and `KernelBootstrapResolverTest`
+  measures the kernel's cycle without them (it already excludes them). Parts 1 and 2 follow: [TSON-DATA] §5's `!integer`
+  and `!int64` rows and the kernel's list of what a schema imports for them, and [TSON-SCHEMA] §9's kernel row.
+
 - [ ] **net.tn, uuid.tn and http.tn leave the standard libraries, as temporal.tn did.** Their libraries are
   `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, and `StandardLibraries.NET`, `UUID` and `HTTP`
   are them because core.tn imports the three, so `tson-atom` depends on the modules and `Tson.standard()` serves
@@ -641,6 +649,12 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `length: 2` is refused; `BytesType.constraintsCheck` treats it as settable once and admits it. Once #13 is
   settled, give the two one rule, with a `class2/schema/invalid` vector; `BytesType.coherenceCheck`'s Javadoc also
   says the family carries no `length`, which it does.
+- [ ] **A value past a narrower bind target escapes a TSON bind read as an `ArithmeticException`.** With
+  `t => { n: int64 }` (or `meta.count`) bound to `record T(int n)`, `!t { n: 2147483648 }` throws
+  `ArithmeticException` from `TsonObjectReader.read`, unclassified and past a collecting receiver.
+  `AtomRefusal.of` words it as `ATOM_CONSTRAINT_VIOLATION`, "does not fit in int", but `AtomTypeReader.read` catches
+  `AtomTypeException` alone. Catch it there with the bound target's class, add a test, and check `tson-json`'s
+  atom reader.
 - [ ] **A bind read does not judge an annotation on an atom, a container or an element** ([TSON-SCHEMA] §6). With
   `feed => { url: text  n: int32  tags: [text] }` bound to a host record, `url: @nosuch:"x" "/"`, `n: @nosuch:"x" 1`,
   `tags: @nosuch:"x" [a]`, `tags: [@nosuch:"x" a]` and `url: @title:{ a: 1 } "/"` all bind, in a data document and in

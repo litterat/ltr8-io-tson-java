@@ -11,7 +11,6 @@ import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigInteger;
 import java.util.List;
 import java.util.Map;
 
@@ -46,7 +45,7 @@ class CompiledSchemaTreeReadTest {
         Map<String, Object> result = (Map<String, Object>) read(compiled, "{ bits: 32 signed: true }",
                 "numeric.integer_size");
 
-        assertEquals(BigInteger.valueOf(32), result.get("bits"));
+        assertEquals(32L, result.get("bits"));
         assertEquals(true, result.get("signed")); // boolean reads as a real Boolean in tree mode
     }
 

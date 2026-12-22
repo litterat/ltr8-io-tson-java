@@ -17,7 +17,7 @@ public final class TsonPolicy {
      * policy.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2),
      * which the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "9a3c0e55ea27d95255c24fbf9210a8c425964c355a7fcb1e99101e411321cbab";
+    public static final String SHA256 = "2562d916d91d1d16dbcea774e96e6cfd4661d2ce5d932b64b733e3a5168d630b";
 
     /**
      * policy.tn's records, and UTS #39's levels under the name the document gives them. {@code policy.limit} binds

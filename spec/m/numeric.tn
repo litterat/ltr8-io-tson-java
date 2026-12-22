@@ -1,5 +1,5 @@
-!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=fa896221162c7b107f4da8fa7c1d445ab36c47b7af58951049d19000de94d962"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef"
+!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=1a8dab85703b94076fd3d0974e6aad6b52c87d2ca421e700d243701ff9bdb366"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811"
 @doc:"""
   The TSON numeric library: the exact `number` and `rational`, `complex`, the
   sized integers `int8` to `uint256` and the IEEE 754 `float32` and `float64`. A
@@ -61,8 +61,8 @@
       ( min: number | exclusive_min: number )?
       ( max: number | exclusive_max: number )?
       multiple_of?:     number
-      total_digits?:    numeric.count
-      fraction_digits?: numeric.count
+      total_digits?:    meta.count
+      fraction_digits?: meta.count
       members?:         numeric.decimal_member_set
     }
 

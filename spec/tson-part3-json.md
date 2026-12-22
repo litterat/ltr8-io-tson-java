@@ -354,6 +354,7 @@ The families:
 | `boolean` | true / false | §5.2 |
 | enums | string; JSON booleans for `boolean`'s two members | §5.2 |
 | `integer` and the fixed-width/bounded family | number, no fraction or exponent | §5.3 |
+| `meta.count` (every count facet) | number: decimal digits, no sign, fraction or exponent | §5.3 |
 | `number` (exact tier) | number | digits and scale preserved by this encoding, §5.3 |
 | `float32` / `float64` | number; strings for special values | §5.4 |
 | `rational`, `complex` | string (`"2/3"`, `"3+4i"`) | §5.5 |
@@ -395,6 +396,8 @@ The exact tier — `integer` and its fixed-width and bounded refinements, and `n
 
 - **Encode.** An integer encodes with no fraction and no exponent, in decimal — based-form spellings do not survive (§4.3), the leading `+` is dropped (JSON admits none), and separators are dropped. A `number` encodes preserving its **digits and scale**: `199.90` encodes as `199.90`, not `199.9`. Scale is *not* part of the value — `199.90` and `199.9` are one `number`, and every comparison, bound and `members` check is over that one value ([TSON-SCHEMA] §5.5) — so this is a promise of the encoding, not of the type: JSON's grammar carries the digits as written, and this encoding carries them through, because a document read by schema-less JSON consumers should show what was sent. An encoder MUST NOT re-spell an exact value through a binary intermediate; the digits are what is preserved.
 - **Decode.** A JSON number with no fraction or exponent part decodes at integer-family positions by the integer contract; one with either part is not an integer — `1.0` at an `integer` position is a resolver error (contract rejection), exactly as the token `1.0` is in text. At `number` positions any JSON number is accepted and its spelling retained for re-encoding, exponent form included (`6.02e23` is a fine `number`); width, range and `members` validation then apply to the value per the constraint record, and `1` and `1.0` are one member of a set and one key of a map (§6.4).
+
+A `meta.count` — the kernel's count, every length, item, digit and prefix facet's type ([TSON-SCHEMA] §9) — is no integer but a family of its own, and its one spelling is a JSON number's: decimal digits, `0` or a digit 1 to 9 then digits. It encodes so and decodes by its own contract, under which a JSON number with a sign, a fraction or an exponent (`-1`, `-0`, `1.0`, `1e2`) is a resolver error, as the same token is in text, and one past 2⁶³−1 a validation error.
 
 Precision is the profile rule of §3.1: arbitrary, preserved, and error-over-round. Interoperability with ecosystems that funnel JSON numbers through IEEE 754 binary64 (I-JSON, RFC 7493, and every stock JavaScript parser) is a real deployment concern and is addressed as one in §10.3 — by warning, not by weakening: this encoding does not stringify large integers, because a rule that moves `uint64` to strings re-types the wire by consumer limitation, forks every consumer's reading of one schema, and helps only consumers that could as easily use a digit-preserving parser.
 

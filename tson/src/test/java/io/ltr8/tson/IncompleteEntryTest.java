@@ -314,7 +314,7 @@ class IncompleteEntryTest {
 
     @Test
     void eachFieldIsReadAgainstItsOwnTypeWhereItIsWritten() {
-        refused("counted => !meta.array ^ { min_items: \"ten\" }", "is no value of 'numeric.count'");
+        refused("counted => !meta.array ^ { min_items: \"ten\" }", "is no value of 'meta.count'");
         refused("counted => !meta.array ^ { min_itemz: 1 }", "is no field of the constructor");
     }
 
@@ -328,10 +328,10 @@ class IncompleteEntryTest {
                 indexed => !meta.array ^ { access_pattern: INDEX }
                 quoted  => !meta.array ^ { access_pattern: "INDEX" }
                 one     => meta.array & { min_items?: = 1 }
-                hex     => !one ^ { min_items: 0x1 }
+                counted => !one ^ { min_items: "1" }
                 """);
 
-        for (String name : List.of("indexed", "quoted", "hex")) {
+        for (String name : List.of("indexed", "quoted", "counted")) {
             IncompleteEntry entry = assertInstanceOf(IncompleteEntry.class, linked.entries().get(name));
             assertEquals(List.of("element_type"), entry.absent(), name);
         }

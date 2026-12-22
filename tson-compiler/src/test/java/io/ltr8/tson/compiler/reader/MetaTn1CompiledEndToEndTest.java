@@ -73,7 +73,7 @@ class MetaTn1CompiledEndToEndTest {
         for (String name : meta.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(102, meta.entries().size());
+        assertEquals(103, meta.entries().size());
     }
 
     @Test

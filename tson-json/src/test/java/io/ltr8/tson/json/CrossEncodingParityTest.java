@@ -90,6 +90,8 @@ class CrossEncodingParityTest {
               window      => { d?: after_y2k  t?: before_noon  dt?: before_2026 }
               span        => { p: period }
               exact       => { n: number }
+              few_count   => !meta.count ^ { max: 10 }
+              tally       => { n: meta.count  few?: few_count }
               pair   => [text, int32]
               capped => {
                 value: int32
@@ -580,6 +582,28 @@ class CrossEncodingParityTest {
                 {"p": "-P2147483648M"}""");
         bothAccept("span", "{ p: P2147483647M }", """
                 {"p": "P2147483647M"}""");
+    }
+
+    /**
+     * A count reads from a JSON number by the one parser a TSON token meets, so its grammar, its ceiling and its
+     * facets refuse alike: a sign, a fraction or an exponent is outside the grammar, 2^63 out of range.
+     */
+    @Test
+    void aCountIsOneRuleInBoth() {
+        bothAccept("tally", "{ n: 0  few: 10 }", """
+                {"n": 0, "few": 10}""");
+        bothAccept("tally", "{ n: 9223372036854775807 }", """
+                {"n": 9223372036854775807}""");
+        sameRule("tally", "{ n: 1  few: 11 }", """
+                {"n": 1, "few": 11}""");
+        sameRule("tally", "{ n: 9223372036854775808 }", """
+                {"n": 9223372036854775808}""");
+        for (String refused : List.of("-1", "-0", "1.0", "1e2")) {
+            sameRule("tally", "{ n: %s }".formatted(refused), """
+                    {"n": %s}""".formatted(refused));
+            assertEquals(List.of(new Verdict(Diagnostic.Code.ATOM_FORM_INVALID, "/n")), json("tally", """
+                    {"n": %s}""".formatted(refused)), refused);
+        }
     }
 
     /** A field bound to the exact value of a number. */

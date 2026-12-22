@@ -138,7 +138,7 @@ whose version field equals it, and a UUID of any other variant is a validation e
 ## 5. §7.4, §5.5: `uuid`'s `version` has no stated bound, so whether `version: 99` is a schema is not said
 
 §7.4: "A body's facets MUST between them admit a value", followed by a list of the rules that follow from it, each
-"a resolver error at schema load". The list does not name `net.uuid_type`, whose `version` is a `numeric.count`.
+"a resolver error at schema load". The list does not name `net.uuid_type`, whose `version` is a `meta.count`.
 RFC 9562's version field is four bits, so a UUID's version is 0 to 15, and `!uuid ^ { version: 99 }` admits no
 value. Either the list is the rule's extent and the schema stands, or the sentence is the rule and the schema is a
 resolver error; and the second needs a bound that no text states, the field's width (0 to 15) and the versions RFC
@@ -162,7 +162,7 @@ can exceed; the versions defined today are what a later RFC adds to.
 - a UUID of another variant, the one RFC 9562 reserves for Microsoft's among them, which is what a GUID read from
   a system that predates the RFC may be.
 
-`version` is a single `numeric.count`, and no facet names a variant.
+`version` is a single `meta.count`, and no facet names a variant.
 
 **What is running.** The facet as §5.5 has it, with #4's reading. The library this implementation reads a UUID
 through (`ltr8-uuid`, `io.ltr8.uuid.UuidParser`) narrows by two sets, the variants admitted and the versions
@@ -175,7 +175,7 @@ What follows is a proposal and is not built.
 
     uuid_variant     => !enum [ncs ietf microsoft reserved]
     uuid_variant_set => !meta.set_type { element_type: uuid_variant  min_items: 1 }
-    uuid_version_set => !meta.set_type { element_type: numeric.count  min_items: 1 }
+    uuid_version_set => !meta.set_type { element_type: meta.count  min_items: 1 }
 
     uuid_type => meta.atom & atom.specification & {
       spec?:     = "https://www.rfc-editor.org/rfc/rfc9562"
@@ -469,11 +469,11 @@ stated in code points, change with it. Two things go with the code point:
 
 **A default is overridden through composition, as §5.8 stands, and an upper bound is a field's type.** "A restatement may
 change a **default**" holds in a constructor's body as in any, in either direction. The upper bound needs no new rule:
-the facet is typed by a refinement of `numeric.count`, and since a restated type narrows by IS-A, no composition widens
+the facet is typed by a refinement of `meta.count`, and since a restated type narrows by IS-A, no composition widens
 it.
 
 ```
-uri_length => !numeric.count ^ { max: 65536 }
+uri_length => !meta.count ^ { max: 65536 }
 uri_type   => unicode.text_type & atom.specification & { max_length?: net.uri_length ~ 8192 … }
 ```
 
@@ -483,10 +483,10 @@ bound in user schemas.
 | Written | Verdict |
 |---|---|
 | a composed constructor's default raised, lowered, or added where none was | accepted; values are held to the nearest |
-| the same, the default removed (`max_length?: numeric.count`) | refused, §5.8: a default is not removable |
+| the same, the default removed (`max_length?: meta.count`) | refused, §5.8: a default is not removable |
 | `data_uri => !net.uri_type { max_length: 40000 }`, a construction over the default | accepted |
 | a `max_length` over the upper bound, constructed or as a composed default | refused, §5.2: no value of the field's type |
-| the facet restated as a plain `numeric.count` | refused, §5.8: not IS-A the inherited type |
+| the facet restated as a plain `meta.count` | refused, §5.8: not IS-A the inherited type |
 | `!uri ^ { max_length: 50 }` | accepted |
 | `!uri ^ { max_length: 40000 }` | refused, §5.7: an upper bound moves inward of the source's effective one |
 | `!net.uri_type { min_length: 9000 }` | refused, §7.4: no value satisfies both |
@@ -594,7 +594,7 @@ points. A `bytes` type's length facets are judged before its form, as its librar
 after it; `length` beside `min_length` or `max_length` is accepted wherever one value satisfies both. The corpus has
 one fixture the defaults break, `validate-count-ceiling.tn`, whose `min_length` of 2^63-1 would need a `max_length`
 beside it; two vectors use it. An upper bound written as above meets a defect here: a
-default or a pin at a constructor's field typed by a schema's own refinement of `numeric.count` fails to bind, so
+default or a pin at a constructor's field typed by a schema's own refinement of `meta.count` fails to bind, so
 `!c {}` is refused where `!c { max_length: 9 }` loads.
 
 The figures against the schemas and data this implementation is tried on, counting distinct values: of 7,669 URIs and
@@ -822,8 +822,9 @@ things follow.
   parsers, the host classes its values bind to) cannot hold the network families in one: the IRI's constructor, and
   the host classes an IRI or a URI reads to, are the kernel's, and the URI's constructor is the library's.
 
-`numeric` is shared the same way and should stay so: the kernel's own facets count with `integer` and `numeric.count`
-(`min_items`, `max_length`), so the type system cannot describe itself without them. It has no such need of RFC 3987.
+`numeric` is shared the same way, and its sharing is narrowing: the kernel's own facets (`min_items`, `max_length`)
+count with `meta.count`, a type of the kernel's own and no integer (#30), so the type system describes itself without
+`numeric`, and it has no need of RFC 3987 either.
 
 **What is running.** The design below, on this branch's `meta.tn`, `net.tn` and the engine; the text of Parts 1 and 2
 is not changed, and the statements it diverges from are listed after it.
@@ -1128,7 +1129,7 @@ so the convention cannot be met.
 **What is running.** The layout below, on this branch's `spec/m/` and the engine; the text of Parts 1 and 2 is not
 changed, and the statements it diverges from are listed after it.
 - **`uuid.tn`** (`https://tson.io/2027/41/m/uuid.tn`) imports the kernel alone and declares two entries, both at its
-  root and no map: the constructor `uuid_type`, with `spec` pinned to RFC 9562 and `version` a `numeric.count`, and
+  root and no map: the constructor `uuid_type`, with `spec` pinned to RFC 9562 and `version` a `meta.count`, and
   `uuid => !uuid_type {}`.
 - **`http.tn`** (`https://tson.io/2027/41/m/http.tn`) imports the kernel alone and declares the map `http`, holding
   `http.media_type_type`, and `media_type => !http.media_type_type {}` at its root.
@@ -1185,3 +1186,77 @@ beside it; one importing `core.tn` changes nothing. `uuid_type` and `http` are r
 two families and `core.tn` importing both; its convention is stated for the choice ruled above, and the passages
 listed name the constructors by their paths there. §1.5, §3.1, §3.3.4 and §13.1 follow, §13.2 gains the two rows, and
 [TSON-DATA] §5.5's library column names `uuid` and `http`.
+
+## 30. §9, §5.3, §7.4, [TSON-DATA] §7.6, §9.1: a count is an integer, so the kernel cannot describe itself without `numeric`
+
+**The problem.** Every count facet in the series, a length, an item count, a digit count, a prefix, a UUID version and
+a width's `bits`, is typed by `numeric.count`, `!int64 ^ { min: 0 }`, and `int64` refines the arbitrary-precision
+`integer`. So the kernel declares the integer family, `numeric.integer_type`, `numeric.integer_size` and
+`numeric.integer_member_set` with it, only so that a type can say how many items an array holds; the integer family
+sits on the kernel's one wait cycle (§3.4) for the same reason; and a count takes every spelling an integer has, so
+`[text; 0x2..]` is refused by §5.3's `decimal-natural` while `!meta.array { min_items: 0x2 }`, the same construction,
+loads, and `max_length: +5`, `max_length: 1_000` and `max_length: -0` are counts. A processor holding the kernel alone
+needs arbitrary-precision arithmetic to read its own facets.
+
+**What is running.** The design below, on this branch's `meta.tn` and the engine; the text of Parts 1 and 2 is not
+changed, and the statements it diverges from are listed after it. It is the first of two steps: the integer family
+stays in the kernel until the second moves it to `numeric.tn` (`BACKLOG.md`).
+- **The kernel declares `meta.count`**, the instance of its constructor `meta.count_type`, under `meta` with no root
+  name: an atom family of its own, composing `meta.atom` directly, never a refinement of `integer`.
+  ```
+  count_type => meta.atom & { min?: meta.count  max?: meta.count }
+  @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
+  count => !meta.count_type {}
+  ```
+- **Its values are 0 to 2^63-1**, and its grammar is `"0" / ( %x31-39 *DIGIT )`: decimal digits, no sign, no leading
+  zero, no base prefix, no digit separator, no fraction or exponent, so one value has one spelling. A text outside it
+  is a resolver error; a well-formed count past 2^63-1 a validation error; at schema load both are schema errors.
+- **`min` and `max` are inclusive and its only facets**, each a `meta.count`. A refinement raises `min` and lowers
+  `max` (§5.7), and `min` above `max` admits nothing (§7.4). An author writes and refines it like any atom:
+  `!meta.count ^ { min: 1 }`.
+- **Every count facet is a `meta.count`**: in `meta.tn` (the length, item and size facets, and
+  `numeric.integer_size.bits`), `numeric.tn` (`total_digits`, `fraction_digits`), `temporal.tn` (`fraction_digits`),
+  `net.tn` (the prefix bounds) and `uuid.tn` (`version`). `policy.tn`'s `limit` is `!meta.count ^ { min: 1 }`.
+  `numeric.count` is no name.
+- **`bits` changes value set.** It was `integer`: any sign and any size, a non-positive width refused by §7.4's
+  coherence rule and a width past 2^63-1 accepted. It is now 0 to 2^63-1 in the count's one spelling: a negative
+  width is a resolver error and no longer a coherence one, 0 is refused by coherence as before, and a width past
+  2^63-1 or written `0x40` or `+8` is refused where it loaded before.
+- **The kernel's wait cycle loses the integer family.** Measured on `meta-resolved.tn`, it holds 28 entries:
+  `boolean`, `text`, `void`, `unicode.text_type`, `meta.count`, `meta.count_type` and the `meta` records, references,
+  sets and slots around `meta.record`; `integer`, `int64`, `numeric.integer_type`, `numeric.integer_size` and
+  `numeric.count` are off it and read by §3.4.1's order. A count reaches the cycle through `min_items`, which
+  `meta.record`'s `parameters` and `meta.enum_set` write through `[T; 1..]`.
+- **A count is number-class (§5.4)**, so `( meta.count | integer )` is not disjoint and `( meta.count | text )` is.
+- **In JSON a count is a number** written as the same digits ([TSON-JSON] §5.3): `-1`, `-0`, `1.0` and `1e2` are
+  numbers outside the count's grammar, a contract rejection.
+
+**The statements it diverges from.**
+- §1.4: "`meta.record`, `unicode.text_type`, `numeric.count`" as examples of a kernel path; there is no
+  `numeric.count`.
+- §3.4: the cycle is "the entries around `meta.record`, `meta.map`, `meta.field_map`, `meta.record_field`,
+  `meta.enum_type`, `boolean`, `integer`, `text`, `numeric.count` and …"; it holds `meta.count` and
+  `meta.count_type`, not `integer` or `numeric.count`. §9's statement of the cycle, which also lists
+  `numeric.integer_type` and `numeric.integer_size`, the same.
+- §5.3: "A count facet admits any value of `numeric.count` — 0 to 2⁶³−1 (§9)": of `meta.count`, the range unchanged.
+  The size bound is `decimal-natural` ([TSON-DATA] §7.6), which admits `_` between digits; a size bound is a
+  `meta.count`, so `[text; 1_000]` is refused.
+- §7.4: "a count — a length, an item count, a digit count, a prefix, a UUID version — is a `numeric.count`"; it is a
+  `meta.count`, `bits` among them.
+- §8's table: the value refinement row's example `numeric.count`; `meta.count` is a construction,
+  `!meta.count_type {}`, and `policy.limit` is the kernel-adjacent refinement.
+- §9's table, the kernel's row: the `numeric` map lists `numeric.count`, and the `meta` map lists neither
+  `meta.count_type` nor `meta.count`. §9: "every count by `numeric.count` (§9's `numeric` map), the non-negative half
+  of `int64`"; by `meta.count`, a family of its own. The kernel's instance list gains `meta.count`.
+- [TSON-DATA] §9.1: "A limit is a positive `int64` — 1 to 2⁶³−1, the `policy.limit` type"; a positive `meta.count`,
+  the range unchanged and the spelling the count's.
+- §13.2's digests move with the documents.
+
+**What it costs.** A count facet written with a sign, a radix, a separator or a leading zero no longer loads, and a
+policy limit written so no longer reads. None is in the bundled documents or the corpus. The kernel's content and
+identity change, so this is a revision's change and not an erratum.
+
+**Suggested resolution.** §9 declares `meta.count_type` and `meta.count` in the kernel's `meta` map, and states the
+grammar once, as [TSON-DATA] §7.6's `decimal-natural` without the separator, which §5.3's size bound then names. §1.4,
+§3.4, §5.3, §7.4, §8 and §9 name `meta.count` where they name `numeric.count`; [TSON-DATA] §9.1 names a positive
+`meta.count`. The second step's text (the integer family in `numeric.tn`) follows when it lands.
