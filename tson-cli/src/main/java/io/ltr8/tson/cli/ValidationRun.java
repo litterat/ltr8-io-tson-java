@@ -1,5 +1,6 @@
 package io.ltr8.tson.cli;
 
+import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.Diagnostic;
 
 import java.util.List;
@@ -31,21 +32,21 @@ import java.util.List;
  *
  * <p>Public for the same reason {@link CliDiagnostic} is -- see its own Javadoc.
  */
-public record ValidationRun(Outcome outcome, CliPolicy policy, List<FileReport> files,
+public record ValidationRun(Outcome outcome, Processor policy, List<FileReport> files,
                             List<CliDiagnostic> errors) {
 
     /** A run that got as far as validating documents: the verdict is every file's verdict. */
-    static ValidationRun of(CliPolicy policy, List<FileReport> files) {
+    static ValidationRun of(Processor policy, List<FileReport> files) {
         return new ValidationRun(Outcome.ofFiles(files), policy, files, List.of());
     }
 
     /** A run that never reached a document -- no files, one run-level problem, and exit 2. */
-    static ValidationRun failed(CliPolicy policy, Diagnostic.Code code, String message) {
+    static ValidationRun failed(Processor policy, Diagnostic.Code code, String message) {
         return failed(policy, List.of(CliDiagnostic.minimal(code, message)));
     }
 
-    /** {@link #failed(CliPolicy, Diagnostic.Code, String)} for a failure that has several diagnostics of its own. */
-    static ValidationRun failed(CliPolicy policy, List<CliDiagnostic> errors) {
+    /** {@link #failed(Processor, Diagnostic.Code, String)} for a failure that has several diagnostics of its own. */
+    static ValidationRun failed(Processor policy, List<CliDiagnostic> errors) {
         // Exit 2: the invocation was wrong, so nothing was judged and acceptance cannot be stated.
         return new ValidationRun(Outcome.UNDETERMINED, policy, List.of(), List.copyOf(errors));
     }

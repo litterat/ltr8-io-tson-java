@@ -34,7 +34,7 @@ import java.util.Optional;
  * nothing extra. Which rule refused is the {@code code} -- {@code CONFUSABLE_NAMES}, {@code
  * RESTRICTED_CHARACTER}, {@code RESTRICTED_SCRIPT}, one each -- so the wire needs no second discriminator
  * that could contradict it; and the Unicode data version §8.2 requires a refusal to name is a fact about
- * the processor rather than about the problem, so the envelope states it once ({@link CliPolicy}) instead
+ * the processor rather than about the problem, so the envelope states it once, in {@code policy}, instead
  * of every refusal restating one constant.
  */
 public record CliDiagnostic(Optional<String> path, @Field("schema_pointer") Optional<String> schemaPointer,

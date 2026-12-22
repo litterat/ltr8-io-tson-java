@@ -41,11 +41,13 @@ the wait depth are counted. Current form only; history lives in git.
   constraint: an atom's default length, decimal128's exponents, a regex's expansion, nesting and count
   (`SPEC-FEEDBACK.md` #19), and an identifier's 2,048 code points, its text's 8,192 and its 30 marks in a row (#20)
   are `LIMIT_EXCEEDED`. Which it is follows from the spec, never from the library's kind.
-- Its wire shape is the spec's: `spec/m/policy.tn` (a bundled companion artifact, `TsonBundledSchemas.POLICY_ID`)
-  declares `policy.processor` and its parts, every entry a member of its `policy` schema map, and the CLI's
-  `diagnostics.tn` imports it rather than restating it. `PolicySchemaTest` holds `policy.restriction_level` to
-  `RestrictionLevel` and `policy.limits` to `LimitsPolicy`. No document
-  selects the policy it is judged under ([TSON-DATA] §8.2), so nothing here reads a policy out of a document.
+- Its wire shape is the spec's: `spec/m/policy.tn` (a bundled companion artifact, `ltr8-tson-policy`'s
+  `TsonPolicy`) declares `policy.processor` and its parts, every entry a member of its `policy` schema map, bound to
+  that library's records, and the CLI's `diagnostics.tn` imports it rather than restating it. `PolicySchemaTest`
+  holds `policy.restriction_level` to `RestrictionLevel` and `policy.limits` to `LimitsPolicy`. No document
+  selects the policy it is judged under ([TSON-DATA] §8.2). A deployment's own policy document, named where the
+  processor is configured, is another thing, which §8.2 allows and nothing here applies: a `policy.processor` value
+  reads into the library's records, and no conversion makes a `ProcessorPolicy` of one.
 
 Related: `design/readers-and-diagnostics.md`, `design/reader-naming-and-schema-location.md`, `design/declared-positions.md`,
 `design/record-dispatch.md`, `design/name-hygiene-read-path.md`, `design/diagnostic-model.md`,
@@ -145,7 +147,7 @@ sender needs it before it writes, and a number a caller can act on beats a refus
 default each — eleven on the document side — and [TSON-SCHEMA] §11.5 adds five on the schema side under the same policy
 and the same reporting surfaces.
 `LimitsPolicy` has a component per limit, in the table's order, each defaulting to the spec's value and refused below 1,
-and `policy.tn`'s `policy.limits` and `CliPolicy.CliLimits` carry the same sixteen, so `tson policy` and every
+and `policy.tn`'s `policy.limits` and its record `Limits` carry the same sixteen, so `tson policy` and every
 envelope state each threshold. Nesting depth is counted at §9.1's default of 64, the tightest in common use, so a
 document that fits travels; wait depth at §11.5's default of 64 (below). The other fourteen are configured and reported
 but not counted, so nothing past one of them is refused for it; `BACKLOG.md` carries where each is counted.

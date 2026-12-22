@@ -1,6 +1,7 @@
 # CLI, bundled schemas, and content hashing
 
-The outer ring: the bundled schema resources (`TsonBundledSchemas`, and `TsonTemporal` for temporal.tn), content
+The outer ring: the bundled schema resources (`TsonBundledSchemas`, `TsonTemporal` for temporal.tn and `TsonPolicy`
+for policy.tn), content
 hashing (`TsonContentHash`) and the commands on it, the `tson` command (`tson-cli`), and the two default bind
 contexts. The restamp procedure is `design/process.md`'s; pin verification per identity is
 `design/compiled-registries.md`'s; the exit-code ranking's reasons are `TsonCli.exitCodeFor`'s Javadoc. Each command's
@@ -12,13 +13,15 @@ class Javadoc carries its own decisions.
   reference carrying a pin is checked before use. "Content hash" is the spec's term ([TSON-DATA] §2.2.1,
   [TSON-SCHEMA] §10.2), never shortened to "hash" in a type name.
 - The content hash covers every byte past the `!!id` line's terminator; a leading BOM is stripped, never hashed.
-- The held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`) are over the `spec/m/` bytes, the one copy on disk
+- The held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`, `TsonPolicy.SHA256`) are over the `spec/m/` bytes,
+  the one copy on disk
   (each module's `processResources` packages its documents), and are checked against the packaged resource on every
   load. Editing a bundled schema moves the whole pinned
   chain bottom-up; `scripts/restamp-bundled-schemas.sh` does it and `--check` reports staleness and writes nothing.
 - Every command builds its `Tson` through `CliProcessor`: a schemaless document has the built-in names of the
   libraries its processor is composed with, so a command composing its own would read `!date` as an unknown type
-  where another reads a date. `tson-cli` is the one main source set depending on `ltr8-tson-temporal`.
+  where another reads a date. `tson-cli` is the one main source set depending on `ltr8-tson-temporal` and
+  `ltr8-tson-policy`.
 - The command's libraries are `cli.tn`'s imports, in its order, after the kernel: the document decides, not code.
   Each import's `?sha256=` is checked against the `sha256()` of the library holding that identity, and cli.tn's own
   bytes against `CliProcessor.SHA256`; a disagreement is packaging, an `IllegalStateException` (exit 70), and the

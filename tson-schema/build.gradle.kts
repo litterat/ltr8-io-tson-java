@@ -28,6 +28,6 @@ dependencies {
 // copy under src/main/resources, so there is exactly one file per document to keep in sync with the spec.
 tasks.named<org.gradle.language.jvm.tasks.ProcessResources>("processResources") {
     from(rootProject.layout.projectDirectory.dir("spec/m")) {
-        include("meta.tn", "numeric.tn", "net.tn", "core.tn", "policy.tn")
+        include("meta.tn", "numeric.tn", "net.tn", "core.tn")
     }
 }

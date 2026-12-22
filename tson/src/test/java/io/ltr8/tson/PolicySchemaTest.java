@@ -6,7 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.unicode.identifier.RestrictionLevel;
-import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.PolicyTson;
+import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import java.lang.reflect.RecordComponent;
@@ -28,8 +29,8 @@ class PolicySchemaTest {
 
     @Test
     void restrictionLevelMirrorsTokenPolicyLevel() {
-        EnumBody declared = assertInstanceOf(EnumBody.class, Tson.standard().bindRegistry().core()
-                .resolveLinked(TsonBundledSchemas.POLICY_ID).entries().get("policy.restriction_level"));
+        EnumBody declared = assertInstanceOf(EnumBody.class, PolicyTson.standard().bindRegistry().core()
+                .resolveLinked(TsonPolicy.ID).entries().get("policy.restriction_level"));
 
         assertEquals(Arrays.stream(RestrictionLevel.values()).map(Enum::name).toList(), declared.members());
     }
@@ -37,7 +38,7 @@ class PolicySchemaTest {
     /** [TSON-DATA] §8.2 names the token policy so that two reports agree on what it is called. */
     @Test
     void theTokenPolicyRecordCarriesThePolicysName() {
-        var entries = Tson.standard().bindRegistry().core().resolveLinked(TsonBundledSchemas.POLICY_ID)
+        var entries = PolicyTson.standard().bindRegistry().core().resolveLinked(TsonPolicy.ID)
                 .entries();
 
         assertTrue(entries.containsKey("policy.token_policy"), entries::toString);
@@ -50,7 +51,7 @@ class PolicySchemaTest {
      */
     @Test
     void theLimitsTableIsCompleteAndDefaultsToTheSpecsValues() {
-        var limits = (TsonRecord) Tson.standard().treeReader().withSchema(TsonBundledSchemas.POLICY_ID)
+        var limits = (TsonRecord) PolicyTson.standard().treeReader().withSchema(TsonPolicy.ID)
                 .readAs("{ max_document_size: 33554432 }", "policy.limits");
         Map<String, Long> expected = new LinkedHashMap<>();
         expected.put("max_depth", 64L);
@@ -82,7 +83,7 @@ class PolicySchemaTest {
      */
     @Test
     void limitsPolicyMirrorsTheLimitsRecord() throws ReflectiveOperationException {
-        var declared = (TsonRecord) Tson.standard().treeReader().withSchema(TsonBundledSchemas.POLICY_ID)
+        var declared = (TsonRecord) PolicyTson.standard().treeReader().withSchema(TsonPolicy.ID)
                 .readAs("{}", "policy.limits");
         Map<String, Long> schema = new LinkedHashMap<>();
         declared.fields().forEach((name, value) -> schema.put(name, ((Number) ((TsonAtom) value).value()).longValue()));
@@ -99,7 +100,7 @@ class PolicySchemaTest {
     /** A deployment's policy document states no data version: the tables are the processor's, not its choice. */
     @Test
     void aDeploymentsPolicyDocumentValidates() {
-        assertEquals(List.of(), Tson.standard().validate("""
+        assertEquals(List.of(), PolicyTson.standard().validate("""
                 !!import:"https://tson.io/2027/41/m/policy.tn"
                 !policy.processor {
                   identifier_policy: { level: HIGHLY_RESTRICTIVE  per_segment: false

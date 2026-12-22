@@ -42,8 +42,8 @@ import java.util.StringJoiner;
  * one name, or one class to two, are refused naming both, and one bound to a name the kernel declares is refused.
  *
  * <p><b>It answers only for that vocabulary, by declaring document.</b> Those entries are the ones whose values the
- * schema model describes; the libraries' roots, core.tn and policy.tn declare ordinary types over them, whose values are
- * data, and a member a consumer's schema contributes to an open map ({@code meta}, {@code numeric}, …) is the
+ * schema model describes; the libraries' roots and core.tn declare ordinary types over them, whose values are data,
+ * and a member a consumer's schema contributes to an open map ({@code meta}, {@code numeric}, …) is the
  * consumer's own. The packages also hold classes no schema declares -- {@code Token}, {@code ParametricEntry}, {@code
  * ValueEntry} and the like, the resolver's own model -- and a name that merely mangles to one of
  * them ({@code meta.token}) is not this binder's: it refuses it, so a consumer's type of that name binds through the
@@ -264,8 +264,7 @@ public final class SchemaModelNameBinder {
             Map<String, Fixed> byName = new LinkedHashMap<>();
             Map<Class<?>, Fixed> byClass = new HashMap<>();
             for (TsonLibrary library : libraries) {
-                // A library binding no class describes no model: its types' values are data, the consumer's to bind,
-                // as policy.tn's are the CLI's.
+                // A library binding no class describes no model: its types' values are data, the consumer's to bind.
                 if (TsonBundledSchemas.isKernel(library.id()) || library.bound().isEmpty()) {
                     continue;
                 }

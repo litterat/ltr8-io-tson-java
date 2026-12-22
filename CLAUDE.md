@@ -91,6 +91,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `tson-schema` | Resolved-schema value model (`schema.meta`, a package per kernel namespace), registry, bundled text |
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
 | `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' parsers; `tson-cli` composes it |
+| `ltr8-tson-policy` | policy.tn's library: the document and the records a policy is stated in; `tson-cli` composes it |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |
 | `tson-tree` | `TsonValue` data tree model; depends only on `io.ltr8:ltr8-jsonpointer` |
 | `tson-compiler` | The engine: lexer, grammars, resolver, linker, compiler, readers, writers, facades |

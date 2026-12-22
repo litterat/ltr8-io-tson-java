@@ -17,6 +17,7 @@ val moduleDescriptions = mapOf(
     "tson-schema" to "TSON resolved-schema value model plus the schema registry and identity algorithm",
     "tson-atom" to "The built-in atom vocabulary: which tokens each family accepts, and what host value results",
     "ltr8-tson-temporal" to "temporal.tn's library: its document, constraint records and the parsers of its five atoms",
+    "ltr8-tson-policy" to "policy.tn's library: its document and the records a processor policy is stated in",
     "tson-encoding" to "Which host class each schema entry binds to: the one binding both encodings read objects through",
     "tson-tree" to "TSON data-document tree model: TsonValue and its pure immutable node types",
     "ltr8-bind" to "A binding engine between data values and Java objects: descriptors, annotations and bridges",

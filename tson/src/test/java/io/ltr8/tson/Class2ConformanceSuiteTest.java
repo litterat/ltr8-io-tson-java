@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.temporal.TsonTemporal;
 
 import io.ltr8.tson.base.policy.ProcessorPolicy;
@@ -109,14 +110,15 @@ class Class2ConformanceSuiteTest {
             // value of one reads only into a class, when the resolver binds it and when its resolved output is
             // read back.
             //
-            // Composed with temporal.tn's library beside the standard ones: the corpus exercises every bundled library.
+            // Composed with temporal.tn's and policy.tn's libraries beside the standard ones: the corpus exercises every
+            // bundled document.
             //
             // The source serves the corpus's own schemas beside the bundled ones, which is what lets a subject
             // `!!import` a fixture: the link layer's §2.2.3 vectors need a second schema document, and the
             // corpus publishes those under its own identity prefix rather than inventing a file convention.
-            return Tson.builder().standard().library(TsonTemporal.LIBRARY).config(ProcessorConfig.defaults()
-                    .withDataBindContext(SuiteBindings.context())
-                    .withSchemaAccess(SchemaAccess.of(Class2ConformanceSuiteTest::fetchSuiteSchema))).build();
+            return Tson.builder().standard().library(TsonTemporal.LIBRARY).library(TsonPolicy.LIBRARY)
+                    .config(ProcessorConfig.defaults().withDataBindContext(SuiteBindings.context())
+                            .withSchemaAccess(SchemaAccess.of(Class2ConformanceSuiteTest::fetchSuiteSchema))).build();
         }
     }
 

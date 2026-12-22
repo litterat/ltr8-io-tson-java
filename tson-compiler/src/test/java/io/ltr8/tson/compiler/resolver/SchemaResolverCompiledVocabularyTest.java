@@ -10,6 +10,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.base.SchemaReference;
@@ -421,7 +422,7 @@ class SchemaResolverCompiledVocabularyTest {
     }
 
     /**
-     * Every edge the bundled chain and a vocabulary schema use links: policy.tn importing core.tn, a vocabulary
+     * Every edge the bundled chain and a vocabulary schema use links: policy.tn importing the kernel, a vocabulary
      * schema importing the kernel, and a schema importing that one and core.tn.
      */
     @Test
@@ -443,7 +444,7 @@ class SchemaResolverCompiledVocabularyTest {
                 ? local.fetch(uri) : BundledTexts.fetch(uri.replaceFirst("\\?.*", "")));
 
         assertNotNull(registry.loadVocabulary(TsonBundledSchemas.META_ID));
-        assertNotNull(registry.resolveLinked(TsonBundledSchemas.POLICY_ID));
+        assertNotNull(registry.resolveLinked(TsonPolicy.ID));
         assertTrue(registry.resolveLinked("https://example.test/orders.tn").entries().containsKey("order"));
     }
 

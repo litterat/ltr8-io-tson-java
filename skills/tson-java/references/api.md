@@ -42,8 +42,8 @@ public final class Tson {
     public TsonCompiledSchemaLoader loader();
 
     public static final class Builder {
-        public Builder standard();   // appends numeric.tn, net.tn, core.tn and policy.tn, the standard libraries after
-                                     // the kernel
+        public Builder standard();   // appends numeric.tn, net.tn and core.tn, the standard libraries after the
+                                     // kernel
         public Builder library(TsonLibrary library);         // appended: a library follows every one it imports
         public Builder libraries(List<TsonLibrary> libraries);
         public Builder config(ProcessorConfig config);
@@ -55,7 +55,7 @@ public final class Tson {
 ```
 
 `Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
-holding the five standard libraries' schemas — meta.tn (the kernel), numeric.tn, net.tn, core.tn and policy.tn —
+holding the four standard libraries' schemas — meta.tn (the kernel), numeric.tn, net.tn and core.tn —
 linked once and shared by every `Tson` over the same libraries in the same order, every registry holding a copy of each
 that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
@@ -682,10 +682,11 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 }
 
 public final class TsonBundledSchemas {
-    public static final String META_ID / NUMERIC_ID / NET_ID / CORE_ID / POLICY_ID; // META_ID: kernel
-    public static final String META_SHA256 / NUMERIC_SHA256 / NET_SHA256 / CORE_SHA256 / POLICY_SHA256;
+    public static final String META_ID / NUMERIC_ID / NET_ID / CORE_ID;           // META_ID: kernel
+    public static final String META_SHA256 / NUMERIC_SHA256 / NET_SHA256 / CORE_SHA256;
     public static boolean isKernel(String identity);    // meta.tn, the one kernel document, pre-loaded
-    public static String fetch(String uri);             // the five above; temporal.tn is TsonTemporal's
+    public static String fetch(String uri);             // the four above; temporal.tn and policy.tn are their
+                                                        // libraries' (TsonTemporal, TsonPolicy)
 }
 
 public final class TsonLibrary {                        // one pre-loaded document; no equals
@@ -707,8 +708,8 @@ public final class TsonLibrary {                        // one pre-loaded docume
 }
 ```
 
-`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the five as `TsonLibrary` values, `META`, `NUMERIC`,
-`NET`, `CORE`, `POLICY`, and `ALL` in dependency order. temporal.tn is no standard library: its `TsonLibrary` is
+`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the four as `TsonLibrary` values, `META`, `NUMERIC`,
+`NET`, `CORE`, and `ALL` in dependency order. temporal.tn is no standard library: its `TsonLibrary` is
 `TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and
 which the `tson` command composes:
 
@@ -724,6 +725,31 @@ public final class TsonTemporal {
 `policy.token_policy`, `policy.identifier_policy` (`level`, `per_segment`, `skeleton_distinctness`, `permitting`),
 `policy.limit` (a positive `int64`), `policy.limits` and `policy.processor` — so a policy is stated in one shape; the
 CLI's `diagnostics.tn` imports it for its report's `policy` field. No document selects the policy it is judged under.
+Nor is it a standard library: its `TsonLibrary` is `TsonPolicy.LIBRARY`, of the module `ltr8-tson-policy`
+(`io.ltr8.tson.policy`), which the `tson` command composes, and it binds each entry to a class, so a `Tson` built with
+it reads a policy document into them with no binding of yours, and refuses at `build()` a binder of yours answering
+another class for one:
+
+```java
+public final class TsonPolicy {
+    public static final String ID;                      // https://tson.io/2027/41/m/policy.tn
+    public static final String SHA256;                  // its content-hash digest
+    public static final TsonLibrary LIBRARY;            // the text; binds the records below, and
+                                                        // policy.restriction_level to RestrictionLevel
+}
+
+// io.ltr8.tson.policy.schema -- each a policy as a document states it, built from tson-base's by from(...)
+public record Processor(IdentifierPolicy identifierPolicy, TokenPolicy tokenPolicy,
+                        String unicodeDataVersion /* null where the document leaves it out */, Limits limits) {
+    public static Processor from(ProcessorPolicy policy);
+}
+public record IdentifierPolicy(RestrictionLevel level, boolean perSegment, boolean skeletonDistinctness,
+                               List<List<String>> permitting /* each script by its UAX #24 alias, Latin */);
+public record TokenPolicy(RestrictionLevel level, List<List<String>> permitting);
+public record Limits(long maxDepth, /* … the other fifteen, policy.limits' order … */ long maxWaitDepth);
+```
+
+`policy.limit` binds no class: a limit reads to its `int64`, a `Long`, in both modes.
 
 A linked schema is what linking produces and every later phase reads; it holds its own namespace, the import
 closure merged in, and wraps nothing. The resolver's output for one document, `TsonResolvedSchema`, is in

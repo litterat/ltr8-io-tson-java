@@ -118,13 +118,23 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `ltr8-unicode-units`, and on nothing of `tson-atom`, which depends on it: what a parser is written with is
   `schema.atom`'s. Its text is `spec/m/temporal.tn`, packaged at the module's root, outside every package, because
   `TsonLibrary` reads it from `tson-schema` through the anchor class and a package resource would need an `opens`. So
-  `TsonBundledSchemas` holds five documents, and its `fetch` does not serve temporal.tn.
+  `TsonBundledSchemas` holds four documents, and its `fetch` serves neither temporal.tn nor policy.tn.
   **No standard library, and only `tson-cli` in main code depends on it.** A processor has the built-in names of
   the libraries it is composed with and no others, a schemaless document's included, so whether `!date` reads is
   the processor's composition and not the engine's: `Tson.of` reads it as an unknown type, `Tson.builder()` with
   `TsonTemporal.LIBRARY` reads a date. core.tn does not import temporal.tn, so composing the library is what makes
   its import loadable, and a schema naming `date` imports it beside core.tn. The tests and both conformance runners
   compose it through `testShared`'s `WithTemporal`.
+- **`ltr8-tson-policy`** — `io.ltr8.tson.policy`: policy.tn's library and, in `policy.schema`, the records a
+  policy document binds to. **The library binds its classes**, `policy.restriction_level` to `ltr8-unicode-identifier`'s
+  `RestrictionLevel` by a name it states: the levels are Unicode's, and a second enum restating them would drift. So
+  every name policy.tn declares at a path is fixed (`design/front-door-and-config.md`), `policy.limit` among them,
+  which binds no class and reads to its `int64`. **Two models of one policy, on purpose**: `tson-base`'s `policy` is
+  what a processor applies (`UnicodeScript` sets, `int` limits), and these records are what a document states (a
+  script by its UAX #24 alias, a limit as any `int64`), so a report states a policy its reader could not apply. The
+  records are the document's and not a CLI's, so any processor stating its policy states it in one shape. **No
+  standard library, and only `tson-cli` in main code depends on it**, on temporal's terms: `Tson.of` does not serve
+  policy.tn, so a document or schema importing it there names a schema that cannot be obtained.
 - **`tson-encoding`** — `io.ltr8.tson.encoding`: `TsonTypeBinding`, the answer to which host class an entry of a
   linked schema binds to, which a compiled schema of either encoding gives (`binding(name)`, `binding(key)`); and
   `io.ltr8.tson.encoding.plan`, exported only to `tson-compiler` and `tson-json`, holding the one implementation
@@ -280,8 +290,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-compiler`. Parity with the TSON stack is guarded by `CrossEncodingParityTest`, and which class an entry binds
   to is shared code (`tson-encoding`). `design/json-encoding.md` has the design.
 - **`tson-cli`** — the `tson` command-line application. Depends on nothing depending on it (exports
-  nothing), and is the one module whose main code depends on `ltr8-tson-temporal`, composing it into every command's
-  processor.
+  nothing), and is the one module whose main code depends on `ltr8-tson-temporal` and `ltr8-tson-policy`, composing
+  both into every command's processor; its reports state their policy in `ltr8-tson-policy`'s records.
 
 **JPMS enforcement is real, not just convention.** An unexported package is genuinely unreachable from
 other modules (verified by scratch-importing across a boundary and watching it fail). Main code only: tests compile

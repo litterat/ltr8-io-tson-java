@@ -508,11 +508,31 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   form.
 
 - [ ] **net.tn's library becomes `ltr8-tson-internet`, as temporal.tn's is `ltr8-tson-temporal`**
-  (`io.ltr8.tson.internet`, its records in `io.ltr8.tson.internet.schema`). The kernel declares nothing under `net`, so the family is one document's:
-  its document, the `schema.net` records, the network parsers in `tson-atom`'s `NetAtoms` and the `ltr8-internet`
-  host classes they read to move as a unit, and `tson-cli` composes the module as it does the temporal one. What
-  stays: the kernel's `meta.schema_reference`, whose `SchemaReference` is `tson-base`'s and reads hosts through
-  `ltr8-internet` without net.tn. `design/modules.md` and `tson-schema`'s package list follow.
+  (`io.ltr8.tson.internet`, its records in `io.ltr8.tson.internet.schema`). The kernel declares nothing under `net`,
+  so the family is one document's: its document, the `schema.net` records, the network parsers in `tson-atom`'s
+  `NetAtoms` and the `ltr8-internet` host classes they read to move as a unit, and `tson-cli` composes the module as
+  it does the temporal one. What stays: the kernel's `meta.schema_reference`, whose `SchemaReference` is
+  `tson-base`'s and reads hosts through `ltr8-internet` without net.tn. `design/modules.md` and `tson-schema`'s
+  package list follow.
+
+- [ ] **`ltr8-tson-policy` converts a policy document to the policy a processor applies.** Its records are built
+  `from` `tson-base`'s policy and nothing goes back, so a deployment's own policy document ([TSON-DATA] §8.2) reads
+  into `Processor` and cannot configure a processor. `toPolicy()` on the four records, with a base to record to
+  base round trip tested and the corpus's `a-deployments-policy-document-is-a-policy-processor` converting. Rules it
+  needs: a limit above what `LimitsPolicy` holds (an `int` count, `MOST_NUMERIC_LITERAL_LENGTH`, `MOST_BINARY_SIZE`)
+  is capped and not refused, since policy.tn's own default of 4096 for `max_numeric_literal_length` exceeds the 1024
+  ceiling, which also wants a `SPEC-FEEDBACK.md` entry; a script name `UnicodeScript.forName` does not know is
+  refused naming the field, and a duplicate within a combination dropped; a stated `unicode_data_version` is forced
+  (`withUnicode`) and an absent one is the runtime's. `LimitsPolicy`'s Javadoc says an `int` limit above
+  `Integer.MAX_VALUE` is held as that, which no code does until this lands.
+
+- [ ] **The `tson` command's commands hold `ProcessorPolicy`, and the report states it.** `CompileCommand`,
+  `PolicyCommand` and `ValidateCommand` convert to `Processor` and pass it along; the report factories
+  (`ValidationRun`, `ValidationReport`) and `OutputFormat.render` take the processor's policy and convert, so the
+  record is named only where a report is built and rendered.
+
+- [ ] **`tson validate --policy FILE` applies a deployment's policy document**, after the conversion above, as its
+  first caller. `design/processor-policy.md` then says a policy document named at the call site is applied.
 
 - [ ] **No BOM: a consumer states the version of each module it names.** Ten modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
@@ -732,7 +752,7 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 - [ ] **Counting the rest of [TSON-DATA] §9.1's resource limits, and [TSON-SCHEMA] §11.5's.** The whole table is
   stated: `spec/m/policy.tn`'s `policy.limits` declares all sixteen, optional with the spec's defaults, and `LimitsPolicy`
-  and `CliPolicy.CliLimits` carry each one, so every limit is configured and reported. Nesting depth, numeric literal
+  and policy.tn's record `Limits` carry each one, so every limit is configured and reported. Nesting depth, numeric literal
   length and wait depth are counted.
   What is left, per limit, is the counter, a `LIMIT_EXCEEDED` refusal naming the limit and the configured threshold,
   and a `--max-…` flag beside `--max-depth` in `PolicyOptions`. Document side: **token length**, **decoded text
@@ -811,7 +831,7 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the process holds two roots, the same reads through the first processor take 20,064 to 20,088 B and 3,238 B. The
   binder's shared `Vocabulary` is not the cause, and JFR's sampled allocation sites do not resolve a difference that
   small. Find what a read reaches through a root that changes when there are two, with `:tson:allocationReport` and
-  the restricted processor built over a copy of `StandardLibraries.POLICY`.
+  the restricted processor built over a list holding a copy of `StandardLibraries.CORE`.
 - [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
   against a `pattern` "is a separate capability built on `ltr8-iregex`'s AST (see `BACKLOG.md`)"; values are matched
   today, by `IRegex.matches`, and the library exports no AST. State what the class does.
