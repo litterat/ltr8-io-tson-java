@@ -651,6 +651,7 @@ tson hash         <file>
 tson strip        [--keep-docs] <schema>
 
 policy options (validate, compile, policy):
+  --policy <file>               a deployment's policy document as the base; a flag beside it replaces one setting
   --identifier-policy <level>   level for identifiers (default: highly-restrictive)
   --identifier-per-segment      apply it per _/- segment rather than the whole identifier
   --identifier-scripts <A+B>    admit one script combination over the level (repeatable)
@@ -718,6 +719,16 @@ combinations is no configuration at all under a level that scans nothing; naming
 *and* a relaxation is a usage error rather than a silent no-op. There is no `--token-per-segment`: `_` and `-`
 are ordinary characters in a value, so a token policy has no unit at all. The flags apply to one
 `Tson` per run, so a schema's declared names and your data's names are judged alike.
+
+**A deployment that writes its policy down passes the file.** `--policy <file>` reads a data document of type
+`policy.processor` (it imports `https://tson.io/2027/41/m/policy.tn`) and applies the policy it states; each
+flag given beside it replaces the one setting it names (`--max-depth 9` the depth, `--identifier-policy` the
+level, keeping the file's unit and scripts). A limit past what this processor holds is held at the most it
+does, and `tson policy --policy <file>` prints what is applied: a file leaving `max_numeric_literal_length` at
+policy.tn's 4,096 prints 1,024. `--identifier-scripts` and `--token-scripts` are not taken beside a file. A file
+that is missing, not a valid `policy.processor`, or stating what this processor cannot apply (an unknown
+script, a Unicode version it carries no tables for) is a usage error, exit 2. The file is named on the command
+line and nothing a validated document says reaches it, so no document selects the policy it is judged under.
 
 **`tson hash`** computes a document's content hash ([TSON-DATA] §2.2.1 — SHA-256 of every byte after
 the `!!id` line) and stamps it onto the `!!id` as `?sha256=<hex>`, in place. Requires an `!!id`; the id

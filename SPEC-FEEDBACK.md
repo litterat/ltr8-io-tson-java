@@ -582,8 +582,8 @@ bound in user schemas.
 for length is §9.1's `LIMIT_EXCEEDED`, judged before the form. This processor's `max_numeric_literal_length` is 128,
 `ltr8-number`'s default, a lower figure than §9.1's that it documents, and is counted at the token in both encodings;
 `policy.tn` keeps §9.1's 4,096. A figure configured above a ceiling (1,024 for `max_numeric_literal_length`,
-134,217,728 for `max_binary_size`) is refused; the capping proposed above would apply to a policy document, and this
-processor reads none into its configuration. Where the policy has no figure for an atom (a URI, a media type, a
+134,217,728 for `max_binary_size`) is refused where it is configured directly; a policy document's is capped (#28).
+Where the policy has no figure for an atom (a URI, a media type, a
 duration, a JSON Pointer), the library's default holds. So at any setting this processor reads no number over 1,024
 code points and no URI over 65,536, a `data:` URI included. An exact decimal is held to decimal128's exponents, -6,176
 to 6,144, counted at its leading digit, as the bullet above has it: `1e1024` and `1e6144` are read, and `1e6145` is
@@ -1088,6 +1088,28 @@ and because the parse layer's check named the `iri_reference` atom, a type #23 m
 judged when the reference is read. §3.3 says a directive's argument is a single-line quoted token whose value is a
 schema reference (§2.2.1), refused as a resolver error. [TSON-SCHEMA] §2.2, §2.2.3, §7.1 and §10.3 and [TSON-JSON]
 §1.6 follow. #23's kernel type then states the grammar as a type.
+
+## 28. [TSON-DATA] §9.1, `policy.tn`: a policy document's default numeric literal length is past this processor's ceiling
+
+**The problem.** `policy.tn` defaults `max_numeric_literal_length` to §9.1's 4,096, so a deployment's policy document
+that leaves the limit out states 4,096. This processor reads no numeric literal over 1,024 code points
+(`ltr8-number`'s ceiling, #17), at any configuration, and documents that figure. §9.1 has "a processor holding a limit
+in a narrower type than that range caps a larger configured value at the widest it holds", and `policy.tn`'s
+`policy.limit` says the same. Both speak of a narrower *type*: an `int` holding an `int64`. Neither says whether a
+processor's documented ceiling inside its type is capped on the same terms, or whether a value past it is a
+configuration to refuse. Read the second way, every policy document that does not state the limit is refused here,
+the default included.
+
+**What is running.** A policy document is capped, every limit alike: one past what its component holds is held at the
+most it can be, a count or depth at 2^31-1, the numeric literal length at 1,024 and the binary size at 134,217,728
+octets; below 1 is refused. The policy reported (`tson policy --policy FILE`) states the capped figure, so a document
+leaving the limit out is reported as 1,024. A figure set directly on the processor's configuration, past a ceiling, is
+still refused, since there the deployment states the figure itself rather than inheriting a default.
+
+**Suggested resolution.** §9.1's sentence covers both: "a processor holding a limit in a narrower type than that
+range, or documenting a lower ceiling for it, caps a larger configured value at the most it holds, and reports the
+limit it applies". `policy.tn`'s `policy.limit` `@doc` follows. #17's ruling that `max_numeric_literal_length`
+becomes 1,024 removes this case for that limit and leaves the rule for `max_binary_size` and any later ceiling.
 
 ## 29. §9, §1.5, [TSON-DATA] §5.5: `uuid` and `media_type` are libraries of their own, and uuid.tn's constructor has no map
 

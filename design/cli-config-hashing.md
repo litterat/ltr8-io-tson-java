@@ -50,6 +50,10 @@ class Javadoc carries its own decisions.
 - A policy flag never means nothing: `--token-scripts` alone raises the token level to `SINGLE_SCRIPT`, a relaxation
   against a stated level that scans nothing is a usage error, and `--max-depth` or `--max-wait-depth` below 1 is
   refused rather than clamped.
+- `--policy FILE` is the base and a flag beside it replaces the one setting it names. A policy file's level is
+  stated (`policy.tn` requires one), so no flag lifts it, and a relaxation under a level that scans nothing is
+  refused whichever of the two states it. A file that cannot be applied is a flag value that is wrong: a usage
+  error, exit 2. It is read by a processor at the defaults, since nothing it states can govern its own read.
 - `ProcessorConfig.dataBindContext()` defaults to a bare context, the consumer and schemaless default: the front door
   or facade binding through it adds the libraries' scalars. `SchemaModelNameBinder.defaultContext()`, distinct because
   a `DataNameBinder` is fixed when a `DataBindContext` is built, adds the scalars, the schema model's registrations

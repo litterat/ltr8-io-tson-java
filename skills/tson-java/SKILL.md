@@ -503,8 +503,8 @@ answers the question a sender asks, "will this be accepted": `ACCEPTED`, `REJECT
 this processor's policy or limits) or `UNDETERMINED` (nothing rejected it, but something could not be judged).
 
 `tson --help` lists the commands; `tson <command> --help` carries that command's own options, including
-the policy flags (§8.2's name hygiene, §9.1's `--max-depth` and §11.5's `--max-wait-depth`) for the three that
-judge a document.
+the policy flags (§8.2's name hygiene, §9.1's `--max-depth` and §11.5's `--max-wait-depth`, and `--policy <file>`,
+a deployment's policy document as their base) for the three that judge a document.
 
 **`references/cli.md` has the rest** — every flag, the policy options and the rules that keep one from
 meaning nothing, the `--output json`/`tson` shapes field by field, and the CLI's own pitfalls.

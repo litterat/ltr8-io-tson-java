@@ -743,10 +743,14 @@ public final class TsonPolicy {
                                                         // policy.restriction_level to RestrictionLevel
 }
 
-// io.ltr8.tson.policy.schema -- each a policy as a document states it, built from tson-base's by from(...)
+// io.ltr8.tson.policy.schema -- each a policy as a document states it, built from tson-base's by from(...) and
+// converted to it by toPolicy(): a limit past what LimitsPolicy holds is capped (an int count at Integer.MAX_VALUE,
+// the numeric literal length at 1,024, the binary size at MOST_BINARY_SIZE), a stated unicodeDataVersion forced
+// (withUnicode); an unknown script, an uncarried version or a limit below 1 is an IllegalArgumentException
 public record Processor(IdentifierPolicy identifierPolicy, TokenPolicy tokenPolicy,
                         String unicodeDataVersion /* null where the document leaves it out */, Limits limits) {
     public static Processor from(ProcessorPolicy policy);
+    public ProcessorPolicy toPolicy();
 }
 public record IdentifierPolicy(RestrictionLevel level, boolean perSegment, boolean skeletonDistinctness,
                                List<List<String>> permitting /* each script by its UAX #24 alias, Latin */);

@@ -15,4 +15,17 @@ public record TokenPolicy(RestrictionLevel level, List<List<String>> permitting)
     public static TokenPolicy from(io.ltr8.tson.base.policy.TokenPolicy policy) {
         return new TokenPolicy(policy.level(), Scripts.names(policy.permittedScripts()));
     }
+
+    /**
+     * The policy this states, under {@link io.ltr8.unicode.identifier.Unicode#runtime()}.
+     *
+     * @throws IllegalArgumentException if a combination names no script
+     */
+    public io.ltr8.tson.base.policy.TokenPolicy toPolicy() {
+        io.ltr8.tson.base.policy.TokenPolicy policy = io.ltr8.tson.base.policy.TokenPolicy.of(level);
+        for (List<String> combination : permitting) {
+            policy = policy.permitting(Scripts.combination("token_policy.permitting", combination));
+        }
+        return policy;
+    }
 }
