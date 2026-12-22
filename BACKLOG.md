@@ -515,11 +515,6 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   `tson-base`'s and reads hosts through `ltr8-internet` without net.tn. `design/modules.md` and `tson-schema`'s
   package list follow.
 
-- [ ] **The `tson` command's commands hold `ProcessorPolicy`, and the report states it.** `CompileCommand`,
-  `PolicyCommand` and `ValidateCommand` convert to `Processor` and pass it along; the report factories
-  (`ValidationRun`, `ValidationReport`) and `OutputFormat.render` take the processor's policy and convert, so the
-  record is named only where a report is built and rendered.
-
 - [ ] **`tson validate --policy FILE` applies a deployment's policy document**, through `Processor.toPolicy()`, as
   its first caller. `design/processor-policy.md` then says a policy document named at the call site is applied.
 

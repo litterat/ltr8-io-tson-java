@@ -2,6 +2,7 @@ package io.ltr8.tson.cli;
 
 import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.policy.ProcessorPolicy;
 
 import java.util.List;
 
@@ -22,12 +23,16 @@ import java.util.List;
  */
 public record ValidationReport(Outcome outcome, Processor policy, List<CliDiagnostic> errors) {
 
-    static ValidationReport ok(Processor policy) {
-        return new ValidationReport(Outcome.ACCEPTED, policy, List.of());
+    static ValidationReport ok(ProcessorPolicy policy) {
+        return of(policy, List.of());
     }
 
-    static ValidationReport failed(Processor policy, Diagnostic.Code code, String message) {
-        List<CliDiagnostic> errors = List.of(CliDiagnostic.minimal(code, message));
-        return new ValidationReport(Outcome.of(errors), policy, errors);
+    static ValidationReport failed(ProcessorPolicy policy, Diagnostic.Code code, String message) {
+        return of(policy, List.of(CliDiagnostic.minimal(code, message)));
+    }
+
+    /** The report of {@code errors}, its outcome theirs. */
+    static ValidationReport of(ProcessorPolicy policy, List<CliDiagnostic> errors) {
+        return new ValidationReport(Outcome.of(errors), Processor.from(policy), errors);
     }
 }

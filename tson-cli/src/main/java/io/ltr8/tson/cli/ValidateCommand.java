@@ -1,6 +1,6 @@
 package io.ltr8.tson.cli;
-import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.base.policy.ProcessorPolicy;
 
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.Tson;
@@ -96,7 +96,7 @@ final class ValidateCommand {
         // at link time and the data documents' names at read time alike -- it is one processor, and a flag
         // that reached only one of the two ends would be a trap.
         Tson tson = CliProcessor.of(policies.applyTo(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))));
-        Processor policy = Processor.from(tson.processorPolicy());
+        ProcessorPolicy policy = tson.processorPolicy();
 
         // A --schema naming a file joins the run's schemas first and binds by the !!id it declares, so the
         // rest of the run sees an identity whichever way the binding was given.
@@ -277,7 +277,7 @@ final class ValidateCommand {
      * identities the schema files do declare, which is usually the value that was meant.
      */
     private static int bind(Tson tson, Json json, JsonBinding binding, Map<String, String> schemas,
-                            List<String> declaredIds, OutputFormat format, Processor policy) {
+                            List<String> declaredIds, OutputFormat format, ProcessorPolicy policy) {
         String identity;
         try {
             identity = SchemaReference.parse(binding.schema()).identity();
