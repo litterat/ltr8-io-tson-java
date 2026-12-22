@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CliProcessorTest {
 
     private static final List<TsonLibrary> CANDIDATES = List.of(StandardLibraries.META, StandardLibraries.NUMERIC,
-            TsonTemporal.LIBRARY, StandardLibraries.NET, StandardLibraries.UUID, StandardLibraries.HTTP,
-            StandardLibraries.CORE, TsonPolicy.LIBRARY);
+            StandardLibraries.BINARY, TsonTemporal.LIBRARY, StandardLibraries.NET, StandardLibraries.UUID,
+            StandardLibraries.HTTP, StandardLibraries.CORE, TsonPolicy.LIBRARY);
 
     private static final String TEMPORAL_IMPORT =
             "!!import:\"" + TsonTemporal.ID + "?sha256=" + TsonTemporal.SHA256 + "\"\n";

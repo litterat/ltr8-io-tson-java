@@ -1,28 +1,28 @@
-package io.ltr8.tson.atom.parser;
+package io.ltr8.tson.binary;
 
-import io.ltr8.tson.schema.atom.AtomTypeParser;
-import io.ltr8.tson.schema.atom.LengthRefusal;
 import io.ltr8.bytes.BytesConstraintException.Constraint;
 import io.ltr8.bytes.BytesEncoding;
 import io.ltr8.bytes.BytesRefusal;
 import io.ltr8.bytes.BytesSyntaxException.Reason;
 import io.ltr8.bytes.BytesValue;
+import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.tson.schema.atom.LengthRefusal;
 import io.ltr8.unicode.units.CodePoints;
 import io.ltr8.unicode.units.Quote;
 import java.util.Optional;
 
 /**
- * Parses and validates against the kernel's {@code binary.bytes_type} constructor ([TSON-SCHEMA] §5.5, RFC 4648).
+ * Parses and validates against binary.tn's {@code binary.bytes_type} constructor ([TSON-SCHEMA] §5.5, RFC 4648).
  *
  * <p>The text, its alphabet and the length facets are judged by an {@link io.ltr8.bytes.BytesParser} built once from
  * {@link #constraints()}, the alphabet read off the type's own {@code encoding} selector; this class words its
  * refusals, in the refusal function the library calls in place of throwing its own.
  */
-public final class BytesParser implements AtomTypeParser<byte[]> {
+final class BytesParser implements AtomTypeParser<byte[]> {
 
     /**
      * Part 1's built-in annotation name -- {@code !bytes}, and only that.

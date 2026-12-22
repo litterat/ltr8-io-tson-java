@@ -842,9 +842,9 @@ is not changed, and the statements it diverges from are listed after it.
   (#27). An extern whose `schema` is no schema reference is refused through the extern when the externs load with the
   imports, before any name resolves, as a schema error and not a gap.
 - **`net.tn` declares all of `net`**: `net.iri_type`, `net.scheme_name` and `net.scheme_set` beside `net.uri_type`,
-  with the root names `iri` and `iri_reference`. The kernel declares nothing under `net` or `numeric` (#30), so its
-  root holds nine names (`void`, `boolean`, `text`, `bytes`, `regex`, `doc`, `enum`, `set`, `schema`) and its
-  machinery four maps (`meta`, `atom`, `unicode`, `binary`). A schema importing the kernel alone may declare `iri`,
+  with the root names `iri` and `iri_reference`. The kernel declares nothing under `net`, `numeric` (#30) or
+  `binary` (#31), so its root holds eight names (`void`, `boolean`, `text`, `regex`, `doc`, `enum`, `set`, `schema`)
+  and its machinery three maps (`meta`, `atom`, `unicode`). A schema importing the kernel alone may declare `iri`,
   `iri_reference` and a map `net` of its own; one importing `net.tn` or `core.tn` has the IRI names.
 - **`atom.specification`'s `spec` is `text`**: an address a reader follows and no rule reads, so it needs no IRI type
   the kernel could not name.
@@ -857,23 +857,23 @@ is not changed, and the statements it diverges from are listed after it.
   `net.scheme_name`"; `iri` and `iri_reference` are net.tn's roots and the three `net` members its own. The `net.tn`
   row's "`net`, beside the kernel's members" is `net`, which this document alone declares.
 - §2.2.3: "the kernel's own maps are open on the same terms: … `net.tn` [adds its members] to the kernel's `net`"; the
-  kernel has no `net`. "a schema importing `core.tn` reserves the kernel's thirteen root names"; the kernel has nine
-  (#30).
+  kernel has no `net`. "a schema importing `core.tn` reserves the kernel's thirteen root names"; the kernel has eight
+  (#30, #31).
 - §1.4 (the naming paragraph): "The kernel's root entries — `void`, `boolean`, `integer`, `int64`, `text`, `bytes`,
   `iri`, `iri_reference`, `regex`, `doc`, `enum`, `set` and `schema`", the same list, which loses `integer` and
-  `int64` too (#30).
+  `int64` too (#30), and `bytes` (#31).
 - §9: "the canonical instance lives in the same document — `void`, `integer`, `int64`, `text`, `meta.identifier`,
-  `iri_reference`, `iri`, `regex` and `bytes` in the kernel"; the two IRI instances are net.tn's, and
-  `meta.schema_reference` is the kernel's. "What the kernel holds … every name the cycle's declarations reference
-  (`integer`, `text`, `regex`, `iri`, `boolean`, the references)" loses `iri`.
+  `iri_reference`, `iri`, `regex` and `bytes` in the kernel"; the two IRI instances are net.tn's, `bytes` is
+  binary.tn's (#31), and `meta.schema_reference` is the kernel's. "What the kernel holds … every name the cycle's
+  declarations reference (`integer`, `text`, `regex`, `iri`, `boolean`, the references)" loses `iri`.
 - §7.4: "The kernel's second instance is `net.scheme_name`"; the kernel has one `unicode.identifier_type` instance,
   `meta.identifier`, and `net.scheme_name` is net.tn's.
 - §4.1 (the kernel's declarations) and §5.13: `extern => meta.top & { schema: iri_reference  type: text }`; `schema`
   is `meta.schema_reference`.
 - §5.8's facet block: `atom.specification => { spec: iri }`; `spec` is `text`.
 - [TSON-DATA] §5.5's table: `!iri` and `!iri_reference` in the library column as "kernel"; both are `net`'s.
-- §13.2's digests move with the documents, as they do whenever one changes; [TSON-JSON] item 22's "six maps" is
-  edited to five.
+- §13.2's digests move with the documents, as they do whenever one changes; [TSON-JSON] item 22 counts the kernel's
+  maps as they are, three (#30, #31).
 
 **What it costs.** `iri` and `iri_reference` are names every schema wrote with no import. A schema using either
 imports `net.tn` or `core.tn`, which is the price §9 already sets on every other network family. The kernel's content
@@ -919,7 +919,8 @@ that parses them.
 
 **What is running.** The behaviour below, which the text of Parts 1 and 2 does not state: `spec/m/core.tn` and
 `spec/m/temporal.tn` are changed, and the two parts are not.
-- `core.tn` imports `numeric.tn`, `net.tn`, `uuid.tn` and `http.tn` (#29). A schema writing `date`, `time`,
+- `core.tn` imports `numeric.tn`, `binary.tn`, `net.tn`, `uuid.tn` and `http.tn` (#29, #31). A schema writing
+  `date`, `time`,
   `datetime`, `duration` or `period` imports `temporal.tn`, and in a schema whose closure does not hold it those names
   and `temporal` are free.
 - A processor is built over the kernel and the libraries it is given. The vocabulary a document with no import has
@@ -930,16 +931,17 @@ that parses them.
 - `policy.tn` is held the same way, though it declares no built-in name: a processor not given its library refuses a
   document or schema importing it as one that cannot be obtained, the identity named, and a deployment's policy
   document reads only under a processor given it. The processor built with no libraries named holds the kernel,
-  `numeric.tn`, `net.tn`, `uuid.tn`, `http.tn` and `core.tn`. One built over the kernel alone has no integer type,
-  which is `numeric.tn`'s (#30): `!integer` and `!int64` are outside its vocabulary, and a number token with no type
-  annotation still resolves by base type resolution ([TSON-DATA] §4).
-- The `tson` command and the Class 2 conformance runner are built over all five libraries and policy.tn's, the
-  Class 1 runner over the five: the corpus exercises every row and every bundled document.
+  `numeric.tn`, `binary.tn`, `net.tn`, `uuid.tn`, `http.tn` and `core.tn`. One built over the kernel alone has no
+  integer type, which is `numeric.tn`'s (#30): `!integer` and `!int64` are outside its vocabulary, and a number token
+  with no type annotation still resolves by base type resolution ([TSON-DATA] §4). It has no `!bytes` either, which
+  is `binary.tn`'s (#31).
+- The `tson` command and the Class 2 conformance runner are built over all six libraries and policy.tn's, the
+  Class 1 runner over the six: the corpus exercises every row and every bundled document.
 
 **The statements it diverges from.**
 - §9: "Implementations MUST pre-load the kernel (§3.4, §10.1) and SHOULD pre-load the libraries", over "Six bundled
   documents". A processor here pre-loads the kernel and the documents of the libraries it is given, so one given
-  neither temporal.tn's nor policy.tn's pre-loads six of the eight (#29).
+  neither temporal.tn's nor policy.tn's pre-loads seven of the nine (#29, #31).
 - §1.5's artifact table: `core.tn` is "The bundle: imports the three libraries".
 - §1.6: the first example imports `core.tn` alone and writes `due?: date`. It is refused, `date` unresolved, until
   it imports `temporal.tn` too.
@@ -1140,10 +1142,10 @@ changed, and the statements it diverges from are listed after it.
 - **`net.tn` declares neither family**: its root holds `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `hostname`,
   `host`, `uri_reference`, `uri`, `iri_reference` and `iri`, and `net` its ten constructors, `net.scheme_set` and
   `net.scheme_name`.
-- **`core.tn` imports both** beside `numeric.tn` and `net.tn`, so a schema importing `core.tn` writes `uuid` and
-  `media_type` as it did, and reserves `uuid_type` at the root and `http` as a map name. A schema importing `net.tn`
-  alone names neither and may declare `uuid`, `media_type` and a map `http` of its own; one importing `uuid.tn` or
-  `http.tn` alone has that family and the kernel's vocabulary.
+- **`core.tn` imports both** beside `numeric.tn`, `binary.tn` (#31) and `net.tn`, so a schema importing `core.tn`
+  writes `uuid` and `media_type` as it did, and reserves `uuid_type` at the root and `http` as a map name. A schema
+  importing `net.tn` alone names neither and may declare `uuid`, `media_type` and a map `http` of its own; one
+  importing `uuid.tn` or `http.tn` alone has that family and the kernel's vocabulary.
 - **A processor holds them as it holds `net.tn`** (#24): the processor built with no libraries named holds both, so a
   schemaless `!uuid` or `!media_type` reads as it did. The families' facets, grammars and value spaces are unchanged.
 
@@ -1154,17 +1156,17 @@ changed, and the statements it diverges from are listed after it.
 - **A map named for the family's concept.** Keeps the convention, at the cost of a second word for one concept: the
   word for what a UUID is, an identifier, is the kernel's `meta.identifier`'s and `unicode.identifier_type`'s, a name's
   grammar, so the map is either that word in a second meaning or a new one.
-- **A member of the kernel's open `binary`** (`binary.uuid_type`). Reserves no new name, but files a UUID's
+- **A member of `binary.tn`'s open `binary`** (`binary.uuid_type`). Reserves no new name, but files a UUID's
   constructor with `bytes`', whose text forms are RFC 4648's and not a UUID's, in a map two unrelated documents then
   declare.
 
 **The statements it diverges from.**
-- §9: "Six bundled documents carry the series' vocabulary"; there are eight. Its placement convention, "a library's
-  under one map of its own name", which `uuid.tn` does not meet, and its examples of what an author writes by path,
-  "`!net.uuid_type {}`", which is `!uuid_type {}`.
+- §9: "Six bundled documents carry the series' vocabulary"; there are eight, nine with `binary.tn` (#31). Its
+  placement convention, "a library's under one map of its own name", which `uuid.tn` does not meet, and its examples
+  of what an author writes by path, "`!net.uuid_type {}`", which is `!uuid_type {}`.
 - §9's table: the `net.tn` row's roots list `media_type` and `uuid`, and its maps `net.media_type_type` and
   `net.uuid_type`; there is no row for `uuid.tn` or `http.tn`; the `core.tn` row's imports are `numeric.tn`,
-  `temporal.tn`, `net.tn` (#24) where they are `numeric.tn`, `net.tn`, `uuid.tn`, `http.tn`.
+  `temporal.tn`, `net.tn` (#24) where they are `numeric.tn`, `binary.tn` (#31), `net.tn`, `uuid.tn`, `http.tn`.
 - §9: "the canonical instance lives in the same document — … `media_type`, `uri_reference`, `uri` and `uuid` in
   `net.tn`"; the two are `http.tn`'s and `uuid.tn`'s.
 - §2.2.3: a schema importing `core.tn` reserves "the map names `meta`, `atom`, `numeric`, `unicode`, `net`, `binary`
@@ -1223,8 +1225,9 @@ and 2 is not changed, and the statements it diverges from are listed after it.
 - **The integer family is `numeric.tn`'s.** `numeric.integer_type`, `numeric.integer_size` and
   `numeric.integer_member_set` are members of its `numeric`, and `integer` and `int64` roots beside `int8` to
   `uint256`, each with the `@doc` it had. `numeric.tn` imports the kernel alone, and the kernel declares nothing under
-  `numeric` and no number but `meta.count`: its root holds nine names (`void`, `boolean`, `text`, `bytes`, `regex`,
-  `doc`, `enum`, `set`, `schema`) and its machinery four maps (`meta`, `atom`, `unicode`, `binary`).
+  `numeric` and no number but `meta.count`: its root holds eight names (`void`, `boolean`, `text`, `regex`, `doc`,
+  `enum`, `set`, `schema`), `bytes` being `binary.tn`'s (#31), and its machinery three maps (`meta`, `atom`,
+  `unicode`).
 - **A schema importing the kernel alone has no integer.** `integer`, `int64` and `!numeric.integer_type` are
   unresolved references in it, and it may declare `integer`, `int64` and a map `numeric` of its own. One importing
   `numeric.tn` or `core.tn` has the family as before.
@@ -1249,7 +1252,7 @@ and 2 is not changed, and the statements it diverges from are listed after it.
 - §1.6: "`priority` and `title_text` refine the kernel's `integer` and `text` instances"; `integer` is `numeric.tn`'s,
   reached through `core.tn`'s closure.
 - §2.2.3: "the kernel's thirteen root names and the map names `meta`, `atom`, `numeric`, `unicode`, `net` and
-  `binary`"; nine root names, and `numeric` is `numeric.tn`'s map.
+  `binary`"; eight root names (#31), and `numeric` is `numeric.tn`'s map, `binary` `binary.tn`'s.
 - §3.4: the cycle is "the entries around `meta.record`, `meta.map`, `meta.field_map`, `meta.record_field`,
   `meta.enum_type`, `boolean`, `integer`, `text`, `numeric.count` and …"; it holds `meta.count` and
   `meta.count_type`, not `integer` or `numeric.count`. §9's statement of the cycle, which also lists
@@ -1272,12 +1275,12 @@ and 2 is not changed, and the statements it diverges from are listed after it.
   `integer` and `int64` to `numeric.tn`'s and gains `meta.count`.
 - §9: "one importing `temporal.tn` alone … may declare `int32` as an entry of its own, though not `numeric`, which the
   kernel declares"; it may declare `numeric`, `integer` and `int64` too. "reserves the kernel's thirteen root names
-  and the map names `meta`, `atom`, `numeric`, …"; nine, and no `numeric`. "the maps two of them declare, `numeric`
+  and the map names `meta`, `atom`, `numeric`, …"; eight (#31), and no `numeric`. "the maps two of them declare, `numeric`
   and `net`, are open"; no bundled map has two declaring documents. "What the kernel holds … every name the cycle's
   declarations reference (`integer`, …)" and "the numeric tiers beyond `integer` and `int64`"; the cycle names no
   integer, and every numeric tier is a library's.
 - §7.1, on a document with no import, "the kernel's for `!text`, `!integer`, `!bytes`": `!integer` is
-  `numeric.tn`'s.
+  `numeric.tn`'s, and `!bytes` `binary.tn`'s (#31).
 - [TSON-DATA] §5.1: "the kernel `meta.tn` for `!text`, `!integer` and the rest of its root"; `!integer` is
   `numeric.tn`'s. [TSON-DATA] §5.6: "`!integer` and `!int64` denote the kernel's `integer` and `int64`" and "matching
   the kernel's `integer`"; both are `numeric.tn`'s, as every other row of the table is.
@@ -1296,3 +1299,63 @@ grammar once, as [TSON-DATA] §7.6's `decimal-natural` without the separator, wh
 `meta.count`. §9's table moves the integer family and `integer` and `int64` to `numeric.tn`'s row, and §1.4, §1.6,
 §2.2.3, §3.4.1, §7.1 and §9's paragraphs, with [TSON-DATA] §5.1 and §5.6, name `numeric.tn` where they name the
 kernel's integer.
+
+## 31. §9, §2.2.3, §5.5, [TSON-DATA] §5.3: `bytes` is in the kernel, which reads nothing through it
+
+**The problem.** §9 keeps in the kernel what the type system needs to describe itself and "the concepts that belong
+with them", `bytes` among them, and puts "a data-format family most schemas never use" in a library. Since the kernel's
+counts are `meta.count` (#30), no declaration of the kernel's names `bytes`, `binary.bytes_type` or
+`binary.bytes_encoding`: they are outside its wait cycle and its closure, and nothing the kernel reads, a schema
+reference, a count or a name, is an octet sequence. The family is a data format read by RFC 4648, as the others are by
+their RFCs. An implementation that holds each library as a module of its own (its document, its constraint records,
+its parsers, the host classes its values bind to, and the library those are read through) carries an RFC 4648 codec in
+its kernel for a family the kernel never uses.
+
+**What is running.** The layout below, on this branch's `spec/m/` and the engine; the text of Parts 1 and 2 is not
+changed, and the statements it diverges from are listed after it.
+- **`binary.tn`** (`https://tson.io/2027/41/m/binary.tn`) imports the kernel alone and declares the map `binary`,
+  holding `binary.bytes_encoding` and `binary.bytes_type`, and `bytes => !binary.bytes_type {}` at its root, each as
+  the kernel declared it: the same paths, facets, annotations and `@doc`. Its length facets are `meta.count`.
+- **The kernel declares neither**: its root holds eight names (`void`, `boolean`, `text`, `regex`, `doc`, `enum`,
+  `set`, `schema`) and its machinery three maps (`meta`, `atom`, `unicode`). Its wait cycle, 28 entries, and the
+  cycle's closure, 57, are unchanged.
+- **`core.tn` imports it** beside `numeric.tn`, `net.tn`, `uuid.tn` and `http.tn`, so a schema importing `core.tn`
+  writes `bytes` as it did and reserves `binary` as a map name.
+- **A schema importing the kernel alone has no `bytes`.** `bytes` and `!binary.bytes_type` are unresolved references
+  in it, and it may declare `bytes` and a map `binary` of its own. One importing `binary.tn` or `core.tn` has the
+  family, and may declare neither name.
+- **A processor holds it as it holds `numeric.tn`** (#24): the processor built with no libraries named holds it, so a
+  schemaless `!bytes "AQID"` reads as it did. One built over the kernel alone has no `!bytes`, the resolver error any
+  name outside its vocabulary is, and reads no octet sequence anywhere, a host class bound to octets included. The
+  family's facets, grammar and value space are unchanged, and so is [TSON-DATA] §9.1's decoded binary size, a limit
+  on values only the library reads.
+
+**The statements it diverges from.**
+- §1.4: "The kernel's root entries — `void`, `boolean`, `integer`, `int64`, `text`, `bytes`, …"; `bytes` is
+  `binary.tn`'s (#23 and #30 have the other names).
+- §1.5's artifact table and "eleven companion artifacts": no row for `binary.tn` or `binary-resolved.tn`.
+- §2.2.3: "the kernel's thirteen root names and the map names `meta`, `atom`, `numeric`, `unicode`, `net`, `binary`";
+  the kernel's are eight and three, and a `core.tn` closure reserves `binary` and `bytes` through `binary.tn`.
+- §5.5's `bytes` paragraph: "The kernel declares one `bytes` and no spelled siblings"; `binary.tn` declares it.
+- §7.1: "the kernel's for `!text`, `!integer`, `!bytes` and the rest of its root"; `!bytes` is `binary.tn`'s.
+- §9: "Six bundled documents"; there are nine with #29's two. Its placement convention, "the kernel's under six":
+  three. Its table: the kernel's row lists `bytes` among its roots and "`binary`: `binary.bytes_type` and
+  `binary.bytes_encoding`" among its maps, there is no row for `binary.tn`, and the `core.tn` row's imports lack it.
+- §9: "the canonical instance lives in the same document — … `bytes` in the kernel"; it is `binary.tn`'s. "What the
+  kernel holds … the concepts that belong with them (`meta.tuple`, `meta.choice`, `meta.param`, `bytes`, `doc`,
+  `set`)"; `bytes` is a data-format family, in a library outside the kernel.
+- §13.2 has no row for `binary.tn`, and its other rows carry the changed documents' digests.
+- [TSON-DATA] §5.3's table: `!bytes` in the library column as `kernel`; and "Under a schema the same type, the
+  kernel's `bytes`"; both are `binary.tn`'s. [TSON-DATA] §5.5's paragraph on the library column names no `binary`.
+- [TSON-DATA] §5.1: "the kernel `meta.tn` for `!text`, `!integer` and the rest of its root"; its root holds no
+  `bytes`, which a schema reaches through `binary.tn`.
+
+[TSON-JSON] item 22 and §5.6's `bytes` paragraph are edited to the layout above.
+
+**What it costs.** A schema importing the kernel alone and writing `bytes` imports `binary.tn` beside it; one
+importing `core.tn` changes nothing. `binary.tn` is one more bundled document, and its library one more in the
+standard list. The kernel's content and identity change, so this is a revision's change and not an erratum.
+
+**Suggested resolution.** §9 lists `binary.tn` with a row of its own, the kernel's row without `bytes` and `binary`,
+and `core.tn` importing it; its paragraphs on what the kernel holds, and §1.4, §1.5, §2.2.3, §5.5 and §7.1, follow, and
+§13.2 gains the row. [TSON-DATA] §5.3's library column names `binary`, and §5.1 and §5.5 name `binary.tn`.

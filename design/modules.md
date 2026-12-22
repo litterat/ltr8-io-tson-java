@@ -56,8 +56,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   whose value binds to the consumer's classes or is held as a tree.
   One package per namespace its entries are declared in, so a
   kernel name binds by its path (`unicode.text_type` to `schema.unicode.TextType`): `schema.meta` (`Top`, the
-  constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`
-  and `schema.binary` (the atom families), and `schema.atom` (what every family
+  constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode` and `schema.numeric`
+  (the atom families), and `schema.atom` (what every family
   shares: the contract a library states, `AtomType`, `AtomFamily`, `AtomLibrary` and `AtomVocabulary`, held below the
   parsers so a registry can carry a vocabulary; what a parser is written with, `AtomTypeParser`, `LengthRefusal` and
   `TextRefusal`, so a library's parsers need no module but this one; and the facet-comparison mechanics, `AtomNarrowing` and
@@ -67,8 +67,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   they depend on nothing. The model reads them structurally — `RationalType`'s
   `min`/`max`/`multiple_of` are `Rational` values, so it requires `ltr8-number` transitively — a pull from above
   rather than a reason to live above. Plus the schema registry (`TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`),
-  `TsonBundledSchemas`, `KernelNames` (the kernel's machinery is named by its path under one of four maps,
-  `meta.record`, `unicode.text_type`; its root holds the nine names an author writes), and
+  `TsonBundledSchemas`, `KernelNames` (the kernel's machinery is named by its path under one of three maps,
+  `meta.record`, `unicode.text_type`; its root holds the eight names an author writes), and
   `SchemaPaths`, which keeps a nested schema map's value in step with its members' path entries wherever a
   schema record is built, the writer and the test side included. **`schema.resolved` is exported to
   `tson-compiler` alone**: `TsonResolvedSchema`, one document as the resolver produced it, and the facts its reads
@@ -100,10 +100,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   the host class a binding asks for);
   `io.ltr8.tson.atom.parser` is the kernel's and numeric.tn's family implementations and is **unexported**, on
   the same terms as `tson-compiler`'s own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint
-  record), `tson-base`, `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-tson-internet`,
-  `ltr8-tson-uuid` and `ltr8-tson-http` (transitively: `StandardLibraries.NET`, `UUID` and `HTTP` are their libraries),
-  `ltr8-iregex`, `ltr8-bytes` and `ltr8-unicode-units`, which quotes the text a refusal names by the rule every `ltr8`
-  library quotes by.
+  record), `tson-base`, `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-tson-binary`,
+  `ltr8-tson-internet`, `ltr8-tson-uuid` and `ltr8-tson-http` (transitively: `StandardLibraries.BINARY`, `NET`, `UUID`
+  and `HTTP` are their libraries), `ltr8-iregex` and `ltr8-unicode-units`, which quotes the text a refusal names by the
+  rule every `ltr8` library quotes by.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue`,
@@ -145,6 +145,15 @@ module has a real `module-info.java`; module names mirror each module's root exp
   being the JDK's; `ltr8-tson-http` requires `ltr8-http` transitively, for the host type. Neither depends on
   `tson-atom` or the other. **Standard libraries**, on internet's terms: core.tn imports both, so
   `StandardLibraries.UUID` and `HTTP` are their libraries, listed before `CORE`, and `tson-atom` requires both modules
+  transitively.
+- **`ltr8-tson-binary`** — `io.ltr8.tson.binary`: binary.tn's library, `TsonBinary`, the `bytes` family, its
+  parser package-private and its record `BytesType` in `binary.schema`, on temporal's terms. **The kernel reads
+  nothing through the family**: no kernel declaration names `bytes` or a `binary.*` entry, so neither the kernel's
+  bootstrap nor any engine module needs the library, and a processor composed over the kernel alone has no `!bytes`
+  and binds no octets. A `byte[]` component still renders in a diagnostic as hex in `tson-compiler` and `tson-json`;
+  that is a value being printed, not read. Depends on `tson-schema`, `ltr8-bind`, `ltr8-bytes` and
+  `ltr8-unicode-units`, and on nothing of `tson-atom`. **A standard library**, on internet's terms: core.tn imports
+  binary.tn, so `StandardLibraries.BINARY` is its library, listed after `NUMERIC`, and `tson-atom` requires the module
   transitively.
 - **`ltr8-tson-policy`** — `io.ltr8.tson.policy`: policy.tn's library and, in `policy.schema`, the records a
   policy document binds to. **The library binds its classes**, `policy.restriction_level` to `ltr8-unicode-identifier`'s
@@ -247,7 +256,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   before `java.util.Base64`, which decodes a long base64 text many times faster than a scan, sees it, and a refusal is
   a scanner's reason code and index any port can give.
   The octet count is known from the text's length and padding, so a length facet is judged before an octet is
-  decoded. It depends on nothing. `tson-atom` requires it, not transitively, on `ltr8-uuid`'s terms, and words
+  decoded. It depends on nothing. `ltr8-tson-binary` requires it, not transitively, on `ltr8-uuid`'s terms, and words
   its refusals in the refusal function it hands the library, from the reason and the index; a text the JDK's decoder
   refuses has no index, and is worded as the library words it.
 - **`ltr8-number`** — not a module of this build: the library `io.ltr8:ltr8-number`, of its own

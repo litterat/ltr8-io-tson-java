@@ -1,15 +1,16 @@
 package io.ltr8.tson.atom;
 
-import io.ltr8.tson.atom.parser.BytesParser;
 import io.ltr8.tson.atom.parser.DecimalParser;
 import io.ltr8.tson.atom.parser.EnumParser;
 import io.ltr8.tson.atom.parser.FloatParser;
 import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.atom.parser.TextParser;
+import io.ltr8.tson.binary.TsonBinary;
+import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
-import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.numeric.FloatType;
 import io.ltr8.tson.schema.numeric.IntegerSize;
@@ -35,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class AtomTypeExceptionTest {
 
     private static final AtomVocabulary TEMPORAL = AtomVocabulary.of(List.of(TsonTemporal.LIBRARY.atoms()));
+
+    private static final AtomVocabulary BINARY = AtomVocabulary.of(List.of(TsonBinary.LIBRARY.atoms()));
 
     private static String token(String text) {
         return text;
@@ -99,8 +102,8 @@ class AtomTypeExceptionTest {
     /** A binary atom's length is bytes, and says so -- the decoded length, not the encoded token's. */
     @Test
     void aBinaryLengthCountsBytes() {
-        BytesParser type = new BytesParser(new BytesType(BytesType.Encoding.HEX, Optional.empty(),
-                Optional.of(4L), Optional.empty()));
+        AtomType<?> type = BINARY.forBody(new BytesType(BytesType.Encoding.HEX, Optional.empty(),
+                Optional.of(4L), Optional.empty())).orElseThrow();
         assertEquals("at least 4 bytes", rejecting(type, "aabb").expected());
     }
 

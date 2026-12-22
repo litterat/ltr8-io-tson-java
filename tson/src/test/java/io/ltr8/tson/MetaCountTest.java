@@ -98,6 +98,7 @@ class MetaCountTest {
             List<Diagnostic> problems = Tson.standard().validateSchema("""
                     !!id:"https://example.test/facet.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
+                    !!import:"https://tson.io/2027/41/m/binary.tn"
                     !schema { f => %s }
                     """.formatted(facet));
             assertEquals(1, problems.size(), facet);

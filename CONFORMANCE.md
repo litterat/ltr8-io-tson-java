@@ -90,7 +90,7 @@ port that is not digits and a bracket in the query, which RFC 2396 admits and RF
 
 **The vocabulary is the published one.** §5.6 lists the full `int8`..`int256`/`uint8`..`uint256` ladder plus
 the four bound-only refinements, and §5.5 carries `!email` beside its "Network Types" siblings, so what is
-seeded here matches both the tables and numeric.tn, net.tn, uuid.tn and http.tn — the two read paths agree by
+seeded here matches both the tables and numeric.tn, binary.tn, net.tn, uuid.tn and http.tn — the two read paths agree by
 construction rather than by this implementation choosing the libraries over a shorter table.
 
 **`!email` implements a subset of RFC 5322, not the whole grammar.** `email_type`'s `spec` is

@@ -8,11 +8,11 @@
   so this one carries its `!!id` alone and is read under the pre-loaded
   kernel. Nothing in the document marks it resolved; a processor reads it
   as a resolved form because its caller says so ([TSON-SCHEMA] Section
-  8.1). The kernel's machinery is four schema maps nested as the root's
-  entries `unicode`, `atom`, `meta` and `binary`, each written nested and
-  tagged by its type's path, `!meta.schema`, each member named by its path
+  8.1). The kernel's machinery is three schema maps nested as the root's
+  entries `unicode`, `atom` and `meta`, each written nested and tagged by
+  its type's path, `!meta.schema`, each member named by its path
   (`meta.record`, `unicode.text_type`, `atom.ordering`); the vocabulary an
-  author writes (`text`, `boolean`, `bytes`, `doc`, ...) is the root's. A resolved form holds complete
+  author writes (`text`, `boolean`, `doc`, ...) is the root's. A resolved form holds complete
   entries only, so the incomplete entries `enum` and `meta.set_type`, and
   `set`, an alias of one, are not written.
 
@@ -176,7 +176,7 @@
   meta => !meta.schema {
     top => !meta.record {
       chain: {
-        subtypes: [binary.bytes_type meta.alias meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.extern meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.type meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [meta.alias meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.extern meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.type meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {}
       extension: ABSTRACT
@@ -191,7 +191,7 @@
     type => !meta.record {
       chain: {
         supertypes: [meta.top]
-        subtypes: [binary.bytes_type meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {
         chain => !meta.record_field { type: meta.type_chain  optional: true }
@@ -202,7 +202,7 @@
     atom => !meta.record {
       chain: {
         supertypes: [meta.top meta.type]
-        subtypes: [binary.bytes_type meta.count_type meta.enum_type meta.ref meta.schema_reference_type meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [meta.count_type meta.enum_type meta.ref meta.schema_reference_type meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {
         chain => !meta.record_field { type: meta.type_chain  optional: true }
@@ -416,19 +416,6 @@
     schema => !meta.namespace { key_type: meta.type_name  value_type: meta.declared }
   }
 
-  binary => !meta.schema {
-    @meta.completion:{ of: [enum] }
-    bytes_encoding => !meta.enum_type { name_type: meta.identifier  members: [BASE64 BASE64URL BASE32 HEX] }
-
-    bytes_type => !meta.record { chain: { supertypes: [meta.atom meta.top meta.type] }  fields: {
-      chain      => !meta.record_field { type: meta.type_chain  optional: true }
-      encoding   => !meta.record_field { type: binary.bytes_encoding  optional: true  role: DEFAULT  value: BASE64 }
-      length     => !meta.record_field { type: meta.count  optional: true }
-      min_length => !meta.record_field { type: meta.count  optional: true }
-      max_length => !meta.record_field { type: meta.count  optional: true }
-    } }
-  }
-
   void => !meta.void_type {}
 
   @meta.completion:{ of: [enum] }
@@ -436,9 +423,6 @@
 
   @atom.ordering:NONE @atom.bounded:false
   text => !unicode.text_type {}
-
-  @atom.ordering:NONE @atom.bounded:false
-  bytes => !binary.bytes_type {}
 
   @atom.ordering:NONE @atom.bounded:false
   regex => !unicode.regex_type {}

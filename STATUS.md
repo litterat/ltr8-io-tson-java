@@ -22,7 +22,8 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       `regex` are the kernel's, `uuid` uuid.tn's, `media_type` http.tn's and the rest net.tn's, libraries core.tn
       imports (Part 1 §5.5, §5.6; Part 2 §9; SPEC-FEEDBACK.md #29), `hostname` is IDNA2008's, in either label form,
       and `media_type` is RFC 6838's, with RFC 9110 parameters
-- [x] Binary type — `bytes`, with its encoding (`base64`, `base64url`, `base32`, `hex`) chosen by the type
+- [x] Binary type — `bytes`, with its encoding (`base64`, `base64url`, `base32`, `hex`) chosen by the type: binary.tn,
+      a library core.tn imports, and not the kernel's (SPEC-FEEDBACK.md #31)
 - [x] Temporal types — `date`, `time`, `datetime`, `duration`, `period`: temporal.tn, a library a processor is
       composed with (`TsonTemporal.LIBRARY`, which the `tson` command composes), not one of `Tson.of`'s
 - [x] Object binding — Java records, hand-written immutable classes, `Map<K, V>`, tuples, plain
@@ -76,19 +77,20 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       "geo.address"` in JSON), and resolved output writes a nested map nested
 - [x] A bundled document's root holds only what an author writes (Part 2 §9) — the
       one kernel document, meta.tn, pre-loaded and importing nothing, is its wait cycle's closure plus the map, tuple,
-      choice, parametric record, reference and octet-sequence vocabulary and the classifying annotations; its root is `void`,
-      `boolean`, `text`, `bytes`, `regex`, `doc`, `enum` (`!enum [A B]`) and
+      choice, parametric record and reference vocabulary and the classifying annotations; its root is `void`,
+      `boolean`, `text`, `regex`, `doc`, `enum` (`!enum [A B]`) and
       `set<T>`, each completing an incomplete entry, and `schema`, the alias of `meta.schema` every schema map's tag
       names, and all its machinery sits under the open namespace `meta` (`meta.record`, `meta.identifier`,
       `meta.type_ref`, `meta.ref<meta.record>`,
-      `binary.bytes_type`, `@atom.ordering:TOTAL`, `@meta.application`, `@meta.completion`); its one number is the count,
-      `meta.count`, and a schema importing it alone has no `integer`.
-      The data-format libraries numeric.tn, temporal.tn, net.tn, uuid.tn and http.tn each import the kernel alone,
-      hold their instances at their root (`integer`, `int32`, `date`, `uuid`) and their constructors under a map of their own
-      (`numeric.decimal_type`, `temporal.date_type`, `http.media_type_type`), uuid.tn's `uuid_type` at its root.
-      core.tn imports numeric.tn, net.tn, uuid.tn and http.tn and its root holds only the author annotations
+      `@atom.ordering:TOTAL`, `@meta.application`, `@meta.completion`); its one number is the count,
+      `meta.count`, and a schema importing it alone has no `integer` and no `bytes`.
+      The data-format libraries numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn and http.tn each import the kernel
+      alone, hold their instances at their root (`integer`, `int32`, `bytes`, `date`, `uuid`) and their constructors
+      under a map of their own (`numeric.decimal_type`, `binary.bytes_type`, `temporal.date_type`,
+      `http.media_type_type`), uuid.tn's `uuid_type` at its root.
+      core.tn imports numeric.tn, binary.tn, net.tn, uuid.tn and http.tn and its root holds only the author annotations
       (`@title`, `@deprecated`, …). A schema importing core reserves `meta`, `atom`, `numeric`, `unicode`, `net`,
-      `http`, `binary` and the root names of the kernel, the four libraries and core, so
+      `http`, `binary` and the root names of the kernel, the five libraries and core, so
       `record`, `identifier`, `type_ref` and `kind` stay free; one importing only temporal.tn sees `date` and no `int32`.
       Any schema may contribute a member to a nested map, which stays its own
 - [x] A constructor is an ordinary record type (Part 2 §4.1) — `uuid_type`'s value is

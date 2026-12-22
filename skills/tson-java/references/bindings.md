@@ -50,9 +50,9 @@ component still resolves eagerly.
 
 ## The built-in atom vocabulary → Java
 
-What each atom's parser hands back (`tson-atom`'s `io.ltr8.tson.atom.parser`, and `ltr8-tson-temporal`'s,
-`ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, one parser per family) — the host type a tree read
-holds (`as(Class)`) and a bound component declares.
+What each atom's parser hands back (`tson-atom`'s `io.ltr8.tson.atom.parser`, and `ltr8-tson-binary`'s,
+`ltr8-tson-temporal`'s, `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, one parser per family) —
+the host type a tree read holds (`as(Class)`) and a bound component declares.
 
 | TSON                                            | Java                                            |
 | ----------------------------------------------- | ------------------------------------------------- |
@@ -99,9 +99,9 @@ atom's grammar admits it, and is otherwise a `WriteException`: under `!uri` one 
 of the four a zone identifier (`http://[fe80::1%eth0]/`). An `Iri` is written where the atom's grammar admits its
 text, and is a `WriteException` otherwise.
 
-**`bytes` is one type with a spelling.** The kernel's `bytes` is base64 (RFC 4648 §4); another alphabet is
-another type, declared as its own instance — `hexdigest => !binary.bytes_type { encoding: HEX }`, with `BASE64`,
-`BASE64URL`, `BASE32` and `HEX` to choose from — and every one binds to `byte[]`.
+**`bytes` is one type with a spelling.** binary.tn's `bytes`, which core.tn imports, is base64 (RFC 4648 §4);
+another alphabet is another type, declared as its own instance — `hexdigest => !binary.bytes_type { encoding: HEX }`,
+with `BASE64`, `BASE64URL`, `BASE32` and `HEX` to choose from — and every one binds to `byte[]`.
 
 **`declared` chooses its type from the data** (§7.8): the value names, by its `!type` (`$type` in JSON), a
 type this schema declares or imports, and is read in full as that type; an untagged value there is refused. A

@@ -12,13 +12,14 @@ import java.util.regex.Pattern;
  * The real, published identities of three of the schema documents this library bundles and pre-loads -- meta (the
  * kernel: the one wait cycle a processor closes by pre-loading, every name it references and the concepts that belong
  * with them, [TSON-SCHEMA] §3.4), numeric (the exact and approximate numbers, one of the data-format libraries
- * importing the kernel alone), and core (importing numeric and net, and declaring the author annotations) -- plus
- * {@link #fetch}, their raw source text, straight off this module's own classpath. The other libraries, temporal and
- * net, and policy, the processor policy's vocabulary, are each their own module's, {@code ltr8-tson-temporal}, {@code
- * ltr8-tson-internet} and {@code ltr8-tson-policy}, which hold their identity and their text.
+ * importing the kernel alone), and core (importing the libraries but temporal, and declaring the author annotations)
+ * -- plus {@link #fetch}, their raw source text, straight off this module's own classpath. The other libraries, binary,
+ * temporal, net, uuid and http, and policy, the processor policy's vocabulary, are each their own module's, {@code
+ * ltr8-tson-binary}, {@code ltr8-tson-temporal}, {@code ltr8-tson-internet}, {@code ltr8-tson-uuid}, {@code
+ * ltr8-tson-http} and {@code ltr8-tson-policy}, which hold their identity and their text.
  * Each document's root holds the vocabulary an author writes, and its machinery sits under open nested maps: the
- * kernel's under four ({@link KernelNames}), the libraries' constructors under {@code numeric}, {@code temporal} and
- * {@code net}, maps of their own.
+ * kernel's under three ({@link KernelNames}), the libraries' constructors under {@code numeric}, {@code binary},
+ * {@code temporal}, {@code net} and {@code http}, maps of their own.
  *
  * <p>Both the identities and their source text live here, in {@code tson-schema}: "what these documents
  * are" (identity) and "where their content lives" (fetch) sit in the one module every consumer of them
@@ -53,13 +54,13 @@ public final class TsonBundledSchemas {
      * !!id}. [TSON-SCHEMA] §10.2's "implementation-held digest": the kernel's {@link TsonLibrary} states it, so a
      * hash-pinned reference to a pre-loaded schema can be verified, and the shipped resource checked against it.
      */
-    public static final String META_SHA256 = "5e7a6f17712e22b2c1832c80388c50893fcb1f26a277060c06bbb1917055746e";
+    public static final String META_SHA256 = "6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2";
 
     /** numeric's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/numeric.tn}'s !!id. */
-    public static final String NUMERIC_SHA256 = "a9661e69a64540d01155e8f9869d7135bd9d35d7bb8ea341c5a31d2c15810b8a";
+    public static final String NUMERIC_SHA256 = "bec57d0218afe40b0f12b76f84e3457342c2348b0902d7cce91a2498aa45303b";
 
     /** core's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/core.tn}'s {@code !!id}. */
-    public static final String CORE_SHA256 = "c13acc25f51de941c795f48bb4e7a0e4ab273bd0e3b842f85b9c0655a29425a8";
+    public static final String CORE_SHA256 = "cd869645b157f575a81974d164a77a6e8f293b3ab3908cffae9a8c0a88ff21f6";
 
     private static final Map<String, String> RESOURCES = Map.of(
             SchemaReference.parse(META_ID).identity(), "/meta.tn",

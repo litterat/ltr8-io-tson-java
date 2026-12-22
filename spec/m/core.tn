@@ -1,13 +1,15 @@
-!!id:"https://tson.io/2027/41/m/core.tn?sha256=c13acc25f51de941c795f48bb4e7a0e4ab273bd0e3b842f85b9c0655a29425a8"
-!!import:"https://tson.io/2027/41/m/numeric.tn?sha256=a9661e69a64540d01155e8f9869d7135bd9d35d7bb8ea341c5a31d2c15810b8a"
-!!import:"https://tson.io/2027/41/m/net.tn?sha256=a3797138b92bb4a08f7e63af58fa00b2a2a56c5f93a7c0eee8ca8806c58c716e"
-!!import:"https://tson.io/2027/41/m/uuid.tn?sha256=05a7d53f13c4fad9459943e011cc69057afba234650f81dc22e07d9e68a52015"
-!!import:"https://tson.io/2027/41/m/http.tn?sha256=f34ac02147ef1593dbb8cf4aaeddf5f63c19236f85900992be3792f6341ac55f"
+!!id:"https://tson.io/2027/41/m/core.tn?sha256=cd869645b157f575a81974d164a77a6e8f293b3ab3908cffae9a8c0a88ff21f6"
+!!import:"https://tson.io/2027/41/m/numeric.tn?sha256=bec57d0218afe40b0f12b76f84e3457342c2348b0902d7cce91a2498aa45303b"
+!!import:"https://tson.io/2027/41/m/binary.tn?sha256=0a2147c0a780da5ebd7b8715cd0deee1079851d1fafd56c3d32d46a4df95a72f"
+!!import:"https://tson.io/2027/41/m/net.tn?sha256=8e3736b69c67a57d2213ec6f4a950ad686a0c56f32fb7875d2cd0a5ba2c97c1b"
+!!import:"https://tson.io/2027/41/m/uuid.tn?sha256=6f3ff5944b748a39efcaccc38d6efc752e9d31159060c8736e19537014559731"
+!!import:"https://tson.io/2027/41/m/http.tn?sha256=74da3fa4ea763fd2440db2c10fee9a145709b4489950eb5ae0619106732f5dbe"
 @doc:"""
-  TSON core: the numeric, network, UUID and media types in one import. It
-  imports numeric.tn, net.tn, uuid.tn and http.tn, and declares the author
-  annotations, none of which changes what a type admits ([TSON-SCHEMA] §6,
-  §9). A schema naming a temporal type imports temporal.tn beside it.
+  TSON core: the numeric, binary, network, UUID and media types in one import.
+  It imports numeric.tn, binary.tn, net.tn, uuid.tn and http.tn, and declares
+  the author annotations, none of which changes what a type admits
+  ([TSON-SCHEMA] §6, §9). A schema naming a temporal type imports temporal.tn
+  beside it.
   """
 !schema {
   @doc:"""

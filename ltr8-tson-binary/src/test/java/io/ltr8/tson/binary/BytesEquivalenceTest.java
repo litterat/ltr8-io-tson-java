@@ -1,7 +1,7 @@
-package io.ltr8.tson.atom.parser;
+package io.ltr8.tson.binary;
 
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.tson.binary.schema.BytesType;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.Random;

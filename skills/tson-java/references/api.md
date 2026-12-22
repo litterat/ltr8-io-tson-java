@@ -42,8 +42,8 @@ public final class Tson {
     public TsonCompiledSchemaLoader loader();
 
     public static final class Builder {
-        public Builder standard();   // appends numeric.tn, net.tn, uuid.tn, http.tn and core.tn, the standard
-                                     // libraries after the kernel
+        public Builder standard();   // appends numeric.tn, binary.tn, net.tn, uuid.tn, http.tn and core.tn,
+                                     // the standard libraries after the kernel
         public Builder library(TsonLibrary library);         // appended: a library follows every one it imports
         public Builder libraries(List<TsonLibrary> libraries);
         public Builder config(ProcessorConfig config);
@@ -55,7 +55,8 @@ public final class Tson {
 ```
 
 `Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
-holding the six standard libraries' schemas — meta.tn (the kernel), numeric.tn, net.tn, uuid.tn, http.tn and core.tn —
+holding the seven standard libraries' schemas — meta.tn (the kernel), numeric.tn, binary.tn, net.tn, uuid.tn, http.tn
+and core.tn —
 linked once and shared by every `Tson` over the same libraries in the same order, every registry holding a copy of each
 that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
@@ -709,11 +710,12 @@ public final class TsonLibrary {                        // one pre-loaded docume
 }
 ```
 
-`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the six as `TsonLibrary` values, `META`, `NUMERIC`,
-`NET`, `UUID`, `HTTP`, `CORE`, and `ALL` in dependency order. `NET` is `TsonInternet.LIBRARY`, of the module
+`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the seven as `TsonLibrary` values, `META`, `NUMERIC`,
+`BINARY`, `NET`, `UUID`, `HTTP`, `CORE`, and `ALL` in dependency order. `NET` is `TsonInternet.LIBRARY`, of the module
 `ltr8-tson-internet` (`io.ltr8.tson.internet`), which holds net.tn whole (`ID`, `SHA256`, `LIBRARY`, as `TsonTemporal`
-below); `UUID` is `TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`, uuid.tn) and `HTTP` `TsonHttp.LIBRARY`
-(`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn), on the same terms. `tson-atom` requires the three transitively,
+below); `BINARY` is `TsonBinary.LIBRARY` (`ltr8-tson-binary`, `io.ltr8.tson.binary`, binary.tn), `UUID`
+`TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`, uuid.tn) and `HTTP` `TsonHttp.LIBRARY` (`ltr8-tson-http`,
+`io.ltr8.tson.http`, http.tn), on the same terms. `tson-atom` requires the four transitively,
 core.tn importing their documents. temporal.tn is no standard library: its `TsonLibrary` is
 `TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and
 which the `tson` command composes:
@@ -784,7 +786,8 @@ The module exports `io.ltr8.tson.schema` (the above) and the resolved-schema val
 interfaces and enums, §8's `Top` and its bodies — one package per namespace its entries are declared in:
 `io.ltr8.tson.schema.meta` (`Top`, `Type`, `Atom`, the constructor bodies, `Namespace`, `ValueEntry`, `TypeRef`, …),
 `unicode` (`TextType`, `IdentifierType`, `RegexType`, `TextFamily`), `numeric` (`IntegerType`, `IntegerSize`,
-`DecimalType`, `FloatType`, `RationalType`, `ComplexType`), `binary` (`BytesType`); temporal.tn's (`DateType`,
+`DecimalType`, `FloatType`, `RationalType`, `ComplexType`); binary.tn's `BytesType` is in `ltr8-tson-binary`'s
+`io.ltr8.tson.binary.schema`, temporal.tn's (`DateType`,
 `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in `ltr8-tson-temporal`'s
 `io.ltr8.tson.temporal.schema`, net.tn's (`IriType`, `UriType`, `EmailType`, `Cidr4Type`, …) in
 `ltr8-tson-internet`'s `io.ltr8.tson.internet.schema`, uuid.tn's `UuidType` in `io.ltr8.tson.uuid.schema` and
@@ -1337,7 +1340,7 @@ count is known from the text's length and padding, so a length option refuses be
 into the caller's array judges the length, then the options, then the room, before it writes an octet; with a refusal
 that captures nothing, a refusal of text it scans allocates nothing (over octets, the 16-byte view it is handed).
 There is no value function: the octets are the caller's array. `!bytes` and every `binary.bytes_type` read through a
-parse into an array with the refusal of `tson-atom`'s own exceptions, and write through `text`, the facets the
+parse into an array with the refusal of `ltr8-tson-binary`'s own exceptions, and write through `text`, the facets the
 options.
 
 ## `io.ltr8.number` (module `ltr8-number`)

@@ -18,6 +18,7 @@ val moduleDescriptions = mapOf(
     "tson-atom" to "The built-in atom vocabulary: which tokens each family accepts, and what host value results",
     "ltr8-tson-temporal" to "temporal.tn's library: its document, constraint records and the parsers of its five atoms",
     "ltr8-tson-internet" to "net.tn's library: its document, constraint records and the parsers of its network atoms",
+    "ltr8-tson-binary" to "binary.tn's library: its document, constraint record and the parser of its bytes atom",
     "ltr8-tson-uuid" to "uuid.tn's library: its document, constraint record and the parser of its uuid atom",
     "ltr8-tson-http" to "http.tn's library: its document, constraint record and the parser of its media type atom",
     "ltr8-tson-policy" to "policy.tn's library: its document and the records a processor policy is stated in",

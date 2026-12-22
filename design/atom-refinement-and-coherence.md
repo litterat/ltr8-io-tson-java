@@ -76,7 +76,7 @@ Related: `design/schema-resolution.md` (the resolution phase and its exception b
   `bounded => !int8 ^ { min: -100 }` must still carry `int8`'s own `size`. `mergeWithSource` re-serializes the
   source's bound value via `DataClassObjectWriter` and merges field-by-field (explicit values win) — no
   per-atom-class merge logic needed. **The merge runs on the wire record, before binding, and has to**: a
-  constructor field that is `REQUIRED` with no schema default (`numeric.float_type.format`, `binary.encoding`) is one
+  constructor field that is `REQUIRED` with no schema default (`numeric.float_type.format`) is one
   a refinement body has no reason to restate, so binding the body alone would fail `FIELD_REQUIRED`
   (`DefinitionResolverTest.atomRefinementInheritsARequiredFieldItsSourceAlreadyFixed` pins that case). This is
   why `DefinitionResolver` holds a writer at all. **It holds the engine, not the facade**: what it

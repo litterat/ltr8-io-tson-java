@@ -21,6 +21,7 @@ import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.uuid.TsonUuid;
+import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.schema.TsonSchema;
@@ -31,7 +32,7 @@ import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.ArrayBody;
-import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.internet.schema.Cidr4Type;
 import io.ltr8.tson.internet.schema.Cidr6Type;
@@ -1542,7 +1543,7 @@ class DefinitionResolverTest {
     /** The kernel's and the data-format libraries' declarations, temporal.tn's among them. */
     private SchemaMap schemaMapFromCoreFixture() throws IOException {
         Map<String, SchemaMap.Declaration> declarations = new java.util.LinkedHashMap<>();
-        for (String file : List.of("meta.tn", "numeric.tn", "temporal.tn", "net.tn", "uuid.tn", "http.tn")) {
+        for (String file : List.of("meta.tn", "numeric.tn", "binary.tn", "temporal.tn", "net.tn", "uuid.tn", "http.tn")) {
             schemaMapFromFixture(file).declarations().forEach(declarations::putIfAbsent);
         }
         return new SchemaMap(List.of(), declarations);
@@ -1594,13 +1595,13 @@ class DefinitionResolverTest {
      * then compiled.
      */
     private static TsonCompiledVocabulary compiledBundled() {
-        return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
+        return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID, TsonBinary.ID,
                 TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
     }
 
     /** The same, with net.tn resolved and registered over the kernel: its constructors are its own, under {@code net}. */
     private static TsonCompiledVocabulary netCompiled() {
-        return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
+        return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID, TsonBinary.ID,
                 TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
     }
 
@@ -1650,7 +1651,7 @@ class DefinitionResolverTest {
      */
     private SchemaMap kernelDeclarations() throws IOException {
         Map<String, SchemaMap.Declaration> declarations = new java.util.LinkedHashMap<>();
-        for (String file : List.of("meta.tn", "numeric.tn", "temporal.tn", "net.tn", "uuid.tn", "http.tn")) {
+        for (String file : List.of("meta.tn", "numeric.tn", "binary.tn", "temporal.tn", "net.tn", "uuid.tn", "http.tn")) {
             SchemaMap map = SchemaDesugarer.desugar(new TsonSchemaParser(readFixture(file)).parseSchemaDocument()).body();
             map.declarations().forEach(declarations::putIfAbsent);
         }

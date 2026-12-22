@@ -10,7 +10,7 @@ import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.number.Rational;
-import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.temporal.schema.DateTimeType;
 import io.ltr8.tson.temporal.schema.DateType;
 import io.ltr8.tson.schema.numeric.DecimalType;

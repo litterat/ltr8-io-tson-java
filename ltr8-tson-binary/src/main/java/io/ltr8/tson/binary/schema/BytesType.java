@@ -1,4 +1,4 @@
-package io.ltr8.tson.schema.binary;
+package io.ltr8.tson.binary.schema;
 
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Record;
@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The kernel's {@code binary.bytes_type} constructor: an octet sequence, and the only binary type there is.
- * Instance is {@code bytes}, at the kernel's root.
+ * binary.tn's {@code binary.bytes_type} constructor: an octet sequence, and the only binary type there is.
+ * Instance is {@code bytes}, at binary.tn's root.
  *
  * <p><b>The value is the octets, and the facets are over octets.</b> Equality, identity, content
  * addressing and the length bounds all are -- {@code length: 32} is a 32-byte digest whether it arrives
@@ -37,8 +37,8 @@ import java.util.Optional;
  * A reader must be told which one is in force because {@code "abcd"} is well-formed hex *and* well-formed
  * base64 decoding to different octets -- and the type is the only place every position can be told.
  *
- * <p>Pure constraint values, no parsing or validation behaviour: {@code tson-compiler}'s {@code
- * BytesParser} holds one of these and does the work, reading the alphabet off it.
+ * <p>Pure constraint values, no parsing or validation behaviour: the library's parser holds one of these and does
+ * the work, reading the alphabet off it.
  */
 @Typename(name = "binary.bytes_type")
 public record BytesType(TypeChain chain,
@@ -63,7 +63,7 @@ public record BytesType(TypeChain chain,
 
     /**
      * The RFC 4648 base encodings the text class of encodings may spell a {@code bytes} value in --
-     * The kernel's {@code binary.bytes_encoding}, mirrored as a nested enum the way {@link ComplexType.Component}
+     * binary.tn's {@code binary.bytes_encoding}, mirrored as a nested enum the way {@link ComplexType.Component}
      * mirrors {@code numeric.complex_component}.
      *
      * <p><b>A selector, and part of the type</b> ([TSON-SCHEMA] §5.7). It picks a spelling and never
