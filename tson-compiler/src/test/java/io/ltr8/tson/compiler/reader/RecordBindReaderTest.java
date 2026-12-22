@@ -167,7 +167,7 @@ class RecordBindReaderTest {
         for (String name : linked.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(83, linked.entries().size());
+        assertEquals(79, linked.entries().size());
     }
 
     @Test

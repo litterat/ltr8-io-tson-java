@@ -1055,12 +1055,12 @@ class TsonSchemaParserTest {
 
     // ── Real spec fixtures parse end-to-end (grammar layer only) ─────────
 
-    /** The kernel's root declares its six maps, whose members the parser keys by their paths, and its own. */
+    /** The kernel's root declares its five maps, whose members the parser keys by their paths, and its own. */
     @Test
     void theKernelParses() throws IOException {
         SchemaDocument doc = parse(readFixture("meta.tn"));
-        // The six maps, their 64 members, and the 13 entries at the root.
-        assertEquals(83, doc.body().declarations().size());
+        // The five maps, their 63 members, and the 11 entries at the root.
+        assertEquals(79, doc.body().declarations().size());
         assertTrue(doc.body().declarations().containsKey("meta.record"));
         assertTrue(doc.body().declarations().containsKey("text"));
     }
@@ -1077,8 +1077,8 @@ class TsonSchemaParserTest {
         assertEquals(11, temporal.body().declarations().size());
         assertTrue(temporal.body().declarations().containsKey("temporal.date_type"));
         SchemaDocument net = parse(readFixture("net.tn"));
-        // The map `net` and its 11 members, and the 12 instances at the root.
-        assertEquals(24, net.body().declarations().size());
+        // The map `net` and its 14 members, and the 14 instances at the root.
+        assertEquals(29, net.body().declarations().size());
         assertTrue(net.body().declarations().containsKey("net.uuid_type"));
     }
 

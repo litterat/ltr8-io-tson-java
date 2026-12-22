@@ -69,7 +69,7 @@ class MetaKernelEndToEndTest {
         for (String name : registered.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(83, registered.entries().size());
+        assertEquals(79, registered.entries().size());
     }
 
     /**

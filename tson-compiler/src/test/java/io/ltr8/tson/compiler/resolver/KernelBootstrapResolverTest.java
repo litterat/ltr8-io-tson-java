@@ -19,7 +19,7 @@ import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.meta.VoidType;
-import io.ltr8.tson.schema.net.IriType;
+import io.ltr8.tson.schema.meta.SchemaReferenceType;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
@@ -125,37 +125,41 @@ class KernelBootstrapResolverTest {
     }
 
     @Test
-    void textIriRegexResolveToTheirUnconstrainedTypeBodies() {
+    void textRegexAndTheSchemaReferenceResolveToTheirUnconstrainedTypeBodies() {
         TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
-        Top text = schema.entries().get("text");
-        assertEquals(TextType.UNCONSTRAINED, text);
+        assertEquals(TextType.UNCONSTRAINED, schema.entries().get("text"));
+        assertEquals(RegexType.UNCONSTRAINED, schema.entries().get("regex"));
+        assertEquals(SchemaReferenceType.UNCONSTRAINED, schema.entries().get("meta.schema_reference"));
+    }
 
-        Top iri = schema.entries().get("iri");
-        assertEquals(IriType.IRI, TypeChain.withoutChain(iri));
-        assertEquals(List.of("iri_reference"), ((IriType) iri).chain().supertypes(), "an iri IS-A iri_reference");
+    /** An extern's schema is the kernel's own reference type, so no IRI family is the kernel's ([TSON-SCHEMA] §9). */
+    @Test
+    void theKernelDeclaresNoIriFamily() {
+        TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
-        Top regex = schema.entries().get("regex");
-        assertEquals(RegexType.UNCONSTRAINED, regex);
-
-        // The kernel's second identifier_type instance, read rather than built: it comes out as the constant the
-        // readers of iri_type.schemes hold.
-        Top schemeName = schema.entries().get("net.scheme_name");
-        assertEquals(IdentifierType.SCHEME_NAME, schemeName);
+        for (String name : List.of("iri", "iri_reference", "net", "net.iri_type", "net.scheme_set",
+                "net.scheme_name")) {
+            assertEquals(null, schema.entries().get(name), name);
+        }
+        io.ltr8.tson.schema.meta.RecordBody extern =
+                (io.ltr8.tson.schema.meta.RecordBody) schema.entries().get("meta.extern");
+        assertEquals(io.ltr8.tson.schema.meta.TypeRef.of("meta.schema_reference"),
+                extern.fields().get("schema").type());
     }
 
     /**
      * The bootstrap runs {@link SchemaDesugarer} over its own document like every other schema does, and the phase
      * adds no declaration: each {@code [X]} at a field's type is the construction written in place there, so the
-     * output is the kernel's 77 declarations -- its six maps' members and the root's own, its three incomplete
-     * entries and alias of one among them -- and the six maps, and
+     * output is the kernel's 74 declarations -- its five maps' members and the root's own, its three incomplete
+     * entries and alias of one among them -- and the five maps, and
      * {@code record.parents} holds its array in place.
      */
     @Test
     void theFixtureDeclarationsResolveWithNoEntryAdded() {
         TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
-        assertEquals(83, schema.entries().size());
+        assertEquals(79, schema.entries().size());
         io.ltr8.tson.schema.meta.RecordBody chain =
                 (io.ltr8.tson.schema.meta.RecordBody) schema.entries().get("meta.type_chain");
         assertEquals(new io.ltr8.tson.schema.meta.TypeInline(io.ltr8.tson.schema.meta.ArrayBody.of(

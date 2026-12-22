@@ -153,8 +153,8 @@ class LibraryBindingTest {
             }
         }
 
-        assertEquals(List.of("numeric.ieee_format", "numeric.decimal_member_set", "numeric.complex_component"),
-                classless);
+        assertEquals(List.of("numeric.ieee_format", "numeric.decimal_member_set", "numeric.complex_component",
+                "net.scheme_set", "net.scheme_name"), classless);
     }
 
     @Test

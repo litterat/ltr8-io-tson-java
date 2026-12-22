@@ -9,7 +9,7 @@ import java.net.URI;
 import java.util.Optional;
 
 /**
- * Parses and validates against the kernel's {@code iri_type} constructor (§5.5's {@code iri} and {@code
+ * Parses and validates against net.tn's {@code iri_type} constructor (§5.5's {@code iri} and {@code
  * iri_reference} atoms), RFC 3987.
  *
  * <p><b>The grammar is RFC 3987's own, through {@link Iri}</b>: every character beyond US-ASCII is a {@code
@@ -23,10 +23,10 @@ import java.util.Optional;
  */
 public final class IriParser implements AtomTypeParser<Iri> {
 
-    /** §5.5's built-in annotation name -- {@code !iri}. */
+    /** net.tn's annotation name -- {@code !iri}. */
     public static final String TYPENAME = "iri";
 
-    /** §5.5's built-in annotation name -- {@code !iri_reference}. */
+    /** net.tn's annotation name -- {@code !iri_reference}. */
     public static final String REFERENCE_TYPENAME = "iri_reference";
 
     /** {@code iri => !iri_reference ^ { allow_relative: false }} -- §5.5's {@code !iri}, which has a scheme. */

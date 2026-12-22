@@ -83,16 +83,6 @@ public record IdentifierType(TypeChain chain,
             Optional.empty(), Optional.empty(), Optional.empty(), Base.XID, Base.XID, Optional.empty(),
             Optional.of("-"), Optional.empty(), Optional.empty(), Normalization.NFC);
 
-    /**
-     * {@code scheme_name => !unicode.identifier_type { start: ASCII  continue: ASCII  continue_add: "+-."  exclude: "_"
-     * normalization: ASCII_CASEFOLD }} -- RFC 3986 §3.1's scheme, the element of {@code uri_type.schemes}: a
-     * letter, then letters, digits, {@code + - .}. The profile judges the folded value, so it admits a scheme
-     * however its ASCII letters are cased, and nothing that is not ASCII.
-     */
-    public static final IdentifierType SCHEME_NAME = new IdentifierType(SPEC, Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Base.ASCII, Base.ASCII, Optional.empty(),
-            Optional.of("+-."), Optional.empty(), Optional.of("_"), Normalization.ASCII_CASEFOLD);
-
     /** The {@code text_type} facets this composes, as the {@link TextType} that owns their comparison rules. */
     public TextType textConstraints() {
         return new TextType(minLength, maxLength, length, pattern, members, normalization);

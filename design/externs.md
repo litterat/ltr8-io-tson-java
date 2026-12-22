@@ -18,10 +18,14 @@ and a value read, bound and written through it in both encodings.
 - **One kernel is judged by identity, before a fetch.** A closure reached through an extern edge that names a kernel
   of another revision (`TsonBundledSchemas.isKernelOfAnyRevision`) is refused there, naming both kernels: this
   library pre-loads its own kernel alone, and the other would fail as an ordinary document, about its grammar.
-- **What an extern lands on is found, never held.** `Extern` holds what was written; its target is looked up in the
-  registry holding its schema (`TsonSchema.externTarget`), so no schema holds another and a fork's copy finds the
-  fork's. The lookup parses an identity: it runs once per extern as a schema links (`ExternHops`),
-  and where a reader, plan or writer is built, never per value.
+- **What an extern lands on is found, never held.** `Extern` holds its schema's reference, a `SchemaReference`
+  (identity and pin), and the foreign name; its target is looked up by that identity in the registry holding its
+  schema (`TsonSchema.externTarget`), so no schema holds another and a fork's copy finds the fork's. The lookup runs
+  once per extern as a schema links (`ExternHops`), and where a reader, plan or writer is built, never per value.
+- **The extern's schema is found by its written text before it is read.** Externs load with the imports, from the
+  parsed document's written heads (`Externs.written`), before any field is read to its type, so a reference that is
+  no schema reference is refused there, through the extern, with `SchemaReference`'s words, and the field read never
+  sees it. The read to `meta.schema_reference` is the same grammar, so the two never disagree.
 - **Nothing a schema's entries hold reaches a schema or a registry.** A name a data document writes under a
   reference is judged by the closure the link left on it (`RefBody.Values`), which compares through
   `ExternIdentities`: each extern's landing and the constructors admitting it, as identities taken at link. A

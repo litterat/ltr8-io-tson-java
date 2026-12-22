@@ -1,5 +1,5 @@
-!!id:"https://tson.io/2027/41/m/policy.tn?sha256=05fb520a2e501e590fbc4d147e569e0c113d92314daf60123ed607bc55b658cb"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd"
+!!id:"https://tson.io/2027/41/m/policy.tn?sha256=9a3c0e55ea27d95255c24fbf9210a8c425964c355a7fcb1e99101e411321cbab"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef"
 @doc:"""
   The TSON processor policy: what a processor admits as a name and what it
   spends ([TSON-DATA] §8.2, §9.1; [TSON-SCHEMA] §11.5). A policy is the

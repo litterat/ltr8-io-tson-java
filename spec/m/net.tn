@@ -1,9 +1,10 @@
-!!id:"https://tson.io/2027/41/m/net.tn?sha256=3cd6f1e8e26c57255a4e3e4cc07968abcb3f71ef6874f45e81c99d71e7771a3c"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd"
+!!id:"https://tson.io/2027/41/m/net.tn?sha256=4355a484d5a3fb107f2a020f916d56cb62b7ece8930ada7bab04c004b48bc230"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef"
 @doc:"""
   The TSON network library: `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`,
-  `hostname`, `host`, `media_type`, `uri`, `uri_reference` and `uuid`. A schema
-  imports it, or core.tn, to write them ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
+  `hostname`, `host`, `media_type`, `uri`, `uri_reference`, `iri`,
+  `iri_reference` and `uuid`. A schema imports it, or core.tn, to write them
+  ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
   """
 !schema {
   @doc:"The network constructors, each named by its path, `net.ipv4_type`."
@@ -135,6 +136,28 @@
       suffixes?:         [text]
     }
 
+    @doc:"The schemes an iri_type or uri_type admits."
+    scheme_set => !meta.set_type { element_type: net.scheme_name  min_items: 1 }
+
+    @doc:"A URI scheme (RFC 3986 §3.1), compared without case."
+    scheme_name => !unicode.identifier_type { start: ASCII  continue: ASCII
+      continue_add: "+-."  exclude: "_"  normalization: ASCII_CASEFOLD }
+
+    @doc:"""
+      The constructor of `iri` and `iri_reference` (RFC 3987). `schemes` lists
+      the admitted schemes, `web => !iri ^ { schemes: [https] }`, and a value
+      with no scheme is outside every list. `allow_relative` admits a relative
+      reference and `allow_fragment` a fragment. An IRI is judged through the
+      URI it maps to (RFC 3987 §3.1).
+      """
+    iri_type => unicode.text_type & atom.specification & {
+      spec?:           = "https://www.rfc-editor.org/rfc/rfc3987"
+      schemes?:        net.scheme_set
+      allow_relative?: boolean ~ true
+      allow_fragment?: boolean ~ true
+      normalization?:  = NONE
+    }
+
     @doc:"""
       The constructor of `uri` and `uri_reference`: RFC 3986's grammar,
       US-ASCII, with `net.iri_type`'s facets. Withdrawing `allow_fragment`
@@ -204,6 +227,14 @@
   @doc:"A URI (RFC 3986 §3): the scheme is required."
   @atom.ordering:NONE @atom.bounded:false
   uri => !uri_reference ^ { allow_relative: false }
+
+  @doc:"An IRI-reference (RFC 3987 §2.2): an IRI or a relative reference."
+  @atom.ordering:NONE @atom.bounded:false
+  iri_reference => !net.iri_type {}
+
+  @doc:"An IRI (RFC 3987 §2.2): the scheme is required."
+  @atom.ordering:NONE @atom.bounded:false
+  iri => !iri_reference ^ { allow_relative: false }
 
   @doc:"A UUID (RFC 9562)."
   @atom.ordering:NONE @atom.bounded:false

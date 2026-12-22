@@ -1,6 +1,7 @@
 package io.ltr8.tson.schema.meta;
 
 import io.ltr8.bind.annotation.Typename;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.TsonSchema;
 
 /**
@@ -13,5 +14,5 @@ import io.ltr8.tson.schema.TsonSchema;
  * ({@link TsonSchema#externTarget}), never held by this value.
  */
 @Typename(name = "meta.extern")
-public record Extern(String schema, String type) implements Top {
+public record Extern(SchemaReference schema, String type) implements Top {
 }

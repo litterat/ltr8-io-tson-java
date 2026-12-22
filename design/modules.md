@@ -56,8 +56,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   whose value binds to the consumer's classes or is held as a tree.
   One package per namespace its entries are declared in, so a
   kernel name binds by its path (`numeric.integer_type` to `schema.numeric.IntegerType`): `schema.meta` (`Top`, the
-  constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`,
-  `schema.net` and `schema.binary` (the atom families), and `schema.atom` (what every family
+  constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode`, `schema.numeric`
+  and `schema.binary` (the atom families), `schema.net` (net.tn's, bound by declared name as a library's are, since the
+  kernel declares nothing under `net`), and `schema.atom` (what every family
   shares: the contract a library states, `AtomType`, `AtomFamily`, `AtomLibrary` and `AtomVocabulary`, held below the
   parsers so a registry can carry a vocabulary; what a parser is written with, `AtomTypeParser` and `LengthRefusal`,
   so a library's parsers need no module but this one; and the facet-comparison mechanics, `AtomNarrowing` and
@@ -67,7 +68,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   they depend on nothing. The model reads them structurally — `RationalType`'s
   `min`/`max`/`multiple_of` are `Rational` values, so it requires `ltr8-number` transitively — a pull from above
   rather than a reason to live above. Plus the schema registry (`TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`),
-  `TsonBundledSchemas`, `KernelNames` (the kernel's machinery is named by its path under one of six maps,
+  `TsonBundledSchemas`, `KernelNames` (the kernel's machinery is named by its path under one of five maps,
   `meta.record`, `unicode.text_type`; its root holds the eleven names an author writes), and
   `SchemaPaths`, which keeps a nested schema map's value in step with its members' path entries wherever a
   schema record is built, the writer and the test side included. **`schema.resolved` is exported to

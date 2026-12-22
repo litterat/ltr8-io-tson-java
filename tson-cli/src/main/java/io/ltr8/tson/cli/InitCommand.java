@@ -22,9 +22,9 @@ import java.nio.file.Path;
 final class InitCommand {
 
     private static final String SCHEMA = """
-            !!id:"https://example.com/2027/41/getting-started/person.tn?sha256=172a51547d752b0e99d7905775f95f6a45cf0b4c62d8be01319e641c75574b69"
-            !!import:"https://tson.io/2027/41/m/core.tn?sha256=c2b24bc6371d6be50cf59c5ebcd546bcb42ba98376dae84f9d6fe335a9da8578"
-            !!import:"https://tson.io/2027/41/m/temporal.tn?sha256=eb6875cbf065deafd533306ac8dd69168983103ed0ccf48bc2e38e05373dbf06"
+            !!id:"https://example.com/2027/41/getting-started/person.tn?sha256=f5f9cbe56b0e662e6deb3c294164952418bb5197cf2c72c10a897432b2541225"
+            !!import:"https://tson.io/2027/41/m/core.tn?sha256=b496a1de390e21e65a3512304fd41da98f3af47fa072f6bf8852b18b94545d54"
+            !!import:"https://tson.io/2027/41/m/temporal.tn?sha256=daf524d41ac17efcda52e5573fdbcf1fb448104fde87b76b524143e09b1ecc10"
             @doc:"An example schema from `tson init-example` -- a short tour of TSON. Edit this file or person-data.tn, then re-run tson validate to see what changes."
             !schema {
               role => !enum [admin member guest]

@@ -4,31 +4,29 @@ import static io.ltr8.tson.schema.atom.AtomLibrary.Content.NUMBER;
 import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
 import static io.ltr8.tson.schema.atom.AtomLibrary.Content.TYPED;
 
-import io.ltr8.internet.Iri;
 import io.ltr8.tson.atom.parser.BooleanParser;
 import io.ltr8.tson.atom.parser.BytesParser;
 import io.ltr8.tson.atom.parser.IdentifierParser;
 import io.ltr8.tson.atom.parser.IntegerParser;
-import io.ltr8.tson.atom.parser.IriParser;
 import io.ltr8.tson.atom.parser.RegexParser;
+import io.ltr8.tson.atom.parser.SchemaReferenceParser;
 import io.ltr8.tson.atom.parser.TextParser;
-import io.ltr8.tson.atom.parser.UriParser;
 import io.ltr8.tson.atom.parser.TypeRefParser;
 import io.ltr8.tson.atom.parser.ValueRefParser;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.RefBody;
-import io.ltr8.tson.schema.net.IriType;
+import io.ltr8.tson.schema.meta.SchemaReferenceType;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.unicode.identifier.Unicode;
 import java.math.BigInteger;
-import java.net.URI;
 import java.nio.ByteBuffer;
 
 /** The kernel's atoms, {@code meta.tn}'s. */
@@ -40,7 +38,7 @@ final class KernelAtoms {
             .family(TextType.class, TextParser::new)
             .family(IdentifierType.class, IdentifierParser::new)
             .family(RegexType.class, RegexParser::new)
-            .family(IriType.class, IriParser::new)
+            .family(SchemaReferenceType.class, SchemaReferenceParser::of)
             // The alphabet rides the body's own encoding selector, like every other facet.
             .family(BytesType.class, BytesParser::new)
             // A reference that names types judges membership in the closure its members were computed over, the
@@ -75,34 +73,12 @@ final class KernelAtoms {
             // decoded value, so sharing is safe.
             .identity(byte[].class, ByteBuffer::wrap)
 
-            .name(IriParser.TYPENAME, IriParser.UNCONSTRAINED)
-            .name(IriParser.REFERENCE_TYPENAME, IriParser.REFERENCE)
-            // A URI reads as iri_reference, the widest of the four atoms the class holds: every URI, URI-reference
-            // and IRI is an IRI-reference, so the class alone names no narrower contract.
-            .reads(URI.class, STRING, IriParser.REFERENCE_AS_JAVA_URI)
-            .writes(URI.class, new WrittenAtom(KernelAtoms::uriTypeRef, IriParser.REFERENCE_AS_JAVA_URI))
-            .reads(Iri.class, STRING, IriParser.REFERENCE)
-            .writes(Iri.class, new WrittenAtom(KernelAtoms::iriTypeRef, IriParser.REFERENCE))
+            // No root name, so a value is written as its canonical text alone: a schemaless reader reads a string,
+            // and a position typed meta.schema_reference reads the reference.
+            .reads(SchemaReference.class, STRING, SchemaReferenceParser.INSTANCE)
+            .writes(SchemaReference.class, WrittenAtom.untagged(SchemaReferenceParser.INSTANCE))
             .build();
 
     private KernelAtoms() {
-    }
-
-    private static String uriTypeRef(Object value) {
-        URI uri = (URI) value;
-        return typeRef(uri.toString(), uri.isAbsolute());
-    }
-
-    private static String iriTypeRef(Object value) {
-        Iri iri = (Iri) value;
-        return typeRef(iri.text(), !iri.isRelative());
-    }
-
-    private static String typeRef(String text, boolean absolute) {
-        boolean ascii = text.chars().allMatch(c -> c <= 0x7F);
-        if (ascii) {
-            return absolute ? UriParser.TYPENAME : UriParser.REFERENCE_TYPENAME;
-        }
-        return absolute ? IriParser.TYPENAME : IriParser.REFERENCE_TYPENAME;
     }
 }

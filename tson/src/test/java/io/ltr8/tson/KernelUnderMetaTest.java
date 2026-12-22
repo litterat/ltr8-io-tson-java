@@ -63,19 +63,19 @@ class KernelUnderMetaTest {
 
     /**
      * The roots hold the vocabulary an author writes, and the machinery is under nested maps: the kernel's under
-     * {@code meta}, {@code atom}, {@code numeric}, {@code unicode}, {@code net} and {@code binary}, the libraries'
-     * constructors under {@code numeric}, {@code temporal} and {@code net}.
+     * {@code meta}, {@code atom}, {@code numeric}, {@code unicode} and {@code binary}, the libraries' constructors
+     * under {@code numeric}, {@code temporal} and {@code net}.
      */
     @Test
     void theRootsHoldTheCommonVocabulary() {
-        assertEquals(Set.of("void", "boolean", "integer", "int64", "text", "bytes", "iri", "iri_reference", "regex", "doc",
-                "enum", "set", "schema"), rootNames(TsonBundledSchemas.META_ID));
+        assertEquals(Set.of("void", "boolean", "integer", "int64", "text", "bytes", "regex", "doc", "enum", "set",
+                "schema"), rootNames(TsonBundledSchemas.META_ID));
         assertEquals(Set.of("number", "rational", "complex", "int8", "int16", "int32", "int128", "int256",
                 "uint8", "uint16", "uint32", "uint64", "uint128", "uint256", "float32", "float64"),
                 rootNames(TsonBundledSchemas.NUMERIC_ID));
         assertEquals(Set.of("date", "time", "datetime", "duration", "period"), rootNames(TsonTemporal.ID));
         assertEquals(Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
-                "uri_reference", "uri", "uuid"), rootNames(TsonBundledSchemas.NET_ID));
+                "uri_reference", "uri", "iri_reference", "iri", "uuid"), rootNames(TsonBundledSchemas.NET_ID));
         assertEquals(Set.of("deprecated", "title", "comment", "examples", "read_only", "write_only"),
                 rootNames(TsonBundledSchemas.CORE_ID));
 
@@ -145,10 +145,12 @@ class KernelUnderMetaTest {
         Namespace<?> numeric = (Namespace<?>) ((ValueEntry) core.entries().get("numeric")).value();
         assertTrue(numeric.containsKey("integer_type") && numeric.containsKey("decimal_type"),
                 numeric.keySet()::toString);
-        assertTrue(core.isKernel("numeric.integer_type") && core.isKernel("net.iri_type"));
+        assertTrue(core.isKernel("numeric.integer_type"));
+        assertFalse(core.isKernel("net.iri_type"));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.NET_ID).identity(), core.originOf("net.iri_type"));
         assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("numeric.decimal_type"));
         assertEquals(SchemaReference.parse(TsonBundledSchemas.NET_ID).identity(), core.originOf("net.uri_type"));
-        for (String map : List.of("atom", "numeric", "unicode", "net", "binary")) {
+        for (String map : List.of("atom", "numeric", "unicode", "binary")) {
             assertFalse(problems(TsonTemporal.ID, map + " => { n: integer }").isEmpty(), map);
         }
     }
@@ -176,6 +178,27 @@ class KernelUnderMetaTest {
         for (String name : List.of("integer", "boolean", "text", "bytes", "doc", "enum", "set", "iri", "uuid", "int32",
                 "title", "meta", "numeric", "net")) {
             assertFalse(problems(name + " => { x: uuid }").isEmpty(), name);
+        }
+    }
+
+    /**
+     * The kernel declares no {@code net}: the IRI family is net.tn's ([TSON-SCHEMA] §9), so its names and the map's
+     * are free to a schema whose closure holds no net.tn, and an IRI is written by importing net.tn or core.tn.
+     */
+    @Test
+    void theIriFamilyIsNetTnsAndNotTheKernels() {
+        String kernel = TsonBundledSchemas.META_ID;
+        assertFalse(problems(kernel, "page => { href: iri }").isEmpty(), "a kernel-only schema has no iri");
+        assertFalse(problems(kernel, "page => { href: iri_reference }").isEmpty());
+        assertFalse(problems(kernel, "web => !net.iri_type { schemes: [https] }").isEmpty());
+        assertEquals(List.of(), problems(kernel, "net => { n: integer }"), "net is no kernel map");
+        assertEquals(List.of(), problems(kernel, "iri => { scheme: text  rest: text }"));
+        for (String imported : List.of(TsonBundledSchemas.NET_ID, TsonBundledSchemas.CORE_ID)) {
+            assertEquals(List.of(), problems(imported, """
+                    page => { href: iri  rel?: iri_reference }
+                    web  => !iri ^ { schemes: [https] }
+                    """), imported);
+            assertFalse(problems(imported, "net => { n: integer }").isEmpty(), imported);
         }
     }
 

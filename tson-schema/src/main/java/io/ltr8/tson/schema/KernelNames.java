@@ -3,11 +3,11 @@ package io.ltr8.tson.schema;
 /**
  * The kernel's machinery's names. The kernel ({@link TsonBundledSchemas#META_ID}) keeps its root to the vocabulary an
  * author writes ({@code text}, {@code integer}, {@code doc}, {@code enum}, {@code set}, …) and declares everything
- * else as a member of one of six open schema maps nested in its root, each named by its path from the root
+ * else as a member of one of five open schema maps nested in its root, each named by its path from the root
  * ([TSON-SCHEMA] §5.12): the type system under {@value #MAP} ({@code meta.record}, {@code meta.identifier}, {@code
  * meta.type_ref}), the datatype properties under {@value #ATOM} ({@code atom.ordering}, {@code atom.specification}),
- * and the atom constructors under {@value #NUMERIC}, {@value #UNICODE}, {@value #NET} and {@value #BINARY} ({@code
- * numeric.integer_type}, {@code unicode.text_type}, {@code net.iri_type}, {@code binary.bytes_type}). A member's
+ * and the atom constructors under {@value #NUMERIC}, {@value #UNICODE} and {@value #BINARY} ({@code
+ * numeric.integer_type}, {@code unicode.text_type}, {@code binary.bytes_type}). A member's
  * identity is its declaring document and its path, so a path is the kernel's only where the kernel declares it
  * ({@link TsonBundledSchemas#isKernel}).
  */
@@ -27,9 +27,6 @@ public final class KernelNames {
 
     /** The schema map holding the text, identifier and regex constructors. */
     public static final String UNICODE = "unicode";
-
-    /** The schema map holding the IRI constructor, which net.tn adds to. */
-    public static final String NET = "net";
 
     /** The schema map holding the octet-sequence constructor. */
     public static final String BINARY = "binary";

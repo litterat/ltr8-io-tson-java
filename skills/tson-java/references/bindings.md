@@ -68,6 +68,7 @@ per family) — the host type a tree read holds (`as(Class)`) and a bound compon
 | `complex`                                       | `io.ltr8.number.Complex`                        |
 | `text`, `meta.identifier`, `mac`, `email`, `regex`, an enum member | `String`                         |
 | `uuid`                                          | `UUID`                                          |
+| `meta.schema_reference` (an extern's `schema`)  | `io.ltr8.tson.base.SchemaReference`, or `String` (its canonical text) |
 | `date` / `time` / `datetime`                    | `LocalDate` / `OffsetTime` / `OffsetDateTime`   |
 | `duration` / `period`                           | `java.time.Duration` / `java.time.Period`       |
 | `uri` / `uri_reference` / `iri` / `iri_reference` | `io.ltr8.internet.Iri`                          |

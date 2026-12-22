@@ -58,19 +58,19 @@ public final class TsonBundledSchemas {
      * !!id}. [TSON-SCHEMA] §10.2's "implementation-held digest": the kernel's {@link TsonLibrary} states it, so a
      * hash-pinned reference to a pre-loaded schema can be verified, and the shipped resource checked against it.
      */
-    public static final String META_SHA256 = "291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd";
+    public static final String META_SHA256 = "31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef";
 
     /** numeric's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/numeric.tn}'s !!id. */
-    public static final String NUMERIC_SHA256 = "3a59e33aa6e056c43133ec618a17191db36fc0bc16b2a3dfa5f614b3dd38a5f6";
+    public static final String NUMERIC_SHA256 = "fa896221162c7b107f4da8fa7c1d445ab36c47b7af58951049d19000de94d962";
 
     /** net's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/net.tn}'s {@code !!id}. */
-    public static final String NET_SHA256 = "3cd6f1e8e26c57255a4e3e4cc07968abcb3f71ef6874f45e81c99d71e7771a3c";
+    public static final String NET_SHA256 = "4355a484d5a3fb107f2a020f916d56cb62b7ece8930ada7bab04c004b48bc230";
 
     /** core's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/core.tn}'s {@code !!id}. */
-    public static final String CORE_SHA256 = "c2b24bc6371d6be50cf59c5ebcd546bcb42ba98376dae84f9d6fe335a9da8578";
+    public static final String CORE_SHA256 = "b496a1de390e21e65a3512304fd41da98f3af47fa072f6bf8852b18b94545d54";
 
     /** policy's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/policy.tn}'s !!id. */
-    public static final String POLICY_SHA256 = "05fb520a2e501e590fbc4d147e569e0c113d92314daf60123ed607bc55b658cb";
+    public static final String POLICY_SHA256 = "9a3c0e55ea27d95255c24fbf9210a8c425964c355a7fcb1e99101e411321cbab";
 
     private static final Map<String, String> RESOURCES = Map.of(
             SchemaReference.parse(META_ID).identity(), "/meta.tn",

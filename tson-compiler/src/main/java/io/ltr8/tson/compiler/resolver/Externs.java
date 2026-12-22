@@ -65,7 +65,12 @@ public final class Externs {
 
     /** How a message names an extern: the foreign entry and its schema. */
     public static String describe(Extern extern) {
-        return "an extern of '" + extern.type() + "' in '" + extern.schema() + "'";
+        return describe(extern.type(), extern.schema().toString());
+    }
+
+    /** How a message names an extern of {@code type} in {@code schema}, before its payload is read. */
+    public static String describe(String type, String schema) {
+        return "an extern of '" + type + "' in '" + schema + "'";
     }
 
     /**
@@ -74,9 +79,15 @@ public final class Externs {
      */
     public static SchemaValidationException sealed(String subject, String operation, String written, String terminal,
                                                    Extern extern) {
+        return sealed(subject, operation, written, terminal, describe(extern));
+    }
+
+    /** {@link #sealed(String, String, String, String, Extern)} of an extern {@code described} ({@link #describe}). */
+    public static SchemaValidationException sealed(String subject, String operation, String written, String terminal,
+                                                   String described) {
         return new SchemaValidationException(subject + ": " + operation + " '" + written + "'"
                 + (written.equals(terminal) ? "" : ", an alias of '" + terminal + "'") + ", which is "
-                + describe(extern) + " -- an extern is sealed: it names another schema's type as that schema "
+                + described + " -- an extern is sealed: it names another schema's type as that schema "
                 + "declares it, so it takes no '&', '-' or '^', heads no construction or application, and a field "
                 + "typed by it takes no default or pin ([TSON-SCHEMA] §5.13)");
     }
