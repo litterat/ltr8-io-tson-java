@@ -60,9 +60,6 @@ module io.ltr8.tson.base {
     // reference as an Iri, and its host as a Host.
     requires transitive io.ltr8.internet;
 
-    // The media type -- system-library standing again. MediaTypeDiagnostics states its syntax refusals.
-    requires transitive io.ltr8.http;
-
     // Unicode properties and algorithms -- system-library standing again. The policies are built on its profiles
     // and restriction levels, and the engines above read its normalization forms and identifier profiles directly.
     requires transitive io.ltr8.unicode.identifier;

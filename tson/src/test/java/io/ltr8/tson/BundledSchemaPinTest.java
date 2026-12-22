@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.base.ContentHashMismatchException;
+import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.policy.TsonPolicy;
@@ -27,7 +28,7 @@ class BundledSchemaPinTest {
         assertDigestMatches(TsonBundledSchemas.META_ID, TsonBundledSchemas.META_SHA256);
         assertDigestMatches(TsonBundledSchemas.NUMERIC_ID, TsonBundledSchemas.NUMERIC_SHA256);
         assertDigestMatches(TsonTemporal.ID, TsonTemporal.SHA256);
-        assertDigestMatches(TsonBundledSchemas.NET_ID, TsonBundledSchemas.NET_SHA256);
+        assertDigestMatches(TsonInternet.ID, TsonInternet.SHA256);
         assertDigestMatches(TsonBundledSchemas.CORE_ID, TsonBundledSchemas.CORE_SHA256);
         assertDigestMatches(TsonPolicy.ID, TsonPolicy.SHA256);
     }

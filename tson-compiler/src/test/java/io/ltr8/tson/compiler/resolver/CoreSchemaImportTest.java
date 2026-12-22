@@ -9,6 +9,7 @@ import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.reader.Dom;
+import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.internet.CidrInet4Network;
@@ -68,7 +69,7 @@ class CoreSchemaImportTest {
 
         loader.loadVocabulary(TsonBundledSchemas.META_ID);
         loader.resolveLinked(TsonBundledSchemas.CORE_ID); // core.tn is a non-meta import: resolved, not compiled here
-        loader.resolveLinked(TsonBundledSchemas.NET_ID); // and so is net.tn
+        loader.resolveLinked(TsonInternet.ID); // and so is net.tn
 
         return new Loaded(schemaRegistry, registry);
     }
@@ -108,13 +109,13 @@ class CoreSchemaImportTest {
     @Test
     void theNetworkFamiliesAreNetTnsAndNotCores() {
         TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
-        TsonSchema net = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
+        TsonSchema net = schemaRegistry.get(TsonInternet.ID).orElseThrow();
         TsonSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
 
         Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
                 "uri_reference", "uri", "iri_reference", "iri", "uuid");
-        String own = io.ltr8.tson.base.SchemaReference.parse(TsonBundledSchemas.NET_ID).identity();
-        TsonSchema linkedNet = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
+        String own = io.ltr8.tson.base.SchemaReference.parse(TsonInternet.ID).identity();
+        TsonSchema linkedNet = schemaRegistry.get(TsonInternet.ID).orElseThrow();
         assertEquals(network, net.entries().keySet().stream().filter(name -> linkedNet.originOf(name).equals(own))
                 .filter(name -> !name.equals("net") && !name.startsWith("net.") && !name.startsWith("array_"))
                 .collect(java.util.stream.Collectors.toSet()));
@@ -161,9 +162,9 @@ class CoreSchemaImportTest {
     @Test
     void noNetEntryCompilesToAnErrorReader() {
         Loaded loaded = loadMetaKernelMetaAndCore();
-        TsonSchema net = loaded.schemaRegistry().get(TsonBundledSchemas.NET_ID).orElseThrow();
+        TsonSchema net = loaded.schemaRegistry().get(TsonInternet.ID).orElseThrow();
         TsonCompiledSchema compiledNet =
-                TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonBundledSchemas.NET_ID);
+                TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonInternet.ID);
 
         Set<String> errored = new TreeSet<>();
         for (String name : net.entries().keySet()) {
@@ -184,7 +185,7 @@ class CoreSchemaImportTest {
     void theCidrEntriesReadRealValuesAgainstNetTnsOwnDeclarations() {
         Loaded loaded = loadMetaKernelMetaAndCore();
         TsonCompiledSchema compiledNet =
-                TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonBundledSchemas.NET_ID);
+                TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonInternet.ID);
 
         assertEquals(CidrInet4Network.parse("10.0.0.0/8"),
                 Dom.of((TsonValue) compiledNet.get("cidr4").read(TestDocuments.document("\"10.0.0.0/8\""))));

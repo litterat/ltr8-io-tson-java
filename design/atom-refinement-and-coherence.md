@@ -23,7 +23,8 @@ refinement narrows (`Atom.constraintsCheck`) and that a body's own facets admit 
   reader and binds the family's host type; a float's bounds are `number`, validated before rounding. A refinement of a
   refinement reads its bound as the base instance, and widening is the tightening check's to refuse, not the read's.
 - A network family's `within`/`excluding` pair is judged for emptiness by the family's own `coherenceCheck`
-  (`AtomCoherence.checkAdmitsAValue`), never by the linker or the resolver; its prefix bounds fold in.
+  (`NetworkCoherence.checkAdmitsAValue`, `ltr8-tson-internet`'s), never by the linker or the resolver; its prefix
+  bounds fold in.
 - Unchecked by design: `pattern` against `pattern` (and `pattern` emptiness), selector facets.
 - `!T ^ { … }` over a type built by a constructor that is or IS-A `meta.array` or `meta.map` is judged by
   `CollectionFacets` over the two **bound** bodies, a namespace type's as the map `NamespaceBody.read()` states, so a
@@ -157,11 +158,12 @@ Related: `design/schema-resolution.md` (the resolution phase and its exception b
     and selector facets. `temporal.duration_type` and `temporal.period_type` bounds are compared as the values they denote (a
     `Duration`; a period's months), never as text — `"P1M"` vs `"P30D"` does not order lexically.
   - **The four network families judge their own `within`/`excluding` pair here**, through
-    `AtomCoherence.checkAdmitsAValue`. The facets are typed `[cidr4]`/`[cidr6]` in net.tn's constructors, so every
-    entry arrives as a `CidrInet4Network`/`CidrInet6Network` that `cidr4`'s or `cidr6`'s reader has already judged a
-    network; a malformed entry is that reader's refusal at schema load, like any other value of it. What is left is the
+    `NetworkCoherence.checkAdmitsAValue`, beside the records in `ltr8-tson-internet`. The facets are typed
+    `[cidr4]`/`[cidr6]` in net.tn's constructors, so every entry arrives as a `CidrInet4Network`/`CidrInet6Network` that
+    `cidr4`'s or `cidr6`'s reader has already judged a network; a malformed entry is that reader's refusal at schema
+    load, like any other value of it. What is left is the
     pair, and the family that owns the rule is the only place that judges it, which is why the `CidrNetwork` pair and
-    `InternetAddress` sit beneath `tson-schema`, in `ltr8-internet`: a check in the linker or the resolver would be a second
+    `InternetAddress` sit beneath the records, in `ltr8-internet`: a check in the linker or the resolver would be a second
     home for one family's rule, which is what `Atom.coherenceCheck` exists to prevent.
     **The pair's emptiness**: an `excluding` set covering every network
     `within` permits admits nothing, which is `{ min: 10 max: 3 }` with a different spelling. Cover over a prefix tree is

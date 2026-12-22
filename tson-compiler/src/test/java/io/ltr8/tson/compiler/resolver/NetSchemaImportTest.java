@@ -8,11 +8,12 @@ import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
-import io.ltr8.tson.schema.net.Ipv4Type;
+import io.ltr8.tson.internet.schema.Ipv4Type;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,7 @@ class NetSchemaImportTest {
             compiledRegistry.register(resolved);
         }
 
-        SchemaDocument netDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(TsonBundledSchemas.NET_ID))
+        SchemaDocument netDocument = new TsonSchemaParser(TsonInternet.LIBRARY.text())
                 .parseSchemaDocument();
         return new SchemaResolver(loader).resolveSchema(netDocument);
     }

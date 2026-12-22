@@ -5,9 +5,7 @@ import io.ltr8.tson.atom.parser.DecimalParser;
 import io.ltr8.tson.atom.parser.EnumParser;
 import io.ltr8.tson.atom.parser.FloatParser;
 import io.ltr8.tson.atom.parser.IntegerParser;
-import io.ltr8.tson.atom.parser.MacParser;
 import io.ltr8.tson.atom.parser.TextParser;
-import io.ltr8.tson.atom.parser.UuidParser;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -131,8 +129,9 @@ class AtomTypeExceptionTest {
         assertEquals("an RFC 3339 full-date",
                 rejecting(TEMPORAL.forName("date").orElseThrow(), "not-a-date").expected());
         assertEquals("an integer or based-integer form", rejecting(IntegerParser.UNCONSTRAINED, "twelve").expected());
-        assertEquals("a UUID", rejecting(UuidParser.UNCONSTRAINED, "nope").expected());
-        assertEquals("an EUI-48 MAC address", rejecting(MacParser.UNCONSTRAINED, "nope").expected());
+        assertEquals("a UUID", rejecting(BuiltinTypeVocabulary.lookup("uuid").orElseThrow(), "nope").expected());
+        assertEquals("an EUI-48 MAC address",
+                rejecting(BuiltinTypeVocabulary.lookup("mac").orElseThrow(), "nope").expected());
     }
 
     // ── A prohibition ────────────────────────────────────────────────────

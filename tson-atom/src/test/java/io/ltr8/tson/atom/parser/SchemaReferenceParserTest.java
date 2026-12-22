@@ -6,7 +6,7 @@ import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.SchemaReferenceType;
-import io.ltr8.tson.schema.net.IriType;
+import io.ltr8.tson.internet.schema.IriType;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
@@ -74,8 +74,8 @@ class SchemaReferenceParserTest {
                 && kernel.forStringContent(URI.class).isEmpty(), "the IRI family is no kernel family");
 
         AtomVocabulary net = AtomVocabulary.of(List.of(StandardLibraries.META.atoms(), StandardLibraries.NET.atoms()));
-        assertEquals(IriParser.UNCONSTRAINED, net.forName("iri").orElseThrow());
-        assertEquals(IriParser.REFERENCE, net.forBody(IriType.REFERENCE).orElseThrow());
+        assertEquals(net.forBody(IriType.IRI).orElseThrow(), net.forName("iri").orElseThrow());
+        assertEquals(net.forName("iri_reference").orElseThrow(), net.forBody(IriType.REFERENCE).orElseThrow());
         assertTrue(net.forStringContent(Iri.class).isPresent() && net.forStringContent(URI.class).isPresent());
     }
 }

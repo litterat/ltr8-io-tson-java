@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
+import io.ltr8.tson.schema.atom.TextRefusal;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.schema.meta.EnumBody;
@@ -71,7 +72,7 @@ public record EnumParser(EnumBody constraints, Normalization form) implements At
             }
         }
         throw new AtomValidationException(
-                TextParser.subject(text, value, form) + " is not a member of this enum -- expected one of "
+                TextRefusal.subject(text, value, form) + " is not a member of this enum -- expected one of "
                         + constraints.members(),
                 "one of (" + String.join(", ", constraints.members()) + ")");
     }

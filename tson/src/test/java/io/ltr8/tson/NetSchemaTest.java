@@ -10,9 +10,9 @@ import io.ltr8.internet.HostName;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.schema.net.HostType;
-import io.ltr8.tson.schema.net.HostnameType;
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.internet.schema.HostType;
+import io.ltr8.tson.internet.schema.HostnameType;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -161,7 +161,7 @@ class NetSchemaTest {
      */
     @Test
     void theSchemalessNamesAreNetTnsOwn() {
-        var net = Tson.standard().bindRegistry().core().resolveLinked(TsonBundledSchemas.NET_ID).entries();
+        var net = Tson.standard().bindRegistry().core().resolveLinked(TsonInternet.ID).entries();
         assertEquals(HostnameType.UNCONSTRAINED, net.get("hostname"));
         assertEquals(HostType.UNCONSTRAINED, net.get("host"));
         assertTrue(BuiltinTypeVocabulary.lookup("hostname").isPresent());

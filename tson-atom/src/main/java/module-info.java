@@ -20,7 +20,7 @@
  *       {@code IdentifierProfile}, and {@code DataNumbers}, §7.6's number grammar as {@code ltr8-number}'s
  *       switches set it.</li>
  *   <li>{@code io.ltr8.tson.atom.parser} -- the family implementations, <b>unexported</b>. A caller asks an
- *       index for an {@code AtomType} and never names {@code UuidParser}; the same rule
+ *       index for an {@code AtomType} and never names {@code IntegerParser}; the same rule
  *       {@code tson-compiler} applies to its own {@code lexer} and {@code reader} packages.</li>
  * </ul>
  *
@@ -35,8 +35,9 @@ module io.ltr8.tson.atom {
     requires transitive io.ltr8.tson.schema;
     requires transitive io.ltr8.tson.base;
     requires transitive io.ltr8.number;
+    // A schema over StandardLibraries.NET holds the library's constraint records as its bodies.
+    requires transitive io.ltr8.tson.internet;
     requires io.ltr8.iregex;
-    requires io.ltr8.uuid;
     requires io.ltr8.bytes;
     requires io.ltr8.unicode.units;
 }
