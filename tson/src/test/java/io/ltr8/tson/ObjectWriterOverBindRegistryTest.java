@@ -3,7 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.compiler.TsonObjectWriter;
@@ -87,8 +87,8 @@ class ObjectWriterOverBindRegistryTest {
 
     private static DataNameBinder pets(Class<?> dog, Class<?> cat) {
         return DataNameBinder.byNamespace(Map.of(
-                CanonicalIdentity.canonicalize(HOME), DataNameBinder.ofMap(Map.of("home", Home.class)),
-                CanonicalIdentity.canonicalize(PETS), DataNameBinder.ofMap(Map.of("pet", Pet.class, "dog", dog,
+                SchemaReference.parse(HOME).identity(), DataNameBinder.ofMap(Map.of("home", Home.class)),
+                SchemaReference.parse(PETS).identity(), DataNameBinder.ofMap(Map.of("pet", Pet.class, "dog", dog,
                         "cat", cat))), DataNameBinder.ofMap(Map.of()));
     }
 

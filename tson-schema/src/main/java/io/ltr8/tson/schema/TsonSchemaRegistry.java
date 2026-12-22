@@ -1,7 +1,7 @@
 package io.ltr8.tson.schema;
 
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import java.util.Collections;
@@ -106,7 +106,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     private static Map<String, TsonLibrary> byIdentity(List<TsonLibrary> libraries) {
         Map<String, TsonLibrary> byIdentity = new LinkedHashMap<>();
         for (TsonLibrary library : Objects.requireNonNull(libraries, "libraries")) {
-            String identity = CanonicalIdentity.canonicalize(library.id());
+            String identity = SchemaReference.parse(library.id()).identity();
             if (byIdentity.putIfAbsent(identity, library) != null) {
                 throw new IllegalArgumentException("two libraries name the identity '" + identity + "'");
             }
@@ -158,7 +158,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 
     /** The library naming {@code uri}'s identity, in any spelling of it. */
     public Optional<TsonLibrary> library(String uri) {
-        return Optional.ofNullable(libraries.get(CanonicalIdentity.canonicalize(uri)));
+        return Optional.ofNullable(libraries.get(SchemaReference.parse(uri).identity()));
     }
 
     /**
@@ -279,7 +279,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
                     + "never the bootstrap-produced form directly, "
                     + "materialized or not");
         }
-        return CanonicalIdentity.canonicalize(schema.id());
+        return SchemaReference.parse(schema.id()).identity();
     }
 
     private void checkOpen(TsonSchema schema) {
@@ -312,17 +312,13 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     }
 
     public Optional<TsonSchema> get(String uri) {
-        return getByCanonicalIdentity(CanonicalIdentity.canonicalize(uri));
+        return getByCanonicalIdentity(SchemaReference.parse(uri).identity());
     }
 
     /**
-     * {@link #get} for a caller that has <b>already</b> canonicalized -- the identity is taken as given and
-     * not checked, so passing a raw URI here silently misses.
-     *
-     * <p>Exists because canonicalizing is a {@code new URI(...)} parse and the read path was doing it three
-     * times for one document: once here, once in the resolution cache above it, once in the compiled-schema
-     * cache above that. One canonicalization now happens at the top of a read and is passed down. {@link
-     * #get} stays the door for anyone holding a URI as written.
+     * {@link #get} for a caller holding the identity ({@link SchemaReference#identity}) -- taken as given and not
+     * checked, so passing a reference as written here silently misses. A read reads its reference once, at the top,
+     * and passes the identity down; {@link #get} is the door for anyone holding a reference as written.
      */
     public Optional<TsonSchema> getByCanonicalIdentity(String canonicalIdentity) {
         return Optional.ofNullable(schemas.get(canonicalIdentity));

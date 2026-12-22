@@ -1,7 +1,7 @@
 package io.ltr8.tson.base.source;
 
-
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.FetchPolicy;
 
@@ -185,14 +185,14 @@ public final class HttpSchemaSource implements SchemaSource, AutoCloseable {
      * rule, never the allow-list -- see the class note.
      */
     private Target permitted(String reference) {
-        SchemaReference identity = SchemaReference.of(reference, fetchPolicy.requireContentHashPin());
-        URI base = hosts.get(identity.host());
+        SchemaReference identity = SourceReferences.fetchable(reference, fetchPolicy.requireContentHashPin());
+        URI base = hosts.get(identity.host().orElseThrow());
         if (base == null) {
-            throw SchemaReference.notPermitted(reference, hosts.isEmpty()
+            throw SourceReferences.notPermitted(reference, hosts.isEmpty()
                     ? "no host is allowed by this source"
-                    : "host '" + identity.host() + "' is not an allowed host");
+                    : "host '" + identity.host().orElseThrow() + "' is not an allowed host");
         }
-        return new Target(identity.canonical(), base.resolve(identity.uriPath()));
+        return new Target(identity.identity(), base.resolve(SourceReferences.uriPath(identity)));
     }
 
     /** Opens {@code location}, enforcing the time and size caps, and reads the body as UTF-8. */
@@ -273,7 +273,7 @@ public final class HttpSchemaSource implements SchemaSource, AutoCloseable {
          * with a Cyrillic {@code а}, is another name and is refused unless it is allowed itself.
          */
         public Builder allowHost(String host) {
-            return mapHost(host, "https://" + SchemaReference.asciiHost(host));
+            return mapHost(host, "https://" + SourceReferences.asciiHost(host));
         }
 
         /**
@@ -305,7 +305,7 @@ public final class HttpSchemaSource implements SchemaSource, AutoCloseable {
             if (!"https".equals(scheme) && !"http".equals(scheme)) {
                 throw new IllegalArgumentException("'" + base + "' is not an http or https URI");
             }
-            hosts.put(SchemaReference.hostKey(host), parsed);
+            hosts.put(SourceReferences.hostKey(host), parsed);
             return this;
         }
 

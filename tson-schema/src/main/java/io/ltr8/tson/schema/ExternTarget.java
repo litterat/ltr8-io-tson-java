@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.Extern;
@@ -25,14 +25,14 @@ import java.util.Set;
 public record ExternTarget(TsonSchema foreign, String type) {
 
     /**
-     * {@code extern}'s target in {@code registry}: empty where its schema is no identity or {@code registry} does not
-     * hold it.
+     * {@code extern}'s target in {@code registry}: empty where its schema is no schema reference or {@code registry}
+     * does not hold it.
      */
     public static Optional<ExternTarget> of(Extern extern, TsonSchemaRegistry registry) {
         String identity;
         try {
-            identity = CanonicalIdentity.canonicalize(extern.schema());
-        } catch (SchemaValidationException notAnIdentity) {
+            identity = SchemaReference.parse(extern.schema()).identity();
+        } catch (SchemaValidationException notAReference) {
             return Optional.empty();
         }
         return registry.getByCanonicalIdentity(identity).map(foreign -> new ExternTarget(foreign, extern.type()));
@@ -40,7 +40,7 @@ public record ExternTarget(TsonSchema foreign, String type) {
 
     /** The canonical identity of the schema the extern names. */
     public String schema() {
-        return CanonicalIdentity.canonicalize(foreign.id());
+        return SchemaReference.parse(foreign.id()).identity();
     }
 
     /**

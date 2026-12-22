@@ -3,7 +3,7 @@ package io.ltr8.tson.json;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
@@ -106,12 +106,12 @@ class JsonExternChoiceTagTest {
     }
 
     private static String identity(String uri) {
-        return CanonicalIdentity.canonicalize(uri);
+        return SchemaReference.parse(uri).identity();
     }
 
     private static ProcessorConfig config() {
         SchemaSource source = uri -> DOCUMENTS.entrySet().stream()
-                .filter(document -> CanonicalIdentity.sameIdentity(uri, document.getKey()))
+                .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                 .map(Map.Entry::getValue).findFirst()
                 .orElseThrow(() -> new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND,
                         "no document is served under '" + uri + "'", null));

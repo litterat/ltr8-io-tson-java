@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.BindMismatchException;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -98,7 +98,7 @@ class ValuesByNameTest {
 
     private static final SchemaSource SOURCE = uri -> {
         for (Map.Entry<String, String> document : DOCUMENTS.entrySet()) {
-            if (CanonicalIdentity.sameIdentity(uri, document.getKey())) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey()))) {
                 return document.getValue();
             }
         }

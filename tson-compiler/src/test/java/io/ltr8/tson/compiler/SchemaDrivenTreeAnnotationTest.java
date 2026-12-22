@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonValue;
 import org.junit.jupiter.api.Test;
@@ -67,7 +67,7 @@ class SchemaDrivenTreeAnnotationTest {
 
     private static TsonValue read(String data) {
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, SCHEMA_ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(SCHEMA_ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

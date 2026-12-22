@@ -1,6 +1,6 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.encoding.plan.UnboundValues;
 import io.ltr8.tson.json.reader.ExternReader;
@@ -111,8 +111,9 @@ public final class JsonCompiledSchemaRegistry {
      * @throws io.ltr8.tson.base.ContentHashMismatchException if {@code uri} pins a hash the schema does not have
      */
     Optional<TsonSchema> linked(String uri) {
-        Optional<TsonSchema> linked = schemas.load(CanonicalIdentity.canonicalize(uri));
-        linked.ifPresent(schema -> schema.verifyPin(uri));
+        SchemaReference reference = SchemaReference.parse(uri);
+        Optional<TsonSchema> linked = schemas.load(reference.identity());
+        linked.ifPresent(schema -> schema.verifyPin(reference));
         return linked;
     }
 

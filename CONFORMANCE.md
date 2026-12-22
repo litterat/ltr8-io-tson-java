@@ -162,9 +162,10 @@ round trip on both paths: `TsonTreeWriter` re-emits a node's own, and `TsonObjec
 bound class captured by declaring an `Annotations` component.
 
 **An extern's schema is loaded as an import is, and judged before it is fetched where it can be.** ([TSON-SCHEMA]
-§5.13.) An extern whose `schema` is a relative reference or carries a fragment names no identity and is refused, as
-an `!!import` of one is. A schema that reaches itself is a cycle named by its path, each extern edge marked with its
-entry (`a.tn -[extern 'x']-> b.tn -> a.tn`), and that holds for a schema handed over as text as for one loaded by
+§5.13.) An extern whose `schema` is no schema reference — a relative reference, another scheme, a fragment, a
+query that is no pin — is refused, as an `!!import` of one is, naming the extern and the rule. A schema that
+reaches itself is a cycle named by its path, each extern edge marked with its entry
+(`a.tn -[extern 'x']-> b.tn -> a.tn`), and that holds for a schema handed over as text as for one loaded by
 identity: the document is in flight under its own `!!id`, so a reference to that identity is never fetched. A closure
 reaching the kernel of another revision through an extern is refused before that kernel is fetched, naming both
 kernels. A foreign schema that is not available keeps its own classification, `SCHEMA_NOT_FOUND` with the extern

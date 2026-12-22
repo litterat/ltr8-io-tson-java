@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TestDocuments;
@@ -85,7 +85,7 @@ class HeldFieldValueTest {
                 !schema
                 """ + body;
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, SCHEMA_ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(SCHEMA_ID))) {
                 return schema;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

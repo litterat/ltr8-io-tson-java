@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.LimitsPolicy;
@@ -311,8 +311,8 @@ class TsonSchemaRegistryTest {
             registry.register(schema(id, registry));
         }
 
-        assertEquals(ids.stream().map(CanonicalIdentity::canonicalize).sorted().toList(),
-                registry.schemas().stream().map(held -> CanonicalIdentity.canonicalize(held.id())).toList());
+        assertEquals(ids.stream().map(text -> SchemaReference.parse(text).identity()).sorted().toList(),
+                registry.schemas().stream().map(held -> SchemaReference.parse(held.id()).identity()).toList());
     }
 
     @Test

@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.suite.SuiteBindings;
@@ -31,7 +31,7 @@ class NamespaceFacetsTest {
                 }
                 """.formatted(declarations);
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, META)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(META))) {
                 return text;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

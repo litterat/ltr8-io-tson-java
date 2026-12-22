@@ -1,6 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
@@ -51,7 +51,7 @@ class DeclaredReadTest {
 
     private static final SchemaSource SOURCE = uri -> {
         for (Map.Entry<String, String> document : SCHEMAS.entrySet()) {
-            if (CanonicalIdentity.sameIdentity(uri, document.getKey())) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey()))) {
                 return document.getValue();
             }
         }

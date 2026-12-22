@@ -707,16 +707,15 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `CrossEncodingParityTest` compares codes, so the two encodings must sort one malformed input the same way.
 
 - [ ] **The shared corpus states little about [TSON-DATA] §2.2.1's content-hash pins.** One vector pins a fixture
-  wrongly (`class2/link/invalid/one-identity-imported-under-two-pins`); two MUSTs go unmeasured across
-  implementations: a query parameter that is not a recognized hash algorithm is an error rather than silently
-  retained, and a hashed reference whose target carries no id line is refused (the hash input having no boundary).
-  Both are expressible at the `class2/validate` layer, where a subject's own `!!import` names a corpus fixture the
+  wrongly (`class2/link/invalid/one-identity-imported-under-two-pins`); one MUST goes unmeasured across
+  implementations: a hashed reference whose target carries no id line is refused (the hash input having no boundary).
+  It is expressible at the `class2/validate` layer, where a subject's own `!!import` names a corpus fixture the
   runner serves.
   What is *not* expressible is which registration route recorded the hash — a corpus subject always reaches
   its schema through the runner's `SchemaSource`, where a host application registering a schema from text it
-  holds is the case this repo covers in `TsonValidateTest`. The category is settled for all three: [TSON-SCHEMA]
-  §10.2 makes a mismatch a resolver error, and the other two are §2.2.1 errors with no category of their own, which
-  [TSON-DATA] §8.1 gives to the layer that detects them -- the resolver, following the reference.
+  holds is the case this repo covers in `TsonValidateTest`. The category is settled for both: [TSON-SCHEMA]
+  §10.2 makes a mismatch a resolver error, and the other is a §2.2.1 error with no category of its own, which
+  [TSON-DATA] §8.1 gives to the layer that detects it -- the resolver, following the reference.
 
 - [ ] **Counting the rest of [TSON-DATA] §9.1's resource limits, and [TSON-SCHEMA] §11.5's.** The whole table is
   stated: `spec/m/policy.tn`'s `policy.limits` declares all sixteen, optional with the spec's defaults, and `LimitsPolicy`

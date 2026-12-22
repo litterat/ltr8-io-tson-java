@@ -3,7 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -79,7 +79,7 @@ final class ExternWorld {
 
     private ProcessorConfig config() {
         SchemaSource source = uri -> documents.entrySet().stream()
-                .filter(document -> CanonicalIdentity.sameIdentity(uri, document.getKey()))
+                .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                 .map(Map.Entry::getValue).findFirst()
                 .orElseThrow(() -> new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND,
                         "no document is served under '" + uri + "'", null));

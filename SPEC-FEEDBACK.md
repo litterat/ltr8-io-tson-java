@@ -825,29 +825,31 @@ things follow.
 `numeric` is shared the same way and should stay so: the kernel's own facets count with `integer` and `numeric.count`
 (`min_items`, `max_length`), so the type system cannot describe itself without them. It has no such need of RFC 3987.
 
-**What is running.** As `meta.tn` declares. An `!!id` or `!!import` value and an extern's `schema` are read by the
-`iri_reference` atom and then to a canonical identity by the processor's own reference grammar; a value with no
-canonical identity is a resolver error. The resolved model holds an extern's `schema` as its text, and the identity
-and the pin are read out of that text again at each use. The kernel's atoms read `iri` and `iri_reference` to the
-host's IRI and URI classes, and a writer names an ASCII value of either class `uri` or `uri_reference`, which are
-`net.tn`'s names. What follows is a proposal: none of it is built.
+**What is running.** The kernel is as `meta.tn` declares: an extern's `schema` is typed `iri_reference`, and the
+kernel's atoms read `iri` and `iri_reference` to the host's IRI and URI classes, a writer naming an ASCII value of
+either class `uri` or `uri_reference`, which are `net.tn`'s names. The reading of a reference is the value below, #26
+stating where it diverges from Parts 1 to 3: an `!!id`, an `!!import`, an extern's `schema` and a schema source's key
+are each read into a schema reference, the identity and the pin taken from the value and not from the text. The
+resolved model still holds an extern's `schema` as its text, read into the value where it is used. The kernel type
+and the move of the IRI family into `net.tn` are not built.
 
-**Suggested resolution.**
+**Suggested resolution.** The design, as ruled:
 - **The kernel declares a reference type of its own**, an atom whose value is [TSON-DATA] §2.2.1's reference and
-  nothing wider: what an `!!import` value may be, read to its canonical identity, with its optional pin. `extern`'s
-  `schema` is typed with it, and §2.2.1 names it as the type of a header value, so the grammar a processor already
-  applies to a reference is the one the kernel states. Its name is open (`meta.reference` would do).
-- **Its value is a schema reference and no IRI**: the document's identity, and the content hash where the reference
-  pins one. The pin is part of the value and no part of the identity (§2.2.1), so two references name one document
-  where their identities are equal and are one value where their pins are equal too; the scheme and the host's
-  spelling stay spellings. A processor then holds it in a value type of its own, built for it, carrying the identity
-  and the pin as read, and never in its host's IRI or URI type: nothing a schema reference is judged by is RFC 3987's
-  once it is read, and no library's host type is claimed by the kernel.
+  nothing wider, with **no facets**: what an `!!import` value may be, read to its canonical identity, with its
+  optional pin. `extern`'s `schema` is typed with it, and §2.2.1 names it as the type of every header value, `!!id`
+  and `!!import` read the same, so the grammar a processor applies to a reference is the one the kernel states. Its
+  name is open (`meta.schema_reference` would do; `meta.reference` collides with §4.2's reference).
+- **Its value is a schema reference and no IRI**: the document's identity, the host's canonical text (or none) plus
+  the path, and the SHA-256 pin where the reference carries one. The pin is part of the value and no part of the
+  identity (§2.2.1), so two references name one document where their identities are equal and are one value where
+  their pins are equal too; the scheme and the host's spelling stay spellings. A processor holds it in a value type
+  of its own, never in its host's IRI or URI type. It is an IRI reference under the covers, constrained (#26), and its
+  host stays §2.2.1's internationalised `host`, so an implementation needs a host reader but not `net.tn`.
 - **`net.tn` declares all of `net`**: `iri_type`, `scheme_name` and `scheme_set` move there beside `uri_type`, with
   the root names `iri` and `iri_reference`. §9's table and its "what the kernel holds" paragraph lose `iri`.
 - **`atom.specification`'s `spec` needs a ruling**, since a specification's address is no schema reference. Either it
-  becomes `text`, which is enough if no rule reads it as an IRI, or the kernel's type is the general one, an
-  IRI-reference with no facets, serving both fields and leaving the first point above as it is.
+  becomes `text`, which is enough if no rule reads it as an IRI, or it keeps a general IRI type from `net.tn`, which
+  the kernel could then not name.
 
 **What it costs.** `iri` and `iri_reference` are names every schema writes with no import today. A schema using
 either then imports `net.tn` or `core.tn`, which is the price §9 already sets on every other network family. The
@@ -951,3 +953,81 @@ closure; a map nested as an entry declares at least one member". §8.1 says the 
 **Open with it.** Whether a nested map follows. Nothing found here forces it either way: an empty nested map would
 declare a namespace with no member, which nothing can be reached through, and §4.1's "It declares at least one
 member" states the nested rule on its own.
+
+## 26. [TSON-DATA] §2.2.1, §3.3: a schema reference is wider than any rule reads, and `!!id` alone has a spelling rule
+
+**The problem.** Three things the text states about a reference do not fit together.
+- **The syntax is wider than the value.** A directive argument is "an IRI-reference" (§3.3), and §2.2.1 then refuses
+  forms of one piecemeal (userinfo, a port, a fragment, a relative path with no host) and says nothing of the rest:
+  any scheme, a network-path reference, `file://host/…`, an empty path. Each of those reads, under the stated
+  reductions, to an identity it plainly does not name (`ftp://example.com/x.tn` is `https://example.com/x.tn`'s;
+  `file://example.com/x.tn` a hosted identity; `https://example.com` the identity `example.com`).
+- **The query is judged nowhere in particular.** §2.2.1 makes a query that is not a hash parameter an error, and a
+  truncated hash one, but not when: a processor that strips the query to form the identity and reads the pin only on
+  a resolution never refuses `?v=1` on a reference it does not follow, nor `?sha256=a&sha256=b` (which one is it?).
+- **A document's own name has a rule a reference to it does not.** `!!id` "is written in canonical form, and only
+  so", while a reference "MAY use any spelling of the same identity". The two are read differently for no rule that
+  needs it: identity is compared as canonical text either way, and the strict form refuses a document whose name is
+  spelled in A-labels that every reference to it may spell so.
+
+**What is running.** The behaviour below, which the text of Parts 1 to 3 does not state; none of them is changed.
+- One reading for every reference: `!!id`, `!!import`, an extern's `schema` and a schema library's key. An `!!id`
+  is read as an `!!import` is, any spelling of its identity admitted and read to its canonical form: `!!id:"https://Example.COM/x.tn"` and `!!id:"https://xn--bcher-kva.example/x.tn"` name
+  `example.com/x.tn` and `bücher.example/x.tn`.
+- The reference is an IRI reference (RFC 3987) constrained: `http` or `https` (any ASCII case) with a host, or an
+  absolute path written bare or after `file:` with an empty authority or none. Refused, each a resolver error: any
+  other scheme, `file://host/…`, a network-path reference `//host/…`, a hosted scheme with no host, a relative path,
+  an empty path, userinfo, a port, a fragment, a dot-segment, and the forms §2.2.1 already refuses in a host or path.
+- The query, when present, is exactly one `sha256=` of 64 lowercase hex digits. Any other parameter, a second one (a
+  repeated `sha256` included), an empty query (`x.tn?`), a trailing `&`, and uppercase or truncated hex are refused
+  when the reference is read, whether or not it is ever resolved.
+- The scheme is no part of the value: a hosted reference's canonical text is `https://` plus its identity, and a
+  local one's its path, each with `?sha256=` and the pin where it has one.
+- The parser checks only that a directive's argument is a single-line quoted token. `!!id:"not a uri"` parses; that
+  it is no schema reference is a resolver error, as every other refusal of a reference already was. A schema
+  document's header is judged by its resolver; a data document's, `!!id` and `!!import`s alike, on every read of it,
+  schemaless included, each refusal reported at its own directive.
+- A reference longer than 8,192 code points is refused under §9.1, the document not judged (#17).
+
+**The statements it diverges from.**
+- [TSON-DATA] §2.2.1: "**`!!id` is written in canonical form, and only so.** An identifying URI MUST already be
+  canonical apart from scheme and hash query … `!!id:"https://Example.COM/x.tn"` and
+  `!!id:"https://xn--bcher-kva.example/x.tn"` are errors … An identifier that is not in this form is an error, not a
+  candidate for normalization". Both examples are read, and so is every other spelling of an identity.
+- [TSON-DATA] §2.2.1: "it does so for a document's own name and for a reference to it differently", introducing the
+  two bullets; the two are read alike.
+- [TSON-DATA] §2.2.1: "The scheme is a *transport hint* … a consumer MAY fetch by whichever scheme its policy allows",
+  with the reductions "(1) remove the scheme and its `://` delimiter, and (2) remove the query component", which
+  admit every scheme; only `http`, `https` and `file` are read.
+- [TSON-DATA] §2.2.1: "A reference with no authority component (a local `file:`-style or path-only reference) has an
+  empty host", silent on `file://host/…` and on an authority with no scheme, both refused.
+- [TSON-DATA] §2.2.1: "a query component, when present, MUST consist solely of hash parameters, and a query parameter
+  whose name is not a recognized hash algorithm is an error"; the one parameter is `sha256`, once, and the error is
+  raised where the reference is read.
+- [TSON-DATA] §3.3: "in every directive of this series the argument is an **IRI-reference** (RFC 3987 §2.2): a URI,
+  a relative or file reference …", and the table's "IRI-reference" for `id` and `import`: a relative reference is
+  refused, and the parser does not judge the argument's syntax at all.
+- [TSON-SCHEMA] §2.2: "Every directive value is an IRI-reference ([TSON-DATA] §3.3)"; §2.2.3 and §7.1: "The
+  directive value is an IRI-reference identifying a published schema document", "Each directive value is an
+  IRI-reference identifying a published schema document".
+- [TSON-SCHEMA] §5.13: `schema` is "a reference to a published schema document on an `!!import` value's terms",
+  typed `iri_reference`, which admits what the terms refuse (#23).
+- [TSON-SCHEMA] §10.3: "The identity profile holds a document's own `!!id` to one spelling — the canonical form".
+- [TSON-JSON] §1.6, item 18: "`!!id` is written only in canonical form, while a reference may use any spelling of
+  the same identity".
+
+**Why each.** Both lenient, because nothing compares a spelling: an identity is compared as canonical text, a
+registry is keyed by it, and §2.2.1's serving rule ("serving it at its identity path") is met by the canonical text a
+processor derives, not by the spelling a document carries. The constraints, because each refused form either names
+no document (`?v=1`, a fragment) or names one the reductions would misread (another scheme, `file://host`, an
+empty path), and a total grammar is easier to implement than a list of refusals over RFC 3987's. Eager, because a
+reference that will be refused when followed is wrong when written, and a processor that never follows it otherwise
+reports nothing. The parser's check goes because the reference's grammar is the resolver's question everywhere else,
+and because the parse layer's check named the `iri_reference` atom, a type #23 moves out of the kernel.
+
+**Suggested resolution.** §2.2.1 states the grammar of a schema reference as the constrained IRI reference above
+(schemes, authority, path, the one-pin query), replaces its two bullets with one ("every reference, a document's own
+`!!id` among them, may use any spelling of its identity and is read to its canonical form"), and says the query is
+judged when the reference is read. §3.3 says a directive's argument is a single-line quoted token whose value is a
+schema reference (§2.2.1), refused as a resolver error. [TSON-SCHEMA] §2.2, §2.2.3, §7.1 and §10.3 and [TSON-JSON]
+§1.6 follow. #23's kernel type then states the grammar as a type.

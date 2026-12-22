@@ -6,6 +6,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.compiler.TsonDataParser;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
@@ -121,10 +122,8 @@ class Class2ConformanceSuiteTest {
 
     /** The corpus's own schemas, by the path under {@code schemas/} their identity ends in. */
     private static String fetchSuiteSchema(String uri) {
-        String prefix = "https://tson.io/test-suite/schemas/";
-        String identity = uri.startsWith("//") ? "https:" + uri : uri;
-        int query = identity.indexOf('?');
-        identity = query < 0 ? identity : identity.substring(0, query); // a ?sha256= pin is no part of the file
+        String prefix = "tson.io/test-suite/schemas/";
+        String identity = SchemaReference.parse(uri).identity();
         if (identity.startsWith(prefix)) {
             Path file = SuiteCheckout.schemasRoot().orElseThrow().resolve(identity.substring(prefix.length()));
             try {
@@ -134,7 +133,7 @@ class Class2ConformanceSuiteTest {
                         "no such corpus schema: " + file, e);
             }
         }
-        return TsonBundledSchemas.fetch(identity);
+        return TsonBundledSchemas.fetch(uri);
     }
 
     // ── Schema-layer vectors: §8's resolved output ───────────────────────

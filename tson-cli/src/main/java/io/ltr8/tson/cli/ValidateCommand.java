@@ -11,7 +11,7 @@ import io.ltr8.tson.compiler.TsonDiagnostics;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -79,7 +79,7 @@ final class ValidateCommand {
         // policy has to come from the instance that judges -- including on a run that fails classification
         // and judges nothing, whose report carries the same envelope as any other.
         SchemaSource source = uri -> {
-            String text = schemas.get(CanonicalIdentity.canonicalize(uri));
+            String text = schemas.get(SchemaReference.parse(uri).identity());
             if (text == null) {
                 // SchemaFetchException, not an IllegalStateException: this is a source saying it will not
                 // supply a schema, which is the one thing the fetch contract names a type for. Anything else
@@ -171,7 +171,7 @@ final class ValidateCommand {
         // that need it. (A --schema that does not load binds every JSON input, so bind() fails the run.)
         Set<String> broken = new HashSet<>();
         for (String id : declaredIds) {
-            String identity = CanonicalIdentity.canonicalize(id);
+            String identity = SchemaReference.parse(id).identity();
             if (tson.schemaRegistry().getByCanonicalIdentity(identity).isPresent()) {
                 continue;   // loaded already, as an import of one before it
             }
@@ -279,7 +279,7 @@ final class ValidateCommand {
                             List<String> declaredIds, OutputFormat format, CliPolicy policy) {
         String identity;
         try {
-            identity = CanonicalIdentity.canonicalize(binding.schema());
+            identity = SchemaReference.parse(binding.schema()).identity();
         } catch (SchemaValidationException e) {
             System.out.println(format.render(ValidationRun.failed(policy, Diagnostic.Code.SCHEMA_NOT_PERMITTED,
                     "--schema \"" + binding.schema() + "\" is neither a file nor a schema identity ("
@@ -359,7 +359,7 @@ final class ValidateCommand {
         } else {
             // Key by canonical identity so a data file's plain !!import resolves against a schema whose
             // !!id carries a ?sha256= pin (the hash is not identity, §2.2.1).
-            schemas.put(CanonicalIdentity.canonicalize(id), text);
+            schemas.put(SchemaReference.parse(id).identity(), text);
             declaredIds.add(id);
         }
         return id;

@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.source.SchemaSource;
@@ -90,9 +90,9 @@ class ExternLocalSubtypeCompileTest {
     @Test
     void aBindCompileBindsTheLocalSubtypeToItsOwnClass() {
         DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.byNamespace(Map.of(
-                        CanonicalIdentity.canonicalize(LOCAL), DataNameBinder.ofMap(Map.of("holder", Holder.class,
+                        SchemaReference.parse(LOCAL).identity(), DataNameBinder.ofMap(Map.of("holder", Holder.class,
                                 "mine", Mine.class, "memo", Memo.class)),
-                        CanonicalIdentity.canonicalize(ORDER), DataNameBinder.ofMap(Map.of("order", Order.class))),
+                        SchemaReference.parse(ORDER).identity(), DataNameBinder.ofMap(Map.of("order", Order.class))),
                 DataNameBinder.ofMap(Map.of()))).build();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linked(), ValueReaderFactoryRegistry.bind(context));
         List<Diagnostic> problems = new ArrayList<>();

@@ -24,7 +24,7 @@ import io.ltr8.tson.compiler.TsonCompiledVocabulary;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.reader.NamespaceInstanceReader;
 import io.ltr8.tson.compiler.stream.ListEventSource;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
@@ -157,8 +157,8 @@ public final class SchemaResolver {
      * {@code document.id()} must be present -- optional in the grammar ([TSON-DATA] §2.2), required of a schema
      * registered under its own name (§2.2.1: "publishing a schema... REQUIRES !!id"), which is what this resolver
      * is about to do with {@code document}; §10.1's registration of an id-less schema under an application-supplied
-     * identity is not a route this resolver offers; (2) that {@code !!id} must be a well-formed canonical-identity candidate
-     * ({@link CanonicalIdentity#validate}) -- the same check {@link TsonSchemaRegistry#register} would run anyway,
+     * identity is not a route this resolver offers; (2) that {@code !!id} and every {@code !!import} must be schema
+     * references ({@link SchemaReference#parse}) -- the same reading {@link TsonSchemaRegistry#register} gives the id,
      * just surfaced here, before resolution work is spent on a document that could never actually be registered.
      * Both are the author's error, so both throw {@link SchemaValidationException} naming the actual problem,
      * which the collecting front door reports as a schema error against the document as a whole.
@@ -251,9 +251,9 @@ public final class SchemaResolver {
                 "!!id is required to register this schema under its own name, but is absent -- an id-less schema "
                         + "is a development artifact ([TSON-SCHEMA] §2.2.1, §10.1), and this schema has no name to "
                         + "be registered under"));
-        CanonicalIdentity.validate(id);
+        String identity = SchemaReference.parse(id).identity();
         for (String importUri : document.imports()) {
-            CanonicalIdentity.canonicalize(importUri);
+            SchemaReference.parse(importUri);
         }
 
         IdentifierPolicy names = loader.identifierPolicy();
@@ -301,7 +301,7 @@ public final class SchemaResolver {
         // has to carry each one's position onto the node it produced -- see SchemaDesugarer.schemaMap. Every
         // position lookup below goes through this copy, so a rewritten declaration is located like any other.
         SchemaPositions positions = declarationPositions.copy();
-        Problems problems = new Problems(CanonicalIdentity.canonicalize(id), positions, receiver);
+        Problems problems = new Problems(identity, positions, receiver);
         // Desugaring rewrites each sugar form in place and adds no declaration, so the declarations below are
         // exactly the ones the author wrote.
         SchemaDocument desugared = SchemaDesugarer.desugar(document,
@@ -333,7 +333,7 @@ public final class SchemaResolver {
         // variant's, an element's) is carried as a name, judged by the linker, and orders nothing. The imports are
         // ready before anything starts; every value the document reads is read at a checkpoint (Vocabulary).
         OnDemand onDemand = new OnDemand(declarations, Set.copyOf(namespace.keySet()), problems, facts);
-        WaitOrder waitOrder = new WaitOrder(CanonicalIdentity.canonicalize(id), namespace, declarations,
+        WaitOrder waitOrder = new WaitOrder(identity, namespace, declarations,
                 limits.maxWaitDepth(),
                 (pending, tree) -> loader.compileReady(readySoFar(document, namespace, origins, facts), pending,
                         tree));
@@ -1216,7 +1216,7 @@ public final class SchemaResolver {
         Map<String, Top> merged = new LinkedHashMap<>();
         Set<String> alreadyImported = new LinkedHashSet<>();
         for (String importUri : TsonResolvedSchema.namespaceSources(document.imports())) {
-            if (!alreadyImported.add(CanonicalIdentity.canonicalize(importUri))) {
+            if (!alreadyImported.add(SchemaReference.parse(importUri).identity())) {
                 continue;
             }
             TsonSchema imported = loader.resolveLinked(importUri);
@@ -1270,7 +1270,12 @@ public final class SchemaResolver {
         Externs.written(declarations).forEach((name, written) -> written.schema().ifPresent(uri -> {
             String through = "'" + name + "' is an extern of '" + written.type().orElse("") + "' in '" + uri + "'";
             try {
-                CanonicalIdentity.canonicalize(uri);
+                SchemaReference.parse(uri);
+            } catch (SchemaValidationException notAReference) {
+                throw new SchemaValidationException(through + ", whose schema is no schema reference: "
+                        + notAReference.getMessage(), notAReference);
+            }
+            try {
                 loader.resolveLinkedForExtern(uri, name);
             } catch (SchemaFetchException unavailable) {
                 throw new SchemaFetchException(unavailable.uri(), unavailable.reason(), through

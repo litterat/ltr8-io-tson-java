@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
@@ -53,10 +53,10 @@ class KindMembersTest {
 
     private static TsonSchema link(String schema, String imported) {
         return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }
-            if (CanonicalIdentity.sameIdentity(uri, IMPORT_ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(IMPORT_ID))) {
                 return imported;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

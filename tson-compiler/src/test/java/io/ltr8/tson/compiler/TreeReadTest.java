@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -39,7 +39,7 @@ class TreeReadTest {
 
     private static TsonCompiledVocabularyRegistry core() {
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, SCHEMA_ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(SCHEMA_ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

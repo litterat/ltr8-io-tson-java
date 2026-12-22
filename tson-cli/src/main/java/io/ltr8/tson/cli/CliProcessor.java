@@ -2,7 +2,7 @@ package io.ltr8.tson.cli;
 
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.atom.StandardLibraries;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.compiler.TsonDocumentHeader;
@@ -86,17 +86,18 @@ final class CliProcessor {
             throw new IllegalStateException("cli.tn's header does not read: it has no !!id");
         }
         Map<String, TsonLibrary> byIdentity = candidates.stream()
-                .collect(Collectors.toMap(library -> CanonicalIdentity.canonicalize(library.id()),
+                .collect(Collectors.toMap(library -> SchemaReference.parse(library.id()).identity(),
                         Function.identity()));
         List<TsonLibrary> composed = new ArrayList<>();
-        for (String reference : header.imports()) {
-            String identity = CanonicalIdentity.canonicalize(reference);
+        for (String written : header.imports()) {
+            SchemaReference reference = SchemaReference.parse(written);
+            String identity = reference.identity();
             TsonLibrary library = byIdentity.get(identity);
             if (library == null) {
                 throw new IllegalStateException("cli.tn imports '" + identity + "', which is the identity of no "
                         + "library tson-cli holds -- remove the import or add the library to the module");
             }
-            Optional<String> pin = CanonicalIdentity.declaredSha256(reference);
+            Optional<String> pin = reference.pin();
             if (pin.isEmpty()) {
                 throw new IllegalStateException("cli.tn imports '" + identity + "' with no ?sha256= pin, which "
                         + "every one of its imports carries -- pin it, then " + RESTAMP);

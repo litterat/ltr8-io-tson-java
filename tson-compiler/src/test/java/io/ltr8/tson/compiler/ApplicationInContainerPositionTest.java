@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -51,7 +51,7 @@ class ApplicationInContainerPositionTest {
                 }
                 """.formatted(declarations);
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
@@ -76,7 +76,7 @@ class ApplicationInContainerPositionTest {
      * application closing in place.
      */
     private static List<String> unpositioned(TsonCompiledSchema compiled) {
-        String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(compiled.schema().id());
+        String own = io.ltr8.tson.base.SchemaReference.parse(compiled.schema().id()).identity();
         return compiled.schema().entries().entrySet().stream()
                 .filter(e -> compiled.schema().positionOf(e.getKey()).isEmpty())
                 .filter(e -> compiled.schema().originOf(e.getKey()).equals(own))

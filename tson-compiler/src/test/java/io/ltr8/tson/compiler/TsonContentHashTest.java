@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.ContentHashMismatchException;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -78,19 +79,19 @@ class TsonContentHashTest {
     @Test
     void verifyPassesAMatchingPinAndRejectsAMismatch() {
         byte[] doc = utf8("!!id:\"x\"\nabc");   // body "abc" hashes to SHA_ABC
-        TsonContentHash.verify(doc, "https://x/s.tn?sha256=" + SHA_ABC);   // no throw
+        TsonContentHash.verify(doc, SchemaReference.parse("https://x/s.tn?sha256=" + SHA_ABC));   // no throw
         assertThrows(ContentHashMismatchException.class,
-                () -> TsonContentHash.verify(doc, "https://x/s.tn?sha256=" + "0".repeat(64)));
+                () -> TsonContentHash.verify(doc, SchemaReference.parse("https://x/s.tn?sha256=" + "0".repeat(64))));
     }
 
     @Test
     void verifyIsANoOpForAnUnpinnedReference() {
-        TsonContentHash.verify(utf8("!!id:\"x\"\nabc"), "https://x/s.tn");   // no throw
+        TsonContentHash.verify(utf8("!!id:\"x\"\nabc"), SchemaReference.parse("https://x/s.tn"));   // no throw
     }
 
     @Test
     void verifyRefusesAPinOnADocumentWithNoHash() {
         assertThrows(ContentHashMismatchException.class,
-                () -> TsonContentHash.verify(utf8("!!id:\"x\""), "https://x/s.tn?sha256=" + SHA_ABC));
+                () -> TsonContentHash.verify(utf8("!!id:\"x\""), SchemaReference.parse("https://x/s.tn?sha256=" + SHA_ABC)));
     }
 }

@@ -1,6 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.schema.TsonSchema;
 
@@ -45,7 +45,7 @@ class ExternLoadingTest {
         Tson tson = world.tson();
         TsonSchema linked = tson.resolve(ExternWorld.text("https://example.test/subject.tn",
                 extern("a", ORDER_1, "order") + extern("b", ORDER_2, "order") + extern("c", ORDER_1, "card")));
-        assertEquals(List.of(CanonicalIdentity.canonicalize(ORDER_1), CanonicalIdentity.canonicalize(ORDER_2)),
+        assertEquals(List.of(SchemaReference.parse(ORDER_1).identity(), SchemaReference.parse(ORDER_2).identity()),
                 linked.externSchemas());
         assertTrue(tson.schemaRegistry().get(ORDER_1).isPresent(), "an extern's schema is registered as an import is");
     }
@@ -56,9 +56,10 @@ class ExternLoadingTest {
         TsonSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
                 extern("a", ORDER_1, "order") + extern("b", ORDER_2, "order") + extern("c", ORDER_1, "card"),
                 "https://example.test/shared.tn"));
-        assertEquals(List.of(CanonicalIdentity.canonicalize(ExternWorld.CORE),
-                CanonicalIdentity.canonicalize("https://example.test/shared.tn"), CanonicalIdentity.canonicalize(ORDER_1),
-                CanonicalIdentity.canonicalize(ORDER_2)), linked.dependencies());
+        assertEquals(List.of(SchemaReference.parse(ExternWorld.CORE).identity(),
+                SchemaReference.parse("https://example.test/shared.tn").identity(),
+                SchemaReference.parse(ORDER_1).identity(), SchemaReference.parse(ORDER_2).identity()),
+                linked.dependencies());
     }
 
     @Test

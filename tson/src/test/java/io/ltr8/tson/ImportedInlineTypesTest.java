@@ -1,6 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -58,7 +58,7 @@ class ImportedInlineTypesTest {
 
     private static Tson tson(Map<String, String> documents) {
         SchemaSource source = uri -> documents.entrySet().stream()
-                .filter(document -> CanonicalIdentity.sameIdentity(uri, document.getKey()))
+                .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                 .map(Map.Entry::getValue).findFirst()
                 .orElseThrow(() -> new IllegalStateException("unexpected fetch: " + uri));
         return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));

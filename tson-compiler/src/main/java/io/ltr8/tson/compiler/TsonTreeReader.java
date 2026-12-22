@@ -407,7 +407,10 @@ public final class TsonTreeReader {
         }
         try {
             TsonReadContext ctx = continuing(peek); // any !!import it declares is overridden by withSchema
-            TsonValue result = readAgainstSchema(schemaUris, ctx, typeName);
+            if (HeaderReferences.judged(peek.start(), receiver) == null) {
+                return refusedHeader(ctx);
+            }
+            TsonValue result = readAgainstSchema(schemaUris, null, ctx, typeName);
             requireDocumentEnd(ctx);
             return result;
         } catch (RuntimeException e) {
@@ -496,9 +499,14 @@ public final class TsonTreeReader {
 
     /** The document's value and header, from a header already read -- shared by the source and peek routes. */
     private TsonDocument documentFrom(TsonReadContext ctx, DocumentStart start) {
+        List<SchemaReference> references = HeaderReferences.judged(start, receiver);
+        if (references == null) {
+            refusedHeader(ctx);
+            return null;
+        }
         TsonValue root = (tree == null || start.imports().isEmpty())
                 ? schemaless.read(ctx)
-                : readAgainstSchema(start.imports(), ctx, null);
+                : readAgainstSchema(start.imports(), references, ctx, null);
         requireDocumentEnd(ctx);
         return new TsonDocument(start.id(), start.imports(), root);
     }
@@ -514,6 +522,10 @@ public final class TsonTreeReader {
 
     /** The document's value alone, from a header already read -- shared by the source and peek routes. */
     private TsonValue valueFrom(TsonReadContext ctx, DocumentStart start, boolean ignoreSchema) {
+        List<SchemaReference> references = HeaderReferences.judged(start, receiver);
+        if (references == null) {
+            return refusedHeader(ctx);
+        }
         boolean schemaless = ignoreSchema || tree == null || start.imports().isEmpty();
         if (schemaless && !start.imports().isEmpty()) {
             // A document naming a schema, read without it: its field names are that schema's to judge.
@@ -521,7 +533,7 @@ public final class TsonTreeReader {
         }
         TsonValue result = schemaless
                 ? this.schemaless.read(ctx)
-                : readAgainstSchema(start.imports(), ctx, null);
+                : readAgainstSchema(start.imports(), references, ctx, null);
         requireDocumentEnd(ctx);
         return result;
     }
@@ -532,8 +544,11 @@ public final class TsonTreeReader {
         }
         try {
             TsonReadContext ctx = TsonReadContext.of(stream, receiver, policy.identifierPolicy());
-            ctx.next(); // the header: any !!import it declares is overridden by withSchema
-            TsonValue result = readAgainstSchema(schemaUris, ctx, typeName);
+            // The header: any !!import it declares is overridden by withSchema, and still judged.
+            if (HeaderReferences.judged((DocumentStart) ctx.next(), receiver) == null) {
+                return refusedHeader(ctx);
+            }
+            TsonValue result = readAgainstSchema(schemaUris, null, ctx, typeName);
             requireDocumentEnd(ctx);
             return result;
         } catch (RuntimeException e) {
@@ -574,6 +589,13 @@ public final class TsonTreeReader {
         return null;
     }
 
+    /** A document whose header named no schema reference, reported already: its value is skipped unjudged. */
+    private static TsonValue refusedHeader(TsonReadContext ctx) {
+        DefaultTsonReadContext.discardUnjudged(ctx);
+        requireDocumentEnd(ctx);
+        return null;
+    }
+
     /**
      * Pulls the event after the document's value, which must be {@code DocumentEnd}.
      *
@@ -599,7 +621,8 @@ public final class TsonTreeReader {
      * DocumentEnd} and {@link #requireDocumentEnd} stays meaningful -- parsed, so a syntax error still reports,
      * and judged by no other rule, since no schema is judging it ({@link DefaultTsonReadContext#discardUnjudged}).
      */
-    private TsonValue readAgainstSchema(List<String> schemaUris, TsonReadContext ctx, String typeName) {
+    private TsonValue readAgainstSchema(List<String> schemaUris, List<SchemaReference> references,
+            TsonReadContext ctx, String typeName) {
         TsonCompiledSchema compiled;
         try {
             // Every problem with the schema, not just the first, and each keeping the declaration and
@@ -607,7 +630,8 @@ public final class TsonTreeReader {
             // ctx.report, which would rebuild them from the *data* cursor -- stamping a data position on a
             // problem in a schema and discarding the schema pointer, which is the misattribution this
             // reports its way out of.
-            compiled = tree.get(schemaUris, receiver);
+            compiled = references == null ? tree.get(schemaUris, receiver)
+                    : tree.get(schemaUris, references, receiver);
         } catch (RuntimeException e) {
             // No compiled schema at all: one problem, and there is nothing to enumerate. What kind of
             // problem is SchemaFailure's -- an unfetchable or malformed schema is the author's, a bind

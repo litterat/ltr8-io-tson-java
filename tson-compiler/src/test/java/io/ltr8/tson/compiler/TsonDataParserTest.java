@@ -179,15 +179,12 @@ class TsonDataParserTest {
         assertEquals(List.of("https://example.com/sch\u00E9mas/order.tn"), doc.imports());
     }
 
+    /** Whether the argument is a schema reference is the resolver's question (§2.2.1); the header takes any token. */
     @Test
-    void idDirectiveArgumentMustBeAValidUri() {
-        // An unescaped space is not valid anywhere in a URI.
-        assertThrows(ParseException.class, () -> parse("!!id:\"not a uri\"\n_"));
-    }
-
-    @Test
-    void importDirectiveArgumentInHeaderMustBeAValidUri() {
-        assertThrows(ParseException.class, () -> parse("!!import:\"not a uri\" Alice"));
+    void aDirectiveArgumentIsAnySingleLineQuotedToken() {
+        Document document = parse("!!id:\"not a uri\"\n!!import:\"not a uri either\"\n_");
+        assertEquals("not a uri", document.id().orElseThrow());
+        assertEquals(List.of("not a uri either"), document.imports());
     }
 
     @Test
@@ -195,7 +192,7 @@ class TsonDataParserTest {
         // A malformed !!import argument is a genuine ParseException, not merely "a well-formed
         // schema document this processor doesn't support" -- TsonUnsupportedDocumentException requires the
         // header itself to actually be well-formed first.
-        assertThrows(ParseException.class, () -> parse("!!import:\"not a uri\" !schema { }"));
+        assertThrows(ParseException.class, () -> parse("!!import: Alice !schema { }"));
     }
 
     // ── Records ──────────────────────────────────────────────────────────

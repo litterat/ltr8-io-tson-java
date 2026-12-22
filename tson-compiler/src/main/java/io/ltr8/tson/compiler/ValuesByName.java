@@ -10,7 +10,7 @@ import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.atom.ReferenceGrammar;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.reader.DependentFieldReader;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
@@ -128,7 +128,7 @@ final class ValuesByName {
         this.merged = merged;
         this.atoms = atoms;
         this.facts = facts;
-        String ownIdentity = CanonicalIdentity.canonicalize(schema.id());
+        String ownIdentity = SchemaReference.parse(schema.id()).identity();
         this.space = new Space(merged, name -> origins.getOrDefault(name, ownIdentity), externs);
         this.values = values;
     }

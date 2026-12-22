@@ -4,7 +4,7 @@ import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.SchemaPositions;
@@ -222,7 +222,7 @@ public final class KernelBootstrapResolver {
                 }
             }
             // The kernel is the library's own, so it is resolved under the default limits whatever a caller set.
-            this.order = new WaitOrder(CanonicalIdentity.canonicalize(id), entries, declarations,
+            this.order = new WaitOrder(SchemaReference.parse(id).identity(), entries, declarations,
                     LimitsPolicy.defaults().maxWaitDepth(), this::compile);
             order.readyWith(this);
             // The kernel is read over itself: the entries a construction's head resolves in are the ones being built,
