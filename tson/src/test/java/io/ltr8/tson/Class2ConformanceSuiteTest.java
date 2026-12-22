@@ -1,6 +1,6 @@
 package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.bundled.WithTemporal;
+import io.ltr8.tson.temporal.TsonTemporal;
 
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -93,7 +93,7 @@ class Class2ConformanceSuiteTest {
         return Vectors.in("class2", "validate", Class2ConformanceSuiteTest::checkValidateVector);
     }
 
-    /** A fork of one processor: a list of libraries other than the standard one links a root on every build. */
+    /** A fork of one processor, so every vector binds through its one context and a class is described once. */
     static Tson newTson() {
         return Processor.BASE.fork();
     }
@@ -114,7 +114,7 @@ class Class2ConformanceSuiteTest {
             // The source serves the corpus's own schemas beside the bundled ones, which is what lets a subject
             // `!!import` a fixture: the link layer's §2.2.3 vectors need a second schema document, and the
             // corpus publishes those under its own identity prefix rather than inventing a file convention.
-            return Tson.builder().libraries(WithTemporal.AFTER_KERNEL).config(ProcessorConfig.defaults()
+            return Tson.builder().standard().library(TsonTemporal.LIBRARY).config(ProcessorConfig.defaults()
                     .withDataBindContext(SuiteBindings.context())
                     .withSchemaAccess(SchemaAccess.of(Class2ConformanceSuiteTest::fetchSuiteSchema))).build();
         }

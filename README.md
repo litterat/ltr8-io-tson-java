@@ -599,8 +599,8 @@ temporal.tn and net.tn each import it alone, with their instances at their root 
 constructors under a map of their own (`numeric.decimal_type`, `temporal.date_type`, `net.uuid_type`); core.tn imports
 numeric.tn and net.tn and adds the author annotations (`@title`, `@deprecated`, …). Import core.tn for those, temporal.tn
 beside it for `date` and its kin, or only the libraries you want: a schema importing temporal.tn alone sees `date` and no
-`int32`. temporal.tn is a library a processor is composed with (`Tson.builder().library(TsonTemporal.LIBRARY)`, which the
-`tson` command does), not one of the standard libraries `Tson.of` serves. A schema importing core reserves
+`int32`. temporal.tn is a library a processor is composed with (`Tson.builder().standard().library(TsonTemporal.LIBRARY)`,
+as the `tson` command composes it), not one of the standard libraries `Tson.of` serves. A schema importing core reserves
 `meta`, `atom`, `numeric`, `unicode`, `net`, `binary` and every root name of those documents and of core, leaving
 `record`, `identifier`, `type_ref` and `kind` free. The
 kernel imports nothing and applies only its own constructors, a cycle closed by pre-loading a hand-written bootstrap

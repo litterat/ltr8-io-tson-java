@@ -25,9 +25,6 @@ public final class WithTemporal {
     public static final List<TsonLibrary> LIBRARIES = Stream.concat(StandardLibraries.ALL.stream(),
             Stream.of(TsonTemporal.LIBRARY)).toList();
 
-    /** {@link #LIBRARIES} after the kernel, which {@code Tson.builder()} starts with. */
-    public static final List<TsonLibrary> AFTER_KERNEL = LIBRARIES.subList(1, LIBRARIES.size());
-
     public static final AtomVocabulary VOCABULARY = AtomVocabulary.of(
             LIBRARIES.stream().map(TsonLibrary::atoms).toList());
 

@@ -16,7 +16,7 @@ from another module.
 ```java
 public final class Tson {
     public static Tson standard();                     // ProcessorConfig.defaults()
-    public static Tson of(ProcessorConfig config);     // builder() with the five standard libraries after the kernel
+    public static Tson of(ProcessorConfig config);     // builder().standard().config(config).build()
     public static Builder builder();                   // the kernel's library alone, ProcessorConfig.defaults()
     public Tson fork();             // a fork of this registry: same config and bind context, compiles afresh
 
@@ -42,6 +42,8 @@ public final class Tson {
     public TsonCompiledSchemaLoader loader();
 
     public static final class Builder {
+        public Builder standard();   // appends numeric.tn, net.tn, core.tn and policy.tn, the standard libraries after
+                                     // the kernel
         public Builder library(TsonLibrary library);         // appended: a library follows every one it imports
         public Builder libraries(List<TsonLibrary> libraries);
         public Builder config(ProcessorConfig config);
@@ -54,7 +56,8 @@ public final class Tson {
 
 `Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
 holding the five standard libraries' schemas — meta.tn (the kernel), numeric.tn, net.tn, core.tn and policy.tn —
-linked once per process, every registry holding a copy of each that shares its linked form. `tson.fork()` is the
+linked once and shared by every `Tson` over the same libraries in the same order, every registry holding a copy of each
+that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
 own, so two requests may send different documents under one `!!id`.
 `Tson.builder()` serves the libraries it is given and no others: `Tson.builder().library(StandardLibraries.NUMERIC)

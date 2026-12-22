@@ -97,9 +97,9 @@ spec-required case:
 - [ ] **Automatic reference-closure resolution** ([TSON-SCHEMA] §2.2.3, §3.4.1) — no code
   collects a schema's transitive `!!import` closure, topologically orders it, and resolves it
   dependencies-first; every caller (`TinySchemaImportsCoreTn1Test` included) has to
-  already know and hand-sequence the correct registration order itself. Distinct from how the standard library is
-  loaded once per process (`TsonCompiledVocabularyRegistry`'s `StandardLibrary`), which is scoped to just the six
-  bundled schemas in a known order, not a general algorithm. Cycle detection is available to build on:
+  already know and hand-sequence the correct registration order itself. Distinct from how a root is linked from a
+  list of libraries (`TsonCompiledVocabularyRegistry.withLibraries`), which takes the order its caller states, not a
+  general algorithm. Cycle detection is available to build on:
   `resolveLinked` holds a per-thread in-flight set reporting §2.2.3's cycle by the path that closes it.
 - [ ] **Read a resolved form by the wait order over its own entries** ([TSON-SCHEMA] §3.4.1, §8.1's
   "Reading a resolved form"; the proposal's "Resolved forms"). A resolved form is read as a value of the kernel's
@@ -793,13 +793,12 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the same automaton a thousand times. An `IRegex` is immutable and safe to share. Parse the pattern once, where the
   type's parser is built, and match every value against that one, with `:tson:allocationReport` before and after
   for a read of a patterned field.
-- [ ] **A processor over a root of its own allocates about 280 B more per schema-driven read than one over the
-  shared standard root.** `TsonCompiledVocabularyRegistry.withLibraries` links a root for any list but
-  `StandardLibraries.ALL`, which is what `tson-cli` and every test composing temporal.tn build over. With the same
-  documents the allocation harness reads 20,088 B per read against 19,784, and 3,238 B per bound record against
-  3,158. Making `withLibraries` link a root for the standard list too reproduces it; the binder's shared
-  `Vocabulary` is not the cause. Find what a read reaches through the shared root alone, with
-  `:tson:allocationReport` before and after.
+- [ ] **A second root in the process adds about 280 B to every schema-driven read.** The allocation harness's two
+  processors share one root and read 19,784 B per read and 3,158 B per bound record; built over two lists, so that
+  the process holds two roots, the same reads through the first processor take 20,064 to 20,088 B and 3,238 B. The
+  binder's shared `Vocabulary` is not the cause, and JFR's sampled allocation sites do not resolve a difference that
+  small. Find what a read reaches through a root that changes when there are two, with `:tson:allocationReport` and
+  the restricted processor built over a copy of `StandardLibraries.POLICY`.
 - [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
   against a `pattern` "is a separate capability built on `ltr8-iregex`'s AST (see `BACKLOG.md`)"; values are matched
   today, by `IRegex.matches`, and the library exports no AST. State what the class does.

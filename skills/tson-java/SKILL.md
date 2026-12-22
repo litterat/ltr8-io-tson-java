@@ -70,7 +70,7 @@ with no compatibility guarantee between revisions — so a schema `!!id` pinned 
    constructor and one call — `new TsonTreeReader().read(text)`. `Tson.standard()` bootstraps the five
    standard libraries (meta, numeric, net, core, policy) and is what you need only once a *schema* is in play; a
    `Tson` that reads temporal.tn's `date`, `time`, `datetime`, `duration` and `period` is built with its library,
-   `Tson.builder().library(TsonTemporal.LIBRARY).build()`, schemaless `!date` included.
+   `Tson.builder().standard().library(TsonTemporal.LIBRARY).build()`, schemaless `!date` included.
 2. **Pick the reader from the matrix below** — the two questions are *what drives the interpretation*
    (the wire alone, your Java class, or a TSON schema) and *what you want out* (a `TsonValue` tree, or
    a bound Java object).
@@ -124,7 +124,7 @@ import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.tree.TsonValue;
 
 // the standard libraries (meta.tn, numeric.tn, net.tn, core.tn, policy.tn) and temporal.tn's, for `date`
-Tson tson = Tson.builder().library(TsonTemporal.LIBRARY).build();
+Tson tson = Tson.builder().standard().library(TsonTemporal.LIBRARY).build();
 
 String schema = """
         !!id:"https://example.com/2027/41/app/order-1.tn"

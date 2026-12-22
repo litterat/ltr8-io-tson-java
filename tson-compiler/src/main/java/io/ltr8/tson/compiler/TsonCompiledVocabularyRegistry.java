@@ -10,6 +10,7 @@ import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.compiler.library.LibraryMemo;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
@@ -175,18 +176,17 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         return TsonCompiledVocabulary.compile(linked, resolver);
     }
 
-    /**
-     * {@link #withLibraries} over {@link StandardLibraries#ALL}, whose root is linked once per process and shared by
-     * every core this builds.
-     */
+    /** {@link #withLibraries} over {@link StandardLibraries#ALL}. */
     public static TsonCompiledVocabularyRegistry withStandardLibrary(ProcessorConfig config) {
         return withLibraries(config, StandardLibraries.ALL);
     }
 
     /**
      * A core over a fork under {@code config} of a locked root holding a copy of each document {@code libraries}
-     * names, linked in the order given, so each library follows every one its document imports. {@link
-     * StandardLibraries#ALL} has the root {@link #withStandardLibrary} shares; any other list links a root of its own.
+     * names, linked in the order given, so each library follows every one its document imports. Cores over the same
+     * libraries in the same order, by identity, are forked from one root, linked on the first call for that list; a
+     * bounded number of the lists asked for most recently keep theirs, and one asked for again after that many others
+     * links its root again.
      *
      * @throws IllegalArgumentException if {@code libraries} does not start with {@link StandardLibraries#META}, or
      *         two of them name one identity
@@ -195,10 +195,17 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      */
     public static TsonCompiledVocabularyRegistry withLibraries(ProcessorConfig config, List<TsonLibrary> libraries) {
         Objects.requireNonNull(config, "config");
-        TsonSchemaRegistry root = libraries.equals(StandardLibraries.ALL) ? StandardLibrary.registry()
-                : linkedRoot(libraries);
-        return new TsonCompiledVocabularyRegistry(root.fork(config));
+        return new TsonCompiledVocabularyRegistry(ROOTS.get(libraries).fork(config));
     }
+
+    /**
+     * The roots of the 16 lists of libraries cores were built over most recently. A root is a function of its
+     * libraries alone and immutable ({@link #linkedRoot}), so one serves every core over its list; a fork holds its
+     * root, so a root dropped here lives on in the cores forked from it. A process composes a handful of lists, and a
+     * root of the standard libraries retains under a megabyte.
+     */
+    private static final LibraryMemo<TsonSchemaRegistry> ROOTS =
+            new LibraryMemo<>(16, TsonCompiledVocabularyRegistry::linkedRoot);
 
     /**
      * A locked registry holding the documents of {@code libraries} and nothing else. They resolve under the default
@@ -278,33 +285,6 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
             TsonCompiledSchema fresh = TsonSchemaCompiler.compile(linked, factories, this, false);
             TsonCompiledSchema raced = compiled.putIfAbsent(identity, fresh);
             return raced != null ? raced : fresh;
-        }
-    }
-
-    /**
-     * {@link #linkedRoot} over {@link StandardLibraries#ALL}, linked once per process: the root every registry {@link
-     * #withStandardLibrary} builds is forked from, shared because no configuration reaches it.
-     */
-    private static final class StandardLibrary {
-
-        /**
-         * Loaded once, under the class's monitor on a miss: a library loaded twice would link each bundled schema
-         * again for the cores forked from it.
-         */
-        private static volatile TsonSchemaRegistry loaded;
-
-        static TsonSchemaRegistry registry() {
-            TsonSchemaRegistry library = loaded;
-            if (library == null) {
-                synchronized (StandardLibrary.class) {
-                    library = loaded;
-                    if (library == null) {
-                        library = linkedRoot(StandardLibraries.ALL);
-                        loaded = library;
-                    }
-                }
-            }
-            return library;
         }
     }
 

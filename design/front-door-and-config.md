@@ -40,9 +40,8 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   policy, set at construction and not derivable, so `Tson.processorPolicy()` is the policy every read applies.
 - **A processor's vocabulary is the libraries it is built over, and nothing else.** `Tson.of` is the standard
   libraries (`StandardLibraries.ALL`), so it serves neither temporal.tn's document nor its names, and a schemaless
-  `!date` is `UNKNOWN_TYPE_REF` there; `Tson.builder().library(TsonTemporal.LIBRARY)` serves both. Only the
-  standard list shares the process-wide root; any other links a root per `build()`, so a caller building many
-  composes one `Tson` and forks it.
+  `!date` is `UNKNOWN_TYPE_REF` there; `Tson.builder().standard().library(TsonTemporal.LIBRARY)` serves both. Every
+  build over one list of libraries forks one root, whatever its config (`design/compiled-registries.md`).
 - **`Tson.fork()` takes its registry's config as it is**, never going back through `Tson.of`: composing the kernel's
   names over an already composed context builds a second context, with its own descriptor cache and open unions, so a
   class would be described twice. A fork and its base share the context, and a fork of a locked `Tson` is unlocked.

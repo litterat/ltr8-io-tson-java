@@ -6,6 +6,7 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
+import io.ltr8.tson.compiler.library.LibraryMemo;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.SchemaPaths;
@@ -44,8 +45,8 @@ import java.util.Set;
  * ValueEntry} and the like, the resolver's own model -- and a name that merely mangles to one of
  * them ({@code meta.token}) is not this binder's: it refuses it, so a consumer's type of that name binds through the
  * consumer's binder. A fixed name no class binds ({@code numeric.ieee_format}) is refused, never the consumer's. The
- * vocabulary is read from the documents themselves ({@link Vocabulary}), so it cannot drift from them: the standard
- * libraries' once per process, any other list's where it is composed.
+ * vocabulary is read from the documents themselves ({@link Vocabulary}), so it cannot drift from them, once per list
+ * of libraries.
  *
  * <p>A constructor's description in the kernel ({@code record => meta.product & { fields: ... }}) has the
  * shape of the {@code *Body} class that represents a bound instance of it ({@link
@@ -201,14 +202,23 @@ public final class SchemaModelNameBinder {
      * meta.tn, declares -- its root vocabulary and its members of its six maps, by path -- and, for each other library
      * binding a class, every entry its document declares at a path, by declaring library, and the classes it binds,
      * by the entry each is bound under.
-     * The kernel's names are read once per process, as is the whole of the standard libraries'. An {@link #ALIASES}
-     * key naming no kernel entry would be an alias nothing can ask for, so one is a broken invariant.
+     * The kernel's names are read once per process, and each list's vocabulary once per list ({@link #READ}). An
+     * {@link #ALIASES} key naming no kernel entry would be an alias nothing can ask for, so one is a broken invariant.
      */
     private record Vocabulary(Map<String, String> declaredBy, Map<String, Class<?>> bound) {
 
+        /**
+         * Asked for by every root linked and every processor built, so it holds as many lists as {@code
+         * TsonCompiledVocabularyRegistry} holds roots of.
+         */
+        private static final LibraryMemo<Vocabulary> READ = new LibraryMemo<>(16, Vocabulary::read);
+
+        private static final class Kernel {
+            static final Set<String> NAMES = kernel();
+        }
+
         private static final class Standard {
-            static final Set<String> KERNEL = kernel();
-            static final Vocabulary ALL = read(StandardLibraries.ALL);
+            static final Vocabulary ALL = of(StandardLibraries.ALL);
         }
 
         static Vocabulary standard() {
@@ -216,7 +226,7 @@ public final class SchemaModelNameBinder {
         }
 
         static Vocabulary of(List<TsonLibrary> libraries) {
-            return libraries.equals(StandardLibraries.ALL) ? Standard.ALL : read(libraries);
+            return READ.get(Objects.requireNonNull(libraries, "libraries"));
         }
 
         private static Set<String> kernel() {
@@ -238,7 +248,7 @@ public final class SchemaModelNameBinder {
             Map<String, String> declaredBy = new HashMap<>();
             Set<String> declared = new LinkedHashSet<>();
             Map<Class<?>, TsonLibrary> binding = new LinkedHashMap<>();
-            for (TsonLibrary library : Objects.requireNonNull(libraries, "libraries")) {
+            for (TsonLibrary library : libraries) {
                 // A library binding no class describes no model: its types' values are data, the consumer's to bind,
                 // as policy.tn's are the CLI's.
                 if (TsonBundledSchemas.isKernel(library.id()) || library.bound().isEmpty()) {
@@ -255,7 +265,7 @@ public final class SchemaModelNameBinder {
                 library.bound().forEach(bound -> binding.putIfAbsent(bound, library));
             }
             DataNameBinder classes = DataNameBinder.ofClasses(List.copyOf(binding.keySet()));
-            for (String name : Standard.KERNEL) {
+            for (String name : Kernel.NAMES) {
                 Class<?> rebound = bindsOrNull(classes, name);
                 if (rebound != null) {
                     throw new IllegalArgumentException(rebound.getName() + " declares the name '" + name
@@ -295,7 +305,7 @@ public final class SchemaModelNameBinder {
 
         /** {@code outside} is {@code null} where no binder lies past the vocabulary. */
         Class<?> resolve(String name, Outside outside) throws DataBindException {
-            if (Standard.KERNEL.contains(name)) {
+            if (Kernel.NAMES.contains(name)) {
                 return MANGLED.resolve(name);
             }
             Class<?> binds = bound.get(name);
