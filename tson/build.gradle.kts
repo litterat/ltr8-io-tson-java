@@ -33,6 +33,11 @@ dependencies {
     // a policy document composes the library.
     testImplementation(project(":ltr8-tson-temporal"))
     testImplementation(project(":ltr8-tson-policy"))
+    // Each bundled schema's resolved form, read off the classpath by the tests that hold the resolver to it.
+    for (module in listOf(":tson-schema", ":ltr8-tson-numeric", ":ltr8-tson-binary", ":ltr8-tson-temporal",
+            ":ltr8-tson-internet", ":ltr8-tson-uuid", ":ltr8-tson-http")) {
+        testRuntimeOnly(project(module, "testResources"))
+    }
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

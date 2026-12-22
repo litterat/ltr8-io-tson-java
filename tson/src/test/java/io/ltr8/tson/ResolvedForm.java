@@ -18,6 +18,9 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.schema.meta.TypeChain;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +33,7 @@ import java.util.regex.Pattern;
  * pin, stated once for everything that compares two of them.
  *
  * <p>Two callers, asking the same question of different sources: {@link ResolvedFixtureTest} compares this
- * resolver against the spec's own published {@code spec/m/*-resolved.tn}, and the Class 2 conformance
+ * resolver against the spec's own published {@code *-resolved.tn}, and the Class 2 conformance
  * runner compares it against a corpus vector's expected side. The normalisations below are the corpus's
  * own rule 6 and the fixtures' own {@code @doc} instruction, which are the same rule; a second copy of it
  * would be a second answer to "what is normative about a resolved schema".
@@ -44,6 +47,19 @@ final class ResolvedForm {
     private static final Pattern SOURCE_POSITION = Pattern.compile("position=Optional\\[Position\\[[^\\]]*\\]\\]");
 
     private ResolvedForm() {
+    }
+
+    /**
+     * A bundled schema's resolved form, {@code file} by name: a test resource of its document's module, on this
+     * module's test classpath through that module's {@code testResources}.
+     */
+    static String fixture(String file) throws IOException {
+        try (InputStream in = ResolvedForm.class.getResourceAsStream("/" + file)) {
+            if (in == null) {
+                throw new IOException(file + " is not on the test classpath");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     /**

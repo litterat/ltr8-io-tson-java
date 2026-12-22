@@ -36,23 +36,23 @@ import java.util.regex.Pattern;
 public final class TsonBundledSchemas {
 
     /**
-     * The kernel's own real, published identity -- see {@code spec/m/meta.tn}'s own {@code !!id}. The one document
+     * The kernel's own real, published identity -- see {@code meta.tn}'s own {@code !!id}. The one document
      * pre-loaded and bound to the software's revision, and the one this library's compiled-reader machinery is built
      * against.
      */
     public static final String META_ID = "https://tson.io/2027/41/m/meta.tn";
 
-    /** core's own real, published identity -- see {@code spec/m/core.tn}'s own {@code !!id}. */
+    /** core's own real, published identity -- see {@code core.tn}'s own {@code !!id}. */
     public static final String CORE_ID = "https://tson.io/2027/41/m/core.tn";
 
     /**
-     * The kernel's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/meta.tn}'s own {@code
-     * !!id}. [TSON-SCHEMA] §10.2's "implementation-held digest": the kernel's {@link TsonLibrary} states it, so a
-     * hash-pinned reference to a pre-loaded schema can be verified, and the shipped resource checked against it.
+     * The kernel's own published content-hash digest -- the {@code ?sha256=} on {@code meta.tn}'s own {@code !!id}.
+     * [TSON-SCHEMA] §10.2's "implementation-held digest": the kernel's {@link TsonLibrary} states it, so a hash-pinned
+     * reference to a pre-loaded schema can be verified, and the shipped resource checked against it.
      */
     public static final String META_SHA256 = "6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2";
 
-    /** core's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/core.tn}'s {@code !!id}. */
+    /** core's own published content-hash digest -- the {@code ?sha256=} on {@code core.tn}'s {@code !!id}. */
     public static final String CORE_SHA256 = "cd869645b157f575a81974d164a77a6e8f293b3ab3908cffae9a8c0a88ff21f6";
 
     private static final Map<String, String> RESOURCES = Map.of(
@@ -101,8 +101,7 @@ public final class TsonBundledSchemas {
 
     /**
      * Returns one of the two schemas' own raw source text, straight off this module's own
-     * classpath -- the resources {@code tson-schema/build.gradle.kts}'s {@code processResources} task
-     * copies in from the repo's own {@code spec/m/}. Matched by canonical identity, so an {@code !!import} that
+     * classpath, where both are resources at its root. Matched by canonical identity, so an {@code !!import} that
      * pins its target ({@code core.tn}'s of the libraries) is served as written.
      *
      * @throws IllegalStateException if {@code uri} names neither

@@ -114,7 +114,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   together and needs nothing of the other libraries'. Depends on `tson-schema` (`requires transitive`: the
   library is a `TsonLibrary` and the records are `meta.Atom` bodies), `ltr8-bind`, `ltr8-datetime` and
   `ltr8-unicode-units`, and on nothing of `tson-atom`, which depends on it: what a parser is written with is
-  `schema.atom`'s. Its text is `spec/m/temporal.tn`, packaged at the module's root, outside every package, because
+  `schema.atom`'s. Its text is temporal.tn, a resource at the module's root, outside every package, because
   `TsonLibrary` reads it from `tson-schema` through the anchor class and a package resource would need an `opens`. So
   `TsonBundledSchemas` holds two documents, and its `fetch` serves none of the documents whose library is a module of
   its own.
@@ -132,7 +132,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   binds `42` to a `long` — and this library's parsers read through the same two; above either, one side would lose
   them or a cycle would form. Depends on `tson-schema`, `ltr8-number` (`requires transitive`: `rational` and `complex`
   read to its values, and `RationalType`'s bounds are `Rational`s), `ltr8-bind` and `ltr8-unicode-units`, and on
-  nothing of `tson-atom`. Its text is `spec/m/numeric.tn`, packaged as temporal's is. **A standard library still**,
+  nothing of `tson-atom`. Its text is numeric.tn, a resource as temporal's is. **A standard library still**,
   on internet's terms: core.tn imports numeric.tn, so `StandardLibraries.NUMERIC` is `TsonNumeric.LIBRARY` and
   `tson-atom` requires the module transitively.
 - **`ltr8-tson-internet`** — `io.ltr8.tson.internet`: net.tn's library whole, `TsonInternet` (`ID`, `SHA256`,
@@ -142,7 +142,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `IriDiagnostics` stay in `tson-base`, because the kernel's `SchemaReference` words its refusals with them. Depends on
   `tson-schema`, `ltr8-internet` (`requires transitive`: its values are host types the library binds, and the records'
   network facets are the `CidrNetwork` pair), `ltr8-bind`, `ltr8-iregex` and `ltr8-unicode-units`, and on nothing of
-  `tson-atom`. Its text is `spec/m/net.tn`, packaged as temporal's is. **A standard library still**: core.tn imports
+  `tson-atom`. Its text is net.tn, a resource as temporal's is. **A standard library still**: core.tn imports
   net.tn, so `StandardLibraries.NET` is `TsonInternet.LIBRARY` and `tson-atom` requires the module transitively, and
   `Tson.standard()` serves both documents.
 - **`ltr8-tson-uuid`** and **`ltr8-tson-http`** — `io.ltr8.tson.uuid` and `io.ltr8.tson.http`: uuid.tn's and

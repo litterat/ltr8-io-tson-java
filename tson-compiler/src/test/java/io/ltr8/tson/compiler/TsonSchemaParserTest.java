@@ -29,12 +29,10 @@ import io.ltr8.tson.compiler.ast.schema.StructuralTypeDef;
 import io.ltr8.tson.compiler.ast.schema.TupleExpr;
 import io.ltr8.tson.compiler.ast.schema.TypeDef;
 import io.ltr8.tson.schema.meta.FieldGroup;
+import io.ltr8.tson.bundled.BundledTexts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -1057,8 +1055,8 @@ class TsonSchemaParserTest {
 
     /** The kernel's root declares its three maps, whose members the parser keys by their paths, and its own. */
     @Test
-    void theKernelParses() throws IOException {
-        SchemaDocument doc = parse(readFixture("meta.tn"));
+    void theKernelParses() {
+        SchemaDocument doc = parse(BundledTexts.text("meta.tn"));
         // The three maps, their 59 members, and the 8 entries at the root.
         assertEquals(70, doc.body().declarations().size());
         assertTrue(doc.body().declarations().containsKey("meta.record"));
@@ -1066,40 +1064,37 @@ class TsonSchemaParserTest {
     }
 
     @Test
-    void theLibrariesParse() throws IOException {
-        SchemaDocument numeric = parse(readFixture("numeric.tn"));
+    void theLibrariesParse() {
+        SchemaDocument numeric = parse(BundledTexts.text("numeric.tn"));
         // The map `numeric` and its 10 members, and the 18 instances at the root.
         assertEquals(29, numeric.body().declarations().size());
         assertTrue(numeric.body().declarations().containsKey("numeric.decimal_type"));
         assertTrue(numeric.body().declarations().containsKey("int32"));
         assertTrue(numeric.body().declarations().containsKey("numeric.integer_type"));
         assertTrue(numeric.body().declarations().containsKey("integer"));
-        SchemaDocument temporal = parse(readFixture("temporal.tn"));
+        SchemaDocument temporal = parse(BundledTexts.text("temporal.tn"));
         // The map `temporal` and its 5 members, and the 5 instances at the root.
         assertEquals(11, temporal.body().declarations().size());
         assertTrue(temporal.body().declarations().containsKey("temporal.date_type"));
-        SchemaDocument net = parse(readFixture("net.tn"));
+        SchemaDocument net = parse(BundledTexts.text("net.tn"));
         // The map `net` and its 12 members, and the 12 instances at the root.
         assertEquals(25, net.body().declarations().size());
         assertTrue(net.body().declarations().containsKey("net.uri_type"));
-        SchemaDocument uuid = parse(readFixture("uuid.tn"));
+        SchemaDocument uuid = parse(BundledTexts.text("uuid.tn"));
         // The constructor and its instance, both at the root.
         assertEquals(2, uuid.body().declarations().size());
-        SchemaDocument http = parse(readFixture("http.tn"));
+        SchemaDocument http = parse(BundledTexts.text("http.tn"));
         // The map `http` and its one member, and the instance at the root.
         assertEquals(3, http.body().declarations().size());
         assertTrue(http.body().declarations().containsKey("http.media_type_type"));
     }
 
     @Test
-    void coreTypeLibraryParses() throws IOException {
-        SchemaDocument doc = parse(readFixture("core.tn"));
+    void coreTypeLibraryParses() {
+        SchemaDocument doc = parse(BundledTexts.text("core.tn"));
         assertFalse(doc.body().declarations().isEmpty());
     }
 
-    private static String readFixture(String name) throws IOException {
-        return Files.readString(Path.of("").toAbsolutePath().resolve("../spec/m/" + name).normalize());
-    }
 
     private static SchemaMap.Declaration declOf(String declaration) {
         SchemaDocument doc = parse("""

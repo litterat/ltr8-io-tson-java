@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Re-stamp the nine bundled schemas' content-hash pins, bottom-up, plus every copy of them this
-# repo carries. Run it after any edit to spec/m/{meta,numeric,binary,temporal,net,uuid,http,core,policy}.tn: a
-# digest is over the document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin, the !!import
-# pins of numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn and http.tn and their own !!id pins (their bytes now
-# differ), core.tn's and policy.tn's pins above those, the held digest constants (TsonBundledSchemas', and the SHA256
-# of each library that is a module of its own: TsonNumeric, TsonBinary, TsonTemporal, TsonInternet, TsonUuid, TsonHttp
-# and TsonPolicy), the getting-started example's pins in README.md and InitCommand.java, and cli.tn's pins and
-# CliProcessor's digest of it.
+# Re-stamp the nine bundled schemas' content-hash pins, bottom-up, plus every copy of them this repo carries. Each
+# document is a resource of the module holding its library, at the path DOCUMENTS below gives it. Run it after any
+# edit to one: a digest is over the document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin,
+# the !!import pins of numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn and http.tn and their own !!id pins (their
+# bytes now differ), core.tn's and policy.tn's pins above those, the held digest constants (TsonBundledSchemas', and
+# the SHA256 of each library that is a module of its own: TsonNumeric, TsonBinary, TsonTemporal, TsonInternet,
+# TsonUuid, TsonHttp and TsonPolicy), the getting-started example's pins in README.md and InitCommand.java, and
+# cli.tn's pins and CliProcessor's digest of it.
 #
 #   scripts/restamp-bundled-schemas.sh            re-stamp in place
 #   scripts/restamp-bundled-schemas.sh --check    report what is stale, write nothing (exit 1 if any)
@@ -115,14 +115,30 @@ example_digest() {
 
 # --- bottom-up: each layer's digest is stamped into the layers above before they are hashed ---
 
-# Dependency order: the kernel, the six libraries importing it alone, core importing all of them but temporal,
-# and policy. Every document's pins to an earlier one are re-stamped, whichever it imports, so the
-# order is the only thing this list states about the imports.
-DOCUMENTS=(meta numeric binary temporal net uuid http core policy)
+# Each document and where it is, in dependency order: the kernel, the six libraries importing it alone, core
+# importing all of them but temporal, and policy. Every document's pins to an earlier one are re-stamped, whichever it
+# imports, so the order is the only thing this table states about the imports.
+DOCUMENTS=(
+    meta=tson-schema/src/main/resources/meta.tn
+    numeric=ltr8-tson-numeric/src/main/resources/numeric.tn
+    binary=ltr8-tson-binary/src/main/resources/binary.tn
+    temporal=ltr8-tson-temporal/src/main/resources/temporal.tn
+    net=ltr8-tson-internet/src/main/resources/net.tn
+    uuid=ltr8-tson-uuid/src/main/resources/uuid.tn
+    http=ltr8-tson-http/src/main/resources/http.tn
+    core=tson-schema/src/main/resources/core.tn
+    policy=ltr8-tson-policy/src/main/resources/policy.tn
+)
+NAMES=()
+FILES=()
+for entry in "${DOCUMENTS[@]}"; do
+    NAMES+=("${entry%%=*}")
+    FILES+=("${entry#*=}")
+done
 IDS=()
 DIGESTS=()
-for i in "${!DOCUMENTS[@]}"; do
-    file=spec/m/${DOCUMENTS[$i]}.tn
+for i in "${!NAMES[@]}"; do
+    file=${FILES[$i]}
     IDS[$i]=$(identity "$file")
     for (( lower = 0; lower < i; lower++ )); do
         restamp "$file" "${IDS[$lower]}" "${DIGESTS[$lower]}"
@@ -134,8 +150,8 @@ done
 # A document whose library is a module of its own holds its digest there, as SHA256; the rest are
 # TsonBundledSchemas' <NAME>_SHA256.
 BUNDLED=tson-schema/src/main/java/io/ltr8/tson/schema/TsonBundledSchemas.java
-for i in "${!DOCUMENTS[@]}"; do
-    case ${DOCUMENTS[$i]} in
+for i in "${!NAMES[@]}"; do
+    case ${NAMES[$i]} in
         numeric) restamp_constant ltr8-tson-numeric/src/main/java/io/ltr8/tson/numeric/TsonNumeric.java \
             SHA256 "${DIGESTS[$i]}" ;;
         binary) restamp_constant ltr8-tson-binary/src/main/java/io/ltr8/tson/binary/TsonBinary.java \
@@ -150,14 +166,14 @@ for i in "${!DOCUMENTS[@]}"; do
             SHA256 "${DIGESTS[$i]}" ;;
         policy) restamp_constant ltr8-tson-policy/src/main/java/io/ltr8/tson/policy/TsonPolicy.java \
             SHA256 "${DIGESTS[$i]}" ;;
-        *) restamp_constant "$BUNDLED" "$(echo "${DOCUMENTS[$i]}" | tr '[:lower:]' '[:upper:]')_SHA256" \
+        *) restamp_constant "$BUNDLED" "$(echo "${NAMES[$i]}" | tr '[:lower:]' '[:upper:]')_SHA256" \
             "${DIGESTS[$i]}" ;;
     esac
 done
 # The example pins the libraries it imports, so its own digest is over bytes this pass has just changed:
 # stamp those first, then hash it, then stamp its own !!id.
 for carrier in "${CARRIERS[@]}"; do
-    for i in "${!DOCUMENTS[@]}"; do
+    for i in "${!NAMES[@]}"; do
         restamp "$carrier" "${IDS[$i]}" "${DIGESTS[$i]}"
     done
 done
@@ -170,7 +186,7 @@ done
 # cli.tn, the libraries the tson command is built over, pins each of them and not itself: its digest is
 # CliProcessor's SHA256, over bytes the pass above has just stamped.
 CLI_TN=tson-cli/src/main/resources/cli.tn
-for i in "${!DOCUMENTS[@]}"; do
+for i in "${!NAMES[@]}"; do
     restamp "$CLI_TN" "${IDS[$i]}" "${DIGESTS[$i]}"
 done
 restamp_constant tson-cli/src/main/java/io/ltr8/tson/cli/CliProcessor.java SHA256 "$(digest "$CLI_TN")"

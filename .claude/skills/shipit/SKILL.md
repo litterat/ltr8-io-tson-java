@@ -8,7 +8,7 @@ description: Take finished code work in this repo from working tree to an open, 
 
 # Ship a change
 
-The flow for **code work** — anything touching Java sources, tests, or `spec/m/*.tn`. A small doc-only tidy
+The flow for **code work** — anything touching Java sources, tests, or a bundled schema (`*.tn`). A small doc-only tidy
 (`BACKLOG.md`, `SPEC-FEEDBACK.md`, `design/`, `CLAUDE.md`) skips all of it: commit directly on the working branch
 when asked to commit.
 
@@ -31,7 +31,7 @@ Run these and report the results; fix what fails.
    (`TSON_REQUIRE_TEST_SUITE=1` makes absence a failure).
 4. **`scripts/check-line-length.sh`** — added lines over 125 *characters*. Pre-existing long lines in touched files are
    not this change's to fix.
-5. **`scripts/restamp-bundled-schemas.sh --check`** if anything under `spec/m/` moved; Part 2 §13.2's table is the one
+5. **`scripts/restamp-bundled-schemas.sh --check`** if a bundled schema moved; Part 2 §13.2's table is the one
    pin the script does not write.
 6. **Comments in every edited class say why, never what** — the ones the edit made untrue or unnecessary are
    deleted, and none was added to describe the change (`CLAUDE.md`, Conventions).

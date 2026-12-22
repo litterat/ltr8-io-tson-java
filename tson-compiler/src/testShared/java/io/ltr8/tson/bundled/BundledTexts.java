@@ -29,4 +29,18 @@ public final class BundledTexts {
         }
         throw new IllegalStateException("'" + uri + "' is none of the bundled schemas");
     }
+
+    /**
+     * The text of the bundled document whose identity ends in {@code document} ({@code numeric.tn}).
+     *
+     * @throws IllegalStateException if {@code document} names none of the nine
+     */
+    public static String text(String document) {
+        for (TsonLibrary library : ALL) {
+            if (SchemaReference.parse(library.id()).identity().endsWith("/" + document)) {
+                return library.text();
+            }
+        }
+        throw new IllegalStateException("'" + document + "' is none of the bundled schemas");
+    }
 }

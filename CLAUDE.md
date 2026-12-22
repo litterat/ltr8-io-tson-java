@@ -50,9 +50,12 @@ A from-scratch Java implementation of TSON (Typed Schema Object Notation), built
 The spec is a working revision that changes without compatibility guarantees. When in doubt, **re-fetch the current URL**
 and check the revision number rather than trusting a cached copy. On this branch `spec/` holds **Revision 41's proposed
 text, edited in place**: Parts 1, 2 and 3, with `spec/tson-rev41-changelog.md` recording the change, so
-`git diff main -- spec/` is the proposal. `spec/m/{meta,numeric,binary,temporal,net,uuid,http,core,policy}.tn` are
-packaged from here at build time. **Editing a bundled schema means re-stamping** (`scripts/restamp-bundled-schemas.sh`), or
-`Tson.standard()` fails and most of the suite with it. `spec/CLAUDE.md` has the rules for each.
+`git diff main -- spec/` is the proposal's text and `git diff -M main -- '*.tn'` its documents. Each bundled schema is
+a resource of the module holding its library: `tson-schema/src/main/resources/{meta,core}.tn`, and
+`<module>/src/main/resources/<name>.tn` for numeric, binary, temporal, net, uuid, http and policy, each in its
+`ltr8-tson-*` module. **Editing a bundled schema means re-stamping** (`scripts/restamp-bundled-schemas.sh`), or
+`Tson.standard()` fails and most of the suite with it. `spec/CLAUDE.md` has the rules for the Parts,
+`design/process.md` those for the bundled schemas.
 
 **Branches.** `main` is the reference implementation of the *published* revision (40): identities `/2026/40/m/`,
 version `0.40.0-SNAPSHOT`. Published revisions are tags (`r2026-32`, then `r2026-34` to `r2026-39`), each added when

@@ -917,8 +917,8 @@ each library as a module of its own (its document, its constraint records, its p
 bind to) cannot offer a processor without the temporal one, and a consumer that reads no date carries the library
 that parses them.
 
-**What is running.** The behaviour below, which the text of Parts 1 and 2 does not state: `spec/m/core.tn` and
-`spec/m/temporal.tn` are changed, and the two parts are not.
+**What is running.** The behaviour below, which the text of Parts 1 and 2 does not state: `core.tn` and
+`temporal.tn` are changed, and the two parts are not.
 - `core.tn` imports `numeric.tn`, `binary.tn`, `net.tn`, `uuid.tn` and `http.tn` (#29, #31). A schema writing
   `date`, `time`,
   `datetime`, `duration` or `period` imports `temporal.tn`, and in a schema whose closure does not hold it those names
@@ -1132,7 +1132,7 @@ own name", and a UUID library's own name is `uuid`, the root an author writes. ย
 any entry of that name that is no schema map", and in one document the two would be one key twice ([TSON-DATA] ยง2.6),
 so the convention cannot be met.
 
-**What is running.** The layout below, on this branch's `spec/m/` and the engine; the text of Parts 1 and 2 is not
+**What is running.** The layout below, on this branch's bundled schemas and the engine; the text of Parts 1 and 2 is not
 changed, and the statements it diverges from are listed after it.
 - **`uuid.tn`** (`https://tson.io/2027/41/m/uuid.tn`) imports the kernel alone and declares two entries, both at its
   root and no map: the constructor `uuid_type`, with `spec` pinned to RFC 9562 and `version` a `meta.count`, and
@@ -1311,7 +1311,7 @@ their RFCs. An implementation that holds each library as a module of its own (it
 its parsers, the host classes its values bind to, and the library those are read through) carries an RFC 4648 codec in
 its kernel for a family the kernel never uses.
 
-**What is running.** The layout below, on this branch's `spec/m/` and the engine; the text of Parts 1 and 2 is not
+**What is running.** The layout below, on this branch's bundled schemas and the engine; the text of Parts 1 and 2 is not
 changed, and the statements it diverges from are listed after it.
 - **`binary.tn`** (`https://tson.io/2027/41/m/binary.tn`) imports the kernel alone and declares the map `binary`,
   holding `binary.bytes_encoding` and `binary.bytes_type`, and `bytes => !binary.bytes_type {}` at its root, each as

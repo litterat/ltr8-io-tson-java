@@ -11,8 +11,6 @@ import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.uuid.TsonUuid;
 import io.ltr8.tson.schema.meta.Top;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * This resolver's output against the spec's own published resolver output.
  *
- * <p><b>The fixtures ask for exactly this.</b> {@code spec/fixtures/*-resolved.tn} carry the instruction in their
+ * <p><b>The fixtures ask for exactly this.</b> {@code *-resolved.tn} carry the instruction in their
  * own {@code @doc}: <i>"Parse the source schema, run the resolver, canonicalise, compare."</i> They are
  * non-normative, but they are the only external statement of what a conforming resolver should produce, and
  * comparing against them is the one check in this repo that is not this implementation marking its own
@@ -57,7 +55,7 @@ class ResolvedFixtureTest {
 
     private static Comparison compare(String label, String fixtureFile, String id) throws Exception {
         return new Comparison(label, fixtureEntries(fixtureFile, id), ourEntries(id),
-                Files.readString(specDirectory().resolve(fixtureFile)));
+                ResolvedForm.fixture(fixtureFile));
     }
 
     /**
@@ -66,7 +64,7 @@ class ResolvedFixtureTest {
      * its own entries (where [TSON-SCHEMA] §8.1 supplies nothing beside it).
      */
     private static Map<String, Object> fixtureEntries(String file, String id) throws Exception {
-        String text = Files.readString(specDirectory().resolve(file));
+        String text = ResolvedForm.fixture(file);
         java.util.List<String> imports = new java.util.ArrayList<>(
                 io.ltr8.tson.compiler.TsonDocumentPeek.of(text).header().imports());
         if (!id.equals(TsonBundledSchemas.META_ID)) {
@@ -80,16 +78,6 @@ class ResolvedFixtureTest {
     /** This schema's OWN entries -- the fixture is resolver output, from before an import merged anything in. */
     private static Map<String, Top> ourEntries(String id) {
         return ResolvedForm.ownEntries(tson(), id);
-    }
-
-    /** {@code spec/fixtures}, found by walking up rather than assumed relative to a working directory. */
-    private static Path specDirectory() {
-        Path directory = Path.of("").toAbsolutePath();
-        while (directory != null && !Files.isDirectory(directory.resolve("spec/fixtures"))) {
-            directory = directory.getParent();
-        }
-        assertNotNull(directory, "no spec/fixtures above " + Path.of("").toAbsolutePath());
-        return directory.resolve("spec/fixtures");
     }
 
     /** The fixture of each bundled schema that has one, by the identity of its source. */
@@ -179,13 +167,12 @@ class ResolvedFixtureTest {
     @Test
     void everyKeyCarriesTheSameAnnotations() throws Exception {
         for (Map.Entry<String, String> fixture : FIXTURES.entrySet()) {
-            Map<String, List<String>> written = ResolvedForm.fixtureKeyAnnotations(
-                    Files.readString(specDirectory().resolve(fixture.getKey())));
+            Map<String, List<String>> written = ResolvedForm.fixtureKeyAnnotations(ResolvedForm.fixture(fixture.getKey()));
             Map<String, List<String>> ours = ResolvedForm.ourKeyAnnotations(tson(), fixture.getValue());
             assertEquals(written, ours, fixture.getKey() + ": a key's annotations differ from this resolver's");
         }
         // Non-vacuous: numeric marks its atoms, so an empty-equals-empty pass is not available here either.
-        assertTrue(ResolvedForm.fixtureKeyAnnotations(Files.readString(specDirectory().resolve("numeric-resolved.tn")))
+        assertTrue(ResolvedForm.fixtureKeyAnnotations(ResolvedForm.fixture("numeric-resolved.tn"))
                 .get("int32").contains("@atom.ordering:TOTAL"), "numeric-resolved.tn marks int32 @atom.ordering:TOTAL");
     }
 
@@ -197,12 +184,12 @@ class ResolvedFixtureTest {
     @Test
     void everyDeclaredCompletionCarriesWhatItClosed() throws Exception {
         for (Map.Entry<String, String> fixture : FIXTURES.entrySet()) {
-            assertEquals(ResolvedForm.markedCompletions(Files.readString(specDirectory().resolve(fixture.getKey()))),
+            assertEquals(ResolvedForm.markedCompletions(ResolvedForm.fixture(fixture.getKey())),
                     ResolvedForm.ourCompletions(tson(), fixture.getValue()),
                     fixture.getKey() + ": a key's @meta.completion differs from this resolver's");
         }
-        assertEquals(List.of("enum"), ResolvedForm.markedCompletions(Files.readString(specDirectory()
-                .resolve("meta-resolved.tn"))).get("boolean"), "meta-resolved.tn marks boolean a completion of enum");
+        assertEquals(List.of("enum"), ResolvedForm.markedCompletions(ResolvedForm.fixture("meta-resolved.tn"))
+                .get("boolean"), "meta-resolved.tn marks boolean a completion of enum");
     }
 
     /**
@@ -214,13 +201,13 @@ class ResolvedFixtureTest {
     void everyValueCarriesTheSameAnnotations() throws Exception {
         for (Map.Entry<String, String> fixture : FIXTURES.entrySet()) {
             Map<String, List<String>> written = ResolvedForm.fixtureValueAnnotations(
-                    Files.readString(specDirectory().resolve(fixture.getKey())));
+                    ResolvedForm.fixture(fixture.getKey()));
             Map<String, List<String>> ours = ResolvedForm.ourValueAnnotations(tson(), fixture.getValue());
             assertEquals(written, ours, fixture.getKey() + ": a value's annotations differ from this resolver's");
         }
         // Non-vacuous: the kernel marks its annotation types on their values.
-        assertTrue(ResolvedForm.fixtureValueAnnotations(Files.readString(specDirectory()
-                .resolve("meta-resolved.tn"))).get("doc").contains("@meta.annotation"),
+        assertTrue(ResolvedForm.fixtureValueAnnotations(ResolvedForm.fixture("meta-resolved.tn"))
+                .get("doc").contains("@meta.annotation"),
                 "meta-resolved.tn marks doc's value @meta.annotation");
     }
 }

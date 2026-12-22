@@ -16,15 +16,12 @@ import io.ltr8.tson.schema.meta.ParamRef;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import org.junit.jupiter.api.Test;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * What [TSON-SCHEMA] §8.1 says about a <b>parametric</b> entry's resolved form, asked of real documents.
@@ -47,16 +44,6 @@ class ParametricEntryResolvedFormTest {
      */
     private static Tson metaBoundTson() {
         return TemporalTson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
-    }
-
-    /** {@code spec/fixtures}, found by walking up rather than assumed relative to a working directory. */
-    private static Path specDirectory() {
-        Path directory = Path.of("").toAbsolutePath();
-        while (directory != null && !Files.isDirectory(directory.resolve("spec/fixtures"))) {
-            directory = directory.getParent();
-        }
-        assertNotNull(directory, "no spec/fixtures above " + Path.of("").toAbsolutePath());
-        return directory.resolve("spec/fixtures");
     }
 
     // ── What holds today, and must go on holding ─────────────────────────
@@ -82,7 +69,7 @@ class ParametricEntryResolvedFormTest {
         fixtures.put("core-resolved.tn", new String[] {TsonBundledSchemas.CORE_ID});
         for (Map.Entry<String, String[]> fixture : fixtures.entrySet()) {
             List<Diagnostic> diagnostics = ResolvedForm.validateResolved(tson,
-                    Files.readString(specDirectory().resolve(fixture.getKey())), fixture.getValue());
+                    ResolvedForm.fixture(fixture.getKey()), fixture.getValue());
             assertEquals(List.of(), diagnostics,
                     () -> fixture.getKey() + " does not validate against the schema it names");
         }

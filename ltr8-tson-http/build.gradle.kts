@@ -18,12 +18,3 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
-
-// The library's text is http.tn itself, packaged straight from the repo's spec/m, so there is one file per document
-// to keep in step with the spec. At the module's root, outside every package, so tson-schema's TsonLibrary can read
-// it through TsonHttp without the package being opened.
-tasks.named<org.gradle.language.jvm.tasks.ProcessResources>("processResources") {
-    from(rootProject.layout.projectDirectory.dir("spec/m")) {
-        include("http.tn")
-    }
-}

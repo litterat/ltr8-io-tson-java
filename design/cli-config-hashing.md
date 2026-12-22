@@ -14,11 +14,10 @@ class Javadoc carries its own decisions.
   [TSON-SCHEMA] §10.2), never shortened to "hash" in a type name.
 - The content hash covers every byte past the `!!id` line's terminator; a leading BOM is stripped, never hashed.
 - The held digests (`TsonBundledSchemas`', and the `SHA256` of `TsonNumeric`, `TsonBinary`, `TsonTemporal`,
-  `TsonInternet`, `TsonUuid`, `TsonHttp` and `TsonPolicy`) are over the `spec/m/` bytes,
-  the one copy on disk
-  (each module's `processResources` packages its documents), and are checked against the packaged resource on every
-  load. Editing a bundled schema moves the whole pinned
-  chain bottom-up; `scripts/restamp-bundled-schemas.sh` does it and `--check` reports staleness and writes nothing.
+  `TsonInternet`, `TsonUuid`, `TsonHttp` and `TsonPolicy`) are over the documents' bytes, the one copy on disk (each a
+  resource of its library's module), and are checked against the packaged resource on every load. Editing a bundled
+  schema moves the whole pinned chain bottom-up; `scripts/restamp-bundled-schemas.sh` does it and `--check` reports
+  staleness and writes nothing.
 - Every command builds its `Tson` through `CliProcessor`: a schemaless document has the built-in names of the
   libraries its processor is composed with, so a command composing its own would read `!date` as an unknown type
   where another reads a date. `tson-cli` is the one main source set depending on `ltr8-tson-temporal` and
