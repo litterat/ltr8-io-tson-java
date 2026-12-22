@@ -8,18 +8,17 @@
   so this one carries its `!!id` alone and is read under the pre-loaded
   kernel. Nothing in the document marks it resolved; a processor reads it
   as a resolved form because its caller says so ([TSON-SCHEMA] Section
-  8.1). The kernel's machinery is five schema maps nested as the root's
-  entries `numeric`, `unicode`, `atom`, `meta` and `binary`, each
-  written nested and tagged by its type's path, `!meta.schema`, each
-  member named by its path (`meta.record`, `unicode.text_type`,
-  `atom.ordering`); the vocabulary an author writes (`text`, `integer`,
-  `bytes`, `doc`, ...) is the root's. A resolved form holds complete
+  8.1). The kernel's machinery is four schema maps nested as the root's
+  entries `unicode`, `atom`, `meta` and `binary`, each written nested and
+  tagged by its type's path, `!meta.schema`, each member named by its path
+  (`meta.record`, `unicode.text_type`, `atom.ordering`); the vocabulary an
+  author writes (`text`, `boolean`, `bytes`, `doc`, ...) is the root's. A resolved form holds complete
   entries only, so the incomplete entries `enum` and `meta.set_type`, and
   `set`, an alias of one, are not written.
 
   Conventions:
   - Every entry is its value: a name maps to the body it resolves
-    to, `!meta.record { ... }`, `!numeric.integer_type { ... }`,
+    to, `!meta.record { ... }`, `!unicode.text_type { ... }`,
     `!meta.alias { ... }`. Output is source with sugar
     expanded, bodies flattened and chains computed, and an entry
     written as a constructor application resolves to itself.
@@ -108,31 +107,6 @@
     enclosing record's `parameters` list.
   """
 !schema {
-  numeric => !meta.schema {
-    integer_size => !meta.record { fields: {
-      bits   => !meta.record_field { type: meta.count }
-      signed => !meta.record_field { type: boolean }
-    } }
-
-    @meta.completion:{ of: [meta.set_type] }
-    integer_member_set => !meta.array { element_type: integer  ordered: false  unique_items: true  min_items: 1 }
-
-    integer_type => !meta.record { chain: { supertypes: [meta.atom meta.top meta.type] }  fields: {
-      chain         => !meta.record_field { type: meta.type_chain  optional: true }
-      size          => !meta.record_field { type: numeric.integer_size  optional: true }
-      min           => !meta.record_field { type: integer  optional: true }
-      exclusive_min => !meta.record_field { type: integer  optional: true }
-      max           => !meta.record_field { type: integer  optional: true }
-      exclusive_max => !meta.record_field { type: integer  optional: true }
-      multiple_of   => !meta.record_field { type: integer  optional: true }
-      members       => !meta.record_field { type: numeric.integer_member_set  optional: true }
-    }
-    groups: [
-      !meta.field_group { members: [[min] [exclusive_min]]  optional: true }
-      !meta.field_group { members: [[max] [exclusive_max]]  optional: true }
-    ] }
-  }
-
   unicode => !meta.schema {
     @meta.completion:{ of: [meta.set_type] }
     text_member_set => !meta.array { element_type: text  ordered: false  unique_items: true  min_items: 1 }
@@ -202,7 +176,7 @@
   meta => !meta.schema {
     top => !meta.record {
       chain: {
-        subtypes: [binary.bytes_type meta.alias meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.extern meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.type meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.alias meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.extern meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.type meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {}
       extension: ABSTRACT
@@ -217,7 +191,7 @@
     type => !meta.record {
       chain: {
         supertypes: [meta.top]
-        subtypes: [binary.bytes_type meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {
         chain => !meta.record_field { type: meta.type_chain  optional: true }
@@ -228,7 +202,7 @@
     atom => !meta.record {
       chain: {
         supertypes: [meta.top meta.type]
-        subtypes: [binary.bytes_type meta.count_type meta.enum_type meta.ref meta.schema_reference_type meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.count_type meta.enum_type meta.ref meta.schema_reference_type meta.void_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {
         chain => !meta.record_field { type: meta.type_chain  optional: true }
@@ -459,14 +433,6 @@
 
   @meta.completion:{ of: [enum] }
   boolean => !meta.enum_type { name_type: meta.identifier  members: [true false] }
-
-  @atom.ordering:TOTAL @atom.bounded:false @atom.exact:true @atom.numeric
-  integer => !numeric.integer_type { chain: { subtypes: [int64] } }
-
-  @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
-  int64 => !numeric.integer_type {
-    chain: { supertypes: [integer] }  size: { bits: 64  signed: true }
-  }
 
   @atom.ordering:NONE @atom.bounded:false
   text => !unicode.text_type {}

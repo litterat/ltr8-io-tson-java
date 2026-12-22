@@ -822,9 +822,9 @@ things follow.
   parsers, the host classes its values bind to) cannot hold the network families in one: the IRI's constructor, and
   the host classes an IRI or a URI reads to, are the kernel's, and the URI's constructor is the library's.
 
-`numeric` is shared the same way, and its sharing is narrowing: the kernel's own facets (`min_items`, `max_length`)
-count with `meta.count`, a type of the kernel's own and no integer (#30), so the type system describes itself without
-`numeric`, and it has no need of RFC 3987 either.
+`numeric` was shared the same way, and is no longer: the kernel's own facets (`min_items`, `max_length`) count with
+`meta.count`, a type of the kernel's own and no integer, and the integer family is `numeric.tn`'s (#30), so the type
+system describes itself without `numeric`, and it has no need of RFC 3987 either.
 
 **What is running.** The design below, on this branch's `meta.tn`, `net.tn` and the engine; the text of Parts 1 and 2
 is not changed, and the statements it diverges from are listed after it.
@@ -842,10 +842,10 @@ is not changed, and the statements it diverges from are listed after it.
   (#27). An extern whose `schema` is no schema reference is refused through the extern when the externs load with the
   imports, before any name resolves, as a schema error and not a gap.
 - **`net.tn` declares all of `net`**: `net.iri_type`, `net.scheme_name` and `net.scheme_set` beside `net.uri_type`,
-  with the root names `iri` and `iri_reference`. The kernel declares nothing under `net`, so its root holds eleven
-  names (`void`, `boolean`, `integer`, `int64`, `text`, `bytes`, `regex`, `doc`, `enum`, `set`, `schema`) and its
-  machinery five maps (`meta`, `atom`, `numeric`, `unicode`, `binary`). A schema importing the kernel alone may
-  declare `iri`, `iri_reference` and a map `net` of its own; one importing `net.tn` or `core.tn` has the IRI names.
+  with the root names `iri` and `iri_reference`. The kernel declares nothing under `net` or `numeric` (#30), so its
+  root holds nine names (`void`, `boolean`, `text`, `bytes`, `regex`, `doc`, `enum`, `set`, `schema`) and its
+  machinery four maps (`meta`, `atom`, `unicode`, `binary`). A schema importing the kernel alone may declare `iri`,
+  `iri_reference` and a map `net` of its own; one importing `net.tn` or `core.tn` has the IRI names.
 - **`atom.specification`'s `spec` is `text`**: an address a reader follows and no rule reads, so it needs no IRI type
   the kernel could not name.
 - **Not built:** an `!!id` and an `!!import` are read by the same grammar (#26), but the header is not stated as
@@ -857,9 +857,11 @@ is not changed, and the statements it diverges from are listed after it.
   `net.scheme_name`"; `iri` and `iri_reference` are net.tn's roots and the three `net` members its own. The `net.tn`
   row's "`net`, beside the kernel's members" is `net`, which this document alone declares.
 - §2.2.3: "the kernel's own maps are open on the same terms: … `net.tn` [adds its members] to the kernel's `net`"; the
-  kernel has no `net`. "a schema importing `core.tn` reserves the kernel's thirteen root names"; the kernel has eleven.
+  kernel has no `net`. "a schema importing `core.tn` reserves the kernel's thirteen root names"; the kernel has nine
+  (#30).
 - §1.4 (the naming paragraph): "The kernel's root entries — `void`, `boolean`, `integer`, `int64`, `text`, `bytes`,
-  `iri`, `iri_reference`, `regex`, `doc`, `enum`, `set` and `schema`", the same list.
+  `iri`, `iri_reference`, `regex`, `doc`, `enum`, `set` and `schema`", the same list, which loses `integer` and
+  `int64` too (#30).
 - §9: "the canonical instance lives in the same document — `void`, `integer`, `int64`, `text`, `meta.identifier`,
   `iri_reference`, `iri`, `regex` and `bytes` in the kernel"; the two IRI instances are net.tn's, and
   `meta.schema_reference` is the kernel's. "What the kernel holds … every name the cycle's declarations reference
@@ -928,7 +930,9 @@ that parses them.
 - `policy.tn` is held the same way, though it declares no built-in name: a processor not given its library refuses a
   document or schema importing it as one that cannot be obtained, the identity named, and a deployment's policy
   document reads only under a processor given it. The processor built with no libraries named holds the kernel,
-  `numeric.tn`, `net.tn`, `uuid.tn`, `http.tn` and `core.tn`.
+  `numeric.tn`, `net.tn`, `uuid.tn`, `http.tn` and `core.tn`. One built over the kernel alone has no integer type,
+  which is `numeric.tn`'s (#30): `!integer` and `!int64` are outside its vocabulary, and a number token with no type
+  annotation still resolves by base type resolution ([TSON-DATA] §4).
 - The `tson` command and the Class 2 conformance runner are built over all five libraries and policy.tn's, the
   Class 1 runner over the five: the corpus exercises every row and every bundled document.
 
@@ -1198,9 +1202,8 @@ sits on the kernel's one wait cycle (§3.4) for the same reason; and a count tak
 loads, and `max_length: +5`, `max_length: 1_000` and `max_length: -0` are counts. A processor holding the kernel alone
 needs arbitrary-precision arithmetic to read its own facets.
 
-**What is running.** The design below, on this branch's `meta.tn` and the engine; the text of Parts 1 and 2 is not
-changed, and the statements it diverges from are listed after it. It is the first of two steps: the integer family
-stays in the kernel until the second moves it to `numeric.tn` (`BACKLOG.md`).
+**What is running.** The design below, on this branch's `meta.tn`, `numeric.tn` and the engine; the text of Parts 1
+and 2 is not changed, and the statements it diverges from are listed after it.
 - **The kernel declares `meta.count`**, the instance of its constructor `meta.count_type`, under `meta` with no root
   name: an atom family of its own, composing `meta.atom` directly, never a refinement of `integer`.
   ```
@@ -1214,49 +1217,82 @@ stays in the kernel until the second moves it to `numeric.tn` (`BACKLOG.md`).
 - **`min` and `max` are inclusive and its only facets**, each a `meta.count`. A refinement raises `min` and lowers
   `max` (§5.7), and `min` above `max` admits nothing (§7.4). An author writes and refines it like any atom:
   `!meta.count ^ { min: 1 }`.
-- **Every count facet is a `meta.count`**: in `meta.tn` (the length, item and size facets, and
-  `numeric.integer_size.bits`), `numeric.tn` (`total_digits`, `fraction_digits`), `temporal.tn` (`fraction_digits`),
-  `net.tn` (the prefix bounds) and `uuid.tn` (`version`). `policy.tn`'s `limit` is `!meta.count ^ { min: 1 }`.
-  `numeric.count` is no name.
-- **`bits` changes value set.** It was `integer`: any sign and any size, a non-positive width refused by §7.4's
-  coherence rule and a width past 2^63-1 accepted. It is now 0 to 2^63-1 in the count's one spelling: a negative
-  width is a resolver error and no longer a coherence one, 0 is refused by coherence as before, and a width past
-  2^63-1 or written `0x40` or `+8` is refused where it loaded before.
-- **The kernel's wait cycle loses the integer family.** Measured on `meta-resolved.tn`, it holds 28 entries:
-  `boolean`, `text`, `void`, `unicode.text_type`, `meta.count`, `meta.count_type` and the `meta` records, references,
-  sets and slots around `meta.record`; `integer`, `int64`, `numeric.integer_type`, `numeric.integer_size` and
-  `numeric.count` are off it and read by §3.4.1's order. A count reaches the cycle through `min_items`, which
-  `meta.record`'s `parameters` and `meta.enum_set` write through `[T; 1..]`.
+- **Every count facet is a `meta.count`**: in `meta.tn` (the length, item and size facets), `numeric.tn`
+  (`total_digits`, `fraction_digits`), `temporal.tn` (`fraction_digits`), `net.tn` (the prefix bounds) and `uuid.tn`
+  (`version`). `policy.tn`'s `limit` is `!meta.count ^ { min: 1 }`. `numeric.count` is no name.
+- **The integer family is `numeric.tn`'s.** `numeric.integer_type`, `numeric.integer_size` and
+  `numeric.integer_member_set` are members of its `numeric`, and `integer` and `int64` roots beside `int8` to
+  `uint256`, each with the `@doc` it had. `numeric.tn` imports the kernel alone, and the kernel declares nothing under
+  `numeric` and no number but `meta.count`: its root holds nine names (`void`, `boolean`, `text`, `bytes`, `regex`,
+  `doc`, `enum`, `set`, `schema`) and its machinery four maps (`meta`, `atom`, `unicode`, `binary`).
+- **A schema importing the kernel alone has no integer.** `integer`, `int64` and `!numeric.integer_type` are
+  unresolved references in it, and it may declare `integer`, `int64` and a map `numeric` of its own. One importing
+  `numeric.tn` or `core.tn` has the family as before.
+- **`bits` is `numeric.tn`'s `integer`**, a constructor's facet typed by an instance of its own family, which
+  resolves under §3.4.1's order. A width takes every spelling an integer has (`0x40`, `+8`, `1_0`) and any
+  magnitude, 2^63 and past it included; a width below 1, `0` or `-8`, is refused by §7.4's coherence rule.
+- **The kernel's wait cycle holds no integer.** Measured on `meta-resolved.tn`, it holds 28 entries: `boolean`,
+  `text`, `void`, `unicode.text_type`, `meta.count`, `meta.count_type` and the `meta` records, references, sets and
+  slots around `meta.record`. A count reaches the cycle through `min_items`, which `meta.record`'s `parameters` and
+  `meta.enum_set` write through `[T; 1..]`.
+- **A processor over the kernel alone reads no integer type** (#24). A number token with no type annotation resolves
+  by base type resolution ([TSON-DATA] §4) as before, and `!integer` and `!int64` are names `numeric.tn`'s library
+  gives, as `!int32` is; the processor built with no libraries named carries it.
 - **A count is number-class (§5.4)**, so `( meta.count | integer )` is not disjoint and `( meta.count | text )` is.
 - **In JSON a count is a number** written as the same digits ([TSON-JSON] §5.3): `-1`, `-0`, `1.0` and `1e2` are
   numbers outside the count's grammar, a contract rejection.
 
 **The statements it diverges from.**
 - §1.4: "`meta.record`, `unicode.text_type`, `numeric.count`" as examples of a kernel path; there is no
-  `numeric.count`.
+  `numeric.count`. "The kernel's root entries — `void`, `boolean`, `integer`, `int64`, …"; `integer` and `int64` are
+  `numeric.tn`'s (#23 has the IRI names).
+- §1.6: "`priority` and `title_text` refine the kernel's `integer` and `text` instances"; `integer` is `numeric.tn`'s,
+  reached through `core.tn`'s closure.
+- §2.2.3: "the kernel's thirteen root names and the map names `meta`, `atom`, `numeric`, `unicode`, `net` and
+  `binary`"; nine root names, and `numeric` is `numeric.tn`'s map.
 - §3.4: the cycle is "the entries around `meta.record`, `meta.map`, `meta.field_map`, `meta.record_field`,
   `meta.enum_type`, `boolean`, `integer`, `text`, `numeric.count` and …"; it holds `meta.count` and
   `meta.count_type`, not `integer` or `numeric.count`. §9's statement of the cycle, which also lists
-  `numeric.integer_type` and `numeric.integer_size`, the same.
+  `numeric.integer_type` and `numeric.integer_size`, the same. §3.4.1's table marks
+  `integer_type.multiple_of?: integer` "sound: the kernel"; it is sound in `numeric.tn`, the kernel's cycle not
+  involved.
 - §5.3: "A count facet admits any value of `numeric.count` — 0 to 2⁶³−1 (§9)": of `meta.count`, the range unchanged.
   The size bound is `decimal-natural` ([TSON-DATA] §7.6), which admits `_` between digits; a size bound is a
   `meta.count`, so `[text; 1_000]` is refused.
 - §7.4: "a count — a length, an item count, a digit count, a prefix, a UUID version — is a `numeric.count`"; it is a
-  `meta.count`, `bits` among them.
+  `meta.count`. `bits` is no count: it is `integer`.
 - §8's table: the value refinement row's example `numeric.count`; `meta.count` is a construction,
   `!meta.count_type {}`, and `policy.limit` is the kernel-adjacent refinement.
-- §9's table, the kernel's row: the `numeric` map lists `numeric.count`, and the `meta` map lists neither
-  `meta.count_type` nor `meta.count`. §9: "every count by `numeric.count` (§9's `numeric` map), the non-negative half
-  of `int64`"; by `meta.count`, a family of its own. The kernel's instance list gains `meta.count`.
+- §9's table, the kernel's row: its roots list `integer` and `int64`, its `numeric` map `numeric.integer_type`,
+  `numeric.integer_size`, `numeric.integer_member_set` and `numeric.count`, and the `meta` map neither
+  `meta.count_type` nor `meta.count`; the kernel has no `numeric`, and the three integer members and the two roots are
+  in `numeric.tn`'s row, whose "`numeric`, beside the kernel's members" is `numeric`, which this document alone
+  declares. §9: "every count by `numeric.count` (§9's `numeric` map), the non-negative half of `int64`"; by
+  `meta.count`, a family of its own. The kernel's instance list, "`void`, `integer`, `int64`, `text`, …", loses
+  `integer` and `int64` to `numeric.tn`'s and gains `meta.count`.
+- §9: "one importing `temporal.tn` alone … may declare `int32` as an entry of its own, though not `numeric`, which the
+  kernel declares"; it may declare `numeric`, `integer` and `int64` too. "reserves the kernel's thirteen root names
+  and the map names `meta`, `atom`, `numeric`, …"; nine, and no `numeric`. "the maps two of them declare, `numeric`
+  and `net`, are open"; no bundled map has two declaring documents. "What the kernel holds … every name the cycle's
+  declarations reference (`integer`, …)" and "the numeric tiers beyond `integer` and `int64`"; the cycle names no
+  integer, and every numeric tier is a library's.
+- §7.1, on a document with no import, "the kernel's for `!text`, `!integer`, `!bytes`": `!integer` is
+  `numeric.tn`'s.
+- [TSON-DATA] §5.1: "the kernel `meta.tn` for `!text`, `!integer` and the rest of its root"; `!integer` is
+  `numeric.tn`'s. [TSON-DATA] §5.6: "`!integer` and `!int64` denote the kernel's `integer` and `int64`" and "matching
+  the kernel's `integer`"; both are `numeric.tn`'s, as every other row of the table is.
 - [TSON-DATA] §9.1: "A limit is a positive `int64` — 1 to 2⁶³−1, the `policy.limit` type"; a positive `meta.count`,
   the range unchanged and the spelling the count's.
 - §13.2's digests move with the documents.
 
 **What it costs.** A count facet written with a sign, a radix, a separator or a leading zero no longer loads, and a
-policy limit written so no longer reads. None is in the bundled documents or the corpus. The kernel's content and
-identity change, so this is a revision's change and not an erratum.
+policy limit written so no longer reads. None is in the bundled documents or the corpus. A schema importing the kernel
+alone and writing `integer` or `int64` imports `numeric.tn` beside it; one importing `core.tn` changes nothing. The
+kernel's content and identity change, so this is a revision's change and not an erratum.
 
 **Suggested resolution.** §9 declares `meta.count_type` and `meta.count` in the kernel's `meta` map, and states the
 grammar once, as [TSON-DATA] §7.6's `decimal-natural` without the separator, which §5.3's size bound then names. §1.4,
 §3.4, §5.3, §7.4, §8 and §9 name `meta.count` where they name `numeric.count`; [TSON-DATA] §9.1 names a positive
-`meta.count`. The second step's text (the integer family in `numeric.tn`) follows when it lands.
+`meta.count`. §9's table moves the integer family and `integer` and `int64` to `numeric.tn`'s row, and §1.4, §1.6,
+§2.2.3, §3.4.1, §7.1 and §9's paragraphs, with [TSON-DATA] §5.1 and §5.6, name `numeric.tn` where they name the
+kernel's integer.

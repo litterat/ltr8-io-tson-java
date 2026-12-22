@@ -50,13 +50,15 @@ refinement narrows (`Atom.constraintsCheck`) and that a body's own facets admit 
   the form, and two that are one value are refused.
 - `members` against `pattern` is checked on the family with the length facets — one rule, one place. `tson-schema`
   depends on `ltr8-iregex` for it; the engine is an internal library like any other.
-- Every count facet, `numeric.integer_size.bits` included, is the kernel's `meta.count` (0 to 2^63-1), a family of
-  its own and no integer, and a Java `long` in the model (`Optional<Long>`; `IntegerSize.bits` binds it as a
-  `BigInteger`). A facet holding a value of the constrained type keeps that family's type (`integer_type`'s bounds,
-  `members` and `multiple_of` are `integer`, `BigInteger`). A count past what a Java string or collection holds
-  compares as any other: a `max_*` past `Integer.MAX_VALUE` is never reached, a `min_*` past it is met by no value,
-  and neither is a bind failure or a schema error. That `bits` is above zero is `IntegerType.coherenceCheck`'s, a
-  count admitting 0.
+- Every count facet is the kernel's `meta.count` (0 to 2^63-1), a family of its own and no integer, and a Java
+  `long` in the model (`Optional<Long>`). A facet holding a value of the constrained type keeps that family's type
+  (`integer_type`'s bounds, `members` and `multiple_of` are `integer`, `BigInteger`). A count past what a Java string
+  or collection holds compares as any other: a `max_*` past `Integer.MAX_VALUE` is never reached, a `min_*` past it is
+  met by no value, and neither is a bind failure or a schema error.
+- `numeric.integer_size.bits` is no count but numeric.tn's own `integer`, a `BigInteger`: a width takes an integer's
+  spellings and any size, and `IntegerType.coherenceCheck` refuses one below 1. numeric.tn is then a constructor
+  typed by an instance of its own family; typing it `meta.count` lost a width past 2^63-1 and kept nothing the
+  coherence check does not.
 - `meta.count_type`'s `min` and `max` are inclusive and its only facets: a refinement raises the one and lowers the
   other (`CountType.constraintsCheck`), and `min` above `max` admits nothing (`CountType.coherenceCheck`).
 - A width's range is never materialised. `IntegerSize.admits` judges a value by bit length (signed `n` bits: below `n`;
@@ -178,7 +180,7 @@ Related: `design/schema-resolution.md` (the resolution phase and its exception b
     `duration`, …), as numeric.tn types its bounds `number` and `rational`, so a bound is read by that instance's reader:
     `!date ^ { min: 2020-01-01 }` binds a `LocalDate` and `!duration ^ { min: PT30M }` a `Duration`. A bound the atom
     refuses (`!date ^ { min: "not-a-date" }`, `!duration ^ { min: P1Y }`, `!number ^ { min: 0x10 }`) is the author's error
-    and reports `SCHEMA_ERROR` with that reader's verdict, as the kernel's `integer`-typed bounds do. `rational`'s host
+    and reports `SCHEMA_ERROR` with that reader's verdict, as numeric.tn's `integer`-typed bounds do. `rational`'s host
     value is a record, so `ResolverBindContext` registers `Rational` as an atom for the schema model. **A refinement of a
     refinement reads its bound as the base instance**: `!positive ^ { min: -5 }` reads `-5` as a `number`, and its
     widening is `checkNarrows`' to refuse. `TypedFacetTest` pins the binding, the refusals, and that a loaded bound decides

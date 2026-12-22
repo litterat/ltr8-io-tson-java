@@ -1,5 +1,5 @@
-!!id:"https://tson.io/2027/41/m/http.tn?sha256=bd0a5d50f2db63032471f3e9ac52efaa09f433647b6f1833ec0e5479823dc907"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811"
+!!id:"https://tson.io/2027/41/m/http.tn?sha256=f34ac02147ef1593dbb8cf4aaeddf5f63c19236f85900992be3792f6341ac55f"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=5e7a6f17712e22b2c1832c80388c50893fcb1f26a277060c06bbb1917055746e"
 @doc:"""
   The TSON HTTP library: `media_type`. A schema imports it, or core.tn, to
   write it ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).

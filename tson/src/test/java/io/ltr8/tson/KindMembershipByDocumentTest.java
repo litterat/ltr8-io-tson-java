@@ -26,7 +26,7 @@ class KindMembershipByDocumentTest {
     void aDataDocumentImportingTheKernelAloneJudgesMembershipInItsClosure() {
         assertEquals(List.of(), validate("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !meta.record_field { type: integer }
+                !meta.record_field { type: meta.count }
                 """));
 
         List<Diagnostic> problems = validate("""
@@ -54,7 +54,7 @@ class KindMembershipByDocumentTest {
                 .readAs("""
                         !schema {
                           point => !meta.record { fields: { x => !meta.record_field { type: coordinate } } }
-                          coordinate => !meta.alias { target: integer }
+                          coordinate => !meta.alias { target: boolean }
                         }
                         """, "meta.schema");
 

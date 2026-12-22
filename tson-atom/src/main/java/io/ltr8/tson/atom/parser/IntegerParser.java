@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Parses and validates against the kernel's {@code integer_type} constructor (§5.6's integer
+ * Parses and validates against numeric.tn's {@code integer_type} constructor (§5.6's integer
  * atoms; not yet {@code number}, {@code float32}/{@code float64}, {@code rational}, or {@code
  * complex} -- those are backed by different constructors, {@code decimal_type}/{@code float_type}/
  * {@code rational_type}/{@code complex_type}, and are separate work). Holds a {@link
@@ -56,7 +56,7 @@ import java.util.stream.Collectors;
  */
 public record IntegerParser(IntegerType constraints) implements AtomTypeParser<Number> {
 
-    /** The kernel's unconstrained, arbitrary-precision {@code integer}. */
+    /** numeric.tn's unconstrained, arbitrary-precision {@code integer}. */
     public static final IntegerParser UNCONSTRAINED = new IntegerParser(IntegerType.UNCONSTRAINED);
 
     /** {@code int32 => !integer ^ { size: { bits: 32 signed: true } } } -- e.g. {@code new IntegerParser(new IntegerSize(32, true))}. */

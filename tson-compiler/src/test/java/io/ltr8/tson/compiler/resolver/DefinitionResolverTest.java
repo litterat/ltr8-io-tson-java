@@ -202,13 +202,13 @@ class DefinitionResolverTest {
     }
 
     @Test
-    void resolvesIntegerSizeFromTheRealMetaKernelFixture() throws IOException, DataBindException {
-        SchemaDocument doc = new TsonSchemaParser(readFixture("meta.tn")).parseSchemaDocument();
+    void resolvesIntegerSizeFromTheRealNumericFixture() throws IOException, DataBindException {
+        SchemaDocument doc = new TsonSchemaParser(readFixture("numeric.tn")).parseSchemaDocument();
         SchemaMap.Declaration declaration = doc.body().declarations().get("numeric.integer_size");
 
         Top resolved = resolver.resolve(declaration);
 
-        assertEquals(EXPECTED_INTEGER_SIZE, write(resolved));
+        assertEquals(EXPECTED_INTEGER_SIZE.replace("type: meta.count", "type: integer"), write(resolved));
     }
 
     @Test
@@ -1092,11 +1092,11 @@ class DefinitionResolverTest {
     void aConstructionLeftOpenWritingEveryRequiredFieldIsRefused() {
         // integer_type is a constructor of types, so `!integer_type ^ { ... }` is its construction left open (§5.5);
         // it has no required field, so nothing is left open, and the construction is written without the `^`.
-        Namespace<Top> metaKernelEntries = KernelBootstrapResolver.kernelSchema().entries();
+        Namespace<Top> metaKernelEntries = numericCompiled().schema().entries();
         DefinitionResolver metaKernelBackedResolver = new DefinitionResolver(ATOMS, NEVER_CALLED, metaKernelEntries::get,
                 metaKernelEntries::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema { bad => !numeric.integer_type ^ { min: 1 } }""").parseSchemaDocument().body();
 
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
@@ -1147,12 +1147,12 @@ class DefinitionResolverTest {
         // vocabulary is now *also* needed, separately, for bindAtomInstance itself to find and read
         // "integer_type" (the constructor int8's own refinement source resolves through), which was
         // never something namespace lookup alone could provide.
-        TsonCompiledVocabulary kernelVocabulary = compiledKernel();
+        TsonCompiledVocabulary kernelVocabulary = numericCompiled();
         Namespace<Top> metaKernelEntries = kernelVocabulary.schema().entries();
         Map<String, Top> chainNamespace = new LinkedHashMap<>(metaKernelEntries.entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   int8    => !integer ^ { size: { bits: 8  signed: true } }
                   bounded => !int8 ^ { min: -100  max: 100 }
@@ -1191,11 +1191,11 @@ class DefinitionResolverTest {
      */
     @Test
     void atomRefinementRejectsBoundsThatWidenTheSource() {
-        TsonCompiledVocabulary kernelVocabulary = compiledKernel();
+        TsonCompiledVocabulary kernelVocabulary = numericCompiled();
         Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   uint8       => !integer ^ { size: { bits: 8  signed: false } }
                   percent     => !integer ^ { min: 0  max: 100 }
@@ -1282,11 +1282,11 @@ class DefinitionResolverTest {
      */
     @Test
     void atomRefinementAcceptsBoundsThatGenuinelyTighten() {
-        TsonCompiledVocabulary kernelVocabulary = compiledKernel();
+        TsonCompiledVocabulary kernelVocabulary = numericCompiled();
         Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   percent  => !integer ^ { min: 0  max: 100 }
                   restated => !percent ^ { max: 100 }
@@ -1325,11 +1325,11 @@ class DefinitionResolverTest {
      */
     @Test
     void anAtomBodyWhoseOwnFacetsContradictEachOtherIsRejected() {
-        TsonCompiledVocabulary kernelVocabulary = compiledKernel();
+        TsonCompiledVocabulary kernelVocabulary = numericCompiled();
         Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   emptyByRefinement  => !integer ^ { min: 10  max: 3 }
                   emptyByApplication => !numeric.integer_type { min: 10  max: 3 }
@@ -1429,11 +1429,11 @@ class DefinitionResolverTest {
      */
     @Test
     void aWrongTypedMemberInARefinementBodyIsASchemaErrorNotALibraryGap() {
-        TsonCompiledVocabulary kernelVocabulary = compiledKernel();
+        TsonCompiledVocabulary kernelVocabulary = numericCompiled();
         Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema { bad => !integer ^ { min: "abc" } }""").parseSchemaDocument().body();
 
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
@@ -1454,11 +1454,11 @@ class DefinitionResolverTest {
      */
     @Test
     void aJsonSchemaShapedFacetInARefinementBodyIsRejectedAndAnsweredWithTheRealVocabulary() {
-        TsonCompiledVocabulary kernelVocabulary = compiledKernel();
+        TsonCompiledVocabulary kernelVocabulary = numericCompiled();
         Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema { quantity_t => !integer ^ { minimum: 1  maximum: 100 } }""").parseSchemaDocument().body();
 
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
@@ -1477,13 +1477,13 @@ class DefinitionResolverTest {
     void aConstructionReaderFailureThatIsNotAReadDiagnosticStaysALibraryGap() {
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !schema { bad => !integer ^ { min: 1 } }""").parseSchemaDocument().body();
+                !schema { bad => !text ^ { min_length: 1 } }""").parseSchemaDocument().body();
         Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
         DefinitionResolver gapResolver = new DefinitionResolver(ATOMS, NEVER_CALLED, namespace::get, namespace::get);
 
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
                 () -> gapResolver.resolve(schemaMap.declarations().get("bad")));
-        assertTrue(thrown.getMessage().contains("failed to bind 'numeric.integer_type'"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("failed to bind 'unicode.text_type'"), thrown.getMessage());
     }
 
     /**
@@ -1494,7 +1494,7 @@ class DefinitionResolverTest {
     void aConstructionReaderFaultPropagatesAsItself() {
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !schema { bad => !integer ^ { min: 1 } }""").parseSchemaDocument().body();
+                !schema { bad => !text ^ { min_length: 1 } }""").parseSchemaDocument().body();
         Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
         IllegalStateException fault = new IllegalStateException("an invariant broke");
         DefinitionResolver faulty = new DefinitionResolver(ATOMS, (type, value) -> {
@@ -1510,7 +1510,7 @@ class DefinitionResolverTest {
     void anAnnotationValueReaderFaultPropagatesAsItself() {
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !schema { noted => @integer:1 { x: integer } }""").parseSchemaDocument().body();
+                !schema { noted => @boolean:true { x: text } }""").parseSchemaDocument().body();
         Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
         IllegalStateException fault = new IllegalStateException("an invariant broke");
         DefinitionResolver faulty = new DefinitionResolver(ATOMS, NEVER_CALLED, (type, value, foreign) -> {
@@ -1602,6 +1602,11 @@ class DefinitionResolverTest {
     private static TsonCompiledVocabulary netCompiled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
                 TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
+    }
+
+    /** The kernel and numeric.tn, whose integer family is its own. */
+    private static TsonCompiledVocabulary numericCompiled() {
+        return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID);
     }
 
     /** Each of {@code ids} resolved and registered in turn, and every one's entries compiled together. */
@@ -2039,7 +2044,7 @@ class DefinitionResolverTest {
     void rejectsComposingWithASupertypeWhoseBodyIsABindingRecord() {
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
                 () -> resolveSnippetsAgainstMetaKernel("""
-                        weird => integer & { extra: text }
+                        weird => text & { extra: text }
                         """));
         assertTrue(thrown.getMessage().contains("no fields to contribute"), thrown.getMessage());
     }

@@ -42,11 +42,11 @@ class CompiledSchemaTreeReadTest {
         TsonCompiledSchema compiled = compiled();
 
         @SuppressWarnings("unchecked")
-        Map<String, Object> result = (Map<String, Object>) read(compiled, "{ bits: 32 signed: true }",
-                "numeric.integer_size");
+        Map<String, Object> result = (Map<String, Object>) read(compiled,
+                "{ element_type: text  min_items: 32  unique_items: true }", "meta.array");
 
-        assertEquals(32L, result.get("bits"));
-        assertEquals(true, result.get("signed")); // boolean reads as a real Boolean in tree mode
+        assertEquals(32L, result.get("min_items"));
+        assertEquals(true, result.get("unique_items")); // boolean reads as a real Boolean in tree mode
     }
 
     @Test
@@ -73,6 +73,6 @@ class CompiledSchemaTreeReadTest {
     void badDataStillFailsWithAClearError() {
         TsonCompiledSchema compiled = compiled();
 
-        assertThrows(ReadException.class, () -> read(compiled, "{}", "numeric.integer_size"));
+        assertThrows(ReadException.class, () -> read(compiled, "{}", "meta.array"));
     }
 }

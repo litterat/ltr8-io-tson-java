@@ -41,9 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * real, registered {@code meta.tn} schema, mirroring {@link MetaKernelEndToEndTest}'s own
  * DOM-mode bootstrap pattern. {@link SchemaModelNameBinder} (a {@code Class.forName}-based lookup,
  * not a scan of any sealed hierarchy) resolves every real {@code record}-shaped entry in the
- * schema, including nested helper records like {@code numeric.integer_size} -- so {@code integer_type}
- * itself compiles cleanly (its own {@code size: numeric.integer_size?} field is not a {@link
- * io.ltr8.tson.schema.meta.Top} leaf, which a sealed-hierarchy scan couldn't have resolved at all).
+ * schema, including nested helper records like {@code meta.type_chain}, which is not a {@link
+ * io.ltr8.tson.schema.meta.Top} leaf and which a sealed-hierarchy scan couldn't have resolved at all.
  */
 class RecordBindReaderTest {
 
@@ -135,23 +134,13 @@ class RecordBindReaderTest {
     }
 
     @Test
-    void integerTypeCompilesAndReadsWithSizeLeftAbsent() {
-        // integer_type's own `size: numeric.integer_size?` field previously had no Class binding at all
-        // under a sealed-hierarchy scan (numeric.integer_size isn't a Top leaf) -- SchemaModelNameBinder has
-        // no such restriction (a plain Class.forName lookup), so integer_type compiles cleanly.
-        //
-        // `size` is left absent in the data here, deliberately -- not to route around anything, but
-        // because numeric.integer_size.signed is a primitive boolean sourced from the schema's own
-        // `boolean => !enum [true false]`, which resolves to the String "true"/"false", not a real
-        // Java boolean -- an already-documented, permanent limit of generic binding (see
-        // MetaKernelEndToEndTest's own "text, not a Java boolean" note), unrelated to this test.
+    void theKernelsCountConstructorCompilesAndReadsItsBoundsAsLongs() {
         TsonCompiledSchema compiled = compiled();
 
-        Object result = compiled.get("numeric.integer_type").read(TestDocuments.document("{ min: -5 max: 100 }"));
+        Object result = compiled.get("meta.count_type").read(TestDocuments.document("{ min: 1 max: 100 }"));
 
-        IntegerType integerType = assertInstanceOf(IntegerType.class, result);
-        assertEquals(new IntegerType(Optional.empty(), Optional.of(BigInteger.valueOf(-5)), Optional.empty(),
-                Optional.of(BigInteger.valueOf(100)), Optional.empty(), Optional.empty()), integerType);
+        assertEquals(new io.ltr8.tson.schema.meta.CountType(Optional.of(1L), Optional.of(100L)),
+                assertInstanceOf(io.ltr8.tson.schema.meta.CountType.class, result));
     }
 
     @Test
@@ -167,7 +156,7 @@ class RecordBindReaderTest {
         for (String name : linked.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(80, linked.entries().size());
+        assertEquals(74, linked.entries().size());
     }
 
     @Test

@@ -66,15 +66,17 @@ class KernelUnderMetaTest {
 
     /**
      * The roots hold the vocabulary an author writes, and the machinery is under nested maps: the kernel's under
-     * {@code meta}, {@code atom}, {@code numeric}, {@code unicode} and {@code binary}, the libraries' constructors
+     * {@code meta}, {@code atom}, {@code unicode} and {@code binary}, the libraries' constructors
      * under {@code numeric}, {@code temporal}, {@code net} and {@code http}. uuid.tn declares no map, so its
      * constructor is at its root beside its instance.
      */
     @Test
     void theRootsHoldTheCommonVocabulary() {
-        assertEquals(Set.of("void", "boolean", "integer", "int64", "text", "bytes", "regex", "doc", "enum", "set",
-                "schema"), rootNames(TsonBundledSchemas.META_ID));
-        assertEquals(Set.of("number", "rational", "complex", "int8", "int16", "int32", "int128", "int256",
+        assertEquals(Set.of("void", "boolean", "text", "bytes", "regex", "doc", "enum", "set", "schema"),
+                rootNames(TsonBundledSchemas.META_ID));
+        assertEquals(Set.of("meta", "atom", "unicode", "binary"), mapNames(TsonBundledSchemas.META_ID));
+        assertEquals(Set.of("number", "rational", "complex", "integer", "int8", "int16", "int32", "int64", "int128",
+                "int256",
                 "uint8", "uint16", "uint32", "uint64", "uint128", "uint256", "float32", "float64"),
                 rootNames(TsonBundledSchemas.NUMERIC_ID));
         assertEquals(Set.of("date", "time", "datetime", "duration", "period"), rootNames(TsonTemporal.ID));
@@ -125,7 +127,7 @@ class KernelUnderMetaTest {
         assertEquals(List.of(), problems(net, """
                 uuid       => { hex: text }
                 media_type => { type: text  subtype: text }
-                http       => { n: integer }
+                http       => { n: meta.count }
                 """), "a net.tn-only schema may declare the names itself");
         assertEquals(List.of(), problems(TsonUuid.ID, """
                 who => { id: uuid }
@@ -140,8 +142,21 @@ class KernelUnderMetaTest {
                 json => !http.media_type_type { suffixes: [json] }
                 """));
         for (String imported : List.of(TsonHttp.ID, TsonBundledSchemas.CORE_ID)) {
-            assertFalse(problems(imported, "http => { n: integer }").isEmpty(), imported);
+            assertFalse(problems(imported, "http => { n: meta.count }").isEmpty(), imported);
         }
+    }
+
+    /** The maps a document declares at its root. */
+    private static Set<String> mapNames(String id) {
+        TsonSchema linked = linked(id);
+        String own = SchemaReference.parse(id).identity();
+        Set<String> names = new java.util.TreeSet<>();
+        linked.entries().forEach((name, value) -> {
+            if (linked.originOf(name).equals(own) && !SchemaPaths.isPath(name) && SchemaPaths.isNestedMap(value)) {
+                names.add(name);
+            }
+        });
+        return names;
     }
 
     /** The names a document declares at its root, its own maps aside. */
@@ -176,23 +191,26 @@ class KernelUnderMetaTest {
     }
 
     /**
-     * numeric.tn and net.tn add their constructors to the kernel's {@code numeric} and {@code net}: an importer sees one
-     * map per path, each member keeping its declaring document, and every schema reserves the kernel's map names.
+     * numeric.tn and net.tn declare their constructors under maps of their own, {@code numeric} and {@code net}, which
+     * the kernel does not declare: an importer sees one map per path, each member keeping its declaring document, and
+     * every schema reserves the kernel's map names.
      */
     @Test
-    void aLibraryAddsToTheKernelsMapOfItsName() {
+    void aLibrarysMapIsItsOwn() {
         TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
         Namespace<?> numeric = (Namespace<?>) ((ValueEntry) core.entries().get("numeric")).value();
         assertTrue(numeric.containsKey("integer_type") && numeric.containsKey("decimal_type"),
                 numeric.keySet()::toString);
-        assertTrue(core.isKernel("numeric.integer_type"));
+        assertFalse(core.isKernel("numeric.integer_type") || core.isKernel("integer"));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("numeric.integer_type"));
         assertFalse(core.isKernel("net.iri_type"));
         assertEquals(SchemaReference.parse(TsonInternet.ID).identity(), core.originOf("net.iri_type"));
         assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("numeric.decimal_type"));
         assertEquals(SchemaReference.parse(TsonInternet.ID).identity(), core.originOf("net.uri_type"));
-        for (String map : List.of("atom", "numeric", "unicode", "binary")) {
-            assertFalse(problems(TsonTemporal.ID, map + " => { n: integer }").isEmpty(), map);
+        for (String map : List.of("atom", "unicode", "binary")) {
+            assertFalse(problems(TsonTemporal.ID, map + " => { n: meta.count }").isEmpty(), map);
         }
+        assertEquals(List.of(), problems(TsonTemporal.ID, "numeric => { n: meta.count }"), "numeric is no kernel map");
     }
 
     /** The machinery's names are free at a schema's root, the bundled ones being paths. */
@@ -231,15 +249,63 @@ class KernelUnderMetaTest {
         assertFalse(problems(kernel, "page => { href: iri }").isEmpty(), "a kernel-only schema has no iri");
         assertFalse(problems(kernel, "page => { href: iri_reference }").isEmpty());
         assertFalse(problems(kernel, "web => !net.iri_type { schemes: [https] }").isEmpty());
-        assertEquals(List.of(), problems(kernel, "net => { n: integer }"), "net is no kernel map");
+        assertEquals(List.of(), problems(kernel, "net => { n: meta.count }"), "net is no kernel map");
         assertEquals(List.of(), problems(kernel, "iri => { scheme: text  rest: text }"));
         for (String imported : List.of(TsonInternet.ID, TsonBundledSchemas.CORE_ID)) {
             assertEquals(List.of(), problems(imported, """
                     page => { href: iri  rel?: iri_reference }
                     web  => !iri ^ { schemes: [https] }
                     """), imported);
-            assertFalse(problems(imported, "net => { n: integer }").isEmpty(), imported);
+            assertFalse(problems(imported, "net => { n: meta.count }").isEmpty(), imported);
         }
+    }
+
+    /**
+     * The kernel declares no number but {@code meta.count}: the integer family is numeric.tn's ([TSON-SCHEMA] §9), so
+     * its names and the map {@code numeric} are free to a schema whose closure holds no numeric.tn, and an integer is
+     * written by importing numeric.tn or core.tn.
+     */
+    @Test
+    void theIntegerFamilyIsNumericTnsAndNotTheKernels() {
+        String kernel = TsonBundledSchemas.META_ID;
+        assertFalse(problems(kernel, "tally => { n: integer }").isEmpty(), "a kernel-only schema has no integer");
+        assertFalse(problems(kernel, "tally => { n: int64 }").isEmpty(), "a kernel-only schema has no int64");
+        assertFalse(problems(kernel, "pct => !numeric.integer_type { max: 100 }").isEmpty());
+        assertEquals(List.of(), problems(kernel, """
+                integer => !meta.count ^ { max: 1000 }
+                int64   => { high: integer  low: integer }
+                numeric => !schema { integer_type => { digits: text } }
+                """), "a kernel-only schema may declare the names and the map itself");
+        for (String imported : List.of(TsonBundledSchemas.NUMERIC_ID, TsonBundledSchemas.CORE_ID)) {
+            assertEquals(List.of(), problems(imported, """
+                    age  => !integer ^ { min: 0  max: 150 }
+                    row  => { id: int64  age: age }
+                    pct  => !numeric.integer_type { min: 0  max: 100 }
+                    """), imported);
+            assertFalse(problems(imported, "integer => { n: meta.count }").isEmpty(), imported);
+            assertFalse(problems(imported, "numeric => { n: meta.count }").isEmpty(), imported);
+        }
+    }
+
+    /**
+     * numeric.tn imports the kernel alone and types its integer facets by its own {@code integer}, so it resolves
+     * under a processor holding the kernel and numeric.tn and nothing else.
+     */
+    @Test
+    void theNumericLibraryStandsOnTheKernelAlone() {
+        assertEquals(List.of(SchemaReference.parse(TsonBundledSchemas.META_ID).identity()),
+                io.ltr8.tson.compiler.TsonDocumentPeek.of(io.ltr8.tson.atom.StandardLibraries.NUMERIC.text()).header()
+                        .imports().stream().map(id -> SchemaReference.parse(id).identity()).toList());
+        Tson numericOnly = Tson.builder().library(io.ltr8.tson.atom.StandardLibraries.NUMERIC).build();
+        TsonSchema numeric = numericOnly.schemaRegistry().get(TsonBundledSchemas.NUMERIC_ID).orElseThrow();
+        RecordBody size = (RecordBody) numeric.entries().get("numeric.integer_size");
+        assertEquals(io.ltr8.tson.schema.meta.TypeRef.of("integer"), size.fields().get("bits").type());
+        assertEquals(List.of("integer"), TypeChain.supertypesOf(numeric.entries().get("int64")));
+        assertEquals(List.of(), numericOnly.validateSchema("""
+                !!id:"https://example.test/n.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
+                !schema { age => !integer ^ { min: 0 }  row => { id: int64  age: age } }
+                """));
     }
 
     /** core.tn imports no temporal.tn, so its names and its map's name are free to a schema importing core alone. */
@@ -285,14 +351,16 @@ class KernelUnderMetaTest {
                 """));
     }
 
-    /** A bare kernel constructor names nothing: there is no lexical scope reaching into {@code meta}. */
+    /** A bare constructor names nothing: there is no lexical scope reaching into a map. */
     @Test
     void aBareKernelConstructorIsUnresolved() {
+        assertFalse(problems("pct => !count_type { max: 100 }").isEmpty());
+        assertEquals(List.of(), problems("pct => !meta.count_type { max: 100 }"));
         assertFalse(problems("pct => !integer_type { min: 0  max: 100 }").isEmpty());
         assertEquals(List.of(), problems("pct => !numeric.integer_type { min: 0  max: 100 }"));
     }
 
-    /** {@code integer} is the kernel's own entry, and a refinement of it names it bare. */
+    /** {@code integer} is numeric.tn's root entry, and a refinement of it names it bare. */
     @Test
     void aRefinementNamesTheKernelsInstanceBare() {
         TsonSchema schema = Tson.standard().resolve("""
@@ -317,10 +385,10 @@ class KernelUnderMetaTest {
     void aSchemaImportingTheKernelAloneHasItsVocabularyAndSugar() {
         String kernel = TsonBundledSchemas.META_ID;
         assertEquals(List.of(), problems(kernel, """
-                @doc:"a point" point => { x: integer  label?: text  shown?: boolean ~ true  tags?: [meta.identifier] }
+                @doc:"a point" point => { x: meta.count  label?: text  shown?: boolean ~ true  tags?: [meta.identifier] }
                 """));
         assertEquals(List.of(), problems(kernel, """
-                lookup => { m: {text => integer}  pair: [text, integer]  either: (text | integer)
+                lookup => { m: {text => meta.count}  pair: [text, meta.count]  either: (text | meta.count)
                             k: meta.ref<meta.record> }
                 """), "the container sugar's constructors and the references are the kernel's");
     }

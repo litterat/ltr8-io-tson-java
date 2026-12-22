@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The kernel's {@code rational_type} constructor (§5.6's {@code rational} atom). Pure
+ * numeric.tn's {@code rational_type} constructor (§5.6's {@code rational} atom). Pure
  * constraint values, no parsing/validation behavior -- {@code tson-compiler}'s {@code RationalParser}
  * holds one of these and does the actual reading/writing.
  *

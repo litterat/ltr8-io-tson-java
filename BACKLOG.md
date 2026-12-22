@@ -508,13 +508,12 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **numeric.tn's integer family leaves the kernel, and meta.tn imports nothing of numeric.** `integer`,
-  `int64`, `numeric.integer_type`, `numeric.integer_size` and `numeric.integer_member_set` move to numeric.tn, which
-  is then the only document declaring a `numeric` name; every count facet is `meta.count` already, so no kernel
-  declaration names the family once it moves. A schema using `integer` or `int64` imports numeric.tn (core.tn does),
-  `IntegerType`, `IntegerSize` and `IntegerParser` move with the document's library, and `KernelBootstrapResolverTest`
-  measures the kernel's cycle without them (it already excludes them). Parts 1 and 2 follow: [TSON-DATA] §5's `!integer`
-  and `!int64` rows and the kernel's list of what a schema imports for them, and [TSON-SCHEMA] §9's kernel row.
+- [ ] **numeric.tn's library becomes the module `ltr8-tson-numeric`**, as temporal.tn's is `ltr8-tson-temporal`:
+  `io.ltr8.tson.schema.numeric`'s records (`IntegerType`, `IntegerSize`, `DecimalType`, `FloatType`,
+  `RationalType`, `ComplexType`) move to `io.ltr8.tson.numeric.schema`, `NumericAtoms` and the six parsers it names
+  (`IntegerParser` among them) to `io.ltr8.tson.numeric`, and the document with them. The kernel reads nothing
+  through the family, so nothing below the module needs it; `StandardLibraries.NUMERIC` stays the module's library
+  while core.tn imports numeric.tn, and `tson-atom` depends on it as it does on `ltr8-tson-internet`.
 
 - [ ] **net.tn, uuid.tn and http.tn leave the standard libraries, as temporal.tn did.** Their libraries are
   `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, and `StandardLibraries.NET`, `UUID` and `HTTP`
@@ -689,9 +688,9 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 - [ ] **Schemaless `!integer` and `!regex` are refused** ([TSON-DATA] §5.5, §5.6). `{ a: !integer 5 }` and
   `{ a: !regex "^a+$" }` with no `!!import` report `UNKNOWN_TYPE_REF` ("not a built-in type"); both are rows of the
-  built-in vocabulary (the kernel's `integer` and `regex`), and `!int64`, the other kernel row, is accepted. Add the
-  two rows to the schemaless vocabulary, check the rest of §5.3–§5.6's table against it, and add `class1` vectors for
-  each.
+  built-in vocabulary (numeric.tn's `integer` and the kernel's `regex`), and `!int64`, numeric.tn's row beside it,
+  is accepted. Add the two rows to the schemaless vocabulary, check the rest of §5.3–§5.6's table against it, and add
+  `class1` vectors for each.
 - [ ] **A float format this library does not implement crashes as a schema error.** `!numeric.float_type { format:
   BINARY16 }` reports `SCHEMA_ERROR` wrapping `IllegalArgumentException: No enum constant …FloatType.Format.BINARY16`:
   `numeric.ieee_format` declares `BINARY16`, `BINARY128` and `BINARY256`, and `FloatType.Format` holds only

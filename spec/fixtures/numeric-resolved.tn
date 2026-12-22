@@ -6,9 +6,9 @@
   Conventions as in meta-resolved.tn.
 
   Its header is its source's: it imports meta.tn alone, through which the
-  kernel's vocabulary reaches it at the root (`text`, `integer`, `enum`,
+  kernel's vocabulary reaches it at the root (`text`, `boolean`, `enum`,
   ...) and the kernel's machinery and classifying annotations under its
-  five maps (`meta.record`, `atom.ordering`, `numeric.integer_type`, ...).
+  four maps (`meta.record`, `atom.ordering`, `unicode.text_type`, ...).
   Nothing in the document marks it resolved; a processor reads it as a
   resolved form because its caller says so ([TSON-SCHEMA] Section 8.1).
   numeric.tn's constructors and facet vocabulary are members of the schema
@@ -18,6 +18,29 @@
   """
 !schema {
   numeric => !meta.schema {
+    integer_size => !meta.record { fields: {
+      bits   => !meta.record_field { type: integer }
+      signed => !meta.record_field { type: boolean }
+    } }
+
+    @meta.completion:{ of: [meta.set_type] }
+    integer_member_set => !meta.array { element_type: integer  ordered: false  unique_items: true  min_items: 1 }
+
+    integer_type => !meta.record { chain: { supertypes: [meta.atom meta.top meta.type] }  fields: {
+      chain         => !meta.record_field { type: meta.type_chain  optional: true }
+      size          => !meta.record_field { type: numeric.integer_size  optional: true }
+      min           => !meta.record_field { type: integer  optional: true }
+      exclusive_min => !meta.record_field { type: integer  optional: true }
+      max           => !meta.record_field { type: integer  optional: true }
+      exclusive_max => !meta.record_field { type: integer  optional: true }
+      multiple_of   => !meta.record_field { type: integer  optional: true }
+      members       => !meta.record_field { type: numeric.integer_member_set  optional: true }
+    }
+    groups: [
+      !meta.field_group { members: [[min] [exclusive_min]]  optional: true }
+      !meta.field_group { members: [[max] [exclusive_max]]  optional: true }
+    ] }
+
     @meta.completion:{ of: [enum] }
     ieee_format => !meta.enum_type { name_type: meta.identifier  members: [BINARY16 BINARY32 BINARY64 BINARY128 BINARY256 DECIMAL32 DECIMAL64 DECIMAL128] }
 
@@ -89,6 +112,9 @@
   @atom.ordering:NONE @atom.bounded:false @atom.numeric
   complex => !numeric.complex_type {}
 
+  @atom.ordering:TOTAL @atom.bounded:false @atom.exact:true @atom.numeric
+  integer => !numeric.integer_type { chain: { subtypes: [int8 int16 int32 int64 int128 int256 uint8 uint16 uint32 uint64 uint128 uint256] } }
+
   @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
   int8 => !numeric.integer_type { chain: { supertypes: [integer] }  size: { bits: 8  signed: true } }
 
@@ -97,6 +123,9 @@
 
   @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
   int32 => !numeric.integer_type { chain: { supertypes: [integer] }  size: { bits: 32  signed: true } }
+
+  @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
+  int64 => !numeric.integer_type { chain: { supertypes: [integer] }  size: { bits: 64  signed: true } }
 
   @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
   int128 => !numeric.integer_type { chain: { supertypes: [integer] }  size: { bits: 128  signed: true } }

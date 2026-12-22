@@ -1,15 +1,16 @@
 package io.ltr8.tson.schema.numeric;
 
 import io.ltr8.bind.annotation.Record;
+import io.ltr8.bind.annotation.Typename;
 
 import java.math.BigInteger;
 
 /**
- * The kernel's {@code numeric.integer_size} record (Part 2 §8.1, §9): a fixed-width integer
+ * numeric.tn's {@code numeric.integer_size} record (Part 2 §8.1, §9): a fixed-width integer
  * representation, bit width paired with two's-complement signedness -- {@code integer_type.size}'s
- * field type. {@code bits} is a {@code meta.count}, held as a {@link BigInteger} because {@link #admits}
- * and {@link #within} compare it with a value's {@link BigInteger#bitLength}; a count admitting 0, its
- * above-zero rule is {@link IntegerType#coherenceCheck}'s.
+ * field type. {@code bits} is an {@code integer}, held as a {@link BigInteger} because {@link #admits}
+ * and {@link #within} compare it with a value's {@link BigInteger#bitLength}; its above-zero rule is
+ * {@link IntegerType#coherenceCheck}'s.
  *
  * <p><b>The range a width admits is judged by bit length, never materialised</b> ({@link #admits},
  * {@link #within}): a signed {@code n}-bit width admits a value whose {@link BigInteger#bitLength} is below
@@ -21,6 +22,7 @@ import java.math.BigInteger;
  * {@code @Record} -- required as soon as a second, convenience constructor exists (see {@link
  * IntegerType}'s own Javadoc for why {@code ltr8-bind} needs this).
  */
+@Typename(name = "numeric.integer_size")
 public record IntegerSize(BigInteger bits, boolean signed) {
 
     @Record

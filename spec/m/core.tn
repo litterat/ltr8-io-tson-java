@@ -1,8 +1,8 @@
-!!id:"https://tson.io/2027/41/m/core.tn?sha256=c6e6ea5d8c45d8f028485d6ddf128dc0e07fcf7e1850cd0d1bb2aea7a709de1b"
-!!import:"https://tson.io/2027/41/m/numeric.tn?sha256=1a8dab85703b94076fd3d0974e6aad6b52c87d2ca421e700d243701ff9bdb366"
-!!import:"https://tson.io/2027/41/m/net.tn?sha256=52c99a6871f7400da5401219388c056dd53cf3787fc00ae56068f5495ff18a61"
-!!import:"https://tson.io/2027/41/m/uuid.tn?sha256=4d675215f8707e0ff15c4d245b5546689b5e9b2f149c4e3b15af0d6d5e85aee9"
-!!import:"https://tson.io/2027/41/m/http.tn?sha256=bd0a5d50f2db63032471f3e9ac52efaa09f433647b6f1833ec0e5479823dc907"
+!!id:"https://tson.io/2027/41/m/core.tn?sha256=c13acc25f51de941c795f48bb4e7a0e4ab273bd0e3b842f85b9c0655a29425a8"
+!!import:"https://tson.io/2027/41/m/numeric.tn?sha256=a9661e69a64540d01155e8f9869d7135bd9d35d7bb8ea341c5a31d2c15810b8a"
+!!import:"https://tson.io/2027/41/m/net.tn?sha256=a3797138b92bb4a08f7e63af58fa00b2a2a56c5f93a7c0eee8ca8806c58c716e"
+!!import:"https://tson.io/2027/41/m/uuid.tn?sha256=05a7d53f13c4fad9459943e011cc69057afba234650f81dc22e07d9e68a52015"
+!!import:"https://tson.io/2027/41/m/http.tn?sha256=f34ac02147ef1593dbb8cf4aaeddf5f63c19236f85900992be3792f6341ac55f"
 @doc:"""
   TSON core: the numeric, network, UUID and media types in one import. It
   imports numeric.tn, net.tn, uuid.tn and http.tn, and declares the author

@@ -41,7 +41,7 @@ class MetaKernelEndToEndTest {
      * The raw {@link TsonCompiledSchema} underneath a bootstrap {@link TsonCompiledVocabulary} --
      * unlike {@link TsonCompiledVocabulary#reader}, {@link TsonCompiledSchema#get} reads *any*
      * entry, not just the ones with {@code constructor() == true}, which every test in this class
-     * needs (e.g. {@code numeric.integer_size}, {@code meta.field_group}, ordinary records with no constructor of
+     * needs (e.g. {@code meta.count}, {@code meta.field_group}, ordinary records with no constructor of
      * their own). Mirrors {@link TsonCompiledVocabularyRegistry#bootstrap}'s own first
      * step exactly, without the final re-wrap that method's own return value would otherwise force.
      */
@@ -68,7 +68,7 @@ class MetaKernelEndToEndTest {
         for (String name : registered.entries().keySet()) {
             compiled.get(name);
         }
-        assertEquals(80, registered.entries().size());
+        assertEquals(74, registered.entries().size());
     }
 
     /**
@@ -103,15 +103,15 @@ class MetaKernelEndToEndTest {
     }
 
     @Test
-    void readsIntegerSizeAgainstRealData() {
+    void readsACountAndABooleanAgainstRealData() {
         TsonCompiledSchema compiled = compiled();
 
         @SuppressWarnings("unchecked")
-        Map<String, Object> result = (Map<String, Object>) Dom.of((TsonValue) compiled.get("numeric.integer_size")
-                .read(TestDocuments.document("{ bits: 32 signed: true }")));
+        Map<String, Object> result = (Map<String, Object>) Dom.of((TsonValue) compiled.get("meta.array")
+                .read(TestDocuments.document("{ element_type: text  min_items: 32  unique_items: true }")));
 
-        assertEquals(32L, result.get("bits"));
-        assertEquals(true, result.get("signed")); // boolean => !enum [true false] -- a real Boolean in tree mode
+        assertEquals(32L, result.get("min_items"));
+        assertEquals(true, result.get("unique_items")); // boolean => !enum [true false] -- a real Boolean in tree mode
     }
 
     @Test

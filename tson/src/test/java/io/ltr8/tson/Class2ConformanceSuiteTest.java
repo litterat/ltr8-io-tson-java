@@ -140,6 +140,22 @@ class Class2ConformanceSuiteTest {
 
     // ── Schema-layer vectors: §8's resolved output ───────────────────────
 
+    /** {@code imports}' first, then each bundled document among the rest, as a bundled document binds no class by name. */
+    private static List<String> readingImports(List<String> imports) {
+        List<String> under = new ArrayList<>();
+        for (int i = 0; i < imports.size(); i++) {
+            if (i == 0 || isBundled(imports.get(i))) {
+                under.add(imports.get(i));
+            }
+        }
+        return under;
+    }
+
+    private static boolean isBundled(String reference) {
+        String kernel = SchemaReference.parse(TsonBundledSchemas.META_ID).identity();
+        return SchemaReference.parse(reference).identity().startsWith(kernel.substring(0, kernel.lastIndexOf('/') + 1));
+    }
+
     /**
      * A schema document, and what §8 says it resolves to.
      *
@@ -158,13 +174,13 @@ class Class2ConformanceSuiteTest {
                 assertEquals(List.of(), problems, "a valid schema vector must load cleanly");
                 Map<String, Top> ours = ResolvedForm.ownEntries(tson, identityOf(source));
                 // Under the subject's own imports, which an instance of its namespace type needs (RUNNER.md) -- its
-                // first, which is the one declaring the constructors its entries are written with. Reading under all
-                // of them binds every record of their closure, and SuiteBindings binds by name, one class per name
-                // across the whole corpus: a second fixture's `order` would meet a class written for another's.
-                List<String> imports = TsonDocumentPeek.of(source).header().imports();
+                // first, and every bundled document beside it, a library declaring constructors of its own
+                // (numeric.tn's `numeric.integer_type`). Reading under every fixture binds every record of their
+                // closure, and SuiteBindings binds by name, one class per name across the whole corpus: a second
+                // fixture's `order` would meet a class written for another's.
                 Map<String, Object> expected = ResolvedForm.readResolved(tson,
                         fieldText(outcomePayload(sidecar), "resolved"),
-                        imports.isEmpty() ? imports : imports.subList(0, 1));
+                        readingImports(TsonDocumentPeek.of(source).header().imports()));
                 assertEquals(new TreeSet<>(expected.keySet()), new TreeSet<>(ours.keySet()),
                         "the resolved schema does not declare the entries the vector states");
                 expected.forEach((name, definition) -> assertEquals(

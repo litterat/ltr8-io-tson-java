@@ -32,8 +32,8 @@ import java.util.StringJoiner;
  *
  * <p><b>The kernel's names follow the rule a consumer's dotted name follows</b> ({@link
  * DataNameBinder.DefaultDataNameBinder}): every segment before the last is a sub-package of {@code
- * io.ltr8.tson.schema}, and the last is mangled from snake_case to PascalCase, so {@code numeric.integer_type} is
- * {@code io.ltr8.tson.schema.numeric.IntegerType} and {@code unicode.text_type} is {@code unicode.TextType}. The model
+ * io.ltr8.tson.schema}, and the last is mangled from snake_case to PascalCase, so {@code unicode.text_type} is
+ * {@code io.ltr8.tson.schema.unicode.TextType} and {@code binary.bytes_type} is {@code binary.BytesType}. The model
  * has one package per namespace for exactly this reason: a class lives where its entry is declared. {@link #ALIASES},
  * keyed by the full path, covers a name the mangling does not reach its class from. A root name binds into {@code
  * io.ltr8.tson.schema} itself, where no class is any entry's, so none binds a class and the bind lookup moves along
@@ -210,7 +210,7 @@ public final class SchemaModelNameBinder {
 
     /**
      * The names the binder answers for, read from the documents by the schema parser: every entry the kernel,
-     * meta.tn, declares -- its root vocabulary and its members of its five maps, by path -- and, for each other library
+     * meta.tn, declares -- its root vocabulary and its members of its four maps, by path -- and, for each other library
      * binding a class, every entry its document declares at a path, by declaring library, and the classes it binds,
      * by the entry each is bound under ({@link TsonLibrary#bound()}), which its own document declares.
      * The kernel's names are read once per process, and each list's vocabulary once per list ({@link #READ}). An
