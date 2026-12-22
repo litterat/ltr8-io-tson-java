@@ -21,7 +21,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Loads and resolves every {@code schemas/*.tn} file in the shared {@code ltr8-io-tson-test-suite}
@@ -87,7 +87,9 @@ class SidecarSchemasTest {
                 .withSchemaAccess(SchemaAccess.of(id -> fetch(schemasRoot, id))));
 
         TsonResolvedSchema resolved = new SchemaResolver(loader).resolveSchema(document);
-        assertFalse(resolved.entries().isEmpty(), fileName + " resolved with no entries");
+        // A schema declaring nothing resolves to nothing (SPEC-FEEDBACK.md #25); one declaring something must not.
+        assertEquals(document.body().declarations().isEmpty(), resolved.entries().isEmpty(),
+                fileName + " resolved with entries " + resolved.entries().keySet());
     }
 
     /**

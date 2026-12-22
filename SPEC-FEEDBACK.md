@@ -914,3 +914,40 @@ processor, and a name of a library not carried by that processor alone.
 
 **Open with it.** Whether `net.tn` leaves `core.tn` the same way once the kernel no longer needs it (#23), and what
 `core.tn` is for once it bundles one library.
+
+## 25. §2.1, §4.1, §12.1: a schema that is only its imports cannot be written
+
+**The problem.** A root schema map MUST hold at least one entry, so a document whose whole content is its header
+cannot be a schema document. A schema that bundles other schemas for its importers (one import standing for several,
+or a stated list of libraries a processor is built over) has to invent a declaration to satisfy the grammar, and that
+declaration then occupies a name in every importer's namespace. Nothing else about such a document is unusual: its
+namespace is its import closure, its imports are pinned like any others, and its root tag already names the kernel's
+`schema` whatever it imports or declares (§2.1).
+
+**What is running.** The behaviour below, which the text of Part 2 does not state; Part 2 is not changed.
+- A root schema map may be empty: `!schema {}`, after any header and root annotations, is a schema document declaring
+  nothing. It resolves, links, registers and compiles; its namespace is its import closure, and with no imports it is
+  empty. Its resolved output is `!schema {}`, [TSON-DATA] §2.8's `empty-brace`, which a reader of `meta.schema` reads
+  as an empty namespace by its type.
+- A data document importing it reads its root's tag in that closure: over an empty schema importing a schema that
+  declares `money`, `!money { … }` reads as a `money`.
+- A schema map nested as an entry still holds at least one member. `geo => !schema {}` is a parse error, as before.
+- The `tson` command states the libraries it is built over in such a document, `cli.tn`, its own and unregistered.
+
+**The statements it diverges from.**
+- §2.1: "the map MUST contain at least one entry (§12.1)".
+- §12.1: "A `schema-map` copies the shape of [TSON-DATA]'s `map` production but requires at least one entry — `{}`
+  at schema-body position is a parse error", and the production
+  `schema-map = "{" ws schema-map-entry *( separator schema-map-entry ) [ ws "," ] ws "}"`.
+- §4.1: "The rules for a schema document's root map apply to every value of `meta.schema`", where one of them, that
+  the map may be empty, is now the root's alone.
+
+**Suggested resolution.** §12.1's `schema-document` takes a root production admitting `{}` (the data grammar's
+`empty-brace`, or `schema-map` with its entries optional) while `nested-map` keeps `schema-map` as it is, and the
+prose says so: §2.1, "the root map may be empty, the schema then declaring nothing and its namespace its import
+closure; a map nested as an entry declares at least one member". §8.1 says the resolved output of such a schema is
+`!schema {}`.
+
+**Open with it.** Whether a nested map follows. Nothing found here forces it either way: an empty nested map would
+declare a namespace with no member, which nothing can be reached through, and §4.1's "It declares at least one
+member" states the nested rule on its own.

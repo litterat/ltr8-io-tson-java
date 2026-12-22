@@ -16,10 +16,16 @@ class Javadoc carries its own decisions.
   (each module's `processResources` packages its documents), and are checked against the packaged resource on every
   load. Editing a bundled schema moves the whole pinned
   chain bottom-up; `scripts/restamp-bundled-schemas.sh` does it and `--check` reports staleness and writes nothing.
-- Every command builds its `Tson` through `CliProcessor`, the standard libraries and temporal.tn's: a schemaless
-  document has the built-in names of the libraries its processor is composed with, so a command composing its own
-  would read `!date` as an unknown type where another reads a date. `tson-cli` is the one main source set depending
-  on `ltr8-tson-temporal`.
+- Every command builds its `Tson` through `CliProcessor`: a schemaless document has the built-in names of the
+  libraries its processor is composed with, so a command composing its own would read `!date` as an unknown type
+  where another reads a date. `tson-cli` is the one main source set depending on `ltr8-tson-temporal`.
+- The command's libraries are `cli.tn`'s imports, in its order, after the kernel: the document decides, not code.
+  Each import's `?sha256=` is checked against the `sha256()` of the library holding that identity, and cli.tn's own
+  bytes against `CliProcessor.SHA256`; a disagreement is packaging, an `IllegalStateException` (exit 70), and the
+  restamp script stamps both. cli.tn is private: a schema declaring nothing (`!schema {}`, SPEC-FEEDBACK.md #25)
+  that resolves under the processor it describes, and no library, never registered, so a schema importing its
+  identity obtains nothing.
+  Named `cli.tn`, not `standard.tn`, so it is not mistaken for part of the standard.
 - Files are classified as schema or data by the root's tag (`!schema`) and matched by embedded `!!id`, never
   filename; `-` is stdin, at most once, always data. `.json` is the one extension read, on [TSON-JSON] §3.1's
   authority: the axis is the encoding, where the `!!id` rule is about schema versus data.

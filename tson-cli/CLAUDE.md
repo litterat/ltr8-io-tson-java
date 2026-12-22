@@ -12,3 +12,6 @@ Read `design/cli-config-hashing.md`.
 - The CLI's own schemas are `https://tson.io/2027/41/io/ltr8/cli/<name>.tn` (`.tn`, never `.tn1`), edited in place
   between releases; `diagnostics.tn` imports the spec's `core.tn` and `policy.tn`. `design/process.md` has the rule for
   a project-owned `!!id`.
+- `cli.tn` is the command's library list, read by `CliProcessor`: editing it (or any bundled schema) means
+  `scripts/restamp-bundled-schemas.sh`, or every command exits 70. A library it imports must be one `CliProcessor`
+  holds a candidate for.

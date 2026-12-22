@@ -66,8 +66,9 @@ materialization, no validation (those are the resolver's/linker's jobs).
   target's path `meta.schema`, and followed by `{` reads `"!schema" ws schema-map`: the tag names what the root's
   does and is matched as a spelling for the same reason, so the payload is the schema grammar and never a data map,
   and no declaration of the document captures it — an import-free schema may declare its own `schema`, which the tag
-  still does not name. It declares at least one member and takes no type parameters. Every
-  schema map's members, the root's and each nested one's, go through `parseMembers` into the document's one
+  still does not name. It declares at least one member and takes no type parameters; the root alone may be empty, a
+  schema that is its imports (SPEC-FEEDBACK.md #25), and `parseMembers` is told which it reads. Every schema map's
+  members, the root's and each nested one's, go through `parseMembers` into the document's one
   declaration map, a nested map's under its path (`geo.address`, `geo.inner.deep`): the path is the member's identity
   and the key every later phase addresses it by. The entry `geo` is a `SchemaMapDef` of its members' own names, in
   source order. A recovered syntax error in a member is reported against its path.

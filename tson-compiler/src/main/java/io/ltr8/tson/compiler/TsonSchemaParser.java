@@ -156,8 +156,7 @@ public final class TsonSchemaParser extends TsonDataParser {
 
     /** Parses fail-fast: the first syntax error anywhere in the document leaves as a {@link ParseException}. */
     public SchemaDocument parseSchemaDocument() {
-        // Only recovery can empty this, and recovery needs a receiver, which this entry point never sets.
-        return parseDocumentBody().orElseThrow();
+        return parseDocumentBody();
     }
 
     /**
@@ -181,8 +180,8 @@ public final class TsonSchemaParser extends TsonDataParser {
      */
     public Optional<SchemaDocument> parseSchemaDocument(DiagnosticsReceiver receiver) {
         this.receiver = receiver;
-        Optional<SchemaDocument> document = parseDocumentBody();
-        return reported > 0 ? Optional.empty() : document;
+        SchemaDocument document = parseDocumentBody();
+        return reported > 0 ? Optional.empty() : Optional.of(document);
     }
 
     /**
@@ -204,7 +203,7 @@ public final class TsonSchemaParser extends TsonDataParser {
         return reported;
     }
 
-    private Optional<SchemaDocument> parseDocumentBody() {
+    private SchemaDocument parseDocumentBody() {
         // §2.2's header comes off the stream's first event, exactly as a data document's does -- one
         // implementation of that grammar, not one per conformance class. What differs is the verdict, which
         // is this parser's: a schema document's root is tagged `!schema`, where a data document's need not be.
@@ -212,28 +211,23 @@ public final class TsonSchemaParser extends TsonDataParser {
         final Optional<String> id = start.id();
         id.ifPresent(value -> schemaId = canonicalIdOrAsWritten(value));
 
-        Optional<SchemaMap> body = parseSchemaMap();
+        SchemaMap body = parseSchemaMap();
 
         if (!check(TokenType.EOF)) {
             throw parseError("unexpected content after the schema map: " + describe(peek()));
         }
-        return body.map(map -> new SchemaDocument(id, start.imports(), map, contentHash()));
+        return new SchemaDocument(id, start.imports(), body, contentHash());
     }
 
     // ── Schema Map (§2.1, §12.1) ─────────────────────────────────────────
 
-    /**
-     * Empty only when recovery reported every declaration there was, leaving nothing §2.1's at-least-one rule
-     * could be satisfied with -- {@link #parseSchemaDocument(DiagnosticsReceiver)} already discards the
-     * document in that case, so there is no map to build and nothing that would read it.
-     */
-    private Optional<SchemaMap> parseSchemaMap() {
+    private SchemaMap parseSchemaMap() {
         List<Annotation> annotations = parseAnnotationList();
         expectSchemaTag();
         Map<String, SchemaMap.Declaration> declarations = new LinkedHashMap<>();
         declarationSink = declarations;
-        parseMembers("");
-        return declarations.isEmpty() ? Optional.empty() : Optional.of(new SchemaMap(annotations, declarations));
+        parseMembers("", true);
+        return new SchemaMap(annotations, declarations);
     }
 
     /**
@@ -241,10 +235,18 @@ public final class TsonSchemaParser extends TsonDataParser {
      * document's one declaration map ({@link #declarationSink}) under {@code prefix} plus its own name: the root's
      * under their names, a nested map's under their paths ({@link SchemaMapDef}). Returns the members' own names in
      * the order written; one a recovered parse reported is left out.
+     *
+     * <p>The root alone may be empty: a schema declaring nothing is its import closure (SPEC-FEEDBACK.md #25). A
+     * nested map declares at least one member (§2.1): {@code geo => !schema {}} would name a namespace nothing can
+     * be reached through.
      */
-    private List<String> parseMembers(String prefix) {
+    private List<String> parseMembers(String prefix, boolean root) {
         expect(TokenType.LBRACE, "a schema map's opening '{'");
         if (check(TokenType.RBRACE)) {
+            if (root) {
+                advance();
+                return List.of();
+            }
             throw parseError("a schema map requires at least one declaration; '{}' is not permitted here (§2.1)");
         }
         int mapDepth = nesting();
@@ -512,7 +514,7 @@ public final class TsonSchemaParser extends TsonDataParser {
         }
         String prefix = declarationPrefix;
         String declaration = declarationInProgress;
-        List<String> members = parseMembers(prefix);
+        List<String> members = parseMembers(prefix, false);
         declarationInProgress = declaration;
         declarationPrefix = prefix;
         return new SchemaMapDef(members);
