@@ -73,8 +73,9 @@ import java.util.Optional;
  * <p><b>One binding serves schemas and data.</b> The core resolves through the same context the object readers bind
  * with, {@link #dataBindContext()}: the configured context with the libraries' vocabulary composed under its binder
  * and asked first ({@code SchemaModelNameBinder.over}), so every name the kernel or a library fixes binds to the
- * schema model whatever the consumer's binder says, and a schema's value entries ({@code create_order => !operation {
- * ... }}) bind to the consumer's classes as its data does. A value entry no class binds is held as a tree: the schema
+ * schema model, a consumer's binder answering another class for one a library binds is refused at {@link
+ * Builder#build()}, and a schema's value entries ({@code create_order => !operation { ... }}) bind to the consumer's
+ * classes as its data does. A value entry no class binds is held as a tree: the schema
  * loads and validates, and {@link #bindRegistry()} refuses it with {@code BIND_MISMATCH} at the entry.
  *
  * <p>Out of the box this serves only the five standard libraries' schemas, meta.tn (the kernel), numeric.tn, net.tn,
@@ -191,7 +192,9 @@ public final class Tson {
          * TsonCompiledVocabularyRegistry#withLibraries}).
          *
          * @throws IllegalArgumentException if two libraries name one identity, two bind one name, or one binds a name
-         *         the kernel declares or a class under a name no entry of a library's document declares
+         *         the kernel declares or a class under a name no entry of a library's document declares, or the
+         *         config's binder answers a class for a name a library binds other than the library's; the message
+         *         names each such name, its library, both classes and the fix
          * @throws SchemaFetchException if a library's document imports one no library before it holds
          * @throws IllegalStateException if a library's text does not hash to its digest
          */
