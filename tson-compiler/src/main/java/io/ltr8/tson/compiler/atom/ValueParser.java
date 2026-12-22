@@ -5,7 +5,7 @@ import io.ltr8.tson.compiler.base.BaseTypeResolver;
 import io.ltr8.tson.compiler.base.BaseValue;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
-import io.ltr8.tson.atom.NumberNarrowing;
+import io.ltr8.tson.schema.atom.NumberNarrowing;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 

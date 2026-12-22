@@ -14,8 +14,8 @@ import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.FieldGroup;
-import io.ltr8.tson.schema.numeric.IntegerSize;
-import io.ltr8.tson.schema.numeric.IntegerType;
+import io.ltr8.tson.numeric.schema.IntegerSize;
+import io.ltr8.tson.numeric.schema.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
 
 import io.ltr8.tson.schema.meta.RecordExtensionType;

@@ -1,4 +1,5 @@
 package io.ltr8.tson;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 
@@ -75,7 +76,7 @@ class ParametricEntryResolvedFormTest {
         // source's imports, not over its own entries as [TSON-SCHEMA] §8.1 reads one: each is read beside its source.
         Map<String, String[]> fixtures = new LinkedHashMap<>();
         fixtures.put("meta-resolved.tn", new String[0]);
-        fixtures.put("numeric-resolved.tn", new String[] {TsonBundledSchemas.NUMERIC_ID});
+        fixtures.put("numeric-resolved.tn", new String[] {TsonNumeric.ID});
         fixtures.put("temporal-resolved.tn", new String[] {TsonTemporal.ID});
         fixtures.put("net-resolved.tn", new String[] {TsonInternet.ID});
         fixtures.put("core-resolved.tn", new String[] {TsonBundledSchemas.CORE_ID});
@@ -162,7 +163,7 @@ class ParametricEntryResolvedFormTest {
                   holder   => { p: pair<text, int32>  q: composed_int }
                 }
                 """);
-        List<String> ids = List.of(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
+        List<String> ids = List.of(TsonBundledSchemas.META_ID, TsonNumeric.ID,
                 TsonTemporal.ID, TsonInternet.ID, TsonBundledSchemas.CORE_ID,
                 "https://example.com/shapes.tn");
 

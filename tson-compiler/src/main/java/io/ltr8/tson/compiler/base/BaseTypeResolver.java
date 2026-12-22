@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.base;
 
-import io.ltr8.tson.atom.DataNumbers;
+import io.ltr8.tson.schema.atom.DataNumbers;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
 

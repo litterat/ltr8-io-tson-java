@@ -508,13 +508,6 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **numeric.tn's library becomes the module `ltr8-tson-numeric`**, as temporal.tn's is `ltr8-tson-temporal`:
-  `io.ltr8.tson.schema.numeric`'s records (`IntegerType`, `IntegerSize`, `DecimalType`, `FloatType`,
-  `RationalType`, `ComplexType`) move to `io.ltr8.tson.numeric.schema`, `NumericAtoms` and the six parsers it names
-  (`IntegerParser` among them) to `io.ltr8.tson.numeric`, and the document with them. The kernel reads nothing
-  through the family, so nothing below the module needs it; `StandardLibraries.NUMERIC` stays the module's library
-  while core.tn imports numeric.tn, and `tson-atom` depends on it as it does on `ltr8-tson-internet`.
-
 - [ ] **net.tn, uuid.tn and http.tn leave the standard libraries, as temporal.tn did.** Their libraries are
   `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, and `StandardLibraries.NET`, `UUID` and `HTTP`
   are them because core.tn imports the three, so `tson-atom` depends on the modules and `Tson.standard()` serves
@@ -529,14 +522,13 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   document by a `processResources` block reaching into the root project's `spec/m`, three `tson-compiler` tests read
   `../spec/m/` by path, and `scripts/restamp-bundled-schemas.sh` hashes `spec/m/<name>.tn`: none of it survives a
   module leaving this repository, which each `ltr8-tson-*` module is to do. In order:
-  1. binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and policy.tn move (`git mv`) to
+  1. numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and policy.tn move (`git mv`) to
      `<module>/src/main/resources/`, at the root so the resource path each `TsonLibrary` names is unchanged; the
      `processResources` blocks go; the restamp script takes a document's path from a table. No byte of a document
      changes, so no pin moves.
-  2. meta.tn, numeric.tn and core.tn move to `tson-schema/src/main/resources/`, numeric.tn until
-     `ltr8-tson-numeric` exists and core.tn until its home is ruled. The tests reading `../spec/m/` read the text
-     the module publishes. `spec/` then holds the three Parts and the changelog; `spec/CLAUDE.md`,
-     `design/process.md` and the `/shipit` skill name the new places.
+  2. meta.tn and core.tn move to `tson-schema/src/main/resources/`, core.tn until its home is ruled. The tests
+     reading `../spec/m/` read the text the module publishes. `spec/` then holds the three Parts and the changelog;
+     `spec/CLAUDE.md`, `design/process.md` and the `/shipit` skill name the new places.
   3. Each module checks its own pins: its document's `!!id` digest is its `SHA256`, and each `!!import` pin is the
      digest the imported library's descriptor states. The script becomes a walk of the modules in import order,
      so a module in a repository of its own restamps against the jars it depends on.

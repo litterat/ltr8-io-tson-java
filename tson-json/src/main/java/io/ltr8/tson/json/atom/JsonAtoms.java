@@ -6,7 +6,7 @@ import io.ltr8.tson.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.atom.NumberNarrowing;
+import io.ltr8.tson.schema.atom.NumberNarrowing;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.stream.JsonEvent;

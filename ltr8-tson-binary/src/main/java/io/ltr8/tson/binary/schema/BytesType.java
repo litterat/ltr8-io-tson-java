@@ -7,7 +7,6 @@ import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.numeric.ComplexType;
 import io.ltr8.tson.schema.unicode.TextType;
 
 import java.util.ArrayList;
@@ -63,8 +62,7 @@ public record BytesType(TypeChain chain,
 
     /**
      * The RFC 4648 base encodings the text class of encodings may spell a {@code bytes} value in --
-     * binary.tn's {@code binary.bytes_encoding}, mirrored as a nested enum the way {@link ComplexType.Component}
-     * mirrors {@code numeric.complex_component}.
+     * binary.tn's {@code binary.bytes_encoding}, mirrored as a nested enum.
      *
      * <p><b>A selector, and part of the type</b> ([TSON-SCHEMA] §5.7). It picks a spelling and never
      * changes what two values compare as: the value is the octets, and {@code "3q2+7w=="} and
@@ -90,7 +88,7 @@ public record BytesType(TypeChain chain,
      * {@inheritDoc}
      *
      * <p>The length bounds are the ordered facets. <b>{@code encoding} may not be refined at all</b>, and the
-     * reason is what tells it from {@link ComplexType}'s {@code component}, which is also a selector and may
+     * reason is what tells it from numeric.tn's {@code complex_type.component}, which is also a selector and may
      * be: {@code component} narrows the value space (complex numbers over float64 components are a subset of
      * those over number components), where {@code encoding} narrows nothing -- every octet string is writable
      * in every alphabet. A refinement means IS-A <em>and narrower</em>, so a refinement that only respells

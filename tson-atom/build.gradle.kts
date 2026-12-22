@@ -14,17 +14,14 @@ dependencies {
     api(project(":tson-schema"))
     api(project(":tson-base"))
 
-    // TSON's `number` production and its numeric atoms' text forms are ltr8-number's grammar, and `rational` and
-    // `complex` read to its values. `api`: `DataNumbers.GRAMMAR` is a `NumberGrammar`.
-    api("io.ltr8:ltr8-number:1.0.0")
-
     // TSON pins its `regex` atom to I-Regexp (RFC 9485), so RegexParser validates through the native
     // engine rather than through java.util.regex, which is a laxer superset.
     implementation("io.ltr8:ltr8-iregex:1.1.0")
 
-    // binary.tn's, net.tn's, uuid.tn's and http.tn's libraries are each their own module's; `StandardLibraries.BINARY`,
-    // `NET`, `UUID` and `HTTP` are they. `api`: a schema over one holds the library's constraint records as its bodies,
-    // so a caller walking one names their classes.
+    // numeric.tn's, binary.tn's, net.tn's, uuid.tn's and http.tn's libraries are each their own module's;
+    // `StandardLibraries.NUMERIC`, `BINARY`, `NET`, `UUID` and `HTTP` are they. `api`: a schema over one holds the
+    // library's constraint records as its bodies, so a caller walking one names their classes.
+    api(project(":ltr8-tson-numeric"))
     api(project(":ltr8-tson-binary"))
     api(project(":ltr8-tson-internet"))
     api(project(":ltr8-tson-uuid"))

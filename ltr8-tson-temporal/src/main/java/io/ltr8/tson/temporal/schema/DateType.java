@@ -7,8 +7,6 @@ import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.numeric.IntegerSize;
-import io.ltr8.tson.schema.numeric.IntegerType;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -31,10 +29,9 @@ public record DateType(TypeChain chain,
 
     /**
      * Carries {@code @Record} because the inclusive-bounds convenience constructor below is a second
-     * public one, and {@code ltr8-bind}'s constructor selection fails outright without it (see {@link
-     * IntegerSize}). Mutual exclusion within each side is this constructor's, as for {@link IntegerType}:
-     * the field group ([TSON-SCHEMA] §5.11) makes it unrepresentable in the schema and this makes it
-     * unconstructable here.
+     * public one, and {@code ltr8-bind}'s constructor selection fails outright without it. Mutual exclusion
+     * within each side is this constructor's: the field group ([TSON-SCHEMA] §5.11) makes it unrepresentable in
+     * the schema and this makes it unconstructable here.
      */
     @Record
     public DateType {

@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.atom.StandardLibraries;
@@ -36,7 +37,7 @@ import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.internet.schema.Cidr4Type;
 import io.ltr8.tson.internet.schema.Cidr6Type;
-import io.ltr8.tson.schema.numeric.ComplexType;
+import io.ltr8.tson.numeric.schema.ComplexType;
 import io.ltr8.tson.schema.meta.DeclaredType;
 import io.ltr8.tson.internet.schema.EmailType;
 import io.ltr8.tson.schema.meta.EnumBody;
@@ -44,9 +45,9 @@ import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.FamilySelectors;
 import io.ltr8.tson.schema.meta.FieldGroup;
 import io.ltr8.tson.schema.meta.FieldRole;
-import io.ltr8.tson.schema.numeric.FloatType;
-import io.ltr8.tson.schema.numeric.IntegerSize;
-import io.ltr8.tson.schema.numeric.IntegerType;
+import io.ltr8.tson.numeric.schema.FloatType;
+import io.ltr8.tson.numeric.schema.IntegerSize;
+import io.ltr8.tson.numeric.schema.IntegerType;
 import io.ltr8.tson.internet.schema.Ipv4Type;
 import io.ltr8.tson.internet.schema.Ipv6Type;
 import io.ltr8.tson.internet.schema.IriType;
@@ -1595,19 +1596,19 @@ class DefinitionResolverTest {
      * then compiled.
      */
     private static TsonCompiledVocabulary compiledBundled() {
-        return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID, TsonBinary.ID,
+        return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID, TsonBinary.ID,
                 TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
     }
 
     /** The same, with net.tn resolved and registered over the kernel: its constructors are its own, under {@code net}. */
     private static TsonCompiledVocabulary netCompiled() {
-        return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID, TsonBinary.ID,
+        return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID, TsonBinary.ID,
                 TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
     }
 
     /** The kernel and numeric.tn, whose integer family is its own. */
     private static TsonCompiledVocabulary numericCompiled() {
-        return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID);
+        return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID);
     }
 
     /** Each of {@code ids} resolved and registered in turn, and every one's entries compiled together. */

@@ -23,7 +23,7 @@ only). It implements both spec parts — Class 1
 (the text data format) and Class 2 (the schema layer) — passes the shared conformance suite, and carries a
 JSON encoding of the same data model ([TSON-JSON], Part 3, drafted in the repository).
 
-Twenty JPMS modules, all published together as `io.ltr8:<module>`:
+The JPMS modules, all published together as `io.ltr8:<module>`:
 
 | Module           | Java module name          | What it is                                                     |
 | ---------------- | ------------------------- | -------------------------------------------------------------- |
@@ -31,6 +31,7 @@ Twenty JPMS modules, all published together as `io.ltr8:<module>`:
 | `tson-compiler`  | `io.ltr8.tson.compiler`   | the engine: lexer, both grammars, readers, writers, registries  |
 | `tson-base`      | `io.ltr8.tson.base`       | what every encoding shares: `Diagnostic`, `ProcessorConfig`, the policies, schema sources |
 | `tson-atom`      | `io.ltr8.tson.atom`       | the built-in atom vocabulary: which tokens each atom accepts, what Java value results |
+| `ltr8-tson-numeric` | `io.ltr8.tson.numeric` | numeric.tn's library, `TsonNumeric`: the document and its numeric atoms' parsers, a standard library (`StandardLibraries.NUMERIC`); its constraint records (`IntegerType`, `IntegerSize`, `DecimalType`, `FloatType`, `RationalType`, `ComplexType`) in `io.ltr8.tson.numeric.schema` |
 | `ltr8-tson-binary` | `io.ltr8.tson.binary` | binary.tn's library, `TsonBinary`: the document and the `bytes` parser, a standard library (`StandardLibraries.BINARY`); its constraint record `BytesType` in `io.ltr8.tson.binary.schema` |
 | `ltr8-tson-temporal` | `io.ltr8.tson.temporal` | temporal.tn's library, `TsonTemporal`: the document and its five atoms' parsers; its constraint records (`DateType`, `DurationType`, …) in `io.ltr8.tson.temporal.schema` |
 | `ltr8-tson-internet` | `io.ltr8.tson.internet` | net.tn's library, `TsonInternet`: the document and its network atoms' parsers, a standard library (`StandardLibraries.NET`); its constraint records (`UriType`, `IriType`, `EmailType`, `Cidr4Type`, …) in `io.ltr8.tson.internet.schema` |

@@ -1,8 +1,8 @@
 # tson-schema — the resolved-schema value model and the registry
 
 The resolved-schema model (pure records, sealed interfaces, enums — §8's model), one package per namespace its entries
-are declared in (`schema.meta`, `unicode`, `numeric`; `schema.atom` holds the atom contract and the families' shared
-facet mechanics; binary.tn's, temporal.tn's, net.tn's, uuid.tn's and http.tn's records are each their library
+are declared in (`schema.meta`, `unicode`; `schema.atom` holds the atom contract and the families' shared facet
+mechanics; numeric.tn's, binary.tn's, temporal.tn's, net.tn's, uuid.tn's and http.tn's records are each their library
 module's),
 `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`, `TsonBundledSchemas`, and `schema.resolved`, exported to
 `tson-compiler` alone. Read
@@ -36,5 +36,5 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
   registry it is registered in.
 - The registry never overwrites an identity. Bundled schema text comes from `spec/m/` at build time and is verified
   against the held digests (`TsonBundledSchemas`', and each library module's `SHA256`) on every load: after editing
-  one, run `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves the three it holds; the other
+  one, run `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves the two it holds; the other
   bundled documents' texts are their libraries'.

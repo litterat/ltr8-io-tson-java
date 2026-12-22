@@ -7,7 +7,8 @@ the closed revision's change log, which keeps every register entry Revision 40 a
 things here are live:
 
 - **`m/*.tn` are the bundled schemas, packaged from here at build time.** Editing one means re-stamping: the library
-  verifies the packaged bytes against the held digests (`TsonBundledSchemas`', `TsonBinary`'s, `TsonTemporal`'s,
+  verifies the packaged bytes against the held digests (`TsonBundledSchemas`', `TsonNumeric`'s, `TsonBinary`'s,
+  `TsonTemporal`'s, `TsonInternet`'s, `TsonUuid`'s, `TsonHttp`'s, `TsonPolicy`'s) on
   `TsonInternet`'s, `TsonUuid`'s, `TsonHttp`'s, `TsonPolicy`'s) on
   every load, so one stale constant fails `Tson.standard()` or the library's processor, and most of the suite.
   `scripts/restamp-bundled-schemas.sh` re-pins everything in dependency order (`--check` reports only). Part 2

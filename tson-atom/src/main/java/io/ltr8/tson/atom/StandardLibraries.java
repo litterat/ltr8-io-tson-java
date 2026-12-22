@@ -3,6 +3,7 @@ package io.ltr8.tson.atom;
 import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.uuid.TsonUuid;
@@ -14,7 +15,7 @@ public final class StandardLibraries {
     /** The kernel, which every list a registry's root is linked from starts with. */
     public static final TsonLibrary META = KernelAtoms.LIBRARY;
 
-    public static final TsonLibrary NUMERIC = NumericAtoms.LIBRARY;
+    public static final TsonLibrary NUMERIC = TsonNumeric.LIBRARY;
 
     public static final TsonLibrary BINARY = TsonBinary.LIBRARY;
 

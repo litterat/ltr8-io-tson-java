@@ -8,7 +8,6 @@ import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.unicode.identifier.Unicode;
 import io.ltr8.unicode.units.CodePoints;
@@ -33,7 +32,7 @@ import java.util.stream.Stream;
  * TextParser}/{@code UriParser} compile it at validation time instead of storing the compiled
  * form.
  *
- * <p><b>{@code members} is the sparse case</b>, as {@link IntegerType#members} is for integers: the strings
+ * <p><b>{@code members} is the sparse case</b>, as numeric.tn's {@code integer_type.members} is for integers: the strings
  * admitted, written out. Every member must satisfy the other facets on the same body, {@code pattern}
  * included -- one rule, checked in one place ({@link #coherenceCheck}), which is why this module depends on
  * {@code ltr8-iregex}.

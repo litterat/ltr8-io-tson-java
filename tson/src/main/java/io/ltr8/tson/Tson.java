@@ -526,7 +526,7 @@ public final class Tson {
 
     /**
      * The resolution core as the on-demand loader -- e.g. {@code
-     * loader().loadVocabulary(TsonBundledSchemas.NUMERIC_ID)} to reach a schema's compiled vocabulary directly.
+     * loader().loadVocabulary(TsonNumeric.ID)} to reach a schema's compiled vocabulary directly.
      */
     public TsonCompiledSchemaLoader loader() {
         return core;

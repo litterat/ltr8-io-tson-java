@@ -16,6 +16,7 @@ val moduleDescriptions = mapOf(
     "tson-base" to "The diagnostic vocabulary and source positions every encoding and phase reports through",
     "tson-schema" to "TSON resolved-schema value model plus the schema registry and identity algorithm",
     "tson-atom" to "The built-in atom vocabulary: which tokens each family accepts, and what host value results",
+    "ltr8-tson-numeric" to "numeric.tn's library: its document, constraint records and the parsers of its numeric atoms",
     "ltr8-tson-temporal" to "temporal.tn's library: its document, constraint records and the parsers of its five atoms",
     "ltr8-tson-internet" to "net.tn's library: its document, constraint records and the parsers of its network atoms",
     "ltr8-tson-binary" to "binary.tn's library: its document, constraint record and the parser of its bytes atom",

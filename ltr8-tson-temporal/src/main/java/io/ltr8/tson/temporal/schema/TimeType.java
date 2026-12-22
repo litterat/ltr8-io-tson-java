@@ -7,7 +7,6 @@ import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.numeric.IntegerSize;
 
 import java.time.OffsetTime;
 import java.time.ZoneOffset;
@@ -38,7 +37,7 @@ public record TimeType(TypeChain chain,
 
     /**
      * Carries {@code @Record} because a second constructor exists below, and {@code ltr8-bind}'s own
-     * constructor selection fails outright without it (see {@link IntegerSize}).
+     * constructor selection fails outright without it.
      */
     @Record
     public TimeType {

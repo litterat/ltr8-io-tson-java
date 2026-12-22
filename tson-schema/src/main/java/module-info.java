@@ -4,13 +4,12 @@ module io.ltr8.tson.schema {
     exports io.ltr8.tson.schema.atom;
     exports io.ltr8.tson.schema.resolved to io.ltr8.tson.compiler;
     exports io.ltr8.tson.schema.unicode;
-    exports io.ltr8.tson.schema.numeric;
 
     // A client of the binder: the model classes are bind targets, each bound to its schema version.
     requires io.ltr8.bind;
     requires io.ltr8.iregex;
     requires io.ltr8.unicode.units;
     requires transitive io.ltr8.tson.base;
-    // RationalType's bounds are its Rational values.
+    // DataNumbers.GRAMMAR is a NumberGrammar, and NumberNarrowing reads a NumberForm.
     requires transitive io.ltr8.number;
 }
