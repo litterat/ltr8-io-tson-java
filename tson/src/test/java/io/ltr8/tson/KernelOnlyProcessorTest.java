@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ReadException;
+import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.schema.TsonLibrary;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigInteger;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * A processor built over the kernel alone has no integer type, which is numeric.tn's ([TSON-SCHEMA] §9): a number
  * with no type annotation still resolves by base type resolution ([TSON-DATA] §4), and a count is the kernel's own.
+ * Nor has it {@code bytes}, which is binary.tn's: a quoted token is text, and no host class reads octets from one.
  */
 class KernelOnlyProcessorTest {
 
@@ -33,6 +36,9 @@ class KernelOnlyProcessorTest {
     public record Tally(long n) {
     }
 
+    public record Payload(byte[] payload) {
+    }
+
     @Test
     void aNumberWithNoAnnotationResolvesByItsToken() {
         assertEquals(List.of(), KERNEL.validate("42"));
@@ -48,6 +54,23 @@ class KernelOnlyProcessorTest {
         }
         assertTrue(Tson.builder().library(io.ltr8.tson.atom.StandardLibraries.NUMERIC).build()
                 .validate("!int64 42").isEmpty());
+    }
+
+    @Test
+    void theBytesNameIsOutsideItsVocabulary() {
+        assertEquals(List.of(Diagnostic.Code.UNKNOWN_TYPE_REF),
+                KERNEL.validate("!bytes \"AQID\"").stream().map(Diagnostic::code).toList());
+        assertEquals("AQID", KERNEL.treeReader().read("\"AQID\"").asString().orElseThrow());
+        assertArrayEquals(new byte[] {1, 2, 3}, Tson.builder().library(TsonBinary.LIBRARY).build().treeReader()
+                .read("!bytes \"AQID\"").as(byte[].class).orElseThrow());
+    }
+
+    @Test
+    void aSchemalessBindReadsNoOctetsFromText() {
+        assertThrows(ReadException.class,
+                () -> KERNEL.objectReader().readWithoutSchema("{ payload: \"AQID\" }", Payload.class));
+        assertArrayEquals(new byte[] {1, 2, 3}, Tson.builder().library(TsonBinary.LIBRARY).build().objectReader()
+                .readWithoutSchema("{ payload: \"AQID\" }", Payload.class).payload());
     }
 
     @Test

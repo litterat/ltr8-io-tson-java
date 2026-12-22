@@ -1055,12 +1055,12 @@ class TsonSchemaParserTest {
 
     // ── Real spec fixtures parse end-to-end (grammar layer only) ─────────
 
-    /** The kernel's root declares its four maps, whose members the parser keys by their paths, and its own. */
+    /** The kernel's root declares its three maps, whose members the parser keys by their paths, and its own. */
     @Test
     void theKernelParses() throws IOException {
         SchemaDocument doc = parse(readFixture("meta.tn"));
-        // The four maps, their 61 members, and the 9 entries at the root.
-        assertEquals(74, doc.body().declarations().size());
+        // The three maps, their 59 members, and the 8 entries at the root.
+        assertEquals(70, doc.body().declarations().size());
         assertTrue(doc.body().declarations().containsKey("meta.record"));
         assertTrue(doc.body().declarations().containsKey("text"));
     }

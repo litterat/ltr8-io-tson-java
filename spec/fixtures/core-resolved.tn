@@ -1,5 +1,6 @@
 !!id:"https://tson.io/2027/41/m/core-resolved.tn"
 !!import:"https://tson.io/2027/41/m/numeric.tn"
+!!import:"https://tson.io/2027/41/m/binary.tn"
 !!import:"https://tson.io/2027/41/m/net.tn"
 !!import:"https://tson.io/2027/41/m/uuid.tn"
 !!import:"https://tson.io/2027/41/m/http.tn"
@@ -8,12 +9,12 @@
   Parse the source schema, run the resolver, canonicalise, compare.
   Conventions as in meta-resolved.tn.
 
-  Its header is its source's: it imports numeric.tn, net.tn, uuid.tn and
-  http.tn, each importing meta.tn, so the kernel's vocabulary and the
-  libraries' instances reach it at the roots (`text`, `int32`, `uuid`, ...)
-  and their machinery under `meta`, `atom`, `numeric`, `unicode`, `net`,
-  `http` and `binary`, uuid.tn's constructor at the root beside its
-  instance. Nothing in the document marks it resolved; a processor reads it
+  Its header is its source's: it imports numeric.tn, binary.tn, net.tn,
+  uuid.tn and http.tn, each importing meta.tn, so the kernel's vocabulary
+  and the libraries' instances reach it at the roots (`text`, `int32`,
+  `bytes`, `uuid`, ...) and their machinery under `meta`, `atom`, `numeric`,
+  `unicode`, `binary`, `net` and `http`, uuid.tn's constructor at the root
+  beside its instance. Nothing in the document marks it resolved; a processor reads it
   as a resolved form because its caller says so ([TSON-SCHEMA] Section
   8.1). Core's entries are the author annotations, at its root.
   """

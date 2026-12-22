@@ -1,8 +1,8 @@
-package io.ltr8.tson.atom.parser;
+package io.ltr8.tson.binary;
 
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.unicode.units.Quote;
 import java.util.Base64;
 import java.util.HexFormat;

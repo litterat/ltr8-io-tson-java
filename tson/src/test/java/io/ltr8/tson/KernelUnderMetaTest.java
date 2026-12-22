@@ -4,6 +4,7 @@ import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
@@ -34,10 +35,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The bundled documents' roots hold the vocabulary an author writes and their machinery sits under a map of each
  * document's own name ([TSON-SCHEMA] §9): meta.tn, the kernel, holds its wait cycle's closure and the
- * concepts that go with it under the open {@code meta}; numeric.tn, temporal.tn and net.tn each import the kernel alone
- * and declare their constructors under {@code numeric}, {@code temporal} and {@code net}; core.tn imports numeric.tn
- * and net.tn and declares the author annotations; and a schema importing a document reserves its map names and its
- * roots' names. The processor is composed with temporal.tn's library, which only one that names it serves.
+ * concepts that go with it under the open {@code meta}; numeric.tn, binary.tn, temporal.tn and net.tn each import the
+ * kernel alone and declare their constructors under {@code numeric}, {@code binary}, {@code temporal} and {@code net};
+ * core.tn imports the libraries but temporal.tn and declares the author annotations; and a schema importing a
+ * document reserves its map names and its roots' names. The processor is composed with temporal.tn's library, which
+ * only one that names it serves.
  */
 class KernelUnderMetaTest {
 
@@ -66,15 +68,17 @@ class KernelUnderMetaTest {
 
     /**
      * The roots hold the vocabulary an author writes, and the machinery is under nested maps: the kernel's under
-     * {@code meta}, {@code atom}, {@code unicode} and {@code binary}, the libraries' constructors
-     * under {@code numeric}, {@code temporal}, {@code net} and {@code http}. uuid.tn declares no map, so its
-     * constructor is at its root beside its instance.
+     * {@code meta}, {@code atom} and {@code unicode}, the libraries' constructors under {@code numeric}, {@code
+     * binary}, {@code temporal}, {@code net} and {@code http}. uuid.tn declares no map, so its constructor is at its
+     * root beside its instance.
      */
     @Test
     void theRootsHoldTheCommonVocabulary() {
-        assertEquals(Set.of("void", "boolean", "text", "bytes", "regex", "doc", "enum", "set", "schema"),
+        assertEquals(Set.of("void", "boolean", "text", "regex", "doc", "enum", "set", "schema"),
                 rootNames(TsonBundledSchemas.META_ID));
-        assertEquals(Set.of("meta", "atom", "unicode", "binary"), mapNames(TsonBundledSchemas.META_ID));
+        assertEquals(Set.of("meta", "atom", "unicode"), mapNames(TsonBundledSchemas.META_ID));
+        assertEquals(Set.of("bytes"), rootNames(TsonBinary.ID));
+        assertEquals(Set.of("binary"), mapNames(TsonBinary.ID));
         assertEquals(Set.of("number", "rational", "complex", "integer", "int8", "int16", "int32", "int64", "int128",
                 "int256",
                 "uint8", "uint16", "uint32", "uint64", "uint128", "uint256", "float32", "float64"),
@@ -93,9 +97,10 @@ class KernelUnderMetaTest {
         assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("int32"));
         assertFalse(core.entries().containsKey("temporal.date_type") || core.entries().containsKey("date"),
                 "core.tn's closure holds no temporal.tn entry");
-        assertEquals(SchemaReference.parse(TsonBundledSchemas.META_ID).identity(), core.originOf("binary.bytes_type"));
-        assertTrue(core.isKernel("binary.bytes_type") && core.isKernel("bytes"));
-        assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("uuid_type"));
+        assertEquals(SchemaReference.parse(TsonBinary.ID).identity(), core.originOf("binary.bytes_type"));
+        assertEquals(SchemaReference.parse(TsonBinary.ID).identity(), core.originOf("bytes"));
+        assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("uuid_type")
+                || core.isKernel("binary.bytes_type") || core.isKernel("bytes"));
         TsonSchema kernel = linked(TsonBundledSchemas.META_ID);
         assertTrue(kernel.entries().containsKey("meta.type_ref") && kernel.entries().containsKey("meta.map")
                 && kernel.entries().containsKey("atom.ordering"));
@@ -207,10 +212,12 @@ class KernelUnderMetaTest {
         assertEquals(SchemaReference.parse(TsonInternet.ID).identity(), core.originOf("net.iri_type"));
         assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("numeric.decimal_type"));
         assertEquals(SchemaReference.parse(TsonInternet.ID).identity(), core.originOf("net.uri_type"));
-        for (String map : List.of("atom", "unicode", "binary")) {
+        for (String map : List.of("atom", "unicode")) {
             assertFalse(problems(TsonTemporal.ID, map + " => { n: meta.count }").isEmpty(), map);
         }
-        assertEquals(List.of(), problems(TsonTemporal.ID, "numeric => { n: meta.count }"), "numeric is no kernel map");
+        for (String map : List.of("numeric", "binary")) {
+            assertEquals(List.of(), problems(TsonTemporal.ID, map + " => { n: meta.count }"), map + " is no kernel map");
+        }
     }
 
     /** The machinery's names are free at a schema's root, the bundled ones being paths. */
@@ -234,7 +241,7 @@ class KernelUnderMetaTest {
     @Test
     void theCommonVocabularyIsReservedAtTheRoot() {
         for (String name : List.of("integer", "boolean", "text", "bytes", "doc", "enum", "set", "iri", "uuid",
-                "uuid_type", "media_type", "int32", "title", "meta", "numeric", "net", "http")) {
+                "uuid_type", "media_type", "int32", "title", "meta", "numeric", "binary", "net", "http")) {
             assertFalse(problems(name + " => { x: uuid }").isEmpty(), name);
         }
     }
@@ -285,6 +292,49 @@ class KernelUnderMetaTest {
             assertFalse(problems(imported, "integer => { n: meta.count }").isEmpty(), imported);
             assertFalse(problems(imported, "numeric => { n: meta.count }").isEmpty(), imported);
         }
+    }
+
+    /**
+     * The kernel declares no {@code bytes}: the octet-sequence family is binary.tn's ([TSON-SCHEMA] §9), so its names
+     * and the map {@code binary} are free to a schema whose closure holds no binary.tn, and an octet sequence is
+     * written by importing binary.tn or core.tn.
+     */
+    @Test
+    void theBytesFamilyIsBinaryTnsAndNotTheKernels() {
+        String kernel = TsonBundledSchemas.META_ID;
+        assertFalse(problems(kernel, "blob => { data: bytes }").isEmpty(), "a kernel-only schema has no bytes");
+        assertFalse(problems(kernel, "hex => !binary.bytes_type { encoding: HEX }").isEmpty());
+        assertEquals(List.of(), problems(kernel, """
+                bytes  => !text ^ { max_length: 64 }
+                binary => !schema { bytes_type => { octets: [meta.count] } }
+                blob   => { data: bytes  raw: binary.bytes_type }
+                """), "a kernel-only schema may declare the names and the map itself");
+        for (String imported : List.of(TsonBinary.ID, TsonBundledSchemas.CORE_ID)) {
+            assertEquals(List.of(), problems(imported, """
+                    digest => !bytes ^ { length: 32 }
+                    hex    => !binary.bytes_type { encoding: HEX  max_length: 16 }
+                    blob   => { data: bytes  sum: digest  tag: hex }
+                    """), imported);
+            assertFalse(problems(imported, "bytes => { n: meta.count }").isEmpty(), imported);
+            assertFalse(problems(imported, "binary => { n: meta.count }").isEmpty(), imported);
+        }
+    }
+
+    /** binary.tn imports the kernel alone, its length facets the kernel's counts, so it resolves over the kernel. */
+    @Test
+    void theBinaryLibraryStandsOnTheKernelAlone() {
+        assertEquals(List.of(SchemaReference.parse(TsonBundledSchemas.META_ID).identity()),
+                io.ltr8.tson.compiler.TsonDocumentPeek.of(TsonBinary.LIBRARY.text()).header()
+                        .imports().stream().map(id -> SchemaReference.parse(id).identity()).toList());
+        Tson binaryOnly = Tson.builder().library(TsonBinary.LIBRARY).build();
+        TsonSchema binary = binaryOnly.schemaRegistry().get(TsonBinary.ID).orElseThrow();
+        RecordBody bytesType = (RecordBody) binary.entries().get("binary.bytes_type");
+        assertEquals(io.ltr8.tson.schema.meta.TypeRef.of("meta.count"), bytesType.fields().get("length").type());
+        assertEquals(List.of(), binaryOnly.validateSchema("""
+                !!id:"https://example.test/b.tn"
+                !!import:"https://tson.io/2027/41/m/binary.tn"
+                !schema { digest => !bytes ^ { length: 32 }  row => { sum: digest  raw: bytes } }
+                """));
     }
 
     /**
@@ -417,7 +467,7 @@ class KernelUnderMetaTest {
                 SchemaModelNameBinder.INSTANCE.resolve("numeric.decimal_type"));
         assertEquals(io.ltr8.tson.temporal.schema.DateType.class,
                 SchemaModelNameBinder.of(WithTemporal.LIBRARIES).resolve("temporal.date_type"));
-        assertEquals(io.ltr8.tson.schema.binary.BytesType.class,
+        assertEquals(io.ltr8.tson.binary.schema.BytesType.class,
                 SchemaModelNameBinder.INSTANCE.resolve("binary.bytes_type"));
         assertEquals(io.ltr8.tson.temporal.schema.DateTimeType.class,
                 SchemaModelNameBinder.of(WithTemporal.LIBRARIES).resolve("temporal.datetime_type"));

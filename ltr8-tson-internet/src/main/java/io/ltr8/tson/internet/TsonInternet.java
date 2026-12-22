@@ -33,7 +33,7 @@ public final class TsonInternet {
      * net.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2), which
      * the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "a3797138b92bb4a08f7e63af58fa00b2a2a56c5f93a7c0eee8ca8806c58c716e";
+    public static final String SHA256 = "8e3736b69c67a57d2213ec6f4a950ad686a0c56f32fb7875d2cd0a5ba2c97c1b";
 
     /** net.tn's ten families and their instances, over its packaged text. */
     public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonInternet.class, "/net.tn")

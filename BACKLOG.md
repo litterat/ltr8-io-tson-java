@@ -529,9 +529,10 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   document by a `processResources` block reaching into the root project's `spec/m`, three `tson-compiler` tests read
   `../spec/m/` by path, and `scripts/restamp-bundled-schemas.sh` hashes `spec/m/<name>.tn`: none of it survives a
   module leaving this repository, which each `ltr8-tson-*` module is to do. In order:
-  1. temporal.tn, net.tn, uuid.tn, http.tn and policy.tn move (`git mv`) to `<module>/src/main/resources/`, at
-     the root so the resource path each `TsonLibrary` names is unchanged; the `processResources` blocks go; the
-     restamp script takes a document's path from a table. No byte of a document changes, so no pin moves.
+  1. binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and policy.tn move (`git mv`) to
+     `<module>/src/main/resources/`, at the root so the resource path each `TsonLibrary` names is unchanged; the
+     `processResources` blocks go; the restamp script takes a document's path from a table. No byte of a document
+     changes, so no pin moves.
   2. meta.tn, numeric.tn and core.tn move to `tson-schema/src/main/resources/`, numeric.tn until
      `ltr8-tson-numeric` exists and core.tn until its home is ruled. The tests reading `../spec/m/` read the text
      the module publishes. `spec/` then holds the three Parts and the changelog; `spec/CLAUDE.md`,

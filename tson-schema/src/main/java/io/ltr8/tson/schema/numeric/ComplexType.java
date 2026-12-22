@@ -2,7 +2,6 @@ package io.ltr8.tson.schema.numeric;
 
 import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
-import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
 
@@ -25,8 +24,7 @@ import java.util.List;
  * <p>{@link Component} mirrors {@code numeric.complex_component}'s own five members (numeric.tn: {@code
  * complex_component => !enum [INTEGER NUMBER RATIONAL FLOAT32 FLOAT64]}) -- a plain nested enum,
  * not a {@code typeName()}-mapped one like {@link FloatType.Format}, since nothing here multiplexes a
- * single Java class across several built-in annotation names the way that one does. {@link
- * BytesType.Encoding} is the third of these plain nested enums and is mirrored the same way.
+ * single Java class across several built-in annotation names the way that one does.
  */
 @Typename(name = "numeric.complex_type")
 public record ComplexType(TypeChain chain,

@@ -164,15 +164,15 @@ class KernelBootstrapResolverTest {
     /**
      * The bootstrap runs {@link SchemaDesugarer} over its own document like every other schema does, and the phase
      * adds no declaration: each {@code [X]} at a field's type is the construction written in place there, so the
-     * output is the kernel's 70 declarations -- its four maps' members and the root's own, its three incomplete
-     * entries and alias of one among them -- and the four maps, and
+     * output is the kernel's 67 declarations -- its three maps' members and the root's own, its three incomplete
+     * entries and alias of one among them -- and the three maps, and
      * {@code record.parents} holds its array in place.
      */
     @Test
     void theFixtureDeclarationsResolveWithNoEntryAdded() {
         TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
-        assertEquals(74, schema.entries().size());
+        assertEquals(70, schema.entries().size());
         io.ltr8.tson.schema.meta.RecordBody chain =
                 (io.ltr8.tson.schema.meta.RecordBody) schema.entries().get("meta.type_chain");
         assertEquals(new io.ltr8.tson.schema.meta.TypeInline(io.ltr8.tson.schema.meta.ArrayBody.of(

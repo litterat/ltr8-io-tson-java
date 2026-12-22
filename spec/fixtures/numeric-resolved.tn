@@ -8,7 +8,7 @@
   Its header is its source's: it imports meta.tn alone, through which the
   kernel's vocabulary reaches it at the root (`text`, `boolean`, `enum`,
   ...) and the kernel's machinery and classifying annotations under its
-  four maps (`meta.record`, `atom.ordering`, `unicode.text_type`, ...).
+  three maps (`meta.record`, `atom.ordering`, `unicode.text_type`, ...).
   Nothing in the document marks it resolved; a processor reads it as a
   resolved form because its caller says so ([TSON-SCHEMA] Section 8.1).
   numeric.tn's constructors and facet vocabulary are members of the schema

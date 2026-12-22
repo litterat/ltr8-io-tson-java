@@ -1,5 +1,5 @@
-!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=a9661e69a64540d01155e8f9869d7135bd9d35d7bb8ea341c5a31d2c15810b8a"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=5e7a6f17712e22b2c1832c80388c50893fcb1f26a277060c06bbb1917055746e"
+!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=bec57d0218afe40b0f12b76f84e3457342c2348b0902d7cce91a2498aa45303b"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON numeric library: `integer` and the sized integers `int8` to
   `uint256`, the exact `number` and `rational`, `complex`, and the IEEE 754

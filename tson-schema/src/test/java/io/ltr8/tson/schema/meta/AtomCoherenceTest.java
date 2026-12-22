@@ -1,7 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
 import io.ltr8.number.Rational;
-import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.numeric.ComplexType;
 import io.ltr8.tson.schema.numeric.DecimalType;
 import io.ltr8.tson.schema.numeric.FloatType;
@@ -144,14 +143,6 @@ class AtomCoherenceTest {
         assertViolation(new RegexType("s", some(10), some(3), NONE, Optional.empty(), Optional.empty(),
                         Normalization.NONE),
                 "min_length 10 is above max_length 3");
-    }
-
-    /** Binary carries the same two length facets, minus {@code length}, and counts decoded bytes rather than code points. */
-    @Test
-    void binaryRejectsAFloorAboveItsCeiling() {
-        assertViolation(new BytesType(BytesType.Encoding.BASE64, java.util.Optional.empty(), some(10), some(3)),
-                "min_length 10 is above max_length 3");
-        assertCoherent(new BytesType(BytesType.Encoding.BASE64, java.util.Optional.empty(), some(3), some(10)));
     }
 
     // ── Range families ───────────────────────────────────────────────────────

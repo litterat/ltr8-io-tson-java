@@ -1,10 +1,10 @@
-!!id:"https://tson.io/2027/41/m/meta.tn?sha256=5e7a6f17712e22b2c1832c80388c50893fcb1f26a277060c06bbb1917055746e"
+!!id:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON kernel: the vocabulary every schema is written in. Its root holds the
-  names an author writes: `text`, `boolean`, `bytes`, `regex`, `void`, `enum`,
-  `set<T>`, `@doc` and the `schema` tag. Its maps hold the machinery behind
-  them: the type system (`meta`), the atom constructors (`unicode`, `binary`)
-  and the classifying annotations (`atom`). The numbers are numeric.tn's.
+  names an author writes: `text`, `boolean`, `regex`, `void`, `enum`, `set<T>`,
+  `@doc` and the `schema` tag. Its maps hold the machinery behind them: the
+  type system (`meta`), the text constructors (`unicode`) and the classifying
+  annotations (`atom`). The numbers are numeric.tn's, and `bytes` binary.tn's.
 
   Every processor pre-loads it ([TSON-SCHEMA] §3.4). §9 lists what each bundled
   document holds, and §5 is the grammar the examples here are written in.
@@ -514,26 +514,6 @@
     schema => !meta.namespace { key_type: meta.type_name  value_type: meta.declared }
   }
 
-  binary => !schema {
-    @doc:"RFC 4648's base encodings; HEX is its base16."
-    bytes_encoding => !enum [BASE64 BASE64URL BASE32 HEX]
-
-    @doc:"""
-      The constructor of `bytes`. The value is the octets: equality and the
-      length facets are over octets, never a spelling, so
-      `sha256 => !bytes ^ { length: 32 }` is 32 octets. `encoding` picks the
-      alphabet a text encoding spells them in and changes no value; another
-      alphabet is another instance, `!binary.bytes_type { encoding: HEX }`
-      ([TSON-SCHEMA] §5.5).
-      """
-    bytes_type => meta.atom & {
-      encoding?:   binary.bytes_encoding ~ BASE64
-      length?:     meta.count
-      min_length?: meta.count
-      max_length?: meta.count
-    }
-  }
-
   @doc:"""
     The absence of a value, written `_` ([TSON-DATA] §2.9, [TSON-SCHEMA] §7.6).
     """
@@ -548,14 +528,6 @@
     """
   @atom.ordering:NONE @atom.bounded:false
   text => !unicode.text_type {}
-
-  @doc:"""
-    An octet sequence, written in base64 in TSON text. A digest is
-    `sha256 => !bytes ^ { length: 32 }`, the length counting octets ([TSON-DATA]
-    §5.3).
-    """
-  @atom.ordering:NONE @atom.bounded:false
-  bytes => !binary.bytes_type {}
 
   @doc:"A regular expression in I-Regexp (RFC 9485), the type of a `pattern`."
   @atom.ordering:NONE @atom.bounded:false

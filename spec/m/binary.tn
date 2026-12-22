@@ -1,0 +1,39 @@
+!!id:"https://tson.io/2027/41/m/binary.tn?sha256=0a2147c0a780da5ebd7b8715cd0deee1079851d1fafd56c3d32d46a4df95a72f"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
+@doc:"""
+  The TSON binary library: `bytes`, an octet sequence, and its constructor. A
+  schema imports it, or core.tn, to write it ([TSON-DATA] §5.3, [TSON-SCHEMA]
+  §5.5).
+  """
+!schema {
+  @doc:"""
+    The binary constructors, each named by its path, `binary.bytes_type`.
+    """
+  binary => !schema {
+    @doc:"RFC 4648's base encodings; HEX is its base16."
+    bytes_encoding => !enum [BASE64 BASE64URL BASE32 HEX]
+
+    @doc:"""
+      The constructor of `bytes`. The value is the octets: equality and the
+      length facets are over octets, never a spelling, so
+      `sha256 => !bytes ^ { length: 32 }` is 32 octets. `encoding` picks the
+      alphabet a text encoding spells them in and changes no value; another
+      alphabet is another instance, `!binary.bytes_type { encoding: HEX }`
+      ([TSON-SCHEMA] §5.5).
+      """
+    bytes_type => meta.atom & {
+      encoding?:   binary.bytes_encoding ~ BASE64
+      length?:     meta.count
+      min_length?: meta.count
+      max_length?: meta.count
+    }
+  }
+
+  @doc:"""
+    An octet sequence, written in base64 in TSON text. A digest is
+    `sha256 => !bytes ^ { length: 32 }`, the length counting octets ([TSON-DATA]
+    §5.3).
+    """
+  @atom.ordering:NONE @atom.bounded:false
+  bytes => !binary.bytes_type {}
+}
