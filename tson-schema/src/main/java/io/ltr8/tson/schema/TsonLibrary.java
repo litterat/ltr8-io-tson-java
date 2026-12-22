@@ -1,7 +1,7 @@
 package io.ltr8.tson.schema;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.bind.DataNameBinder;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.schema.atom.AtomLibrary;
@@ -13,8 +13,12 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
@@ -29,10 +33,11 @@ import java.util.function.Supplier;
  * loaded after the ones it imports.
  *
  * <p>The builder states the atoms as {@link AtomLibrary.Builder} does, so a document with none is
- * {@code TsonLibrary.of(id, sha256, text).build()}. A class is bound under the name it declares for itself ({@link
- * DataNameBinder#ofClasses}): every family's body is one, and {@link Builder#binds} adds a model class that is no
- * family's. A host class read from a string's content is a scalar, so a component of it binds as one value; {@link
- * Builder#scalar} adds one no read states.
+ * {@code TsonLibrary.of(id, sha256, text).build()}. A class is bound under the name it declares for itself, its
+ * {@link Typename}, or under the name the library states for it: every family's body is the first, {@link
+ * Builder#binds(Class)} adds a model class that is no family's, and {@link Builder#binds(String, Class)} binds a class
+ * that declares no name, so a library binds a class it does not own. A host class read from a string's content is a
+ * scalar, so a component of it binds as one value; {@link Builder#scalar} adds one no read states.
  */
 public final class TsonLibrary {
 
@@ -40,7 +45,7 @@ public final class TsonLibrary {
     private final String sha256;
     private final Supplier<String> text;
     private final AtomLibrary atoms;
-    private final List<Class<?>> bound;
+    private final Map<String, Class<?>> bound;
     private final List<Class<?>> scalars;
 
     private TsonLibrary(Builder builder) {
@@ -48,14 +53,55 @@ public final class TsonLibrary {
         this.sha256 = builder.sha256;
         this.text = builder.text;
         this.atoms = builder.atoms.build();
-        this.bound = List.copyOf(builder.bound);
+        this.bound = bindings(id, builder.bound);
         this.scalars = List.copyOf(builder.scalars);
-        try {
-            DataNameBinder.ofClasses(bound);
-        } catch (IllegalArgumentException unnamed) {
-            throw new IllegalArgumentException("the library '" + id + "' binds a class by the name it declares: "
-                    + unnamed.getMessage(), unnamed);
+    }
+
+    /**
+     * Each statement's class by the name it binds under. A class binds under one name and a name binds one class, and
+     * a class's own name and the one stated for it are both read (a schemaless read and a write tag by its own), so
+     * where they differ the library is refused rather than one of them dropped.
+     */
+    private static Map<String, Class<?>> bindings(String id, List<Binding> statements) {
+        Map<String, Class<?>> byName = new LinkedHashMap<>();
+        Map<Class<?>, String> byClass = new HashMap<>();
+        for (Binding statement : statements) {
+            Class<?> type = statement.type();
+            String own = ownName(id, type, statement.name() == null);
+            String name = statement.name() == null ? own : statement.name();
+            if (own != null && !own.equals(name)) {
+                throw new IllegalArgumentException("the library '" + id + "' binds " + type.getName() + " to '"
+                        + name + "', and the class declares the name '" + own + "': a class binds under one name, "
+                        + "so bind it under '" + own + "', or drop its @Typename");
+            }
+            String other = byClass.putIfAbsent(type, name);
+            if (other != null && !other.equals(name)) {
+                throw new IllegalArgumentException("the library '" + id + "' binds " + type.getName() + " to both '"
+                        + other + "' and '" + name + "', and a class binds under one name");
+            }
+            Class<?> rival = byName.putIfAbsent(name, type);
+            if (rival != null && rival != type) {
+                throw new IllegalArgumentException("the library '" + id + "' binds both " + rival.getName() + " and "
+                        + type.getName() + " to '" + name + "', and a name binds one class");
+            }
         }
+        return Collections.unmodifiableMap(byName);
+    }
+
+    /** The name {@code type} declares, or {@code null} where it declares none and need not. */
+    private static String ownName(String id, Class<?> type, boolean required) {
+        Typename typename = type.getAnnotation(Typename.class);
+        if (typename != null && typename.name().isBlank()) {
+            throw new IllegalArgumentException("the library '" + id + "' binds " + type.getName()
+                    + ", which carries a blank @Typename: give it a name, or remove it and state the name the "
+                    + "library binds it under, binds(name, class)");
+        }
+        if (typename == null && required) {
+            throw new IllegalArgumentException("the library '" + id + "' binds " + type.getName() + " by the name "
+                    + "it declares, and it carries no @Typename: state the name the library binds it under, "
+                    + "binds(name, class)");
+        }
+        return typename == null ? null : typename.name();
     }
 
     /**
@@ -129,8 +175,11 @@ public final class TsonLibrary {
         return atoms;
     }
 
-    /** The classes this library's entries bind to, each under the name it declares, in the order stated. */
-    public List<Class<?>> bound() {
+    /**
+     * Every class this library's entries bind to, by the entry name it binds under, the name stated or else the one it
+     * declares, in the order first stated.
+     */
+    public Map<String, Class<?>> bound() {
         return bound;
     }
 
@@ -178,10 +227,15 @@ public final class TsonLibrary {
         return "TsonLibrary[" + id + "]";
     }
 
+    /** One statement of a bound class, {@code name} {@code null} where it binds under the name it declares. */
+    private record Binding(String name, Class<?> type) {
+    }
+
     /**
      * A library's atoms, each statement as {@link AtomLibrary.Builder}'s of the same name, and the classes it binds.
      *
-     * <p>{@link #build()} refuses a bound class that declares no name, or two that declare one, naming them.
+     * <p>{@link #build()} refuses, naming them, a class bound by its own name that declares none, two classes
+     * bound to one name, one class bound to two, and a class bound to a name other than the one it declares.
      */
     public static final class Builder {
 
@@ -189,7 +243,7 @@ public final class TsonLibrary {
         private final String sha256;
         private final Supplier<String> text;
         private final AtomLibrary.Builder atoms;
-        private final List<Class<?>> bound = new ArrayList<>();
+        private final List<Binding> bound = new ArrayList<>();
         private final Set<Class<?>> scalars = new LinkedHashSet<>();
 
         private Builder(String id, String sha256, Supplier<String> text) {
@@ -201,20 +255,34 @@ public final class TsonLibrary {
 
         public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser) {
             atoms.family(body, parser);
-            bound.add(body);
+            bound.add(new Binding(null, body));
             return this;
         }
 
         public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser,
                 AtomFamily.Form form, Predicate<? super B> classStable) {
             atoms.family(body, parser, form, classStable);
-            bound.add(body);
+            bound.add(new Binding(null, body));
             return this;
         }
 
-        /** A model class an entry binds to that is no family's body. */
+        /** A model class an entry binds to that is no family's body, bound under the name it declares. */
         public Builder binds(Class<?> model) {
-            bound.add(Objects.requireNonNull(model, "model"));
+            bound.add(new Binding(null, Objects.requireNonNull(model, "model")));
+            return this;
+        }
+
+        /**
+         * {@code model} bound to the entry {@code name} of this library's document, a class that need declare no
+         * name of its own; {@link #build()} refuses one declaring another.
+         *
+         * @throws IllegalArgumentException if {@code name} is blank
+         */
+        public Builder binds(String name, Class<?> model) {
+            if (Objects.requireNonNull(name, "name").isBlank()) {
+                throw new IllegalArgumentException("the library '" + id + "' binds a class to a blank name");
+            }
+            bound.add(new Binding(name, Objects.requireNonNull(model, "model")));
             return this;
         }
 
