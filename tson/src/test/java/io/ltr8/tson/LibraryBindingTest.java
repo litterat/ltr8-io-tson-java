@@ -8,6 +8,7 @@ import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
+import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.library.KernelNamed;
 import io.ltr8.tson.library.RivalWaypoint;
 import io.ltr8.tson.library.Waypoint;
@@ -29,7 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A library states the classes its entries bind to and the scalars it reads, and a {@code Tson} built over it binds
- * through them: the names a library fixes are its own, whatever the consumer's binder answers.
+ * through them: the names a library fixes are its own, and a consumer's binder answering another class for one is
+ * refused when the processor is built.
  */
 class LibraryBindingTest {
 
@@ -57,6 +59,27 @@ class LibraryBindingTest {
     private record ConsumerClass() {
     }
 
+    /**
+     * A consumer's binder answering {@link ConsumerClass} for every name but those {@code libraries} bind, where it
+     * answers the library's own class.
+     */
+    private static DataNameBinder answeringEverything(List<TsonLibrary> libraries) {
+        DataNameBinder fixed = SchemaModelNameBinder.of(libraries);
+        return name -> {
+            try {
+                return fixed.resolve(name);
+            } catch (DataBindException unbound) {
+                return ConsumerClass.class;
+            }
+        };
+    }
+
+    private static List<TsonLibrary> standardWithTemporal() {
+        List<TsonLibrary> libraries = new ArrayList<>(StandardLibraries.ALL);
+        libraries.add(TsonTemporal.LIBRARY);
+        return libraries;
+    }
+
     private static TsonLibrary.Builder library(String text) {
         return TsonLibrary.of(new TsonSchemaParser(text).parseSchemaDocument().id().orElseThrow(),
                 new TsonSchemaParser(text).contentHash().orElseThrow(), () -> text);
@@ -69,7 +92,7 @@ class LibraryBindingTest {
     @Test
     void everyEntryAStandardLibraryDeclaresAtAPathBindsItsClassOrIsRefusedBeforeTheConsumer() throws Exception {
         DataBindContext context = Tson.builder().standard().library(TsonTemporal.LIBRARY)
-                .config(consumerBinding(name -> ConsumerClass.class)).build().dataBindContext();
+                .config(consumerBinding(answeringEverything(standardWithTemporal()))).build().dataBindContext();
         List<String> classless = new ArrayList<>();
 
         for (TsonLibrary library : List.of(StandardLibraries.NUMERIC, TsonTemporal.LIBRARY,
@@ -99,20 +122,63 @@ class LibraryBindingTest {
     @Test
     void aLibraryWhoseClassesAreNoneOfTheModelsBindsDataTheConsumerBinds() throws Exception {
         DataBindContext context = Tson.builder().standard().library(TsonTemporal.LIBRARY)
-                .config(consumerBinding(name -> ConsumerClass.class)).build().dataBindContext();
+                .config(consumerBinding(answeringEverything(standardWithTemporal()))).build().dataBindContext();
 
         assertEquals(ConsumerClass.class, context.nameBinder().resolve("policy.processor"));
     }
 
     @Test
-    void aLibraryBindsItsClassOutsideTheSchemaModelAndTheConsumerCannotRebindIt() throws Exception {
+    void aConsumerBindingAnotherClassForANameALibraryBindsIsRefusedAtBuildNamingBothAndTheFix() {
+        TsonLibrary geo = library(GEO).binds(Waypoint.class).build();
+        ProcessorConfig rival = consumerBinding(DataNameBinder.ofMap(Map.of("geo.waypoint", RivalWaypoint.class)));
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(geo).config(rival).build());
+
+        assertTrue(refused.getMessage().contains("'geo.waypoint'"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("https://example.test/lib/geo.tn"), refused.getMessage());
+        assertTrue(refused.getMessage().contains(Waypoint.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains(RivalWaypoint.class.getName()), refused.getMessage());
+        assertTrue(refused.getMessage().contains("drop the consumer's binding of the name, or build the processor "
+                + "without the library binding it"), refused.getMessage());
+    }
+
+    @Test
+    void aConsumerBindingAnotherClassOnlyWithinTheLibrarysNamespaceIsRefused() {
+        TsonLibrary geo = library(GEO).binds(Waypoint.class).build();
+        DataNameBinder rejecting = name -> {
+            throw new DataBindException("'" + name + "' is not bound");
+        };
+        ProcessorConfig rival = consumerBinding(DataNameBinder.byNamespace(Map.of("example.test/lib/geo.tn",
+                DataNameBinder.ofMap(Map.of("geo.waypoint", RivalWaypoint.class))), rejecting));
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> Tson.builder().library(geo).config(rival).build());
+
+        assertTrue(refused.getMessage().contains(RivalWaypoint.class.getName()), refused.getMessage());
+    }
+
+    @Test
+    void aConsumerBindingTheLibrarysOwnClassForItsNameIsNoConflict() throws Exception {
         TsonLibrary geo = library(GEO).binds(Waypoint.class).build();
 
         Tson tson = Tson.builder().library(geo)
-                .config(consumerBinding(DataNameBinder.ofMap(Map.of("geo.waypoint", RivalWaypoint.class))))
+                .config(consumerBinding(DataNameBinder.ofMap(Map.of("geo.waypoint", Waypoint.class))))
                 .build();
 
         assertEquals(Waypoint.class, tson.dataBindContext().nameBinder().resolve("geo.waypoint"));
+    }
+
+    @Test
+    void aNameNoLibraryBindsIsTheConsumersBesideALibraryBindingItsOwn() throws Exception {
+        TsonLibrary geo = library(GEO).binds(Waypoint.class).build();
+
+        Tson tson = Tson.builder().library(geo)
+                .config(consumerBinding(DataNameBinder.ofMap(Map.of("route", RivalWaypoint.class))))
+                .build();
+
+        assertEquals(Waypoint.class, tson.dataBindContext().nameBinder().resolve("geo.waypoint"));
+        assertEquals(RivalWaypoint.class, tson.dataBindContext().nameBinder().resolve("route"));
     }
 
     @Test

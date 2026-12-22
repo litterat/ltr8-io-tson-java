@@ -27,10 +27,12 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   binding classes fixes every name its document declares at a path and every name its classes declare, through one
   `DataNameBinder.ofClasses` over all the libraries, so two binding one name, or one a kernel name, are refused at
   `build()`. A fixed name never binds a consumer class, one no class binds (`enum`, `numeric.ieee_format`) included;
-  the set is read from the documents, so it cannot drift. A library binding no class (core.tn, policy.tn) fixes
-  nothing: its values are data. Every other name is the consumer's, `meta.token` and an open map member a consumer
-  schema adds included. The libraries' scalars are registered where the consumer's context lacks them
-  (`TsonLibrary.registerScalars`), by `Tson` and by every facade over a context with no registry behind it
+  the set is read from the documents, so it cannot drift. A consumer's binder answering another class for a name a
+  library binds, bare or within the library's namespace, is refused at `build()`, naming both classes and the fix,
+  never outranked: a precedence would drop a line of the consumer's configuration unread. A library binding no class
+  (core.tn, policy.tn) fixes nothing: its values are data. Every other name is the consumer's, `meta.token` and an
+  open map member a consumer schema adds included. The libraries' scalars are registered where the consumer's
+  context lacks them (`TsonLibrary.registerScalars`), by `Tson` and by every facade over a context with no registry behind it
   (`Json.of(config)`, the two object readers and writers), so a consumer registers none and its own registration of
   one, bridge and all, stands; a context lacking none is bound through as it is, or each facade built over it would
   describe its classes again. A facade over a registry takes its config's context, already composed. A value entry

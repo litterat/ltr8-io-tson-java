@@ -68,9 +68,11 @@ when built with `TsonTemporal.LIBRARY`. A library of one's own is `TsonLibrary.o
 `AtomLibrary.Builder` does), and a schema importing it loads under the default source. A library states the classes its
 entries bind to, each under the name its `@Typename` declares, in any package: every `family` body, and `binds(Class)`
 for a model class that is no family's. Such a library fixes those names and every name its document declares at a path:
-they bind there whatever the consumer's binder answers, and one no class binds is refused. A host class it reads from
-string content, or states with `scalar(Class)`, binds as one value in the `Tson`'s context. Only the standard list
-shares its root across the process; any other links its own at each `build()`.
+they bind there, and one no class binds is refused. A consumer's binder answering another class for a name the library
+binds fails `build()` with `IllegalArgumentException`, naming both classes: drop that binding, or build without the
+library; answering the library's own class is fine. A host class it reads from string content, or states with
+`scalar(Class)`, binds as one value in the `Tson`'s context. Only the standard list shares its root across the
+process; any other links its own at each `build()`.
 `tson.lock()` closes the library ([TSON-SCHEMA] §10.1): it compiles every schema the instance holds in tree and bind
 mode, throwing the first failure (`lock(receiver)` reports each, at its schema's root), and from then on loads
 nothing. A document naming a schema it does not hold is `SCHEMA_NOT_PERMITTED`, with nothing fetched, the message
