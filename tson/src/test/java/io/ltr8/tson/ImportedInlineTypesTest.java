@@ -48,8 +48,8 @@ class ImportedInlineTypesTest {
                     !!id:"https://example.test/shapes.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
                     !schema {
-                      shaped => { either: (text | integer)  pairs: {text => integer}  tags: [text] }
-                      held   => <T> { items: [T]  either: (text | integer) }
+                      shaped => { either: (text | meta.count)  pairs: {text => meta.count}  tags: [text] }
+                      held   => <T> { items: [T]  either: (text | meta.count) }
                     }""");
 
     private static Tson tson() {
@@ -113,8 +113,8 @@ class ImportedInlineTypesTest {
                 !!id:"https://example.test/reuser.tn"
                 !!import:"https://example.test/shapes.tn"
                 !schema {
-                  more  => { either: (text | integer)  pairs: {text => integer}  tags: [text] }
-                  again => <U> { items: [U]  either: (text | integer) }
+                  more  => { either: (text | meta.count)  pairs: {text => meta.count}  tags: [text] }
+                  again => <U> { items: [U]  either: (text | meta.count) }
                 }"""));
     }
 }

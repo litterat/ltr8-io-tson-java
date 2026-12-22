@@ -156,7 +156,7 @@ class ImportedVocabularyTest {
 
     /**
      * The other side of the same predicate: a record type that is no constructor ({@code meta.record_field},
-     * {@code meta.template_param}, {@code numeric.integer_size}, …) builds no type, and {@code !meta.record_field { ... }}
+     * {@code meta.template_param}, {@code meta.type_chain}, …) builds no type, and {@code !meta.record_field { ... }}
      * is a value of it, read against it as a data value is -- so a field it does not declare is refused there.
      */
     @Test
@@ -188,9 +188,9 @@ class ImportedVocabularyTest {
         Object read = core(consumerContext()).loadVocabulary(META_HTTP).compiledSchema().find("operation")
                 .orElseThrow()
                 .read(TestDocuments.document(
-                        "{ path: \"/p\"  method: \"GET\"  request: text  response: integer }"));
+                        "{ path: \"/p\"  method: \"GET\"  request: text  response: boolean }"));
 
-        assertEquals(new Operation("/p", "GET", TypeRef.of("text"), TypeRef.of("integer")), read);
+        assertEquals(new Operation("/p", "GET", TypeRef.of("text"), TypeRef.of("boolean")), read);
     }
 
     /**

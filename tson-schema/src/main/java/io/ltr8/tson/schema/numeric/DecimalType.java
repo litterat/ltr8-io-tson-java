@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The kernel's {@code decimal_type} constructor (§5.6's {@code number} atom -- SQL's exact
+ * numeric.tn's {@code decimal_type} constructor (§5.6's {@code number} atom -- SQL's exact
  * tier, ISO/IEC 11404 {@code scaled}). Pure constraint values, no parsing/validation behavior --
  * {@code tson-compiler}'s {@code DecimalParser} holds one of these and does the actual
  * reading/writing.

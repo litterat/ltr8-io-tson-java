@@ -573,10 +573,10 @@ everything, are fail-fast by design.
   libraries])`, `registerAbsent(builder[, libraries])`: the schema pipeline's own bind context, the libraries'
   scalars among it), `SchemaModelNameBinder` (`INSTANCE`, `of(libraries)`, `defaultContext()`,
   `contextExtendedWith(binder)`, `extendedWith(binder[, libraries])`, `over(context[, libraries])`: every entry of
-  meta.tn bound to the schema model by its path (`numeric.integer_type` to `io.ltr8.tson.schema.numeric.IntegerType`),
-  each name a library binding classes fixes bound to its class, every other name to the consumer's; a form with no
-  libraries takes `StandardLibraries.ALL` — `over` is what `Tson.Builder.build()` builds its one context with), and
-  `SourcePositionStringBridge`.
+  meta.tn bound to the schema model by its path (`unicode.text_type` to `io.ltr8.tson.schema.unicode.TextType`),
+  each name a library binding classes fixes bound to its class (`numeric.integer_type` to `IntegerType`), every
+  other name to the consumer's; a form with no libraries takes `StandardLibraries.ALL` — `over` is what
+  `Tson.Builder.build()` builds its one context with), and `SourcePositionStringBridge`.
 
 ---
 

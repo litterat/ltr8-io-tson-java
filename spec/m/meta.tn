@@ -1,48 +1,15 @@
-!!id:"https://tson.io/2027/41/m/meta.tn?sha256=2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811"
+!!id:"https://tson.io/2027/41/m/meta.tn?sha256=5e7a6f17712e22b2c1832c80388c50893fcb1f26a277060c06bbb1917055746e"
 @doc:"""
   The TSON kernel: the vocabulary every schema is written in. Its root holds the
-  names an author writes: `text`, `integer`, `int64`, `boolean`, `bytes`,
-  `regex`, `void`, `enum`, `set<T>`, `@doc` and the `schema` tag. Its maps hold
-  the machinery behind them: the type system (`meta`), the atom constructors
-  (`numeric`, `unicode`, `binary`) and the classifying annotations (`atom`).
+  names an author writes: `text`, `boolean`, `bytes`, `regex`, `void`, `enum`,
+  `set<T>`, `@doc` and the `schema` tag. Its maps hold the machinery behind
+  them: the type system (`meta`), the atom constructors (`unicode`, `binary`)
+  and the classifying annotations (`atom`). The numbers are numeric.tn's.
 
   Every processor pre-loads it ([TSON-SCHEMA] §3.4). §9 lists what each bundled
   document holds, and §5 is the grammar the examples here are written in.
   """
 !schema {
-
-  numeric => !schema {
-    @doc:"""
-      A fixed width for an integer: `size: { bits: 32  signed: true }`. Signed
-      n-bit is [-2^(n-1), 2^(n-1)-1], unsigned [0, 2^n-1]. `bits` is above zero.
-      """
-    integer_size => {
-      bits:    meta.count
-      signed:  boolean
-    }
-
-    @doc:"The members of an integer_type."
-    integer_member_set => !meta.set_type { element_type: integer  min_items: 1 }
-
-    @doc:"""
-      The constructor of `integer`. An author refines the instance,
-      `age => !integer ^ { min: 0  max: 150 }`, with bounds, a width (`size`), a
-      step (`multiple_of`) or the admitted values (`members`).
-
-      A bound lies inside the range `size` gives, and the lower bound does not
-      exceed the upper. `multiple_of` is strictly positive and tests the value's
-      magnitude, so -30 is a multiple of 15. Every member satisfies the other
-      facets on the same body ([TSON-SCHEMA] §5.5; §5.7 for what a refinement
-      may tighten).
-      """
-    integer_type => meta.atom & {
-      size?: numeric.integer_size
-      ( min: integer | exclusive_min: integer )?
-      ( max: integer | exclusive_max: integer )?
-      multiple_of?: integer
-      members?:     numeric.integer_member_set
-    }
-  }
 
   unicode => !schema {
     @doc:"The members of a text_type."
@@ -310,7 +277,7 @@
     @doc:"""
       Resolver-attached to an entry's key, never written: the application of a
       parametric record the entry closes,
-      `{ head: pair  arguments: [text integer] }`
+      `{ head: pair  arguments: [text boolean] }`
       ([TSON-SCHEMA] §8.2).
       """
     application => @meta.annotation meta.apply
@@ -346,10 +313,10 @@
 
     @doc:"""
       A presence rule over a record's fields, written
-      `( min: integer | exclusive_min: integer )?`. `members` lists the options,
-      each the fields it holds: exactly one option is present, or at most one
-      where `optional`. `optional_members` names the members that may be missing
-      from a chosen option ([TSON-SCHEMA] §5.11).
+      `( email: text | phone: text )?`. `members` lists the options, each
+      the fields it holds: exactly one option is present, or at most one where
+      `optional`. `optional_members` names the members that may be missing from
+      a chosen option ([TSON-SCHEMA] §5.11).
       """
     field_group => {
       members:           [[text; 1..]; 1..]
@@ -365,7 +332,7 @@
 
     @doc:"""
       The constructor of every record type, written in braces:
-      `person => { name: text  age?: integer }`.
+      `person => { name: text  nickname?: text }`.
 
       `fields` is flattened, a composition's fields being its operands' and its
       own. `parameters` makes it a parametric record, `<T> { item: T }`.
@@ -574,17 +541,6 @@
 
   @doc:"`true` or `false`."
   boolean => !enum [true false]
-
-  @doc:"""
-    An integer of any size. Refine it for a range or a width:
-    `age => !integer ^ { min: 0  max: 150 }` ([TSON-SCHEMA] §5.5).
-    """
-  @atom.ordering:TOTAL @atom.bounded:false @atom.exact:true @atom.numeric
-  integer => !numeric.integer_type {}
-
-  @doc:"Signed 64-bit integer."
-  @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
-  int64 => !integer ^ { size: { bits: 64  signed: true } }
 
   @doc:"""
     Unicode text. Refine it to constrain it:

@@ -21,7 +21,7 @@ class IntegerWidthTest {
 
     private static final String WIDE = """
             !!id:"https://example.test/wide.tn"
-            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/numeric.tn"
             !schema {
               wide       => !integer ^ { size: { bits: 3000000000  signed: true } }
               wide_plain => !integer ^ { size: { bits: 3000000000  signed: false } }
@@ -52,7 +52,7 @@ class IntegerWidthTest {
     void wideningAWideWidthIsRefused() {
         List<?> problems = Tson.of(ProcessorConfig.defaults()).validateSchema("""
                 !!id:"https://example.test/wider.tn"
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   w5000 => !integer ^ { size: { bits: 5000  signed: false } }
                   w6000 => !w5000 ^ { size: { bits: 6000  signed: false } }
@@ -67,11 +67,42 @@ class IntegerWidthTest {
     void aBoundOutsideAWideWidthIsIncoherent() {
         List<?> problems = Tson.of(ProcessorConfig.defaults()).validateSchema("""
                 !!id:"https://example.test/outside.tn"
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   w => !numeric.integer_type { size: { bits: 5000  signed: false }  max: -1 }
                 }
                 """);
         assertFalse(problems.isEmpty(), "max -1 leaves nothing of an unsigned width");
+    }
+
+    /**
+     * {@code bits} is numeric.tn's own {@code integer}, not the kernel's {@code meta.count}: it takes an integer's
+     * spellings and any magnitude, and a width below one bit is the coherence check's to refuse.
+     */
+    @Test
+    void aWidthIsAnIntegerAboveZero() {
+        String schema = """
+                !!id:"https://example.test/spelled.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
+                !schema {
+                  based => !integer ^ { size: { bits: 0x40  signed: true } }
+                  vast  => !integer ^ { size: { bits: 9223372036854775808  signed: false } }
+                }
+                """;
+        assertEquals(List.of(), Tson.of(ProcessorConfig.defaults()).validateSchema(schema));
+        Tson tson = Tson.of(ProcessorConfig.defaults());
+        TsonCompiledSchema compiled = tson.treeRegistry().compile(tson.resolve(schema));
+        assertTrue(compiled.get("based").read(TestDocuments.document("9223372036854775807")) instanceof TsonValue);
+        assertThrows(RuntimeException.class,
+                () -> compiled.get("based").read(TestDocuments.document("9223372036854775808")));
+
+        for (String bits : List.of("0", "-8")) {
+            List<?> problems = Tson.of(ProcessorConfig.defaults()).validateSchema("""
+                    !!id:"https://example.test/none.tn"
+                    !!import:"https://tson.io/2027/41/m/numeric.tn"
+                    !schema { none => !integer ^ { size: { bits: %s  signed: true } } }
+                    """.formatted(bits));
+            assertTrue(problems.toString().contains("is not a width above zero"), problems::toString);
+        }
     }
 }

@@ -1055,12 +1055,12 @@ class TsonSchemaParserTest {
 
     // ── Real spec fixtures parse end-to-end (grammar layer only) ─────────
 
-    /** The kernel's root declares its five maps, whose members the parser keys by their paths, and its own. */
+    /** The kernel's root declares its four maps, whose members the parser keys by their paths, and its own. */
     @Test
     void theKernelParses() throws IOException {
         SchemaDocument doc = parse(readFixture("meta.tn"));
-        // The five maps, their 64 members, and the 11 entries at the root.
-        assertEquals(80, doc.body().declarations().size());
+        // The four maps, their 61 members, and the 9 entries at the root.
+        assertEquals(74, doc.body().declarations().size());
         assertTrue(doc.body().declarations().containsKey("meta.record"));
         assertTrue(doc.body().declarations().containsKey("text"));
     }
@@ -1068,10 +1068,12 @@ class TsonSchemaParserTest {
     @Test
     void theLibrariesParse() throws IOException {
         SchemaDocument numeric = parse(readFixture("numeric.tn"));
-        // The map `numeric` and its 7 members, and the 16 instances at the root.
-        assertEquals(24, numeric.body().declarations().size());
+        // The map `numeric` and its 10 members, and the 18 instances at the root.
+        assertEquals(29, numeric.body().declarations().size());
         assertTrue(numeric.body().declarations().containsKey("numeric.decimal_type"));
         assertTrue(numeric.body().declarations().containsKey("int32"));
+        assertTrue(numeric.body().declarations().containsKey("numeric.integer_type"));
+        assertTrue(numeric.body().declarations().containsKey("integer"));
         SchemaDocument temporal = parse(readFixture("temporal.tn"));
         // The map `temporal` and its 5 members, and the 5 instances at the root.
         assertEquals(11, temporal.body().declarations().size());

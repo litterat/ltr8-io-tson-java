@@ -1,10 +1,10 @@
-!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=1a8dab85703b94076fd3d0974e6aad6b52c87d2ca421e700d243701ff9bdb366"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811"
+!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=a9661e69a64540d01155e8f9869d7135bd9d35d7bb8ea341c5a31d2c15810b8a"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=5e7a6f17712e22b2c1832c80388c50893fcb1f26a277060c06bbb1917055746e"
 @doc:"""
-  The TSON numeric library: the exact `number` and `rational`, `complex`, the
-  sized integers `int8` to `uint256` and the IEEE 754 `float32` and `float64`. A
-  schema imports it, or core.tn, to write them ([TSON-DATA] §5.6, [TSON-SCHEMA]
-  §5.5).
+  The TSON numeric library: `integer` and the sized integers `int8` to
+  `uint256`, the exact `number` and `rational`, `complex`, and the IEEE 754
+  `float32` and `float64`. A schema imports it, or core.tn, to write them
+  ([TSON-DATA] §5.6, [TSON-SCHEMA] §5.5).
 
   Shared by every family here and in temporal.tn: a lower bound does not exceed
   the upper; `multiple_of` is strictly positive and tests the value's magnitude;
@@ -16,6 +16,34 @@
     `numeric.decimal_type`.
     """
   numeric => !schema {
+    @doc:"""
+      A fixed width for an integer: `size: { bits: 32  signed: true }`. Signed
+      n-bit is [-2^(n-1), 2^(n-1)-1], unsigned [0, 2^n-1]. `bits` is above zero.
+      """
+    integer_size => {
+      bits:    integer
+      signed:  boolean
+    }
+
+    @doc:"The members of an integer_type."
+    integer_member_set => !meta.set_type { element_type: integer  min_items: 1 }
+
+    @doc:"""
+      The constructor of `integer`. An author refines the instance,
+      `age => !integer ^ { min: 0  max: 150 }`, with bounds, a width (`size`), a
+      step (`multiple_of`) or the admitted values (`members`).
+
+      A bound lies inside the range `size` gives ([TSON-SCHEMA] §5.5; §5.7 for
+      what a refinement may tighten).
+      """
+    integer_type => meta.atom & {
+      size?: numeric.integer_size
+      ( min: integer | exclusive_min: integer )?
+      ( max: integer | exclusive_max: integer )?
+      multiple_of?: integer
+      members?:     numeric.integer_member_set
+    }
+
     @doc:"""
       IEEE 754-2019 interchange formats. The decimal formats are base-10
       floating point, approximate, and are not `decimal_type`'s exact decimals.
@@ -108,6 +136,13 @@
   @atom.ordering:NONE @atom.bounded:false @atom.numeric
   complex => !numeric.complex_type {}
 
+  @doc:"""
+    An integer of any size. Refine it for a range or a width:
+    `age => !integer ^ { min: 0  max: 150 }` ([TSON-SCHEMA] §5.5).
+    """
+  @atom.ordering:TOTAL @atom.bounded:false @atom.exact:true @atom.numeric
+  integer => !numeric.integer_type {}
+
   @doc:"Signed 8-bit integer (-128 to 127)."
   @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
   int8 => !integer ^ { size: { bits: 8  signed: true } }
@@ -119,6 +154,10 @@
   @doc:"Signed 32-bit integer."
   @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
   int32 => !integer ^ { size: { bits: 32  signed: true } }
+
+  @doc:"Signed 64-bit integer."
+  @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
+  int64 => !integer ^ { size: { bits: 64  signed: true } }
 
   @doc:"Signed 128-bit integer."
   @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric

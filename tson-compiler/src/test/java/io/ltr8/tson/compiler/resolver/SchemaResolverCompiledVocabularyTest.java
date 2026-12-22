@@ -150,7 +150,7 @@ class SchemaResolverCompiledVocabularyTest {
 
         assertEquals(List.of(), kernelDocument.imports());
         TsonCompiledVocabulary compiledKernel = loader.loadVocabulary(TsonBundledSchemas.META_ID);
-        assertTrue(compiledKernel.schema().entries().containsKey("numeric.integer_type"));
+        assertTrue(compiledKernel.schema().entries().containsKey("meta.count_type"));
         assertEquals("INDEX", compiledKernel.compiledSchema().get("meta.product_access_type")
                 .read(TestDocuments.document("INDEX")));
     }
@@ -463,11 +463,11 @@ class SchemaResolverCompiledVocabularyTest {
 
         // The same entry set a genuinely registered kernel has: the bootstrap desugars its own document,
         // so TsonSchemaLinker.linkBootstrap has nothing left to add. Never registered (see the next test).
-        assertEquals(80, compiled.schema().entries().size());
+        assertEquals(74, compiled.schema().entries().size());
         // Genuinely usable: a concrete entry reads cleanly (the marker root `top` deliberately can't be
         // read without an explicit type-ref, so it isn't the check here).
-        assertNotNull(compiled.compiledSchema().get("numeric.integer_size")
-                .read(TestDocuments.document("{ bits: 8 signed: true }")));
+        assertNotNull(compiled.compiledSchema().get("meta.field_group")
+                .read(TestDocuments.document("{ members: [[a] [b]] }")));
     }
 
     @Test

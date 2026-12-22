@@ -41,7 +41,7 @@ class LibraryBindingTest {
             !schema
             {
               geo => !schema {
-                waypoint => { x: integer  y: integer }
+                waypoint => { x: meta.count  y: meta.count }
               }
             }
             """;
@@ -53,8 +53,8 @@ class LibraryBindingTest {
             !schema
             {
               geo => !schema {
-                waypoint => { x: integer  y: integer }
-                marker => { x: integer  y: integer }
+                waypoint => { x: meta.count  y: meta.count }
+                marker => { x: meta.count  y: meta.count }
               }
             }
             """;
@@ -77,7 +77,7 @@ class LibraryBindingTest {
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema
             {
-              place => { x: integer  y: integer }
+              place => { x: meta.count  y: meta.count }
             }
             """;
 
@@ -153,8 +153,8 @@ class LibraryBindingTest {
             }
         }
 
-        assertEquals(List.of("numeric.ieee_format", "numeric.decimal_member_set", "numeric.complex_component",
-                "net.scheme_set", "net.scheme_name"), classless);
+        assertEquals(List.of("numeric.integer_member_set", "numeric.ieee_format", "numeric.decimal_member_set",
+                "numeric.complex_component", "net.scheme_set", "net.scheme_name"), classless);
     }
 
     @Test

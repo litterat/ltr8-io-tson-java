@@ -29,7 +29,7 @@ class CheckpointReadTest {
 
     private static final String LIB = """
             !!id:"https://example.test/lib.tn"
-            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !!import:"https://tson.io/2027/41/m/numeric.tn"
             !schema {
               api    => { h: text }
               route  => { kind: text =?  path: text }
@@ -102,7 +102,7 @@ class CheckpointReadTest {
 
     // ── An annotation's name, in the reading document's namespace ─────────
 
-    /** {@code api}'s declaring schema imports meta.tn alone; the annotating schema imports core.tn, which has it. */
+    /** {@code api}'s declaring schema imports numeric.tn alone; the annotating schema imports core.tn, which has it. */
     @Test
     void anAnnotationInsideAValueUnderAnImportedTypeResolvesInTheReadingDocument() {
         assertEquals(List.of(), validateSchema(schema("titled", LIB_IMPORT + CORE,
@@ -177,7 +177,7 @@ class CheckpointReadTest {
     void aTagInsideAHeldValueMakesNoCycle() {
         assertEquals(List.of(), validateSchema(schema("held", META,
                 "  a => !meta.record { fields: { f => { type: b  optional: true  role: DEFAULT  value: !b 5 } } }\n"
-                        + "  b => @a:{} !integer ^ { min: 0 }\n")));
+                        + "  b => @a:{} !meta.count ^ { max: 10 }\n")));
     }
 
     /** {@code holder}'s annotation selects {@code put}, which composes {@code holder}: each waits on the other. */
@@ -202,7 +202,7 @@ class CheckpointReadTest {
         assertEquals(List.of(), validateSchema(schema("derived", META,
                 "  box    => <T> { v: T }\n"
                         + "  holder => { b: box<text> }\n"
-                        + "  n      => !integer ^ { min: 0 }\n"
+                        + "  n      => !meta.count ^ { max: 10 }\n"
                         + "  @holder:{ b: { v: \"x\" } } r => { a: text }\n")));
     }
 }

@@ -17,8 +17,8 @@ import java.util.regex.Pattern;
  * net, and policy, the processor policy's vocabulary, are each their own module's, {@code ltr8-tson-temporal}, {@code
  * ltr8-tson-internet} and {@code ltr8-tson-policy}, which hold their identity and their text.
  * Each document's root holds the vocabulary an author writes, and its machinery sits under open nested maps: the
- * kernel's under six ({@link KernelNames}), the libraries' constructors under {@code numeric}, {@code temporal} and
- * {@code net}, numeric's being one of the kernel's.
+ * kernel's under four ({@link KernelNames}), the libraries' constructors under {@code numeric}, {@code temporal} and
+ * {@code net}, maps of their own.
  *
  * <p>Both the identities and their source text live here, in {@code tson-schema}: "what these documents
  * are" (identity) and "where their content lives" (fetch) sit in the one module every consumer of them
@@ -53,13 +53,13 @@ public final class TsonBundledSchemas {
      * !!id}. [TSON-SCHEMA] §10.2's "implementation-held digest": the kernel's {@link TsonLibrary} states it, so a
      * hash-pinned reference to a pre-loaded schema can be verified, and the shipped resource checked against it.
      */
-    public static final String META_SHA256 = "2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811";
+    public static final String META_SHA256 = "5e7a6f17712e22b2c1832c80388c50893fcb1f26a277060c06bbb1917055746e";
 
     /** numeric's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/numeric.tn}'s !!id. */
-    public static final String NUMERIC_SHA256 = "1a8dab85703b94076fd3d0974e6aad6b52c87d2ca421e700d243701ff9bdb366";
+    public static final String NUMERIC_SHA256 = "a9661e69a64540d01155e8f9869d7135bd9d35d7bb8ea341c5a31d2c15810b8a";
 
     /** core's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/core.tn}'s {@code !!id}. */
-    public static final String CORE_SHA256 = "c6e6ea5d8c45d8f028485d6ddf128dc0e07fcf7e1850cd0d1bb2aea7a709de1b";
+    public static final String CORE_SHA256 = "c13acc25f51de941c795f48bb4e7a0e4ab273bd0e3b842f85b9c0655a29425a8";
 
     private static final Map<String, String> RESOURCES = Map.of(
             SchemaReference.parse(META_ID).identity(), "/meta.tn",
@@ -75,8 +75,8 @@ public final class TsonBundledSchemas {
      * Whether {@code identity} names the kernel, meta.tn, in any spelling of its identity: the one document
      * pre-loaded by special resolution ([TSON-SCHEMA] §3.4), and the test an entry's origin is put to for the entry to
      * be the kernel's own, which is what a kind and a constructor are judged by ([TSON-SCHEMA] §4.1). An entry's
-     * identity is its declaring document and its path, so a member a user schema contributes to {@code meta}, or a
-     * library to {@code numeric}, is no kernel entry. {@code false} for {@code null} and for a string that names no
+     * identity is its declaring document and its path, so a member a user schema contributes to {@code meta} is no
+     * kernel entry. {@code false} for {@code null} and for a string that names no
      * identity.
      */
     public static boolean isKernel(String identity) {

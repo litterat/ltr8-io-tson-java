@@ -1,5 +1,5 @@
-!!id:"https://tson.io/2027/41/m/net.tn?sha256=52c99a6871f7400da5401219388c056dd53cf3787fc00ae56068f5495ff18a61"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811"
+!!id:"https://tson.io/2027/41/m/net.tn?sha256=a3797138b92bb4a08f7e63af58fa00b2a2a56c5f93a7c0eee8ca8806c58c716e"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=5e7a6f17712e22b2c1832c80388c50893fcb1f26a277060c06bbb1917055746e"
 @doc:"""
   The TSON network library: `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`,
   `hostname`, `host`, `uri`, `uri_reference`, `iri` and `iri_reference`. A

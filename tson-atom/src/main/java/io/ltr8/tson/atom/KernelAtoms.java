@@ -1,6 +1,5 @@
 package io.ltr8.tson.atom;
 
-import static io.ltr8.tson.schema.atom.AtomLibrary.Content.NUMBER;
 import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
 import static io.ltr8.tson.schema.atom.AtomLibrary.Content.TYPED;
 
@@ -8,7 +7,6 @@ import io.ltr8.tson.atom.parser.BooleanParser;
 import io.ltr8.tson.atom.parser.BytesParser;
 import io.ltr8.tson.atom.parser.CountParser;
 import io.ltr8.tson.atom.parser.IdentifierParser;
-import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.atom.parser.RegexParser;
 import io.ltr8.tson.atom.parser.SchemaReferenceParser;
 import io.ltr8.tson.atom.parser.TextParser;
@@ -23,12 +21,10 @@ import io.ltr8.tson.schema.binary.BytesType;
 import io.ltr8.tson.schema.meta.CountType;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.SchemaReferenceType;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.unicode.identifier.Unicode;
-import java.math.BigInteger;
 import java.nio.ByteBuffer;
 
 /** The kernel's atoms, {@code meta.tn}'s. */
@@ -36,7 +32,6 @@ final class KernelAtoms {
 
     static final TsonLibrary LIBRARY = TsonLibrary.of(TsonBundledSchemas.META_ID, TsonBundledSchemas.META_SHA256,
                 () -> TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID))
-            .family(IntegerType.class, IntegerParser::new, AtomFamily.Form.NUMBER, body -> true)
             // No host-class read: a long is int64's, and a count is no signed integer.
             .family(CountType.class, CountParser::new, AtomFamily.Form.NUMBER, body -> true)
             .family(TextType.class, TextParser::new)
@@ -65,8 +60,6 @@ final class KernelAtoms {
             // [TSON-DATA] §2.6 makes NFC the minimum a processor relates, and the lexer leaves a quoted string as
             // written: a quoted decomposed "café" and an unquoted café are one value.
             .identity(String.class, Unicode::nfc)
-
-            .reads(BigInteger.class, NUMBER, IntegerParser.UNCONSTRAINED)
 
             // One name over one value space: a schemaless document has no type to carry the encoding selector,
             // and [TSON-DATA] §5.3 fixes base64 rather than offering a name per alphabet.

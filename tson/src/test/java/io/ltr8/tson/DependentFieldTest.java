@@ -297,7 +297,7 @@ class DependentFieldTest {
     void theKernelsRecordFieldValueIsReadAgainstItsType() {
         Tson tson = Tson.standard();
         String meta = "!!import:\"https://tson.io/2027/41/m/meta.tn\"\n";
-        assertEquals(List.of(), tson.validate(meta + "!meta.record_field { type: integer  optional: true  "
+        assertEquals(List.of(), tson.validate(meta + "!meta.record_field { type: meta.count  optional: true  "
                 + "role: DEFAULT  value: 5 }"));
         assertEquals(Optional.of("/value"), only(tson.validate(meta + "!meta.record_field { type: boolean  "
                 + "optional: true  role: DEFAULT  value: 5 }")).path());

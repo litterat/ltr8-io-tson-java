@@ -41,7 +41,7 @@ class TypeNameSlotGapsTest {
     static {
         DOCUMENTS.put(META, """
                 !!id:"https://example.test/gap-meta.tn"
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   gap_status        => !numeric.integer_type { min: 100  max: 599 }
                   gap_reply         => { status: gap_status  body: meta.type_ref }

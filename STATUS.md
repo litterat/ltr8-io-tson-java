@@ -77,13 +77,14 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
 - [x] A bundled document's root holds only what an author writes (Part 2 §9) — the
       one kernel document, meta.tn, pre-loaded and importing nothing, is its wait cycle's closure plus the map, tuple,
       choice, parametric record, reference and octet-sequence vocabulary and the classifying annotations; its root is `void`,
-      `boolean`, `integer`, `int64`, `text`, `bytes`, `regex`, `doc`, `enum` (`!enum [A B]`) and
+      `boolean`, `text`, `bytes`, `regex`, `doc`, `enum` (`!enum [A B]`) and
       `set<T>`, each completing an incomplete entry, and `schema`, the alias of `meta.schema` every schema map's tag
       names, and all its machinery sits under the open namespace `meta` (`meta.record`, `meta.identifier`,
       `meta.type_ref`, `meta.ref<meta.record>`,
-      `binary.bytes_type`, `@atom.ordering:TOTAL`, `@meta.application`, `@meta.completion`).
+      `binary.bytes_type`, `@atom.ordering:TOTAL`, `@meta.application`, `@meta.completion`); its one number is the count,
+      `meta.count`, and a schema importing it alone has no `integer`.
       The data-format libraries numeric.tn, temporal.tn, net.tn, uuid.tn and http.tn each import the kernel alone,
-      hold their instances at their root (`int32`, `date`, `uuid`) and their constructors under a map of their own
+      hold their instances at their root (`integer`, `int32`, `date`, `uuid`) and their constructors under a map of their own
       (`numeric.decimal_type`, `temporal.date_type`, `http.media_type_type`), uuid.tn's `uuid_type` at its root.
       core.tn imports numeric.tn, net.tn, uuid.tn and http.tn and its root holds only the author annotations
       (`@title`, `@deprecated`, …). A schema importing core reserves `meta`, `atom`, `numeric`, `unicode`, `net`,

@@ -31,7 +31,7 @@ class TsonBuilderTest {
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema
             {
-              point => { x: integer  y: integer }
+              point => { x: meta.count  y: meta.count }
               label => { text: text  at: point }
             }
             """;

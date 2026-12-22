@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The kernel's {@code integer_type} constructor (Part 2 §5.6/§9): the integer family's atom
+ * numeric.tn's {@code integer_type} constructor (Part 2 §5.6/§9): the integer family's atom
  * constraint vocabulary -- bit width/signedness (via {@link IntegerSize}), bounds, and a
  * multiple-of constraint. Pure constraint values, no parsing or validation behavior -- {@code
  * tson-compiler}'s {@code IntegerParser} holds one of these and does the actual reading/writing.
@@ -36,7 +36,7 @@ public record IntegerType(TypeChain chain,
         @Field("multiple_of") Optional<BigInteger> multipleOf,
         Optional<List<BigInteger>> members) implements Atom {
 
-    /** The kernel's unconstrained, arbitrary-precision {@code integer}. */
+    /** numeric.tn's unconstrained, arbitrary-precision {@code integer}. */
     public static final IntegerType UNCONSTRAINED = new IntegerType(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.empty());
@@ -167,8 +167,8 @@ public record IntegerType(TypeChain chain,
      *
      * <p>{@code multiple_of: 0} is rejected outright rather than treated as vacuous: see {@link
      * AtomCoherence#checkPositiveStep} for why it is the one incoherence here that is actively
-     * unsound rather than merely undiagnosed. A {@link IntegerSize#bits} of zero is refused on the same
-     * terms: a width that is no width admits no value, and a count admits 0.
+     * unsound rather than merely undiagnosed. A {@link IntegerSize#bits} of zero or below is refused on the
+     * same terms: a width that is no width admits no value.
      */
     @Override
     public List<String> coherenceCheck() {

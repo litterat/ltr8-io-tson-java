@@ -59,9 +59,9 @@ including records, record groups, enums and some in-built types. The `2027/41` i
 URIs is the draft year/revision marker from the spec's release scheme.
 
 ```tson
-!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=0140fa8194f4575ae8ab57a2372fd6030657800be2c3543aaca2882b6c30aa0d"
-!!import:"https://tson.io/2027/41/m/core.tn?sha256=c6e6ea5d8c45d8f028485d6ddf128dc0e07fcf7e1850cd0d1bb2aea7a709de1b"
-!!import:"https://tson.io/2027/41/m/temporal.tn?sha256=6c915c0e32e627af823d3b1d0ac3bb712ad868232765b8a2cff438291e19dc4d"
+!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=61b75d6add82076cc72c4ffd320bba95751257bb61ff598f7ec15905774f7bd1"
+!!import:"https://tson.io/2027/41/m/core.tn?sha256=c13acc25f51de941c795f48bb4e7a0e4ab273bd0e3b842f85b9c0655a29425a8"
+!!import:"https://tson.io/2027/41/m/temporal.tn?sha256=1c72f36d93cc6d7b28d64a0baf724a512130d35d5dc9989177c2ea025fea70b3"
 @doc:"An example schema from `tson init-example` -- a short tour of TSON. Edit this file or person-data.tn, then re-run tson validate to see what changes."
 !schema {
   role => !enum [admin member guest]

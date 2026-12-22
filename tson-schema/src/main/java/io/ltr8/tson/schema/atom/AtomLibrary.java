@@ -12,7 +12,7 @@ import java.util.function.Predicate;
  *
  * <p><b>Five kinds of statement, each made alone</b>, because a document declares them independently: its atom
  * families (the constructors it defines), its built-in names (instances, of its own families or another
- * document's: {@code numeric.tn}'s {@code int32} is an instance of the kernel's {@code numeric.integer_type}), the
+ * document's: {@code net.tn}'s {@code iri} is an instance of its own {@code net.iri_type}), the
  * host classes it reads, the host classes it writes, and what a host class it reads compares as. {@link
  * Builder#atom} states a name, a read and a write at once for an atom whose name, host class and unconstrained parser
  * agree.

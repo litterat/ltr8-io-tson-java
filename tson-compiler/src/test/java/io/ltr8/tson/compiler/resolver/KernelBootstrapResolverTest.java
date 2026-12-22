@@ -14,7 +14,6 @@ import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.meta.CountType;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.unicode.RegexType;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.tson.schema.meta.Top;
@@ -75,7 +74,7 @@ class KernelBootstrapResolverTest {
 
         // A sample spanning every construct DefinitionResolver already handles on its own.
         for (String name : List.of("meta.top", "meta.atom", "meta.product", "meta.sum", "meta.alias",
-                "numeric.integer_size", "numeric.integer_type", "meta.record", "meta.array", "meta.namespace", "meta.schema",
+                "meta.count_type", "meta.record", "meta.array", "meta.namespace", "meta.schema",
                 "meta.type_name", "meta.declared", "meta.map", "meta.tuple", "meta.choice", "meta.param")) {
             assertTrue(schema.entries().containsKey(name), name + " should resolve via DefinitionResolver alone");
         }
@@ -96,12 +95,15 @@ class KernelBootstrapResolverTest {
         });
     }
 
+    /** The integer family is numeric.tn's, so the kernel declares no {@code numeric} map ([TSON-SCHEMA] §9). */
     @Test
-    void integerResolvesToAnUnconstrainedIntegerTypeBody() {
+    void theKernelDeclaresNoIntegerFamily() {
         TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
-        Top integer = schema.entries().get("integer");
-        assertEquals(IntegerType.UNCONSTRAINED, integer);
+        for (String name : List.of("integer", "int64", "numeric", "numeric.integer_type", "numeric.integer_size",
+                "numeric.integer_member_set")) {
+            assertEquals(null, schema.entries().get(name), name);
+        }
     }
 
     /** A count is the kernel's own family, on the wait cycle in the integer family's place. */
@@ -162,15 +164,15 @@ class KernelBootstrapResolverTest {
     /**
      * The bootstrap runs {@link SchemaDesugarer} over its own document like every other schema does, and the phase
      * adds no declaration: each {@code [X]} at a field's type is the construction written in place there, so the
-     * output is the kernel's 75 declarations -- its five maps' members and the root's own, its three incomplete
-     * entries and alias of one among them -- and the five maps, and
+     * output is the kernel's 70 declarations -- its four maps' members and the root's own, its three incomplete
+     * entries and alias of one among them -- and the four maps, and
      * {@code record.parents} holds its array in place.
      */
     @Test
     void theFixtureDeclarationsResolveWithNoEntryAdded() {
         TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
-        assertEquals(80, schema.entries().size());
+        assertEquals(74, schema.entries().size());
         io.ltr8.tson.schema.meta.RecordBody chain =
                 (io.ltr8.tson.schema.meta.RecordBody) schema.entries().get("meta.type_chain");
         assertEquals(new io.ltr8.tson.schema.meta.TypeInline(io.ltr8.tson.schema.meta.ArrayBody.of(

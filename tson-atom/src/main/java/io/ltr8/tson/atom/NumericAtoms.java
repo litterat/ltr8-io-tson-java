@@ -16,8 +16,10 @@ import io.ltr8.tson.schema.numeric.ComplexType;
 import io.ltr8.tson.schema.numeric.DecimalType;
 import io.ltr8.tson.schema.numeric.FloatType;
 import io.ltr8.tson.schema.numeric.IntegerSize;
+import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.numeric.RationalType;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 
 /**
  * {@code numeric.tn}'s atoms.
@@ -46,6 +48,8 @@ final class NumericAtoms {
     private static TsonLibrary library() {
         TsonLibrary.Builder library = TsonLibrary.of(TsonBundledSchemas.NUMERIC_ID, TsonBundledSchemas.NUMERIC_SHA256,
                 () -> TsonBundledSchemas.fetch(TsonBundledSchemas.NUMERIC_ID))
+                .family(IntegerType.class, IntegerParser::new, AtomFamily.Form.NUMBER, body -> true)
+                .binds(IntegerSize.class)
                 .family(DecimalType.class, DecimalParser::new, AtomFamily.Form.NUMBER, body -> true)
                 // A NaN or an infinity is a number token in TSON text and a string in JSON.
                 .family(FloatType.class, FloatParser::new, AtomFamily.Form.NUMBER_OR_STRING,
@@ -60,7 +64,8 @@ final class NumericAtoms {
             library.name("int" + bits, signed(bits))
                     .name("uint" + bits, new IntegerParser(new IntegerSize(bits, false)));
         }
-        library.reads(byte.class, NUMBER, signed(8)).reads(Byte.class, NUMBER, signed(8))
+        library.reads(BigInteger.class, NUMBER, IntegerParser.UNCONSTRAINED)
+                .reads(byte.class, NUMBER, signed(8)).reads(Byte.class, NUMBER, signed(8))
                 .reads(short.class, NUMBER, signed(16)).reads(Short.class, NUMBER, signed(16))
                 .reads(int.class, NUMBER, signed(32)).reads(Integer.class, NUMBER, signed(32))
                 .reads(long.class, NUMBER, signed(64)).reads(Long.class, NUMBER, signed(64));
