@@ -149,11 +149,9 @@ class TsonSchemaParserTest {
                 ((FieldDef) place.entries().getFirst()).type().orElseThrow().typeRef());
     }
 
-    /** The rules of the root's map hold for every schema map: at least one declaration, and no parameters. */
+    /** A schema map nested as an entry is a value, and takes no parameters. */
     @Test
     void aNestedSchemaMapIsAMapOfDeclarations() {
-        ParseException empty = assertThrows(ParseException.class, () -> parse("!schema { geo => !schema {} }"));
-        assertTrue(empty.getMessage().contains("at least one declaration"), empty.getMessage());
         ParseException parametric = assertThrows(ParseException.class,
                 () -> parse("!schema { geo => <T> !schema { a => T } }"));
         assertTrue(parametric.getMessage().contains("takes no type parameters"), parametric.getMessage());
@@ -203,11 +201,22 @@ class TsonSchemaParserTest {
 
     // ── Schema map (§2.1) ─────────────────────────────────────────────────
 
+    @ParameterizedTest
+    @ValueSource(strings = {"!schema {}", "!!import:\"https://tson.io/2027/41/m/meta.tn\"\n!schema {}",
+            "!!import:\"https://tson.io/2027/41/m/meta.tn\"\n@doc:\"its imports alone\"\n!schema {\n}"})
+    void anEmptyRootSchemaMapDeclaresNothing(String source) {
+        assertEquals(Map.of(), parse(source).body().declarations());
+        DiagnosticsCollector diagnostics = new DiagnosticsCollector();
+        assertTrue(new TsonSchemaParser(source).parseSchemaDocument(diagnostics).isPresent(), diagnostics.toString());
+    }
+
     @Test
-    void emptySchemaMapIsAParseError() {
-        assertThrows(ParseException.class, () -> parse("""
+    void aNestedEmptySchemaMapIsStillAParseError() {
+        ParseException e = assertThrows(ParseException.class, () -> parse("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !schema {}"""));
+                !schema { geo => !schema {} }"""));
+        assertTrue(e.getMessage().contains("a schema map requires at least one declaration; '{}' is not permitted here"),
+                e.getMessage());
     }
 
     @Test

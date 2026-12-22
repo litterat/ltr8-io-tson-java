@@ -37,12 +37,20 @@ class CliProcessorTest {
         assertEquals(imported, composed);
     }
 
-    /** The document the command is built from is never one the command itself would reject. */
+    /**
+     * The document the command is built from is never one the command itself would reject: it resolves and links
+     * under the processor it describes, in a fork, which the command's own registry never sees.
+     */
     @Test
-    void cliTnReadsCleanlyThroughTheProcessorItDescribes() {
+    void cliTnResolvesAndLinksUnderTheProcessorItDescribes() {
         String text = new String(CliProcessor.document(), StandardCharsets.UTF_8);
+        String identity = CanonicalIdentity.canonicalize(header().id().orElseThrow());
+        Tson command = CliProcessor.of(ProcessorConfig.defaults());
+        Tson fork = command.fork();
 
-        assertEquals(List.of(), CliProcessor.of(ProcessorConfig.defaults()).validate(text));
+        assertEquals(List.of(), fork.validateSchema(text));
+        assertTrue(fork.schemaRegistry().getByCanonicalIdentity(identity).isPresent());
+        assertTrue(command.schemaRegistry().getByCanonicalIdentity(identity).isEmpty());
     }
 
     /** cli.tn without temporal.tn's import, restamped, composes no temporal library: the document decides. */
@@ -58,8 +66,8 @@ class CliProcessorTest {
     }
 
     /**
-     * cli.tn is a data document and no library, so it is not among the processor's schemas and a schema importing
-     * its identity obtains nothing: here as from any registry holding the standard libraries alone.
+     * cli.tn is no library and nothing registers it, so it is not among the processor's schemas and a schema
+     * importing its identity obtains nothing: here as from any registry holding the standard libraries alone.
      */
     @Test
     void cliTnIsPrivateASchemaImportingItIsRefused() {

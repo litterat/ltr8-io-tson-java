@@ -22,8 +22,9 @@ class Javadoc carries its own decisions.
 - The command's libraries are `cli.tn`'s imports, in its order, after the kernel: the document decides, not code.
   Each import's `?sha256=` is checked against the `sha256()` of the library holding that identity, and cli.tn's own
   bytes against `CliProcessor.SHA256`; a disagreement is packaging, an `IllegalStateException` (exit 70), and the
-  restamp script stamps both. cli.tn is private: a data document (`!void _`, so it reads cleanly through the
-  processor it describes) and no library, never registered, so a schema importing its identity obtains nothing.
+  restamp script stamps both. cli.tn is private: a schema declaring nothing (`!schema {}`, SPEC-FEEDBACK.md #25)
+  that resolves under the processor it describes, and no library, never registered, so a schema importing its
+  identity obtains nothing.
   Named `cli.tn`, not `standard.tn`, so it is not mistaken for part of the standard.
 - Files are classified as schema or data by the root's tag (`!schema`) and matched by embedded `!!id`, never
   filename; `-` is stdin, at most once, always data. `.json` is the one extension read, on [TSON-JSON] §3.1's

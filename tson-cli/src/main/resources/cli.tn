@@ -8,9 +8,10 @@
   The libraries the tson command's processor is built over, in the order it
   composes them, after the kernel every processor starts with. The header is
   the content: each import is pinned, and the command checks each pin against
-  the library it holds for that identity. A data document declaring nothing,
-  so no schema can import it.
+  the library it holds for that identity. A schema declaring nothing, its
+  namespace its imports.
 
-  The command's own and private: not part of the standard, and not published.
+  The command's own and private: nothing registers it, so no schema can import
+  it. Not part of the standard, and not published.
   """
-!void _
+!schema {}

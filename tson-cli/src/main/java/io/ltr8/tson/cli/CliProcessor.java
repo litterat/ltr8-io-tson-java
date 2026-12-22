@@ -28,13 +28,13 @@ import java.util.stream.Stream;
  *
  * <p>The document decides and this class checks: cli.tn's content against {@link #SHA256}, and each import's pin
  * against the library holding that identity. Both are this module's packaging, never a user's input, so any
- * disagreement is an {@link IllegalStateException} that names the restamp. cli.tn is a data document and no
- * library: nothing registers it, so a schema importing its identity obtains nothing.
+ * disagreement is an {@link IllegalStateException} that names the restamp. cli.tn is a schema declaring nothing,
+ * and no library: nothing registers it, so a schema importing its identity obtains nothing.
  */
 final class CliProcessor {
 
     /** cli.tn's content hash ([TSON-DATA] §2.2.1), stamped by {@code scripts/restamp-bundled-schemas.sh}. */
-    static final String SHA256 = "99560be6a398aef190e3255f6ea2a61d1ac098dbd88dc91d408e192e52850d38";
+    static final String SHA256 = "e5a0cd077ea849cdbb6221bc5b31cbb90204115b0c300a1248d1ea62af4ab54c";
 
     private static final String RESTAMP = "run scripts/restamp-bundled-schemas.sh";
 

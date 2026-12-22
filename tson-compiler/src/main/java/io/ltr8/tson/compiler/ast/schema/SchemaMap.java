@@ -9,10 +9,9 @@ import java.util.Map;
 
 /**
  * {@code schema-map = *(annotation ws) "{" ws schema-map-entry *(separator schema-map-entry) ws
- * "}"} (Part 2 §12.1, §2.1) -- the schema document's body: an annotated, braced declaration map
- * requiring at least one entry ({@code {}} at schema-body position is a parse error, unlike an
- * ordinary data map). {@code annotations} bind to the schema map itself, the document's own
- * annotation anchor (§2.1).
+ * "}"} (Part 2 §12.1, §2.1) -- the schema document's body: an annotated, braced declaration map,
+ * empty where the document declares nothing and is its imports alone (SPEC-FEEDBACK.md #25).
+ * {@code annotations} bind to the schema map itself, the document's own annotation anchor (§2.1).
  *
  * <p>{@code declarations} is keyed by declaration name (insertion order preserved, a {@link
  * LinkedHashMap} under the hood) rather than a plain list, so a resolver can look an entry up by
@@ -30,9 +29,6 @@ public record SchemaMap(List<Annotation> annotations, Map<String, Declaration> d
     public SchemaMap {
         annotations = List.copyOf(annotations);
         declarations = Collections.unmodifiableMap(new LinkedHashMap<>(declarations));
-        if (declarations.isEmpty()) {
-            throw new IllegalArgumentException("a schema map requires at least one declaration");
-        }
     }
 
     /**

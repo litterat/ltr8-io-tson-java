@@ -324,7 +324,10 @@ final class ResolvedForm {
      */
     static Map<String, MapValue.MapEntry> entries(String resolvedText) {
         Map<String, MapValue.MapEntry> entries = new LinkedHashMap<>();
-        addEntries(entries, "", (MapValue) new TsonDataParser(resolvedText).parseResolvedForm().root().coreValue());
+        // A schema declaring nothing reads as `{}`, a brace no grammar has yet said is a map, and states no entry.
+        if (new TsonDataParser(resolvedText).parseResolvedForm().root().coreValue() instanceof MapValue root) {
+            addEntries(entries, "", root);
+        }
         return entries;
     }
 
