@@ -18,8 +18,8 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
 - [x] Integer types — `int8`–`int256`, `uint8`–`uint256`, and `integer` with its bounds
 - [x] Decimal/float types — `number`, `float32`, `float64`, `rational`, `complex`
 - [x] Identifier/network/text types — `uuid`, `uri`, `uri_reference`, `iri`, `iri_reference`, `ipv4`, `ipv6`, `cidr4`,
-      `cidr6`, `mac`, `hostname`, `host`, `media_type`, `email`, `text`, `regex` (RFC 9485 I-Regexp); `text`, `iri`,
-      `iri_reference` and `regex` are the kernel's, the rest `net.tn`'s, a library core.tn imports
+      `cidr6`, `mac`, `hostname`, `host`, `media_type`, `email`, `text`, `regex` (RFC 9485 I-Regexp); `text` and
+      `regex` are the kernel's, the rest `net.tn`'s, a library core.tn imports
       (Part 1 §5.5, §5.6; Part 2 §9), `hostname` is IDNA2008's, in either label form, and `media_type` is RFC 6838's,
       with RFC 9110 parameters
 - [x] Binary type — `bytes`, with its encoding (`base64`, `base64url`, `base32`, `hex`) chosen by the type
@@ -77,7 +77,7 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
 - [x] A bundled document's root holds only what an author writes (Part 2 §9) — the
       one kernel document, meta.tn, pre-loaded and importing nothing, is its wait cycle's closure plus the map, tuple,
       choice, parametric record, reference and octet-sequence vocabulary and the classifying annotations; its root is `void`,
-      `boolean`, `integer`, `int64`, `text`, `bytes`, `iri`, `iri_reference`, `regex`, `doc`, `enum` (`!enum [A B]`) and
+      `boolean`, `integer`, `int64`, `text`, `bytes`, `regex`, `doc`, `enum` (`!enum [A B]`) and
       `set<T>`, each completing an incomplete entry, and `schema`, the alias of `meta.schema` every schema map's tag
       names, and all its machinery sits under the open namespace `meta` (`meta.record`, `meta.identifier`,
       `meta.type_ref`, `meta.ref<meta.record>`,

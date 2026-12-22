@@ -842,15 +842,7 @@ public final class TsonSchemaLinker {
             if (!(merged.get(name) instanceof Extern extern)) {
                 continue;
             }
-            String identity;
-            try {
-                identity = SchemaReference.parse(extern.schema()).identity();
-            } catch (SchemaValidationException notAReference) {
-                report(receiver, schema, name, at(facts, name), "'" + name + "' is " + Externs.describe(extern)
-                        + ", whose schema is no schema reference -- " + notAReference.getMessage());
-                continue;
-            }
-            Optional<TsonSchema> foreign = registry.getByCanonicalIdentity(identity);
+            Optional<TsonSchema> foreign = registry.getByCanonicalIdentity(extern.schema().identity());
             if (foreign.isEmpty()) {
                 report(receiver, schema, name, at(facts, name), "'" + name + "' is " + Externs.describe(extern)
                         + ", whose schema is not loaded -- an extern's schema loads with the imports of the "

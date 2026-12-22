@@ -507,6 +507,13 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
+- [ ] **net.tn's library becomes `ltr8-tson-net`, as temporal.tn's is `ltr8-tson-temporal`** (`io.ltr8.tson.net`, its
+  records in `io.ltr8.tson.net.schema`). The kernel declares nothing under `net`, so the family is one document's:
+  its document, the `schema.net` records, the network parsers in `tson-atom`'s `NetAtoms` and the `ltr8-internet`
+  host classes they read to move as a unit, and `tson-cli` composes the module as it does the temporal one. What
+  stays: the kernel's `meta.schema_reference`, whose `SchemaReference` is `tson-base`'s and reads hosts through
+  `ltr8-internet` without net.tn. `design/modules.md` and `tson-schema`'s package list follow.
+
 - [ ] **No BOM: a consumer states the version of each module it names.** Ten modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
   `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying

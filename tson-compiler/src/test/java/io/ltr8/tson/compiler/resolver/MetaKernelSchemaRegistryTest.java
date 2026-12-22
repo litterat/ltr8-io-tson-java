@@ -109,8 +109,8 @@ class MetaKernelSchemaRegistryTest {
         assertTrue(linked.bootstrap());
         assertEquals(raw.id(), linked.id());
         assertEquals(raw.imports(), linked.imports());
-        assertEquals(83, raw.entries().size());
-        assertEquals(83, linked.entries().size());
+        assertEquals(79, raw.entries().size());
+        assertEquals(79, linked.entries().size());
 
         assertThrows(SchemaValidationException.class, () -> registry.register(AsLinked.of(raw)));
         assertThrows(SchemaValidationException.class, () -> registry.register(linked));
@@ -140,7 +140,7 @@ class MetaKernelSchemaRegistryTest {
         assertFalse(resolved.bootstrap());
 
         TsonSchema registered = registry.register(TsonSchemaLinker.link(resolved, registry));
-        assertEquals(83, registered.entries().size());
+        assertEquals(79, registered.entries().size());
         assertThrows(SchemaValidationException.class, () -> registry.register(registered));
     }
 }

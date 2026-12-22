@@ -594,7 +594,7 @@ final class SchemaDesugarer {
         Externs.Written extern = Externs.written(Map.of(head, declaration)).get(head);
         if (extern != null) {
             throw Externs.sealed("'" + currentName + "'", "'" + head + "<...>' applies", head, head,
-                    new io.ltr8.tson.schema.meta.Extern(extern.schema().orElse(""), extern.type().orElse("")));
+                    Externs.describe(extern.type().orElse(""), extern.schema().orElse("")));
         }
         if (parameters.isEmpty() && !mayConstruct) {
             throw new SchemaValidationException("'" + head + "' declares no type parameters, so '"

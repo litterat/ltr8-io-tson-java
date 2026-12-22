@@ -501,7 +501,7 @@ class KindMembersTest {
                 uri -> { throw new IllegalStateException("unexpected fetch: " + uri); })
                 .resolveLinked("https://tson.io/2027/41/m/meta.tn");
 
-        assertEquals(List.of("meta.identifier", "meta.param_name", "meta.type_name", "net.scheme_name"),
+        assertEquals(List.of("meta.identifier", "meta.param_name", "meta.type_name"),
                 kind(meta, "meta.identifier_ref").memberNames());
     }
 

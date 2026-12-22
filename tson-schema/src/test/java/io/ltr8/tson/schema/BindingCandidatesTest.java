@@ -1,5 +1,6 @@
 package io.ltr8.tson.schema;
 
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -115,7 +116,7 @@ class BindingCandidatesTest {
     void anExternIsAskedAsTheEntryItLandsOnByItsCanonicalIdentity() {
         TsonSchemaRegistry registry = withForeign();
         Map<String, Top> entries = new LinkedHashMap<>();
-        entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
+        entries.put("y", new Extern(SchemaReference.parse("https://example.test/foreign.tn"), "x"));
         entries.put("z", aliasOf("y"));
         TsonSchema linked = new TsonSchema(ID, List.of(), entries, registry);
 
@@ -127,7 +128,7 @@ class BindingCandidatesTest {
     void anEntryKeyIsTheEntryAtTheEndOfTheChainInItsDeclaringSchema() {
         TsonSchemaRegistry registry = withForeign();
         Map<String, Top> entries = new LinkedHashMap<>(chain());
-        entries.put("y", new Extern("https://example.test/foreign.tn", "x"));
+        entries.put("y", new Extern(SchemaReference.parse("https://example.test/foreign.tn"), "x"));
         entries.put("z", aliasOf("y"));
         entries.put("lost", aliasOf("nowhere"));
         TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),

@@ -195,10 +195,10 @@ does narrow, such as a media type that must parse, is a type of its own.
   `IdentifierType.profile()` builds the `IdentifierProfile` on each call, and `IdentifierParser` holds the one it
   built, so a read builds nothing. A profile that admits nothing or admits ambiguously is never built, so
   `profile()` throws for that body: `coherenceCheck` asks the builder instead and reports it as the author's error,
-  and nothing else asks a body the resolver has not passed. The kernel declares two instances, told apart by entry name:
-  `meta.identifier => !unicode.identifier_type { continue_add: "-" }` (`IdentifierType.IDENTIFIER`) and `net.scheme_name`
-  (`IdentifierType.SCHEME_NAME`). `KernelBootstrapResolver` refuses either stating any other body, so the
-  constants and the declarations cannot drift. Every schema whose closure holds the kernel reaches its `meta.identifier`,
+  and nothing else asks a body the resolver has not passed. The kernel declares one instance,
+  `meta.identifier => !unicode.identifier_type { continue_add: "-" }` (`IdentifierType.IDENTIFIER`), the constant the
+  name grammar reads with; `KernelBootstrapResolverTest` holds the two equal, so they cannot drift. `net.scheme_name` is
+  net.tn's, an instance like any library's. Every schema whose closure holds the kernel reaches its `meta.identifier`,
   and so cannot declare one of its own; a differently named identifier family is a `unicode.identifier_type` instance. How
   the profile facets behave under refinement and what `coherenceCheck` holds them to is
   `design/atom-refinement-and-coherence.md`'s.
@@ -237,7 +237,9 @@ does narrow, such as a media type that must parse, is a type of its own.
   contains the others'. `VocabularyAtoms` names the narrowest atom per value, so a
   written value reads back. `net.iri_type`'s facets are `net.uri_type`'s, compared through `IriType.uriFacets`. A
   directive argument is no `iri_reference`: the parser takes any single-line token, and `SchemaReference` reads it
-  where the reference is read, so the header names no `net` type. `schemes` is a member set of `net.scheme_name`
+  where the reference is read, so the header names no `net` type. An extern's `schema` is the kernel's
+  `meta.schema_reference`, read by the same `SchemaReference`, so no kernel declaration names `net` either and the
+  IRI family is net.tn's alone. `schemes` is a member set of `net.scheme_name`
   values, so a scheme is held folded and two casings of one are a duplicate. `schemes`, `allow_relative` and
   `allow_fragment` are the options of `ltr8-internet`'s `IriReferenceParser`, which compares a scheme without ASCII
   case (RFC 3986 §3.1) and judges them before the `text_type` facets the family keeps here, lengths then pattern; so

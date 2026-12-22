@@ -1,5 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.EntryFacts;
 import org.junit.jupiter.api.Test;
 
@@ -133,7 +134,7 @@ class TopKindHierarchyTest {
 
     @Test
     void anExternNamesItsConstructor() {
-        assertEquals("meta.extern", EntryFacts.constructorOf(new Extern("https://example.test/order-1.tn", "order")));
+        assertEquals("meta.extern", EntryFacts.constructorOf(new Extern(SchemaReference.parse("https://example.test/order-1.tn"), "order")));
     }
 
     @Test

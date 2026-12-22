@@ -86,8 +86,7 @@ import java.util.function.BiPredicate;
  *       yet ready compiles to a {@link PendingTypeReader}: a read that reaches one stops ({@link
  *       PendingTypeReader.NotReady}), the entry it names is made ready on demand, the ready entries are compiled
  *       again, and the read starts over. A held value reached through one is bound as written, since it orders
- *       nothing -- which is how {@code iri} is read against {@code iri_type}, whose {@code spec} pin is typed by
- *       {@code iri} itself.</li>
+ *       nothing.</li>
  * </ul>
  *
  * <p>That is {@link WaitOrder}, the algorithm every schema's resolution runs; the bootstrap differs only in what is

@@ -12,7 +12,7 @@
   temporal => !meta.schema {
     date_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
       chain         => !meta.record_field { type: meta.type_chain  optional: true }
-      spec          => !meta.record_field { type: iri  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339" }
+      spec          => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339" }
       min           => !meta.record_field { type: date  optional: true }
       exclusive_min => !meta.record_field { type: date  optional: true }
       max           => !meta.record_field { type: date  optional: true }
@@ -25,7 +25,7 @@
 
     time_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
       chain           => !meta.record_field { type: meta.type_chain  optional: true }
-      spec            => !meta.record_field { type: iri  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339" }
+      spec            => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339" }
       min             => !meta.record_field { type: time  optional: true }
       exclusive_min   => !meta.record_field { type: time  optional: true }
       max             => !meta.record_field { type: time  optional: true }
@@ -39,7 +39,7 @@
 
     datetime_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
       chain           => !meta.record_field { type: meta.type_chain  optional: true }
-      spec            => !meta.record_field { type: iri  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339" }
+      spec            => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339" }
       min             => !meta.record_field { type: datetime  optional: true }
       exclusive_min   => !meta.record_field { type: datetime  optional: true }
       max             => !meta.record_field { type: datetime  optional: true }
@@ -53,7 +53,7 @@
 
     duration_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
       chain           => !meta.record_field { type: meta.type_chain  optional: true }
-      spec            => !meta.record_field { type: iri  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339#appendix-A" }
+      spec            => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339#appendix-A" }
       min             => !meta.record_field { type: duration  optional: true }
       exclusive_min   => !meta.record_field { type: duration  optional: true }
       max             => !meta.record_field { type: duration  optional: true }
@@ -68,7 +68,7 @@
 
     period_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
       chain         => !meta.record_field { type: meta.type_chain  optional: true }
-      spec          => !meta.record_field { type: iri  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339#appendix-A" }
+      spec          => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3339#appendix-A" }
       min           => !meta.record_field { type: period  optional: true }
       exclusive_min => !meta.record_field { type: period  optional: true }
       max           => !meta.record_field { type: period  optional: true }

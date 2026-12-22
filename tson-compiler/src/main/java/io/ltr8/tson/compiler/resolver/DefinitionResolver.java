@@ -1578,7 +1578,7 @@ final class DefinitionResolver {
                 // The source's chain is where the source sits, not a facet the refinement inherits: the
                 // refinement's own chain is set once it is bound. A field the constructor fixes is the
                 // constructor's, supplied by its reader: copying it would read its value again, against a
-                // type that may be this very entry -- `iri => !iri_reference ^ {...}` reading `spec` as an iri.
+                // type that may be this very entry.
                 RecordField declared = constructor == null ? null : constructor.fields().get(field.name());
                 if (!CHAIN.equals(field.name()) && (declared == null || declared.role() != FieldRole.FIXED)) {
                     merged.put(field.name(), field);

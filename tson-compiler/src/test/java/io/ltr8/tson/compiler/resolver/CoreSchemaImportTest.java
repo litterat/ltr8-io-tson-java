@@ -112,7 +112,7 @@ class CoreSchemaImportTest {
         TsonSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
 
         Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
-                "uri_reference", "uri", "uuid");
+                "uri_reference", "uri", "iri_reference", "iri", "uuid");
         String own = io.ltr8.tson.base.SchemaReference.parse(TsonBundledSchemas.NET_ID).identity();
         TsonSchema linkedNet = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
         assertEquals(network, net.entries().keySet().stream().filter(name -> linkedNet.originOf(name).equals(own))

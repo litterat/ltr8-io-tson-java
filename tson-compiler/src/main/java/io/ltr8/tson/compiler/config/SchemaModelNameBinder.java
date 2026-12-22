@@ -23,7 +23,7 @@ import java.util.Set;
 
 /**
  * The {@link DataNameBinder} for the schema model: the names the kernel, meta.tn, declares -- its root vocabulary and
- * its members of {@code meta}, {@code atom}, {@code numeric}, {@code unicode}, {@code net} and {@code binary} -- and
+ * its members of {@code meta}, {@code atom}, {@code numeric}, {@code unicode} and {@code binary} -- and
  * the names each other library binding a class fixes: every entry its document declares at a path, and the name of
  * every class it binds ({@link TsonLibrary#bound()}). A form taking no libraries takes {@link StandardLibraries#ALL}.
  *
@@ -199,7 +199,7 @@ public final class SchemaModelNameBinder {
 
     /**
      * The names the binder answers for, read from the documents by the schema parser: every entry the kernel,
-     * meta.tn, declares -- its root vocabulary and its members of its six maps, by path -- and, for each other library
+     * meta.tn, declares -- its root vocabulary and its members of its five maps, by path -- and, for each other library
      * binding a class, every entry its document declares at a path, by declaring library, and the classes it binds,
      * by the entry each is bound under.
      * The kernel's names are read once per process, and each list's vocabulary once per list ({@link #READ}). An

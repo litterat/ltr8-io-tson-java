@@ -25,7 +25,7 @@ public final class TsonTemporal {
      * temporal.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2),
      * which the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "eb6875cbf065deafd533306ac8dd69168983103ed0ccf48bc2e38e05373dbf06";
+    public static final String SHA256 = "daf524d41ac17efcda52e5573fdbcf1fb448104fde87b76b524143e09b1ecc10";
 
     /** temporal.tn's five families and their instances, over its packaged text. */
     public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonTemporal.class, "/temporal.tn")

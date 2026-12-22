@@ -139,7 +139,11 @@ public final class TreeValueWriter {
         }
         WrittenAtom vocab = vocabularyAtoms.get(value.getClass());
         if (vocab != null) {
-            out.typeRef(node.typeRef().orElseGet(() -> vocab.typeRef(value))).quotedString(vocab.write(value));
+            String typeRef = node.typeRef().orElseGet(() -> vocab.typeRef(value));
+            if (typeRef != null) {
+                out.typeRef(typeRef);
+            }
+            out.quotedString(vocab.write(value));
         } else {
             node.typeRef().ifPresent(out::typeRef);
             AtomWriter.writeDefaultAtom(value, out);

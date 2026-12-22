@@ -1,11 +1,10 @@
-!!id:"https://tson.io/2027/41/m/meta.tn?sha256=291ddaf37566f9f084515d09626f1855d05f2cfb9413e3ce0073323f4933ddcd"
+!!id:"https://tson.io/2027/41/m/meta.tn?sha256=31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef"
 @doc:"""
   The TSON kernel: the vocabulary every schema is written in. Its root holds the
-  names an author writes: `text`, `integer`, `int64`, `boolean`, `bytes`, `iri`,
-  `iri_reference`, `regex`, `void`, `enum`, `set<T>`, `@doc` and the `schema`
-  tag. Its maps hold the machinery behind them: the type system
-  (`meta`), the atom constructors (`numeric`, `unicode`, `net`, `binary`) and
-  the classifying annotations (`atom`).
+  names an author writes: `text`, `integer`, `int64`, `boolean`, `bytes`,
+  `regex`, `void`, `enum`, `set<T>`, `@doc` and the `schema` tag. Its maps hold
+  the machinery behind them: the type system (`meta`), the atom constructors
+  (`numeric`, `unicode`, `binary`) and the classifying annotations (`atom`).
 
   Every processor pre-loads it ([TSON-SCHEMA] §3.4). §9 lists what each bundled
   document holds, and §5 is the grammar the examples here are written in.
@@ -126,37 +125,13 @@
     }
   }
 
-  net => !schema {
-    @doc:"The schemes an iri_type or uri_type admits."
-    scheme_set => !meta.set_type { element_type: net.scheme_name  min_items: 1 }
-
-    @doc:"A URI scheme (RFC 3986 §3.1), compared without case."
-    scheme_name => !unicode.identifier_type { start: ASCII  continue: ASCII
-      continue_add: "+-."  exclude: "_"  normalization: ASCII_CASEFOLD }
-
-    @doc:"""
-      The constructor of `iri` and `iri_reference` (RFC 3987). `schemes` lists
-      the admitted schemes, `web => !iri ^ { schemes: [https] }`, and a value
-      with no scheme is outside every list. `allow_relative` admits a relative
-      reference and `allow_fragment` a fragment. An IRI is judged through the
-      URI it maps to (RFC 3987 §3.1).
-      """
-    iri_type => unicode.text_type & atom.specification & {
-      spec?:           = "https://www.rfc-editor.org/rfc/rfc3987"
-      schemes?:        net.scheme_set
-      allow_relative?: boolean ~ true
-      allow_fragment?: boolean ~ true
-      normalization?:  = NONE
-    }
-
-  }
-
   atom => !schema {
     @doc:"""
       A mixin for an atom constructor that follows a published specification:
-      `spec` is its IRI, which the constructor pins.
+      `spec` is where it is published, which the constructor pins. It is there
+      for a reader, and nothing retrieves it.
       """
-    specification => { spec: iri }
+    specification => { spec: text }
 
     @doc:"""
       ISO/IEC 11404: whether the value space has an order relation. Written on
@@ -243,7 +218,7 @@
       inside it ([TSON-SCHEMA] §5.13, §7.9).
       """
     extern => meta.top & {
-      schema: iri_reference
+      schema: meta.schema_reference
       type:   text
     }
 
@@ -258,6 +233,27 @@
 
     @doc:"The constructor of `void`: it admits only the void sentinel `_`."
     void_type => meta.atom & {}
+
+    @doc:"""
+      The constructor of `meta.schema_reference`: a reference to a document by
+      its identity, `"https://example.com/order.tn"`, or to a library entry by
+      an absolute path, `"/m/order.tn"`, with an optional content-hash pin,
+      `?sha256=` and 64 lowercase hex digits. A hosted reference is written with
+      `http` or `https`; a local one bare or after `file:`.
+
+      The value is the identity and the pin. The scheme and the host's spelling
+      are not part of it, so `"http://Example.COM/order.tn"` is the value whose
+      canonical text is `"https://example.com/order.tn"`. It has no facets
+      ([TSON-DATA] §2.2.1).
+      """
+    schema_reference_type => meta.atom & {}
+
+    @doc:"""
+      A reference to a schema document, with its optional pin: the type of an
+      extern's `schema`.
+      """
+    @atom.ordering:NONE @atom.bounded:false
+    schema_reference => !meta.schema_reference_type {}
 
     @doc:"""
       The default name: XID_Start, then XID_Continue or `-`, in NFC. The type of
@@ -591,14 +587,6 @@
     """
   @atom.ordering:NONE @atom.bounded:false
   bytes => !binary.bytes_type {}
-
-  @doc:"An IRI-reference (RFC 3987 §2.2): an IRI or a relative reference."
-  @atom.ordering:NONE @atom.bounded:false
-  iri_reference => !net.iri_type {}
-
-  @doc:"An IRI (RFC 3987 §2.2): the scheme is required."
-  @atom.ordering:NONE @atom.bounded:false
-  iri => !iri_reference ^ { allow_relative: false }
 
   @doc:"A regular expression in I-Regexp (RFC 9485), the type of a `pattern`."
   @atom.ordering:NONE @atom.bounded:false
