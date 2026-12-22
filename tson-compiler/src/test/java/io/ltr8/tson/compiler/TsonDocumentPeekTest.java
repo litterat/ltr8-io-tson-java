@@ -190,7 +190,6 @@ class TsonDocumentPeekTest {
     @Test
     void aMalformedHeaderYieldsNothingRatherThanGuessing() {
         assertEquals(TsonDocumentHeader.NONE, peek("!!import:\n{ id: 1 }"));
-        assertEquals(TsonDocumentHeader.NONE, peek("!!import:\"not a uri at all\"\n{ id: 1 }"));
         assertEquals(TsonDocumentHeader.NONE, peek("!!import:\"https://example.com/order.tn\n{ id: 1 }"));
     }
 

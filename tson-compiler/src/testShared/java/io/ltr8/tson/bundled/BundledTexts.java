@@ -1,6 +1,6 @@
 package io.ltr8.tson.bundled;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.TsonLibrary;
 
 /**
@@ -15,9 +15,9 @@ public final class BundledTexts {
 
     /** @throws IllegalStateException if {@code uri} names none of the six */
     public static String fetch(String uri) {
-        String identity = CanonicalIdentity.canonicalize(uri);
+        String identity = SchemaReference.parse(uri).identity();
         for (TsonLibrary library : WithTemporal.LIBRARIES) {
-            if (CanonicalIdentity.canonicalize(library.id()).equals(identity)) {
+            if (SchemaReference.parse(library.id()).identity().equals(identity)) {
                 return library.text();
             }
         }

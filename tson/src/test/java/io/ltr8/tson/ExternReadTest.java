@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.tree.TsonDocument;
 import io.ltr8.tson.tree.TsonValue;
@@ -187,7 +187,7 @@ public class ExternReadTest {
 
     /** The diagnostics validating a schema of {@code body}, {@code lib.tn}'s {@code rec} and {@code memo} bound. */
     private List<String> validateBindingLib(String body) {
-        Tson tson = world.tson(DataNameBinder.byNamespace(Map.of(CanonicalIdentity.canonicalize(LIB),
+        Tson tson = world.tson(DataNameBinder.byNamespace(Map.of(SchemaReference.parse(LIB).identity(),
                 DataNameBinder.ofMap(Map.of("rec", Rec.class, "memo", Memo.class))), DataNameBinder.ofMap(Map.of())));
         return tson.validateSchema(ExternWorld.text("https://example.test/subject.tn", body)).stream()
                 .map(ExternWorld::shown).toList();

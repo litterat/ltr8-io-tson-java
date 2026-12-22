@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonRecord;
@@ -48,7 +48,7 @@ class UnregisteredConstructorTest {
     private static TsonCompiledVocabularyRegistry core() {
         SchemaSource source = uri -> {
             for (Map.Entry<String, String> document : DOCUMENTS.entrySet()) {
-                if (CanonicalIdentity.sameIdentity(uri, document.getKey())) {
+                if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey()))) {
                     return document.getValue();
                 }
             }

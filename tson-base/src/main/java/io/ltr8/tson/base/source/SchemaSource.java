@@ -1,7 +1,7 @@
 package io.ltr8.tson.base.source;
 
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.SchemaValidationException;
 
@@ -102,7 +102,7 @@ public interface SchemaSource {
         Map<String, String> byIdentity = new LinkedHashMap<>();
         schemas.forEach((reference, document) -> {
             Objects.requireNonNull(document, () -> "no schema document for '" + reference + "'");
-            String identity = CanonicalIdentity.canonicalize(reference);
+            String identity = SchemaReference.parse(reference).identity();
             String existing = byIdentity.put(identity, document);
             if (existing != null && !existing.equals(document)) {
                 throw new IllegalArgumentException("two schemas were supplied for the identity '" + identity
@@ -114,7 +114,7 @@ public interface SchemaSource {
         return uri -> {
             String identity;
             try {
-                identity = CanonicalIdentity.canonicalize(uri);
+                identity = SchemaReference.parse(uri).identity();
             } catch (SchemaValidationException e) {
                 // Refused rather than reported as a miss: nothing was looked for, because there is no
                 // identity to look for. Wrapped so this source still fails the one way the contract permits.

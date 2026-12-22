@@ -446,8 +446,7 @@ public final class TsonObjectReader {
             return readFailure(peek.failure());
         }
         try {
-            TsonReadContext ctx = continuing(peek); // any !!import it declares is overridden by withSchema
-            return valueAs(ctx, typeName, targetClass);
+            return valueAs(continuing(peek), peek.start(), typeName, targetClass);
         } catch (RuntimeException e) {
             return readFailure(e);
         }
@@ -529,12 +528,16 @@ public final class TsonObjectReader {
 
     /** The document's value and header, from a header already read -- shared by the source and peek routes. */
     private <T> TsonObjectDocument<T> documentFrom(TsonReadContext ctx, DocumentStart start, Class<T> type) {
+        List<SchemaReference> references = HeaderReferences.judged(start, receiver);
+        if (references == null) {
+            return refusedHeader(ctx);
+        }
         T value;
         Optional<String> rootType = Optional.empty();
         if (bind == null || start.imports().isEmpty()) {
             value = schemaless.read(ctx, type);
         } else {
-            Bound<T> bound = readAgainstSchema(start.imports(), ctx, type, null);
+            Bound<T> bound = readAgainstSchema(start.imports(), references, ctx, type, null);
             value = valueOf(bound);
             rootType = bound == null ? Optional.empty() : Optional.of(bound.typeName());
         }
@@ -554,9 +557,13 @@ public final class TsonObjectReader {
 
     /** The document's value alone, from a header already read -- shared by the source and peek routes. */
     private <T> T valueFrom(TsonReadContext ctx, DocumentStart start, Class<T> type, boolean ignoreSchema) {
+        List<SchemaReference> references = HeaderReferences.judged(start, receiver);
+        if (references == null) {
+            return refusedHeader(ctx);
+        }
         T result = (ignoreSchema || bind == null || start.imports().isEmpty())
                 ? schemaless.read(ctx, type)
-                : valueOf(readAgainstSchema(start.imports(), ctx, type, null));
+                : valueOf(readAgainstSchema(start.imports(), references, ctx, type, null));
         requireDocumentEnd(ctx);
         return result;
     }
@@ -566,8 +573,7 @@ public final class TsonObjectReader {
         requireSchema();
         try {
             TsonReadContext ctx = TsonReadContext.of(stream, receiver, policy.identifierPolicy());
-            ctx.next(); // the header: any !!import it declares is overridden by withSchema
-            return valueAs(ctx, typeName, type);
+            return valueAs(ctx, (DocumentStart) ctx.next(), typeName, type);
         } catch (RuntimeException e) {
             return readFailure(e);
         }
@@ -581,10 +587,13 @@ public final class TsonObjectReader {
 
     /**
      * The document's value at {@code typeName} in {@link #withSchema}'s schema, from a header already read --
-     * shared by the source and peek routes. Any {@code !!import} the header declares is overridden.
+     * shared by the source and peek routes. Any {@code !!import} the header declares is overridden, and still judged.
      */
-    private <T> T valueAs(TsonReadContext ctx, String typeName, Class<T> type) {
-        T result = valueOf(readAgainstSchema(schemaUris, ctx, type, typeName));
+    private <T> T valueAs(TsonReadContext ctx, DocumentStart start, String typeName, Class<T> type) {
+        if (HeaderReferences.judged(start, receiver) == null) {
+            return refusedHeader(ctx);
+        }
+        T result = valueOf(readAgainstSchema(schemaUris, null, ctx, type, typeName));
         requireDocumentEnd(ctx);
         return result;
     }
@@ -622,6 +631,13 @@ public final class TsonObjectReader {
         return counting.reported() ? null : value;
     }
 
+    /** A document whose header named no schema reference, reported already: its value is skipped unjudged. */
+    private static <T> T refusedHeader(TsonReadContext ctx) {
+        DefaultTsonReadContext.discardUnjudged(ctx);
+        requireDocumentEnd(ctx);
+        return null;
+    }
+
     /**
      * Pulls the event after the document's value, which must be {@code DocumentEnd}.
      *
@@ -654,9 +670,9 @@ public final class TsonObjectReader {
      * Diagnostic}, the same promise {@code Tson#validate} makes. Where the failure is noticed before the value
      * is read, the value is skipped so the stream still lands on {@code DocumentEnd}.
      */
-    private <T> Bound<T> readAgainstSchema(List<String> schemaUris, TsonReadContext ctx, Class<T> type,
-                                           String typeName) {
-        RootReader root = select(schemaUris, ctx, typeName);
+    private <T> Bound<T> readAgainstSchema(List<String> schemaUris, List<SchemaReference> references,
+                                           TsonReadContext ctx, Class<T> type, String typeName) {
+        RootReader root = select(schemaUris, references, ctx, typeName);
         if (root == null) {
             return null;
         }
@@ -718,13 +734,15 @@ public final class TsonObjectReader {
     }
 
     /** The schema's root reader, or {@code null} when the problem has been reported and the value skipped. */
-    private RootReader select(List<String> schemaUris, TsonReadContext ctx, String typeName) {
+    private RootReader select(List<String> schemaUris, List<SchemaReference> references, TsonReadContext ctx,
+            String typeName) {
         TsonCompiledSchema compiled;
         try {
             // See TsonTreeReader.readAgainstSchema: every problem with the schema, reported to this reader's
             // own receiver so each keeps the declaration and position it belongs to rather than being
             // rebuilt from the data cursor.
-            compiled = bind.get(schemaUris, receiver);
+            compiled = references == null ? bind.get(schemaUris, receiver)
+                    : bind.get(schemaUris, references, receiver);
         } catch (RuntimeException e) {
             // See TsonTreeReader.readAgainstSchema: what kind of problem this is decides the code, and bind
             // mode is where a schema and the caller's own classes can disagree at all.

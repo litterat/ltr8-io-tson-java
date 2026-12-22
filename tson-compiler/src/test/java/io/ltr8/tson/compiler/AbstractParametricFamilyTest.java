@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.source.SchemaSource;
@@ -61,7 +61,7 @@ class AbstractParametricFamilyTest {
                 }
                 """.formatted(declarations);
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

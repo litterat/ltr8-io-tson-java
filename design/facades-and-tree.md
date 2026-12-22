@@ -26,6 +26,11 @@ read applies around the value. The class Javadoc states each mode and control; t
 - The whole-document entry points own framing, including the `requireDocumentEnd` pull that makes the lazy stream
   check for trailing content; the low-level `read(TsonReadContext, …)` is frame-free and always schemaless. Every
   whole-document read but `readAs` refuses a schema document (`requireDataDocument`).
+- Every whole-document read, `readAs` and a schemaless read included, judges the header's `!!id` and `!!import`s as
+  schema references before the value (`HeaderReferences`), each refusal at its own argument, and abandons the value on
+  one. The parse tier no longer refuses a directive argument, so a read that skips this accepts a document every
+  other read refuses. The references it reads are what the registry is handed, so a schema-driven read parses each
+  import once.
 - A schemaless read checks type-refs by `TypeTagCheck`'s three rules. Rule 2 (a tag naming the bound class or a union
   member) applies only under `withHostTypes()`; `preservingUnknownTypeRefs()` opts out of rule 3 only; an atom
   position takes `declares` (`@Typename` only), never the loose `names` match.

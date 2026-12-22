@@ -3,7 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.BindMismatchException;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -56,7 +56,7 @@ class TsonLockTest {
     private Tson tson(DataBindContext context) {
         SchemaSource served = SchemaSource.ofMap(SERVED);
         SchemaSource counting = uri -> {
-            String identity = CanonicalIdentity.canonicalize(uri);
+            String identity = SchemaReference.parse(uri).identity();
             fetched.add(identity);
             onFetch.accept(identity);
             return served.fetch(uri);
@@ -138,7 +138,7 @@ class TsonLockTest {
 
             List<Diagnostic> problems = tson.validate(data("!" + (uri.equals(B) ? "b" : "c") + " {}", uri));
 
-            assertEquals(List.of(CanonicalIdentity.canonicalize(uri)), fetched, uri);
+            assertEquals(List.of(SchemaReference.parse(uri).identity()), fetched, uri);
             assertEquals(1, problems.size(), problems::toString);
             assertEquals(Diagnostic.Code.SCHEMA_NOT_PERMITTED, problems.getFirst().code(), problems::toString);
             assertTrue(problems.getFirst().message().contains(A), problems.getFirst().message());

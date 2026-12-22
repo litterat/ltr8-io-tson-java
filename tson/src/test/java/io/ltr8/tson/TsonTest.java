@@ -2,6 +2,7 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.bind.DataBindContext;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.compiler.TsonCompiledVocabulary;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonObjectReader;
@@ -60,7 +61,7 @@ class TsonTest {
         // Merged view: the two local declarations, plus core.tn's whole closure, the kernel's
         // entries among it -- TsonSchemaLinker.link copies an import's own entries in, unlike the raw resolved
         // TsonResolvedSchema resolve()'s own resolution step produces internally, which stays local-only.
-        String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(linked.id());
+        String own = io.ltr8.tson.base.SchemaReference.parse(linked.id()).identity();
         assertEquals(2, linked.entries().keySet().stream().filter(n -> linked.originOf(n).equals(own))
                 .count());
         assertTrue(linked.entries().containsKey("meta.record_field"));

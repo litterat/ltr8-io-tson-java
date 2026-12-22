@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaRefusalException;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -622,10 +622,10 @@ class TsonSchemaLinkerTest {
         TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
         registry.register(AsLinked.of(
                 schemaOf("https://example.test/import-one.tn", List.of(), Map.of("shared_name", emptyRecord())),
-                Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/import-one.tn")), registry));
+                Map.of("shared_name", SchemaReference.parse("https://example.test/import-one.tn").identity()), registry));
         registry.register(AsLinked.of(
                 schemaOf("https://example.test/import-two.tn", List.of(), Map.of("shared_name", emptyRecord())),
-                Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/import-two.tn")), registry));
+                Map.of("shared_name", SchemaReference.parse("https://example.test/import-two.tn").identity()), registry));
 
         TsonResolvedSchema local = new TsonResolvedSchema("https://example.test/importer.tn",
                 List.of("https://example.test/import-one.tn", "https://example.test/import-two.tn"), Map.of());
@@ -652,11 +652,11 @@ class TsonSchemaLinkerTest {
         // fall back to the raw !!id, which is not what a registered schema ever looks like.
         TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
         registry.register(AsLinked.of(shared,
-                Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/shared.tn")), registry));
+                Map.of("shared_name", SchemaReference.parse("https://example.test/shared.tn").identity()), registry));
         registry.register(AsLinked.of(
                 schemaOf("https://example.test/b.tn", List.of("https://example.test/shared.tn"),
                         Map.of("shared_name", emptyRecord(), "b_type", emptyRecord())),
-                Map.of("shared_name", CanonicalIdentity.canonicalize("https://example.test/shared.tn")), registry));
+                Map.of("shared_name", SchemaReference.parse("https://example.test/shared.tn").identity()), registry));
 
         TsonResolvedSchema local = new TsonResolvedSchema("https://example.test/importer.tn",
                 List.of("https://example.test/shared.tn", "https://example.test/b.tn"), Map.of());
@@ -666,7 +666,7 @@ class TsonSchemaLinkerTest {
         assertTrue(linked.entries().containsKey("shared_name"));
         assertTrue(linked.entries().containsKey("b_type"));
         // The declaring schema, not the intermediary that passed it along.
-        assertEquals(CanonicalIdentity.canonicalize("https://example.test/shared.tn"),
+        assertEquals(SchemaReference.parse("https://example.test/shared.tn").identity(),
                 linked.originOf("shared_name"));
     }
 

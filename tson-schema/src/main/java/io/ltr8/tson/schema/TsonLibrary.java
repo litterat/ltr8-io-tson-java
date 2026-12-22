@@ -2,7 +2,7 @@ package io.ltr8.tson.schema;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.schema.atom.AtomLibrary;
 import io.ltr8.tson.schema.atom.AtomType;
@@ -66,7 +66,7 @@ public final class TsonLibrary {
      * @throws IllegalArgumentException if {@code sha256} is not 64 lowercase hex digits
      */
     public static Builder of(String id, String sha256, Supplier<String> text) {
-        CanonicalIdentity.canonicalize(Objects.requireNonNull(id, "id"));
+        SchemaReference.parse(Objects.requireNonNull(id, "id"));
         return new Builder(id, checkedDigest(sha256), Objects.requireNonNull(text, "text"));
     }
 

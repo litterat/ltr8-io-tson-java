@@ -1,11 +1,11 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.base.LimitExceededException;
+import io.ltr8.tson.base.SchemaReference;
+import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
 import io.ltr8.tson.base.io.Utf8Sink;
-import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.atom.AtomType;
-import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.atom.ReferenceGrammar;
 
@@ -42,16 +42,6 @@ import java.util.Deque;
  * <p>Not thread-safe; single-use, like {@link io.ltr8.tson.compiler.lexer.Lexer}.
  */
 public final class TsonDataEmitter {
-
-    /**
-     * [TSON-DATA] §3.3's rule on what a directive's argument may be, asked of the vocabulary by name rather
-     * than by naming a parser: a directive argument is a reference or a file reference, read as an
-     * IRI-reference (RFC 3987) so that a name beyond US-ASCII is written as itself, and {@code iri_reference}
-     * is what says so. Every URI-reference is one. Whether an identity is absolute is §2.2.1's question,
-     * asked where an identity is formed.
-     */
-    private static final AtomType<?> URI_ATOM = BuiltinTypeVocabulary.lookup("iri_reference")
-            .orElseThrow(() -> new IllegalStateException("the built-in vocabulary has no 'iri_reference'"));
 
     private final Appendable out;
 
@@ -233,15 +223,15 @@ public final class TsonDataEmitter {
      * One directive, terminated by a newline. Private because the name set is closed and positional (§2.2):
      * {@code id} then {@code import}, the two methods above.
      *
-     * <p>{@code uri} is checked against the same atom the reader parses it with, so a caller cannot emit a
-     * document that will not read back -- a directive argument is an IRI-reference (§3.3), and the failure belongs
-     * at the write that caused it rather than at whoever reads the result.
+     * <p>{@code uri} is read as a reader reads it ({@link SchemaReference#parse}), so a caller cannot emit a header
+     * that will not resolve -- the failure belongs at the write that caused it rather than at whoever reads the
+     * result.
      */
     private TsonDataEmitter directive(String name, String uri) {
         try {
-            URI_ATOM.read(uri);
-        } catch (AtomTypeException e) {
-            throw new WriteException("'!!" + name + "' argument \"" + uri + "\" is not a valid IRI-reference (§3.3): "
+            SchemaReference.parse(uri);
+        } catch (SchemaValidationException | LimitExceededException e) {
+            throw new WriteException("'!!" + name + "' argument \"" + uri + "\" is no schema reference: "
                     + e.getMessage(), e);
         }
         emit("!!");

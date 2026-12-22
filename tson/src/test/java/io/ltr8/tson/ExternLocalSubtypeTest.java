@@ -3,7 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.BindByEntryIdentityTest.CardTwo;
 import io.ltr8.tson.BindByEntryIdentityTest.Line;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.tree.TsonDocument;
 import io.ltr8.tson.tree.TsonValue;
@@ -167,9 +167,9 @@ public class ExternLocalSubtypeTest {
 
     private Tson bound() {
         return world.tson(DataNameBinder.byNamespace(Map.of(
-                CanonicalIdentity.canonicalize(LOCAL), DataNameBinder.ofMap(Map.of("holder", Holder.class,
+                SchemaReference.parse(LOCAL).identity(), DataNameBinder.ofMap(Map.of("holder", Holder.class,
                         "mine", Mine.class, "memo", Memo.class)),
-                CanonicalIdentity.canonicalize(ORDER_2), DataNameBinder.ofMap(Map.of("order", Order.class,
+                SchemaReference.parse(ORDER_2).identity(), DataNameBinder.ofMap(Map.of("order", Order.class,
                         "card", CardTwo.class, "line", Line.class))), DataNameBinder.ofMap(Map.of())));
     }
 

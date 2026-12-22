@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -99,7 +99,7 @@ class RegistryVocabularyTest {
         String id = "https://example.test/colours.tn";
         TsonSchema linked = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
                 uri -> {
-                    if (CanonicalIdentity.sameIdentity(uri, id)) {
+                    if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(id))) {
                         return """
                                 !!id:"https://example.test/colours.tn"
                                 !!import:"https://tson.io/2027/41/m/meta.tn"

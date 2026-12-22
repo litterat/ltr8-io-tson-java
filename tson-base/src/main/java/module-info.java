@@ -10,8 +10,8 @@
  *   <li>{@code io.ltr8.tson.base} -- how a problem is stated. {@link io.ltr8.tson.base.Diagnostic}, one
  *       record for every problem the library states, with the closed {@code Code} enum a consumer routes on;
  *       the receivers that decide a diagnostic's fate; {@link io.ltr8.tson.base.SourcePosition}, the three
- *       coordinates a report points at; {@link io.ltr8.tson.base.CanonicalIdentity}, [TSON-DATA] §2.2.1's
- *       algorithm for how a schema is named; and the exceptions.
+ *       coordinates a report points at; {@link io.ltr8.tson.base.SchemaReference}, [TSON-DATA] §2.2.1's
+ *       value for how a schema is named; and the exceptions.
  *   <li>{@code io.ltr8.tson.base.policy} -- what this processor will admit and spend.
  *   <li>{@code io.ltr8.tson.base.source} -- where it will obtain a schema.
  * </ul>
@@ -56,8 +56,8 @@ module io.ltr8.tson.base {
     // java.net.http above and ltr8-iregex elsewhere. ProcessorConfig carries the context a deployment binds with.
     requires transitive io.ltr8.bind;
 
-    // Network text formats, recognised natively -- system-library standing again. CanonicalIdentity and
-    // SchemaReference split a reference with Iri.
+    // Network text formats, recognised natively -- system-library standing again. SchemaReference reads a
+    // reference as an Iri, and its host as a Host.
     requires transitive io.ltr8.internet;
 
     // The media type -- system-library standing again. MediaTypeDiagnostics states its syntax refusals.
@@ -106,9 +106,9 @@ module io.ltr8.tson.base {
      * the restriction an application processing untrusted input sets, which makes it configuration like
      * the policies rather than machinery like an encoding's reader.
      *
-     * <p>{@code SchemaReference} -- [TSON-DATA] §2.2.1's rules on what an identity may be, applied to a
-     * reference that in a server arrives in a request body -- is package-private here, visible to the
-     * three classes that share it and to nothing else in the module.
+     * <p>{@code SourceReferences} -- what a fetching source asks of a reference beyond its being one, applied to
+     * a reference that in a server arrives in a request body -- is package-private here, visible to the two
+     * sources that share it and to nothing else in the module.
      */
     exports io.ltr8.tson.base.source;
 

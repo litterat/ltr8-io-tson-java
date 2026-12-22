@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -48,7 +48,7 @@ class ParametricSubtypeFamilyTest {
                 }
                 """.formatted(declarations);
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

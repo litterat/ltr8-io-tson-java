@@ -1,7 +1,7 @@
 package io.ltr8.tson.schema;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Alias;
@@ -210,16 +210,16 @@ public final class TsonSchema {
     }
 
     /**
-     * Verifies the {@code ?sha256=} pin {@code reference} declares, if any, against this schema, the one it resolves
-     * to ({@link CanonicalIdentity#verifyPin}): every encoding calls this wherever a reference resolves, cached or
+     * Verifies the {@code ?sha256=} pin {@code reference} carries, if any, against this schema, the one it resolves
+     * to ({@link SchemaReference#verify}): every encoding calls this wherever a reference resolves, cached or
      * not, so a wrong pin is refused however the schema was reached. A schema with no {@link #contentHash} refuses
      * every pin.
      *
      * @throws io.ltr8.tson.base.ContentHashMismatchException if a pin is declared and this schema's content hash is
      *     absent or differs from it
      */
-    public void verifyPin(String reference) {
-        CanonicalIdentity.verifyPin(reference, contentHash);
+    public void verifyPin(SchemaReference reference) {
+        reference.verify(contentHash);
     }
 
     /** {@code name}'s facts, {@link EntryFacts#NONE} for an entry with none or a name this schema lacks. */
@@ -280,7 +280,7 @@ public final class TsonSchema {
      * extern names loads with the imports ([TSON-SCHEMA] §3.4.1) though none of its names enters this namespace.
      */
     public List<String> dependencies() {
-        return java.util.stream.Stream.concat(imports().stream().map(CanonicalIdentity::canonicalize),
+        return java.util.stream.Stream.concat(imports().stream().map(text -> SchemaReference.parse(text).identity()),
                 externSchemas().stream()).distinct().toList();
     }
 
@@ -440,7 +440,7 @@ public final class TsonSchema {
      */
     public String identity() {
         try {
-            return CanonicalIdentity.canonicalize(id());
+            return SchemaReference.parse(id()).identity();
         } catch (SchemaValidationException alreadyAnIdentity) {
             return id();
         }

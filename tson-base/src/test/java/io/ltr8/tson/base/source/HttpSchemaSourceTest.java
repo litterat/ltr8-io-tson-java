@@ -290,7 +290,7 @@ class HttpSchemaSourceTest {
         try (HttpSchemaSource source = allowingThisServer().build()) {
             source.fetch(reference("/order-1.tn"));
             source.fetch(reference("/order-1.tn"));
-            source.fetch(reference("/order-1.tn") + "?sha256=abc123");
+            source.fetch(reference("/order-1.tn") + "?sha256=" + "a".repeat(64));
             assertEquals(1, requests.get(), "one identity, one fetch");
             assertTrue(source.isCached(reference("/order-1.tn")));
         }

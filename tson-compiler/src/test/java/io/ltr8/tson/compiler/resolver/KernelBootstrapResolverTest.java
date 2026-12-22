@@ -8,7 +8,7 @@ import io.ltr8.tson.compiler.ast.schema.Instance;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.TsonSchemaParser;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
@@ -62,7 +62,7 @@ class KernelBootstrapResolverTest {
         TsonResolvedSchema schema = KernelBootstrapResolver.kernelSchema();
 
         // The kernel's header is its !!id alone: it imports nothing, and is pre-loaded rather than resolved (§3.4).
-        assertTrue(CanonicalIdentity.canonicalize(schema.id()).endsWith("/m/meta.tn"));
+        assertTrue(SchemaReference.parse(schema.id()).identity().endsWith("/m/meta.tn"));
         assertEquals(List.of(), schema.imports());
         // kernelSchema() is the one and only place that ever sets this -- see TsonResolvedSchema's own Javadoc.
         assertTrue(schema.bootstrap());

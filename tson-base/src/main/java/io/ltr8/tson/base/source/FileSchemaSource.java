@@ -1,7 +1,7 @@
 package io.ltr8.tson.base.source;
 
-
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.FetchPolicy;
 
@@ -143,18 +143,18 @@ public final class FileSchemaSource implements SchemaSource {
      * content cannot change under the same identity.
      */
     private Permitted policy(String reference) {
-        SchemaReference identity = SchemaReference.of(reference, fetchPolicy.requireContentHashPin());
-        Path directory = hosts.get(identity.host());
+        SchemaReference identity = SourceReferences.fetchable(reference, fetchPolicy.requireContentHashPin());
+        Path directory = hosts.get(identity.host().orElseThrow());
         if (directory == null) {
-            throw SchemaReference.notPermitted(reference, hosts.isEmpty()
+            throw SourceReferences.notPermitted(reference, hosts.isEmpty()
                     ? "no host is mapped to a directory by this source"
-                    : "host '" + identity.host() + "' is not an allowed host");
+                    : "host '" + identity.host().orElseThrow() + "' is not an allowed host");
         }
         String relative = identity.path().startsWith("/") ? identity.path().substring(1) : identity.path();
         if (relative.isEmpty()) {
-            throw SchemaReference.notPermitted(reference, "names no path");
+            throw SourceReferences.notPermitted(reference, "names no path");
         }
-        return new Permitted(identity.canonical(), directory, relative);
+        return new Permitted(identity.identity(), directory, relative);
     }
 
     /**
@@ -181,11 +181,11 @@ public final class FileSchemaSource implements SchemaSource {
                     "could not be resolved (" + e.getClass().getSimpleName() + ")", e);
         }
         if (!real.startsWith(root)) {
-            throw SchemaReference.notPermitted(reference, "resolves outside the directory its host is mapped to "
+            throw SourceReferences.notPermitted(reference, "resolves outside the directory its host is mapped to "
                     + "-- a schema path may not escape it");
         }
         if (!Files.isRegularFile(real)) {
-            throw SchemaReference.notPermitted(reference, "does not resolve to a regular file");
+            throw SourceReferences.notPermitted(reference, "does not resolve to a regular file");
         }
         return real;
     }
@@ -238,7 +238,7 @@ public final class FileSchemaSource implements SchemaSource {
             if (directory == null || !Files.isDirectory(directory)) {
                 throw new IllegalArgumentException("'" + directory + "' is not an existing directory");
             }
-            hosts.put(SchemaReference.hostKey(host), directory);
+            hosts.put(SourceReferences.hostKey(host), directory);
             return this;
         }
 

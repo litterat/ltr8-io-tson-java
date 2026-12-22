@@ -11,9 +11,6 @@ import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.atom.DataNumbers;
 import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.compiler.ast.TokenForm;
-import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
-import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.compiler.lexer.LexException;
 import io.ltr8.tson.compiler.lexer.Lexer;
 import io.ltr8.tson.compiler.lexer.Token;
@@ -109,16 +106,6 @@ import java.util.Optional;
  * {@link TsonDataParser}'s token list before this class existed.
  */
 public final class TsonDataStream implements TsonEventSource {
-
-    /**
-     * [TSON-DATA] §3.3's rule on what a directive's argument may be, asked of the vocabulary by name rather
-     * than by naming a parser: a directive argument is a reference or a file reference, read as an
-     * IRI-reference (RFC 3987) so that a name beyond US-ASCII is written as itself, and {@code iri_reference}
-     * is what says so. Every URI-reference is one. Whether an identity is absolute is §2.2.1's question,
-     * asked where an identity is formed.
-     */
-    private static final AtomType<?> URI_ATOM = BuiltinTypeVocabulary.lookup("iri_reference")
-            .orElseThrow(() -> new IllegalStateException("the built-in vocabulary has no 'iri_reference'"));
 
     private final Lexer lexer;
 
@@ -380,7 +367,9 @@ public final class TsonDataStream implements TsonEventSource {
 
         Position docStart = peekToken().start();
         Optional<String> id = Optional.empty();
-        List<String> imports = new ArrayList<>();
+        Optional<Position> idPosition = Optional.empty();
+        List<String> imports = new ArrayList<>(2);
+        List<Position> importPositions = new ArrayList<>(2);
         while (check(TokenType.DIRECTIVE)) {
             String name = peekDirectiveName();
             switch (name) {
@@ -389,9 +378,15 @@ public final class TsonDataStream implements TsonEventSource {
                         throw parseError("'!!id' must be the header's first directive, and appear once "
                                 + "([TSON-DATA] §2.2)");
                     }
-                    id = Optional.of(parseNamedDirective("id"));
+                    Token argument = directiveArgument("id");
+                    id = Optional.of(argument.text());
+                    idPosition = Optional.of(argument.start());
                 }
-                case "import" -> imports.add(parseNamedDirective("import"));
+                case "import" -> {
+                    Token argument = directiveArgument("import");
+                    imports.add(argument.text());
+                    importPositions.add(argument.start());
+                }
                 case "meta", "schema" -> throw parseError("the '!!" + name + "' directive is retired: a "
                         + "document names the schemas it uses with '!!import', and a schema document says what it "
                         + "is by tagging its root '!schema' ([TSON-DATA] §2.2)");
@@ -400,7 +395,7 @@ public final class TsonDataStream implements TsonEventSource {
             }
         }
 
-        ready.add(new DocumentStart(id, imports, docStart));
+        ready.add(new DocumentStart(id, imports, docStart, idPosition, importPositions));
         rootPending = true;
     }
 
@@ -741,7 +736,7 @@ public final class TsonDataStream implements TsonEventSource {
     }
 
     /** {@code "!!" name ":" single-line-token}, requiring the directive name to equal {@code expectedName} (§3.3). */
-    String parseNamedDirective(String expectedName) {
+    private Token directiveArgument(String expectedName) {
         Token bangbang = expect(TokenType.DIRECTIVE, "a directive");
         Token name = peekToken();
         if (name.type() != TokenType.UNQUOTED) {
@@ -772,14 +767,8 @@ public final class TsonDataStream implements TsonEventSource {
                     + expectedName + "', found " + describe(arg));
         }
         advance();
-
-        try {
-            URI_ATOM.read(arg.text());
-        } catch (AtomParseException e) {
-            throw new ParseException("'!!" + expectedName + "' argument '" + arg.text()
-                    + "' is not a valid IRI-reference (§3.3)", arg.start());
-        }
-        return arg.text();
+        // Whether the token is a schema reference is asked where a reference is read (§2.2.1), not here.
+        return arg;
     }
 
     private String parseTypeRefName() {

@@ -1,6 +1,6 @@
 package io.ltr8.tson.schema;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -73,13 +73,13 @@ public final class TsonBundledSchemas {
     public static final String POLICY_SHA256 = "05fb520a2e501e590fbc4d147e569e0c113d92314daf60123ed607bc55b658cb";
 
     private static final Map<String, String> RESOURCES = Map.of(
-            CanonicalIdentity.canonicalize(META_ID), "/meta.tn",
-            CanonicalIdentity.canonicalize(NUMERIC_ID), "/numeric.tn",
-            CanonicalIdentity.canonicalize(NET_ID), "/net.tn",
-            CanonicalIdentity.canonicalize(CORE_ID), "/core.tn",
-            CanonicalIdentity.canonicalize(POLICY_ID), "/policy.tn");
+            SchemaReference.parse(META_ID).identity(), "/meta.tn",
+            SchemaReference.parse(NUMERIC_ID).identity(), "/numeric.tn",
+            SchemaReference.parse(NET_ID).identity(), "/net.tn",
+            SchemaReference.parse(CORE_ID).identity(), "/core.tn",
+            SchemaReference.parse(POLICY_ID).identity(), "/policy.tn");
 
-    private static final String KERNEL_IDENTITY = CanonicalIdentity.canonicalize(META_ID);
+    private static final String KERNEL_IDENTITY = SchemaReference.parse(META_ID).identity();
 
     private TsonBundledSchemas() {
     }
@@ -100,7 +100,7 @@ public final class TsonBundledSchemas {
             return true; // already canonical, as a linked schema's origins are
         }
         try {
-            return CanonicalIdentity.canonicalize(identity).equals(KERNEL_IDENTITY);
+            return SchemaReference.parse(identity).identity().equals(KERNEL_IDENTITY);
         } catch (io.ltr8.tson.base.SchemaValidationException notAnIdentity) {
             return false;
         }
@@ -130,7 +130,7 @@ public final class TsonBundledSchemas {
     public static String fetch(String uri) {
         String resource;
         try {
-            resource = RESOURCES.get(CanonicalIdentity.canonicalize(uri));
+            resource = RESOURCES.get(SchemaReference.parse(uri).identity());
         } catch (io.ltr8.tson.base.SchemaValidationException notAnIdentity) {
             resource = null;
         }

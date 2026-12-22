@@ -2,7 +2,7 @@ package io.ltr8.tson.cli;
 
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.atom.StandardLibraries;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonContentHash;
@@ -30,9 +30,9 @@ class CliProcessorTest {
 
     @Test
     void theComposedLibrariesAreCliTnsImportsInItsOrder() {
-        List<String> imported = header().imports().stream().map(CanonicalIdentity::canonicalize).toList();
+        List<String> imported = header().imports().stream().map(text -> SchemaReference.parse(text).identity()).toList();
         List<String> composed = CliProcessor.libraries().stream()
-                .map(library -> CanonicalIdentity.canonicalize(library.id())).toList();
+                .map(library -> SchemaReference.parse(library.id()).identity()).toList();
 
         assertEquals(imported, composed);
     }
@@ -44,7 +44,7 @@ class CliProcessorTest {
     @Test
     void cliTnResolvesAndLinksUnderTheProcessorItDescribes() {
         String text = new String(CliProcessor.document(), StandardCharsets.UTF_8);
-        String identity = CanonicalIdentity.canonicalize(header().id().orElseThrow());
+        String identity = SchemaReference.parse(header().id().orElseThrow()).identity();
         Tson command = CliProcessor.of(ProcessorConfig.defaults());
         Tson fork = command.fork();
 
@@ -74,7 +74,7 @@ class CliProcessorTest {
         String id = header().id().orElseThrow();
         Tson tson = CliProcessor.of(ProcessorConfig.defaults());
 
-        assertTrue(tson.schemaRegistry().getByCanonicalIdentity(CanonicalIdentity.canonicalize(id)).isEmpty());
+        assertTrue(tson.schemaRegistry().getByCanonicalIdentity(SchemaReference.parse(id).identity()).isEmpty());
         assertTrue(tson.schemaRegistry().library(id).isEmpty());
         List<Diagnostic> diagnostics = tson.validateSchema("""
                 !!id:"https://example.test/uses-cli.tn"
@@ -98,7 +98,7 @@ class CliProcessorTest {
     void anUnpinnedImportIsRefused() {
         IllegalStateException e = refusal(text().replace("?sha256=" + TsonTemporal.SHA256, ""));
 
-        assertTrue(e.getMessage().contains("'" + CanonicalIdentity.canonicalize(TsonTemporal.ID) + "' with no "
+        assertTrue(e.getMessage().contains("'" + SchemaReference.parse(TsonTemporal.ID).identity() + "' with no "
                 + "?sha256= pin"), e.getMessage());
         assertTrue(e.getMessage().contains("restamp-bundled-schemas.sh"), e.getMessage());
     }

@@ -10,7 +10,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -77,7 +77,7 @@ class SchemaDrivenBindAnnotationTest {
                 ResolverBindContext.registerAbsent(
                         DataBindContext.builder().nameBinder(binder)).build();
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
@@ -177,7 +177,7 @@ class SchemaDrivenBindAnnotationTest {
                 ResolverBindContext.registerAbsent(
                         DataBindContext.builder().nameBinder(binder)).build();
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
@@ -224,7 +224,7 @@ class SchemaDrivenBindAnnotationTest {
                 ResolverBindContext.registerAbsent(
                         DataBindContext.builder().nameBinder(binder)).build();
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

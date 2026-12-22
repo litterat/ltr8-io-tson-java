@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.ContentHashMismatchException;
 
 import java.security.MessageDigest;
@@ -88,13 +88,13 @@ public final class TsonContentHash {
     }
 
     /**
-     * Verifies {@code content} against the {@code sha256} pin declared on {@code referenceUri}, if any ({@link
-     * CanonicalIdentity#verifyPin}). A reference with no pin passes.
+     * Verifies {@code content} against the {@code sha256} pin {@code reference} carries, if any ({@link
+     * SchemaReference#verify}). A reference with no pin passes.
      *
-     * @throws ContentHashMismatchException if a pin is declared and the content has no hash or another one
+     * @throws ContentHashMismatchException if a pin is carried and the content has no hash or another one
      */
-    public static void verify(byte[] content, String referenceUri) {
-        CanonicalIdentity.verifyPin(referenceUri, sha256IfAddressable(content));
+    public static void verify(byte[] content, SchemaReference reference) {
+        reference.verify(sha256IfAddressable(content));
     }
 
     private static MessageDigest sha256Digest() {

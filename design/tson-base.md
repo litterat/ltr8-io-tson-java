@@ -23,7 +23,7 @@ Related: `design/modules.md`, `design/readers-and-diagnostics.md`, `design/json-
 **the root names none of the other five** apart from `ProcessorConfig`, which composes them: every other
 dependency runs inward, so a subpackage reads on its own and the vocabulary at the centre stays free of the machinery
 around it. `io.ltr8.tson.base` is how a problem is stated — `Diagnostic` (the record and its closed `Code`
-enum), the three diagnostics receivers, `SourcePosition`, `CanonicalIdentity` (§2.2.1's algorithm, how a
+enum), the three diagnostics receivers, `SourcePosition`, `SchemaReference` (§2.2.1's value, how a
 schema is named), and the exceptions whose fact is the **processor's** rather than
 any one encoding's — `ReadException`, `ParseException`, `WriteException`, `LimitExceededException`,
 `SchemaValidationException`,
@@ -76,12 +76,18 @@ deployment states -- the policy, the schema access, the bind context, and the on
 vocabulary -- with every setting returning a new instance, so a configuration may be handed out and
 derived from without the holder losing what they stated. Construction is not here and cannot be: it names
 the compiler's registry, which is why `Tson.of(config)` lives with the engine.
-**`CanonicalIdentity` reads a reference as an IRI-reference** through `ltr8-internet`'s `Iri`, so a host or path beyond
-US-ASCII is an identity; its host is a `Host` value and its path read back from its URI spelling, so every spelling of
-one identity is one string. An identity with no host — path-only or
-`file:`-style — is its path, which must be absolute ([TSON-DATA] §2.2.1), so it can never equal a host-and-path
-identity: a relative `tson.io/…` would be `https://tson.io/…`'s. `SchemaReference`, the fetching sources' check, still
-requires a host: a library entry is never fetched.
+**`SchemaReference` reads an IRI reference, then constrains it** — `ltr8-internet`'s `Iri` for the syntax, its `Host`
+for the host, so a host or path beyond US-ASCII is an identity and every spelling of one identity is one string. It
+is a value of its own rather than an `Iri` because nearly all of an IRI's freedom is refused here (another scheme, a
+network-path or relative reference, userinfo, a port, a fragment, any query but the pin), and an `Iri` would carry
+spellings that name nothing. The scheme is no part of the value and the pin is no part of the identity, so
+`sameDocument` and `equals` are two questions. `!!id`, `!!import` and an extern's `schema` are all read by
+`parse`: a document's own name has no stricter rule than a reference to it, so any spelling of it is read to the
+one identity. The query is judged by `parse`, never on first use, so a reference no source would accept never
+reaches a source. An identity with no host — path-only or `file:`-style — is its path, which must be absolute
+([TSON-DATA] §2.2.1), so it can never equal a host-and-path identity: a relative `tson.io/…` would be
+`https://tson.io/…`'s. `source.SourceReferences`, the fetching sources' check, still requires a host: a library
+entry is never fetched.
 
 The host values the built-in atoms read to are libraries' and the JDK's: `Rational` and `Complex` are
 `ltr8-number`'s, the network values (`Iri`, the `CidrNetwork` pair) `ltr8-internet`'s, which this module requires

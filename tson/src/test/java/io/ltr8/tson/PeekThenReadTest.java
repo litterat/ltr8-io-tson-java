@@ -3,7 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.bind.annotation.Profile;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -73,7 +73,7 @@ class PeekThenReadTest {
     private static Tson tson(String profile, String schema) {
         String id = schema.contains(V1) ? V1 : V2;
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, id)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(id))) {
                 return schema;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
