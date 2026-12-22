@@ -90,6 +90,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `ltr8-bind` | Generic `DataValue`↔object binding engine, its binding annotations and the `Annotations` carrier; knows nothing of schemas |
 | `tson-schema` | Resolved-schema value model (`schema.meta`, a package per kernel namespace), registry, bundled text |
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
+| `ltr8-tson-numeric` | numeric.tn's library: the document, its records and its numeric atoms' parsers; `tson-atom` lists it as standard |
 | `ltr8-tson-binary` | binary.tn's library: the document, its record and the `bytes` parser; `tson-atom` lists it as standard |
 | `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' parsers; `tson-cli` composes it |
 | `ltr8-tson-internet` | net.tn's library: the document, its records and its network atoms' parsers; `tson-atom` lists it as standard |

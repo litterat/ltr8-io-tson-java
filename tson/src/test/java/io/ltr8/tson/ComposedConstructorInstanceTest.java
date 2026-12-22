@@ -11,7 +11,7 @@ import io.ltr8.tson.schema.meta.NamespaceBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.TypeRef;
-import io.ltr8.tson.schema.numeric.IntegerType;
+import io.ltr8.tson.numeric.schema.IntegerType;
 import io.ltr8.tson.schema.unicode.TextType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

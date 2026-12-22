@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.internet.TsonInternet;
@@ -26,7 +27,7 @@ class BundledSchemaPinTest {
         // The held constant must equal the packaged file's content hash -- else the two have drifted
         // (this is the "check the held digest against what's in the file").
         assertDigestMatches(TsonBundledSchemas.META_ID, TsonBundledSchemas.META_SHA256);
-        assertDigestMatches(TsonBundledSchemas.NUMERIC_ID, TsonBundledSchemas.NUMERIC_SHA256);
+        assertDigestMatches(TsonNumeric.ID, TsonNumeric.SHA256);
         assertDigestMatches(TsonTemporal.ID, TsonTemporal.SHA256);
         assertDigestMatches(TsonInternet.ID, TsonInternet.SHA256);
         assertDigestMatches(TsonBundledSchemas.CORE_ID, TsonBundledSchemas.CORE_SHA256);
@@ -40,7 +41,7 @@ class BundledSchemaPinTest {
             // the kernel and a library are vocabulary (loadVocabulary); core.tn is an ordinary import (resolveLinked).
             tson.loader().loadVocabulary(TsonBundledSchemas.META_ID + "?sha256="
                     + TsonBundledSchemas.META_SHA256);
-            tson.loader().loadVocabulary(TsonBundledSchemas.NUMERIC_ID + "?sha256=" + TsonBundledSchemas.NUMERIC_SHA256);
+            tson.loader().loadVocabulary(TsonNumeric.ID + "?sha256=" + TsonNumeric.SHA256);
             tson.loader().resolveLinked(TsonBundledSchemas.CORE_ID + "?sha256=" + TsonBundledSchemas.CORE_SHA256);
         });
     }

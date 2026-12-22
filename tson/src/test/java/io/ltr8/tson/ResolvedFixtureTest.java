@@ -1,4 +1,5 @@
 package io.ltr8.tson;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.binary.TsonBinary;
@@ -94,7 +95,7 @@ class ResolvedFixtureTest {
     /** The fixture of each bundled schema that has one, by the identity of its source. */
     private static final Map<String, String> FIXTURES = Map.of(
             "meta-resolved.tn", TsonBundledSchemas.META_ID,
-            "numeric-resolved.tn", TsonBundledSchemas.NUMERIC_ID,
+            "numeric-resolved.tn", TsonNumeric.ID,
             "binary-resolved.tn", TsonBinary.ID,
             "temporal-resolved.tn", TsonTemporal.ID,
             "net-resolved.tn", TsonInternet.ID,

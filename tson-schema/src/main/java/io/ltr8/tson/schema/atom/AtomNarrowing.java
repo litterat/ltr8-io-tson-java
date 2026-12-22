@@ -1,7 +1,6 @@
 package io.ltr8.tson.schema.atom;
 
 import io.ltr8.tson.schema.meta.Atom;
-import io.ltr8.tson.schema.numeric.ComplexType;
 
 import java.util.Comparator;
 import java.util.List;
@@ -17,8 +16,8 @@ import java.util.function.BiPredicate;
  *
  * <p>There is deliberately no helper for a <em>selector</em> facet ({@code complex_type.component},
  * {@code float_type.format}, {@code uuid_type.version}): a selector picks among unordered
- * alternatives, so no comparison decides whether swapping one narrows. {@link ComplexType} records
- * why those are left unchecked rather than pinned.
+ * alternatives, so no comparison decides whether swapping one narrows. numeric.tn's {@code ComplexType}
+ * records why those are left unchecked rather than pinned.
  *
  * <p>Every {@code check*} method appends a human-readable violation fragment to {@code out} and
  * appends nothing when the refinement is a valid tightening, so a family's rule reads as a straight

@@ -338,10 +338,11 @@ public sealed abstract class AtomTypeException extends RuntimeException
 ```
 
 `IdentifierGrammar` is §7.7's name grammar: `PROFILE` (the kernel `meta.identifier`'s `IdentifierProfile`),
-`validate(text)` and §8.2's `hygiene(text)`, each the violation or empty. `DataNumbers.GRAMMAR` is §7.6's number
-grammar, `ltr8-number`'s `NumberGrammar` with every switch on, the one instance every TSON reader reads through.
-`NumberNarrowing` narrows an exact `BigInteger`, `BigDecimal` or `double` to the host class a binding asks for
-(`narrowIntegral`, `narrowDecimal(value, target, allowIntegralDecimals)`, `narrowApproximate`).
+`validate(text)` and §8.2's `hygiene(text)`, each the violation or empty. In `tson-schema`'s `io.ltr8.tson.schema.atom`,
+below every numeric parser and both engines: `DataNumbers.GRAMMAR` is §7.6's number grammar, `ltr8-number`'s
+`NumberGrammar` with every switch on, the one instance every TSON reader reads through, and `NumberNarrowing` narrows an
+exact `BigInteger`, `BigDecimal` or `double` to the host class a binding asks for (`narrowIntegral`,
+`narrowDecimal(value, target, allowIntegralDecimals)`, `narrowApproximate`).
 
 `AtomParseException` is a token outside the atom's grammar (`ATOM_FORM_INVALID`); `AtomValidationException`
 a token that parsed and broke a declared constraint or the atom's range, a period outside 32 bits of months among them
@@ -683,12 +684,12 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 }
 
 public final class TsonBundledSchemas {
-    public static final String META_ID / NUMERIC_ID / CORE_ID;                    // META_ID: kernel
-    public static final String META_SHA256 / NUMERIC_SHA256 / CORE_SHA256;
+    public static final String META_ID / CORE_ID;                                  // META_ID: kernel
+    public static final String META_SHA256 / CORE_SHA256;
     public static boolean isKernel(String identity);    // meta.tn, the one kernel document, pre-loaded
-    public static String fetch(String uri);             // the three above; the other bundled documents are their
-                                                        // libraries' (TsonTemporal, TsonInternet, TsonUuid,
-                                                        // TsonHttp, TsonPolicy)
+    public static String fetch(String uri);             // the two above; the other bundled documents are their
+                                                        // libraries' (TsonNumeric, TsonTemporal, TsonInternet,
+                                                        // TsonUuid, TsonHttp, TsonPolicy)
 }
 
 public final class TsonLibrary {                        // one pre-loaded document; no equals
@@ -711,11 +712,13 @@ public final class TsonLibrary {                        // one pre-loaded docume
 ```
 
 `StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the seven as `TsonLibrary` values, `META`, `NUMERIC`,
-`BINARY`, `NET`, `UUID`, `HTTP`, `CORE`, and `ALL` in dependency order. `NET` is `TsonInternet.LIBRARY`, of the module
-`ltr8-tson-internet` (`io.ltr8.tson.internet`), which holds net.tn whole (`ID`, `SHA256`, `LIBRARY`, as `TsonTemporal`
-below); `BINARY` is `TsonBinary.LIBRARY` (`ltr8-tson-binary`, `io.ltr8.tson.binary`, binary.tn), `UUID`
-`TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`, uuid.tn) and `HTTP` `TsonHttp.LIBRARY` (`ltr8-tson-http`,
-`io.ltr8.tson.http`, http.tn), on the same terms. `tson-atom` requires the four transitively,
+`BINARY`, `NET`, `UUID`, `HTTP`, `CORE`, and `ALL` in dependency order. `NUMERIC` is `TsonNumeric.LIBRARY`, of the
+module `ltr8-tson-numeric` (`io.ltr8.tson.numeric`), which holds numeric.tn whole (`ID`, `SHA256`, `LIBRARY`, as
+`TsonTemporal` below); `NET` is `TsonInternet.LIBRARY`, of the module `ltr8-tson-internet` (`io.ltr8.tson.internet`),
+which holds net.tn whole on the same terms; `BINARY` is `TsonBinary.LIBRARY` (`ltr8-tson-binary`,
+`io.ltr8.tson.binary`, binary.tn), `UUID` `TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`, uuid.tn) and
+`HTTP` `TsonHttp.LIBRARY` (`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn), on the same terms. `tson-atom` requires
+the five transitively,
 core.tn importing their documents. temporal.tn is no standard library: its `TsonLibrary` is
 `TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and
 which the `tson` command composes:
@@ -785,9 +788,9 @@ An identity with no host has an absolute path, so `/local/orders.tn`, `file:/loc
 The module exports `io.ltr8.tson.schema` (the above) and the resolved-schema value model — pure records, sealed
 interfaces and enums, §8's `Top` and its bodies — one package per namespace its entries are declared in:
 `io.ltr8.tson.schema.meta` (`Top`, `Type`, `Atom`, the constructor bodies, `Namespace`, `ValueEntry`, `TypeRef`, …),
-`unicode` (`TextType`, `IdentifierType`, `RegexType`, `TextFamily`), `numeric` (`IntegerType`, `IntegerSize`,
-`DecimalType`, `FloatType`, `RationalType`, `ComplexType`); binary.tn's `BytesType` is in `ltr8-tson-binary`'s
-`io.ltr8.tson.binary.schema`, temporal.tn's (`DateType`,
+`unicode` (`TextType`, `IdentifierType`, `RegexType`, `TextFamily`); numeric.tn's (`IntegerType`, `IntegerSize`,
+`DecimalType`, `FloatType`, `RationalType`, `ComplexType`) are in `ltr8-tson-numeric`'s `io.ltr8.tson.numeric.schema`,
+binary.tn's `BytesType` in `ltr8-tson-binary`'s `io.ltr8.tson.binary.schema`, temporal.tn's (`DateType`,
 `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in `ltr8-tson-temporal`'s
 `io.ltr8.tson.temporal.schema`, net.tn's (`IriType`, `UriType`, `EmailType`, `Cidr4Type`, …) in
 `ltr8-tson-internet`'s `io.ltr8.tson.internet.schema`, uuid.tn's `UuidType` in `io.ltr8.tson.uuid.schema` and

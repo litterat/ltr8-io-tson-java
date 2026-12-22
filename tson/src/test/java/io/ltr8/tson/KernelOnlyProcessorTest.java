@@ -7,6 +7,7 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.schema.TsonLibrary;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
 
@@ -39,10 +40,24 @@ class KernelOnlyProcessorTest {
     public record Payload(byte[] payload) {
     }
 
+    public record Doubles(double n) {
+    }
+
+    public record Decimals(BigDecimal n) {
+    }
+
     @Test
     void aNumberWithNoAnnotationResolvesByItsToken() {
         assertEquals(List.of(), KERNEL.validate("42"));
         assertEquals(BigInteger.valueOf(42), KERNEL.treeReader().read("42").asBigInteger().orElseThrow());
+    }
+
+    @Test
+    void aFractionOrAnExponentWithNoAnnotationResolvesByItsToken() {
+        assertEquals(List.of(), KERNEL.validate("1.5"));
+        assertEquals(List.of(), KERNEL.validate("1e3"));
+        assertEquals(new BigDecimal("1.5"), KERNEL.treeReader().read("1.5").asBigDecimal().orElseThrow());
+        assertEquals(new BigDecimal("1e3"), KERNEL.treeReader().read("1e3").asBigDecimal().orElseThrow());
     }
 
     @Test
@@ -79,6 +94,16 @@ class KernelOnlyProcessorTest {
         assertEquals(new Ints(42), KERNEL.objectReader().readWithoutSchema("{ n: 42 }", Ints.class));
         assertEquals(new Bigs(new BigInteger("123456789012345678901234567890")),
                 KERNEL.objectReader().readWithoutSchema("{ n: 123456789012345678901234567890 }", Bigs.class));
+    }
+
+    @Test
+    void aSchemalessBindReadsANumberIntoAnApproximateOrADecimalHostClass() {
+        assertEquals(new Doubles(42), KERNEL.objectReader().readWithoutSchema("{ n: 42 }", Doubles.class));
+        assertEquals(new Doubles(1.5), KERNEL.objectReader().readWithoutSchema("{ n: 1.5 }", Doubles.class));
+        assertEquals(new Decimals(new BigDecimal("42")),
+                KERNEL.objectReader().readWithoutSchema("{ n: 42 }", Decimals.class));
+        assertEquals(new Decimals(new BigDecimal("1.5")),
+                KERNEL.objectReader().readWithoutSchema("{ n: 1.5 }", Decimals.class));
     }
 
     @Test

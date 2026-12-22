@@ -4,7 +4,8 @@ plugins {
 
 dependencies {
     api(project(":tson-base"))
-    // `RationalType`'s bounds are `Rational` values, so a caller naming one names the library's type.
+    // [TSON-DATA] §7.6's number grammar is ltr8-number's, and every TSON reader and numeric parser reads through
+    // `schema.atom`'s one instance of it. `api`: `DataNumbers.GRAMMAR` is a `NumberGrammar`.
     api("io.ltr8:ltr8-number:1.0.0")
     // A client of the binder: the model classes are bind targets, each bound to its schema version.
     api(project(":ltr8-bind"))
@@ -28,6 +29,6 @@ dependencies {
 // copy under src/main/resources, so there is exactly one file per document to keep in sync with the spec.
 tasks.named<org.gradle.language.jvm.tasks.ProcessResources>("processResources") {
     from(rootProject.layout.projectDirectory.dir("spec/m")) {
-        include("meta.tn", "numeric.tn", "core.tn")
+        include("meta.tn", "core.tn")
     }
 }

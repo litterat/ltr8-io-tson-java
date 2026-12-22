@@ -56,21 +56,21 @@ module has a real `module-info.java`; module names mirror each module's root exp
   whose value binds to the consumer's classes or is held as a tree.
   One package per namespace its entries are declared in, so a
   kernel name binds by its path (`unicode.text_type` to `schema.unicode.TextType`): `schema.meta` (`Top`, the
-  constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode` and `schema.numeric`
-  (the atom families), and `schema.atom` (what every family
+  constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode` (the atom families), and
+  `schema.atom` (what every family
   shares: the contract a library states, `AtomType`, `AtomFamily`, `AtomLibrary` and `AtomVocabulary`, held below the
   parsers so a registry can carry a vocabulary; what a parser is written with, `AtomTypeParser`, `LengthRefusal` and
-  `TextRefusal`, so a library's parsers need no module but this one; and the facet-comparison mechanics, `AtomNarrowing` and
-  `AtomCoherence`). **The host
+  `TextRefusal`, so a library's parsers need no module but this one; the number token, `DataNumbers` (§7.6's grammar)
+  and `NumberNarrowing`, held below `ltr8-tson-numeric` for the reason its entry gives; and the facet-comparison
+  mechanics, `AtomNarrowing` and `AtomCoherence`). **The host
   value types are not here**: `Rational` and `Complex` are `ltr8-number`'s and the `CidrNetwork` pair `ltr8-internet`'s,
   because *what do I get back from `!rational`?* is a question about the type system rather than about §8's model, and
-  they depend on nothing. The model reads them structurally — `RationalType`'s
-  `min`/`max`/`multiple_of` are `Rational` values, so it requires `ltr8-number` transitively — a pull from above
-  rather than a reason to live above. Plus the schema registry (`TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`),
-  `TsonBundledSchemas`, `KernelNames` (the kernel's machinery is named by its path under one of three maps,
-  `meta.record`, `unicode.text_type`; its root holds the eight names an author writes), and
-  `SchemaPaths`, which keeps a nested schema map's value in step with its members' path entries wherever a
-  schema record is built, the writer and the test side included. **`schema.resolved` is exported to
+  they depend on nothing. It requires `ltr8-number` transitively for the number token's grammar, `DataNumbers.GRAMMAR`
+  being a `NumberGrammar`, and names neither value. Plus the schema registry
+  (`TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`), `TsonBundledSchemas`, `KernelNames` (the kernel's
+  machinery is named by its path under one of three maps, `meta.record`, `unicode.text_type`; its root holds the eight
+  names an author writes), and `SchemaPaths`, which keeps a nested schema map's value in step with its members' path
+  entries wherever a schema record is built, the writer and the test side included. **`schema.resolved` is exported to
   `tson-compiler` alone**: `TsonResolvedSchema`, one document as the resolver produced it, and the facts its reads
   hand the linker (`ValueByName`, `HeldValue`, `SlotType`). It is the linker's input and nothing else's; every phase
   after link reads `TsonSchema`, which holds its own fields, so no consumer or other module's main code can
@@ -95,15 +95,13 @@ module has a real `module-info.java`; module names mirror each module's root exp
   them. Two packages, split by who touches them: `io.ltr8.tson.atom` is what a caller names — the two indices over
   `tson-schema`'s `AtomType` (`BuiltinTypeVocabulary` by name, `HostAtoms` by host class), `AtomParsers` from a
   resolved body, `VocabularyAtoms` for the write direction, `IdentifierGrammar` (§7.7's name grammar, built from the
-  kernel's `meta.identifier`),
-  `DataNumbers` (§7.6's number grammar, `ltr8-number`'s with every switch on), `NumberNarrowing` (an exact value to
-  the host class a binding asks for);
-  `io.ltr8.tson.atom.parser` is the kernel's and numeric.tn's family implementations and is **unexported**, on
+  kernel's `meta.identifier`);
+  `io.ltr8.tson.atom.parser` is the kernel's family implementations and is **unexported**, on
   the same terms as `tson-compiler`'s own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint
-  record), `tson-base`, `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-tson-binary`,
-  `ltr8-tson-internet`, `ltr8-tson-uuid` and `ltr8-tson-http` (transitively: `StandardLibraries.BINARY`, `NET`, `UUID`
-  and `HTTP` are their libraries), `ltr8-iregex` and `ltr8-unicode-units`, which quotes the text a refusal names by the
-  rule every `ltr8` library quotes by.
+  record), `tson-base`, `ltr8-tson-numeric`, `ltr8-tson-binary`, `ltr8-tson-internet`, `ltr8-tson-uuid` and
+  `ltr8-tson-http` (transitively: `StandardLibraries.NUMERIC`, `BINARY`, `NET`, `UUID` and `HTTP` are their
+  libraries), `ltr8-iregex` and `ltr8-unicode-units`, which quotes the text a refusal names by the rule every `ltr8`
+  library quotes by.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue`,
@@ -118,7 +116,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `ltr8-unicode-units`, and on nothing of `tson-atom`, which depends on it: what a parser is written with is
   `schema.atom`'s. Its text is `spec/m/temporal.tn`, packaged at the module's root, outside every package, because
   `TsonLibrary` reads it from `tson-schema` through the anchor class and a package resource would need an `opens`. So
-  `TsonBundledSchemas` holds three documents, and its `fetch` serves none of the documents whose library is a module of
+  `TsonBundledSchemas` holds two documents, and its `fetch` serves none of the documents whose library is a module of
   its own.
   **No standard library, and only `tson-cli` in main code depends on it.** A processor has the built-in names of
   the libraries it is composed with and no others, a schemaless document's included, so whether `!date` reads is
@@ -126,6 +124,17 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `TsonTemporal.LIBRARY` reads a date. core.tn does not import temporal.tn, so composing the library is what makes
   its import loadable, and a schema naming `date` imports it beside core.tn. The tests and both conformance runners
   compose it through `testShared`'s `WithTemporal`.
+- **`ltr8-tson-numeric`** — `io.ltr8.tson.numeric`: numeric.tn's library whole, `TsonNumeric` (`ID`, `SHA256`,
+  `LIBRARY`) and the parsers, package-private; and `numeric.schema`, the six constraint records, on temporal's terms.
+  **The number token is the engine's, not the library's**: §7.6's grammar (`DataNumbers`) and the narrowing of an
+  exact value to a host class (`NumberNarrowing`) are `tson-schema`'s, in `schema.atom`, because both engines read an
+  unannotated number through them with no numeric library composed — `Tson.builder().build()`, the kernel alone,
+  binds `42` to a `long` — and this library's parsers read through the same two; above either, one side would lose
+  them or a cycle would form. Depends on `tson-schema`, `ltr8-number` (`requires transitive`: `rational` and `complex`
+  read to its values, and `RationalType`'s bounds are `Rational`s), `ltr8-bind` and `ltr8-unicode-units`, and on
+  nothing of `tson-atom`. Its text is `spec/m/numeric.tn`, packaged as temporal's is. **A standard library still**,
+  on internet's terms: core.tn imports numeric.tn, so `StandardLibraries.NUMERIC` is `TsonNumeric.LIBRARY` and
+  `tson-atom` requires the module transitively.
 - **`ltr8-tson-internet`** — `io.ltr8.tson.internet`: net.tn's library whole, `TsonInternet` (`ID`, `SHA256`,
   `LIBRARY`) and the parsers, package-private; and `internet.schema`, the ten constraint records, on temporal's
   terms. **What only the family uses is the family's**: the CIDR `within`/`excluding` emptiness rule
@@ -266,11 +275,11 @@ module has a real `module-info.java`; module names mirror each module's root exp
   (`NumberForms`), or read straight to a `long`, `double`,
   `BigInteger` or `BigDecimal` (`NumberParser`); and the values `Rational` and `Complex`. **Only a
   published standard gets a named grammar**: all switches off is RFC 8259 §6's `number`, the library's `JSON`. All
-  on is TSON's §7.6, which the library does not name; `tson-atom` builds it once (`DataNumbers.GRAMMAR`) and every
+  on is TSON's §7.6, which the library does not name; `tson-schema` builds it once (`DataNumbers.GRAMMAR`) and every
   TSON reader reads through that instance, so the library names no section and no TSON concept: what a match means —
-  that an unmatched unquoted token is a string, which forms a numeric atom admits — stays with `tson-atom` and
-  `tson-compiler`. It depends on nothing. `tson-atom` and `tson-schema` require it transitively, a public signature
-  of each naming its types; `tson-base`, which held the two values, names neither and does not.
+  that an unmatched unquoted token is a string, which forms a numeric atom admits — stays with `tson-compiler` and
+  `ltr8-tson-numeric`. It depends on nothing. `tson-schema` and `ltr8-tson-numeric` require it transitively, a public
+  signature of each naming its types; `tson-base` names none of them and does not.
 - **`ltr8-jsonpointer`** — not a module of this build: the library `io.ltr8:ltr8-jsonpointer`, of its own
   repository. **Only** `io.ltr8.jsonpointer`: RFC 6901's JSON Pointer as text and tokens, `JsonPointer`,
   read and written in the pointer's own form and as a URI fragment, with §4's array-index rule over a token. It

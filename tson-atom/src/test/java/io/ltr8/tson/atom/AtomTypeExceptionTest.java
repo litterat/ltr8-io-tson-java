@@ -1,19 +1,18 @@
 package io.ltr8.tson.atom;
 
-import io.ltr8.tson.atom.parser.DecimalParser;
 import io.ltr8.tson.atom.parser.EnumParser;
-import io.ltr8.tson.atom.parser.FloatParser;
-import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.atom.parser.TextParser;
 import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.binary.schema.BytesType;
+import io.ltr8.tson.numeric.schema.DecimalType;
+import io.ltr8.tson.numeric.schema.FloatType;
+import io.ltr8.tson.numeric.schema.IntegerSize;
+import io.ltr8.tson.numeric.schema.IntegerType;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
-import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.numeric.FloatType;
-import io.ltr8.tson.schema.numeric.IntegerSize;
+import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
@@ -43,6 +42,10 @@ class AtomTypeExceptionTest {
         return text;
     }
 
+    private static AtomType<?> numeric(Top body) {
+        return AtomParsers.forType(body).orElseThrow();
+    }
+
     private static AtomTypeException rejecting(AtomType<?> type, String text) {
         return assertThrows(AtomTypeException.class, () -> type.read(token(text)));
     }
@@ -51,23 +54,25 @@ class AtomTypeExceptionTest {
 
     @Test
     void anInclusiveBoundIsAComparison() {
-        assertEquals("<= 100", rejecting(IntegerParser.ofMax(BigInteger.valueOf(100)), "101").expected());
-        assertEquals(">= 1", rejecting(IntegerParser.ofMin(BigInteger.ONE), "0").expected());
+        assertEquals("<= 100", rejecting(numeric(IntegerType.ofMax(BigInteger.valueOf(100))), "101").expected());
+        assertEquals(">= 1", rejecting(numeric(IntegerType.ofMin(BigInteger.ONE)), "0").expected());
     }
 
     /** A width-bounded integer states both ends at once -- one constraint, not two the caller must pair up. */
     @Test
     void anIntegerLadderWidthIsATwoSidedRange() {
-        assertEquals(">= -128 and <= 127", rejecting(new IntegerParser(new IntegerSize(8, true)), "128").expected());
-        assertEquals(">= 0 and <= 255", rejecting(new IntegerParser(new IntegerSize(8, false)), "-1").expected());
+        assertEquals(">= -128 and <= 127",
+                rejecting(numeric(new IntegerType(new IntegerSize(8, true))), "128").expected());
+        assertEquals(">= 0 and <= 255",
+                rejecting(numeric(new IntegerType(new IntegerSize(8, false))), "-1").expected());
     }
 
     /** The same phrases off a different numeric atom -- the vocabulary is the exception's, not each parser's. */
     @Test
     void aDecimalStatesItsBoundTheSameWayAnIntegerDoes() {
-        DecimalParser type = new DecimalParser(Optional.empty(), Optional.empty(),
+        AtomType<?> type = numeric(new DecimalType(Optional.empty(), Optional.empty(),
                 Optional.of(new BigDecimal("100")), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty());
+                Optional.empty()));
         AtomTypeException rejection = rejecting(type, "100.5");
 
         assertEquals("<= 100", rejection.expected());
@@ -131,7 +136,7 @@ class AtomTypeExceptionTest {
     void aParseFailureNamesTheProductionTheTokenHadToSatisfy() {
         assertEquals("an RFC 3339 full-date",
                 rejecting(TEMPORAL.forName("date").orElseThrow(), "not-a-date").expected());
-        assertEquals("an integer or based-integer form", rejecting(IntegerParser.UNCONSTRAINED, "twelve").expected());
+        assertEquals("an integer or based-integer form", rejecting(numeric(IntegerType.UNCONSTRAINED), "twelve").expected());
         assertEquals("a UUID", rejecting(BuiltinTypeVocabulary.lookup("uuid").orElseThrow(), "nope").expected());
         assertEquals("an EUI-48 MAC address",
                 rejecting(BuiltinTypeVocabulary.lookup("mac").orElseThrow(), "nope").expected());
@@ -142,15 +147,15 @@ class AtomTypeExceptionTest {
     /** {@code allow_*}'s facet is a boolean, so the constraint it violates is a negation, not a bound. */
     @Test
     void aDisallowedSpecialValueIsANegation() {
-        FloatParser noNan = float64(false, true);
-        FloatParser noInfinity = float64(true, false);
+        AtomType<?> noNan = float64(false, true);
+        AtomType<?> noInfinity = float64(true, false);
 
         assertEquals("not NaN", rejecting(noNan, ".nan").expected());
         assertEquals("a finite value", rejecting(noInfinity, ".inf").expected());
     }
 
-    private static FloatParser float64(boolean allowNan, boolean allowInfinity) {
-        return new FloatParser(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), allowNan, allowInfinity, true, true);
+    private static AtomType<?> float64(boolean allowNan, boolean allowInfinity) {
+        return numeric(new FloatType(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), allowNan, allowInfinity, true, true));
     }
 }

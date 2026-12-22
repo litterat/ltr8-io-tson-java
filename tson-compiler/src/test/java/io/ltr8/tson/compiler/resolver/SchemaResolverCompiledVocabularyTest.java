@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
@@ -88,7 +89,7 @@ class SchemaResolverCompiledVocabularyTest {
         registry.register(metaKernel);
 
         loader.loadVocabulary(TsonBundledSchemas.META_ID);
-        loader.loadVocabulary(TsonBundledSchemas.NUMERIC_ID);
+        loader.loadVocabulary(TsonNumeric.ID);
 
         return loader;
     }
@@ -120,7 +121,7 @@ class SchemaResolverCompiledVocabularyTest {
                 new TsonSchemaParser(BundledTexts.fetch(TsonBundledSchemas.CORE_ID)).parseSchemaDocument();
 
         // core's first !!import names numeric.tn with a ?sha256= pin -- compare by identity.
-        assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(),
+        assertEquals(SchemaReference.parse(TsonNumeric.ID).identity(),
                 SchemaReference.parse(coreDocument.imports().getFirst()).identity());
 
         TsonCompiledVocabulary compiledMeta = loader.loadVocabulary(coreDocument.imports().getFirst());

@@ -6,7 +6,7 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
-import io.ltr8.tson.schema.numeric.IntegerType;
+import io.ltr8.tson.numeric.schema.IntegerType;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.tson.schema.meta.TupleBody;
 import io.ltr8.tson.schema.meta.TupleElement;

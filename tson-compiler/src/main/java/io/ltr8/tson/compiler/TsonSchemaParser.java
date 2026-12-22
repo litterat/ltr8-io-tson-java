@@ -41,7 +41,7 @@ import io.ltr8.tson.compiler.lexer.Token;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.lexer.TokenType;
-import io.ltr8.tson.atom.DataNumbers;
+import io.ltr8.tson.schema.atom.DataNumbers;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;

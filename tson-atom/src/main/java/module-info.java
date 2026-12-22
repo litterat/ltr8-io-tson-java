@@ -14,13 +14,12 @@
  * <ul>
  *   <li>{@code io.ltr8.tson.atom} -- what a caller names: the two indices over {@code AtomType}
  *       ({@code BuiltinTypeVocabulary} by name, {@code HostAtoms} by host class), {@code AtomParsers} from
- *       a resolved body, {@code StandardLibraries}, the bundled documents with the atoms each declares, and the
- *       {@code StandardAtoms} vocabulary they make, which all three answer from, {@code IdentifierGrammar}, which is
+ *       a resolved body, {@code StandardLibraries}, the bundled documents with the atoms each declares, the
+ *       {@code StandardAtoms} vocabulary they make, which all three answer from, and {@code IdentifierGrammar}, which is
  *       [TSON-DATA] §7.7's name grammar as much as it is an atom, built over {@code ltr8-unicode-identifier}'s
- *       {@code IdentifierProfile}, and {@code DataNumbers}, §7.6's number grammar as {@code ltr8-number}'s
- *       switches set it.</li>
+ *       {@code IdentifierProfile}.</li>
  *   <li>{@code io.ltr8.tson.atom.parser} -- the family implementations, <b>unexported</b>. A caller asks an
- *       index for an {@code AtomType} and never names {@code IntegerParser}; the same rule
+ *       index for an {@code AtomType} and never names {@code TextParser}; the same rule
  *       {@code tson-compiler} applies to its own {@code lexer} and {@code reader} packages.</li>
  * </ul>
  *
@@ -34,8 +33,9 @@ module io.ltr8.tson.atom {
 
     requires transitive io.ltr8.tson.schema;
     requires transitive io.ltr8.tson.base;
-    requires transitive io.ltr8.number;
-    // A schema over StandardLibraries.BINARY, NET, UUID or HTTP holds the library's constraint records as its bodies.
+    // A schema over StandardLibraries.NUMERIC, BINARY, NET, UUID or HTTP holds the library's constraint records as its
+    // bodies.
+    requires transitive io.ltr8.tson.numeric;
     requires transitive io.ltr8.tson.binary;
     requires transitive io.ltr8.tson.internet;
     requires transitive io.ltr8.tson.uuid;

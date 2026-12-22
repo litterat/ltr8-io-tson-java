@@ -5,8 +5,8 @@
 # digest is over the document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin, the !!import
 # pins of numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn and http.tn and their own !!id pins (their bytes now
 # differ), core.tn's and policy.tn's pins above those, the held digest constants (TsonBundledSchemas', and the SHA256
-# of each library that is a module of its own: TsonBinary, TsonTemporal, TsonInternet, TsonUuid, TsonHttp and
-# TsonPolicy), the getting-started example's pins in README.md and InitCommand.java, and cli.tn's pins and
+# of each library that is a module of its own: TsonNumeric, TsonBinary, TsonTemporal, TsonInternet, TsonUuid, TsonHttp
+# and TsonPolicy), the getting-started example's pins in README.md and InitCommand.java, and cli.tn's pins and
 # CliProcessor's digest of it.
 #
 #   scripts/restamp-bundled-schemas.sh            re-stamp in place
@@ -136,6 +136,8 @@ done
 BUNDLED=tson-schema/src/main/java/io/ltr8/tson/schema/TsonBundledSchemas.java
 for i in "${!DOCUMENTS[@]}"; do
     case ${DOCUMENTS[$i]} in
+        numeric) restamp_constant ltr8-tson-numeric/src/main/java/io/ltr8/tson/numeric/TsonNumeric.java \
+            SHA256 "${DIGESTS[$i]}" ;;
         binary) restamp_constant ltr8-tson-binary/src/main/java/io/ltr8/tson/binary/TsonBinary.java \
             SHA256 "${DIGESTS[$i]}" ;;
         temporal) restamp_constant ltr8-tson-temporal/src/main/java/io/ltr8/tson/temporal/TsonTemporal.java \

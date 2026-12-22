@@ -1,7 +1,6 @@
 package io.ltr8.tson.schema.meta;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,21 +21,20 @@ class TypeChainTest {
 
     @Test
     void anAbsentChainIsAnEmptyOne() {
-        IntegerType bound = new IntegerType(null, Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+        CountType bound = new CountType(null, Optional.empty(), Optional.empty());
 
         assertEquals(TypeChain.EMPTY, bound.chain());
         assertEquals(List.of(), bound.supertypes());
-        assertEquals(IntegerType.UNCONSTRAINED, bound);
+        assertEquals(CountType.UNCONSTRAINED, bound);
     }
 
     @Test
     void withChainKeepsEveryFacetAndTheChainIsPartOfTheValue() {
-        IntegerType age = IntegerType.ofMin(java.math.BigInteger.ZERO);
-        IntegerType placed = age.withChain(TypeChain.of(List.of("integer")).withSubtypes(List.of("adult_age")));
+        CountType age = new CountType(Optional.of(18L), Optional.empty());
+        CountType placed = age.withChain(TypeChain.of(List.of("count")).withSubtypes(List.of("adult_age")));
 
         assertEquals(age.min(), placed.min());
-        assertEquals(List.of("integer"), placed.supertypes());
+        assertEquals(List.of("count"), placed.supertypes());
         assertEquals(List.of("adult_age"), placed.subtypes());
         assertNotEquals(age, placed);
         assertEquals(age, TypeChain.withoutChain(placed));

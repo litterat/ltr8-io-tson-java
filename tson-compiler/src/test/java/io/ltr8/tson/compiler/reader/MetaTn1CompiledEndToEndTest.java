@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
@@ -45,7 +46,7 @@ class MetaTn1CompiledEndToEndTest {
         // Registered with the compiled registry too, which compiles it as the kernel's vocabulary.
         compiledRegistry.register(kernel);
 
-        SchemaDocument metaDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(TsonBundledSchemas.NUMERIC_ID))
+        SchemaDocument metaDocument = new TsonSchemaParser(TsonNumeric.LIBRARY.text())
                 .parseSchemaDocument();
         TsonResolvedSchema meta = new SchemaResolver(loader).resolveSchema(metaDocument);
         return registry.register(TsonSchemaLinker.link(meta, registry));

@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.binary.schema.BytesType;
+import io.ltr8.tson.numeric.schema.IntegerType;
+import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.CountType;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -41,8 +41,9 @@ class KernelAtomsTest {
     @Test
     void numericDeclaresTheIntegerFamilyAndItsHostClasses() {
         assertTrue(WITH_NUMERIC.family(IntegerType.class).isPresent());
-        assertEquals(IntegerParser.UNCONSTRAINED, WITH_NUMERIC.forBody(IntegerType.UNCONSTRAINED).orElseThrow());
-        assertEquals(IntegerParser.UNCONSTRAINED, WITH_NUMERIC.forNumberContent(BigInteger.class).orElseThrow());
+        AtomType<?> integer = WITH_NUMERIC.forBody(IntegerType.UNCONSTRAINED).orElseThrow();
+        assertEquals(BigInteger.TEN.pow(30), integer.read("1" + "0".repeat(30)));
+        assertEquals(integer, WITH_NUMERIC.forNumberContent(BigInteger.class).orElseThrow());
         assertTrue(WITH_NUMERIC.forName("int64").isPresent());
     }
 

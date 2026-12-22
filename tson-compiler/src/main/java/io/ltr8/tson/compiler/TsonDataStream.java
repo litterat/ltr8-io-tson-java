@@ -8,7 +8,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.ParseException;
-import io.ltr8.tson.atom.DataNumbers;
+import io.ltr8.tson.schema.atom.DataNumbers;
 import io.ltr8.tson.atom.IdentifierGrammar;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.lexer.LexException;

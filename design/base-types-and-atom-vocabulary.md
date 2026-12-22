@@ -67,7 +67,7 @@ never consults the form and `12` and `"12"` are one `int32` ([TSON-SCHEMA] §7.3
 ## Base type resolution (`tson-compiler/.../base/`, over `ltr8-number`)
 
 `BaseTypeResolver.resolve(TokenValue)` implements §4's fixed order (boolean → number → string, §4.5) for untyped
-tokens. `DataNumbers.GRAMMAR.tryParse` (`tson-atom`'s instance of `ltr8-number`'s grammar, every switch on)
+tokens. `DataNumbers.GRAMMAR.tryParse` (`tson-schema`'s instance of `ltr8-number`'s grammar, every switch on)
 recognizes the `number` production; `BaseValue`, the result, sits beside the resolver in `base`.
 
 **What counts as untyped is narrower than "no `!!import`".** [TSON-DATA] §4.1 states its applicability over what
@@ -178,11 +178,12 @@ rather than a facet; that is why `doc`'s CommonMark is its type's documented con
 does narrow, such as a media type that must parse, is a type of its own.
 
 - **Each constructor splits into two classes:** a constraint-*values* record in the package of its namespace
-  (`numeric.IntegerType`, `unicode.TextType`, …, the kernel's `*_type` shape) and a same-named `*Parser` in the
+  (`unicode.TextType`, `numeric.schema.IntegerType`, …, the kernel's `*_type` shape) and a same-named `*Parser` in the
   unexported `atom.parser` that holds one and does the `read`/`write`/validate work. A library with a module of its own
   holds both: `ltr8-tson-temporal`'s records are public in `io.ltr8.tson.temporal.schema` and its parsers
-  package-private beside the library, in `io.ltr8.tson.temporal`, and `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and
-  `ltr8-tson-http`'s likewise in `io.ltr8.tson.internet`, `io.ltr8.tson.uuid` and `io.ltr8.tson.http`.
+  package-private beside the library, in `io.ltr8.tson.temporal`, and `ltr8-tson-numeric`'s, `ltr8-tson-internet`'s,
+  `ltr8-tson-uuid`'s and `ltr8-tson-http`'s likewise in `io.ltr8.tson.numeric`, `io.ltr8.tson.internet`,
+  `io.ltr8.tson.uuid` and `io.ltr8.tson.http`.
 - **`RegexParser` returns `String`, and `TextType.pattern`/`UriType.pattern` are `Optional<String>`, not `Pattern`**:
   `regex` IS-A piece of text (§5.8), and a plain equatable `String` binds generically with no `DataBridge`. The text is
   validated by `IRegex.parse` (`unicode.regex_type`'s `spec` is fixed to RFC 9485; `java.util.regex`'s grammar is a superset)
