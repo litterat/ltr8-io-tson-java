@@ -17,10 +17,7 @@ import io.ltr8.tson.base.SchemaReference;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.file.AccessDeniedException;
-import java.nio.file.FileSystemException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -315,22 +312,8 @@ final class ValidateCommand {
         return 0;
     }
 
-    /**
-     * Why a document could not be read, named.
-     *
-     * <p>An {@link IOException} from the file system usually carries the offending path as its whole
-     * message and the failure <i>kind</i> only in its type, so the obvious {@code "cannot read " + file +
-     * ": " + e.getMessage()} renders as {@code cannot read x: x} -- the path twice and no reason. The
-     * common kinds are spelled out; anything else falls back to whatever the exception does say.
-     */
     private static String cannotRead(ValidateInput input, IOException e) {
-        String reason = switch (e) {
-            case NoSuchFileException ignored -> "no such file";
-            case AccessDeniedException ignored -> "permission denied";
-            case FileSystemException fs when fs.getReason() != null -> fs.getReason();
-            default -> e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        };
-        return "cannot read " + input.name() + ": " + reason;
+        return "cannot read " + input.name() + ": " + Io.reason(e);
     }
 
     /**

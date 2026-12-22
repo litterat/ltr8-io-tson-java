@@ -515,9 +515,6 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   `tson-base`'s and reads hosts through `ltr8-internet` without net.tn. `design/modules.md` and `tson-schema`'s
   package list follow.
 
-- [ ] **`tson validate --policy FILE` applies a deployment's policy document**, through `Processor.toPolicy()`, as
-  its first caller. `design/processor-policy.md` then says a policy document named at the call site is applied.
-
 - [ ] **No BOM: a consumer states the version of each module it names.** Ten modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
   `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying

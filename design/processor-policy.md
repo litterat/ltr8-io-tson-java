@@ -48,7 +48,8 @@ the wait depth are counted. Current form only; history lives in git.
   holds `policy.restriction_level` to `RestrictionLevel` and `policy.limits` to `LimitsPolicy`. No document
   selects the policy it is judged under ([TSON-DATA] §8.2). A deployment's own policy document, named where the
   processor is configured, is another thing, which §8.2 allows: a `policy.processor` value reads into the library's
-  records, and `Processor.toPolicy()` makes the `ProcessorPolicy` it states.
+  records, `Processor.toPolicy()` makes the `ProcessorPolicy` it states, and `tson --policy FILE` applies one named
+  at the call site, never one a validated document names.
 
 Related: `design/readers-and-diagnostics.md`, `design/reader-naming-and-schema-location.md`, `design/declared-positions.md`,
 `design/record-dispatch.md`, `design/name-hygiene-read-path.md`, `design/diagnostic-model.md`,

@@ -289,6 +289,7 @@ class TsonCliTest {
         for (String command : new String[] {"validate", "compile", "policy"}) {
             String out = captureStdout(() -> assertEquals(0, TsonCli.run(new String[] {command, "--help"})));
             assertTrue(out.contains("--identifier-policy <level>"), command + " => " + out);
+            assertTrue(out.contains("--policy <file>"), command + " => " + out);
             assertTrue(out.contains("--token-scripts <A+B>"), command + " => " + out);
             assertTrue(out.contains("ascii-only, single-script"), command + " => " + out);
         }
