@@ -34,10 +34,10 @@ class JsonTypeRefReadTest {
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
-              stock_id    => !net.uuid_type {}
-              customer_id => !net.uuid_type {}
+              stock_id    => !uuid_type {}
+              customer_id => !uuid_type {}
               sku         => text
-              ledger      => { named: meta.ref<net.uuid_type> }
+              ledger      => { named: meta.ref<uuid_type> }
             }
             """;
 

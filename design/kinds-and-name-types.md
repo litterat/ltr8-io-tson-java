@@ -20,7 +20,7 @@ is why they are the linker's. Current form only; history lives in git.
   unifies with it.
 - `of` resolves in the schema's one namespace and names any type or constructor; refused are a name resolving to
   nothing, a parametric record and a value entry (`KindMembers.ofRefusal`). A kind is not a bound.
-- A constructor is a member where the walk says so, as any type is: one whose declaration is a record (`net.uuid_type
+- A constructor is a member where the walk says so, as any type is: one whose declaration is a record (`uuid_type
   => meta.atom & { … }`) holds a value of `meta.record`, so `meta.type_ref`, `meta.ref<meta.record>` and
   `meta.ref<meta.product>` hold it, `meta.namespace` and `meta.ref` among them. A namespace type is built with
   `meta.namespace`, which composes `meta.map`, so it is a member of `meta.type_ref`, `meta.ref<meta.product>`,
@@ -70,7 +70,7 @@ schema's one namespace (§3.3), and the members are computed.
 
 ## The types built with a constructor (`KindMembers`, §4.2)
 
-A kind (`!meta.ref { of: net.uuid_type }`, or `meta.ref<net.uuid_type>`, the same construction) is an atom
+A kind (`!meta.ref { of: uuid_type }`, or `meta.ref<uuid_type>`, the same construction) is an atom
 whose values are the names of the closure's types built with one constructor: a computed set of names, as an enum's is a
 listed one. The kernel declares `meta.type_ref` and its refinement `meta.identifier_ref`, and types
 `meta.enum_type.name_type` and `meta.record.name_type` by the second. `computeKinds` derives every reference's index
@@ -90,8 +90,8 @@ that names values gets `namesTypes` false and no members.
   `meta.type`, so it lists itself. Nothing loops: the walk reads construction chains and never a kind's members.
 - **A constructor is read in the schema's one namespace.** `KindMembers` and `NameType` take a `structure` lookup beside
   the entry's own, read first; the linker passes the merged namespace for both, and the second serves a caller holding a
-  narrower first one (materialisation's imported entries). A schema's own root `uuid_type` captures no hop: the constructor
-  is `net.uuid_type`, a path of the closure, and a schema contributing `uuid_type` to `net` collides with net.tn's
+  narrower first one (materialisation's imported entries). A schema's own root `enum_type` captures no hop: the constructor
+  is `meta.enum_type`, a path of the closure, and a schema contributing `enum_type` to `meta` collides with the kernel's
   member of that path under §2.2.3. The closure
   walked is the merged map, the kernel's own types included, so `meta.ref<meta.record>` lists the kernel's records beside
   the schema's, and `meta.ref<meta.namespace>` holds a schema's own namespace type `api` beside `meta.schema`, and

@@ -199,7 +199,7 @@ class ValuesByNameTest {
                 api => !interface { m => { errors: [not_found place_order_request] } }""")));
         refused(api("errors-refused", """
                 api => !interface { m => { errors: [order uuid] } }"""),
-                "/m/errors/1", "'uuid' is an entry whose body is built by 'net.uuid_type'", "no 'meta.record'");
+                "/m/errors/1", "'uuid' is an entry whose body is built by 'uuid_type'", "no 'meta.record'");
     }
 
     // ── Refusals, each naming its step ──────────────────────────────────────────────────────────────
@@ -209,7 +209,7 @@ class ValuesByNameTest {
         refused(api("uuid", """
                 user_id => uuid
                 api => !interface { m => { request: user_id } }"""),
-                "/m/request", "'user_id' (an alias of 'uuid')", "built by 'net.uuid_type'", "no 'meta.record'");
+                "/m/request", "'user_id' (an alias of 'uuid')", "built by 'uuid_type'", "no 'meta.record'");
     }
 
     /**
@@ -311,7 +311,7 @@ class ValuesByNameTest {
                 api => !interface { m => { replies: { ok => order  missing => not_found } } }""")));
         refused(api("replies-refused", """
                 api => !interface { m => { replies: { ok => uuid } } }"""),
-                "/m/replies/ok", "built by 'net.uuid_type'");
+                "/m/replies/ok", "built by 'uuid_type'");
     }
 
     @Test
@@ -420,7 +420,7 @@ class ValuesByNameTest {
                 a => !refs { x => { request: text } }"""), "'a' at /x/request", "built by 'unicode.text_type'");
         refused(api("filed-alias", """
                 user_id => uuid
-                a => !refs { x => { request: user_id } }"""), "'a' at /x/request", "built by 'net.uuid_type'");
+                a => !refs { x => { request: user_id } }"""), "'a' at /x/request", "built by 'uuid_type'");
         assertEquals(List.of(), problems(api("filed-right", """
                 a => !refs { x => { request: order  method: orders.place_order } }""")));
     }
@@ -449,7 +449,7 @@ class ValuesByNameTest {
                 a => !nowheres { x => { request: text } }"""), "'a' at /x/request", "built by 'unicode.text_type'");
         refused(api("nowhere-alias", """
                 user_id => uuid
-                a => !nowheres { x => { request: user_id } }"""), "'a' at /x/request", "built by 'net.uuid_type'");
+                a => !nowheres { x => { request: user_id } }"""), "'a' at /x/request", "built by 'uuid_type'");
         assertEquals(List.of(), problems(api("nowhere-right", """
                 a => !nowheres { x => { request: order } }""")));
     }

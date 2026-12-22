@@ -179,9 +179,9 @@ class CrossEncodingParityTest {
               encoded     => { c: charset }
               safe_header => !meta.enum_type { name_type: header_name  members: [Accept content-type] }
               screened    => { h: safe_header }
-              stock_id    => !net.uuid_type {}
-              customer_id => !net.uuid_type {}
-              ided        => { id: meta.ref<net.uuid_type> }
+              stock_id    => !uuid_type {}
+              customer_id => !uuid_type {}
+              ided        => { id: meta.ref<uuid_type> }
               typed       => { t: meta.type_ref }
               cell        => { kind: meta.type_ref  v?: kind! }
               int_cell    => cell & { kind?: = int32 }

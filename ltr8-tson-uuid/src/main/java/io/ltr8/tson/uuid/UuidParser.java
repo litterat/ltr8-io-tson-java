@@ -1,10 +1,10 @@
-package io.ltr8.tson.internet;
+package io.ltr8.tson.uuid;
 
 import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.internet.schema.UuidType;
+import io.ltr8.tson.uuid.schema.UuidType;
 import io.ltr8.uuid.UuidConstraintException.Constraint;
 import io.ltr8.uuid.UuidRefusal;
 import io.ltr8.uuid.UuidSyntaxException.Reason;
@@ -15,7 +15,7 @@ import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
- * Parses and validates against the kernel's {@code uuid_type} constructor (§5.5's {@code uuid} atom, RFC 9562): a
+ * Parses and validates against uuid.tn's constructor (§5.5's {@code uuid} atom, RFC 9562): a
  * pure format check (§5.2) unless {@code version} is set, which no built-in instance does.
  *
  * <p>The text and the {@code version} facet are judged by a {@link io.ltr8.uuid.UuidParser} built once from
@@ -28,7 +28,7 @@ final class UuidParser implements AtomTypeParser<UUID> {
     /** §5.5's built-in annotation name -- {@code !uuid}. */
     public static final String TYPENAME = "uuid";
 
-    /** {@code uuid => !net.uuid_type {}} -- the unconstrained UUID, §5.5's {@code !uuid}. */
+    /** uuid.tn's {@code uuid}, the unconstrained UUID, §5.5's {@code !uuid}. */
     public static final UuidParser UNCONSTRAINED = new UuidParser(UuidType.UNCONSTRAINED);
 
     private final UuidType constraints;

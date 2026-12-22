@@ -22,8 +22,8 @@ import java.nio.file.Path;
 final class InitCommand {
 
     private static final String SCHEMA = """
-            !!id:"https://example.com/2027/41/getting-started/person.tn?sha256=f5f9cbe56b0e662e6deb3c294164952418bb5197cf2c72c10a897432b2541225"
-            !!import:"https://tson.io/2027/41/m/core.tn?sha256=b496a1de390e21e65a3512304fd41da98f3af47fa072f6bf8852b18b94545d54"
+            !!id:"https://example.com/2027/41/getting-started/person.tn?sha256=2f69ee261c42c16f75d7377bbef282a5d5875680764b241fb24e1c317eb22613"
+            !!import:"https://tson.io/2027/41/m/core.tn?sha256=350c9914265d7eecbbd4a421d0b07bc9c3547c5553d8d5536dd7f9c6893065cd"
             !!import:"https://tson.io/2027/41/m/temporal.tn?sha256=daf524d41ac17efcda52e5573fdbcf1fb448104fde87b76b524143e09b1ecc10"
             @doc:"An example schema from `tson init-example` -- a short tour of TSON. Edit this file or person-data.tn, then re-run tson validate to see what changes."
             !schema {

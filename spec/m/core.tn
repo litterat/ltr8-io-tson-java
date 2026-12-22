@@ -1,11 +1,13 @@
-!!id:"https://tson.io/2027/41/m/core.tn?sha256=b496a1de390e21e65a3512304fd41da98f3af47fa072f6bf8852b18b94545d54"
+!!id:"https://tson.io/2027/41/m/core.tn?sha256=350c9914265d7eecbbd4a421d0b07bc9c3547c5553d8d5536dd7f9c6893065cd"
 !!import:"https://tson.io/2027/41/m/numeric.tn?sha256=fa896221162c7b107f4da8fa7c1d445ab36c47b7af58951049d19000de94d962"
-!!import:"https://tson.io/2027/41/m/net.tn?sha256=4355a484d5a3fb107f2a020f916d56cb62b7ece8930ada7bab04c004b48bc230"
+!!import:"https://tson.io/2027/41/m/net.tn?sha256=6045d563a189b7d36444f689aa92e343a7239d7e18d1cbd790c1487a34ffd8c5"
+!!import:"https://tson.io/2027/41/m/uuid.tn?sha256=2b7caa0ccfdbc9f0ec0044a87ed96aa6ec0bfc1b19e4ab3859869a60430da425"
+!!import:"https://tson.io/2027/41/m/http.tn?sha256=17db710e4603d312a1f3cb0b68c08c638aa7459311c6137868e15bc26e470ee4"
 @doc:"""
-  TSON core: the numeric and network types in one import. It imports
-  numeric.tn and net.tn, and declares the author annotations, none of which
-  changes what a type admits ([TSON-SCHEMA] §6, §9). A schema naming a
-  temporal type imports temporal.tn beside it.
+  TSON core: the numeric, network, UUID and media types in one import. It
+  imports numeric.tn, net.tn, uuid.tn and http.tn, and declares the author
+  annotations, none of which changes what a type admits ([TSON-SCHEMA] §6,
+  §9). A schema naming a temporal type imports temporal.tn beside it.
   """
 !schema {
   @doc:"""

@@ -1,4 +1,4 @@
-package io.ltr8.tson.internet.schema;
+package io.ltr8.tson.http.schema;
 
 import io.ltr8.http.MediaType;
 import org.junit.jupiter.api.Test;

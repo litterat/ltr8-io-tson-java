@@ -2,8 +2,8 @@
 
 The resolved-schema model (pure records, sealed interfaces, enums — §8's model), one package per namespace its entries
 are declared in (`schema.meta`, `unicode`, `numeric`, `binary`; `schema.atom` holds the atom contract and the
-families' shared facet mechanics; temporal.tn's and net.tn's records are `ltr8-tson-temporal`'s and
-`ltr8-tson-internet`'s),
+families' shared facet mechanics; temporal.tn's, net.tn's, uuid.tn's and http.tn's records are each their library
+module's),
 `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`, `TsonBundledSchemas`, and `schema.resolved`, exported to
 `tson-compiler` alone. Read
 `design/linking-and-compilation.md` for the registry and identity, `design/namespace-types-and-value-entries.md` for
@@ -35,6 +35,6 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 - `register` refuses a schema linked in another registry, a fork's base included: a schema built by hand names the
   registry it is registered in.
 - The registry never overwrites an identity. Bundled schema text comes from `spec/m/` at build time and is verified
-  against the held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`, `TsonInternet.SHA256`, `TsonPolicy.SHA256`)
-  on every load: after editing one, run `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves the
-  three it holds; temporal.tn's, net.tn's and policy.tn's texts are their libraries'.
+  against the held digests (`TsonBundledSchemas`', and each library module's `SHA256`) on every load: after editing
+  one, run `scripts/restamp-bundled-schemas.sh`. `TsonBundledSchemas.fetch` serves the three it holds; the other
+  bundled documents' texts are their libraries'.

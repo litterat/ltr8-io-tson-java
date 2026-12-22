@@ -25,7 +25,7 @@ class UuidVersionCoherenceTest {
     @Test
     void aVersionPastTheFieldIsRefusedAtSchemaLoad() {
         for (String declaration : new String[] {"v => !uuid ^ { version: 16 }", "v => !uuid ^ { version: 99 }",
-                "v => !net.uuid_type { version: 16 }"}) {
+                "v => !uuid_type { version: 16 }"}) {
             SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
                     () -> Tson.standard().resolve(schema("uuid-version-past-field", declaration)), declaration);
             assertTrue(thrown.getMessage().matches("(?s).*version (16|99) is outside the family range 0-15.*"),

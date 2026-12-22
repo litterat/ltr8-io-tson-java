@@ -1,0 +1,24 @@
+!!id:"https://tson.io/2027/41/m/http-resolved.tn"
+!!import:"https://tson.io/2027/41/m/meta.tn"
+@doc:"""
+  Resolver-output fixture for http.tn (2027 Revision 41 draft).
+  Parse the source schema, run the resolver, canonicalise, compare.
+  Conventions as in meta-resolved.tn, and the header note in
+  numeric-resolved.tn applies here: http.tn imports meta.tn alone, its
+  constructor is a member of the schema map nested as its entry `http`,
+  and its instance is at its root.
+  """
+!schema {
+  http => !meta.schema {
+    media_type_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
+      chain            => !meta.record_field { type: meta.type_chain  optional: true }
+      spec             => !meta.record_field { type: text      optional: true  role: FIXED    value: "https://www.rfc-editor.org/rfc/rfc6838" }
+      allow_parameters => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: false }
+      types            => !meta.record_field { type: { of: !meta.array { element_type: text } }  optional: true }
+      suffixes         => !meta.record_field { type: { of: !meta.array { element_type: text } }  optional: true }
+    } }
+  }
+
+  @atom.ordering:NONE @atom.bounded:false
+  media_type => !http.media_type_type {}
+}

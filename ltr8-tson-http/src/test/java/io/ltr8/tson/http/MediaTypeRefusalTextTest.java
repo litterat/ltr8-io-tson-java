@@ -1,4 +1,4 @@
-package io.ltr8.tson.internet;
+package io.ltr8.tson.http;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -8,7 +8,7 @@ import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.internet.schema.MediaTypeType;
+import io.ltr8.tson.http.schema.MediaTypeType;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;

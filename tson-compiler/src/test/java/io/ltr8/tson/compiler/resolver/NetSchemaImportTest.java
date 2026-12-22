@@ -59,9 +59,9 @@ class NetSchemaImportTest {
         TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
 
         TsonResolvedSchema net = parseNet(registry);
-        // `net`, its eleven constructors and the twelve instances at the root; the arrays its fields write --
-        // `within`/`excluding` are `[cidr4]` or `[cidr6]` and `types`/`suffixes` `[text]` -- are written in place.
-        assertEquals(29, net.entries().size(), "expected every net.tn declaration to resolve");
+        // `net`, its twelve members (ten constructors, `scheme_set` and `scheme_name`) and the twelve instances at the
+        // root; the arrays its fields write, `within`/`excluding` being `[cidr4]` or `[cidr6]`, are written in place.
+        assertEquals(25, net.entries().size(), "expected every net.tn declaration to resolve");
 
         TsonSchema registered = registry.register(TsonSchemaLinker.link(net, registry));
 

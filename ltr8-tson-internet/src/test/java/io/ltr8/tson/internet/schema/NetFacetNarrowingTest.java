@@ -12,22 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * [TSON-SCHEMA] §5.7 over net.tn's facets that resist the ordinary rules: {@code version}, settable where the source
- * left it unset, restatable and never changed, and the {@code within}/{@code excluding} pair, ordinary set facets that
- * narrow in opposite directions ({@code within} shrinks, {@code excluding} grows).
+ * [TSON-SCHEMA] §5.7 over net.tn's facets that resist the ordinary rules: the {@code within}/{@code excluding} pair,
+ * ordinary set facets that narrow in opposite directions ({@code within} shrinks, {@code excluding} grows).
  */
 class NetFacetNarrowingTest {
 
     private static List<String> refine(Atom source, Atom refined) {
         return source.constraintsCheck(refined);
-    }
-
-    /** A version names a layout, not a bound: no v7 UUID is a v4 UUID, so a change claims a false IS-A. */
-    @Test
-    void aUuidVersionIsSettableOnceAndThenFixed() {
-        assertEquals(List.of(), refine(new UuidType(Optional.empty()), new UuidType(Optional.of(4L))));
-        assertEquals(List.of(), refine(new UuidType(Optional.of(4L)), new UuidType(Optional.of(4L))));
-        assertFalse(refine(new UuidType(Optional.of(4L)), new UuidType(Optional.of(7L))).isEmpty());
     }
 
     private static Ipv4Type ipv4(List<CidrInet4Network> within, List<CidrInet4Network> excluding) {

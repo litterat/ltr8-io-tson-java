@@ -59,8 +59,8 @@ including records, record groups, enums and some in-built types. The `2027/41` i
 URIs is the draft year/revision marker from the spec's release scheme.
 
 ```tson
-!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=f5f9cbe56b0e662e6deb3c294164952418bb5197cf2c72c10a897432b2541225"
-!!import:"https://tson.io/2027/41/m/core.tn?sha256=b496a1de390e21e65a3512304fd41da98f3af47fa072f6bf8852b18b94545d54"
+!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=2f69ee261c42c16f75d7377bbef282a5d5875680764b241fb24e1c317eb22613"
+!!import:"https://tson.io/2027/41/m/core.tn?sha256=350c9914265d7eecbbd4a421d0b07bc9c3547c5553d8d5536dd7f9c6893065cd"
 !!import:"https://tson.io/2027/41/m/temporal.tn?sha256=daf524d41ac17efcda52e5573fdbcf1fb448104fde87b76b524143e09b1ecc10"
 @doc:"An example schema from `tson init-example` -- a short tour of TSON. Edit this file or person-data.tn, then re-run tson validate to see what changes."
 !schema {
@@ -594,18 +594,19 @@ and a value of it, may share a document either way round. Every name a schema wr
 its own entries and its imports, transitively. A bundled document's root holds only what an author writes, bare
 (`text`, `integer`, `boolean`, `enum`, `set`, `@doc`, `uuid`, `int32`, …); its machinery sits under a prefix and is
 written by its path (`meta.record`, `meta.identifier`, `meta.type_ref`, `meta.ref<meta.record>`, `@atom.ordering`,
-`net.uuid_type`). The kernel, meta.tn, holds the structural vocabulary; the data-format libraries numeric.tn,
-temporal.tn and net.tn each import it alone, with their instances at their root (`int32`, `date`, `uuid`) and their
-constructors under a map of their own (`numeric.decimal_type`, `temporal.date_type`, `net.uuid_type`); core.tn imports
-numeric.tn and net.tn and adds the author annotations (`@title`, `@deprecated`, …). Import core.tn for those, temporal.tn
-beside it for `date` and its kin, or only the libraries you want: a schema importing temporal.tn alone sees `date` and no
-`int32`. temporal.tn is a library a processor is composed with (`Tson.builder().standard().library(TsonTemporal.LIBRARY)`,
-as the `tson` command composes it), not one of the standard libraries `Tson.of` serves; so is policy.tn, the
-processor policy's vocabulary (`TsonPolicy.LIBRARY`), whose library binds a policy document to its records. A
-schema importing core reserves `meta`, `atom`, `numeric`, `unicode`, `net`, `binary` and every root name of those
-documents and of core, leaving `record`, `identifier`, `type_ref` and `kind` free. The
-kernel imports nothing and applies only its own constructors, a cycle closed by pre-loading a hand-written bootstrap
-(`KernelBootstrapResolver`) rather than resolving it from a document. See
+`net.ipv4_type`). The kernel, meta.tn, holds the structural vocabulary; the data-format libraries numeric.tn,
+temporal.tn, net.tn, uuid.tn and http.tn each import it alone, with their instances at their root (`int32`, `date`,
+`ipv4`, `uuid`, `media_type`) and their constructors under a map of their own (`numeric.decimal_type`,
+`temporal.date_type`, `net.ipv4_type`, `http.media_type_type`), uuid.tn's `uuid_type` at its root beside `uuid`;
+core.tn imports numeric.tn, net.tn, uuid.tn and http.tn and adds the author annotations (`@title`, `@deprecated`, …).
+Import core.tn for those, temporal.tn beside it for `date` and its kin, or only the libraries you want: a schema
+importing temporal.tn alone sees `date` and no `int32`. temporal.tn is a library a processor is composed with
+(`Tson.builder().standard().library(TsonTemporal.LIBRARY)`, as the `tson` command composes it), not one of the
+standard libraries `Tson.of` serves; so is policy.tn, the processor policy's vocabulary (`TsonPolicy.LIBRARY`), whose
+library binds a policy document to its records. A schema importing core reserves `meta`, `atom`, `numeric`,
+`unicode`, `net`, `http`, `binary` and every root name of those documents and of core, leaving `record`,
+`identifier`, `type_ref` and `kind` free. The kernel imports nothing and applies only its own constructors, a cycle
+closed by pre-loading a hand-written bootstrap (`KernelBootstrapResolver`) rather than resolving it from a document. See
 [design/resolver-vocabulary-and-bootstrap.md](design/resolver-vocabulary-and-bootstrap.md) for the invariants the
 bootstrap keeps.
 

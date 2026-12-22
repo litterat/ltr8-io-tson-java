@@ -114,9 +114,10 @@ answer the same way. `AtomVocabulary.forTypedPosition` is the lookup (`DataClass
 `AtomType<T>` is a built-in atom's parsing contract (§5.2), over text: `read(String)`, `write(T)`, and `boundTo`, the
 family reading into a caller's target, bound once where the reader is built.
 
-**Each name denotes the type its library declares under it** — the kernel's (meta.tn), numeric.tn's, temporal.tn's or
-net.tn's (`uuid`, `uri`, `email` and the network types `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `hostname`, `host`,
-`media_type`) — so a document keeps its meaning when it moves under a schema importing that library ([TSON-DATA] §5.6).
+**Each name denotes the type its library declares under it** — the kernel's (meta.tn), numeric.tn's, temporal.tn's,
+net.tn's (`uri`, `email` and the network types `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `hostname`, `host`), uuid.tn's
+(`uuid`) or http.tn's (`media_type`) — so a document keeps its meaning when it moves under a schema importing that
+library ([TSON-DATA] §5.6).
 `HostnameParser` reads a domain name in either label form to an `io.ltr8.internet.HostName`, `HostParser` a host name or an
 address to an `io.ltr8.internet.Host`, and `MediaTypeParser` a media type with its parameters to an `io.ltr8.http.MediaType`
 ([TSON-DATA] §5.5). All three are string-class, and a `String` target receives the canonical text — lowercase U-labels, a
@@ -180,8 +181,8 @@ does narrow, such as a media type that must parse, is a type of its own.
   (`numeric.IntegerType`, `unicode.TextType`, …, the kernel's `*_type` shape) and a same-named `*Parser` in the
   unexported `atom.parser` that holds one and does the `read`/`write`/validate work. A library with a module of its own
   holds both: `ltr8-tson-temporal`'s records are public in `io.ltr8.tson.temporal.schema` and its parsers
-  package-private beside the library, in `io.ltr8.tson.temporal`, and `ltr8-tson-internet`'s likewise in
-  `io.ltr8.tson.internet`.
+  package-private beside the library, in `io.ltr8.tson.temporal`, and `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and
+  `ltr8-tson-http`'s likewise in `io.ltr8.tson.internet`, `io.ltr8.tson.uuid` and `io.ltr8.tson.http`.
 - **`RegexParser` returns `String`, and `TextType.pattern`/`UriType.pattern` are `Optional<String>`, not `Pattern`**:
   `regex` IS-A piece of text (§5.8), and a plain equatable `String` binds generically with no `DataBridge`. The text is
   validated by `IRegex.parse` (`unicode.regex_type`'s `spec` is fixed to RFC 9485; `java.util.regex`'s grammar is a superset)

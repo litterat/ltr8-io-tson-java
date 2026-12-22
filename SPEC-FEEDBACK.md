@@ -126,13 +126,13 @@ RFC's and whose four bits are 4, or refuses it. Nothing but the facet enforces a
 **What is running.** The facet judges both. `version: N` admits a UUID whose variant is RFC 9562's and whose
 version field is N, and every other UUID is a validation error: one of another variant "is not of RFC 9562's
 variant and has no version", the Nil and Max UUIDs among them, under any `version`. A `uuid` with no `version`
-admits every variant. `net.tn`'s `@doc` still reads as §5.5 does.
+admits every variant. `uuid.tn`'s `@doc` still reads as §5.5 does.
 
 **The interpretation chosen.** A UUID has a version only within RFC 9562's variant, so "whose RFC 9562 version
 field equals it" is read as naming a field that exists there alone. The literal reading compares four bits that
 are not a version, and so admits under `version: 7` a value the facet exists to refuse.
 
-**Suggested resolution.** §5.5 and `net.uuid_type`'s `@doc` say it: `version` admits a UUID of RFC 9562's variant
+**Suggested resolution.** §5.5 and `uuid_type`'s `@doc` (#29) say it: `version` admits a UUID of RFC 9562's variant
 whose version field equals it, and a UUID of any other variant is a validation error under any `version`.
 
 ## 5. §7.4, §5.5: `uuid`'s `version` has no stated bound, so whether `version: 99` is a schema is not said
@@ -151,7 +151,7 @@ outside its family's range. 0 and 9 to 15, which RFC 9562 defines no layout for,
 refused whether or not the list names its family. The bound is the field's width, because that is what no UUID
 can exceed; the versions defined today are what a later RFC adds to.
 
-**Suggested resolution.** §5.5 bounds `version` to 0 to 15, and §7.4's list and `net.uuid_type`'s `@doc` name it.
+**Suggested resolution.** §5.5 bounds `version` to 0 to 15, and §7.4's list and `uuid_type`'s `@doc` (#29) name it.
 
 ## 6. §5.5: a `uuid` is narrowed to one version, and neither to several nor to a variant
 
@@ -170,17 +170,17 @@ admitted, and refuses at construction a version outside 0 to 15 and a set of ver
 that excludes RFC 9562's. `version: N` is mapped onto the one-member set; the rest is unreachable from a schema.
 What follows is a proposal and is not built.
 
-**Suggested resolution.** `net.uuid_type` takes two set facets in place of `version`, each declared as
-`net.scheme_set` is:
+**Suggested resolution.** `uuid_type` (#29) takes two set facets in place of `version`, each declared as
+`net.scheme_set` is, beside it in `uuid.tn`:
 
     uuid_variant     => !enum [ncs ietf microsoft reserved]
-    uuid_variant_set => !meta.set_type { element_type: net.uuid_variant  min_items: 1 }
-    uuid_version_set => !meta.set_type { element_type: numeric.count     min_items: 1 }
+    uuid_variant_set => !meta.set_type { element_type: uuid_variant  min_items: 1 }
+    uuid_version_set => !meta.set_type { element_type: numeric.count  min_items: 1 }
 
     uuid_type => meta.atom & atom.specification & {
       spec?:     = "https://www.rfc-editor.org/rfc/rfc9562"
-      variants?: net.uuid_variant_set
-      versions?: net.uuid_version_set
+      variants?: uuid_variant_set
+      versions?: uuid_version_set
     }
 
 `variants` admits a UUID whose variant is a member. `versions` admits a UUID of RFC 9562's variant whose version is
@@ -192,7 +192,7 @@ The variant is named for the body that defines it and not `rfc9562`, so that the
 
 ## 7. §5.5: what an entry of `media_type`'s `types` and `suffixes` must be is not said
 
-`net.media_type_type`'s `types` and `suffixes` are each `[text]`. Its `@doc` says "`types` lists the top-level types
+`http.media_type_type`'s (#29) `types` and `suffixes` are each `[text]`. Its `@doc` says "`types` lists the top-level types
 admitted" and "`suffixes` lists RFC 6839 structured suffixes: a suffix admits a subtype ending `+` and the suffix,
 and the subtype that is the suffix itself", and §5.5 adds nothing. Neither says which texts are entries, and three
 kinds of text separate the readings:
@@ -212,7 +212,7 @@ no `+`; any other is a resolver error at schema load. So `""`, `-json` and `json
 suffix itself, so a suffix is a possible subtype, which is a restricted name. Reading it as "what may follow a `+`"
 admits entries for which that clause names no subtype.
 
-**Suggested resolution.** `net.media_type_type`'s `@doc` and §5.5 say that an entry of `types` and of `suffixes`
+**Suggested resolution.** `http.media_type_type`'s `@doc` and §5.5 say that an entry of `types` and of `suffixes`
 is an RFC 6838 `restricted-name`, that a suffix holds no `+`, and that any other entry is a resolver error.
 
 ## 8. [TSON-DATA] §5.4: "preserves the offset as written" cannot hold in every host
@@ -363,12 +363,12 @@ what is running.
 
 `net.ipv4_type`, `ipv6_type`, `cidr4_type` and `cidr6_type` declare `within?: [cidr4]` (or `[cidr6]`), and the
 `@doc` admits an address that "lies inside at least one `within` network, where any is given".
-`net.media_type_type` declares `types?: [text]` and `suffixes?: [text]`. None says what an empty list is: read
+`http.media_type_type` declares `types?: [text]` and `suffixes?: [text]`. None says what an empty list is: read
 literally, `within: []` gives no network, so "where any is given" makes it no restriction at all, while "inside at
 least one" makes it admit nothing. `uri`'s `schemes` has no such gap: `net.scheme_set` is `min_items: 1`.
 
 **What is running.** An empty `within`, `types` or `suffixes` is a resolver error at schema load
-(`!ipv4 ^ { within: [] }`, `!net.media_type_type { types: [] }`), as an empty `schemes` already is. An empty
+(`!ipv4 ^ { within: [] }`, `!http.media_type_type { types: [] }`), as an empty `schemes` already is. An empty
 `excluding` excludes nothing, and a list never written leaves its option unrestricted. The `ltr8-*` libraries
 behind these atoms refuse an empty admitting list when a parser is built. Vectors:
 `class2/schema/invalid/an-empty-*`, `class2/schema/valid/an-empty-excluding-list-excludes-nothing`.
@@ -433,7 +433,7 @@ promise lengths a processor built on them cannot read.
 |---|---|---|---|
 | the numeric constructors | 128 | 1,024 | UTF-8 bytes of the text |
 | `net.uri_type`, `net.iri_type` | 8,192 | 65,536 | UTF-8 bytes of the text |
-| `net.media_type_type` | 1,024 | 8,192 | UTF-8 bytes of the text |
+| `http.media_type_type` | 1,024 | 8,192 | UTF-8 bytes of the text |
 | `temporal.duration_type`, `temporal.period_type` | 64 | 512 | UTF-8 bytes of the text |
 | `net.email_type` | 1,024 | 8,192 | UTF-8 bytes of the text |
 | `binary.bytes_type` | 16,777,216 | 134,217,728 | octets decoded |
@@ -704,14 +704,14 @@ collects every error it continues past. A refusal is an exception, so each error
 the limit as a refusal, as every other limit is: the document is rejected by the errors already reported, so stopping
 loses no verdict. §8.1's "SHOULD continue processing" then reads "up to the diagnostics limit".
 
-## 20. §5.5, `net.tn`: `hostname`, `host` and `media_type` have no length facet, and nothing else bounds a media type
+## 20. §5.5: `hostname`, `host` and `media_type` have no length facet, and nothing else bounds a media type
 
-**The problem.** In `net.tn` only `email_type` and `uri_type` compose `unicode.text_type` (as `iri_type` does in
-`meta.tn`), so only they offer `min_length`, `max_length`, `length` and `pattern`. Of the rest, three have a value
-whose text varies without a useful bound:
+**The problem.** In `net.tn` and `http.tn` (#29) only `email_type` and `uri_type` compose `unicode.text_type` (as
+`iri_type` does in `meta.tn`), so only they offer `min_length`, `max_length`, `length` and `pattern`. Of the rest,
+three have a value whose text varies without a useful bound:
 
 - **`media_type`.** Its parameters are unbounded in number and length, so no facet bounds it:
-  `content_type => !net.media_type_type { allow_parameters: true }` admits a 10 MB value, and an author cannot write
+  `content_type => !http.media_type_type { allow_parameters: true }` admits a 10 MB value, and an author cannot write
   `max_length` to stop it. #17's library limit of 1,024 code points is a processor's and not the schema's.
 - **`hostname`.** The 253 octets of its A-label form are the grammar's own bound. An author who wants a single label,
   or a short name for a column, cannot write it; `pattern` (`[^.]+\.example\.com`) is missing for the same reason.
@@ -729,11 +729,11 @@ never does.
 `normalization`'s form, and that every facet and comparison judges that text. A host name's value is the name, and a
 media type's is its type, subtype and parameter map: compared without case, with spellings merged. Composing
 `text_type` would bring in that rule, along with `normalization` and `members`. The rule that does fit is that each of
-the three has a **canonical text**, one per value (`net.tn` states each: U-labels; the member's own text; lowercase
-with sorted parameters). So a facet that judges the canonical text judges the value, and never a spelling.
+the three has a **canonical text**, one per value (`net.tn` and `http.tn` state each: U-labels; the member's own text;
+lowercase with sorted parameters). So a facet that judges the canonical text judges the value, and never a spelling.
 
-**What is running.** As `net.tn` declares: no length or pattern facet on the three, and the refinement above is a
-resolver error. The `ltr8-*` libraries bound each text at a processor's limit (#17), not at a schema's.
+**What is running.** As `net.tn` and `http.tn` declare: no length or pattern facet on the three, and the refinement
+above is a resolver error. The `ltr8-*` libraries bound each text at a processor's limit (#17), not at a schema's.
 
 **Suggested resolution.**
 - Split `text_type`'s length facets into a constructor of their own, `unicode.length_type` with `min_length`,
@@ -847,10 +847,8 @@ is not changed, and the statements it diverges from are listed after it.
   declare `iri`, `iri_reference` and a map `net` of its own; one importing `net.tn` or `core.tn` has the IRI names.
 - **`atom.specification`'s `spec` is `text`**: an address a reader follows and no rule reads, so it needs no IRI type
   the kernel could not name.
-- **Not built:** the network families as a module of their own (their document, constraint records, parsers and the
-  host classes they bind to, as `ltr8-tson-temporal` holds temporal.tn's); `BACKLOG.md` has it. An `!!id` and an
-  `!!import` are read by the same grammar (#26), but the header is not stated as typed by `meta.schema_reference`,
-  which §2.2.1 would have to say.
+- **Not built:** an `!!id` and an `!!import` are read by the same grammar (#26), but the header is not stated as
+  typed by `meta.schema_reference`, which §2.2.1 would have to say.
 
 **The statements it diverges from.**
 - §9's table, the kernel's row: roots "`void`, `boolean`, `integer`, `int64`, `text`, `bytes`, `iri`,
@@ -918,8 +916,9 @@ that parses them.
 
 **What is running.** The behaviour below, which the text of Parts 1 and 2 does not state: `spec/m/core.tn` and
 `spec/m/temporal.tn` are changed, and the two parts are not.
-- `core.tn` imports `numeric.tn` and `net.tn`. A schema writing `date`, `time`, `datetime`, `duration` or `period`
-  imports `temporal.tn`, and in a schema whose closure does not hold it those names and `temporal` are free.
+- `core.tn` imports `numeric.tn`, `net.tn`, `uuid.tn` and `http.tn` (#29). A schema writing `date`, `time`,
+  `datetime`, `duration` or `period` imports `temporal.tn`, and in a schema whose closure does not hold it those names
+  and `temporal` are free.
 - A processor is built over the kernel and the libraries it is given. The vocabulary a document with no import has
   is the kernel's rows and those libraries' rows, each library whole. `!date` under a processor not given the
   temporal library is the resolver error any name outside the vocabulary is.
@@ -928,14 +927,14 @@ that parses them.
 - `policy.tn` is held the same way, though it declares no built-in name: a processor not given its library refuses a
   document or schema importing it as one that cannot be obtained, the identity named, and a deployment's policy
   document reads only under a processor given it. The processor built with no libraries named holds the kernel,
-  `numeric.tn`, `net.tn` and `core.tn`.
-- The `tson` command and the Class 2 conformance runner are built over all three and policy.tn's, the Class 1
-  runner over the three: the corpus exercises every row and every bundled document.
+  `numeric.tn`, `net.tn`, `uuid.tn`, `http.tn` and `core.tn`.
+- The `tson` command and the Class 2 conformance runner are built over all five libraries and policy.tn's, the
+  Class 1 runner over the five: the corpus exercises every row and every bundled document.
 
 **The statements it diverges from.**
 - §9: "Implementations MUST pre-load the kernel (§3.4, §10.1) and SHOULD pre-load the libraries", over "Six bundled
   documents". A processor here pre-loads the kernel and the documents of the libraries it is given, so one given
-  neither temporal.tn's nor policy.tn's pre-loads four of the six.
+  neither temporal.tn's nor policy.tn's pre-loads six of the eight (#29).
 - §1.5's artifact table: `core.tn` is "The bundle: imports the three libraries".
 - §1.6: the first example imports `core.tn` alone and writes `due?: date`. It is refused, `date` unresolved, until
   it imports `temporal.tn` too.
@@ -1111,3 +1110,78 @@ still refused, since there the deployment states the figure itself rather than i
 range, or documenting a lower ceiling for it, caps a larger configured value at the most it holds, and reports the
 limit it applies". `policy.tn`'s `policy.limit` `@doc` follows. #17's ruling that `max_numeric_literal_length`
 becomes 1,024 removes this case for that limit and leaves the rule for `max_binary_size` and any later ceiling.
+
+## 29. §9, §1.5, [TSON-DATA] §5.5: `uuid` and `media_type` are libraries of their own, and uuid.tn's constructor has no map
+
+**The problem.** §9 puts "the network and identifier families" in `net.tn`, which declares `uuid` and `media_type`
+beside the address, host and URI families. Neither is read by the standards the rest of `net.tn` is: a UUID is RFC
+9562's and a media type RFC 6838's and RFC 9110's. An implementation that holds each library as a module of its own
+(its document, its constraint records, its parsers, the host classes its values bind to, and the library those are
+read through) cannot hold `net.tn` as one unit: it carries a UUID reader and a media type reader for every schema
+that writes an address, and the network library depends on two libraries it has no other use for.
+
+Taking them out meets a second problem. §9's placement convention puts "a library's [machinery] under one map of its
+own name", and a UUID library's own name is `uuid`, the root an author writes. §2.2.3 has "a map's name [collide] with
+any entry of that name that is no schema map", and in one document the two would be one key twice ([TSON-DATA] §2.6),
+so the convention cannot be met.
+
+**What is running.** The layout below, on this branch's `spec/m/` and the engine; the text of Parts 1 and 2 is not
+changed, and the statements it diverges from are listed after it.
+- **`uuid.tn`** (`https://tson.io/2027/41/m/uuid.tn`) imports the kernel alone and declares two entries, both at its
+  root and no map: the constructor `uuid_type`, with `spec` pinned to RFC 9562 and `version` a `numeric.count`, and
+  `uuid => !uuid_type {}`.
+- **`http.tn`** (`https://tson.io/2027/41/m/http.tn`) imports the kernel alone and declares the map `http`, holding
+  `http.media_type_type`, and `media_type => !http.media_type_type {}` at its root.
+- **`net.tn` declares neither family**: its root holds `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `hostname`,
+  `host`, `uri_reference`, `uri`, `iri_reference` and `iri`, and `net` its ten constructors, `net.scheme_set` and
+  `net.scheme_name`.
+- **`core.tn` imports both** beside `numeric.tn` and `net.tn`, so a schema importing `core.tn` writes `uuid` and
+  `media_type` as it did, and reserves `uuid_type` at the root and `http` as a map name. A schema importing `net.tn`
+  alone names neither and may declare `uuid`, `media_type` and a map `http` of its own; one importing `uuid.tn` or
+  `http.tn` alone has that family and the kernel's vocabulary.
+- **A processor holds them as it holds `net.tn`** (#24): the processor built with no libraries named holds both, so a
+  schemaless `!uuid` or `!media_type` reads as it did. The families' facets, grammars and value spaces are unchanged.
+
+**The choice it rests on, not ruled.** Where `uuid_type` sits, the convention being unmeetable:
+- **At the root, no map** (running). The constructor is named by what it is, as every other constructor is, and the
+  path is one word. It is the one bundled constructor outside a map, and it reserves a root name, `uuid_type`, in
+  every schema importing `core.tn`: such a schema can no longer declare its own `uuid_type`.
+- **A map named for the family's concept.** Keeps the convention, at the cost of a second word for one concept: the
+  word for what a UUID is, an identifier, is the kernel's `meta.identifier`'s and `unicode.identifier_type`'s, a name's
+  grammar, so the map is either that word in a second meaning or a new one.
+- **A member of the kernel's open `binary`** (`binary.uuid_type`). Reserves no new name, but files a UUID's
+  constructor with `bytes`', whose text forms are RFC 4648's and not a UUID's, in a map two unrelated documents then
+  declare.
+
+**The statements it diverges from.**
+- §9: "Six bundled documents carry the series' vocabulary"; there are eight. Its placement convention, "a library's
+  under one map of its own name", which `uuid.tn` does not meet, and its examples of what an author writes by path,
+  "`!net.uuid_type {}`", which is `!uuid_type {}`.
+- §9's table: the `net.tn` row's roots list `media_type` and `uuid`, and its maps `net.media_type_type` and
+  `net.uuid_type`; there is no row for `uuid.tn` or `http.tn`; the `core.tn` row's imports are `numeric.tn`,
+  `temporal.tn`, `net.tn` (#24) where they are `numeric.tn`, `net.tn`, `uuid.tn`, `http.tn`.
+- §9: "the canonical instance lives in the same document — … `media_type`, `uri_reference`, `uri` and `uuid` in
+  `net.tn`"; the two are `http.tn`'s and `uuid.tn`'s.
+- §2.2.3: a schema importing `core.tn` reserves "the map names `meta`, `atom`, `numeric`, `unicode`, `net`, `binary`
+  and `temporal`"; it reserves `http` and not `temporal` (#24), and the root `uuid_type`.
+- §1.5's artifact table: `net.tn` is "the address, network, host-name, host, media-type, URI, UUID and email
+  families"; `uuid.tn` and `http.tn` have no row.
+- §3.1's chain: "library (numeric.tn, temporal.tn, net.tn)"; §3.3.4: "`uuid` from `net.tn`".
+- The constructor's path, `net.uuid_type`, in §3.3.1 ("`!net.uuid_type {}`"), §4.1 ("`net.uuid_type => meta.atom &
+  atom.specification & { … }`"), §5.5 ("`net.uuid_type.version`"), §5.7's table ("`user_id => !net.uuid_type {}`")
+  and §7.4 ("`meta.ref<net.uuid_type>`"); it is `uuid_type`. §13.1's RFC 6838 and RFC 6839 rows name
+  `net.media_type_type`, which is `http.media_type_type`.
+- §13.2 has no row for `uuid.tn` or `http.tn`; its `net.tn` and `core.tn` rows carry the changed documents' digests.
+- [TSON-DATA] §5.5's table: `!uuid` and `!media_type` in the library column as `net`, with the column's paragraph
+  naming `net` "the network and identifier library `net.tn`"; [TSON-DATA] §5.1: a schema imports "`numeric.tn`,
+  `temporal.tn` or `net.tn` for each family's rows, or `core.tn`, which imports the three libraries".
+
+[TSON-JSON] item 17 and item 22, and §5's kinds row, are edited to the layout above.
+
+**What it costs.** A schema importing `net.tn` alone and writing `uuid` or `media_type` imports `uuid.tn` or `http.tn`
+beside it; one importing `core.tn` changes nothing. `uuid_type` and `http` are reserved names in a `core.tn` closure.
+
+**Suggested resolution.** §9 lists eight documents, with rows for `uuid.tn` and `http.tn`, `net.tn`'s row without the
+two families and `core.tn` importing both; its convention is stated for the choice ruled above, and the passages
+listed name the constructors by their paths there. §1.5, §3.1, §3.3.4 and §13.1 follow, §13.2 gains the two rows, and
+[TSON-DATA] §5.5's library column names `uuid` and `http`.

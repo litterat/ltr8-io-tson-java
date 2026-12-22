@@ -100,9 +100,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   the host class a binding asks for);
   `io.ltr8.tson.atom.parser` is the kernel's and numeric.tn's family implementations and is **unexported**, on
   the same terms as `tson-compiler`'s own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint
-  record), `tson-base`, `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-tson-internet`
-  (transitively: `StandardLibraries.NET` is its library), `ltr8-iregex`, `ltr8-bytes` and `ltr8-unicode-units`, which
-  quotes the text a refusal names by the rule every `ltr8` library quotes by.
+  record), `tson-base`, `ltr8-number` (transitively: `DataNumbers.GRAMMAR` is a `NumberGrammar`), `ltr8-tson-internet`,
+  `ltr8-tson-uuid` and `ltr8-tson-http` (transitively: `StandardLibraries.NET`, `UUID` and `HTTP` are their libraries),
+  `ltr8-iregex`, `ltr8-bytes` and `ltr8-unicode-units`, which quotes the text a refusal names by the rule every `ltr8`
+  library quotes by.
   **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
   and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
   `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue`,
@@ -117,7 +118,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `ltr8-unicode-units`, and on nothing of `tson-atom`, which depends on it: what a parser is written with is
   `schema.atom`'s. Its text is `spec/m/temporal.tn`, packaged at the module's root, outside every package, because
   `TsonLibrary` reads it from `tson-schema` through the anchor class and a package resource would need an `opens`. So
-  `TsonBundledSchemas` holds three documents, and its `fetch` serves none of temporal.tn, net.tn and policy.tn.
+  `TsonBundledSchemas` holds three documents, and its `fetch` serves none of the documents whose library is a module of
+  its own.
   **No standard library, and only `tson-cli` in main code depends on it.** A processor has the built-in names of
   the libraries it is composed with and no others, a schemaless document's included, so whether `!date` reads is
   the processor's composition and not the engine's: `Tson.of` reads it as an unknown type, `Tson.builder()` with
@@ -125,16 +127,25 @@ module has a real `module-info.java`; module names mirror each module's root exp
   its import loadable, and a schema naming `date` imports it beside core.tn. The tests and both conformance runners
   compose it through `testShared`'s `WithTemporal`.
 - **`ltr8-tson-internet`** — `io.ltr8.tson.internet`: net.tn's library whole, `TsonInternet` (`ID`, `SHA256`,
-  `LIBRARY`) and the parsers, package-private; and `internet.schema`, the twelve constraint records, on temporal's
+  `LIBRARY`) and the parsers, package-private; and `internet.schema`, the ten constraint records, on temporal's
   terms. **What only the family uses is the family's**: the CIDR `within`/`excluding` emptiness rule
-  (`NetworkCoherence`) and the media type's refusal words (`MediaTypeDiagnostics`) live here, so `tson-schema` names no
-  `ltr8-internet` type and `tson-base` needs no `ltr8-http`. `HostDiagnostics` and `IriDiagnostics` stay in
-  `tson-base`, because the kernel's `SchemaReference` words its refusals with them. Depends on `tson-schema`,
-  `ltr8-internet` and `ltr8-http` (`requires transitive`: their values are host types the library binds, and the
-  records' network facets are the `CidrNetwork` pair), `ltr8-bind`, `ltr8-uuid`, `ltr8-iregex` and
-  `ltr8-unicode-units`, and on nothing of `tson-atom`. Its text is `spec/m/net.tn`, packaged as temporal's is. **A
-  standard library still**: core.tn imports net.tn, so `StandardLibraries.NET` is `TsonInternet.LIBRARY` and
-  `tson-atom` requires the module transitively, and `Tson.standard()` serves both documents.
+  (`NetworkCoherence`) lives here, so `tson-schema` names no `ltr8-internet` type. `HostDiagnostics` and
+  `IriDiagnostics` stay in `tson-base`, because the kernel's `SchemaReference` words its refusals with them. Depends on
+  `tson-schema`, `ltr8-internet` (`requires transitive`: its values are host types the library binds, and the records'
+  network facets are the `CidrNetwork` pair), `ltr8-bind`, `ltr8-iregex` and `ltr8-unicode-units`, and on nothing of
+  `tson-atom`. Its text is `spec/m/net.tn`, packaged as temporal's is. **A standard library still**: core.tn imports
+  net.tn, so `StandardLibraries.NET` is `TsonInternet.LIBRARY` and `tson-atom` requires the module transitively, and
+  `Tson.standard()` serves both documents.
+- **`ltr8-tson-uuid`** and **`ltr8-tson-http`** — `io.ltr8.tson.uuid` and `io.ltr8.tson.http`: uuid.tn's and
+  http.tn's libraries, `TsonUuid` and `TsonHttp`, each one family, its parser package-private and its record in
+  `uuid.schema` or `http.schema`, on temporal's terms. **One document and one module per `ltr8` library a family reads
+  through**: a family's text, record and parser change with the library beneath it, so `uuid` is `ltr8-uuid`'s and
+  `media_type` `ltr8-http`'s, and neither is net.tn's, which needs neither library. The media type's refusal words
+  (`MediaTypeDiagnostics`) are `ltr8-tson-http`'s. `ltr8-tson-uuid` requires `ltr8-uuid` not transitively, the value
+  being the JDK's; `ltr8-tson-http` requires `ltr8-http` transitively, for the host type. Neither depends on
+  `tson-atom` or the other. **Standard libraries**, on internet's terms: core.tn imports both, so
+  `StandardLibraries.UUID` and `HTTP` are their libraries, listed before `CORE`, and `tson-atom` requires both modules
+  transitively.
 - **`ltr8-tson-policy`** — `io.ltr8.tson.policy`: policy.tn's library and, in `policy.schema`, the records a
   policy document binds to. **The library binds its classes**, `policy.restriction_level` to `ltr8-unicode-identifier`'s
   `RestrictionLevel` by a name it states: the levels are Unicode's, and a second enum restating them would drift. So
@@ -200,17 +211,17 @@ module has a real `module-info.java`; module names mirror each module's root exp
 - **`ltr8-http`** — not a module of this build: the library `io.ltr8:ltr8-http`, of its own
   repository. **Only** `io.ltr8.http`: the values an HTTP field carries, of which it holds one, `MediaType` (RFC
   6838, RFC 9110 parameters), equal by type, subtype and parameter map, and `MediaTypeParser`, which admits only the
-  types and RFC 6839 suffixes given and, where told, no parameters. `ltr8-tson-internet`'s `MediaTypeType` judges a
+  types and RFC 6839 suffixes given and, where told, no parameters. `ltr8-tson-http`'s `MediaTypeType` judges a
   facet entry with its `MediaType.isRestrictedName`, the rule `build()` refuses by, and its parser maps the facets onto
   the parser's options. It depends on nothing. It is a module of its own so that `ltr8-internet` holds only the names
-  and addresses of an internet endpoint when it leaves this build; `ltr8-tson-internet` requires it transitively, for
+  and addresses of an internet endpoint when it leaves this build; `ltr8-tson-http` requires it transitively, for
   the host type.
 - **`ltr8-uuid`** — not a module of this build: the library `io.ltr8:ltr8-uuid`, of its own repository. **Only**
   `io.ltr8.uuid`: RFC 9562's UUIDs. The value is `java.util.UUID`; the library is strict parsing (`Uuids.parse`, the RFC's
   one text form, and `UuidParser`, which admits only the variants and versions given) and functions over that value
   (variant, version, timestamp, octets, octet order), never generation. It depends on nothing. It exists because
-  `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so net.tn's `uuid` family judges the text and its
-  `version` facet through a `UuidParser`. `ltr8-tson-internet` requires it, not transitively: the family's value is the
+  `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so uuid.tn's `uuid` family judges the text and its
+  `version` facet through a `UuidParser`. `ltr8-tson-uuid` requires it, not transitively: the family's value is the
   JDK's, so no public signature names the library.
 - **`ltr8-datetime`** — not a module of this build: the library `io.ltr8:ltr8-datetime`, of its own
   repository. **Only** `io.ltr8.datetime`: RFC 3339's `full-date`, `full-time` and `date-time`, and its

@@ -22,9 +22,12 @@ dependencies {
     // engine rather than through java.util.regex, which is a laxer superset.
     implementation("io.ltr8:ltr8-iregex:1.1.0")
 
-    // net.tn's library is its own module's; `StandardLibraries.NET` is it. `api`: a schema over it holds the library's
-    // constraint records as its bodies, so a caller walking one names their classes.
+    // net.tn's, uuid.tn's and http.tn's libraries are each their own module's; `StandardLibraries.NET`, `UUID` and
+    // `HTTP` are they. `api`: a schema over one holds the library's constraint records as its bodies, so a caller
+    // walking one names their classes.
     api(project(":ltr8-tson-internet"))
+    api(project(":ltr8-tson-uuid"))
+    api(project(":ltr8-tson-http"))
 
     // TSON's `bytes` atom is RFC 4648's alphabets, padded, which java.util.Base64 is laxer than, so BytesParser reads
     // and writes through ltr8-bytes. `implementation`: the value is a byte[], and no public signature names the library.

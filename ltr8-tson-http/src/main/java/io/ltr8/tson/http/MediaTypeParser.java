@@ -1,4 +1,4 @@
-package io.ltr8.tson.internet;
+package io.ltr8.tson.http;
 
 import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.tson.schema.atom.LengthRefusal;
@@ -10,7 +10,7 @@ import io.ltr8.http.MediaTypeSyntaxException.Reason;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.internet.schema.MediaTypeType;
+import io.ltr8.tson.http.schema.MediaTypeType;
 import io.ltr8.unicode.units.Quote;
 
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Parses and validates against net.tn's {@code net.media_type_type} (net.tn's {@code media_type}): a media type and its
+ * Parses and validates against http.tn's constructor (http.tn's {@code media_type}): a media type and its
  * parameters, read to an {@link MediaType}, whose grammar and equality are {@code io.ltr8.http}'s. A token that is not
  * a media type is a parse failure; one outside a facet is a constraint violation, the value being a media type.
  *
@@ -33,10 +33,10 @@ import java.util.Optional;
  */
 final class MediaTypeParser implements AtomTypeParser<MediaType> {
 
-    /** net.tn's annotation name -- {@code !media_type}. */
+    /** http.tn's annotation name -- {@code !media_type}. */
     public static final String TYPENAME = "media_type";
 
-    /** {@code media_type => !net.media_type_type {}}. */
+    /** http.tn's {@code media_type}, without parameters. */
     public static final MediaTypeParser UNCONSTRAINED = new MediaTypeParser(MediaTypeType.UNCONSTRAINED);
 
     private final MediaTypeType constraints;

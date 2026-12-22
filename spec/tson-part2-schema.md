@@ -2207,8 +2207,8 @@ The whitespace requirement before removal `-` is a lexer fact restated as a rule
 | meta.tn | TSON Kernel (companion artifact, pre-loaded) | https://tson.io/2027/41/m/meta.tn?sha256=31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef |
 | numeric.tn | TSON Numeric Library (companion artifact) | https://tson.io/2027/41/m/numeric.tn?sha256=fa896221162c7b107f4da8fa7c1d445ab36c47b7af58951049d19000de94d962 |
 | temporal.tn | TSON Temporal Library (companion artifact) | https://tson.io/2027/41/m/temporal.tn?sha256=daf524d41ac17efcda52e5573fdbcf1fb448104fde87b76b524143e09b1ecc10 |
-| net.tn | TSON Network and Identifier Library (companion artifact) | https://tson.io/2027/41/m/net.tn?sha256=4355a484d5a3fb107f2a020f916d56cb62b7ece8930ada7bab04c004b48bc230 |
-| core.tn | TSON Core Bundle (companion artifact) | https://tson.io/2027/41/m/core.tn?sha256=b496a1de390e21e65a3512304fd41da98f3af47fa072f6bf8852b18b94545d54 |
+| net.tn | TSON Network and Identifier Library (companion artifact) | https://tson.io/2027/41/m/net.tn?sha256=6045d563a189b7d36444f689aa92e343a7239d7e18d1cbd790c1487a34ffd8c5 |
+| core.tn | TSON Core Bundle (companion artifact) | https://tson.io/2027/41/m/core.tn?sha256=350c9914265d7eecbbd4a421d0b07bc9c3547c5553d8d5536dd7f9c6893065cd |
 | policy.tn | TSON Processor Policy (companion artifact) | https://tson.io/2027/41/m/policy.tn?sha256=9a3c0e55ea27d95255c24fbf9210a8c425964c355a7fcb1e99101e411321cbab |
 
 ### 13.3 Informative References

@@ -69,11 +69,11 @@ class KindMembersTest {
 
     private static final String IDS = """
             {
-              stock_id    => !net.uuid_type {}
-              customer_id => !net.uuid_type {}
+              stock_id    => !uuid_type {}
+              customer_id => !uuid_type {}
               v4_stock_id => !stock_id ^ { version: 4 }
               sku         => text
-              any_id      => !meta.ref { of: net.uuid_type }
+              any_id      => !meta.ref { of: uuid_type }
             }
             """;
 
@@ -83,15 +83,15 @@ class KindMembersTest {
 
         // core's own `uuid` is a member too: the closure is the schema's, imports included.
         assertEquals(List.of("customer_id", "stock_id", "uuid", "v4_stock_id"), ids.memberNames());
-        assertEquals("net.uuid_type", ids.of().text());
+        assertEquals("uuid_type", ids.of().text());
     }
 
     @Test
     void theInlineSpellingIsTheSameInstanceInPlace() {
         TsonSchema linked = link("""
                 {
-                  stock_id => !net.uuid_type {}
-                  order    => { id: meta.ref<net.uuid_type> }
+                  stock_id => !uuid_type {}
+                  order    => { id: meta.ref<uuid_type> }
                 }
                 """);
         RecordBody order = assertInstanceOf(RecordBody.class, linked.entries().get("order"));
@@ -99,7 +99,7 @@ class KindMembersTest {
         RefBody inline = assertInstanceOf(RefBody.class,
                 assertInstanceOf(io.ltr8.tson.schema.meta.TypeInline.class, order.fields().get("id").type()).of());
 
-        assertEquals(RefBody.of("net.uuid_type"), inline);
+        assertEquals(RefBody.of("uuid_type"), inline);
         assertEquals(List.of("stock_id", "uuid"), inline.memberNames());
     }
 
@@ -145,7 +145,7 @@ class KindMembersTest {
     void aBaseKindTakesEveryConstructionBelowIt() {
         RefBody atoms = kind(link("""
                 {
-                  stock_id => !net.uuid_type {}
+                  stock_id => !uuid_type {}
                   atoms    => !meta.ref { of: meta.atom }
                 }
                 """), "atoms");
@@ -159,9 +159,9 @@ class KindMembersTest {
     void anAliasOfAMemberIsAMemberThroughItsHop() {
         RefBody ids = kind(link("""
                 {
-                  stock_id => !net.uuid_type {}
+                  stock_id => !uuid_type {}
                   sku_id   => stock_id
-                  ids      => !meta.ref { of: net.uuid_type }
+                  ids      => !meta.ref { of: uuid_type }
                 }
                 """), "ids");
 
@@ -180,7 +180,7 @@ class KindMembersTest {
                   shape => (text | int32)
                   atoms => !meta.ref { of: meta.atom }
                   kinds => !meta.ref { of: meta.ref }
-                  ids   => meta.ref<net.uuid_type>
+                  ids   => meta.ref<uuid_type>
                 }
                 """);
 
@@ -198,16 +198,16 @@ class KindMembersTest {
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://example.test/kind-ids.tn"
                 !schema {
-                  customer_id => !net.uuid_type {}
-                  any_id      => meta.ref<net.uuid_type>
+                  customer_id => !uuid_type {}
+                  any_id      => meta.ref<uuid_type>
                 }
                 """, """
                 !!id:"https://example.test/kind-ids.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
-                  stock_id => !net.uuid_type {}
-                  some_id  => meta.ref<net.uuid_type>
+                  stock_id => !uuid_type {}
+                  some_id  => meta.ref<uuid_type>
                 }
                 """);
 
@@ -221,8 +221,8 @@ class KindMembersTest {
     void membersAreNoFieldAnAuthorWrites() {
         SchemaValidationException e = assertThrows(SchemaValidationException.class, () -> link("""
                 {
-                  stock_id => !net.uuid_type {}
-                  any_id   => !meta.ref { of: net.uuid_type  members: [sku] }
+                  stock_id => !uuid_type {}
+                  any_id   => !meta.ref { of: uuid_type  members: [sku] }
                   sku      => text
                 }
                 """));
@@ -413,7 +413,7 @@ class KindMembersTest {
     void ofNamingATypeThatIsNoConstructorNamesValues() {
         RefBody ids = kind(link("""
                 {
-                  stock_id => !net.uuid_type {}
+                  stock_id => !uuid_type {}
                   ids      => !meta.ref { of: stock_id }
                 }
                 """), "ids");
@@ -425,15 +425,15 @@ class KindMembersTest {
     @Test
     void aSchemaEntryUnderTheKernelsNameCollidesWithIt() {
         // One namespace per schema: the kernel's constructors sit under `meta`, so a schema importing core may
-        // declare its own `uuid_type`, and `meta` itself is the name it cannot declare.
+        // declare its own `enum_type`, and `meta` itself is the name it cannot declare.
         assertTrue(link("""
                 !!id:"https://example.test/kinds.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
-                  uuid_type => text
+                  enum_type => text
                 }
-                """, "").entries().containsKey("uuid_type"));
+                """, "").entries().containsKey("enum_type"));
         SchemaValidationException e = assertThrows(SchemaValidationException.class, () -> link("""
                 !!id:"https://example.test/kinds.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
@@ -473,15 +473,15 @@ class KindMembersTest {
     void aDefaultAtAKindTypedFieldMustNameAMember() {
         link("""
                 {
-                  stock_id => !net.uuid_type {}
-                  ledger   => { named?: meta.ref<net.uuid_type> ~ stock_id }
+                  stock_id => !uuid_type {}
+                  ledger   => { named?: meta.ref<uuid_type> ~ stock_id }
                 }
                 """);
         SchemaValidationException e = assertThrows(SchemaValidationException.class, () -> link("""
                 {
-                  stock_id => !net.uuid_type {}
+                  stock_id => !uuid_type {}
                   sku      => text
-                  ledger   => { named?: meta.ref<net.uuid_type> ~ sku }
+                  ledger   => { named?: meta.ref<uuid_type> ~ sku }
                 }
                 """));
 
