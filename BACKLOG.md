@@ -515,24 +515,13 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   `tson-base`'s and reads hosts through `ltr8-internet` without net.tn. `design/modules.md` and `tson-schema`'s
   package list follow.
 
-- [ ] **`ltr8-tson-policy` converts a policy document to the policy a processor applies.** Its records are built
-  `from` `tson-base`'s policy and nothing goes back, so a deployment's own policy document ([TSON-DATA] §8.2) reads
-  into `Processor` and cannot configure a processor. `toPolicy()` on the four records, with a base to record to
-  base round trip tested and the corpus's `a-deployments-policy-document-is-a-policy-processor` converting. Rules it
-  needs: a limit above what `LimitsPolicy` holds (an `int` count, `MOST_NUMERIC_LITERAL_LENGTH`, `MOST_BINARY_SIZE`)
-  is capped and not refused, since policy.tn's own default of 4096 for `max_numeric_literal_length` exceeds the 1024
-  ceiling, which also wants a `SPEC-FEEDBACK.md` entry; a script name `UnicodeScript.forName` does not know is
-  refused naming the field, and a duplicate within a combination dropped; a stated `unicode_data_version` is forced
-  (`withUnicode`) and an absent one is the runtime's. `LimitsPolicy`'s Javadoc says an `int` limit above
-  `Integer.MAX_VALUE` is held as that, which no code does until this lands.
-
 - [ ] **The `tson` command's commands hold `ProcessorPolicy`, and the report states it.** `CompileCommand`,
   `PolicyCommand` and `ValidateCommand` convert to `Processor` and pass it along; the report factories
   (`ValidationRun`, `ValidationReport`) and `OutputFormat.render` take the processor's policy and convert, so the
   record is named only where a report is built and rendered.
 
-- [ ] **`tson validate --policy FILE` applies a deployment's policy document**, after the conversion above, as its
-  first caller. `design/processor-policy.md` then says a policy document named at the call site is applied.
+- [ ] **`tson validate --policy FILE` applies a deployment's policy document**, through `Processor.toPolicy()`, as
+  its first caller. `design/processor-policy.md` then says a policy document named at the call site is applied.
 
 - [ ] **No BOM: a consumer states the version of each module it names.** Ten modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or

@@ -5,16 +5,21 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
+import io.ltr8.tson.base.policy.LimitsPolicy;
+import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.bundled.PolicyTson;
 import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.policy.schema.IdentifierPolicy;
 import io.ltr8.tson.policy.schema.Limits;
 import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.policy.schema.TokenPolicy;
+import io.ltr8.tson.suite.SuiteCheckout;
 import io.ltr8.tson.tree.TsonAtom;
 import io.ltr8.unicode.identifier.RestrictionLevel;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 
@@ -79,6 +84,23 @@ class PolicyCompositionTest {
                 new TokenPolicy(RestrictionLevel.UNRESTRICTED, List.of()), null, limits);
 
         assertEquals(expected, PolicyTson.standard().objectReader().read(DOCUMENT, Object.class));
+    }
+
+    /**
+     * The corpus's policy document leaves the numeric literal length at policy.tn's 4,096, past what this processor
+     * reads, so the policy it configures holds the ceiling.
+     */
+    @Test
+    void theCorpussPolicyDocumentConfiguresAProcessor() throws IOException {
+        SuiteCheckout.assumeAvailable();
+        String document = Files.readString(SuiteCheckout.testsRoot().orElseThrow()
+                .resolve("class2/validate/valid/a-deployments-policy-document-is-a-policy-processor.tn"));
+
+        ProcessorPolicy policy = PolicyTson.standard().objectReader().read(document, Processor.class).toPolicy();
+
+        assertEquals(ProcessorPolicy.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(128)
+                .withMaxDocumentSize(Long.MAX_VALUE)
+                .withMaxNumericLiteralLength(LimitsPolicy.MOST_NUMERIC_LITERAL_LENGTH)), policy);
     }
 
     @Test
