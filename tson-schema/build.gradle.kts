@@ -23,3 +23,11 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
+
+// meta.tn's and core.tn's resolved forms, for the tests that hold the resolver to them: they are test resources here,
+// beside their documents, and the resolver is in modules that depend on this one.
+val testResources = configurations.create("testResources") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
+artifacts.add(testResources.name, layout.projectDirectory.dir("src/test/resources"))

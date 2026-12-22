@@ -1333,7 +1333,7 @@ changed, and the statements it diverges from are listed after it.
 **The statements it diverges from.**
 - §1.4: "The kernel's root entries — `void`, `boolean`, `integer`, `int64`, `text`, `bytes`, …"; `bytes` is
   `binary.tn`'s (#23 and #30 have the other names).
-- §1.5's artifact table and "eleven companion artifacts": no row for `binary.tn` or `binary-resolved.tn`.
+- §1.5's artifact table and "eleven companion artifacts": no row for `binary.tn`.
 - §2.2.3: "the kernel's thirteen root names and the map names `meta`, `atom`, `numeric`, `unicode`, `net`, `binary`";
   the kernel's are eight and three, and a `core.tn` closure reserves `binary` and `bytes` through `binary.tn`.
 - §5.5's `bytes` paragraph: "The kernel declares one `bytes` and no spelled siblings"; `binary.tn` declares it.
@@ -1359,3 +1359,20 @@ standard list. The kernel's content and identity change, so this is a revision's
 **Suggested resolution.** §9 lists `binary.tn` with a row of its own, the kernel's row without `bytes` and `binary`,
 and `core.tn` importing it; its paragraphs on what the kernel holds, and §1.4, §1.5, §2.2.3, §5.5 and §7.1, follow, and
 §13.2 gains the row. [TSON-DATA] §5.3's library column names `binary`, and §5.1 and §5.5 name `binary.tn`.
+
+## 32. §1.5, §13.2: a library's resolver-output fixture restates what the kernel's already holds a resolver to
+
+**The problem.** §1.5 lists a non-normative resolver-output fixture for the kernel, for each of the numeric, temporal
+and network libraries, and for core, and §13.2 names the five as published beside the document. A fixture is there to
+check a resolver, and the kernel's does: `meta-resolved.tn` holds records, choices, enums, sets, constructors and
+their instances, completions, and key and value annotations. A library's fixture holds the constructors it declares
+and their instances, forms the kernel's already writes, so it checks the library's text against a second copy of
+itself, and each library that becomes a document of its own (#29, #31) would add one more artifact to publish and keep
+in step.
+
+**What is running.** This implementation carries `meta-resolved.tn` and `core-resolved.tn` and compares its resolver's
+output with both. No library document has a fixture, so nothing outside this implementation states a library's
+resolved output.
+
+**Suggested resolution.** §1.5 and §13.2 list the kernel's fixture, and core's while core is a published document;
+the three library rows go. This entry is a proposal: the published text is unchanged.

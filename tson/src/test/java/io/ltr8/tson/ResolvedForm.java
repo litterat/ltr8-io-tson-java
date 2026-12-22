@@ -50,8 +50,8 @@ final class ResolvedForm {
     }
 
     /**
-     * A bundled schema's resolved form, {@code file} by name: a test resource of its document's module, on this
-     * module's test classpath through that module's {@code testResources}.
+     * The kernel's or core's resolved form, {@code file} by name: a test resource of tson-schema's, on this module's
+     * test classpath through its {@code testResources}.
      */
     static String fixture(String file) throws IOException {
         try (InputStream in = ResolvedForm.class.getResourceAsStream("/" + file)) {
@@ -385,10 +385,8 @@ final class ResolvedForm {
      * Every problem a resolved form's read reports -- {@link #readResolved(Tson, String)} as a validation, in tree
      * mode: the form validated as the value of {@code meta.schema} it is, under its own header's imports.
      */
-    static List<io.ltr8.tson.base.Diagnostic> validateResolved(Tson tson, String resolvedText, String... beside) {
-        List<String> imports = new java.util.ArrayList<>(
-                io.ltr8.tson.compiler.TsonDocumentPeek.of(resolvedText).header().imports());
-        imports.addAll(List.of(beside));
+    static List<io.ltr8.tson.base.Diagnostic> validateResolved(Tson tson, String resolvedText) {
+        List<String> imports = io.ltr8.tson.compiler.TsonDocumentPeek.of(resolvedText).header().imports();
         List<io.ltr8.tson.base.Diagnostic> problems = new java.util.ArrayList<>();
         tson.treeReader().withImports(imports.isEmpty() ? List.of(TsonBundledSchemas.META_ID) : imports)
                 .withDiagnostics(problems::add).readAs(resolvedText, KernelNames.SCHEMA);

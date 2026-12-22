@@ -60,19 +60,17 @@ the published values too, and `CliProcessor` holds cli.tn's own digest. §13.2 h
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what
 lets a schema change land across several commits with the integrity checks left on.
 
-**The `*-resolved.tn` fixtures are the only external statement of what a conforming resolver produces**, which is why
-`ResolvedFixtureTest` compares them and why each changes with its document. Each is a test resource of its
-document's module, which `tson`'s and `tson-compiler`'s tests read off their classpath through that module's
-`testResources` configuration (the root build declares it for every module). Three things about the comparison are
-easy to undo:
+**`meta-resolved.tn` and `core-resolved.tn` are the only external statement of what a conforming resolver
+produces**, which is why `ResolvedFixtureTest` compares them and why each changes with its document. A library's
+document has no resolved form here: the kernel's is the one the resolver is built against. Both are test resources of
+`tson-schema`, which `tson`'s and `tson-compiler`'s tests read off their classpath through its `testResources`
+configuration. Three things about the comparison are easy to undo:
 
 - **Key annotations are compared from the parsed text**, never through the bound document, which drops them: both
   sides would carry none and agree for the wrong reason.
 - **`@doc` is not compared.** A fixture keeps its header note and leaves entry docs out, since a summary of a source
   doc only drifts from it.
-- **A fixture states its own document's entries only**, never an import's members of the same map, and every fixture
-  but the kernel's is read beside its source: a resolved form is read under its source's imports and not over its own
-  entries, where [TSON-SCHEMA] §8.1 supplies nothing beside the document.
+- **A fixture states its own document's entries only**, never an import's members of the same map.
 
 ### Writing the bundled schemas' docs
 

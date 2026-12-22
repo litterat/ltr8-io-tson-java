@@ -1,15 +1,9 @@
 package io.ltr8.tson;
-import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.binary.TsonBinary;
 
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.http.TsonHttp;
-import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.temporal.TsonTemporal;
-import io.ltr8.tson.uuid.TsonUuid;
 import io.ltr8.tson.schema.meta.Top;
 import java.util.List;
 import java.util.Map;
@@ -54,23 +48,12 @@ class ResolvedFixtureTest {
     }
 
     private static Comparison compare(String label, String fixtureFile, String id) throws Exception {
-        return new Comparison(label, fixtureEntries(fixtureFile, id), ourEntries(id),
+        return new Comparison(label, fixtureEntries(fixtureFile), ourEntries(id),
                 ResolvedForm.fixture(fixtureFile));
     }
 
-    /**
-     * A fixture read under its header's imports and, beside them, its source: an entry of net.tn's is an instance of
-     * a constructor net.tn itself declares, and a resolved form is read under its source's imports rather than over
-     * its own entries (where [TSON-SCHEMA] §8.1 supplies nothing beside it).
-     */
-    private static Map<String, Object> fixtureEntries(String file, String id) throws Exception {
-        String text = ResolvedForm.fixture(file);
-        java.util.List<String> imports = new java.util.ArrayList<>(
-                io.ltr8.tson.compiler.TsonDocumentPeek.of(text).header().imports());
-        if (!id.equals(TsonBundledSchemas.META_ID)) {
-            imports.add(id);
-        }
-        Map<String, Object> bound = ResolvedForm.readResolved(tson(), text, imports);
+    private static Map<String, Object> fixtureEntries(String file) throws Exception {
+        Map<String, Object> bound = ResolvedForm.readResolved(tson(), ResolvedForm.fixture(file));
         assertNotNull(bound, file + " did not read back at all");
         return bound;
     }
@@ -83,12 +66,6 @@ class ResolvedFixtureTest {
     /** The fixture of each bundled schema that has one, by the identity of its source. */
     private static final Map<String, String> FIXTURES = Map.of(
             "meta-resolved.tn", TsonBundledSchemas.META_ID,
-            "numeric-resolved.tn", TsonNumeric.ID,
-            "binary-resolved.tn", TsonBinary.ID,
-            "temporal-resolved.tn", TsonTemporal.ID,
-            "net-resolved.tn", TsonInternet.ID,
-            "uuid-resolved.tn", TsonUuid.ID,
-            "http-resolved.tn", TsonHttp.ID,
             "core-resolved.tn", TsonBundledSchemas.CORE_ID);
 
     private static List<Comparison> all() throws Exception {
@@ -171,9 +148,9 @@ class ResolvedFixtureTest {
             Map<String, List<String>> ours = ResolvedForm.ourKeyAnnotations(tson(), fixture.getValue());
             assertEquals(written, ours, fixture.getKey() + ": a key's annotations differ from this resolver's");
         }
-        // Non-vacuous: numeric marks its atoms, so an empty-equals-empty pass is not available here either.
-        assertTrue(ResolvedForm.fixtureKeyAnnotations(ResolvedForm.fixture("numeric-resolved.tn"))
-                .get("int32").contains("@atom.ordering:TOTAL"), "numeric-resolved.tn marks int32 @atom.ordering:TOTAL");
+        // Non-vacuous: the kernel marks its atoms, so an empty-equals-empty pass is not available here either.
+        assertTrue(ResolvedForm.fixtureKeyAnnotations(ResolvedForm.fixture("meta-resolved.tn"))
+                .get("meta.count").contains("@atom.ordering:TOTAL"), "meta-resolved.tn marks count @atom.ordering:TOTAL");
     }
 
     /**

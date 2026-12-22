@@ -43,14 +43,6 @@ subprojects {
         withJavadocJar()
     }
 
-    // A module's test resources, for another module's tests to read off their classpath: a bundled schema's resolved
-    // form is a test resource of its document's module, and the tests that check it are where the resolver is.
-    val testResources = configurations.create("testResources") {
-        isCanBeConsumed = true
-        isCanBeResolved = false
-    }
-    artifacts.add(testResources.name, layout.projectDirectory.dir("src/test/resources"))
-
     tasks.withType<JavaCompile> {
         options.encoding = "UTF-8"
         options.compilerArgs.addAll(listOf("-Xlint:all"))

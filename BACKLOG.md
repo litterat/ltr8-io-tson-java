@@ -109,9 +109,7 @@ spec-required case:
   as a schema is resolved instead: the form's own entries made ready by `WaitOrder` over what its imports hold, each
   value read through readers compiled from the entries ready so far, so the fixture's readers come from the fixture.
   `parseResolvedForm`'s grammar-only kind reading stays. Then add `schema/valid` vectors for a same-document
-  constructor and value entry, check that every `-resolved.tn` re-resolves to itself, and drop
-  `ResolvedFixtureTest`'s reading of a fixture beside its source, which each library's needs because its instances
-  (net.tn's `ipv4 => !net.ipv4_type {}`) name constructors the form declares.
+  constructor and value entry, and check that every `-resolved.tn` re-resolves to itself.
 - [ ] **An instance of a constructor composing `record` is refused** ([TSON-SCHEMA] §4.1, §5.8). `c => record & {
   extra: text }` is a constructor whose instances are record types carrying one facet more, and `x => !c { fields: {
   id => { type: text } }  extra: "hello" }` should follow record composition: `x` is a record type read by the record
