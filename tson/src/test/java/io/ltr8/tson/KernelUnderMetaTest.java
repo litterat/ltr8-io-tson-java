@@ -17,7 +17,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.net.UuidType;
 import io.ltr8.tson.schema.meta.ValueEntry;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -80,11 +80,11 @@ class KernelUnderMetaTest {
                 rootNames(TsonBundledSchemas.CORE_ID));
 
         TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
-        assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NET_ID), core.originOf("net.uuid_type"));
-        assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NUMERIC_ID), core.originOf("int32"));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.NET_ID).identity(), core.originOf("net.uuid_type"));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("int32"));
         assertFalse(core.entries().containsKey("temporal.date_type") || core.entries().containsKey("date"),
                 "core.tn's closure holds no temporal.tn entry");
-        assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.META_ID), core.originOf("binary.bytes_type"));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.META_ID).identity(), core.originOf("binary.bytes_type"));
         assertTrue(core.isKernel("binary.bytes_type") && core.isKernel("bytes"));
         assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("net.uuid_type"));
         TsonSchema kernel = linked(TsonBundledSchemas.META_ID);
@@ -107,7 +107,7 @@ class KernelUnderMetaTest {
     /** The names a document declares at its root, its own maps aside. */
     private static Set<String> rootNames(String id) {
         TsonSchema linked = linked(id);
-        String own = CanonicalIdentity.canonicalize(id);
+        String own = SchemaReference.parse(id).identity();
         Set<String> names = new java.util.TreeSet<>();
         linked.entries().forEach((name, value) -> {
             if (linked.originOf(name).equals(own) && !SchemaPaths.isPath(name) && !SchemaPaths.isNestedMap(value)) {
@@ -130,7 +130,7 @@ class KernelUnderMetaTest {
                 """);
         Namespace<?> members = (Namespace<?>) ((ValueEntry) linked.entries().get("meta")).value();
         assertTrue(members.containsKey("record") && members.containsKey("code_type"), members.keySet()::toString);
-        assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.META_ID), linked.originOf("meta.record"));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.META_ID).identity(), linked.originOf("meta.record"));
         assertTrue(linked.isKernel("meta.record"));
         assertFalse(linked.isKernel("meta.code_type"));
     }
@@ -146,8 +146,8 @@ class KernelUnderMetaTest {
         assertTrue(numeric.containsKey("integer_type") && numeric.containsKey("decimal_type"),
                 numeric.keySet()::toString);
         assertTrue(core.isKernel("numeric.integer_type") && core.isKernel("net.iri_type"));
-        assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NUMERIC_ID), core.originOf("numeric.decimal_type"));
-        assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NET_ID), core.originOf("net.uri_type"));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("numeric.decimal_type"));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.NET_ID).identity(), core.originOf("net.uri_type"));
         for (String map : List.of("atom", "numeric", "unicode", "net", "binary")) {
             assertFalse(problems(TsonTemporal.ID, map + " => { n: integer }").isEmpty(), map);
         }

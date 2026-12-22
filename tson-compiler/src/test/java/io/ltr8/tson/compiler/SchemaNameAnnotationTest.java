@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.bind.annotation.Annotations;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.EntryFacts;
@@ -76,7 +77,7 @@ class SchemaNameAnnotationTest {
     void everyCoreDeclarationKeepsItsDocumentationThroughLinking() {
         TsonSchema linked = linkedSchema(TsonBundledSchemas.CORE_ID);
         Namespace<Top> core = linked.entries();
-        String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(TsonBundledSchemas.CORE_ID);
+        String own = io.ltr8.tson.base.SchemaReference.parse(TsonBundledSchemas.CORE_ID).identity();
 
         List<String> declared = core.keySet().stream().filter(k -> linked.originOf(k).equals(own))
                 .filter(k -> !(core.get(k) instanceof io.ltr8.tson.schema.meta.Alias)).toList();

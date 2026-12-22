@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.tree.TsonDocument;
 import io.ltr8.tson.tree.TsonValue;
@@ -198,10 +198,10 @@ public class ExternChoiceTagTest {
     @Test
     void aBoundValueIsReadAgainstTheEntryItsTagReaches() {
         Tson tson = world.tson(DataNameBinder.byNamespace(Map.of(
-                CanonicalIdentity.canonicalize(ENV), DataNameBinder.ofMap(Map.of("bound", Envelope.class)),
-                CanonicalIdentity.canonicalize(A1), DataNameBinder.ofMap(Map.of("order", Order.class,
+                SchemaReference.parse(ENV).identity(), DataNameBinder.ofMap(Map.of("bound", Envelope.class)),
+                SchemaReference.parse(A1).identity(), DataNameBinder.ofMap(Map.of("order", Order.class,
                         "rush", Rush1.class)),
-                CanonicalIdentity.canonicalize(A2), DataNameBinder.ofMap(Map.of("order", Order.class,
+                SchemaReference.parse(A2).identity(), DataNameBinder.ofMap(Map.of("order", Order.class,
                         "rush", Rush2.class))), DataNameBinder.ofMap(Map.of())));
         String header = "!!import:\"" + ENV + "\"\n";
         assertEquals(new Envelope("e", new Rush1("x", "y")), tson.objectReader().read(header

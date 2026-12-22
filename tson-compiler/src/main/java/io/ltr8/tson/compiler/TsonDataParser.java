@@ -162,10 +162,6 @@ public class TsonDataParser {
         return new EventReducer(stream.nextAnnotationEvents(), positions::put).annotation();
     }
 
-    String parseNamedDirective(String expectedName) {
-        return stream.parseNamedDirective(expectedName);
-    }
-
     String peekDirectiveName() {
         return stream.peekDirectiveName();
     }

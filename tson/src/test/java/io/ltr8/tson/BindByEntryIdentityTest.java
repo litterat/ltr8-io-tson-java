@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 
 import java.util.List;
 import java.util.Map;
@@ -56,7 +56,7 @@ public class BindByEntryIdentityTest {
             .schema(REFUNDS, "refund => { amount: money }\n", COMMON);
 
     private static String identity(String uri) {
-        return CanonicalIdentity.canonicalize(uri);
+        return SchemaReference.parse(uri).identity();
     }
 
     @Test

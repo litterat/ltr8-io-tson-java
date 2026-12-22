@@ -5,7 +5,7 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.consumer.Operation;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -105,7 +105,7 @@ class ImportedVocabularyTest {
     private static TsonCompiledVocabularyRegistry core(DataBindContext context) {
         SchemaSource source = uri -> {
             for (Map.Entry<String, String> document : DOCUMENTS.entrySet()) {
-                if (CanonicalIdentity.sameIdentity(uri, document.getKey())) {
+                if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey()))) {
                     return document.getValue();
                 }
             }

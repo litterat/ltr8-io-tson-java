@@ -241,6 +241,33 @@ class ValidateCommandTest {
     }
 
     /**
+     * A data document's own {@code !!id} is a schema reference ([TSON-DATA] §2.2.1), judged as its {@code !!import}s
+     * are on a schemaless read too, and reported at the directive.
+     */
+    @Test
+    void plainDataWhoseIdIsNoSchemaReferenceIsRejected(@TempDir Path dir) throws IOException {
+        Path data = writeFile(dir, "data.tson", "!!id:\"not a uri\"\n{ n: 1 }");
+
+        String output = captureStdout(() ->
+                assertEquals(1, ValidateCommand.run(inputs(data), OutputFormat.TEXT, PolicyOptions.DEFAULTS)));
+
+        assertTrue(output.contains("[SCHEMA_ERROR] (1:6:5): 'not a uri' is not a valid IRI-reference"), output);
+    }
+
+    @Test
+    void schemaDrivenDataWhoseIdCarriesAQueryThatIsNoPinIsRejected(@TempDir Path dir) throws IOException {
+        Path schema = writeFile(dir, "schema.tn", RECORD_SCHEMA);
+        Path data = writeFile(dir, "data.tson",
+                "!!id:\"https://example.test/d.tn?v=1\"\n" + selfDescribing("{ a: 1  b: 2 }"));
+
+        String output = captureStdout(() ->
+                assertEquals(1, ValidateCommand.run(inputs(schema, data), OutputFormat.TEXT, PolicyOptions.DEFAULTS)));
+
+        assertTrue(output.contains("[SCHEMA_ERROR] (1:6:5): 'https://example.test/d.tn?v=1' carries the query 'v=1'"),
+                output);
+    }
+
+    /**
      * A schema file that does not load leaves a document naming it unjudged, not rejected: the document is never
      * read against it, so its report is UNDETERMINED, carrying the schema's diagnostics, and the run exits 2.
      */

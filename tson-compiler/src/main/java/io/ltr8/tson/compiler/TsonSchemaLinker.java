@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.SchemaRefusalException;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.diagnostics.ConfusableDiagnostics;
@@ -102,8 +102,8 @@ import java.util.function.Predicate;
  * takes: the schemas its imports and externs name are loaded from there, and nothing else is.
  *
  * <p>Public, and meant to be called directly by anything orchestrating the pipeline -- the registries here
- * link a schema before registering it, same as any other caller. Identities are canonicalized through
- * {@link CanonicalIdentity}, which lives in {@code tson-base}, shared with the registries that key on it.
+ * link a schema before registering it, same as any other caller. Identities are read through
+ * {@link SchemaReference}, which lives in {@code tson-base}, shared with the registries that key on it.
  *
  * <p><b>No materialization.</b> The linker builds no type. {@code SchemaDesugarer} writes every sugar form as the
  * construction it denotes, in place, and the resolver binds it through the constructor's compiled reader, which
@@ -439,7 +439,7 @@ public final class TsonSchemaLinker {
         if (receiver == null) {
             throw new SchemaRefusalException(code, message, null);
         }
-        receiver.report(TsonDiagnostics.ofSchemaRefusal(CanonicalIdentity.canonicalize(schema.id()), name,
+        receiver.report(TsonDiagnostics.ofSchemaRefusal(SchemaReference.parse(schema.id()).identity(), name,
                 code, message, at));
     }
 
@@ -622,7 +622,7 @@ public final class TsonSchemaLinker {
     /** One entry's failure as a {@link Diagnostic}, positioned at that entry's own declaration. */
     private static Diagnostic schemaError(TsonResolvedSchema schema, String name, Optional<SourcePosition> at,
                                           String message) {
-        return TsonDiagnostics.ofSchemaError(CanonicalIdentity.canonicalize(schema.id()), name, message, at);
+        return TsonDiagnostics.ofSchemaError(SchemaReference.parse(schema.id()).identity(), name, message, at);
     }
 
     /**
@@ -631,7 +631,7 @@ public final class TsonSchemaLinker {
      * diagnostic against the same declaration name the same document.
      */
     private static String localIdentity(TsonResolvedSchema schema) {
-        return CanonicalIdentity.canonicalize(schema.id());
+        return SchemaReference.parse(schema.id()).identity();
     }
 
     /** The shared body; {@code receiver} is {@code null} for the fail-fast overloads, which rethrow instead. */
@@ -844,10 +844,10 @@ public final class TsonSchemaLinker {
             }
             String identity;
             try {
-                identity = CanonicalIdentity.canonicalize(extern.schema());
-            } catch (SchemaValidationException notAnIdentity) {
+                identity = SchemaReference.parse(extern.schema()).identity();
+            } catch (SchemaValidationException notAReference) {
                 report(receiver, schema, name, at(facts, name), "'" + name + "' is " + Externs.describe(extern)
-                        + ", whose schema is no identity -- " + notAnIdentity.getMessage());
+                        + ", whose schema is no schema reference -- " + notAReference.getMessage());
                 continue;
             }
             Optional<TsonSchema> foreign = registry.getByCanonicalIdentity(identity);
@@ -1490,7 +1490,7 @@ public final class TsonSchemaLinker {
         Map<String, Top> merged = new LinkedHashMap<>();
         Set<String> alreadyImported = new LinkedHashSet<>();
         for (String importUri : TsonResolvedSchema.namespaceSources(importer.imports())) {
-            String importIdentity = CanonicalIdentity.canonicalize(importUri);
+            String importIdentity = SchemaReference.parse(importUri).identity();
             // Listing one schema twice (or under two spellings of one identity) is redundant, not an error:
             // the second mention asks for a namespace already present and contributes nothing new.
             if (!alreadyImported.add(importIdentity)) {

@@ -160,7 +160,7 @@ class FileSchemaSourceTest {
                 FileSchemaSource.builder().mapHost(HOST, dir).requireContentHashPin(true).build();
 
         assertEquals(Reason.NOT_PERMITTED, refusal(source, reference("/order-1.tn")).reason());
-        assertEquals(schemaAt("/order-1.tn"), source.fetch(reference("/order-1.tn") + "?sha256=abc"));
+        assertEquals(schemaAt("/order-1.tn"), source.fetch(reference("/order-1.tn") + "?sha256=" + "a".repeat(64)));
     }
 
     /** Cached by identity, so the pin -- verification metadata, not part of the name -- cannot force a re-read. */
@@ -173,7 +173,7 @@ class FileSchemaSourceTest {
         Files.delete(file);
 
         assertTrue(source.isCached(reference("/order-1.tn")));
-        assertEquals(schemaAt("/order-1.tn"), source.fetch(reference("/order-1.tn") + "?sha256=abc"),
+        assertEquals(schemaAt("/order-1.tn"), source.fetch(reference("/order-1.tn") + "?sha256=" + "a".repeat(64)),
                 "one identity, one entry, whatever the query says");
     }
 

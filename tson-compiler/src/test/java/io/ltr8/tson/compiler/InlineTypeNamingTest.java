@@ -5,7 +5,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -47,7 +47,7 @@ class InlineTypeNamingTest {
 
     private static TsonCompiledSchema compiled() {
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
@@ -70,7 +70,7 @@ class InlineTypeNamingTest {
      */
     private static Diagnostic onlyDiagnostic(String document) {
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

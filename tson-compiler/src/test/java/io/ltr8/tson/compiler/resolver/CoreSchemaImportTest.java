@@ -1,6 +1,7 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.*;
@@ -80,7 +81,7 @@ class CoreSchemaImportTest {
         assertTrue(registered.isPresent(), "expected core.tn to be registered");
 
         TsonSchema core = registered.get();
-        String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(TsonBundledSchemas.CORE_ID);
+        String own = io.ltr8.tson.base.SchemaReference.parse(TsonBundledSchemas.CORE_ID).identity();
         assertEquals(6, core.entries().keySet().stream().filter(name -> registered.get().originOf(name).equals(own))
                 .count(), "expected every core.tn declaration to resolve");
         assertTrue(core.entries().containsKey("title") && core.entries().containsKey("examples"));
@@ -112,7 +113,7 @@ class CoreSchemaImportTest {
 
         Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
                 "uri_reference", "uri", "uuid");
-        String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(TsonBundledSchemas.NET_ID);
+        String own = io.ltr8.tson.base.SchemaReference.parse(TsonBundledSchemas.NET_ID).identity();
         TsonSchema linkedNet = schemaRegistry.get(TsonBundledSchemas.NET_ID).orElseThrow();
         assertEquals(network, net.entries().keySet().stream().filter(name -> linkedNet.originOf(name).equals(own))
                 .filter(name -> !name.equals("net") && !name.startsWith("net.") && !name.startsWith("array_"))

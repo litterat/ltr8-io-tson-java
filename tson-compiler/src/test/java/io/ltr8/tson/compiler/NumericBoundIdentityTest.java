@@ -2,7 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,7 +36,7 @@ class NumericBoundIdentityTest {
                 }
                 """.formatted(declarations);
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
@@ -50,7 +50,7 @@ class NumericBoundIdentityTest {
      * left out.
      */
     private static List<String> derivedEntries(TsonCompiledSchema compiled) {
-        String own = io.ltr8.tson.base.CanonicalIdentity.canonicalize(compiled.schema().id());
+        String own = io.ltr8.tson.base.SchemaReference.parse(compiled.schema().id()).identity();
         return compiled.schema().entries().keySet().stream().filter(n -> n.matches(".*_[0-9a-f]{8}"))
                 .filter(n -> compiled.schema().originOf(n).equals(own)).toList();
     }

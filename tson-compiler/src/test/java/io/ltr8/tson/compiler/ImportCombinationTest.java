@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -72,7 +72,7 @@ class ImportCombinationTest {
 
     private static TsonCompiledSchemaRegistry tree(Map<String, String> served) {
         SchemaSource source = uri -> served.entrySet().stream()
-                .filter(document -> CanonicalIdentity.sameIdentity(uri, document.getKey()))
+                .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                 .map(Map.Entry::getValue).findFirst().orElseThrow();
         return TsonCompiledSchemaRegistry.tree(
                 TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source));
@@ -203,7 +203,7 @@ class ImportCombinationTest {
 
         static Modes over(Map<String, String> served) {
             SchemaSource source = uri -> served.entrySet().stream()
-                    .filter(document -> CanonicalIdentity.sameIdentity(uri, document.getKey()))
+                    .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                     .map(Map.Entry::getValue).findFirst().orElseThrow();
             TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
                     SchemaModelNameBinder.contextExtendedWith(DataNameBinder.ofMap(Map.of("drawing", Drawing.class,

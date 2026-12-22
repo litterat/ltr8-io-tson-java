@@ -3,7 +3,7 @@ package io.ltr8.tson.schema.resolved;
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.bind.annotation.Annotations;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.KernelNames;
@@ -159,7 +159,7 @@ public record TsonResolvedSchema(String id, List<String> imports, Namespace<Top>
     public static List<String> namespaceSources(List<String> imports) {
         Map<String, String> sources = new LinkedHashMap<>();
         for (String imported : imports) {
-            sources.putIfAbsent(CanonicalIdentity.canonicalize(imported), imported);
+            sources.putIfAbsent(SchemaReference.parse(imported).identity(), imported);
         }
         return List.copyOf(sources.values());
     }

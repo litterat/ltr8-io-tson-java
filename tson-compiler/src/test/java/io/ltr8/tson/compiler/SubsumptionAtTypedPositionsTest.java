@@ -3,7 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -34,7 +34,7 @@ class SubsumptionAtTypedPositionsTest {
                 }
                 """.formatted(declarations);
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

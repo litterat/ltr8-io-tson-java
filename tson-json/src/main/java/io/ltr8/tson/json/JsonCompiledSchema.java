@@ -1,6 +1,6 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.EntryKey;
@@ -141,7 +141,7 @@ public final class JsonCompiledSchema {
      * covers the rest.
      */
     private List<String> declaredHere() {
-        String own = CanonicalIdentity.canonicalize(schema().id());
+        String own = SchemaReference.parse(schema().id()).identity();
         List<String> mine = schema().entries().entrySet().stream()
                 .filter(entry -> own.equals(linkedSchema.originOf(entry.getKey())))
                 .filter(entry -> schema().positionOf(entry.getKey()).isPresent())

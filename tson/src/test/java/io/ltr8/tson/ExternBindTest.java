@@ -9,7 +9,7 @@ import io.ltr8.tson.BindByEntryIdentityTest.OrderOne;
 import io.ltr8.tson.BindByEntryIdentityTest.OrderTwo;
 import io.ltr8.tson.BindByEntryIdentityTest.Rush;
 import io.ltr8.tson.base.BindMismatchException;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
@@ -87,7 +87,7 @@ public class ExternBindTest {
                     + "home => { owner: text  pet: pet_x  pets: [pet_x] }\n");
 
     private static String identity(String uri) {
-        return CanonicalIdentity.canonicalize(uri);
+        return SchemaReference.parse(uri).identity();
     }
 
     private Tson shipping(Map<String, Class<?>> own, Class<?> order) {

@@ -38,7 +38,7 @@ import io.ltr8.tson.compiler.ast.schema.TypeDef;
 import io.ltr8.tson.compiler.ast.schema.TypeExpr;
 import io.ltr8.tson.compiler.ast.schema.TypeRef;
 import io.ltr8.tson.compiler.lexer.Token;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.lexer.TokenType;
 import io.ltr8.tson.atom.DataNumbers;
@@ -185,14 +185,14 @@ public final class TsonSchemaParser extends TsonDataParser {
     }
 
     /**
-     * This document's {@code !!id} canonicalized (§2.2.1) so a parse diagnostic's {@code schemaId} matches the
-     * one every later phase reports under, <b>falling back to the id as written</b> when it does not canonicalize.
-     * A non-canonical id is a real error, but it is the resolver's to report; raising it from the grammar layer
+     * This document's {@code !!id}'s identity (§2.2.1) so a parse diagnostic's {@code schemaId} matches the one
+     * every later phase reports under, <b>falling back to the id as written</b> when it is no schema reference.
+     * Such an id is a real error, but it is the resolver's to report; raising it from the grammar layer
      * would replace a syntax diagnostic the author can act on with a different complaint about a different line.
      */
     private static String canonicalIdOrAsWritten(String id) {
         try {
-            return CanonicalIdentity.canonicalize(id);
+            return SchemaReference.parse(id).identity();
         } catch (SchemaValidationException e) {
             return id;
         }

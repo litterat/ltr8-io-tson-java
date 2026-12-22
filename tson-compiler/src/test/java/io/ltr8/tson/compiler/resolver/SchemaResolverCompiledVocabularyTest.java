@@ -12,7 +12,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -119,8 +119,8 @@ class SchemaResolverCompiledVocabularyTest {
                 new TsonSchemaParser(BundledTexts.fetch(TsonBundledSchemas.CORE_ID)).parseSchemaDocument();
 
         // core's first !!import names numeric.tn with a ?sha256= pin -- compare by identity.
-        assertEquals(CanonicalIdentity.canonicalize(TsonBundledSchemas.NUMERIC_ID),
-                CanonicalIdentity.canonicalize(coreDocument.imports().getFirst()));
+        assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(),
+                SchemaReference.parse(coreDocument.imports().getFirst()).identity());
 
         TsonCompiledVocabulary compiledMeta = loader.loadVocabulary(coreDocument.imports().getFirst());
 
@@ -292,12 +292,11 @@ class SchemaResolverCompiledVocabularyTest {
             """;
 
     @Test
-    void resolveSchemaThrowsClearlyWhenIdIsNotAValidCanonicalIdentity() {
+    void resolveSchemaThrowsClearlyWhenIdIsNoSchemaReference() {
         SchemaResolver resolver = new SchemaResolver(loadMetaKernelAndMeta());
         SchemaDocument malformedIdDocument = new TsonSchemaParser(MINI_DOCUMENT_MALFORMED_ID).parseSchemaDocument();
 
-        // "mini.tn" alone is a syntactically valid relative-reference URI, but has no scheme --
-        // CanonicalIdentity.canonicalize's own rejection, surfaced here via CanonicalIdentity.validate.
+        // "mini.tn" is an IRI reference, a relative path, which no schema reference is.
         assertThrows(SchemaValidationException.class, () -> resolver.resolveSchema(malformedIdDocument));
     }
 
@@ -311,12 +310,12 @@ class SchemaResolverCompiledVocabularyTest {
             """;
 
     @Test
-    void resolveSchemaThrowsClearlyWhenAnImportUriIsNotAValidCanonicalIdentity() {
+    void resolveSchemaThrowsClearlyWhenAnImportIsNoSchemaReference() {
         SchemaResolver resolver = new SchemaResolver(loadMetaKernelAndMeta());
         SchemaDocument malformedImportDocument = new TsonSchemaParser(MINI_DOCUMENT_MALFORMED_IMPORT).parseSchemaDocument();
 
         assertEquals(2, malformedImportDocument.imports().size());
-        // "meta.tn" alone is a syntactically valid relative-reference URI, but has no scheme.
+        // "meta.tn" is an IRI reference, a relative path, which no schema reference is.
         assertThrows(SchemaValidationException.class, () -> resolver.resolveSchema(malformedImportDocument));
     }
 

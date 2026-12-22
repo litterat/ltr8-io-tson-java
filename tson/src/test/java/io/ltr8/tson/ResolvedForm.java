@@ -4,7 +4,7 @@ import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.KernelNames;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.compiler.TsonDataParser;
 import io.ltr8.tson.compiler.ast.ArrayValue;
 import io.ltr8.tson.compiler.ast.CoreValue;
@@ -88,7 +88,7 @@ final class ResolvedForm {
      */
     static Map<String, Top> ownEntries(Tson tson, String id) {
         var linked = tson.bindRegistry().core().resolveLinked(id);
-        String canonical = CanonicalIdentity.canonicalize(id);
+        String canonical = SchemaReference.parse(id).identity();
         Map<String, Top> own = new LinkedHashMap<>();
         linked.entries().forEach((name, definition) -> {
             if (linked.originOf(name).equals(canonical) && !incomplete(name, linked)) {
@@ -157,7 +157,7 @@ final class ResolvedForm {
     /** The same, from this resolver: the {@code @meta.application} on the keys of the schema's own entries. */
     static Map<String, String> ourApplications(Tson tson, String id) {
         var linked = tson.bindRegistry().core().resolveLinked(id);
-        String canonical = CanonicalIdentity.canonicalize(id);
+        String canonical = SchemaReference.parse(id).identity();
         Map<String, String> marked = new TreeMap<>();
         linked.entries().keySet().forEach(name -> {
             if (linked.originOf(name).equals(canonical)) {
@@ -186,7 +186,7 @@ final class ResolvedForm {
     /** The same, from this resolver: the {@code @meta.completion} on the keys of the schema's own entries. */
     static Map<String, List<String>> ourCompletions(Tson tson, String id) {
         var linked = tson.bindRegistry().core().resolveLinked(id);
-        String canonical = CanonicalIdentity.canonicalize(id);
+        String canonical = SchemaReference.parse(id).identity();
         Map<String, List<String>> marked = new TreeMap<>();
         linked.entries().keySet().forEach(name -> {
             if (linked.originOf(name).equals(canonical)) {
@@ -258,7 +258,7 @@ final class ResolvedForm {
     static Map<String, List<String>> ourKeyAnnotations(Tson tson, String id) {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         var entries = linked.entries();
-        String canonical = CanonicalIdentity.canonicalize(id);
+        String canonical = SchemaReference.parse(id).identity();
         Map<String, List<String>> keys = new TreeMap<>();
         entries.forEach((name, definition) -> {
             if (linked.originOf(name).equals(canonical) && !incomplete(name, linked)) {
@@ -299,7 +299,7 @@ final class ResolvedForm {
     /** The same, from this resolver: the annotations each of the schema's own entries records on its value. */
     static Map<String, List<String>> ourValueAnnotations(Tson tson, String id) {
         var linked = tson.bindRegistry().core().resolveLinked(id);
-        String canonical = CanonicalIdentity.canonicalize(id);
+        String canonical = SchemaReference.parse(id).identity();
         Map<String, List<String>> values = new TreeMap<>();
         linked.entries().keySet().forEach(name -> {
             if (!linked.originOf(name).equals(canonical)) {

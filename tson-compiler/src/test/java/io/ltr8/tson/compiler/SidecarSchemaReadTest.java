@@ -4,7 +4,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.suite.SuiteCheckout;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -47,8 +47,8 @@ class SidecarSchemaReadTest {
     private static TsonTypeReader<?> compile(String layer) {
         Path schemas = SuiteCheckout.schemasRoot().orElseThrow();
         SchemaSource source = uri -> {
-            String canonical = CanonicalIdentity.canonicalize(uri);
-            String prefix = CanonicalIdentity.canonicalize(SUITE_SCHEMA_PREFIX);
+            String canonical = SchemaReference.parse(uri).identity();
+            String prefix = SchemaReference.parse(SUITE_SCHEMA_PREFIX).identity();
             if (!canonical.startsWith(prefix)) {
                 throw new IllegalStateException("unexpected fetch: " + uri);
             }

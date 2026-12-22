@@ -4,7 +4,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 
 import java.util.LinkedHashMap;
@@ -49,7 +49,7 @@ class ImportCycleTest {
     private Tson tson() {
         SchemaSource source = uri -> {
             for (Map.Entry<String, String> document : documents.entrySet()) {
-                if (CanonicalIdentity.sameIdentity(uri, document.getKey())) {
+                if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey()))) {
                     return document.getValue();
                 }
             }

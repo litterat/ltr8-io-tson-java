@@ -1,7 +1,7 @@
 # Linking and registration
 
 `TsonSchemaLinker` (pass 2: import merge, reference validation, §5.10's link-time rules, values by name, held values),
-`TsonSchema`, `TsonSchemaRegistry` and `CanonicalIdentity`. The linker's other checks have notes of their own:
+`TsonSchema`, `TsonSchemaRegistry` and `SchemaReference`. The linker's other checks have notes of their own:
 `design/kinds-and-name-types.md`, `design/inhabitance-and-record-extension.md`, `design/choice-disjointness.md`,
 `design/name-hygiene.md` and `design/externs.md`. Namespace types, value entries and the walk a value's name takes
 are `design/namespace-types-and-value-entries.md`'s.
@@ -13,8 +13,9 @@ are `design/namespace-types-and-value-entries.md`'s.
   `ParametricMaterialiser` have closed every closable application a phase earlier, so the only arguments it meets are
   inside parametric records, and an application whose head names nothing keeps its argument list
   (`design/parametric-materialisation.md`). What the linker judges is what the author wrote.
-- `CanonicalIdentity.canonicalize` reads a *reference* in any spelling of its identity; `validate` judges a
-  document's own `!!id`, which must already be canonical. Neither rewrites an identity into validity.
+- `SchemaReference.parse` reads a document's own `!!id`, an `!!import` and an extern's `schema` alike, in any
+  spelling of the identity; it never rewrites a refused reference into validity. Registry and library keys are the
+  identity's text, and the pin travels on the value to `TsonSchema.verifyPin`.
 - One namespace per schema ([TSON-SCHEMA] §2.2.3, §3.3): its own entries plus the whole transitive closure of its
   `!!import`s (`TsonResolvedSchema.namespaceSources`). An imported entry is carried as its own schema resolved it and never
   re-validated against the importer's. No rule ties what a schema may declare to what it imports. An extern's

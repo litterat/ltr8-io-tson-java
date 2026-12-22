@@ -8,7 +8,7 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -76,7 +76,7 @@ class SchemaVersionProfileTest {
     private static Tson tson(String profile, String... schemas) {
         SchemaSource source = uri -> {
             for (String schema : schemas) {
-                if (CanonicalIdentity.sameIdentity(uri, schema.contains(V1) ? V1 : V2)) {
+                if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(schema.contains(V1) ? V1 : V2))) {
                     return schema;
                 }
             }

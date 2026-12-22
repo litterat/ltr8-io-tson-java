@@ -4,7 +4,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
 import org.junit.jupiter.api.Test;
@@ -54,10 +54,10 @@ class SchemaAnnotationScopeTest {
 
     private static SchemaSource source() {
         return uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, LIB_ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(LIB_ID))) {
                 return LIB;
             }
-            if (CanonicalIdentity.sameIdentity(uri, META_HTTP_ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(META_HTTP_ID))) {
                 return META_HTTP;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);

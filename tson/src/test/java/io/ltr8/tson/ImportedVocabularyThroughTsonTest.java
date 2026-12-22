@@ -9,7 +9,7 @@ import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.consumer.Operation;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -80,7 +80,7 @@ class ImportedVocabularyThroughTsonTest {
 
     private static final SchemaSource SOURCE = uri -> {
         for (Map.Entry<String, String> document : DOCUMENTS.entrySet()) {
-            if (CanonicalIdentity.sameIdentity(uri, document.getKey())) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey()))) {
                 return document.getValue();
             }
         }

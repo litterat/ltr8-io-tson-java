@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
@@ -29,7 +29,7 @@ class RestatedFieldTypeTest {
                 !schema
                 """ + body;
         return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
@@ -313,10 +313,10 @@ class RestatedFieldTypeTest {
                 """;
         String message = assertThrows(SchemaValidationException.class, () ->
                 TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), uri -> {
-                    if (CanonicalIdentity.sameIdentity(uri, ID)) {
+                    if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                         return importer;
                     }
-                    if (CanonicalIdentity.sameIdentity(uri, "https://example.test/wrap.tn")) {
+                    if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse("https://example.test/wrap.tn"))) {
                         return library;
                     }
                     throw new IllegalStateException("unexpected fetch: " + uri);

@@ -7,7 +7,7 @@ import io.ltr8.tson.encoding.plan.UnboundValues;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -109,10 +109,10 @@ public final class TsonCompiledSchemaRegistry {
      * core caches the resolution itself, so a repeat is cheap.
      */
     public TsonCompiledSchema get(String uri) {
-        String identity = CanonicalIdentity.canonicalize(uri);
-        TsonSchema linked = core.resolveLinked(uri, identity, null);
+        SchemaReference reference = SchemaReference.parse(uri);
+        TsonSchema linked = core.resolveLinked(uri, reference, null);
         refuseUnbound(linked, null);
-        return compiledFor(identity, linked);
+        return compiledFor(reference.identity(), linked);
     }
 
     /**
@@ -125,12 +125,15 @@ public final class TsonCompiledSchemaRegistry {
      * compiled cleanly gets an entry.
      */
     public TsonCompiledSchema get(String uri, DiagnosticsReceiver receiver) {
-        String identity = CanonicalIdentity.canonicalize(uri);
-        TsonSchema linked = core.resolveLinked(uri, identity, receiver);
+        return get(uri, SchemaReference.parse(uri), receiver);
+    }
+
+    private TsonCompiledSchema get(String uri, SchemaReference reference, DiagnosticsReceiver receiver) {
+        TsonSchema linked = core.resolveLinked(uri, reference, receiver);
         if (linked == null || refuseUnbound(linked, receiver)) {
             return null;
         }
-        return compiledFor(identity, linked);
+        return compiledFor(reference.identity(), linked);
     }
 
     /**
@@ -148,20 +151,24 @@ public final class TsonCompiledSchemaRegistry {
      * verified, before any of that is consulted.
      */
     public TsonCompiledSchema get(List<String> imports, DiagnosticsReceiver receiver) {
-        List<String> identities = imports.stream().map(CanonicalIdentity::canonicalize).toList();
-        List<String> members = identities.stream().distinct().sorted().toList();
+        return get(imports, imports.stream().map(SchemaReference::parse).toList(), receiver);
+    }
+
+    /** {@link #get(List, DiagnosticsReceiver)} over {@code imports} already read, {@code references} in their order. */
+    TsonCompiledSchema get(List<String> imports, List<SchemaReference> references, DiagnosticsReceiver receiver) {
+        List<String> members = references.stream().map(SchemaReference::identity).distinct().sorted().toList();
         if (members.size() == 1) {
             for (int i = 1; i < imports.size(); i++) {
                 // Another spelling of the one identity: a second, distinct pin is an error in either order (§2.2.3).
-                if (core.resolveLinked(imports.get(i), identities.get(i), receiver) == null) {
+                if (core.resolveLinked(imports.get(i), references.get(i), receiver) == null) {
                     return null;
                 }
             }
-            return get(imports.getFirst(), receiver);
+            return get(imports.getFirst(), references.getFirst(), receiver);
         }
         for (int i = 0; i < imports.size(); i++) {
             // Each resolved on its own first: its pin verified, and every problem in it reported as for one import.
-            if (core.resolveLinked(imports.get(i), identities.get(i), receiver) == null) {
+            if (core.resolveLinked(imports.get(i), references.get(i), receiver) == null) {
                 return null;
             }
         }
@@ -215,9 +222,9 @@ public final class TsonCompiledSchemaRegistry {
         }
     }
 
-    /** A reference naming {@code identity} and nothing more: no scheme and no pin, a host's as a network path. */
+    /** The canonical text of an unpinned reference naming {@code identity} ({@link SchemaReference#toString}). */
     private static String referenceTo(String identity) {
-        return identity.startsWith("/") ? identity : "//" + identity;
+        return identity.startsWith("/") ? identity : "https://" + identity;
     }
 
     /**
@@ -251,7 +258,7 @@ public final class TsonCompiledSchemaRegistry {
      * compiled schema of each scope it tags in ({@link TsonObjectWriter#describing(TsonSchema, String)}).
      */
     private final TsonSchemaCompiler.ForeignSchemas foreignSchemas =
-            linked -> compiledFor(CanonicalIdentity.canonicalize(linked.id()), linked);
+            linked -> compiledFor(SchemaReference.parse(linked.id()).identity(), linked);
 
     /**
      * The compiled schema of {@code linked}, a schema held in this registry's schema registry or one its externs

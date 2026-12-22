@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.internet.Iri;
 import io.ltr8.tson.base.io.ByteSource;
 
@@ -136,34 +136,21 @@ class ConformanceSuiteTest {
     // ── Identity-layer vectors (RUNNER.md rule 3e) ───────────────────────
 
     /**
-     * [TSON-DATA] §2.2.1 over the subject's first directive: an {@code !!id} is a document's own name and must be
-     * written canonically ({@link CanonicalIdentity#validate}); an {@code !!import} is a reference, read in any
-     * spelling ({@link CanonicalIdentity#canonicalize}). Nothing is fetched or resolved.
+     * [TSON-DATA] §2.2.1 over the subject's first directive, an {@code !!id} or an {@code !!import}, both read as a
+     * schema reference ({@link SchemaReference#parse}) in any spelling of its identity. Nothing is fetched or
+     * resolved.
      */
     private static void checkIdentityVector(String bucket, Path subject, RecordValue sidecar) throws IOException {
         TsonDocumentHeader header = TsonDocumentPeek.of(new ByteArrayInputStream(subjectBytes(subject)))
                 .header();
-        boolean ownName = header.id().isPresent();
-        String argument = ownName ? header.id().get()
-                : header.imports().stream().findFirst()
-                        .orElseThrow(() -> new AssertionError("an identity subject carries !!id or !!import"));
+        String argument = header.id().or(() -> header.imports().stream().findFirst())
+                .orElseThrow(() -> new AssertionError("an identity subject carries !!id or !!import"));
         switch (outcomeOf(sidecar)) {
-            case "valid" -> {
-                if (ownName) {
-                    CanonicalIdentity.validate(argument);
-                }
-                assertEquals(fieldText(outcomePayload(sidecar), "identity"),
-                        CanonicalIdentity.canonicalize(argument), "canonical identity");
-            }
+            case "valid" -> assertEquals(fieldText(outcomePayload(sidecar), "identity"),
+                    SchemaReference.parse(argument).identity(), "canonical identity");
             case "error" -> {
                 assertEquals("resolver", fieldText(outcomePayload(sidecar), "category"), "an identity error's category");
-                assertThrows(SchemaValidationException.class, () -> {
-                    if (ownName) {
-                        CanonicalIdentity.validate(argument);
-                    } else {
-                        CanonicalIdentity.canonicalize(argument);
-                    }
-                });
+                assertThrows(SchemaValidationException.class, () -> SchemaReference.parse(argument));
             }
             default -> fail("unknown identity-layer outcome: " + outcomeOf(sidecar));
         }

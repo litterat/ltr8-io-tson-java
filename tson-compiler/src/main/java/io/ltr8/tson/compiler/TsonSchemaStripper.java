@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.compiler.lexer.Lexer;
@@ -215,7 +215,7 @@ public final class TsonSchemaStripper {
     private static String shortened(String reference) {
         String unpinned = withoutQuery(reference);
         try {
-            Matcher library = SPEC_LIBRARY.matcher(CanonicalIdentity.canonicalize(unpinned));
+            Matcher library = SPEC_LIBRARY.matcher(SchemaReference.parse(unpinned).identity());
             if (library.matches()) {
                 return library.group(1) + "/" + library.group(2);
             }

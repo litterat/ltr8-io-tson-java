@@ -58,7 +58,7 @@ class FetchPolicySharingTest {
 
         assertEquals(Reason.NOT_PERMITTED, refusal(files, reference()).reason());
         assertEquals(Reason.NOT_PERMITTED, refusal(http, reference()).reason());
-        assertEquals(schemaAt("/order-1.tn"), files.fetch(reference() + "?sha256=abc"),
+        assertEquals(schemaAt("/order-1.tn"), files.fetch(reference() + "?sha256=" + "a".repeat(64)),
                 "and an unpinned reference is the only thing it refuses");
     }
 

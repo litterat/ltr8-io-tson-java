@@ -3,7 +3,7 @@ package io.ltr8.tson.json;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -78,15 +78,15 @@ class JsonExternLocalSubtypeTest {
     }
 
     private static final DataBindContext BINDING = DataBindContext.builder().nameBinder(DataNameBinder.byNamespace(
-            Map.of(CanonicalIdentity.canonicalize(LOCAL), DataNameBinder.ofMap(Map.of("holder", Holder.class,
+            Map.of(SchemaReference.parse(LOCAL).identity(), DataNameBinder.ofMap(Map.of("holder", Holder.class,
                             "mine", Mine.class, "memo", Memo.class)),
-                    CanonicalIdentity.canonicalize(ORDER), DataNameBinder.ofMap(Map.of("order", Order.class,
+                    SchemaReference.parse(ORDER).identity(), DataNameBinder.ofMap(Map.of("order", Order.class,
                             "line", Line.class))),
             DataNameBinder.ofMap(Map.of()))).build();
 
     private static ProcessorConfig config() {
         SchemaSource source = uri -> DOCUMENTS.entrySet().stream()
-                .filter(document -> CanonicalIdentity.sameIdentity(uri, document.getKey()))
+                .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                 .map(Map.Entry::getValue).findFirst()
                 .orElseThrow(() -> new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND,
                         "no document is served under '" + uri + "'", null));

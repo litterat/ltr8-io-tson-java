@@ -25,7 +25,7 @@ Package group is `io.ltr8` (reverse-DNS identifies who *publishes* the artifact 
 implementation of the spec published under the `ltr8.io` banner, not *the* tson.io-blessed one). Every
 module has a real `module-info.java`; module names mirror each module's root exported package.
 
-- **`tson-base`** — how a problem is stated (`Diagnostic`, the receivers, `SourcePosition`, `CanonicalIdentity`, the
+- **`tson-base`** — how a problem is stated (`Diagnostic`, the receivers, `SourcePosition`, `SchemaReference`, the
   processor's exceptions), what a processor admits and spends (`policy`), where a schema comes from (`source`), what
   a deployment binds with (`bind`), what a rule says when broken (`diagnostics`), byte I/O (`io`), plus
   `ProcessorConfig`. A pure leaf but for
@@ -172,7 +172,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   properties the IDNA derivation reads that the JDK lacks (Joining_Type, the viramas, Default_Ignorable_Code_Point,
   White_Space, `NFKC_Casefold`). IDNA is a protocol over those properties, not a Unicode standard, so it sits with its
   one consumer, and no public signature here names an `ltr8-unicode-identifier` type, so the dependency is `implementation`.
-  `tson-base` requires it transitively (`CanonicalIdentity`, `SchemaReference`, and its values as host types),
+  `tson-base` requires it transitively (`SchemaReference`, and its values as host types),
   `tson-schema`'s coherence checks judge facet entries with it, and `tson-atom` wraps each format in an
   `AtomTypeParser` that maps its facets onto the library's options and adds the rest, a text's lengths and pattern.
 - **`ltr8-http`** — not a module of this build: the library `io.ltr8:ltr8-http`, of its own

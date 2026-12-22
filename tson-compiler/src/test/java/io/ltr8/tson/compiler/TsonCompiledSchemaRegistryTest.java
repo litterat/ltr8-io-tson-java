@@ -10,7 +10,7 @@ import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
-import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import org.junit.jupiter.api.Test;
@@ -77,7 +77,7 @@ class TsonCompiledSchemaRegistryTest {
     /** A fresh core with the standard library loaded and the one user schema fetchable through the source. */
     private static TsonCompiledVocabularyRegistry core(DataBindContext context) {
         SchemaSource source = uri -> {
-            if (CanonicalIdentity.sameIdentity(uri, SCHEMA_ID)) {
+            if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(SCHEMA_ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
@@ -124,7 +124,7 @@ class TsonCompiledSchemaRegistryTest {
                 .withStandardLibrary(MANUAL_CONTEXT, SchemaSource.registeredOnly()).schemaRegistry();
 
         for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
-            String identity = CanonicalIdentity.canonicalize(id);
+            String identity = SchemaReference.parse(id).identity();
             TsonSchema inOne = one.getByCanonicalIdentity(identity).orElseThrow();
             TsonSchema inTwo = two.getByCanonicalIdentity(identity).orElseThrow();
             assertSame(one, inOne.registry(), id);

@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.source.HttpSchemaSource;
 import io.ltr8.tson.base.source.FileSchemaSource;
 import io.ltr8.tson.base.SchemaFetchException;
@@ -491,7 +492,7 @@ public final class Tson {
                 try {
                     registry.get(schema.id(), receiver);
                 } catch (RuntimeException e) {
-                    receiver.report(TsonDiagnostics.ofSchemaFailure(CanonicalIdentity.canonicalize(schema.id()), e));
+                    receiver.report(TsonDiagnostics.ofSchemaFailure(SchemaReference.parse(schema.id()).identity(), e));
                 }
             }
         }
