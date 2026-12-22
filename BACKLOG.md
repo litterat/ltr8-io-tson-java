@@ -518,6 +518,26 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   the kernel's `meta.schema_reference`, whose `SchemaReference` is `tson-base`'s and reads hosts through
   `ltr8-internet` without net.tn.
 
+- [ ] **A bundled schema's text is a resource of its module, not a file under `spec/m`.** Each module packages its
+  document by a `processResources` block reaching into the root project's `spec/m`, three `tson-compiler` tests read
+  `../spec/m/` by path, and `scripts/restamp-bundled-schemas.sh` hashes `spec/m/<name>.tn`: none of it survives a
+  module leaving this repository, which each `ltr8-tson-*` module is to do. In order:
+  1. temporal.tn, net.tn, uuid.tn, http.tn and policy.tn move (`git mv`) to `<module>/src/main/resources/`, at
+     the root so the resource path each `TsonLibrary` names is unchanged; the `processResources` blocks go; the
+     restamp script takes a document's path from a table. No byte of a document changes, so no pin moves.
+  2. meta.tn, numeric.tn and core.tn move to `tson-schema/src/main/resources/`, numeric.tn until
+     `ltr8-tson-numeric` exists and core.tn until its home is ruled. The tests reading `../spec/m/` read the text
+     the module publishes. `spec/` then holds the three Parts and the changelog; `spec/CLAUDE.md`,
+     `design/process.md` and the `/shipit` skill name the new places.
+  3. Each module checks its own pins: its document's `!!id` digest is its `SHA256`, and each `!!import` pin is the
+     digest the imported library's descriptor states. The script becomes a walk of the modules in import order,
+     so a module in a repository of its own restamps against the jars it depends on.
+  4. `spec/fixtures/*-resolved.tn` follow their documents, once ruled where a resolved form is checked: the tests
+     reading them are `tson`'s and `tson-compiler`'s, which a library in its own repository does not hold.
+  Before a module is exported, not before the move: the content hash is computed by `TsonContentHash` in
+  `tson-compiler` and by the script's own `shasum`, and a library needs it beside `TsonLibrary`; and whatever
+  publishes `https://tson.io/<year>/<revision>/m/` reads the documents from where they then are.
+
 - [ ] **No BOM: a consumer states the version of each module it names.** Ten modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
   `ltr8-bind` alone) repeats that version per module and can mix two. Add a `tson-bom` subproject applying
