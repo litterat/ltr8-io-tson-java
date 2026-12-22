@@ -1,5 +1,4 @@
 package io.ltr8.tson.cli;
-import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.Tson;
@@ -35,7 +34,7 @@ final class PolicyCommand {
         // Through a real Tson rather than from the flags directly: this prints what a read would actually be
         // judged under, which is the question, and the two would only ever agree by inspection otherwise.
         Tson tson = CliProcessor.of(policies.applyTo(ProcessorConfig.defaults()));
-        System.out.println(format.render(Processor.from(tson.processorPolicy())));
+        System.out.println(format.render(tson.processorPolicy()));
         return 0;
     }
 }

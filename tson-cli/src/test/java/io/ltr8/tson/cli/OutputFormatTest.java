@@ -28,11 +28,14 @@ class OutputFormatTest {
      * one, because every envelope the CLI emits does: [TSON-DATA] §8.2's rules are the deployment's own
      * configuration, so a report that did not state them could not be interpreted anywhere but here.
      */
-    private static final Processor POLICY = Processor.from(ProcessorPolicy.of(
+    private static final ProcessorPolicy APPLIED = ProcessorPolicy.of(
             IdentifierPolicy.defaults(), TokenPolicy.unrestricted(),
-            LimitsPolicy.defaults()));
+            LimitsPolicy.defaults());
 
-    /** {@link #POLICY} as {@code --output json} writes it -- built from the accessor, not pinned to a version. */
+    /** {@link #APPLIED} as a report states it. */
+    private static final Processor POLICY = Processor.from(APPLIED);
+
+    /** {@link #APPLIED} as {@code --output json} writes it -- built from the accessor, not pinned to a version. */
     private static final String POLICY_JSON =
             "{\"identifier_policy\":{\"level\":\"HIGHLY_RESTRICTIVE\",\"per_segment\":false,"
                     + "\"skeleton_distinctness\":true,\"permitting\":[]},"
@@ -60,13 +63,13 @@ class OutputFormatTest {
 
     @Test
     void textRendersOkForAValidReport() {
-        assertEquals("OK", OutputFormat.TEXT.render(ValidationReport.ok(POLICY)));
+        assertEquals("OK", OutputFormat.TEXT.render(ValidationReport.ok(APPLIED)));
     }
 
     @Test
     void textRendersTheCodeAndMessageForAFailedReport() {
         String rendered = OutputFormat.TEXT.render(
-                ValidationReport.failed(POLICY, Diagnostic.Code.VALIDATION_ERROR, "boom"));
+                ValidationReport.failed(APPLIED, Diagnostic.Code.VALIDATION_ERROR, "boom"));
         assertEquals("[VALIDATION_ERROR] boom", rendered);
     }
 
@@ -117,7 +120,7 @@ class OutputFormatTest {
     @Test
     void jsonRendersAWellShapedObject() {
         String rendered = OutputFormat.JSON.render(
-                ValidationReport.failed(POLICY, Diagnostic.Code.VALIDATION_ERROR, "bad \"quote\""));
+                ValidationReport.failed(APPLIED, Diagnostic.Code.VALIDATION_ERROR, "bad \"quote\""));
         assertEquals("{\"outcome\":\"REJECTED\",\"policy\":" + POLICY_JSON
                 + ",\"errors\":[{\"code\":\"VALIDATION_ERROR\","
                 + "\"message\":\"bad \\\"quote\\\"\"}]}", rendered);
@@ -156,7 +159,7 @@ class OutputFormatTest {
     @Test
     void jsonRendersAnEmptyErrorsArrayForAValidReport() {
         assertEquals("{\"outcome\":\"ACCEPTED\",\"policy\":" + POLICY_JSON + ",\"errors\":[]}",
-                OutputFormat.JSON.render(ValidationReport.ok(POLICY)));
+                OutputFormat.JSON.render(ValidationReport.ok(APPLIED)));
     }
 
     @Test
@@ -176,7 +179,7 @@ class OutputFormatTest {
      */
     @Test
     void tsonOutputGenuinelyRoundTripsThroughTheDiagnosticsSchema() {
-        ValidationReport original = ValidationReport.failed(POLICY, Diagnostic.Code.VALIDATION_ERROR, "value out of range");
+        ValidationReport original = ValidationReport.failed(APPLIED, Diagnostic.Code.VALIDATION_ERROR, "value out of range");
 
         String rendered = OutputFormat.TSON.render(original);
 
@@ -241,12 +244,12 @@ class OutputFormatTest {
      */
     @Test
     void tsonOutputRoundTripsARelaxedPolicy() {
-        Processor relaxed = Processor.from(ProcessorPolicy.of(
+        ValidationReport original = ValidationReport.ok(ProcessorPolicy.of(
                 IdentifierPolicy.of(RestrictionLevel.MODERATELY_RESTRICTIVE)
                         .permitting(UnicodeScript.LATIN, UnicodeScript.CYRILLIC).perSegment()
                         .withSkeletonDistinctness(false),
                 TokenPolicy.unrestricted(), LimitsPolicy.defaults()));
-        ValidationReport original = ValidationReport.ok(relaxed);
+        Processor relaxed = original.policy();
 
         String rendered = OutputFormat.TSON.render(original);
         Object reread = DiagnosticsSchema.compiled().get("validation_report")
@@ -300,9 +303,9 @@ class OutputFormatTest {
                 + " token policy UNRESTRICTED, Unicode " + ProcessorPolicy.defaults().unicodeDataVersion()), refused);
 
         String ordinary = OutputFormat.TEXT.render(
-                ValidationReport.failed(POLICY, Diagnostic.Code.TYPE_MISMATCH, "nope"));
+                ValidationReport.failed(APPLIED, Diagnostic.Code.TYPE_MISMATCH, "nope"));
         assertEquals("[TYPE_MISMATCH] nope", ordinary);
-        assertEquals("OK", OutputFormat.TEXT.render(ValidationReport.ok(POLICY)));
+        assertEquals("OK", OutputFormat.TEXT.render(ValidationReport.ok(APPLIED)));
     }
 
     /**
@@ -313,9 +316,9 @@ class OutputFormatTest {
      */
     @Test
     void textPrintsANonDefaultPolicyEvenWhenNothingWasRefused() {
-        Processor relaxed = Processor.from(ProcessorPolicy.of(
+        ProcessorPolicy relaxed = ProcessorPolicy.of(
                 IdentifierPolicy.of(RestrictionLevel.MINIMALLY_RESTRICTIVE), TokenPolicy.unrestricted(),
-                LimitsPolicy.defaults()));
+                LimitsPolicy.defaults());
 
         String rendered = OutputFormat.TEXT.render(ValidationReport.ok(relaxed));
 
@@ -332,9 +335,9 @@ class OutputFormatTest {
      */
     @Test
     void policyRendersOnItsOwnInEveryFormat() {
-        assertEquals(POLICY_JSON, OutputFormat.JSON.render(POLICY));
+        assertEquals(POLICY_JSON, OutputFormat.JSON.render(APPLIED));
 
-        String text = OutputFormat.TEXT.render(POLICY);
+        String text = OutputFormat.TEXT.render(APPLIED);
         assertEquals(String.join(System.lineSeparator(),
                 "identifier policy:          HIGHLY_RESTRICTIVE",
                 "token policy:               UNRESTRICTED",
@@ -357,7 +360,7 @@ class OutputFormatTest {
                 "max wait depth:             64"), text);
 
         Object reread = DiagnosticsSchema.compiled().get("policy.processor")
-                .read(TestDocuments.document(OutputFormat.TSON.render(POLICY)));
+                .read(TestDocuments.document(OutputFormat.TSON.render(APPLIED)));
         assertEquals(POLICY, reread);
     }
 
@@ -367,7 +370,7 @@ class OutputFormatTest {
      */
     @Test
     void aPolicyStatingALimitPastIntBinds() {
-        String rendered = OutputFormat.TSON.render(POLICY);
+        String rendered = OutputFormat.TSON.render(APPLIED);
         String wide = rendered.replaceFirst("max_depth: *64", "max_depth: 3000000000")
                 .replaceFirst("max_wait_depth: *64", "max_wait_depth: 9223372036854775807");
         assertTrue(wide.contains("3000000000") && wide.contains("9223372036854775807"), wide);
@@ -389,13 +392,13 @@ class OutputFormatTest {
 
         assertTrue(OutputFormat.JSON.render(new ValidationReport(Outcome.UNDETERMINED, POLICY, List.of(timedOut)))
                 .contains("\"code\":\"SCHEMA_TIMEOUT\""));
-        assertFalse(OutputFormat.JSON.render(ValidationReport.failed(POLICY, Diagnostic.Code.TYPE_MISMATCH, "nope"))
+        assertFalse(OutputFormat.JSON.render(ValidationReport.failed(APPLIED, Diagnostic.Code.TYPE_MISMATCH, "nope"))
                 .contains("SCHEMA_"), "a problem that is not a fetch failure names no fetch code");
     }
 
     @Test
     void tsonOutputRoundTripsAValidReportToo() {
-        ValidationReport original = ValidationReport.ok(POLICY);
+        ValidationReport original = ValidationReport.ok(APPLIED);
 
         String rendered = OutputFormat.TSON.render(original);
 
@@ -429,7 +432,7 @@ class OutputFormatTest {
 
     @Test
     void jsonRendersTheEnvelopeForASingleFileToo() {
-        ValidationRun run = ValidationRun.of(POLICY, List.of(FileReport.of("a.tn", List.of())));
+        ValidationRun run = ValidationRun.of(APPLIED, List.of(FileReport.of("a.tn", List.of())));
 
         assertEquals("{\"outcome\":\"ACCEPTED\",\"policy\":" + POLICY_JSON
                         + ",\"files\":[{\"file\":\"a.tn\",\"outcome\":\"ACCEPTED\",\"errors\":[]}],\"errors\":[]}",
@@ -438,7 +441,7 @@ class OutputFormatTest {
 
     @Test
     void jsonNamesEachFileAndCarriesItsOwnVerdict() {
-        ValidationRun run = ValidationRun.of(POLICY, List.of(
+        ValidationRun run = ValidationRun.of(APPLIED, List.of(
                 FileReport.of("good.tn", List.of()),
                 FileReport.of("bad.tn", List.of(CliDiagnostic.minimal(Diagnostic.Code.TYPE_MISMATCH, "nope")))));
 
@@ -458,7 +461,7 @@ class OutputFormatTest {
      */
     @Test
     void jsonRendersARunThatNeverReachedADocument() {
-        ValidationRun run = ValidationRun.failed(POLICY, Diagnostic.Code.VALIDATION_ERROR, "no data files");
+        ValidationRun run = ValidationRun.failed(APPLIED, Diagnostic.Code.VALIDATION_ERROR, "no data files");
 
         String rendered = OutputFormat.JSON.render(run);
 
@@ -473,15 +476,15 @@ class OutputFormatTest {
         FileReport bad = FileReport.of("bad.tn", List.of(
                 CliDiagnostic.minimal(Diagnostic.Code.TYPE_MISMATCH, "nope")));
 
-        assertEquals("[TYPE_MISMATCH] nope", OutputFormat.TEXT.render(ValidationRun.of(POLICY, List.of(bad))));
+        assertEquals("[TYPE_MISMATCH] nope", OutputFormat.TEXT.render(ValidationRun.of(APPLIED, List.of(bad))));
         assertEquals("# good.tn" + System.lineSeparator() + "OK" + System.lineSeparator()
                         + "# bad.tn" + System.lineSeparator() + "[TYPE_MISMATCH] nope",
-                OutputFormat.TEXT.render(ValidationRun.of(POLICY, List.of(FileReport.of("good.tn", List.of()), bad))));
+                OutputFormat.TEXT.render(ValidationRun.of(APPLIED, List.of(FileReport.of("good.tn", List.of()), bad))));
     }
 
     @Test
     void tsonOutputRoundTripsARunThroughTheDiagnosticsSchema() {
-        ValidationRun original = ValidationRun.of(POLICY, List.of(
+        ValidationRun original = ValidationRun.of(APPLIED, List.of(
                 FileReport.of("good.tn", List.of()),
                 FileReport.of("bad.tn", List.of(new CliDiagnostic(Optional.of("/a"), Optional.empty(), Optional.empty(),
                         Diagnostic.Code.FIELD_REQUIRED,
@@ -498,7 +501,7 @@ class OutputFormatTest {
 
     @Test
     void tsonOutputRoundTripsARunThatNeverReachedADocument() {
-        ValidationRun original = ValidationRun.failed(POLICY, Diagnostic.Code.VALIDATION_ERROR, "no data files");
+        ValidationRun original = ValidationRun.failed(APPLIED, Diagnostic.Code.VALIDATION_ERROR, "no data files");
 
         String rendered = OutputFormat.TSON.render(original);
 

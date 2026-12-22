@@ -20,4 +20,21 @@ public record IdentifierPolicy(RestrictionLevel level, @Field("per_segment") boo
         return new IdentifierPolicy(policy.level(), policy.isPerSegment(), policy.appliesSkeletonDistinctness(),
                 Scripts.names(policy.permittedScripts()));
     }
+
+    /**
+     * The policy this states, under {@link io.ltr8.unicode.identifier.Unicode#runtime()}.
+     *
+     * @throws IllegalArgumentException if a combination names no script
+     */
+    public io.ltr8.tson.base.policy.IdentifierPolicy toPolicy() {
+        io.ltr8.tson.base.policy.IdentifierPolicy policy =
+                io.ltr8.tson.base.policy.IdentifierPolicy.of(level).withSkeletonDistinctness(skeletonDistinctness);
+        if (perSegment) {
+            policy = policy.perSegment();
+        }
+        for (List<String> combination : permitting) {
+            policy = policy.permitting(Scripts.combination("identifier_policy.permitting", combination));
+        }
+        return policy;
+    }
 }

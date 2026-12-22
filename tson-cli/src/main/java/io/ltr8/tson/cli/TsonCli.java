@@ -70,6 +70,12 @@ public final class TsonCli {
             policy options -- what decides whether a document is refused here but accepted elsewhere:
             [TSON-DATA] §8.2 name hygiene, and §9.1's resource limits. Every report states what it was
             judged under.
+              --policy <file>               a deployment's policy document, a !policy.processor importing
+                                            policy.tn, as the base: each flag below given beside it
+                                            replaces the one setting it names, and a limit past what this
+                                            processor holds is held at the most it does. The scripts flags
+                                            are not taken with it; a file that cannot be applied is a
+                                            usage error
               --identifier-policy <level>   level for identifiers (default: highly-restrictive)
               --identifier-per-segment      apply it per _/- segment rather than the whole identifier,
                                             which admits url_адрес while still refusing id_pаy
