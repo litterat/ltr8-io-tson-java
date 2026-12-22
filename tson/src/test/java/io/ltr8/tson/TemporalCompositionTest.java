@@ -4,7 +4,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.bundled.TemporalTson;
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +42,7 @@ class TemporalCompositionTest {
 
     @Test
     void aTsonBuiltWithTheLibraryLoadsASchemaImportingTemporalTn() {
-        Tson tson = Tson.builder().libraries(WithTemporal.AFTER_KERNEL).build();
+        Tson tson = Tson.builder().standard().library(TsonTemporal.LIBRARY).build();
 
         assertEquals(List.of(), tson.validateSchema(SCHEMA));
         assertEquals(List.of(), tson.validate("!!import:\"https://example.test/launch.tn\"\n!launch { on: 2026-01-15 }"));

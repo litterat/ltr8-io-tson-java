@@ -22,8 +22,8 @@ import java.util.Optional;
  *
  * <p><b>A registry is a root or a fork.</b> {@link #fork} gives a new registry holding a copy of each of this one's
  * schemas, which loads from there; neither writes to the other. Every schema a registry holds names it as its {@link
- * TsonSchema#registry()}. The standard libraries' five schemas are a locked root, and every registry a {@code
- * Tson} holds is forked from it. {@link #lock} closes a registry
+ * TsonSchema#registry()}. A list of libraries' documents is a locked root, and every registry a {@code Tson} holds
+ * is forked from the root of its libraries. {@link #lock} closes a registry
  * to registration, which is a deployment's choice ([TSON-SCHEMA] §10.1).
  *
  * <p><b>Linking and storing are two operations, not one</b>, following the pipeline's own compiler
@@ -136,8 +136,8 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
      * The configuration the schemas linked in this registry are linked under, and that a resolution core over it
      * resolves, links and binds with. A fork has its base's, except a root's fork under another ({@link
      * #fork(ProcessorConfig)}), whose copies of the root's schemas were linked under the root's. The libraries'
-     * schemas are that case: linked once, under the defaults, in the standard library's registry, the root every
-     * registry a {@code Tson} holds is forked from under that {@code Tson}'s config.
+     * schemas are that case: linked once, under the defaults, in their root, which every registry a {@code Tson}
+     * over them holds is forked from under that {@code Tson}'s config.
      */
     public ProcessorConfig config() {
         return config;

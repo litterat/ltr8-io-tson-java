@@ -126,16 +126,15 @@ public final class Tson {
 
     /**
      * The governed environment for {@code config}, over a fork of the standard library under it: the bundled schemas
-     * are in its registry, linked once per process and shared with every other {@code Tson}. It is {@link #builder()}
-     * with the standard libraries after the kernel.
+     * are in its registry, linked once and shared with every other {@code Tson} over them. It is {@code
+     * builder().standard().config(config).build()}.
      *
      * <p>The configuration is a value and lives in {@code tson-base}, so the same one configures every
      * encoding; what cannot live there is this method, which names the compiler's own registry. That split
      * is the whole of why construction is here and settings are there.
      */
     public static Tson of(ProcessorConfig config) {
-        return builder().libraries(StandardLibraries.ALL.subList(1, StandardLibraries.ALL.size())).config(config)
-                .build();
+        return builder().standard().config(config).build();
     }
 
     /**
@@ -162,6 +161,15 @@ public final class Tson {
             return this;
         }
 
+        /**
+         * Appends the standard libraries after the kernel, in their order: numeric.tn, net.tn, core.tn and policy.tn
+         * ({@link StandardLibraries#ALL} past {@link StandardLibraries#META}). A library of the caller's own that
+         * imports any of them is appended after this.
+         */
+        public Builder standard() {
+            return libraries(StandardLibraries.ALL.subList(1, StandardLibraries.ALL.size()));
+        }
+
         /** Appends each of {@code libraries}, in order. */
         public Builder libraries(List<TsonLibrary> libraries) {
             for (TsonLibrary library : libraries) {
@@ -176,8 +184,10 @@ public final class Tson {
         }
 
         /**
-         * A {@code Tson} whose registry is a fork, under the config, of a root holding the libraries' documents. The
-         * standard libraries in their order share one root per process; any other list links its own on each call.
+         * A {@code Tson} whose registry is a fork, under the config, of a root holding the libraries' documents.
+         * Builds over the same libraries in the same order share one root whatever their config, so a build after the
+         * first costs a fork while its list is among those built over most recently ({@link
+         * TsonCompiledVocabularyRegistry#withLibraries}).
          *
          * @throws IllegalArgumentException if two libraries name one identity, two bind one name, or one binds a name
          *         the kernel declares or a class under a name no entry of a library's document declares

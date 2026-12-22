@@ -6,7 +6,6 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
 import io.ltr8.tson.library.KernelNamed;
@@ -69,7 +68,7 @@ class LibraryBindingTest {
 
     @Test
     void everyEntryAStandardLibraryDeclaresAtAPathBindsItsClassOrIsRefusedBeforeTheConsumer() throws Exception {
-        DataBindContext context = Tson.builder().libraries(WithTemporal.AFTER_KERNEL)
+        DataBindContext context = Tson.builder().standard().library(TsonTemporal.LIBRARY)
                 .config(consumerBinding(name -> ConsumerClass.class)).build().dataBindContext();
         List<String> classless = new ArrayList<>();
 
@@ -99,7 +98,7 @@ class LibraryBindingTest {
 
     @Test
     void aLibraryWhoseClassesAreNoneOfTheModelsBindsDataTheConsumerBinds() throws Exception {
-        DataBindContext context = Tson.builder().libraries(WithTemporal.AFTER_KERNEL)
+        DataBindContext context = Tson.builder().standard().library(TsonTemporal.LIBRARY)
                 .config(consumerBinding(name -> ConsumerClass.class)).build().dataBindContext();
 
         assertEquals(ConsumerClass.class, context.nameBinder().resolve("policy.processor"));

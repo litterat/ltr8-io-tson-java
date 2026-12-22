@@ -2,6 +2,7 @@ package io.ltr8.tson.bundled;
 
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.temporal.TsonTemporal;
 
 /** A {@link Tson} over {@link WithTemporal#LIBRARIES}, for a test reading a temporal type through the front door. */
 public final class TemporalTson {
@@ -9,19 +10,12 @@ public final class TemporalTson {
     private TemporalTson() {
     }
 
-    /**
-     * {@code Tson.standard()}'s counterpart, a fork of one processor: a list of libraries other than the standard one
-     * links a root on every build.
-     */
+    /** {@code Tson.standard()}'s counterpart. */
     public static Tson standard() {
-        return Base.TSON.fork();
+        return of(ProcessorConfig.defaults());
     }
 
     public static Tson of(ProcessorConfig config) {
-        return Tson.builder().libraries(WithTemporal.AFTER_KERNEL).config(config).build();
-    }
-
-    private static final class Base {
-        static final Tson TSON = of(ProcessorConfig.defaults());
+        return Tson.builder().standard().library(TsonTemporal.LIBRARY).config(config).build();
     }
 }

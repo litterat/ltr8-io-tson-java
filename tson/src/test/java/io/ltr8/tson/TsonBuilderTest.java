@@ -3,17 +3,21 @@ package io.ltr8.tson;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
+import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.TsonLibrary;
+import io.ltr8.tson.schema.TsonSchemaRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -128,5 +132,49 @@ class TsonBuilderTest {
                 () -> Tson.builder().library(importsTemporal).library(TsonTemporal.LIBRARY).build());
 
         assertTrue(refused.getMessage().contains("temporal.tn"), refused.getMessage());
+    }
+
+    private static TsonSchemaRegistry root(Tson tson) {
+        return tson.schemaRegistry().base().orElseThrow();
+    }
+
+    @Test
+    void processorsOverOneListShareARootWhateverTheirConfigAndOneOverAnotherListDoesNot() {
+        TsonLibrary shapes = library(SHAPES);
+
+        Tson first = Tson.builder().standard().library(shapes).build();
+        Tson second = Tson.builder().standard().library(shapes)
+                .config(ProcessorConfig.defaults().withTokenPolicy(TokenPolicy.highlyRestrictive())).build();
+        Tson other = Tson.builder().library(shapes).build();
+
+        assertSame(root(first), root(second));
+        assertNotSame(root(first), root(other));
+    }
+
+    @Test
+    void twoLibrariesStatingOneDocumentLinkARootEach() {
+        Tson one = Tson.builder().library(library(SHAPES)).build();
+        Tson another = Tson.builder().library(library(SHAPES)).build();
+
+        assertNotSame(root(one), root(another));
+    }
+
+    @Test
+    void aListRefusedOnceIsRefusedAgainTheSameWay() {
+        Tson.Builder misstated = Tson.builder().library(TsonLibrary.of(SHAPES_ID, "0".repeat(64), () -> SHAPES).build());
+        Tson.Builder twice = Tson.builder().library(StandardLibraries.NUMERIC).library(StandardLibraries.NUMERIC);
+
+        assertEquals(assertThrows(IllegalStateException.class, misstated::build).getMessage(),
+                assertThrows(IllegalStateException.class, misstated::build).getMessage());
+        assertEquals(assertThrows(IllegalArgumentException.class, twice::build).getMessage(),
+                assertThrows(IllegalArgumentException.class, twice::build).getMessage());
+    }
+
+    @Test
+    void theStandardStepAppendsTheStandardLibrariesAfterTheKernel() {
+        Tson standard = Tson.builder().standard().build();
+
+        assertEquals(StandardLibraries.ALL, standard.schemaRegistry().libraries());
+        assertSame(root(Tson.standard()), root(standard));
     }
 }
