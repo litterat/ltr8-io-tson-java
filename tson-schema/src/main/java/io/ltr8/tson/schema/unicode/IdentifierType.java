@@ -6,7 +6,6 @@ import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.base.diagnostics.IdentifierDiagnostics;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.unicode.identifier.IdentifierProfile.Base;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.unicode.identifier.Normalization;
@@ -32,7 +31,7 @@ import java.util.Optional;
  * pinned to UAX #31.
  *
  * <p>Every field is flat, mirroring the resolved shape rather than the composition that produced it, as
- * {@link UriType}'s are. {@code continue} is a Java keyword, so its component is {@link #continueBase}.
+ * {@code net.uri_type}'s are. {@code continue} is a Java keyword, so its component is {@link #continueBase}.
  *
  * <p>{@code identifier => !unicode.identifier_type { continue_add: "-" }} is a constructor-application instance (§5.5)
  * whose resolved body is exactly {@link #IDENTIFIER}, and whose profile is [TSON-DATA] §7.7's: {@code tson-atom}'s

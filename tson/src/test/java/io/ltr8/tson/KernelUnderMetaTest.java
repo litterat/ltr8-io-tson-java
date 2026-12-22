@@ -5,17 +5,18 @@ import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.KernelNames;
-import io.ltr8.tson.schema.net.Ipv4Type;
+import io.ltr8.tson.internet.schema.Ipv4Type;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.net.UuidType;
+import io.ltr8.tson.internet.schema.UuidType;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
@@ -75,12 +76,12 @@ class KernelUnderMetaTest {
                 rootNames(TsonBundledSchemas.NUMERIC_ID));
         assertEquals(Set.of("date", "time", "datetime", "duration", "period"), rootNames(TsonTemporal.ID));
         assertEquals(Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
-                "uri_reference", "uri", "iri_reference", "iri", "uuid"), rootNames(TsonBundledSchemas.NET_ID));
+                "uri_reference", "uri", "iri_reference", "iri", "uuid"), rootNames(TsonInternet.ID));
         assertEquals(Set.of("deprecated", "title", "comment", "examples", "read_only", "write_only"),
                 rootNames(TsonBundledSchemas.CORE_ID));
 
         TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
-        assertEquals(SchemaReference.parse(TsonBundledSchemas.NET_ID).identity(), core.originOf("net.uuid_type"));
+        assertEquals(SchemaReference.parse(TsonInternet.ID).identity(), core.originOf("net.uuid_type"));
         assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("int32"));
         assertFalse(core.entries().containsKey("temporal.date_type") || core.entries().containsKey("date"),
                 "core.tn's closure holds no temporal.tn entry");
@@ -100,7 +101,7 @@ class KernelUnderMetaTest {
         assertFalse(problems(TsonBundledSchemas.NUMERIC_ID, "who => { id: uuid }").isEmpty());
         assertEquals(List.of(), problems(TsonBundledSchemas.NUMERIC_ID, "date => { day: uint8  month: uint8 }"),
                 "temporal.tn's root names are free to a schema that does not import it");
-        assertEquals(List.of(), problems(List.of(TsonBundledSchemas.NUMERIC_ID, TsonBundledSchemas.NET_ID),
+        assertEquals(List.of(), problems(List.of(TsonBundledSchemas.NUMERIC_ID, TsonInternet.ID),
                 "host_load => { at: host  load: float64  id: uuid }"));
     }
 
@@ -147,9 +148,9 @@ class KernelUnderMetaTest {
                 numeric.keySet()::toString);
         assertTrue(core.isKernel("numeric.integer_type"));
         assertFalse(core.isKernel("net.iri_type"));
-        assertEquals(SchemaReference.parse(TsonBundledSchemas.NET_ID).identity(), core.originOf("net.iri_type"));
+        assertEquals(SchemaReference.parse(TsonInternet.ID).identity(), core.originOf("net.iri_type"));
         assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("numeric.decimal_type"));
-        assertEquals(SchemaReference.parse(TsonBundledSchemas.NET_ID).identity(), core.originOf("net.uri_type"));
+        assertEquals(SchemaReference.parse(TsonInternet.ID).identity(), core.originOf("net.uri_type"));
         for (String map : List.of("atom", "numeric", "unicode", "binary")) {
             assertFalse(problems(TsonTemporal.ID, map + " => { n: integer }").isEmpty(), map);
         }
@@ -193,7 +194,7 @@ class KernelUnderMetaTest {
         assertFalse(problems(kernel, "web => !net.iri_type { schemes: [https] }").isEmpty());
         assertEquals(List.of(), problems(kernel, "net => { n: integer }"), "net is no kernel map");
         assertEquals(List.of(), problems(kernel, "iri => { scheme: text  rest: text }"));
-        for (String imported : List.of(TsonBundledSchemas.NET_ID, TsonBundledSchemas.CORE_ID)) {
+        for (String imported : List.of(TsonInternet.ID, TsonBundledSchemas.CORE_ID)) {
             assertEquals(List.of(), problems(imported, """
                     page => { href: iri  rel?: iri_reference }
                     web  => !iri ^ { schemes: [https] }

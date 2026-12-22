@@ -320,7 +320,7 @@ names, so text no mail system can deliver to is an error worth reporting; #9 ask
 and this entry answers it.
 
 **What is running.** `!email` reads `dot-atom-text "@" dot-atom-text`, in US-ASCII, with no length limit beyond
-`email_type`'s own facets, as #9 states: `EmailParser` (`tson-atom`) reads through `ltr8-internet`'s mailbox parser
+`email_type`'s own facets, as #9 states: `EmailParser` (`ltr8-tson-internet`) reads through `ltr8-internet`'s mailbox parser
 with its `allowDotAtomDomain` option set. That option is not the library's default. `ltr8-internet`'s `Mailbox` and
 `MailboxParser.SMTP` read RFC 5321's mailbox: a `dot-atom-text` local part of at most 64 octets, and a domain that is
 a host name as `HostName` reads one (letters, digits and hyphens, no hyphen at a label's ends, a label of at most 63

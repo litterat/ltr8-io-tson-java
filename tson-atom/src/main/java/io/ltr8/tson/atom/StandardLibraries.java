@@ -1,5 +1,6 @@
 package io.ltr8.tson.atom;
 
+import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
 import java.util.List;
@@ -12,7 +13,7 @@ public final class StandardLibraries {
 
     public static final TsonLibrary NUMERIC = NumericAtoms.LIBRARY;
 
-    public static final TsonLibrary NET = NetAtoms.LIBRARY;
+    public static final TsonLibrary NET = TsonInternet.LIBRARY;
 
     public static final TsonLibrary CORE = TsonLibrary.of(TsonBundledSchemas.CORE_ID, TsonBundledSchemas.CORE_SHA256,
             () -> TsonBundledSchemas.fetch(TsonBundledSchemas.CORE_ID)).build();

@@ -682,11 +682,11 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 }
 
 public final class TsonBundledSchemas {
-    public static final String META_ID / NUMERIC_ID / NET_ID / CORE_ID;           // META_ID: kernel
-    public static final String META_SHA256 / NUMERIC_SHA256 / NET_SHA256 / CORE_SHA256;
+    public static final String META_ID / NUMERIC_ID / CORE_ID;                    // META_ID: kernel
+    public static final String META_SHA256 / NUMERIC_SHA256 / CORE_SHA256;
     public static boolean isKernel(String identity);    // meta.tn, the one kernel document, pre-loaded
-    public static String fetch(String uri);             // the four above; temporal.tn and policy.tn are their
-                                                        // libraries' (TsonTemporal, TsonPolicy)
+    public static String fetch(String uri);             // the three above; temporal.tn, net.tn and policy.tn are
+                                                        // their libraries' (TsonTemporal, TsonInternet, TsonPolicy)
 }
 
 public final class TsonLibrary {                        // one pre-loaded document; no equals
@@ -709,7 +709,9 @@ public final class TsonLibrary {                        // one pre-loaded docume
 ```
 
 `StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the four as `TsonLibrary` values, `META`, `NUMERIC`,
-`NET`, `CORE`, and `ALL` in dependency order. temporal.tn is no standard library: its `TsonLibrary` is
+`NET`, `CORE`, and `ALL` in dependency order. `NET` is `TsonInternet.LIBRARY`, of the module `ltr8-tson-internet`
+(`io.ltr8.tson.internet`), which holds net.tn whole (`ID`, `SHA256`, `LIBRARY`, as `TsonTemporal` below) and which
+`tson-atom` requires transitively, core.tn importing net.tn. temporal.tn is no standard library: its `TsonLibrary` is
 `TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and
 which the `tson` command composes:
 
@@ -779,9 +781,10 @@ The module exports `io.ltr8.tson.schema` (the above) and the resolved-schema val
 interfaces and enums, §8's `Top` and its bodies — one package per namespace its entries are declared in:
 `io.ltr8.tson.schema.meta` (`Top`, `Type`, `Atom`, the constructor bodies, `Namespace`, `ValueEntry`, `TypeRef`, …),
 `unicode` (`TextType`, `IdentifierType`, `RegexType`, `TextFamily`), `numeric` (`IntegerType`, `IntegerSize`,
-`DecimalType`, `FloatType`, `RationalType`, `ComplexType`), `net` (`IriType`, `UriType`, `EmailType`, `UuidType`, …),
-`binary` (`BytesType`); temporal.tn's (`DateType`, `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in
-`ltr8-tson-temporal`'s `io.ltr8.tson.temporal.schema`. A schema
+`DecimalType`, `FloatType`, `RationalType`, `ComplexType`), `binary` (`BytesType`); temporal.tn's (`DateType`,
+`DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in `ltr8-tson-temporal`'s
+`io.ltr8.tson.temporal.schema`, and net.tn's (`IriType`, `UriType`, `EmailType`, `UuidType`, …) in
+`ltr8-tson-internet`'s `io.ltr8.tson.internet.schema`. A schema
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key
@@ -1108,13 +1111,13 @@ public final class Idna {                            // IDNA2008's mechanisms ov
 }
 ```
 
-`Iri` is the value the four URI atoms read to. `InternetAddress` is strict where `java.net.InetAddress` is not
-(no `0177.0.0.1`, no BSD short forms) and builds the JDK's value from the octets it read; `!ipv4`/`!ipv6` read
-through it, their `within`/`excluding` facets the options of an `InternetAddressParser`, and `!cidr4`/`!cidr6`'s
-facets those of a `CidrNetworkParser`, each through a reader bound to the refusal of `tson-atom`'s own exceptions,
-as `!mac` reads through a `MacAddressReader`, `!hostname`'s `allow_idn` that of a `HostNameParser`, and the URI and IRI
-atoms' `schemes`, `allow_relative` and `allow_fragment` those of an `IriReferenceParser`, each read through a bound
-reader too, and `!host` through a `HostReader`. `!email` keeps [TSON-DATA] §5.5's `dot-atom "@" dot-atom` through a
+`Iri` is the value the four URI atoms read to. `InternetAddress` is strict where `java.net.InetAddress` is not (no
+`0177.0.0.1`, no BSD short forms) and builds the JDK's value from the octets it read; `!ipv4`/`!ipv6` read through it,
+their `within`/`excluding` facets the options of an `InternetAddressParser`, and `!cidr4`/`!cidr6`'s facets those of a
+`CidrNetworkParser`, each through a reader bound to the refusal of `ltr8-tson-internet`'s own exceptions, as `!mac`
+reads through a `MacAddressReader`, `!hostname`'s `allow_idn` that of a `HostNameParser`, and the URI and IRI atoms'
+`schemes`, `allow_relative` and `allow_fragment` those of an `IriReferenceParser`, each read through a bound reader
+too, and `!host` through a `HostReader`. `!email` keeps [TSON-DATA] §5.5's `dot-atom "@" dot-atom` through a
 `MailboxParser` with `allowDotAtomDomain`, so its domain is not judged as a host name. `Idna` is the mechanisms
 `HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a
 label already in NFC.
@@ -1171,11 +1174,11 @@ public final class MediaTypeSyntaxException { Reason reason(); int index(); Stri
 public final class MediaTypeConstraintException { Constraint constraint(); MediaType mediaType(); }
 ```
 
-`!media_type` reads through a `MediaTypeReader` bound to `HeldMediaTypes.COMMON` and the refusal of `tson-atom`'s
-own exceptions, its `allow_parameters`, `types` and `suffixes` facets the options of a `MediaTypeParser`; a schema's
-facet entries are judged at load by the rules `build()` refuses by. With functions that capture nothing and return
-values they hold, `HeldMediaTypes` among them, a parse allocates nothing on success or refusal, short of a second
-parameter.
+`!media_type` reads through a `MediaTypeReader` bound to `HeldMediaTypes.COMMON` and the refusal of
+`ltr8-tson-internet`'s own exceptions, its `allow_parameters`, `types` and `suffixes` facets the options of a
+`MediaTypeParser`; a schema's facet entries are judged at load by the rules `build()` refuses by. With functions that
+capture nothing and return values they hold, `HeldMediaTypes` among them, a parse allocates nothing on success or
+refusal, short of a second parameter.
 
 ## `io.ltr8.uuid` (module `ltr8-uuid`)
 
@@ -1225,7 +1228,7 @@ public interface UuidOptionRefusal {        // Option VARIANTS, VERSIONS; Violat
 A parser built with `reading(value, refusal)` holds the two functions; with functions that capture nothing and return
 values they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` call neither.
 `!uuid` reads through a `UuidParser` built once, its `version` facet an option and its refusal one that throws
-`tson-atom`'s own exceptions.
+`ltr8-tson-internet`'s own exceptions.
 
 ## `io.ltr8.datetime` (module `ltr8-datetime`)
 
