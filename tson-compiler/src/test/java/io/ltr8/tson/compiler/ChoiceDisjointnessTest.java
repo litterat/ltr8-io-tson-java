@@ -19,7 +19,7 @@ import io.ltr8.tson.schema.meta.TupleBody;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.meta.VoidType;
-import io.ltr8.tson.internet.schema.UuidType;
+import io.ltr8.tson.uuid.schema.UuidType;
 import io.ltr8.tson.schema.meta.Type;
 import org.junit.jupiter.api.Test;
 

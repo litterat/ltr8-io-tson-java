@@ -72,7 +72,7 @@ checks), `design/schema-resolution.md` (chains, applied parents),
 - **Arguments are dereferenced before an application closes** (`dereferenced`). A reference is a pure rename (§8.3:
   "a reference is the same type under another name"), so `box<user_id>` over `user_id => uuid` *is* `box<uuid>`
   and must be one application; otherwise the arguments would be interchangeable at a scalar position and the
-  applications refused one layer up. A refinement (`!uuid ^ {}`) and a fresh instance (`!net.uuid_type {}`) are
+  applications refused one layer up. A refinement (`!uuid ^ {}`) and a fresh instance (`!uuid_type {}`) are
   ordinary entries and keep their own applications, which is what makes those spellings mean something. **Identity
   is normalised, provenance is not**: the canonical application is what identity keys on, `@meta.application` states
   the application as written past its alias hops, and the use site still names what the author wrote, since no

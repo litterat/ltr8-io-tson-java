@@ -1,4 +1,4 @@
-package io.ltr8.tson.internet;
+package io.ltr8.tson.http;
 
 import io.ltr8.http.MediaTypeSyntaxException;
 import io.ltr8.unicode.units.Quote;

@@ -89,7 +89,7 @@ import java.util.function.Function;
  *
  * <p><b>An entry's constructor</b> is its value's tag, as its facts record it, where that names a constructor, and
  * otherwise the kernel constructor its body mirrors ({@code @Typename}): a record declaration or a composition is
- * built by {@code record}, and {@code uuid => !net.uuid_type {}} by {@code uuid_type}. An imported referent's constructor
+ * built by {@code record}, and {@code uuid => !uuid_type {}} by {@code uuid_type}. An imported referent's constructor
  * is in the closure that declared it, which this schema's closure contains, so every type is looked up in the one
  * namespace and compared by identity, declaring schema and name.
  *

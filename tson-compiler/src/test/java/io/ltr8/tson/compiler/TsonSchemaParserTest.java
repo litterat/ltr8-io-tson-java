@@ -1077,9 +1077,16 @@ class TsonSchemaParserTest {
         assertEquals(11, temporal.body().declarations().size());
         assertTrue(temporal.body().declarations().containsKey("temporal.date_type"));
         SchemaDocument net = parse(readFixture("net.tn"));
-        // The map `net` and its 14 members, and the 14 instances at the root.
-        assertEquals(29, net.body().declarations().size());
-        assertTrue(net.body().declarations().containsKey("net.uuid_type"));
+        // The map `net` and its 12 members, and the 12 instances at the root.
+        assertEquals(25, net.body().declarations().size());
+        assertTrue(net.body().declarations().containsKey("net.uri_type"));
+        SchemaDocument uuid = parse(readFixture("uuid.tn"));
+        // The constructor and its instance, both at the root.
+        assertEquals(2, uuid.body().declarations().size());
+        SchemaDocument http = parse(readFixture("http.tn"));
+        // The map `http` and its one member, and the instance at the root.
+        assertEquals(3, http.body().declarations().size());
+        assertTrue(http.body().declarations().containsKey("http.media_type_type"));
     }
 
     @Test

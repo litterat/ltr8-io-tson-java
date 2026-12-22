@@ -50,9 +50,9 @@ component still resolves eagerly.
 
 ## The built-in atom vocabulary → Java
 
-What each atom's parser hands back (`tson-atom`'s `io.ltr8.tson.atom.parser`, `ltr8-tson-temporal`'s and
-`ltr8-tson-internet`'s, one parser per family) — the host type a tree read holds (`as(Class)`) and a bound component
-declares.
+What each atom's parser hands back (`tson-atom`'s `io.ltr8.tson.atom.parser`, and `ltr8-tson-temporal`'s,
+`ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, one parser per family) — the host type a tree read
+holds (`as(Class)`) and a bound component declares.
 
 | TSON                                            | Java                                            |
 | ----------------------------------------------- | ------------------------------------------------- |
@@ -136,7 +136,7 @@ key_type: meta.identifier  value_type: operation }`), and a schema importing it 
 search => { … } }`, binds `operation` to the class this context names, exactly as a data document's `!operation { … }`
 would. `Tson.of` composes the library's own binder with yours: every entry of meta.tn (`text`, `enum`,
 `meta.record`, `unicode.text_type`, …) and each library's members under its map (`numeric.decimal_type`,
-`temporal.date_type`, `net.uuid_type`) always bind to the schema model and
+`temporal.date_type`, `net.ipv4_type`) always bind to the schema model and
 yours cannot shadow them, and every other name is yours, a member your schema contributes to an open map included;
 `tson.dataBindContext()` returns that composed context. A value entry whose type your context binds no class for is held as a
 `TsonValue`: the schema still resolves, validates and reads in tree mode, and `bindRegistry()` refuses it with

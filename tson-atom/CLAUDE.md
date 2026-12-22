@@ -8,8 +8,9 @@ Which tokens each family accepts and what host value results, over a `String`, s
 - Each family is a constraint record in its namespace's package (`schema.numeric.IntegerType`) plus a same-named
   `*Parser` in the unexported `atom.parser`. temporal.tn's five are `ltr8-tson-temporal`'s, records and parsers both,
   and no standard library's: this module does not depend on it, and its tests compose `TsonTemporal.LIBRARY`.
-  net.tn's are `ltr8-tson-internet`'s the same way, and `StandardLibraries.NET` is `TsonInternet.LIBRARY`, so this
-  module depends on it; a test reaches a network parser through the vocabulary (`BuiltinTypeVocabulary.lookup`).
+  net.tn's, uuid.tn's and http.tn's are `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s the same
+  way, and `StandardLibraries.NET`, `UUID` and `HTTP` are their libraries, so this module depends on all three; a test
+  reaches one of their parsers through the vocabulary (`BuiltinTypeVocabulary.lookup`).
 - Pattern facets are `String`, matched through `ltr8-iregex` (I-Regexp) — never `java.util.regex`.
 - `AtomParsers` is the one answer to "which parser reads this body"; the compiled readers and the linker both ask it.
 - `IdentifierGrammar.PROFILE` is built from `IdentifierType.IDENTIFIER`, never restated; `validate`/`hygiene` report

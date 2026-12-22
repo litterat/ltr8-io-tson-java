@@ -45,7 +45,6 @@ class NetCoherenceTest {
         assertCoherent(Ipv4Type.UNCONSTRAINED);
         assertCoherent(Ipv6Type.UNCONSTRAINED);
         assertCoherent(MacType.UNCONSTRAINED);
-        assertCoherent(UuidType.UNCONSTRAINED);
     }
 
     /** One end alone is a half-open range, which is the normal way to write a floor or a ceiling. */
@@ -91,16 +90,6 @@ class NetCoherenceTest {
         assertCoherent(new Cidr6Type("s", some(40), some(64), Optional.empty(), List.of()));
         assertViolation(new Cidr6Type("s", NONE, some(129), Optional.empty(), List.of()),
                 "max_prefix 129 is outside the family range 0-128");
-    }
-
-    @Test
-    void uuidRejectsAVersionOutsideTheFourBitField() {
-        assertViolation(new UuidType(some(16)), "version 16 is outside the family range 0-15");
-        assertViolation(new UuidType(some(99)), "version 99 is outside the family range 0-15");
-        assertViolation(new UuidType(some(-1)), "version -1 is outside the family range 0-15");
-        assertCoherent(new UuidType(some(0)));
-        assertCoherent(new UuidType(some(4)));
-        assertCoherent(new UuidType(some(15)));
     }
 
     /**

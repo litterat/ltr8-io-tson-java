@@ -59,7 +59,7 @@ public final class TsonBundledSchemas {
     public static final String NUMERIC_SHA256 = "fa896221162c7b107f4da8fa7c1d445ab36c47b7af58951049d19000de94d962";
 
     /** core's own published content-hash digest -- the {@code ?sha256=} on {@code spec/m/core.tn}'s {@code !!id}. */
-    public static final String CORE_SHA256 = "b496a1de390e21e65a3512304fd41da98f3af47fa072f6bf8852b18b94545d54";
+    public static final String CORE_SHA256 = "350c9914265d7eecbbd4a421d0b07bc9c3547c5553d8d5536dd7f9c6893065cd";
 
     private static final Map<String, String> RESOURCES = Map.of(
             SchemaReference.parse(META_ID).identity(), "/meta.tn",

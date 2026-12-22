@@ -209,11 +209,12 @@ spec-required case:
   `box => final <T> { x: T }` is refused, the mark forbidding the composition every application exists for;
   `box => <T> !meta.record { fields: { v => { type: T } }  extension: FINAL }` is the same record and loads. Refuse
   it on the lowered form, so both spellings meet one check, and add a `schema/invalid` vector.
-- [ ] **A nested schema map declared twice in one document is accepted** ([TSON-SCHEMA] §2.1, §2.2.3;
-  [TSON-DATA] §2.6). `geo => !schema { a => … }` beside `geo => !schema { b => … }` in one schema map loads, its
-  members merged. The schema body is a map "in syntax and in semantics" (§2.1), so the repeated key is a duplicate
-  (a resolver error); §2.2.3's union of a nested map is across the documents of a closure, each contributing by
-  declaring the map once. Add a `schema/invalid` vector.
+- [ ] **A name declared twice in one schema map is accepted** ([TSON-SCHEMA] §2.1, §2.2.3; [TSON-DATA] §2.6).
+  `a => text` beside `a => integer` in one schema map loads, the later declaration standing; `geo => !schema { a =>
+  … }` beside `geo => !schema { b => … }` loads, its members merged; and a map `thing` beside an entry `thing`
+  loads in either order. The schema body is a map "in syntax and in semantics" (§2.1), so each repeated key is a
+  duplicate (a resolver error); §2.2.3's union of a nested map is across the documents of a closure, each
+  contributing by declaring the map once. Add a `schema/invalid` vector for each of the three.
 
 - [ ] **A loop of aliases is reported as unproductive recursion** ([TSON-SCHEMA] §3.4.1 rule 4, §8.3). `a => b`
   beside `b => a` is refused with §5.10.1's message ("can never be satisfied by any document … nothing in that chain
@@ -507,13 +508,15 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **net.tn leaves the standard libraries, as temporal.tn did.** Its library is `ltr8-tson-internet`'s
-  (`TsonInternet.LIBRARY`), and `StandardLibraries.NET` is it because core.tn imports net.tn, so `tson-atom` depends
-  on the module and `Tson.standard()` serves both documents. Leaving takes core.tn's import of net.tn on a proposal
-  branch, or core.tn with it; then `tson-atom` drops the dependency, `tson-cli` composes the module as it does the
-  temporal one (`cli.tn`'s imports), and the tests and runners compose it as `WithTemporal` does. Awaiting the
-  ruling on whether net.tn and core.tn stay standard. What stays either way: the kernel's `meta.schema_reference`,
-  whose `SchemaReference` is `tson-base`'s and reads hosts through `ltr8-internet` without net.tn.
+- [ ] **net.tn, uuid.tn and http.tn leave the standard libraries, as temporal.tn did.** Their libraries are
+  `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, and `StandardLibraries.NET`, `UUID` and `HTTP`
+  are them because core.tn imports the three, so `tson-atom` depends on the modules and `Tson.standard()` serves
+  their documents. Leaving takes core.tn's imports on a proposal branch, or core.tn with them; then `tson-atom` drops
+  the dependencies, `tson-cli` composes the modules as it does the temporal one (`cli.tn`'s imports, which already
+  list them), and the tests and runners compose them as `WithTemporal` does. Awaiting the ruling on which libraries
+  a `core.tn` or a standard document holds, and whether a schemaless read is read under it. What stays either way:
+  the kernel's `meta.schema_reference`, whose `SchemaReference` is `tson-base`'s and reads hosts through
+  `ltr8-internet` without net.tn.
 
 - [ ] **`ltr8-tson-policy` converts a policy document to the policy a processor applies.** Its records are built
   `from` `tson-base`'s policy and nothing goes back, so a deployment's own policy document ([TSON-DATA] §8.2) reads
@@ -560,7 +563,7 @@ Java, TypeScript, Go, Rust, Python and C#. Each is in its own repository, `ltr8-
   and never the protocol (framing, connections, caching behaviour); whether the IANA registries (methods, status codes, link
   relations, content codings) are data the library carries; and whether cookies (RFC 6265) are in or out. RFC 9651 comes
   first, since the HTTP working group publishes a corpus for it, then the RFC 9110 primitives with the media type, which is
-  the part `ltr8-tson-internet`'s `MediaTypeParser` needs.
+  the part `ltr8-tson-http`'s `MediaTypeParser` needs.
 
 - [ ] **A language tag library (BCP 47), awaiting its name.** RFC 5646's tags and RFC 4647's matching, as
   `ltr8-language` or `ltr8-language-tag`. A valid tag, beyond a well-formed one, is judged against the IANA subtag

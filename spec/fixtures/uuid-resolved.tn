@@ -1,0 +1,19 @@
+!!id:"https://tson.io/2027/41/m/uuid-resolved.tn"
+!!import:"https://tson.io/2027/41/m/meta.tn"
+@doc:"""
+  Resolver-output fixture for uuid.tn (2027 Revision 41 draft).
+  Parse the source schema, run the resolver, canonicalise, compare.
+  Conventions as in meta-resolved.tn, and the header note in
+  numeric-resolved.tn applies here: uuid.tn imports meta.tn alone, and its
+  constructor and its instance are at its root.
+  """
+!schema {
+  uuid_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
+    chain   => !meta.record_field { type: meta.type_chain  optional: true }
+    spec    => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc9562" }
+    version => !meta.record_field { type: numeric.count  optional: true }
+  } }
+
+  @atom.ordering:NONE @atom.bounded:false
+  uuid => !uuid_type {}
+}

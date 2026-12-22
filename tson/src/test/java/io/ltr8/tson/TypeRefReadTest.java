@@ -11,7 +11,7 @@ import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.Top;
-import io.ltr8.tson.internet.schema.UuidType;
+import io.ltr8.tson.uuid.schema.UuidType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,10 +39,10 @@ class TypeRefReadTest {
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
-              stock_id    => !net.uuid_type {}
-              customer_id => !net.uuid_type {}
+              stock_id    => !uuid_type {}
+              customer_id => !uuid_type {}
               sku         => text
-              ledger      => { named: meta.ref<net.uuid_type>  fallback?: meta.ref<net.uuid_type> ~ customer_id }
+              ledger      => { named: meta.ref<uuid_type>  fallback?: meta.ref<uuid_type> ~ customer_id }
               box         => <T> { v: T }
               pair        => <A, B> { a: A  b: B }
               inner       => box<text>
@@ -115,7 +115,7 @@ class TypeRefReadTest {
     }
 
     /**
-     * A refusal lists the kind's members as an author writes them, by name: {@code meta.ref<net.uuid_type>} is written
+     * A refusal lists the kind's members as an author writes them, by name: {@code meta.ref<uuid_type>} is written
      * in place at {@code ledger}'s fields and is no entry, and data cannot write the application, so the list holds
      * no form of it.
      */
@@ -125,7 +125,7 @@ class TypeRefReadTest {
         assertEquals(1, problems.size(), problems.toString());
         String message = problems.getFirst().message();
         assertTrue(message.contains("inner"), message);
-        assertFalse(message.contains("meta.ref<net.uuid_type>"), message);
+        assertFalse(message.contains("meta.ref<uuid_type>"), message);
         assertFalse(message.contains("reference_uuid_type"), message);
         assertFalse(problems.getFirst().expected().contains("reference_uuid_type"), problems.getFirst().expected());
     }

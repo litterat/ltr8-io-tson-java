@@ -3,9 +3,11 @@ import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
+import io.ltr8.tson.uuid.TsonUuid;
 import io.ltr8.tson.schema.meta.Top;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -94,6 +96,8 @@ class ResolvedFixtureTest {
             "numeric-resolved.tn", TsonBundledSchemas.NUMERIC_ID,
             "temporal-resolved.tn", TsonTemporal.ID,
             "net-resolved.tn", TsonInternet.ID,
+            "uuid-resolved.tn", TsonUuid.ID,
+            "http-resolved.tn", TsonHttp.ID,
             "core-resolved.tn", TsonBundledSchemas.CORE_ID);
 
     private static List<Comparison> all() throws Exception {

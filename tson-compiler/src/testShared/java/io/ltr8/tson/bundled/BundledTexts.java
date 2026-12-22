@@ -8,21 +8,21 @@ import java.util.stream.Stream;
 
 /**
  * A schema source serving the text of every library in {@link WithTemporal#LIBRARIES} and of {@link
- * TsonPolicy#LIBRARY}, matched by canonical identity so a pinned import is served as written: the six documents live
+ * TsonPolicy#LIBRARY}, matched by canonical identity so a pinned import is served as written: the eight documents live
  * in more than one module, so no one module's resources hold them all.
  */
 public final class BundledTexts {
 
-    private static final List<TsonLibrary> SIX = Stream.concat(WithTemporal.LIBRARIES.stream(),
+    private static final List<TsonLibrary> ALL = Stream.concat(WithTemporal.LIBRARIES.stream(),
             Stream.of(TsonPolicy.LIBRARY)).toList();
 
     private BundledTexts() {
     }
 
-    /** @throws IllegalStateException if {@code uri} names none of the six */
+    /** @throws IllegalStateException if {@code uri} names none of the eight */
     public static String fetch(String uri) {
         String identity = SchemaReference.parse(uri).identity();
-        for (TsonLibrary library : SIX) {
+        for (TsonLibrary library : ALL) {
             if (SchemaReference.parse(library.id()).identity().equals(identity)) {
                 return library.text();
             }

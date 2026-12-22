@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# Re-stamp the six bundled schemas' content-hash pins, bottom-up, plus every copy of them this
-# repo carries. Run it after any edit to spec/m/{meta,numeric,temporal,net,core,policy}.tn: a digest is over the
-# document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin, the !!import pins of numeric.tn,
-# temporal.tn and net.tn and their own !!id pins (their bytes now differ), core.tn's and policy.tn's pins above
-# those, the held digest constants (TsonBundledSchemas', and TsonTemporal's, TsonInternet's and TsonPolicy's for
-# temporal.tn, net.tn and policy.tn), the getting-started example's pins in README.md and InitCommand.java, and
-# cli.tn's pins and CliProcessor's digest of it.
+# Re-stamp the eight bundled schemas' content-hash pins, bottom-up, plus every copy of them this
+# repo carries. Run it after any edit to spec/m/{meta,numeric,temporal,net,uuid,http,core,policy}.tn: a digest is
+# over the document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin, the !!import pins of
+# numeric.tn, temporal.tn, net.tn, uuid.tn and http.tn and their own !!id pins (their bytes now differ), core.tn's
+# and policy.tn's pins above those, the held digest constants (TsonBundledSchemas', and the SHA256 of each library
+# that is a module of its own: TsonTemporal, TsonInternet, TsonUuid, TsonHttp and TsonPolicy), the getting-started
+# example's pins in README.md and InitCommand.java, and cli.tn's pins and CliProcessor's digest of it.
 #
 #   scripts/restamp-bundled-schemas.sh            re-stamp in place
 #   scripts/restamp-bundled-schemas.sh --check    report what is stale, write nothing (exit 1 if any)
@@ -114,10 +114,10 @@ example_digest() {
 
 # --- bottom-up: each layer's digest is stamped into the layers above before they are hashed ---
 
-# Dependency order: the kernel, the three libraries importing it alone, core importing numeric and net,
+# Dependency order: the kernel, the five libraries importing it alone, core importing all of them but temporal,
 # and policy. Every document's pins to an earlier one are re-stamped, whichever it imports, so the
 # order is the only thing this list states about the imports.
-DOCUMENTS=(meta numeric temporal net core policy)
+DOCUMENTS=(meta numeric temporal net uuid http core policy)
 IDS=()
 DIGESTS=()
 for i in "${!DOCUMENTS[@]}"; do
@@ -138,6 +138,10 @@ for i in "${!DOCUMENTS[@]}"; do
         temporal) restamp_constant ltr8-tson-temporal/src/main/java/io/ltr8/tson/temporal/TsonTemporal.java \
             SHA256 "${DIGESTS[$i]}" ;;
         net) restamp_constant ltr8-tson-internet/src/main/java/io/ltr8/tson/internet/TsonInternet.java \
+            SHA256 "${DIGESTS[$i]}" ;;
+        uuid) restamp_constant ltr8-tson-uuid/src/main/java/io/ltr8/tson/uuid/TsonUuid.java \
+            SHA256 "${DIGESTS[$i]}" ;;
+        http) restamp_constant ltr8-tson-http/src/main/java/io/ltr8/tson/http/TsonHttp.java \
             SHA256 "${DIGESTS[$i]}" ;;
         policy) restamp_constant ltr8-tson-policy/src/main/java/io/ltr8/tson/policy/TsonPolicy.java \
             SHA256 "${DIGESTS[$i]}" ;;

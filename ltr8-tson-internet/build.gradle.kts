@@ -9,14 +9,9 @@ dependencies {
     // The constraint records carry ltr8-bind's annotations, read where they bind.
     implementation(project(":ltr8-bind"))
 
-    // The network atoms read through ltr8-internet's recognizers to its values, and the media type through ltr8-http
-    // to its `MediaType`. `api`: the values are host types the library binds, and the records' network facets are
-    // ltr8-internet's `CidrNetwork` pair.
+    // The network atoms read through ltr8-internet's recognizers to its values. `api`: the values are host types the
+    // library binds, and the records' network facets are ltr8-internet's `CidrNetwork` pair.
     api("io.ltr8:ltr8-internet:1.0.1")
-    api("io.ltr8:ltr8-http:1.0.0")
-    // `uuid` is RFC 9562's one text form, which UUID.fromString is laxer than, so its parser reads through ltr8-uuid.
-    // `implementation`: the value is java.util.UUID, and no public signature names the library.
-    implementation("io.ltr8:ltr8-uuid:1.0.0")
     // A `pattern` facet is I-Regexp (RFC 9485), matched through ltr8-iregex rather than java.util.regex.
     implementation("io.ltr8:ltr8-iregex:1.1.0")
     // A refused text is quoted by the rule every ltr8 library quotes by.

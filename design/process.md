@@ -42,13 +42,13 @@ there are none: no release, no remote repository, every version `-SNAPSHOT`. The
 ## The bundled schemas
 
 **§13.2 is the pin that silently drifts.** `scripts/restamp-bundled-schemas.sh` writes every pin in the repo, in
-dependency order (meta.tn; numeric.tn, temporal.tn and net.tn; core.tn; policy.tn), and the getting-started example,
-which pins core and temporal and so has a digest that moves with them. It does not write Part 2 §13.2's artifact
-rows, which are edited by hand so the table names the bytes beside it; its Part 1 and Guide rows stay at the revision
-those documents are. `tson hash spec/m/<name>.tn` is the check. `TsonBundledSchemas`, `TsonTemporal`,
-`TsonInternet` and `TsonPolicy` (temporal.tn's, net.tn's and policy.tn's, each library being its own module's),
-`InitCommand`, `README.md` and the CLI's `cli.tn` carry the published values too, and `CliProcessor` holds cli.tn's own
-digest.
+dependency order (meta.tn; numeric.tn, temporal.tn, net.tn, uuid.tn and http.tn; core.tn; policy.tn), and the
+getting-started example, which pins core and temporal and so has a digest that moves with them. It does not write
+Part 2 §13.2's artifact rows, which are edited by hand so the table names the bytes beside it; its Part 1 and Guide
+rows stay at the revision those documents are. `tson hash spec/m/<name>.tn` is the check. `TsonBundledSchemas`,
+`TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp` and `TsonPolicy` (each of those libraries being its own
+module's), `InitCommand`, `README.md` and the CLI's `cli.tn` carry the published values too, and `CliProcessor` holds
+cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn (`SPEC-FEEDBACK.md` #29).
 
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what
 lets a schema change land across several commits with the integrity checks left on.

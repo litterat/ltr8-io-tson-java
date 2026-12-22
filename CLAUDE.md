@@ -50,8 +50,8 @@ A from-scratch Java implementation of TSON (Typed Schema Object Notation), built
 The spec is a working revision that changes without compatibility guarantees. When in doubt, **re-fetch the current URL**
 and check the revision number rather than trusting a cached copy. On this branch `spec/` holds **Revision 41's proposed
 text, edited in place**: Parts 1, 2 and 3, with `spec/tson-rev41-changelog.md` recording the change, so
-`git diff main -- spec/` is the proposal. `spec/m/{meta,numeric,temporal,net,core,policy}.tn` are packaged from here at
-build time. **Editing a bundled schema means re-stamping** (`scripts/restamp-bundled-schemas.sh`), or
+`git diff main -- spec/` is the proposal. `spec/m/{meta,numeric,temporal,net,uuid,http,core,policy}.tn` are packaged
+from here at build time. **Editing a bundled schema means re-stamping** (`scripts/restamp-bundled-schemas.sh`), or
 `Tson.standard()` fails and most of the suite with it. `spec/CLAUDE.md` has the rules for each.
 
 **Branches.** `main` is the reference implementation of the *published* revision (40): identities `/2026/40/m/`,
@@ -92,6 +92,8 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
 | `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' parsers; `tson-cli` composes it |
 | `ltr8-tson-internet` | net.tn's library: the document, its records and its network atoms' parsers; `tson-atom` lists it as standard |
+| `ltr8-tson-uuid` | uuid.tn's library: the document, its record and the `uuid` parser; `tson-atom` lists it as standard |
+| `ltr8-tson-http` | http.tn's library: the document, its record and the `media_type` parser; `tson-atom` lists it as standard |
 | `ltr8-tson-policy` | policy.tn's library: the document and the records a policy is stated in; `tson-cli` composes it |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |
 | `tson-tree` | `TsonValue` data tree model; depends only on `io.ltr8:ltr8-jsonpointer` |

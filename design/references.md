@@ -41,7 +41,7 @@ may be a parameter (`ParamRef`, `design/parametric-records.md`).
   argument grammar (`requireArity`); every other verdict is the construction's own.
 - **A dependent field's type is no reference** (§5.2): no reference production, data or JSON, reads `kind!`.
 - **A declaration read as data is judged by its record shape alone** (`ConstructorAsRecordTypeTest`): a field typed
-  `spec: net.uuid_type` holds a body bound to `UuidType`, unresolved, so a derived field such as `chain` is admitted as
+  `spec: uuid_type` holds a body bound to `UuidType`, unresolved, so a derived field such as `chain` is admitted as
   written. A parametric record is built with `meta.record` and no kind holds it (`KindMembers.isMember`).
 - **Two positions single out a constructor, and keep an IS-A `meta.top` check in Java**: a `!C` head and a composition
   operand. No reference covers "a constructor" alone: its value is a record, as a record type's is, and the series has
@@ -78,12 +78,12 @@ grew the same three constraints (token grammar, store, referent predicate). Two 
 - The store is positional, not selected from the referent's kind as in a symbol-space system (XSD, LinkML, Xtext),
   which needs a closed metamodel; a meta-declared namespace has no kind to key on.
 
-**A kind is a set of names, not a sum of types.** The sum reading (`meta.ref<net.uuid_type>` as a computed choice)
+**A kind is a set of names, not a sum of types.** The sum reading (`meta.ref<uuid_type>` as a computed choice)
 admitted an identifier token where a family's name was wanted, and the two are indistinguishable on the wire.
 
 **IS-A and instance-of stay distinct.** IS-A is `supertypes`/`subtypes`; instance-of is the body's tag, its inverse
 derived at link and never written. Folding instance-of into the chain would claim a value of `uuid` is a value of
-`net.uuid_type`, whose values are types. The indexes (`supertypes`, `subtypes`, the `application` annotation) are
+`uuid_type`, whose values are types. The indexes (`supertypes`, `subtypes`, the `application` annotation) are
 written out and never read as references on ingest.
 
 **Deferred, not decided against:** a `scope` facet stating a reference's store (no kernel row wants one); a named

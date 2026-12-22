@@ -10,9 +10,7 @@ module io.ltr8.tson.internet {
     requires transitive io.ltr8.tson.schema;
     // The host values the library binds, and the records' network facets.
     requires transitive io.ltr8.internet;
-    requires transitive io.ltr8.http;
     requires io.ltr8.bind;
-    requires io.ltr8.uuid;
     requires io.ltr8.iregex;
     requires io.ltr8.unicode.units;
 }

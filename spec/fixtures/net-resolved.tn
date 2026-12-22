@@ -70,14 +70,6 @@
       spec  => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3987" }
     } }
 
-    media_type_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
-      chain            => !meta.record_field { type: meta.type_chain  optional: true }
-      spec             => !meta.record_field { type: text      optional: true  role: FIXED    value: "https://www.rfc-editor.org/rfc/rfc6838" }
-      allow_parameters => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: false }
-      types            => !meta.record_field { type: { of: !meta.array { element_type: text } }  optional: true }
-      suffixes         => !meta.record_field { type: { of: !meta.array { element_type: text } }  optional: true }
-    } }
-
     @meta.completion:{ of: [meta.set_type] }
     scheme_set => !meta.array { element_type: net.scheme_name  ordered: false  unique_items: true  min_items: 1 }
 
@@ -110,12 +102,6 @@
       allow_relative => !meta.record_field { type: boolean     optional: true  role: DEFAULT  value: true }
       allow_fragment => !meta.record_field { type: boolean     optional: true  role: DEFAULT  value: true }
     } }
-
-    uuid_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
-      chain   => !meta.record_field { type: meta.type_chain  optional: true }
-      spec    => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc9562" }
-      version => !meta.record_field { type: numeric.count  optional: true }
-    } }
   }
 
   @atom.ordering:NONE @atom.bounded:false
@@ -143,9 +129,6 @@
   host => !net.host_type {}
 
   @atom.ordering:NONE @atom.bounded:false
-  media_type => !net.media_type_type {}
-
-  @atom.ordering:NONE @atom.bounded:false
   uri_reference => !net.uri_type { chain: { subtypes: [uri] } }
 
   @atom.ordering:NONE @atom.bounded:false
@@ -156,7 +139,4 @@
 
   @atom.ordering:NONE @atom.bounded:false
   iri => !net.iri_type { chain: { supertypes: [iri_reference] }  allow_relative: false }
-
-  @atom.ordering:NONE @atom.bounded:false
-  uuid => !net.uuid_type {}
 }

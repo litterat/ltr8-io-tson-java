@@ -30,7 +30,7 @@ class MediaTypeSuffixCoherenceTest {
     @Test
     void aSuffixThatIsNoRestrictedNameIsRefusedAtSchemaLoad() {
         for (String suffix : List.of("json;", "json;a=b", "json ;", "", "-json", ".json", "_json")) {
-            String declaration = "t => !net.media_type_type { suffixes: [\"" + suffix + "\"] }";
+            String declaration = "t => !http.media_type_type { suffixes: [\"" + suffix + "\"] }";
             SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
                     () -> Tson.standard().resolve(schema("media-suffix-not-a-name", declaration)), suffix);
             assertTrue(thrown.getMessage().contains("suffixes holds '" + suffix + "', which is not an RFC 6838 name"),
@@ -51,7 +51,7 @@ class MediaTypeSuffixCoherenceTest {
             String suffix = "s".repeat(length);
             String id = "media-suffix-" + length;
             Tson tson = Tson.standard();
-            tson.resolve(schema(id, "t => !net.media_type_type { suffixes: [\"" + suffix + "\"] }  holder => { mt: t }"));
+            tson.resolve(schema(id, "t => !http.media_type_type { suffixes: [\"" + suffix + "\"] }  holder => { mt: t }"));
             String header = "!!import:\"https://example.test/" + id + ".tn\"\n";
             assertEquals(List.of(), tson.validate(header + "!holder { mt: \"application/" + suffix + "\" }"));
             List<Diagnostic> other = tson.validate(header + "!holder { mt: \"application/json\" }");

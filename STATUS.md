@@ -19,9 +19,9 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
 - [x] Decimal/float types — `number`, `float32`, `float64`, `rational`, `complex`
 - [x] Identifier/network/text types — `uuid`, `uri`, `uri_reference`, `iri`, `iri_reference`, `ipv4`, `ipv6`, `cidr4`,
       `cidr6`, `mac`, `hostname`, `host`, `media_type`, `email`, `text`, `regex` (RFC 9485 I-Regexp); `text` and
-      `regex` are the kernel's, the rest `net.tn`'s, a library core.tn imports
-      (Part 1 §5.5, §5.6; Part 2 §9), `hostname` is IDNA2008's, in either label form, and `media_type` is RFC 6838's,
-      with RFC 9110 parameters
+      `regex` are the kernel's, `uuid` uuid.tn's, `media_type` http.tn's and the rest net.tn's, libraries core.tn
+      imports (Part 1 §5.5, §5.6; Part 2 §9; SPEC-FEEDBACK.md #29), `hostname` is IDNA2008's, in either label form,
+      and `media_type` is RFC 6838's, with RFC 9110 parameters
 - [x] Binary type — `bytes`, with its encoding (`base64`, `base64url`, `base32`, `hex`) chosen by the type
 - [x] Temporal types — `date`, `time`, `datetime`, `duration`, `period`: temporal.tn, a library a processor is
       composed with (`TsonTemporal.LIBRARY`, which the `tson` command composes), not one of `Tson.of`'s
@@ -32,7 +32,7 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       judged under its own name type in both encodings (Part 2 §5.2)
 - [x] References (Part 2 §4.2) — one atom, `!meta.ref { of: T }`, spelled
       `meta.ref<T>` whatever `T` is, admits a name exactly when the named entry's value, past
-      its alias hops, is of a type IS-A `T`. Over a constructor (`meta.ref<net.uuid_type>`) its values are the names of
+      its alias hops, is of a type IS-A `T`. Over a constructor (`meta.ref<uuid_type>`) its values are the names of
       the types in the schema's closure built with it: computed at link, never listed or written, and judged by
       membership in both encodings. Over any other type its values are qualified names of values. The kernel types
       `meta.enum_type.name_type` and `meta.record.name_type` by its `meta.identifier_ref`, a refinement of
@@ -82,15 +82,16 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       names, and all its machinery sits under the open namespace `meta` (`meta.record`, `meta.identifier`,
       `meta.type_ref`, `meta.ref<meta.record>`,
       `binary.bytes_type`, `@atom.ordering:TOTAL`, `@meta.application`, `@meta.completion`).
-      The data-format libraries numeric.tn, temporal.tn and net.tn each import the kernel alone, hold their
-      instances at their root (`int32`, `date`, `uuid`) and their constructors under a map of their own
-      (`numeric.decimal_type`, `temporal.date_type`, `net.uuid_type`). core.tn imports numeric.tn and net.tn and its
-      root holds only the author annotations (`@title`, `@deprecated`, …). A schema importing core reserves `meta`,
-      `atom`, `numeric`, `unicode`, `net`, `binary` and the root names of the kernel, the two libraries and core, so
+      The data-format libraries numeric.tn, temporal.tn, net.tn, uuid.tn and http.tn each import the kernel alone,
+      hold their instances at their root (`int32`, `date`, `uuid`) and their constructors under a map of their own
+      (`numeric.decimal_type`, `temporal.date_type`, `http.media_type_type`), uuid.tn's `uuid_type` at its root.
+      core.tn imports numeric.tn, net.tn, uuid.tn and http.tn and its root holds only the author annotations
+      (`@title`, `@deprecated`, …). A schema importing core reserves `meta`, `atom`, `numeric`, `unicode`, `net`,
+      `http`, `binary` and the root names of the kernel, the four libraries and core, so
       `record`, `identifier`, `type_ref` and `kind` stay free; one importing only temporal.tn sees `date` and no `int32`.
       Any schema may contribute a member to a nested map, which stays its own
-- [x] A constructor is an ordinary record type (Part 2 §4.1) — `net.uuid_type`'s value is
-  a record, so `meta.type_ref` and `meta.ref<meta.record>` hold it and a field typed `net.uuid_type` holds a declaration
+- [x] A constructor is an ordinary record type (Part 2 §4.1) — `uuid_type`'s value is
+  a record, so `meta.type_ref` and `meta.ref<meta.record>` hold it and a field typed `uuid_type` holds a declaration
   body as data, in TSON tree and bind mode and in JSON
 - [x] Wire-format annotation access — a bound record's own `@name[:value]` annotations, via an
       opt-in carrier component
@@ -115,14 +116,14 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       the README's [Use it from another project](README.md#use-it-from-another-project))
 - [x] Part 2 schema grammar — full schema document parsing into a faithful AST (records, compositions,
       atom refinements, applications and container sugar, field groups, and more), verified end-to-end against
-      the spec's own real `meta.tn`/`numeric.tn`/`temporal.tn`/`net.tn`/`core.tn` fixtures
+      the spec's own real `meta.tn`/`numeric.tn`/`temporal.tn`/`net.tn`/`uuid.tn`/`http.tn`/`core.tn` fixtures
 - [x] Part 2 schema resolution — composition (`&`) including a restated field's tightening, names and
       applications, field modifiers/defaults/fixed values, type parameters, array sugar,
       and generalized constructor-application/atom-refinement resolution (`!C value`), every declaration
       made ready in wait order whatever order it is written in, so a constructor, a type or an annotation
       type may be used in the document that declares it; every declaration in `meta.tn`, `numeric.tn`,
-      `temporal.tn`, `net.tn`, `core.tn` and `policy.tn` resolves end to end (see [BACKLOG.md](BACKLOG.md) for the
-      specific constructs still out of scope)
+      `temporal.tn`, `net.tn`, `uuid.tn`, `http.tn`, `core.tn` and `policy.tn` resolves end to end (see
+      [BACKLOG.md](BACKLOG.md) for the specific constructs still out of scope)
 - [x] Part 2 schema linking and registration — validates a document's own `!!id`/`!!import` header
       directives during resolution, closes each argument-bearing type reference into its declaration or in place
       (a construction, or the record a parametric record's application closes to, with no name), merges every
@@ -155,8 +156,8 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       Java object references between per-type parsers (DOM or object-binding mode) for fast repeated
       reads against real TSON data documents (see the README's [Schema pipeline](README.md#schema-pipeline))
 - [x] The full pipeline verified end-to-end, three schemas deep — an ordinary, user-defined schema
-      can `!!import` `core.tn` (itself importing `numeric.tn` and `net.tn`, each importing the kernel,
-      `meta.tn`) and compile cleanly with real, manually-registered Java classes bound against records composed
+      can `!!import` `core.tn` (itself importing `numeric.tn`, `net.tn`, `uuid.tn` and `http.tn`, each importing the
+      kernel, `meta.tn`) and compile cleanly with real, manually-registered Java classes bound against records composed
       from its imported vocabulary, reading real TSON data through the whole chain
 - [x] Resource limits (§9.1, §11.5) — nesting depth is bounded (64 by default, `ProcessorConfig.withLimits`,
       `tson validate --max-depth`), and so is a schema's wait depth (64 by default, `--max-wait-depth`); a

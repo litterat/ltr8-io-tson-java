@@ -5,10 +5,12 @@ import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
+import io.ltr8.tson.uuid.TsonUuid;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.internet.schema.Ipv4Type;
@@ -16,7 +18,7 @@ import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.internet.schema.UuidType;
+import io.ltr8.tson.uuid.schema.UuidType;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
@@ -65,7 +67,8 @@ class KernelUnderMetaTest {
     /**
      * The roots hold the vocabulary an author writes, and the machinery is under nested maps: the kernel's under
      * {@code meta}, {@code atom}, {@code numeric}, {@code unicode} and {@code binary}, the libraries' constructors
-     * under {@code numeric}, {@code temporal} and {@code net}.
+     * under {@code numeric}, {@code temporal}, {@code net} and {@code http}. uuid.tn declares no map, so its
+     * constructor is at its root beside its instance.
      */
     @Test
     void theRootsHoldTheCommonVocabulary() {
@@ -75,19 +78,22 @@ class KernelUnderMetaTest {
                 "uint8", "uint16", "uint32", "uint64", "uint128", "uint256", "float32", "float64"),
                 rootNames(TsonBundledSchemas.NUMERIC_ID));
         assertEquals(Set.of("date", "time", "datetime", "duration", "period"), rootNames(TsonTemporal.ID));
-        assertEquals(Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
-                "uri_reference", "uri", "iri_reference", "iri", "uuid"), rootNames(TsonInternet.ID));
+        assertEquals(Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host",
+                "uri_reference", "uri", "iri_reference", "iri"), rootNames(TsonInternet.ID));
+        assertEquals(Set.of("uuid_type", "uuid"), rootNames(TsonUuid.ID));
+        assertEquals(Set.of("media_type"), rootNames(TsonHttp.ID));
         assertEquals(Set.of("deprecated", "title", "comment", "examples", "read_only", "write_only"),
                 rootNames(TsonBundledSchemas.CORE_ID));
 
         TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
-        assertEquals(SchemaReference.parse(TsonInternet.ID).identity(), core.originOf("net.uuid_type"));
+        assertEquals(SchemaReference.parse(TsonUuid.ID).identity(), core.originOf("uuid_type"));
+        assertEquals(SchemaReference.parse(TsonHttp.ID).identity(), core.originOf("http.media_type_type"));
         assertEquals(SchemaReference.parse(TsonBundledSchemas.NUMERIC_ID).identity(), core.originOf("int32"));
         assertFalse(core.entries().containsKey("temporal.date_type") || core.entries().containsKey("date"),
                 "core.tn's closure holds no temporal.tn entry");
         assertEquals(SchemaReference.parse(TsonBundledSchemas.META_ID).identity(), core.originOf("binary.bytes_type"));
         assertTrue(core.isKernel("binary.bytes_type") && core.isKernel("bytes"));
-        assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("net.uuid_type"));
+        assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("uuid_type"));
         TsonSchema kernel = linked(TsonBundledSchemas.META_ID);
         assertTrue(kernel.entries().containsKey("meta.type_ref") && kernel.entries().containsKey("meta.map")
                 && kernel.entries().containsKey("atom.ordering"));
@@ -101,8 +107,41 @@ class KernelUnderMetaTest {
         assertFalse(problems(TsonBundledSchemas.NUMERIC_ID, "who => { id: uuid }").isEmpty());
         assertEquals(List.of(), problems(TsonBundledSchemas.NUMERIC_ID, "date => { day: uint8  month: uint8 }"),
                 "temporal.tn's root names are free to a schema that does not import it");
-        assertEquals(List.of(), problems(List.of(TsonBundledSchemas.NUMERIC_ID, TsonInternet.ID),
+        assertEquals(List.of(), problems(List.of(TsonBundledSchemas.NUMERIC_ID, TsonInternet.ID, TsonUuid.ID),
                 "host_load => { at: host  load: float64  id: uuid }"));
+    }
+
+    /**
+     * {@code uuid} and {@code media_type} are uuid.tn's and http.tn's, not net.tn's: a schema importing net.tn alone
+     * names neither and may declare both names and the map {@code http} itself, and one importing either document
+     * alone, or core.tn, which imports both, writes them.
+     */
+    @Test
+    void theUuidAndMediaTypeFamiliesAreTheirOwnDocumentsAndNotNetTns() {
+        String net = TsonInternet.ID;
+        assertFalse(problems(net, "who => { id: uuid }").isEmpty(), "a net.tn-only schema has no uuid");
+        assertFalse(problems(net, "page => { type: media_type }").isEmpty(), "a net.tn-only schema has no media_type");
+        assertFalse(problems(net, "json => !http.media_type_type { suffixes: [json] }").isEmpty());
+        assertEquals(List.of(), problems(net, """
+                uuid       => { hex: text }
+                media_type => { type: text  subtype: text }
+                http       => { n: integer }
+                """), "a net.tn-only schema may declare the names itself");
+        assertEquals(List.of(), problems(TsonUuid.ID, """
+                who => { id: uuid }
+                v4  => !uuid ^ { version: 4 }
+                """));
+        assertEquals(List.of(), problems(TsonHttp.ID, """
+                page => { type: media_type }
+                json => !http.media_type_type { suffixes: [json] }
+                """));
+        assertEquals(List.of(), problems(TsonBundledSchemas.CORE_ID, """
+                page => { id: uuid  type: media_type }
+                json => !http.media_type_type { suffixes: [json] }
+                """));
+        for (String imported : List.of(TsonHttp.ID, TsonBundledSchemas.CORE_ID)) {
+            assertFalse(problems(imported, "http => { n: integer }").isEmpty(), imported);
+        }
     }
 
     /** The names a document declares at its root, its own maps aside. */
@@ -167,7 +206,7 @@ class KernelUnderMetaTest {
                 type_ref  => { k: text }
                 bounded    => !integer ^ { min: 0  max: 9 }
                 value      => { v: int32 }
-                uuid_type  => { u: uuid }
+                enum_type  => { u: uuid }
                 identifier => !text ^ { min_length: 1 }
                 core       => { c: text }
                 """));
@@ -176,8 +215,8 @@ class KernelUnderMetaTest {
     /** The common vocabulary is at the roots, so a schema importing it may not declare those names. */
     @Test
     void theCommonVocabularyIsReservedAtTheRoot() {
-        for (String name : List.of("integer", "boolean", "text", "bytes", "doc", "enum", "set", "iri", "uuid", "int32",
-                "title", "meta", "numeric", "net")) {
+        for (String name : List.of("integer", "boolean", "text", "bytes", "doc", "enum", "set", "iri", "uuid",
+                "uuid_type", "media_type", "int32", "title", "meta", "numeric", "net", "http")) {
             assertFalse(problems(name + " => { x: uuid }").isEmpty(), name);
         }
     }
@@ -303,7 +342,7 @@ class KernelUnderMetaTest {
     @Test
     void theSchemaModelBindsTheKernelDocumentsDeclarations() throws Exception {
         assertEquals(RecordBody.class, SchemaModelNameBinder.INSTANCE.resolve("meta.record"));
-        assertEquals(UuidType.class, SchemaModelNameBinder.INSTANCE.resolve("net.uuid_type"));
+        assertEquals(UuidType.class, SchemaModelNameBinder.INSTANCE.resolve("uuid_type"));
         assertEquals(RecordField.class, SchemaModelNameBinder.INSTANCE.resolve("meta.record_field"));
         assertEquals(Ipv4Type.class, SchemaModelNameBinder.INSTANCE.resolve("net.ipv4_type"));
         assertEquals(io.ltr8.tson.schema.numeric.DecimalType.class,

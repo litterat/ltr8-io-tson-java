@@ -1,7 +1,7 @@
 # CLI, bundled schemas, and content hashing
 
-The outer ring: the bundled schema resources (`TsonBundledSchemas`, `TsonTemporal` for temporal.tn, `TsonInternet` for
-net.tn and `TsonPolicy` for policy.tn), content
+The outer ring: the bundled schema resources (`TsonBundledSchemas`, and `TsonTemporal`, `TsonInternet`, `TsonUuid`,
+`TsonHttp` and `TsonPolicy` for the documents whose library is a module of its own), content
 hashing (`TsonContentHash`) and the commands on it, the `tson` command (`tson-cli`), and the two default bind
 contexts. The restamp procedure is `design/process.md`'s; pin verification per identity is
 `design/compiled-registries.md`'s; the exit-code ranking's reasons are `TsonCli.exitCodeFor`'s Javadoc. Each command's
@@ -13,8 +13,8 @@ class Javadoc carries its own decisions.
   reference carrying a pin is checked before use. "Content hash" is the spec's term ([TSON-DATA] §2.2.1,
   [TSON-SCHEMA] §10.2), never shortened to "hash" in a type name.
 - The content hash covers every byte past the `!!id` line's terminator; a leading BOM is stripped, never hashed.
-- The held digests (`TsonBundledSchemas`', `TsonTemporal.SHA256`, `TsonInternet.SHA256`,
-  `TsonPolicy.SHA256`) are over the `spec/m/` bytes,
+- The held digests (`TsonBundledSchemas`', and the `SHA256` of `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp`
+  and `TsonPolicy`) are over the `spec/m/` bytes,
   the one copy on disk
   (each module's `processResources` packages its documents), and are checked against the packaged resource on every
   load. Editing a bundled schema moves the whole pinned

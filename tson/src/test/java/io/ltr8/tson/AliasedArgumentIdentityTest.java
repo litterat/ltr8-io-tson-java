@@ -45,7 +45,7 @@ class AliasedArgumentIdentityTest {
                   chained  => user_id
 
                   narrowed => !uuid ^ {}
-                  fresh    => !net.uuid_type {}
+                  fresh    => !uuid_type {}
 
                   box => <T> { value: T }
 

@@ -35,8 +35,10 @@ module io.ltr8.tson.atom {
     requires transitive io.ltr8.tson.schema;
     requires transitive io.ltr8.tson.base;
     requires transitive io.ltr8.number;
-    // A schema over StandardLibraries.NET holds the library's constraint records as its bodies.
+    // A schema over StandardLibraries.NET, UUID or HTTP holds the library's constraint records as its bodies.
     requires transitive io.ltr8.tson.internet;
+    requires transitive io.ltr8.tson.uuid;
+    requires transitive io.ltr8.tson.http;
     requires io.ltr8.iregex;
     requires io.ltr8.bytes;
     requires io.ltr8.unicode.units;

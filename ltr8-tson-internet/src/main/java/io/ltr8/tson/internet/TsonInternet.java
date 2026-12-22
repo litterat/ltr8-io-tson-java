@@ -2,7 +2,6 @@ package io.ltr8.tson.internet;
 
 import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
 
-import io.ltr8.http.MediaType;
 import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.internet.Host;
@@ -19,13 +18,10 @@ import io.ltr8.tson.internet.schema.IriType;
 import io.ltr8.tson.internet.schema.Ipv4Type;
 import io.ltr8.tson.internet.schema.Ipv6Type;
 import io.ltr8.tson.internet.schema.MacType;
-import io.ltr8.tson.internet.schema.MediaTypeType;
 import io.ltr8.tson.internet.schema.UriType;
-import io.ltr8.tson.internet.schema.UuidType;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.URI;
-import java.util.UUID;
 
 /** net.tn, the network library: its identity, its content-hash digest, and the library it states. */
 public final class TsonInternet {
@@ -37,13 +33,12 @@ public final class TsonInternet {
      * net.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2), which
      * the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "4355a484d5a3fb107f2a020f916d56cb62b7ece8930ada7bab04c004b48bc230";
+    public static final String SHA256 = "6045d563a189b7d36444f689aa92e343a7239d7e18d1cbd790c1487a34ffd8c5";
 
-    /** net.tn's twelve families and their instances, over its packaged text. */
+    /** net.tn's ten families and their instances, over its packaged text. */
     public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonInternet.class, "/net.tn")
             .family(UriType.class, UriParser::new)
             .family(IriType.class, IriParser::new)
-            .family(UuidType.class, UuidParser::new)
             .family(EmailType.class, EmailParser::new)
             .family(MacType.class, MacParser::new)
             .family(Ipv4Type.class, Ipv4Parser::of)
@@ -52,9 +47,7 @@ public final class TsonInternet {
             .family(Cidr6Type.class, Cidr6Parser::new)
             .family(HostnameType.class, HostnameParser::new)
             .family(HostType.class, HostParser::new)
-            .family(MediaTypeType.class, MediaTypeParser::new)
 
-            .atom(UuidParser.TYPENAME, UUID.class, STRING, UuidParser.UNCONSTRAINED)
             .name(UriParser.TYPENAME, UriParser.UNCONSTRAINED)
             .name(UriParser.REFERENCE_TYPENAME, UriParser.REFERENCE)
             .name(IriParser.TYPENAME, IriParser.UNCONSTRAINED)
@@ -81,7 +74,6 @@ public final class TsonInternet {
             .writes(Host.Address.class, HostParser.TYPENAME, HostParser.UNCONSTRAINED)
             // Read as the Host it is a case of, so no read states it, and a component of it is still one value.
             .scalar(Host.Address.class)
-            .atom(MediaTypeParser.TYPENAME, MediaType.class, STRING, MediaTypeParser.UNCONSTRAINED)
             .build();
 
     private TsonInternet() {

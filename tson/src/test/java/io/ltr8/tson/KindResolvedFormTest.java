@@ -23,9 +23,9 @@ class KindResolvedFormTest {
             !!id:"https://example.test/kind-resolved.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"
             !schema {
-              stock_id    => !net.uuid_type {}
-              customer_id => !net.uuid_type {}
-              any_id      => !meta.ref { of: net.uuid_type }
+              stock_id    => !uuid_type {}
+              customer_id => !uuid_type {}
+              any_id      => !meta.ref { of: uuid_type }
             }""";
 
     private static Tson tson() {
@@ -40,7 +40,7 @@ class KindResolvedFormTest {
         assertEquals(List.of("customer_id", "stock_id", "uuid"), linked.memberNames());
 
         String written = tson.objectWriter().toTson(linked);
-        assertEquals("{ chain: { parents: [] supertypes: [] subtypes: [] } of: net.uuid_type }",
+        assertEquals("{ chain: { parents: [] supertypes: [] subtypes: [] } of: uuid_type }",
                 written, "of is a reference, written unquoted");
 
         RefBody read = assertInstanceOf(RefBody.class,

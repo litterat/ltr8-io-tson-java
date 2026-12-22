@@ -18,7 +18,9 @@ import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.TsonCompiledVocabulary;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonObjectWriter;
+import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.uuid.TsonUuid;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.schema.TsonSchema;
@@ -1537,10 +1539,10 @@ class DefinitionResolverTest {
         assertTrue(thrown.getMessage().contains("names no entry of this schema's namespace"), thrown.getMessage());
     }
 
-    /** The type library a schema importing core.tn has: the kernel's and the three libraries' declarations. */
+    /** The kernel's and the data-format libraries' declarations, temporal.tn's among them. */
     private SchemaMap schemaMapFromCoreFixture() throws IOException {
         Map<String, SchemaMap.Declaration> declarations = new java.util.LinkedHashMap<>();
-        for (String file : List.of("meta.tn", "numeric.tn", "temporal.tn", "net.tn")) {
+        for (String file : List.of("meta.tn", "numeric.tn", "temporal.tn", "net.tn", "uuid.tn", "http.tn")) {
             schemaMapFromFixture(file).declarations().forEach(declarations::putIfAbsent);
         }
         return new SchemaMap(List.of(), declarations);
@@ -1593,13 +1595,13 @@ class DefinitionResolverTest {
      */
     private static TsonCompiledVocabulary compiledBundled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
-                TsonInternet.ID, TsonBundledSchemas.CORE_ID);
+                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
     }
 
     /** The same, with net.tn resolved and registered over the kernel: its constructors are its own, under {@code net}. */
     private static TsonCompiledVocabulary netCompiled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonBundledSchemas.NUMERIC_ID,
-                TsonInternet.ID, TsonBundledSchemas.CORE_ID);
+                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
     }
 
     /** Each of {@code ids} resolved and registered in turn, and every one's entries compiled together. */
@@ -1643,7 +1645,7 @@ class DefinitionResolverTest {
      */
     private SchemaMap kernelDeclarations() throws IOException {
         Map<String, SchemaMap.Declaration> declarations = new java.util.LinkedHashMap<>();
-        for (String file : List.of("meta.tn", "numeric.tn", "temporal.tn", "net.tn")) {
+        for (String file : List.of("meta.tn", "numeric.tn", "temporal.tn", "net.tn", "uuid.tn", "http.tn")) {
             SchemaMap map = SchemaDesugarer.desugar(new TsonSchemaParser(readFixture(file)).parseSchemaDocument()).body();
             map.declarations().forEach(declarations::putIfAbsent);
         }

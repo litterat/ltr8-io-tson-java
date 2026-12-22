@@ -1,4 +1,4 @@
-package io.ltr8.tson.internet;
+package io.ltr8.tson.uuid;
 
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomValidationException;

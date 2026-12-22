@@ -9,6 +9,7 @@ import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.reader.Dom;
+import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
@@ -18,13 +19,16 @@ import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.uuid.TsonUuid;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -112,8 +116,8 @@ class CoreSchemaImportTest {
         TsonSchema net = schemaRegistry.get(TsonInternet.ID).orElseThrow();
         TsonSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
 
-        Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "media_type",
-                "uri_reference", "uri", "iri_reference", "iri", "uuid");
+        Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host",
+                "uri_reference", "uri", "iri_reference", "iri");
         String own = io.ltr8.tson.base.SchemaReference.parse(TsonInternet.ID).identity();
         TsonSchema linkedNet = schemaRegistry.get(TsonInternet.ID).orElseThrow();
         assertEquals(network, net.entries().keySet().stream().filter(name -> linkedNet.originOf(name).equals(own))
@@ -123,6 +127,27 @@ class CoreSchemaImportTest {
         TsonSchema linkedCore = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
         assertTrue(network.stream().allMatch(name -> linkedCore.originOf(name).equals(own)),
                 "core.tn holds net.tn's names as net.tn's");
+    }
+
+    /**
+     * {@code uuid} and {@code media_type} are each a document's of their own, uuid.tn's and http.tn's, which core.tn
+     * imports beside net.tn: net.tn declares neither, and core.tn holds each family by its own document's identity.
+     */
+    @Test
+    void theUuidAndMediaTypeFamiliesAreTheirOwnDocumentsAndNotNets() {
+        TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
+        TsonSchema net = schemaRegistry.get(TsonInternet.ID).orElseThrow();
+        TsonSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
+
+        for (String name : List.of("uuid", "media_type")) {
+            assertFalse(net.entries().containsKey(name), "net.tn declares " + name);
+        }
+        String uuid = io.ltr8.tson.base.SchemaReference.parse(TsonUuid.ID).identity();
+        String http = io.ltr8.tson.base.SchemaReference.parse(TsonHttp.ID).identity();
+        assertEquals(uuid, core.originOf("uuid"));
+        assertEquals(http, core.originOf("media_type"));
+        assertEquals(http, core.originOf("http.media_type_type"));
+        assertEquals(uuid, core.originOf("uuid_type"));
     }
 
     /**

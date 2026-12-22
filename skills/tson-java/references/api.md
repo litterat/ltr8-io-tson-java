@@ -42,8 +42,8 @@ public final class Tson {
     public TsonCompiledSchemaLoader loader();
 
     public static final class Builder {
-        public Builder standard();   // appends numeric.tn, net.tn and core.tn, the standard libraries after the
-                                     // kernel
+        public Builder standard();   // appends numeric.tn, net.tn, uuid.tn, http.tn and core.tn, the standard
+                                     // libraries after the kernel
         public Builder library(TsonLibrary library);         // appended: a library follows every one it imports
         public Builder libraries(List<TsonLibrary> libraries);
         public Builder config(ProcessorConfig config);
@@ -55,7 +55,7 @@ public final class Tson {
 ```
 
 `Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
-holding the four standard libraries' schemas — meta.tn (the kernel), numeric.tn, net.tn and core.tn —
+holding the six standard libraries' schemas — meta.tn (the kernel), numeric.tn, net.tn, uuid.tn, http.tn and core.tn —
 linked once and shared by every `Tson` over the same libraries in the same order, every registry holding a copy of each
 that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
@@ -685,8 +685,9 @@ public final class TsonBundledSchemas {
     public static final String META_ID / NUMERIC_ID / CORE_ID;                    // META_ID: kernel
     public static final String META_SHA256 / NUMERIC_SHA256 / CORE_SHA256;
     public static boolean isKernel(String identity);    // meta.tn, the one kernel document, pre-loaded
-    public static String fetch(String uri);             // the three above; temporal.tn, net.tn and policy.tn are
-                                                        // their libraries' (TsonTemporal, TsonInternet, TsonPolicy)
+    public static String fetch(String uri);             // the three above; the other bundled documents are their
+                                                        // libraries' (TsonTemporal, TsonInternet, TsonUuid,
+                                                        // TsonHttp, TsonPolicy)
 }
 
 public final class TsonLibrary {                        // one pre-loaded document; no equals
@@ -708,10 +709,12 @@ public final class TsonLibrary {                        // one pre-loaded docume
 }
 ```
 
-`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the four as `TsonLibrary` values, `META`, `NUMERIC`,
-`NET`, `CORE`, and `ALL` in dependency order. `NET` is `TsonInternet.LIBRARY`, of the module `ltr8-tson-internet`
-(`io.ltr8.tson.internet`), which holds net.tn whole (`ID`, `SHA256`, `LIBRARY`, as `TsonTemporal` below) and which
-`tson-atom` requires transitively, core.tn importing net.tn. temporal.tn is no standard library: its `TsonLibrary` is
+`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the six as `TsonLibrary` values, `META`, `NUMERIC`,
+`NET`, `UUID`, `HTTP`, `CORE`, and `ALL` in dependency order. `NET` is `TsonInternet.LIBRARY`, of the module
+`ltr8-tson-internet` (`io.ltr8.tson.internet`), which holds net.tn whole (`ID`, `SHA256`, `LIBRARY`, as `TsonTemporal`
+below); `UUID` is `TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`, uuid.tn) and `HTTP` `TsonHttp.LIBRARY`
+(`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn), on the same terms. `tson-atom` requires the three transitively,
+core.tn importing their documents. temporal.tn is no standard library: its `TsonLibrary` is
 `TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and
 which the `tson` command composes:
 
@@ -779,8 +782,9 @@ interfaces and enums, §8's `Top` and its bodies — one package per namespace i
 `unicode` (`TextType`, `IdentifierType`, `RegexType`, `TextFamily`), `numeric` (`IntegerType`, `IntegerSize`,
 `DecimalType`, `FloatType`, `RationalType`, `ComplexType`), `binary` (`BytesType`); temporal.tn's (`DateType`,
 `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in `ltr8-tson-temporal`'s
-`io.ltr8.tson.temporal.schema`, and net.tn's (`IriType`, `UriType`, `EmailType`, `UuidType`, …) in
-`ltr8-tson-internet`'s `io.ltr8.tson.internet.schema`. A schema
+`io.ltr8.tson.temporal.schema`, net.tn's (`IriType`, `UriType`, `EmailType`, `Cidr4Type`, …) in
+`ltr8-tson-internet`'s `io.ltr8.tson.internet.schema`, uuid.tn's `UuidType` in `io.ltr8.tson.uuid.schema` and
+http.tn's `MediaTypeType` in `io.ltr8.tson.http.schema`. A schema
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key
@@ -1171,7 +1175,7 @@ public final class MediaTypeConstraintException { Constraint constraint(); Media
 ```
 
 `!media_type` reads through a `MediaTypeReader` bound to `HeldMediaTypes.COMMON` and the refusal of
-`ltr8-tson-internet`'s own exceptions, its `allow_parameters`, `types` and `suffixes` facets the options of a
+`ltr8-tson-http`'s own exceptions, its `allow_parameters`, `types` and `suffixes` facets the options of a
 `MediaTypeParser`; a schema's facet entries are judged at load by the rules `build()` refuses by. With functions that
 capture nothing and return values they hold, `HeldMediaTypes` among them, a parse allocates nothing on success or
 refusal, short of a second parameter.
@@ -1224,7 +1228,7 @@ public interface UuidOptionRefusal {        // Option VARIANTS, VERSIONS; Violat
 A parser built with `reading(value, refusal)` holds the two functions; with functions that capture nothing and return
 values they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` call neither.
 `!uuid` reads through a `UuidParser` built once, its `version` facet an option and its refusal one that throws
-`ltr8-tson-internet`'s own exceptions.
+`ltr8-tson-uuid`'s own exceptions.
 
 ## `io.ltr8.datetime` (module `ltr8-datetime`)
 
