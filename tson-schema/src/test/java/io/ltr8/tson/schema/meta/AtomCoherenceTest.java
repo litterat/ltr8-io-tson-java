@@ -68,6 +68,7 @@ class AtomCoherenceTest {
         assertCoherent(ComplexType.UNCONSTRAINED);
         assertCoherent(new VoidType());
         assertCoherent(IdentifierType.IDENTIFIER);
+        assertCoherent(CountType.UNCONSTRAINED);
     }
 
     /** One end alone is a half-open range, which is the normal way to write a floor or a ceiling. */
@@ -76,6 +77,32 @@ class AtomCoherenceTest {
         assertCoherent(IntegerType.ofMin(BigInteger.ONE));
         assertCoherent(IntegerType.ofMax(BigInteger.valueOf(-1)));
         assertCoherent(new TextType(some(1), NONE, NONE, Optional.empty()));
+    }
+
+    // ── The count ────────────────────────────────────────────────────────────
+
+    /** A count's bounds are inclusive, so a floor above its ceiling admits nothing and one at it admits one. */
+    @Test
+    void aCountRejectsAFloorAboveItsCeilingAndANegativeBound() {
+        assertViolation(new CountType(some(5), some(3)), "min 5 is above max 3");
+        assertCoherent(new CountType(some(3), some(3)));
+        assertViolation(new CountType(some(-1), NONE), "min -1 is negative");
+        assertViolation(new CountType(NONE, some(-1)), "max -1 is negative");
+    }
+
+    /** §5.7: a refinement raises the floor and lowers the ceiling, and a count refines a count alone. */
+    @Test
+    void aCountRefinementMayOnlyNarrow() {
+        CountType source = new CountType(some(1), some(10));
+
+        assertEquals(List.of(), source.constraintsCheck(new CountType(some(2), some(9))));
+        assertEquals(List.of(), source.constraintsCheck(source));
+        assertEquals(List.of("min 0 is below the source's own 1"), source.constraintsCheck(new CountType(some(0),
+                some(10))));
+        assertEquals(List.of("max 11 is above the source's own 10"), source.constraintsCheck(new CountType(some(1),
+                some(11))));
+        assertEquals(List.of(), CountType.UNCONSTRAINED.constraintsCheck(new CountType(some(0), some(Long.MAX_VALUE))));
+        assertEquals(List.of("refines a count with IntegerType"), source.constraintsCheck(IntegerType.UNCONSTRAINED));
     }
 
     // ── Length families ──────────────────────────────────────────────────────

@@ -281,7 +281,7 @@ class KernelUnderMetaTest {
                 names => !meta.short_list { element_type: text }
                 """));
         assertEquals(List.of(), problems("""
-                meta => !schema { pick_type => meta.atom & atom.specification & { picks?: numeric.count } }
+                meta => !schema { pick_type => meta.atom & atom.specification & { picks?: meta.count } }
                 """));
     }
 
@@ -328,7 +328,7 @@ class KernelUnderMetaTest {
     /** A constructor composing the kernel declares; an instance of it is a new form this library does not back. */
     @Test
     void aKernelExtensionDeclaresAndItsInstanceIsAGap() {
-        String extension = "uuid2_type => meta.atom & atom.specification & { version?: numeric.count }";
+        String extension = "uuid2_type => meta.atom & atom.specification & { version?: meta.count }";
         assertEquals(List.of(), problems(extension));
         List<Diagnostic> instance = problems(extension + "\n  id2 => !uuid2_type {}");
         assertEquals(List.of(Diagnostic.Code.NOT_IMPLEMENTED), instance.stream().map(Diagnostic::code).toList(),

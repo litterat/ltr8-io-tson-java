@@ -110,7 +110,7 @@
 !schema {
   numeric => !meta.schema {
     integer_size => !meta.record { fields: {
-      bits   => !meta.record_field { type: integer }
+      bits   => !meta.record_field { type: meta.count }
       signed => !meta.record_field { type: boolean }
     } }
 
@@ -131,10 +131,6 @@
       !meta.field_group { members: [[min] [exclusive_min]]  optional: true }
       !meta.field_group { members: [[max] [exclusive_max]]  optional: true }
     ] }
-
-    count => !numeric.integer_type {
-      chain: { supertypes: [int64 integer] }  size: { bits: 64  signed: true }  min: 0
-    }
   }
 
   unicode => !meta.schema {
@@ -145,9 +141,9 @@
       chain: { supertypes: [meta.atom meta.top meta.type]  subtypes: [unicode.identifier_type unicode.regex_type] }
       fields: {
       chain         => !meta.record_field { type: meta.type_chain  optional: true }
-      min_length    => !meta.record_field { type: numeric.count  optional: true }
-      max_length    => !meta.record_field { type: numeric.count  optional: true }
-      length        => !meta.record_field { type: numeric.count  optional: true }
+      min_length    => !meta.record_field { type: meta.count  optional: true }
+      max_length    => !meta.record_field { type: meta.count  optional: true }
+      length        => !meta.record_field { type: meta.count  optional: true }
       pattern       => !meta.record_field { type: regex    optional: true }
       members       => !meta.record_field { type: unicode.text_member_set  optional: true }
       normalization => !meta.record_field { type: unicode.normalization  optional: true  role: DEFAULT  value: NONE }
@@ -161,9 +157,9 @@
 
     identifier_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type unicode.text_type] }  fields: {
       chain         => !meta.record_field { type: meta.type_chain  optional: true }
-      min_length    => !meta.record_field { type: numeric.count  optional: true }
-      max_length    => !meta.record_field { type: numeric.count  optional: true }
-      length        => !meta.record_field { type: numeric.count  optional: true }
+      min_length    => !meta.record_field { type: meta.count  optional: true }
+      max_length    => !meta.record_field { type: meta.count  optional: true }
+      length        => !meta.record_field { type: meta.count  optional: true }
       pattern       => !meta.record_field { type: regex    optional: true }
       members       => !meta.record_field { type: unicode.text_member_set  optional: true }
       normalization => !meta.record_field { type: unicode.normalization  optional: true  role: DEFAULT  value: NFC }
@@ -178,9 +174,9 @@
 
     regex_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type unicode.text_type] }  fields: {
       chain         => !meta.record_field { type: meta.type_chain  optional: true }
-      min_length    => !meta.record_field { type: numeric.count  optional: true }
-      max_length    => !meta.record_field { type: numeric.count  optional: true }
-      length        => !meta.record_field { type: numeric.count  optional: true }
+      min_length    => !meta.record_field { type: meta.count  optional: true }
+      max_length    => !meta.record_field { type: meta.count  optional: true }
+      length        => !meta.record_field { type: meta.count  optional: true }
       pattern       => !meta.record_field { type: regex  optional: true }
       members       => !meta.record_field { type: unicode.text_member_set  optional: true }
       normalization => !meta.record_field { type: unicode.normalization  optional: true  role: FIXED  value: NONE }
@@ -206,7 +202,7 @@
   meta => !meta.schema {
     top => !meta.record {
       chain: {
-        subtypes: [binary.bytes_type meta.alias meta.apply meta.array meta.atom meta.choice meta.declared_type meta.dependent meta.enum_type meta.extern meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.type meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.alias meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.extern meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.type meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {}
       extension: ABSTRACT
@@ -221,7 +217,7 @@
     type => !meta.record {
       chain: {
         supertypes: [meta.top]
-        subtypes: [binary.bytes_type meta.apply meta.array meta.atom meta.choice meta.declared_type meta.dependent meta.enum_type meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.apply meta.array meta.atom meta.choice meta.count_type meta.declared_type meta.dependent meta.enum_type meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {
         chain => !meta.record_field { type: meta.type_chain  optional: true }
@@ -232,7 +228,7 @@
     atom => !meta.record {
       chain: {
         supertypes: [meta.top meta.type]
-        subtypes: [binary.bytes_type meta.enum_type meta.ref meta.schema_reference_type meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.count_type meta.enum_type meta.ref meta.schema_reference_type meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {
         chain => !meta.record_field { type: meta.type_chain  optional: true }
@@ -274,6 +270,15 @@
 
     @atom.ordering:NONE @atom.bounded:false
     schema_reference => !meta.schema_reference_type {}
+
+    count_type => !meta.record { chain: { supertypes: [meta.atom meta.top meta.type] }  fields: {
+      chain => !meta.record_field { type: meta.type_chain  optional: true }
+      min   => !meta.record_field { type: meta.count  optional: true }
+      max   => !meta.record_field { type: meta.count  optional: true }
+    } }
+
+    @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
+    count => !meta.count_type {}
 
     identifier => !unicode.identifier_type { continue_add: "-" }
 
@@ -345,8 +350,8 @@
       voidable       => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: false }
       ordered        => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: true }
       unique_items   => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: false }
-      min_items      => !meta.record_field { type: numeric.count  optional: true }
-      max_items      => !meta.record_field { type: numeric.count  optional: true }
+      min_items      => !meta.record_field { type: meta.count  optional: true }
+      max_items      => !meta.record_field { type: meta.count  optional: true }
     } }
 
     map => !meta.record { chain: { supertypes: [meta.product meta.top meta.type]  subtypes: [meta.namespace] }  fields: {
@@ -357,8 +362,8 @@
       value_type     => !meta.record_field { type: meta.type_expr }
       voidable       => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: false }
       ordered        => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: false }
-      min_items      => !meta.record_field { type: numeric.count  optional: true }
-      max_items      => !meta.record_field { type: numeric.count  optional: true }
+      min_items      => !meta.record_field { type: meta.count  optional: true }
+      max_items      => !meta.record_field { type: meta.count  optional: true }
     } }
 
     namespace => !meta.record { chain: { supertypes: [meta.map meta.product meta.top meta.type] }  fields: {
@@ -369,8 +374,8 @@
       value_type     => !meta.record_field { type: meta.type_expr }
       voidable       => !meta.record_field { type: boolean  optional: true  role: FIXED  value: false }
       ordered        => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: false }
-      min_items      => !meta.record_field { type: numeric.count  optional: true }
-      max_items      => !meta.record_field { type: numeric.count  optional: true }
+      min_items      => !meta.record_field { type: meta.count  optional: true }
+      max_items      => !meta.record_field { type: meta.count  optional: true }
     } }
 
     tuple_element => !meta.record { fields: {
@@ -444,9 +449,9 @@
     bytes_type => !meta.record { chain: { supertypes: [meta.atom meta.top meta.type] }  fields: {
       chain      => !meta.record_field { type: meta.type_chain  optional: true }
       encoding   => !meta.record_field { type: binary.bytes_encoding  optional: true  role: DEFAULT  value: BASE64 }
-      length     => !meta.record_field { type: numeric.count  optional: true }
-      min_length => !meta.record_field { type: numeric.count  optional: true }
-      max_length => !meta.record_field { type: numeric.count  optional: true }
+      length     => !meta.record_field { type: meta.count  optional: true }
+      min_length => !meta.record_field { type: meta.count  optional: true }
+      max_length => !meta.record_field { type: meta.count  optional: true }
     } }
   }
 
@@ -456,11 +461,11 @@
   boolean => !meta.enum_type { name_type: meta.identifier  members: [true false] }
 
   @atom.ordering:TOTAL @atom.bounded:false @atom.exact:true @atom.numeric
-  integer => !numeric.integer_type { chain: { subtypes: [int64 numeric.count] } }
+  integer => !numeric.integer_type { chain: { subtypes: [int64] } }
 
   @atom.ordering:TOTAL @atom.bounded:true @atom.exact:true @atom.numeric
   int64 => !numeric.integer_type {
-    chain: { supertypes: [integer]  subtypes: [numeric.count] }  size: { bits: 64  signed: true }
+    chain: { supertypes: [integer] }  size: { bits: 64  signed: true }
   }
 
   @atom.ordering:NONE @atom.bounded:false

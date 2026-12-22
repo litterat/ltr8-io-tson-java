@@ -13,9 +13,9 @@
   net => !meta.schema {
     email_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type unicode.text_type] }  fields: {
       chain         => !meta.record_field { type: meta.type_chain  optional: true }
-      min_length    => !meta.record_field { type: numeric.count  optional: true }
-      max_length    => !meta.record_field { type: numeric.count  optional: true }
-      length        => !meta.record_field { type: numeric.count  optional: true }
+      min_length    => !meta.record_field { type: meta.count  optional: true }
+      max_length    => !meta.record_field { type: meta.count  optional: true }
+      length        => !meta.record_field { type: meta.count  optional: true }
       pattern       => !meta.record_field { type: regex  optional: true }
       members       => !meta.record_field { type: unicode.text_member_set  optional: true }
       normalization => !meta.record_field { type: unicode.normalization  optional: true  role: FIXED  value: NONE }
@@ -39,8 +39,8 @@
     cidr4_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
       chain      => !meta.record_field { type: meta.type_chain  optional: true }
       spec       => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc4632" }
-      min_prefix => !meta.record_field { type: numeric.count  optional: true }
-      max_prefix => !meta.record_field { type: numeric.count  optional: true }
+      min_prefix => !meta.record_field { type: meta.count  optional: true }
+      max_prefix => !meta.record_field { type: meta.count  optional: true }
       within     => !meta.record_field { type: { of: !meta.array { element_type: cidr4 } }  optional: true }
       excluding  => !meta.record_field { type: { of: !meta.array { element_type: cidr4 } }  optional: true }
     } }
@@ -48,8 +48,8 @@
     cidr6_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
       chain      => !meta.record_field { type: meta.type_chain  optional: true }
       spec       => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc4291" }
-      min_prefix => !meta.record_field { type: numeric.count  optional: true }
-      max_prefix => !meta.record_field { type: numeric.count  optional: true }
+      min_prefix => !meta.record_field { type: meta.count  optional: true }
+      max_prefix => !meta.record_field { type: meta.count  optional: true }
       within     => !meta.record_field { type: { of: !meta.array { element_type: cidr6 } }  optional: true }
       excluding  => !meta.record_field { type: { of: !meta.array { element_type: cidr6 } }  optional: true }
     } }
@@ -77,9 +77,9 @@
 
     iri_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type unicode.text_type] }  fields: {
       chain          => !meta.record_field { type: meta.type_chain  optional: true }
-      min_length     => !meta.record_field { type: numeric.count  optional: true }
-      max_length     => !meta.record_field { type: numeric.count  optional: true }
-      length         => !meta.record_field { type: numeric.count  optional: true }
+      min_length     => !meta.record_field { type: meta.count  optional: true }
+      max_length     => !meta.record_field { type: meta.count  optional: true }
+      length         => !meta.record_field { type: meta.count  optional: true }
       pattern        => !meta.record_field { type: regex    optional: true }
       members        => !meta.record_field { type: unicode.text_member_set  optional: true }
       normalization  => !meta.record_field { type: unicode.normalization  optional: true  role: FIXED  value: NONE }
@@ -91,9 +91,9 @@
 
     uri_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type unicode.text_type] }  fields: {
       chain          => !meta.record_field { type: meta.type_chain  optional: true }
-      min_length     => !meta.record_field { type: numeric.count  optional: true }
-      max_length     => !meta.record_field { type: numeric.count  optional: true }
-      length         => !meta.record_field { type: numeric.count  optional: true }
+      min_length     => !meta.record_field { type: meta.count  optional: true }
+      max_length     => !meta.record_field { type: meta.count  optional: true }
+      length         => !meta.record_field { type: meta.count  optional: true }
       pattern        => !meta.record_field { type: regex       optional: true }
       members        => !meta.record_field { type: unicode.text_member_set  optional: true }
       normalization  => !meta.record_field { type: unicode.normalization  optional: true  role: FIXED  value: NONE }

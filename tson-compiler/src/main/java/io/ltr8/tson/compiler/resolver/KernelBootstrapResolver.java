@@ -35,12 +35,11 @@ import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ChoiceBody;
+import io.ltr8.tson.schema.meta.CountType;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.meta.VoidType;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.meta.MapBody;
-import io.ltr8.tson.schema.numeric.IntegerSize;
-import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.tson.schema.meta.Top;
@@ -48,7 +47,6 @@ import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.TypeRef;
 
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -71,7 +69,7 @@ import java.util.function.BiPredicate;
  *
  * <ul>
  *   <li><b>The pre-loaded set is hand-built</b> ({@link #instanceBody}, {@link #refinedBody}): the instances and the
- *       two refinements on the kernel's one wait cycle, the cycle holding {@code record} -- {@link #PRE_LOADED},
+ *       refinement on the kernel's one wait cycle, the cycle holding {@code record} -- {@link #PRE_LOADED},
  *       built before anything is read. Rule 4 makes the set a measurement of the kernel, and {@code
  *       KernelBootstrapResolverTest} holds it to the measured cycle, so a kernel edit that moves the cycle fails
  *       there rather than here.</li>
@@ -107,16 +105,15 @@ public final class KernelBootstrapResolver {
 
     /**
      * The kernel's named instances and refinements on its one wait cycle, built by hand: the {@code boolean} and
-     * {@code meta.field_role} enums, an enum's member set, the {@code integer} and {@code text} atoms, {@code
+     * {@code meta.field_role} enums, an enum's member set, the {@code meta.count} and {@code text} atoms, {@code
      * meta.type_ref}, the reference a type slot's name is read by, and {@code meta.identifier_ref}, the one an enum's
-     * {@code name_type} is read by, {@code field_map}, the map type a record's fields are a value of, the refinement
-     * {@code numeric.count}, and the choice a type slot is typed by, {@code meta.type_expr}: a choice's own {@code
-     * variants} is a list of {@code meta.type_expr}, so reading {@code type_expr}'s declaration reaches {@code
-     * type_expr}.
+     * {@code name_type} is read by, {@code field_map}, the map type a record's fields are a value of, and the choice
+     * a type slot is typed by, {@code meta.type_expr}: a choice's own {@code variants} is a list of {@code
+     * meta.type_expr}, so reading {@code type_expr}'s declaration reaches {@code type_expr}.
      */
     private static final Set<String> PRE_LOADED = Set.of("boolean", "meta.field_role", "meta.enum_set",
-            "integer", "numeric.count", "text", "meta.type_ref", "meta.identifier_ref", "meta.field_map",
-            "meta.type_expr", "meta.record_extension_type", "void");
+            "meta.count", "text", "meta.type_ref", "meta.identifier_ref", "meta.field_map", "meta.type_expr",
+            "meta.record_extension_type", "void");
 
     /**
      * The required fields of each constructor a pre-loaded instance completes an incomplete entry of, in declaration
@@ -414,64 +411,25 @@ public final class KernelBootstrapResolver {
     }
 
     /**
-     * The hand-written merge for the pre-loaded set's atom refinements, bounded as {@link #instanceBody} is: for
-     * {@code numeric.count} the integer family's {@code min}, {@code max} and {@code size}, for {@code
-     * meta.identifier_ref} a reference's {@code of}, and the rest refused by name rather than pretending to be
-     * general. Ordinary resolution merges through a {@code DataClassObjectWriter}
-     * round trip and the compiled reader of the vocabulary declaring the constructor ({@code
+     * The hand-written merge for the pre-loaded set's one atom refinement, {@code meta.identifier_ref}'s {@code of},
+     * and any other refused by name rather than pretending to be general. Ordinary resolution merges through a {@code
+     * DataClassObjectWriter} round trip and the compiled reader of the vocabulary declaring the constructor ({@code
      * DefinitionResolver.resolveAtomRefinement}), which is the reader being produced.
      */
     private static Type refinedBody(String name, AtomRefinement refinement, Top target) {
-        if (target instanceof RefBody) {
-            // `identifier_ref => !meta.type_ref ^ { of: unicode.identifier_type }`: `of` is a reference's one facet.
-            List<RecordValue.Field> bindings = bindingFields(name, refinement);
-            if (bindings.size() != 1 || !bindings.getFirst().name().equals("of")) {
-                throw new IllegalStateException("'" + name + "' refines '" + refinement.target() + "' with "
-                        + bindings.stream().map(RecordValue.Field::name).toList() + "; the bootstrap merges a "
-                        + "reference's 'of' only");
-            }
-            return new RefBody(TypeRef.of(bindingText(name, bindings.getFirst())));
-        }
-        if (!(target instanceof IntegerType source)) {
+        if (!(target instanceof RefBody)) {
             throw new IllegalStateException("'" + name + "' refines '" + refinement.target() + "', whose body is a "
-                    + target.getClass().getSimpleName() + "; the bootstrap merges a pre-loaded refinement of the "
-                    + "integer family and of a reference only");
+                    + target.getClass().getSimpleName() + "; the bootstrap merges a pre-loaded refinement of a "
+                    + "reference only");
         }
-        Optional<BigInteger> min = source.min();
-        Optional<BigInteger> max = source.max();
-        Optional<IntegerSize> size = source.size();
-        for (RecordValue.Field binding : bindingFields(name, refinement)) {
-            switch (binding.name()) {
-                case "min" -> min = Optional.of(new BigInteger(bindingText(name, binding)));
-                case "max" -> max = Optional.of(new BigInteger(bindingText(name, binding)));
-                case "size" -> size = Optional.of(integerSize(name, binding));
-                default -> throw new IllegalStateException("'" + name + "' refines '" + refinement.target()
-                        + "' with '" + binding.name() + "'; the bootstrap merges min, max and size only");
-            }
+        // `identifier_ref => !meta.type_ref ^ { of: unicode.identifier_type }`: `of` is a reference's one facet.
+        List<RecordValue.Field> bindings = bindingFields(name, refinement);
+        if (bindings.size() != 1 || !bindings.getFirst().name().equals("of")) {
+            throw new IllegalStateException("'" + name + "' refines '" + refinement.target() + "' with "
+                    + bindings.stream().map(RecordValue.Field::name).toList() + "; the bootstrap merges a "
+                    + "reference's 'of' only");
         }
-        return new IntegerType(size, min, source.exclusiveMin(), max, source.exclusiveMax(),
-                source.multipleOf(), source.members());
-    }
-
-    /** A {@code size} binding, {@code { bits: N  signed: B }}: a record of two tokens, as {@code integer_size} reads. */
-    private static IntegerSize integerSize(String name, RecordValue.Field binding) {
-        if (!(binding.value().coreValue() instanceof RecordValue record)) {
-            throw new IllegalStateException("'" + name + "': 'size' takes a record in a pre-loaded refinement");
-        }
-        BigInteger bits = null;
-        Boolean signed = null;
-        for (RecordValue.Field field : record.fields()) {
-            switch (field.name()) {
-                case "bits" -> bits = new BigInteger(bindingText(name, field));
-                case "signed" -> signed = Boolean.valueOf(bindingText(name, field));
-                default -> throw new IllegalStateException("'" + name + "': 'size' has no field '" + field.name()
-                        + "'");
-            }
-        }
-        if (bits == null || signed == null) {
-            throw new IllegalStateException("'" + name + "': 'size' states both 'bits' and 'signed'");
-        }
-        return new IntegerSize(bits, signed);
+        return new RefBody(TypeRef.of(bindingText(name, bindings.getFirst())));
     }
 
     private static List<RecordValue.Field> bindingFields(String name, AtomRefinement refinement) {
@@ -492,18 +450,18 @@ public final class KernelBootstrapResolver {
     /**
      * The hand-written construction of a pre-loaded instance (see the class Javadoc). The pre-loaded set applies
      * its constructors in three shapes, each checked rather than assumed: a bare {@code {}} for
-     * {@code integer_type} and {@code text_type}, each the target's unconstrained constant; a record of tokens for
-     * {@code ref}, {@code map} and {@code array}; and a record holding a token array for {@code choice}, whose {@code
-     * variants} are names, and for {@code enum_type}, whose {@code members} are.
+     * {@code count_type}, {@code text_type} and {@code void_type}, each the target's unconstrained body; a record of
+     * tokens for {@code ref}, {@code map} and {@code array}; and a record holding a token array for {@code choice},
+     * whose {@code variants} are names, and for {@code enum_type}, whose {@code members} are.
      *
      * <p>Package-private so {@code KernelBootstrapResolverTest} can reach the refusals the real kernel never
      * does.
      */
     static Top instanceBody(String name, Instance instance) {
         return switch (instance.target()) {
-            case "numeric.integer_type" -> {
+            case "meta.count_type" -> {
                 requireEmptyBody(instance);
-                yield IntegerType.UNCONSTRAINED;
+                yield CountType.UNCONSTRAINED;
             }
             case "unicode.text_type" -> {
                 requireEmptyBody(instance);
@@ -575,7 +533,7 @@ public final class KernelBootstrapResolver {
         throw new IllegalStateException("'" + name + "': no '" + field + "' array in " + value.coreValue());
     }
 
-    /** An optional count field of a desugared instance's binding record, a bare integer token where written. */
+    /** An optional count field of a desugared instance's binding record, a bare count token where written. */
     private static Optional<Long> optionalCount(DataValue value, String name) {
         return fieldToken(value, name).map(Long::parseLong);
     }

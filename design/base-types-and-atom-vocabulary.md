@@ -193,6 +193,13 @@ does narrow, such as a media type that must parse, is a type of its own.
   `unicode.text_type`'s facets through `TextParser`. So a naming convention is a `pattern`, a closed vocabulary of names
   is `members`, and an identifier is string-class (§5.4). The kernel's `void` is `!meta.void_type {}`, so the linker's
   refusal of a `void` variant and the inhabitance check ask the body (`AliasChain.resolvesToVoid`), not the name.
+- **`meta.count` is a family of its own, never a refinement of `integer`**: `CountParser` reads `0` or a digit 1 to 9
+  then digits to a `long`, 0 to 2^63-1, and reads nothing through the integer family, so a processor holding the
+  kernel alone reads every count facet without arbitrary-precision arithmetic. One value has one spelling: a sign, a
+  leading zero, a radix, a separator, a fraction or an exponent is outside the grammar (`ATOM_FORM_INVALID`, a
+  resolver error), and a well-formed count past 2^63-1 is out of range (`ATOM_CONSTRAINT_VIOLATION`). It registers no
+  host-class read, a `long` component being `int64`'s. Lost: a count taking an integer's spellings, which keeps every
+  facet spelling `numeric.count` admitted but makes the kernel's count an integer reading.
 - **`unicode.identifier_type` is a UAX #31 profile**: `start`/`continue` bases (`XID`, `ID`, `ASCII`, `NONE`), `start_add`,
   `continue_add`, `medial` and `exclude` code-point sets, with `unicode.text_type`'s `normalization` defaulting to `NFC`.
   `IdentifierType.profile()` builds the `IdentifierProfile` on each call, and `IdentifierParser` holds the one it

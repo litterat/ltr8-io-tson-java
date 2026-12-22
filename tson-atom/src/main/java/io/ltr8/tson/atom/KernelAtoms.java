@@ -6,6 +6,7 @@ import static io.ltr8.tson.schema.atom.AtomLibrary.Content.TYPED;
 
 import io.ltr8.tson.atom.parser.BooleanParser;
 import io.ltr8.tson.atom.parser.BytesParser;
+import io.ltr8.tson.atom.parser.CountParser;
 import io.ltr8.tson.atom.parser.IdentifierParser;
 import io.ltr8.tson.atom.parser.IntegerParser;
 import io.ltr8.tson.atom.parser.RegexParser;
@@ -19,6 +20,7 @@ import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.binary.BytesType;
+import io.ltr8.tson.schema.meta.CountType;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.SchemaReferenceType;
 import io.ltr8.tson.schema.numeric.IntegerType;
@@ -35,6 +37,8 @@ final class KernelAtoms {
     static final TsonLibrary LIBRARY = TsonLibrary.of(TsonBundledSchemas.META_ID, TsonBundledSchemas.META_SHA256,
                 () -> TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID))
             .family(IntegerType.class, IntegerParser::new, AtomFamily.Form.NUMBER, body -> true)
+            // No host-class read: a long is int64's, and a count is no signed integer.
+            .family(CountType.class, CountParser::new, AtomFamily.Form.NUMBER, body -> true)
             .family(TextType.class, TextParser::new)
             .family(IdentifierType.class, IdentifierParser::new)
             .family(RegexType.class, RegexParser::new)

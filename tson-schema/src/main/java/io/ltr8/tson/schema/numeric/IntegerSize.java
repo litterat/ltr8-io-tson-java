@@ -7,10 +7,9 @@ import java.math.BigInteger;
 /**
  * The kernel's {@code numeric.integer_size} record (Part 2 §8.1, §9): a fixed-width integer
  * representation, bit width paired with two's-complement signedness -- {@code integer_type.size}'s
- * field type. {@code bits} is the kernel's arbitrary-precision {@code integer}, hence {@link
- * BigInteger} rather than a Java primitive width: it is not a {@code numeric.count}, which refines {@code
- * int64}, whose width is stated through this record, and its above-zero rule is {@link
- * IntegerType#coherenceCheck}'s.
+ * field type. {@code bits} is a {@code meta.count}, held as a {@link BigInteger} because {@link #admits}
+ * and {@link #within} compare it with a value's {@link BigInteger#bitLength}; a count admitting 0, its
+ * above-zero rule is {@link IntegerType#coherenceCheck}'s.
  *
  * <p><b>The range a width admits is judged by bit length, never materialised</b> ({@link #admits},
  * {@link #within}): a signed {@code n}-bit width admits a value whose {@link BigInteger#bitLength} is below

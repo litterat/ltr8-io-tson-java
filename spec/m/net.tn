@@ -1,5 +1,5 @@
-!!id:"https://tson.io/2027/41/m/net.tn?sha256=6045d563a189b7d36444f689aa92e343a7239d7e18d1cbd790c1487a34ffd8c5"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef"
+!!id:"https://tson.io/2027/41/m/net.tn?sha256=52c99a6871f7400da5401219388c056dd53cf3787fc00ae56068f5495ff18a61"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811"
 @doc:"""
   The TSON network library: `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`,
   `hostname`, `host`, `uri`, `uri_reference`, `iri` and `iri_reference`. A
@@ -48,8 +48,8 @@
       """
     cidr4_type => meta.atom & atom.specification & {
       spec?:       = "https://www.rfc-editor.org/rfc/rfc4632"
-      min_prefix?: numeric.count
-      max_prefix?: numeric.count
+      min_prefix?: meta.count
+      max_prefix?: meta.count
       within?:     [cidr4]
       excluding?:  [cidr4]
     }
@@ -59,8 +59,8 @@
       """
     cidr6_type => meta.atom & atom.specification & {
       spec?:       = "https://www.rfc-editor.org/rfc/rfc4291"
-      min_prefix?: numeric.count
-      max_prefix?: numeric.count
+      min_prefix?: meta.count
+      max_prefix?: meta.count
       within?:     [cidr6]
       excluding?:  [cidr6]
     }

@@ -11,7 +11,7 @@
   uuid_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
     chain   => !meta.record_field { type: meta.type_chain  optional: true }
     spec    => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc9562" }
-    version => !meta.record_field { type: numeric.count  optional: true }
+    version => !meta.record_field { type: meta.count  optional: true }
   } }
 
   @atom.ordering:NONE @atom.bounded:false

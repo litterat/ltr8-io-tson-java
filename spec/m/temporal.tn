@@ -1,5 +1,5 @@
-!!id:"https://tson.io/2027/41/m/temporal.tn?sha256=daf524d41ac17efcda52e5573fdbcf1fb448104fde87b76b524143e09b1ecc10"
-!!import:"https://tson.io/2027/41/m/meta.tn?sha256=31ded527ac83bb111193473ee8f756f79e4a4efe987e9c0cc45f4a0ce0d8d9ef"
+!!id:"https://tson.io/2027/41/m/temporal.tn?sha256=6c915c0e32e627af823d3b1d0ac3bb712ad868232765b8a2cff438291e19dc4d"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=2db589b1132345022f4d727cbeed097e4901f26c21288e026705e45edd628811"
 @doc:"""
   The TSON temporal library: `date`, `time`, `datetime`, `duration` and
   `period`, each RFC 3339's. A schema imports it to write them
@@ -36,7 +36,7 @@
       spec?:            = "https://www.rfc-editor.org/rfc/rfc3339"
       ( min: time | exclusive_min: time )?
       ( max: time | exclusive_max: time )?
-      fraction_digits?: numeric.count
+      fraction_digits?: meta.count
     }
 
     @doc:"""
@@ -50,7 +50,7 @@
       spec?:            = "https://www.rfc-editor.org/rfc/rfc3339"
       ( min: datetime | exclusive_min: datetime )?
       ( max: datetime | exclusive_max: datetime )?
-      fraction_digits?: numeric.count
+      fraction_digits?: meta.count
     }
 
     @doc:"""
@@ -76,7 +76,7 @@
       spec?:            = "https://www.rfc-editor.org/rfc/rfc3339#appendix-A"
       ( min: duration | exclusive_min: duration )?
       ( max: duration | exclusive_max: duration )?
-      fraction_digits?: numeric.count
+      fraction_digits?: meta.count
       multiple_of?:     duration
     }
 

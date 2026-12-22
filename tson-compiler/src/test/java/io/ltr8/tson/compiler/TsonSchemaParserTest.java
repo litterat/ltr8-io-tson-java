@@ -1059,8 +1059,8 @@ class TsonSchemaParserTest {
     @Test
     void theKernelParses() throws IOException {
         SchemaDocument doc = parse(readFixture("meta.tn"));
-        // The five maps, their 63 members, and the 11 entries at the root.
-        assertEquals(79, doc.body().declarations().size());
+        // The five maps, their 64 members, and the 11 entries at the root.
+        assertEquals(80, doc.body().declarations().size());
         assertTrue(doc.body().declarations().containsKey("meta.record"));
         assertTrue(doc.body().declarations().containsKey("text"));
     }
