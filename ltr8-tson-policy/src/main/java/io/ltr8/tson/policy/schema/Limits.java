@@ -34,4 +34,30 @@ public record Limits(@Field("max_depth") long maxDepth,
                 limits.maxValues(), limits.maxImportClosure(), limits.maxSchemaEntries(), limits.maxAliasChain(),
                 limits.maxSupertypeChain(), limits.maxWaitDepth());
     }
+
+    /**
+     * The limits this states, each above what {@link LimitsPolicy} holds capped at the most it does: a count or a
+     * depth at {@link Integer#MAX_VALUE}, the numeric literal length at {@link
+     * LimitsPolicy#MOST_NUMERIC_LITERAL_LENGTH} and the binary size at {@link LimitsPolicy#MOST_BINARY_SIZE}. A
+     * processor holds no limit past what it can count, and refusing one would refuse policy.tn's own default
+     * numeric literal length, which is past the ceiling.
+     *
+     * @throws IllegalArgumentException if a limit is below 1, as {@link LimitsPolicy} refuses one
+     */
+    public LimitsPolicy toPolicy() {
+        return new LimitsPolicy(count(maxDepth), maxTokenLength, maxTextLength,
+                capped(maxNumericLiteralLength, LimitsPolicy.MOST_NUMERIC_LITERAL_LENGTH),
+                Math.min(maxBinarySize, LimitsPolicy.MOST_BINARY_SIZE), maxDocumentSize, count(maxElements),
+                count(maxEntries), count(maxFields), count(maxAnnotations), count(maxValues), count(maxImportClosure),
+                count(maxSchemaEntries), count(maxAliasChain), count(maxSupertypeChain), count(maxWaitDepth));
+    }
+
+    private static int count(long limit) {
+        return capped(limit, Integer.MAX_VALUE);
+    }
+
+    /** Clamped below as well, so a limit under {@code int}'s range stays below 1 rather than wrapping into it. */
+    private static int capped(long limit, int most) {
+        return Math.clamp(limit, Integer.MIN_VALUE, most);
+    }
 }

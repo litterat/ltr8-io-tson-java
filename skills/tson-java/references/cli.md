@@ -106,6 +106,8 @@ Three commands take the policy options — `validate`, `compile`, `policy` — w
 the resource limits of §9.1 and §11.5:
 
 ```
+--policy <file>                a deployment's policy document (a !policy.processor importing policy.tn) as the
+                               base; a flag beside it replaces the one setting it names
 --identifier-policy <level>    level for identifiers (default: highly-restrictive)
 --identifier-per-segment       apply it per _/- segment rather than the whole identifier
 --identifier-scripts <A+B>     admit one script combination over the level (repeatable)
@@ -121,6 +123,16 @@ the resource limits of §9.1 and §11.5:
 `moderately-restrictive`, `minimally-restrictive`, `unrestricted` — and the spelling `tson policy` prints
 (`HIGHLY_RESTRICTIVE`) is accepted too, so its output is usable as its input. `tson policy` with the same
 flags is a dry run of what a `validate` under them would apply.
+
+`--policy <file>` applies a policy document a deployment keeps: the file is the base, and `--identifier-policy`,
+`--token-policy`, `--identifier-per-segment`, `--identifier-allow-look-alikes`, `--max-depth` and
+`--max-wait-depth` beside it each replace that one setting. The file's level counts as stated, so a relaxation
+flag never lifts it, and a relaxation under a level that scans nothing is refused whichever side states it.
+`--identifier-scripts` and `--token-scripts` are not taken with it. A limit past what this processor holds is
+held at the most it does (a count at 2^31-1, the numeric literal length at 1,024, the binary size at
+134,217,728), so `tson policy --policy <file>` shows what is applied. A file that cannot be read, is not a valid
+`policy.processor` document, or states an unknown script or a Unicode version with no tables here is a usage
+error (exit 2), never 70.
 
 ```bash
 # names.tn declares `id_адрес => text`

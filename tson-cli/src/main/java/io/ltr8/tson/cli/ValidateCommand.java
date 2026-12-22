@@ -1,6 +1,6 @@
 package io.ltr8.tson.cli;
-import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.base.policy.ProcessorPolicy;
 
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.Tson;
@@ -17,10 +17,7 @@ import io.ltr8.tson.base.SchemaReference;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.file.AccessDeniedException;
-import java.nio.file.FileSystemException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -96,7 +93,7 @@ final class ValidateCommand {
         // at link time and the data documents' names at read time alike -- it is one processor, and a flag
         // that reached only one of the two ends would be a trap.
         Tson tson = CliProcessor.of(policies.applyTo(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))));
-        Processor policy = Processor.from(tson.processorPolicy());
+        ProcessorPolicy policy = tson.processorPolicy();
 
         // A --schema naming a file joins the run's schemas first and binds by the !!id it declares, so the
         // rest of the run sees an identity whichever way the binding was given.
@@ -277,7 +274,7 @@ final class ValidateCommand {
      * identities the schema files do declare, which is usually the value that was meant.
      */
     private static int bind(Tson tson, Json json, JsonBinding binding, Map<String, String> schemas,
-                            List<String> declaredIds, OutputFormat format, Processor policy) {
+                            List<String> declaredIds, OutputFormat format, ProcessorPolicy policy) {
         String identity;
         try {
             identity = SchemaReference.parse(binding.schema()).identity();
@@ -315,22 +312,8 @@ final class ValidateCommand {
         return 0;
     }
 
-    /**
-     * Why a document could not be read, named.
-     *
-     * <p>An {@link IOException} from the file system usually carries the offending path as its whole
-     * message and the failure <i>kind</i> only in its type, so the obvious {@code "cannot read " + file +
-     * ": " + e.getMessage()} renders as {@code cannot read x: x} -- the path twice and no reason. The
-     * common kinds are spelled out; anything else falls back to whatever the exception does say.
-     */
     private static String cannotRead(ValidateInput input, IOException e) {
-        String reason = switch (e) {
-            case NoSuchFileException ignored -> "no such file";
-            case AccessDeniedException ignored -> "permission denied";
-            case FileSystemException fs when fs.getReason() != null -> fs.getReason();
-            default -> e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-        };
-        return "cannot read " + input.name() + ": " + reason;
+        return "cannot read " + input.name() + ": " + Io.reason(e);
     }
 
     /**

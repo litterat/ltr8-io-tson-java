@@ -45,9 +45,7 @@ import java.util.List;
  * defaults and ceilings: a figure above a ceiling is refused here, as a figure below one is.
  *
  * <p>Every limit is at least 1. The schema types each a {@code policy.limit}, 1 to 2<sup>63</sup>-1; here a size in
- * code points, octets or bytes is a {@code long}, and a count or depth an {@code int}. A policy document's limit
- * above {@link Integer#MAX_VALUE} for an {@code int} component is held as {@link Integer#MAX_VALUE}, the widest
- * this processor counts that limit in: a processor holding a limit beyond its own reach caps it.
+ * code points, octets or bytes is a {@code long}, and a count or depth an {@code int}.
  *
  * @param maxDepth                the deepest a container may nest before the read is refused -- see {@link
  *                                #maxDepth()}

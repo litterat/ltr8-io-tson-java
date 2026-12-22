@@ -28,8 +28,9 @@ the wait depth are counted. Current form only; history lives in git.
   order and one set of defaults. Two are counted: nesting depth in `TsonDataStream.advance` (and `JsonStream`) — the
   token stream, not the readers — so the refusal lands before any reader descends and reaches schema documents too; and
   wait depth in `WaitOrder`, as a schema's resolution makes its entries ready, the same in any declaration order.
-- A limit is a `long` or an `int` component of `LimitsPolicy`, by what it counts; a limit past `Integer.MAX_VALUE`
-  for an `int` one is held as `Integer.MAX_VALUE`, the processor capping what it cannot reach.
+- A limit is a `long` or an `int` component of `LimitsPolicy`, by what it counts. A policy document's limit past
+  what its component holds (`Integer.MAX_VALUE`, or a library's ceiling) is capped there by `Limits.toPolicy`, not
+  refused: policy.tn's own default numeric literal length is past the ceiling (`SPEC-FEEDBACK.md` #28).
 - The bundled schemas resolve under the default limits whatever a deployment configures
   (`TsonCompiledVocabularyRegistry`), as they link under the default identifier policy.
 - `LIMIT_EXCEEDED` is not a verdict and has its own classifier (`Diagnostic.ofLimitExceeded`), caught ahead of
@@ -46,8 +47,9 @@ the wait depth are counted. Current form only; history lives in git.
   that library's records, and the CLI's `diagnostics.tn` imports it rather than restating it. `PolicySchemaTest`
   holds `policy.restriction_level` to `RestrictionLevel` and `policy.limits` to `LimitsPolicy`. No document
   selects the policy it is judged under ([TSON-DATA] §8.2). A deployment's own policy document, named where the
-  processor is configured, is another thing, which §8.2 allows and nothing here applies: a `policy.processor` value
-  reads into the library's records, and no conversion makes a `ProcessorPolicy` of one.
+  processor is configured, is another thing, which §8.2 allows: a `policy.processor` value reads into the library's
+  records, `Processor.toPolicy()` makes the `ProcessorPolicy` it states, and `tson --policy FILE` applies one named
+  at the call site, never one a validated document names.
 
 Related: `design/readers-and-diagnostics.md`, `design/reader-naming-and-schema-location.md`, `design/declared-positions.md`,
 `design/record-dispatch.md`, `design/name-hygiene-read-path.md`, `design/diagnostic-model.md`,

@@ -7,6 +7,7 @@ import io.ltr8.tson.policy.schema.TokenPolicy;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.base.WriteException;
+import io.ltr8.tson.base.policy.ProcessorPolicy;
 
 import java.util.List;
 import java.util.Locale;
@@ -44,15 +45,16 @@ enum OutputFormat {
     }
 
     /**
-     * Renders a {@link Processor} on its own -- {@code tson policy}, which is this record with no document
-     * in hand at all.
+     * Renders a processor's policy on its own -- {@code tson policy}, the record the envelopes carry with no
+     * document in hand at all.
      *
      * <p>That is the surface the design turns on: a sender that knows the policy before it writes never
      * writes the name that would be refused, where one that learns it from a refusal has already spent a
      * round trip. {@link #TSON} and {@link #JSON} emit the same {@code policy} shape the envelopes carry,
      * so a consumer parses one thing either way.
      */
-    String render(Processor policy) {
+    String render(ProcessorPolicy applied) {
+        Processor policy = Processor.from(applied);
         return switch (this) {
             case TEXT -> renderText(policy);
             case JSON -> renderJson(policy);
