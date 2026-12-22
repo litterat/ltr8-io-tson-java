@@ -46,7 +46,8 @@ dependency order (meta.tn; numeric.tn, temporal.tn and net.tn; core.tn; policy.t
 which pins core and temporal and so has a digest that moves with them. It does not write Part 2 §13.2's artifact
 rows, which are edited by hand so the table names the bytes beside it; its Part 1 and Guide rows stay at the revision
 those documents are. `tson hash spec/m/<name>.tn` is the check. `TsonBundledSchemas`, `TsonTemporal`
-(temporal.tn's, its library being its own module's), `InitCommand` and `README.md` carry the published values too.
+(temporal.tn's, its library being its own module's), `InitCommand`, `README.md` and the CLI's `cli.tn` carry the
+published values too, and `CliProcessor` holds cli.tn's own digest.
 
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what
 lets a schema change land across several commits with the integrity checks left on.

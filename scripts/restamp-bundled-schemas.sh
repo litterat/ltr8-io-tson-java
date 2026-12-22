@@ -4,8 +4,9 @@
 # repo carries. Run it after any edit to spec/m/{meta,numeric,temporal,net,core,policy}.tn: a digest is over the
 # document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin, the !!import pins of numeric.tn,
 # temporal.tn and net.tn and their own !!id pins (their bytes now differ), core.tn's and policy.tn's pins above
-# those, the held digest constants (TsonBundledSchemas', and TsonTemporal's for temporal.tn), and the
-# getting-started example's pins in README.md and InitCommand.java.
+# those, the held digest constants (TsonBundledSchemas', and TsonTemporal's for temporal.tn), the
+# getting-started example's pins in README.md and InitCommand.java, and cli.tn's pins and CliProcessor's
+# digest of it.
 #
 #   scripts/restamp-bundled-schemas.sh            re-stamp in place
 #   scripts/restamp-bundled-schemas.sh --check    report what is stale, write nothing (exit 1 if any)
@@ -152,6 +153,14 @@ EXAMPLE=$(example_digest)
 for carrier in "${CARRIERS[@]}"; do
     restamp "$carrier" "$EXAMPLE_ID" "$EXAMPLE"
 done
+
+# cli.tn, the libraries the tson command is built over, pins each of them and not itself: its digest is
+# CliProcessor's SHA256, over bytes the pass above has just stamped.
+CLI_TN=tson-cli/src/main/resources/cli.tn
+for i in "${!DOCUMENTS[@]}"; do
+    restamp "$CLI_TN" "${IDS[$i]}" "${DIGESTS[$i]}"
+done
+restamp_constant tson-cli/src/main/java/io/ltr8/tson/cli/CliProcessor.java SHA256 "$(digest "$CLI_TN")"
 
 if (( CHECK )); then
     (( STALE )) && exit 1

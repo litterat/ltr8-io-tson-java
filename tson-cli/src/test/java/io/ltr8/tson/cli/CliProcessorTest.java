@@ -1,0 +1,131 @@
+package io.ltr8.tson.cli;
+
+import io.ltr8.tson.Tson;
+import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.base.CanonicalIdentity;
+import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.compiler.TsonContentHash;
+import io.ltr8.tson.compiler.TsonDocumentHeader;
+import io.ltr8.tson.compiler.TsonDocumentPeek;
+import io.ltr8.tson.schema.TsonLibrary;
+import io.ltr8.tson.temporal.TsonTemporal;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CliProcessorTest {
+
+    private static final List<TsonLibrary> CANDIDATES = List.of(StandardLibraries.META, StandardLibraries.NUMERIC,
+            TsonTemporal.LIBRARY, StandardLibraries.NET, StandardLibraries.CORE, StandardLibraries.POLICY);
+
+    private static final String TEMPORAL_IMPORT =
+            "!!import:\"" + TsonTemporal.ID + "?sha256=" + TsonTemporal.SHA256 + "\"\n";
+
+    @Test
+    void theComposedLibrariesAreCliTnsImportsInItsOrder() {
+        List<String> imported = header().imports().stream().map(CanonicalIdentity::canonicalize).toList();
+        List<String> composed = CliProcessor.libraries().stream()
+                .map(library -> CanonicalIdentity.canonicalize(library.id())).toList();
+
+        assertEquals(imported, composed);
+    }
+
+    /** The document the command is built from is never one the command itself would reject. */
+    @Test
+    void cliTnReadsCleanlyThroughTheProcessorItDescribes() {
+        String text = new String(CliProcessor.document(), StandardCharsets.UTF_8);
+
+        assertEquals(List.of(), CliProcessor.of(ProcessorConfig.defaults()).validate(text));
+    }
+
+    /** cli.tn without temporal.tn's import, restamped, composes no temporal library: the document decides. */
+    @Test
+    void droppingAnImportFromCliTnDropsItsLibrary() {
+        byte[] withoutTemporal = text().replace(TEMPORAL_IMPORT, "").getBytes(StandardCharsets.UTF_8);
+
+        List<TsonLibrary> composed =
+                CliProcessor.compose(withoutTemporal, TsonContentHash.sha256(withoutTemporal), CANDIDATES);
+
+        assertFalse(composed.contains(TsonTemporal.LIBRARY), composed.toString());
+        assertEquals(CliProcessor.libraries().size() - 1, composed.size());
+    }
+
+    /**
+     * cli.tn is a data document and no library, so it is not among the processor's schemas and a schema importing
+     * its identity obtains nothing: here as from any registry holding the standard libraries alone.
+     */
+    @Test
+    void cliTnIsPrivateASchemaImportingItIsRefused() {
+        String id = header().id().orElseThrow();
+        Tson tson = CliProcessor.of(ProcessorConfig.defaults());
+
+        assertTrue(tson.schemaRegistry().getByCanonicalIdentity(CanonicalIdentity.canonicalize(id)).isEmpty());
+        assertTrue(tson.schemaRegistry().library(id).isEmpty());
+        List<Diagnostic> diagnostics = tson.validateSchema("""
+                !!id:"https://example.test/uses-cli.tn"
+                !!import:"%s"
+                !schema { a => { b: text } }
+                """.formatted(id));
+        assertEquals(1, diagnostics.size(), diagnostics.toString());
+        assertEquals(Diagnostic.Code.SCHEMA_NOT_PERMITTED, diagnostics.getFirst().code(), diagnostics.toString());
+    }
+
+    @Test
+    void cliTnWhoseContentDisagreesWithTheHeldDigestIsRefused() {
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> CliProcessor.compose(CliProcessor.document(), "0".repeat(64), CANDIDATES));
+
+        assertTrue(e.getMessage().contains("cli.tn's content hashes to " + CliProcessor.SHA256), e.getMessage());
+        assertTrue(e.getMessage().contains("restamp-bundled-schemas.sh"), e.getMessage());
+    }
+
+    @Test
+    void anUnpinnedImportIsRefused() {
+        IllegalStateException e = refusal(text().replace("?sha256=" + TsonTemporal.SHA256, ""));
+
+        assertTrue(e.getMessage().contains("'" + CanonicalIdentity.canonicalize(TsonTemporal.ID) + "' with no "
+                + "?sha256= pin"), e.getMessage());
+        assertTrue(e.getMessage().contains("restamp-bundled-schemas.sh"), e.getMessage());
+    }
+
+    @Test
+    void aPinDisagreeingWithTheLibrarysDigestIsRefused() {
+        IllegalStateException e = refusal(text().replace(TsonTemporal.SHA256, "0".repeat(64)));
+
+        assertTrue(e.getMessage().contains("where the library holds " + TsonTemporal.SHA256), e.getMessage());
+        assertTrue(e.getMessage().contains("restamp-bundled-schemas.sh"), e.getMessage());
+    }
+
+    @Test
+    void anImportNoLibraryHoldsIsRefused() {
+        IllegalStateException e = refusal(text().replace(TEMPORAL_IMPORT,
+                TEMPORAL_IMPORT + "!!import:\"https://example.test/elsewhere.tn?sha256=" + "0".repeat(64) + "\"\n"));
+
+        assertTrue(e.getMessage().contains("'example.test/elsewhere.tn', which is the identity of no library"),
+                e.getMessage());
+    }
+
+    /** {@code text}, restamped, so the refusal is the import's and not the digest's. */
+    private static IllegalStateException refusal(String text) {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        return assertThrows(IllegalStateException.class,
+                () -> CliProcessor.compose(bytes, TsonContentHash.sha256(bytes), CANDIDATES));
+    }
+
+    private static String text() {
+        String text = new String(CliProcessor.document(), StandardCharsets.UTF_8);
+        assertTrue(text.contains(TEMPORAL_IMPORT), "cli.tn imports temporal.tn at its held digest");
+        return text;
+    }
+
+    private static TsonDocumentHeader header() {
+        return TsonDocumentPeek.of(new String(CliProcessor.document(), StandardCharsets.UTF_8)).header();
+    }
+}

@@ -1,0 +1,16 @@
+!!id:"https://tson.io/2027/41/io/ltr8/cli/cli.tn"
+!!import:"https://tson.io/2027/41/m/numeric.tn?sha256=3a59e33aa6e056c43133ec618a17191db36fc0bc16b2a3dfa5f614b3dd38a5f6"
+!!import:"https://tson.io/2027/41/m/temporal.tn?sha256=eb6875cbf065deafd533306ac8dd69168983103ed0ccf48bc2e38e05373dbf06"
+!!import:"https://tson.io/2027/41/m/net.tn?sha256=3cd6f1e8e26c57255a4e3e4cc07968abcb3f71ef6874f45e81c99d71e7771a3c"
+!!import:"https://tson.io/2027/41/m/core.tn?sha256=c2b24bc6371d6be50cf59c5ebcd546bcb42ba98376dae84f9d6fe335a9da8578"
+!!import:"https://tson.io/2027/41/m/policy.tn?sha256=05fb520a2e501e590fbc4d147e569e0c113d92314daf60123ed607bc55b658cb"
+@doc:"""
+  The libraries the tson command's processor is built over, in the order it
+  composes them, after the kernel every processor starts with. The header is
+  the content: each import is pinned, and the command checks each pin against
+  the library it holds for that identity. A data document declaring nothing,
+  so no schema can import it.
+
+  The command's own and private: not part of the standard, and not published.
+  """
+!void _
