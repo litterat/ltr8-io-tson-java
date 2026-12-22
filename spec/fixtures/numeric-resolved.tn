@@ -8,7 +8,7 @@
   Its header is its source's: it imports meta.tn alone, through which the
   kernel's vocabulary reaches it at the root (`text`, `integer`, `enum`,
   ...) and the kernel's machinery and classifying annotations under its
-  six maps (`meta.record`, `atom.ordering`, `numeric.integer_type`, ...).
+  five maps (`meta.record`, `atom.ordering`, `numeric.integer_type`, ...).
   Nothing in the document marks it resolved; a processor reads it as a
   resolved form because its caller says so ([TSON-SCHEMA] Section 8.1).
   numeric.tn's constructors and facet vocabulary are members of the schema
@@ -23,7 +23,7 @@
 
     float_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type] }  fields: {
       chain               => !meta.record_field { type: meta.type_chain  optional: true }
-      spec                => !meta.record_field { type: iri      optional: true  role: FIXED  value: "https://ieeexplore.ieee.org/document/8766229" }
+      spec                => !meta.record_field { type: text      optional: true  role: FIXED  value: "https://ieeexplore.ieee.org/document/8766229" }
       format              => !meta.record_field { type: numeric.ieee_format }
       min                 => !meta.record_field { type: number  optional: true }
       exclusive_min       => !meta.record_field { type: number  optional: true }

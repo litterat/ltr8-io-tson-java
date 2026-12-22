@@ -304,7 +304,11 @@ public final class DataClassObjectWriter {
     private void writeAtom(Object value, TsonDataEmitter writer) throws DataBindException {
         WrittenAtom vocab = vocabularyAtoms.get(value.getClass());
         if (vocab != null) {
-            writer.typeRef(vocab.typeRef(value)).quotedString(vocab.write(value));
+            String typeRef = vocab.typeRef(value);
+            if (typeRef != null) {
+                writer.typeRef(typeRef);
+            }
+            writer.quotedString(vocab.write(value));
         } else {
             AtomWriter.writeDefaultAtom(value, writer);
         }

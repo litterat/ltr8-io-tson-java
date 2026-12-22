@@ -8,8 +8,8 @@
   so this one carries its `!!id` alone and is read under the pre-loaded
   kernel. Nothing in the document marks it resolved; a processor reads it
   as a resolved form because its caller says so ([TSON-SCHEMA] Section
-  8.1). The kernel's machinery is six schema maps nested as the root's
-  entries `numeric`, `unicode`, `net`, `atom`, `meta` and `binary`, each
+  8.1). The kernel's machinery is five schema maps nested as the root's
+  entries `numeric`, `unicode`, `atom`, `meta` and `binary`, each
   written nested and tagged by its type's path, `!meta.schema`, each
   member named by its path (`meta.record`, `unicode.text_type`,
   `atom.ordering`); the vocabulary an author writes (`text`, `integer`,
@@ -142,7 +142,7 @@
     text_member_set => !meta.array { element_type: text  ordered: false  unique_items: true  min_items: 1 }
 
     text_type => !meta.record {
-      chain: { supertypes: [meta.atom meta.top meta.type]  subtypes: [net.iri_type unicode.identifier_type unicode.regex_type] }
+      chain: { supertypes: [meta.atom meta.top meta.type]  subtypes: [unicode.identifier_type unicode.regex_type] }
       fields: {
       chain         => !meta.record_field { type: meta.type_chain  optional: true }
       min_length    => !meta.record_field { type: numeric.count  optional: true }
@@ -167,7 +167,7 @@
       pattern       => !meta.record_field { type: regex    optional: true }
       members       => !meta.record_field { type: unicode.text_member_set  optional: true }
       normalization => !meta.record_field { type: unicode.normalization  optional: true  role: DEFAULT  value: NFC }
-      spec          => !meta.record_field { type: iri   optional: true  role: FIXED  value: "https://www.unicode.org/reports/tr31/" }
+      spec          => !meta.record_field { type: text   optional: true  role: FIXED  value: "https://www.unicode.org/reports/tr31/" }
       start         => !meta.record_field { type: unicode.identifier_base  optional: true  role: DEFAULT  value: XID }
       continue      => !meta.record_field { type: unicode.identifier_base  optional: true  role: DEFAULT  value: XID }
       start_add     => !meta.record_field { type: text  optional: true }
@@ -184,34 +184,13 @@
       pattern       => !meta.record_field { type: regex  optional: true }
       members       => !meta.record_field { type: unicode.text_member_set  optional: true }
       normalization => !meta.record_field { type: unicode.normalization  optional: true  role: FIXED  value: NONE }
-      spec          => !meta.record_field { type: iri  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc9485" }
-    } }
-  }
-
-  net => !meta.schema {
-    @meta.completion:{ of: [meta.set_type] }
-    scheme_set => !meta.array { element_type: net.scheme_name  ordered: false  unique_items: true  min_items: 1 }
-
-    scheme_name => !unicode.identifier_type { start: ASCII  continue: ASCII  continue_add: "+-."  exclude: "_"  normalization: ASCII_CASEFOLD }
-
-    iri_type => !meta.record { chain: { supertypes: [atom.specification meta.atom meta.top meta.type unicode.text_type] }  fields: {
-      chain          => !meta.record_field { type: meta.type_chain  optional: true }
-      min_length     => !meta.record_field { type: numeric.count  optional: true }
-      max_length     => !meta.record_field { type: numeric.count  optional: true }
-      length         => !meta.record_field { type: numeric.count  optional: true }
-      pattern        => !meta.record_field { type: regex    optional: true }
-      members        => !meta.record_field { type: unicode.text_member_set  optional: true }
-      normalization  => !meta.record_field { type: unicode.normalization  optional: true  role: FIXED  value: NONE }
-      spec           => !meta.record_field { type: iri      optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc3987" }
-      schemes        => !meta.record_field { type: net.scheme_set  optional: true }
-      allow_relative => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: true }
-      allow_fragment => !meta.record_field { type: boolean  optional: true  role: DEFAULT  value: true }
+      spec          => !meta.record_field { type: text  optional: true  role: FIXED  value: "https://www.rfc-editor.org/rfc/rfc9485" }
     } }
   }
 
   atom => !meta.schema {
-    specification => !meta.record { chain: { subtypes: [net.iri_type unicode.identifier_type unicode.regex_type] }  fields: {
-      spec => !meta.record_field { type: iri }
+    specification => !meta.record { chain: { subtypes: [unicode.identifier_type unicode.regex_type] }  fields: {
+      spec => !meta.record_field { type: text }
     } }
 
     @meta.completion:{ of: [enum] }
@@ -227,7 +206,7 @@
   meta => !meta.schema {
     top => !meta.record {
       chain: {
-        subtypes: [binary.bytes_type meta.alias meta.apply meta.array meta.atom meta.choice meta.declared_type meta.dependent meta.enum_type meta.extern meta.map meta.namespace meta.product meta.record meta.ref meta.sum meta.tuple meta.type meta.void_type net.iri_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.alias meta.apply meta.array meta.atom meta.choice meta.declared_type meta.dependent meta.enum_type meta.extern meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.type meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {}
       extension: ABSTRACT
@@ -242,7 +221,7 @@
     type => !meta.record {
       chain: {
         supertypes: [meta.top]
-        subtypes: [binary.bytes_type meta.apply meta.array meta.atom meta.choice meta.declared_type meta.dependent meta.enum_type meta.map meta.namespace meta.product meta.record meta.ref meta.sum meta.tuple meta.void_type net.iri_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.apply meta.array meta.atom meta.choice meta.declared_type meta.dependent meta.enum_type meta.map meta.namespace meta.product meta.record meta.ref meta.schema_reference_type meta.sum meta.tuple meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {
         chain => !meta.record_field { type: meta.type_chain  optional: true }
@@ -253,7 +232,7 @@
     atom => !meta.record {
       chain: {
         supertypes: [meta.top meta.type]
-        subtypes: [binary.bytes_type meta.enum_type meta.ref meta.void_type net.iri_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
+        subtypes: [binary.bytes_type meta.enum_type meta.ref meta.schema_reference_type meta.void_type numeric.integer_type unicode.identifier_type unicode.regex_type unicode.text_type]
       }
       fields: {
         chain => !meta.record_field { type: meta.type_chain  optional: true }
@@ -276,7 +255,7 @@
     } }
 
     extern => !meta.record { chain: { supertypes: [meta.top] }  fields: {
-      schema => !meta.record_field { type: iri_reference }
+      schema => !meta.record_field { type: meta.schema_reference }
       type   => !meta.record_field { type: text }
     } }
 
@@ -288,6 +267,13 @@
     void_type => !meta.record { chain: { supertypes: [meta.atom meta.top meta.type] }  fields: {
       chain => !meta.record_field { type: meta.type_chain  optional: true }
     } }
+
+    schema_reference_type => !meta.record { chain: { supertypes: [meta.atom meta.top meta.type] }  fields: {
+      chain => !meta.record_field { type: meta.type_chain  optional: true }
+    } }
+
+    @atom.ordering:NONE @atom.bounded:false
+    schema_reference => !meta.schema_reference_type {}
 
     identifier => !unicode.identifier_type { continue_add: "-" }
 
@@ -482,12 +468,6 @@
 
   @atom.ordering:NONE @atom.bounded:false
   bytes => !binary.bytes_type {}
-
-  @atom.ordering:NONE @atom.bounded:false
-  iri_reference => !net.iri_type { chain: { subtypes: [iri] } }
-
-  @atom.ordering:NONE @atom.bounded:false
-  iri => !net.iri_type { chain: { supertypes: [iri_reference] }  allow_relative: false }
 
   @atom.ordering:NONE @atom.bounded:false
   regex => !unicode.regex_type {}

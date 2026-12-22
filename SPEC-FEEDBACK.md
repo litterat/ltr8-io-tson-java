@@ -825,35 +825,82 @@ things follow.
 `numeric` is shared the same way and should stay so: the kernel's own facets count with `integer` and `numeric.count`
 (`min_items`, `max_length`), so the type system cannot describe itself without them. It has no such need of RFC 3987.
 
-**What is running.** The kernel is as `meta.tn` declares: an extern's `schema` is typed `iri_reference`, and the
-kernel's atoms read `iri` and `iri_reference` to the host's IRI and URI classes, a writer naming an ASCII value of
-either class `uri` or `uri_reference`, which are `net.tn`'s names. The reading of a reference is the value below, #26
-stating where it diverges from Parts 1 to 3: an `!!id`, an `!!import`, an extern's `schema` and a schema source's key
-are each read into a schema reference, the identity and the pin taken from the value and not from the text. The
-resolved model still holds an extern's `schema` as its text, read into the value where it is used. The kernel type
-and the move of the IRI family into `net.tn` are not built.
+**What is running.** The design below, on this branch's `meta.tn`, `net.tn` and the engine; the text of Parts 1 and 2
+is not changed, and the statements it diverges from are listed after it.
+- **The kernel declares `meta.schema_reference`**, the instance of its constructor `meta.schema_reference_type`, an
+  atom family composing `meta.atom` directly with **no facets**, under `meta` and with no root name. Its grammar is
+  #26's reference (the one an `!!import` value is read by): any other text, an IRI-reference included, is outside it,
+  a resolver error where the value is read. Its classifying annotations are `@atom.ordering:NONE` and
+  `@atom.bounded:false`. `extern`'s `schema` is typed with it:
+  `extern => meta.top & { schema: meta.schema_reference  type: text }`.
+- **Its value is the identity and the pin**, held in a value type of its own and never in the host's IRI or URI type:
+  `"http://Example.COM/order.tn"` and `"https://example.com/order.tn"` are one value, whose canonical text is the
+  second, and a pinned reference is another value with the same identity. The host stays §2.2.1's internationalised
+  `host`, so the kernel's reader needs a host reader and not `net.tn`.
+- **An extern holds that value in the resolved model and in resolved output**, which writes its canonical text
+  (#27). An extern whose `schema` is no schema reference is refused through the extern when the externs load with the
+  imports, before any name resolves, as a schema error and not a gap.
+- **`net.tn` declares all of `net`**: `net.iri_type`, `net.scheme_name` and `net.scheme_set` beside `net.uri_type`,
+  with the root names `iri` and `iri_reference`. The kernel declares nothing under `net`, so its root holds eleven
+  names (`void`, `boolean`, `integer`, `int64`, `text`, `bytes`, `regex`, `doc`, `enum`, `set`, `schema`) and its
+  machinery five maps (`meta`, `atom`, `numeric`, `unicode`, `binary`). A schema importing the kernel alone may
+  declare `iri`, `iri_reference` and a map `net` of its own; one importing `net.tn` or `core.tn` has the IRI names.
+- **`atom.specification`'s `spec` is `text`**: an address a reader follows and no rule reads, so it needs no IRI type
+  the kernel could not name.
+- **Not built:** the network families as a module of their own (their document, constraint records, parsers and the
+  host classes they bind to, as `ltr8-tson-temporal` holds temporal.tn's); `BACKLOG.md` has it. An `!!id` and an
+  `!!import` are read by the same grammar (#26), but the header is not stated as typed by `meta.schema_reference`,
+  which §2.2.1 would have to say.
 
-**Suggested resolution.** The design, as ruled:
-- **The kernel declares a reference type of its own**, an atom whose value is [TSON-DATA] §2.2.1's reference and
-  nothing wider, with **no facets**: what an `!!import` value may be, read to its canonical identity, with its
-  optional pin. `extern`'s `schema` is typed with it, and §2.2.1 names it as the type of every header value, `!!id`
-  and `!!import` read the same, so the grammar a processor applies to a reference is the one the kernel states. Its
-  name is open (`meta.schema_reference` would do; `meta.reference` collides with §4.2's reference).
-- **Its value is a schema reference and no IRI**: the document's identity, the host's canonical text (or none) plus
-  the path, and the SHA-256 pin where the reference carries one. The pin is part of the value and no part of the
-  identity (§2.2.1), so two references name one document where their identities are equal and are one value where
-  their pins are equal too; the scheme and the host's spelling stay spellings. A processor holds it in a value type
-  of its own, never in its host's IRI or URI type. It is an IRI reference under the covers, constrained (#26), and its
-  host stays §2.2.1's internationalised `host`, so an implementation needs a host reader but not `net.tn`.
-- **`net.tn` declares all of `net`**: `iri_type`, `scheme_name` and `scheme_set` move there beside `uri_type`, with
-  the root names `iri` and `iri_reference`. §9's table and its "what the kernel holds" paragraph lose `iri`.
-- **`atom.specification`'s `spec` needs a ruling**, since a specification's address is no schema reference. Either it
-  becomes `text`, which is enough if no rule reads it as an IRI, or it keeps a general IRI type from `net.tn`, which
-  the kernel could then not name.
+**The statements it diverges from.**
+- §9's table, the kernel's row: roots "`void`, `boolean`, `integer`, `int64`, `text`, `bytes`, `iri`,
+  `iri_reference`, `regex`, `doc`, `enum`, `set`, `schema`" and "`net`: `net.iri_type`, `net.scheme_set` and
+  `net.scheme_name`"; `iri` and `iri_reference` are net.tn's roots and the three `net` members its own. The `net.tn`
+  row's "`net`, beside the kernel's members" is `net`, which this document alone declares.
+- §2.2.3: "the kernel's own maps are open on the same terms: … `net.tn` [adds its members] to the kernel's `net`"; the
+  kernel has no `net`. "a schema importing `core.tn` reserves the kernel's thirteen root names"; the kernel has eleven.
+- §1.4 (the naming paragraph): "The kernel's root entries — `void`, `boolean`, `integer`, `int64`, `text`, `bytes`,
+  `iri`, `iri_reference`, `regex`, `doc`, `enum`, `set` and `schema`", the same list.
+- §9: "the canonical instance lives in the same document — `void`, `integer`, `int64`, `text`, `meta.identifier`,
+  `iri_reference`, `iri`, `regex` and `bytes` in the kernel"; the two IRI instances are net.tn's, and
+  `meta.schema_reference` is the kernel's. "What the kernel holds … every name the cycle's declarations reference
+  (`integer`, `text`, `regex`, `iri`, `boolean`, the references)" loses `iri`.
+- §7.4: "The kernel's second instance is `net.scheme_name`"; the kernel has one `unicode.identifier_type` instance,
+  `meta.identifier`, and `net.scheme_name` is net.tn's.
+- §4.1 (the kernel's declarations) and §5.13: `extern => meta.top & { schema: iri_reference  type: text }`; `schema`
+  is `meta.schema_reference`.
+- §5.8's facet block: `atom.specification => { spec: iri }`; `spec` is `text`.
+- [TSON-DATA] §5.5's table: `!iri` and `!iri_reference` in the library column as "kernel"; both are `net`'s.
+- §13.2's digests move with the documents, as they do whenever one changes; [TSON-JSON] item 22's "six maps" is
+  edited to five.
 
-**What it costs.** `iri` and `iri_reference` are names every schema writes with no import today. A schema using
-either then imports `net.tn` or `core.tn`, which is the price §9 already sets on every other network family. The
-kernel's content and identity change, so this is a revision's change and not an erratum.
+**What it costs.** `iri` and `iri_reference` are names every schema wrote with no import. A schema using either
+imports `net.tn` or `core.tn`, which is the price §9 already sets on every other network family. The kernel's content
+and identity change, so this is a revision's change and not an erratum.
+
+**Suggested resolution.** §9's table and paragraphs, §2.2.3, §1.4, §4.1, §5.8, §5.13 and §7.4 state the layout above,
+and [TSON-DATA] §5.5's two rows name `net`. §9 adds `meta.schema_reference` to the kernel's vocabulary, its value and
+grammar stated once in [TSON-DATA] §2.2.1 (#26), and §2.2.1 names it as the type every header value is read as, so the
+grammar a processor applies to a reference is the one the kernel states.
+
+## 27. §5.13, §8.1: an extern is "written as written" in resolver output, and its schema is a value with a spelling
+
+**The problem.** Resolver output "writes an extern as written" (§5.13), "`!meta.extern { schema: S  type: N }` as
+written" (§8.1's table), and an extern "is stated as written" (§4.1, §8.3). The phrase is there to say an extern is
+not followed to its target, as an alias is not. Read literally it also fixes the spelling of `schema`, and `schema`
+is a value of a type whose spellings are one value (#23): `"http://Example.COM/order.tn"` and
+`"https://example.com/order.tn"` name one document and resolve to one value.
+
+**What is running.** An extern in resolved output is `!meta.extern { schema: S'  type: N }`, `S'` the canonical text
+of `S` with its pin, and `N` as written; no chain, each use naming the extern. Two schemas whose externs differ only
+in the spelling of a reference resolve to equal output.
+
+**The statements it diverges from.** §5.13: "Resolver output writes an extern as written, and each use by the
+extern's name (§8.1)"; §8.1's table row for an extern; §4.1's and §8.3's "stated as written", where the reading is
+the spelling of `schema`.
+
+**Suggested resolution.** Say "as an entry, never followed to its target", and that `schema` is written as the value
+it reads to (§8.1 writes every atom value so), so the phrase carries the one rule it is there for.
 
 ## 24. §9, [TSON-DATA] §1.5, §3.2, §5.1: `core.tn` imports every library, and the vocabulary is one unit
 
@@ -1021,7 +1068,8 @@ member" states the nested rule on its own.
   directive value is an IRI-reference identifying a published schema document", "Each directive value is an
   IRI-reference identifying a published schema document".
 - [TSON-SCHEMA] §5.13: `schema` is "a reference to a published schema document on an `!!import` value's terms",
-  typed `iri_reference`, which admits what the terms refuse (#23).
+  typed `iri_reference`, which admits what the terms refuse; it is typed `meta.schema_reference`, whose grammar is
+  this one (#23).
 - [TSON-SCHEMA] §10.3: "The identity profile holds a document's own `!!id` to one spelling — the canonical form".
 - [TSON-JSON] §1.6, item 18: "`!!id` is written only in canonical form, while a reference may use any spelling of
   the same identity".

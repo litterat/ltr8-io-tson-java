@@ -16,7 +16,15 @@ public record WrittenAtom(Function<Object, String> typeRefOf, AtomType<?> atomTy
         this(value -> typeRef, atomType);
     }
 
-    /** The type-ref name {@code value} is written under. */
+    /**
+     * Every value of the host class written as a string with no type annotation: a family with no root name has no
+     * annotation a schemaless reader reads, so a schema's position is what reads the string as the family's value.
+     */
+    public static WrittenAtom untagged(AtomType<?> atomType) {
+        return new WrittenAtom(value -> null, atomType);
+    }
+
+    /** The type-ref name {@code value} is written under, or null where it is written with none. */
     public String typeRef(Object value) {
         return typeRefOf.apply(value);
     }

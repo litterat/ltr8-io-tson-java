@@ -1026,14 +1026,14 @@ class DefinitionResolverTest {
     @Test
     void resolvesRegexAndIriInstancesWithEveryComposedFieldBound() {
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/net.tn"
                 !schema { plain_regex   => !unicode.regex_type {}
                   bounded_regex => !unicode.regex_type { max_length: 40 }
                   plain_uri     => !net.iri_type {}
                   schemed_uri   => !net.iri_type { allow_relative: false }
                   https_uri     => !net.iri_type {
                     schemes: [https] allow_fragment: false length: 19 } }""").parseSchemaDocument().body();
-        DefinitionResolver resolver = definitionResolverFor(compiledKernel(), EMPTY_NAMESPACE);
+        DefinitionResolver resolver = definitionResolverFor(netCompiled(), EMPTY_NAMESPACE);
 
         assertEquals(RegexType.UNCONSTRAINED, resolver.resolve(schemaMap.declarations().get("plain_regex")));
         assertEquals(IriType.REFERENCE, resolver.resolve(schemaMap.declarations().get("plain_uri")));
@@ -1220,11 +1220,11 @@ class DefinitionResolverTest {
      */
     @Test
     void iriRefinementMayWithdrawRelativeReferencesButNotRestoreThem() {
-        TsonCompiledVocabulary kernelVocabulary = compiledKernel();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
-        DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
+        TsonCompiledVocabulary netVocabulary = netCompiled();
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(netVocabulary.schema().entries().entries());
+        DefinitionResolver instanceResolver = definitionResolverFor(netVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/net.tn"
                 !schema {
                   reference => !net.iri_type {}
                   schemed   => !reference ^ { allow_relative: false }
@@ -1245,11 +1245,11 @@ class DefinitionResolverTest {
      */
     @Test
     void iriRefinementNarrowsSchemesAndMayWithdrawFragmentsButNotRestoreThem() {
-        TsonCompiledVocabulary kernelVocabulary = compiledKernel();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
-        DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
+        TsonCompiledVocabulary netVocabulary = netCompiled();
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(netVocabulary.schema().entries().entries());
+        DefinitionResolver instanceResolver = definitionResolverFor(netVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
-                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/m/net.tn"
                 !schema {
                   web      => !iri ^ { schemes: [http https] }
                   secure   => !web ^ { schemes: [HTTPS] }

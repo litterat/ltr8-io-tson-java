@@ -131,23 +131,14 @@ class AtomValueReaderTest {
         assertEquals("order_id", readValue(IdentifierType.IDENTIFIER, "{ value: order_id }"));
     }
 
-    /**
-     * {@code iri_type}/{@code regex_type} are the one known exception discussed in {@link
-     * AtomTypeReader}'s own Javadoc -- their RFC citation is a *schema-composed* default that
-     * generic binding can't fill in during schema *resolution*, so {@code KernelBootstrapResolver} hand-
-     * picks their binding instead. That gap is upstream of this layer entirely: by the time the
-     * real {@code iri}/{@code regex} entries reach here, their constraints are already correctly
-     * filled in, so reading real *data* against them works exactly like every other family --
-     * confirmed here against the real resolved entries, not a hand-built stand-in.
-     */
+    /** The kernel's schema reference reads to the value, every spelling of one identity to the one value. */
     @Test
-    void iriUsesTheRealMetaKernelResolvedEntryIncludingItsSchemaComposedRfcCitation() {
+    void aSchemaReferenceUsesTheRealKernelResolvedEntryAndReadsToItsValue() {
         TsonResolvedSchema metaKernel = KernelBootstrapResolver.kernelSchema();
-        Map<String, Object> result = readAgainstRealEntry("iri", metaKernel.entries().get("iri"),
-                "{ value: \"https://example.com/a/b?x=1#frag\" }");
+        Map<String, Object> result = readAgainstRealEntry("meta.schema_reference",
+                metaKernel.entries().get("meta.schema_reference"), "{ value: \"http://Example.COM/order.tn\" }");
 
-        assertEquals(io.ltr8.internet.Iri.parse("https://example.com/a/b?x=1#frag", io.ltr8.internet.Iri.Grammar.IRI),
-                result.get("value"));
+        assertEquals(io.ltr8.tson.base.SchemaReference.parse("https://example.com/order.tn"), result.get("value"));
     }
 
     @Test
