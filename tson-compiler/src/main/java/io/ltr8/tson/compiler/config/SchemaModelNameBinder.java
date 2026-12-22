@@ -9,10 +9,12 @@ import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
 import io.ltr8.tson.compiler.library.LibraryMemo;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.StringJoiner;
 
 /**
  * The {@link DataNameBinder} for the schema model: the names the kernel, meta.tn, declares -- its root vocabulary and
@@ -63,7 +66,8 @@ import java.util.Set;
  * <p><b>The vocabulary is fixed; the binder is not the last word.</b> A schema may hold values of types the kernel
  * never heard of ({@code create_order => !operation { ... }}), and a data document values of its own types; both
  * bind to the consumer's classes through one context. {@link #over} is that context: a name in the vocabulary binds
- * here and nowhere else, so a consumer cannot rebind it, and every other name goes to the consumer's binder.
+ * here and nowhere else, and every other name goes to the consumer's binder, which is refused where it answers
+ * another class for a name a library binds ({@link #extendedWith(DataNameBinder, List)}).
  */
 public final class SchemaModelNameBinder {
 
@@ -143,7 +147,8 @@ public final class SchemaModelNameBinder {
      * consumer's binder's to answer.
      *
      * @throws IllegalArgumentException if two of the libraries bind one name, or one binds a name the kernel declares
-     *         or a class under a name no entry of a library's document declares
+     *         or a class under a name no entry of a library's document declares, or the consumer's binder answers a
+     *         class for a name a library binds other than the library's
      */
     public static DataBindContext over(DataBindContext consumer, List<TsonLibrary> libraries) {
         Objects.requireNonNull(consumer, "consumer");
@@ -168,12 +173,18 @@ public final class SchemaModelNameBinder {
      * propagates as it stands: it names what that consumer's own binder searched, which is where the name was
      * expected to be. A type asked within its namespace reaches {@code additional} with it.
      *
+     * <p>{@code additional} is asked here for every name a library binds, bare and within the library's namespace,
+     * and answering any class but the library's is refused: it would be dropped at every lookup, a binding the
+     * consumer wrote and nothing reads.
+     *
      * @throws IllegalArgumentException if two of the libraries bind one name, or one binds a name the kernel declares
-     *         or a class under a name no entry of a library's document declares
+     *         or a class under a name no entry of a library's document declares, or {@code additional} answers a
+     *         class for a name a library binds other than the library's
      */
     public static DataNameBinder extendedWith(DataNameBinder additional, List<TsonLibrary> libraries) {
         Objects.requireNonNull(additional, "additional");
         Vocabulary vocabulary = Vocabulary.of(libraries);
+        vocabulary.refuseRebinding(additional);
         return new DataNameBinder() {
             @Override
             public Class<?> resolve(String name) throws DataBindException {
@@ -205,7 +216,11 @@ public final class SchemaModelNameBinder {
      * The kernel's names are read once per process, and each list's vocabulary once per list ({@link #READ}). An
      * {@link #ALIASES} key naming no kernel entry would be an alias nothing can ask for, so one is a broken invariant.
      */
-    private record Vocabulary(Map<String, String> declaredBy, Map<String, Class<?>> bound) {
+    private record Vocabulary(Map<String, String> declaredBy, Map<String, Class<?>> bound, List<Fixed> fixed) {
+
+        /** A name a library binds, {@code namespace} being its identity as a binder is asked within it. */
+        private record Fixed(String name, Class<?> binds, String library, String namespace) {
+        }
 
         /**
          * Asked for by every root linked and every processor built, so it holds as many lists as {@code
@@ -275,10 +290,13 @@ public final class SchemaModelNameBinder {
             // A class's name is ltr8-bind's to read, and its binder answers one name at a time: the names a class can
             // bind under are the entries the documents declare, so each is asked once here and none at a lookup.
             Map<String, Class<?>> bound = new HashMap<>();
+            List<Fixed> fixed = new ArrayList<>();
             for (String name : declared) {
                 Class<?> binds = bindsOrNull(classes, name);
                 if (binds != null) {
                     bound.put(name, binds);
+                    String library = binding.get(binds).id();
+                    fixed.add(new Fixed(name, binds, library, SchemaReference.parse(library).identity()));
                 }
             }
             for (Map.Entry<Class<?>, TsonLibrary> stated : binding.entrySet()) {
@@ -288,7 +306,7 @@ public final class SchemaModelNameBinder {
                             + "so nothing could ask for it: declare the entry, or correct the name the class declares");
                 }
             }
-            return new Vocabulary(Map.copyOf(declaredBy), Map.copyOf(bound));
+            return new Vocabulary(Map.copyOf(declaredBy), Map.copyOf(bound), List.copyOf(fixed));
         }
 
         private static Map<String, SchemaMap.Declaration> declarations(TsonLibrary library) {
@@ -300,6 +318,33 @@ public final class SchemaModelNameBinder {
                 return classes.resolve(name);
             } catch (DataBindException unbound) {
                 return null;
+            }
+        }
+
+        private static Class<?> bindsOrNull(DataNameBinder binder, String namespace, String name) {
+            try {
+                return binder.resolve(namespace, name);
+            } catch (DataBindException unbound) {
+                return null;
+            }
+        }
+
+        void refuseRebinding(DataNameBinder consumer) {
+            StringJoiner refusals = new StringJoiner("; ");
+            for (Fixed name : fixed) {
+                Class<?> answered = bindsOrNull(consumer, name.name());
+                if (answered == null || answered == name.binds()) {
+                    answered = bindsOrNull(consumer, name.namespace(), name.name());
+                }
+                if (answered != null && answered != name.binds()) {
+                    refusals.add("'" + name.name() + "' is bound by the library '" + name.library() + "' to "
+                            + name.binds().getName() + ", and the consumer's binder answers " + answered.getName()
+                            + " for it");
+                }
+            }
+            if (refusals.length() > 0) {
+                throw new IllegalArgumentException(refusals + ". A name binds one class: drop the consumer's "
+                        + "binding of the name, or build the processor without the library binding it");
             }
         }
 
