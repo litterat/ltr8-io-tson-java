@@ -8,8 +8,6 @@ import io.ltr8.tson.schema.atom.AtomCoherence;
 import io.ltr8.tson.schema.atom.AtomNarrowing;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.net.EmailType;
-import io.ltr8.tson.schema.net.UriType;
 import io.ltr8.tson.schema.numeric.IntegerType;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.unicode.identifier.Unicode;
@@ -148,7 +146,7 @@ public record TextType(TypeChain chain,
      * {@inheritDoc}
      *
      * <p>The length family's whole coherence question, shared verbatim by every family that composes
-     * these facets ({@link RegexType}, {@link UriType}, {@link EmailType}, which delegate here rather
+     * these facets ({@link RegexType}, {@code net.uri_type}, {@code net.email_type}, which delegate here rather
      * than restating it): the floor may not exceed the ceiling, no count may be negative, and {@link
      * #length} -- pinning both ends at once -- must itself fall inside whatever range the other two
      * leave. {@code { length: 5  max_length: 3 }} is the third case and would otherwise pass, since

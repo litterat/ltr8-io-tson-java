@@ -5,7 +5,6 @@ import io.ltr8.bind.annotation.Record;
 import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.TypeChain;
-import io.ltr8.tson.schema.net.EmailType;
 import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.List;
@@ -24,7 +23,7 @@ import java.util.Optional;
  * sub-record anywhere. A component nesting any of them under a name the wire doesn't have receives
  * nothing at all: {@code tson-compiler}'s compiled {@code Record*Reader} fills a field, including a
  * fixed field's schema-composed default, under its own schema field name. This is
- * why the shape here is field-for-field {@link EmailType}'s -- {@code email_type} is declared by the
+ * why the shape here is field-for-field {@code net.email_type}'s -- which is declared by the
  * identical composition and differs only in which document {@code spec} is fixed to.
  *
  * <p>{@code spec} is a bare {@link String}, not a {@link java.net.URI}: the schema writes it as an

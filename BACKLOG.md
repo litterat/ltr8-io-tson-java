@@ -507,13 +507,13 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **net.tn's library becomes `ltr8-tson-internet`, as temporal.tn's is `ltr8-tson-temporal`**
-  (`io.ltr8.tson.internet`, its records in `io.ltr8.tson.internet.schema`). The kernel declares nothing under `net`,
-  so the family is one document's: its document, the `schema.net` records, the network parsers in `tson-atom`'s
-  `NetAtoms` and the `ltr8-internet` host classes they read to move as a unit, and `tson-cli` composes the module as
-  it does the temporal one. What stays: the kernel's `meta.schema_reference`, whose `SchemaReference` is
-  `tson-base`'s and reads hosts through `ltr8-internet` without net.tn. `design/modules.md` and `tson-schema`'s
-  package list follow.
+- [ ] **net.tn leaves the standard libraries, as temporal.tn did.** Its library is `ltr8-tson-internet`'s
+  (`TsonInternet.LIBRARY`), and `StandardLibraries.NET` is it because core.tn imports net.tn, so `tson-atom` depends
+  on the module and `Tson.standard()` serves both documents. Leaving takes core.tn's import of net.tn on a proposal
+  branch, or core.tn with it; then `tson-atom` drops the dependency, `tson-cli` composes the module as it does the
+  temporal one (`cli.tn`'s imports), and the tests and runners compose it as `WithTemporal` does. Awaiting the
+  ruling on whether net.tn and core.tn stay standard. What stays either way: the kernel's `meta.schema_reference`,
+  whose `SchemaReference` is `tson-base`'s and reads hosts through `ltr8-internet` without net.tn.
 
 - [ ] **`ltr8-tson-policy` converts a policy document to the policy a processor applies.** Its records are built
   `from` `tson-base`'s policy and nothing goes back, so a deployment's own policy document ([TSON-DATA] §8.2) reads
@@ -560,7 +560,7 @@ Java, TypeScript, Go, Rust, Python and C#. Each is in its own repository, `ltr8-
   and never the protocol (framing, connections, caching behaviour); whether the IANA registries (methods, status codes, link
   relations, content codings) are data the library carries; and whether cookies (RFC 6265) are in or out. RFC 9651 comes
   first, since the HTTP working group publishes a corpus for it, then the RFC 9110 primitives with the media type, which is
-  the part `tson-atom`'s `MediaTypeParser` needs.
+  the part `ltr8-tson-internet`'s `MediaTypeParser` needs.
 
 - [ ] **A language tag library (BCP 47), awaiting its name.** RFC 5646's tags and RFC 4647's matching, as
   `ltr8-language` or `ltr8-language-tag`. A valid tag, beyond a well-formed one, is judged against the IANA subtag
@@ -815,13 +815,13 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   schema reaches a host fault.
 
 - [ ] **Every text value read pays for the message of a refusal it may never have.** `TextParser.read` (`tson-atom`)
-  calls `validate(value, subject(text, value, form))`, and `subject` quotes the text with `Quote.of` before any facet
-  has judged it: 96 B per text value read, valid or not. Build the subject only where a facet refuses, by passing
-  the written text, the value and the form to `validate`, and measure a read of text values with
+  calls `validate(value, TextRefusal.subject(text, value, form))`, and `subject` quotes the text with `Quote.of` before
+  any facet has judged it: 96 B per text value read, valid or not. Build the subject only where a facet refuses, by
+  passing the written text, the value and the form to `validate`, and measure a read of text values with
   `:tson:allocationReport` before and after.
 
 - [ ] **A `pattern` facet is parsed and compiled again for every value it judges.** `TextParser.validate`,
-  `UriParser` and `EmailParser` (`tson-atom`) each call `IRegex.parse(p).matches(text)` per value read, and
+  `UriParser` and `EmailParser` (`ltr8-tson-internet`) each call `IRegex.parse(p).matches(text)` per value read, and
   `TextType` (`tson-schema`) per member of a `members` facet, so a document of a thousand patterned strings builds
   the same automaton a thousand times. An `IRegex` is immutable and safe to share. Parse the pattern once, where the
   type's parser is built, and match every value against that one, with `:tson:allocationReport` before and after

@@ -10,8 +10,6 @@ dependencies {
     // Native recognizers for network text formats. `api`: `CanonicalIdentity` and the sources split a reference
     // with `Iri`, and their values are host types the libraries bind, so a consumer naming one needs it readable.
     api("io.ltr8:ltr8-internet:1.0.1")
-    // The media type. `api` for the same reason: `MediaType` is a host type the libraries bind.
-    api("io.ltr8:ltr8-http:1.0.0")
     // Unicode's identifier mechanisms, a library of its own repository like ltr8-iregex. `api`: the engines above read
     // the tables directly (NFC, NFKC_Casefold, XID), so a module that requires this one reads them without naming a
     // second module.

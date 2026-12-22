@@ -152,12 +152,13 @@ family composing it inherits it — `NONE` by default, `NFC` on `unicode.identif
 `unicode.regex_type` (folding a pattern changes what it matches) and on `net.uri_type`, `net.iri_type` and `net.email_type`
 (a URI's path and query and a mailbox's local part compare with case). Each parser puts the text into the form first and
 judges the result: the lengths, `pattern`, the members (normalised the same way, `TextType.normalizedMembers`), an
-identifier's profile, a URI's or an address's grammar. The three lengths are one helper, `TextParser.checkLengths`, which
-`UriParser` and `EmailParser` call too, and they count code points, as `unicode.text_type` says. Every comparison downstream
-— map keys, set elements, pins, look-alike scopes, hygiene — runs on the parser's value rather than the token. A refusal
+identifier's profile, a URI's or an address's grammar. The three lengths are one helper, `TextRefusal.checkLengths`
+(`schema.atom`), which `TextParser`, `UriParser` and `EmailParser` call, and they count code points, as
+`unicode.text_type` says. Every comparison downstream — map keys, set elements, pins, look-alike scopes, hygiene — runs
+on the parser's value rather than the token. A refusal
 names the token as written and then the value it was judged as —
-`'PUT' (read as 'put' under NFKC_CASEFOLD) is not a member of this type` — through `TextParser.subject`: the written spelling
-is what a reader or a repair loop has to find, and the value is what the facet compared.
+`'PUT' (read as 'put' under NFKC_CASEFOLD) is not a member of this type` — through `TextRefusal.subject`: the written
+spelling is what a reader or a repair loop has to find, and the value is what the facet compared.
 
 - **`ASCII_CASEFOLD` against `NFKC_CASEFOLD`** (`ltr8-unicode-identifier`'s `Unicode.nfkcCasefold`): the first
   lowercases A..Z and touches nothing else — no NFC either — so a profile of ASCII letters under it refuses the
@@ -179,7 +180,8 @@ does narrow, such as a media type that must parse, is a type of its own.
   (`numeric.IntegerType`, `unicode.TextType`, …, the kernel's `*_type` shape) and a same-named `*Parser` in the
   unexported `atom.parser` that holds one and does the `read`/`write`/validate work. A library with a module of its own
   holds both: `ltr8-tson-temporal`'s records are public in `io.ltr8.tson.temporal.schema` and its parsers
-  package-private beside the library, in `io.ltr8.tson.temporal`.
+  package-private beside the library, in `io.ltr8.tson.temporal`, and `ltr8-tson-internet`'s likewise in
+  `io.ltr8.tson.internet`.
 - **`RegexParser` returns `String`, and `TextType.pattern`/`UriType.pattern` are `Optional<String>`, not `Pattern`**:
   `regex` IS-A piece of text (§5.8), and a plain equatable `String` binds generically with no `DataBridge`. The text is
   validated by `IRegex.parse` (`unicode.regex_type`'s `spec` is fixed to RFC 9485; `java.util.regex`'s grammar is a superset)

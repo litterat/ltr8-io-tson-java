@@ -3,6 +3,7 @@ import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.meta.Top;
@@ -92,7 +93,7 @@ class ResolvedFixtureTest {
             "meta-resolved.tn", TsonBundledSchemas.META_ID,
             "numeric-resolved.tn", TsonBundledSchemas.NUMERIC_ID,
             "temporal-resolved.tn", TsonTemporal.ID,
-            "net-resolved.tn", TsonBundledSchemas.NET_ID,
+            "net-resolved.tn", TsonInternet.ID,
             "core-resolved.tn", TsonBundledSchemas.CORE_ID);
 
     private static List<Comparison> all() throws Exception {

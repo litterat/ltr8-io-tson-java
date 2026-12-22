@@ -7,6 +7,7 @@ import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
+import java.net.URI;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -125,5 +126,34 @@ class AtomRefusalTest {
         assertTrue(named.message().startsWith("'my_percentage': "), named.message());
         assertEquals(">= -128 and <= 127", named.expected());
         assertEquals(refusing("200").code(), named.code());
+    }
+
+    /**
+     * A value {@code java.net.URI} cannot hold, read by a URI family bound to it, is a binding failure: the value is
+     * valid, and the component's class cannot represent it.
+     */
+    @Test
+    void a_uri_java_net_uri_cannot_hold_is_a_type_mismatch_with_its_reason() {
+        refusedAsJavaUri("uri", "http://[v7.abc]/");
+    }
+
+    @Test
+    void an_iri_java_net_uri_cannot_hold_is_a_type_mismatch_with_its_reason() {
+        refusedAsJavaUri("iri", "http://[v7.abc]/\u3000\u00e9");
+    }
+
+    private static void refusedAsJavaUri(String family, String malformedIpv6) {
+        AtomType<?> asUri = BuiltinTypeVocabulary.lookup(family).orElseThrow().boundTo(URI.class).orElseThrow();
+        for (String[] row : new String[][] {
+                {"https://", "Expected authority"},
+                {"a:", "Expected scheme-specific part"},
+                {malformedIpv6, "Malformed IPv6 address"}}) {
+            IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> asUri.read(row[0]));
+            assertEquals("java.net.URI cannot hold it (" + row[1] + ")", refused.getMessage());
+            AtomRefusal refusal = AtomRefusal.of(refused, row[0], URI.class);
+            assertEquals(Diagnostic.Code.TYPE_MISMATCH, refusal.code());
+            assertEquals("cannot bind \"" + row[0] + "\" to URI: java.net.URI cannot hold it (" + row[1] + ")",
+                    refusal.message());
+        }
     }
 }

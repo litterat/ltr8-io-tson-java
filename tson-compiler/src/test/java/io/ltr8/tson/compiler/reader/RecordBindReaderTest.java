@@ -223,8 +223,8 @@ class RecordBindReaderTest {
         // email_type's own compiled reader, producing a real EmailType, not a TextType.
         Object subtypeResult = compiled.get("unicode.text_type")
                 .read(TestDocuments.document("!net.email_type { min_length: 5 }"));
-        io.ltr8.tson.schema.net.EmailType emailType =
-                assertInstanceOf(io.ltr8.tson.schema.net.EmailType.class, subtypeResult);
+        io.ltr8.tson.internet.schema.EmailType emailType =
+                assertInstanceOf(io.ltr8.tson.internet.schema.EmailType.class, subtypeResult);
         assertEquals(5, emailType.minLength().orElseThrow());
     }
 

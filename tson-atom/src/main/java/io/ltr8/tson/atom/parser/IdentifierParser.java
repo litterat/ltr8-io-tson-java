@@ -4,6 +4,7 @@ import io.ltr8.tson.schema.atom.AtomTypeParser;
 import io.ltr8.tson.schema.atom.LengthRefusal;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.TextRefusal;
 import io.ltr8.tson.atom.BuiltinTypeVocabulary;
 import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.tson.base.diagnostics.IdentifierDiagnostics;
@@ -74,7 +75,7 @@ public final class IdentifierParser implements AtomTypeParser<String> {
     @Override
     public String read(String text) {
         String value = parser.parse(text);
-        this.text.validate(value, TextParser.subject(text, value, constraints.normalization()));
+        this.text.validate(value, TextRefusal.subject(text, value, constraints.normalization()));
         return value;
     }
 
@@ -91,7 +92,7 @@ public final class IdentifierParser implements AtomTypeParser<String> {
                         profile)
                 : IdentifierDiagnostics.refused(text, rule, codePointAt(text, index), index, profile);
         throw new AtomParseException(value.isEmpty() ? why
-                : TextParser.subject(text, value.get(), constraints.normalization()) + ": " + why, EXPECTED);
+                : TextRefusal.subject(text, value.get(), constraints.normalization()) + ": " + why, EXPECTED);
     }
 
     /** The text facets' {@code min_length} is {@link TextParser}'s, so the library is given no {@code minLength}. */
