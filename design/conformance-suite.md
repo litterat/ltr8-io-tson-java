@@ -12,6 +12,9 @@ rules are walked. Current form only; history lives in git.
 - A skip is not a pass: CI sets `TSON_REQUIRE_TEST_SUITE`, and the pin is a commit, never a branch.
 - At the schema and link layers the category is the phase's; each diagnostic must be a verdict (`Code.verdict()`).
 - Add vectors in the same session as lexer/parser/resolver work; the corpus moves before `SUITE_PIN`.
+- The corpus states no library type's value forms: each format has its `ltr8-*` library's corpus, and a library's
+  schemaless names (`!uuid`, `!date`, `!int32`, …) are its `ltr8-tson-<name>` module's `*ValueFormsTest`, read through
+  the library alone. `class1/vocabulary` holds the kernel's names.
 - A record a fixture's value entries hold is bound to a host class of the runner's own (`SuiteBindings`, one record
   per fixture record in `io.ltr8.tson.suite.data`), the same binding in both runners and in `SidecarSchemasTest`.
 
@@ -38,11 +41,11 @@ written against its prose had already disagreed about what a subject even is.
 `schemas/<layer>-sidecar.tn` gives each layer's sidecar shape and every sidecar names one with
 `!!import`; `RUNNER.md` is normative for the runner. Three rules bind here: a subject reaches the lexer
 as the **bytes on disk**, never a decoded and re-encoded string; an `error` vector's §8.1 **category is
-asserted at every layer**, not only the vocabulary one (the layers are pipeline stages and cross the
-categories — the vocabulary layer raises `resolver` and `validation` errors and never a "vocabulary"
-one); and **position is never asserted**, implementations legitimately failing at different points
-depending on lookahead. A sidecar carries its outcome as a **field group member** (§5.11), so exactly
-one of `valid`/`error`/`schema-document`/`refused` is present and the payload cannot be separated from it;
+asserted at every layer** (the layers are pipeline stages and cross the categories — `class2/validate` raises
+`parser`, `resolver` and `validation` errors alike); and **position is never asserted**, implementations legitimately
+failing at different points depending on lookahead. A sidecar carries its outcome as a **field group member**
+(§5.11), so exactly one of `valid`/`error`/`schema-document`/`refused` is present and the payload cannot be separated
+from it;
 `absent`, `empty-brace` and `schema-document` carry nothing and are typed `void`, written `_`.
 
 **`refused` is §8.1's fifth outcome and is not a verdict on the document or the schema.** §8.2's name-hygiene
