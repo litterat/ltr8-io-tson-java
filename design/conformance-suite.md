@@ -12,6 +12,8 @@ rules are walked. Current form only; history lives in git.
 - A skip is not a pass: CI sets `TSON_REQUIRE_TEST_SUITE`, and the pin is a commit, never a branch.
 - At the schema and link layers the category is the phase's; each diagnostic must be a verdict (`Code.verdict()`).
 - Add vectors in the same session as lexer/parser/resolver work; the corpus moves before `SUITE_PIN`.
+- The corpus runs under a processor over the kernel alone (`SuiteProcessor`, `TsonKernel.LIBRARY`), in both runners
+  and in every test generating cases from it: composed with more, a vector reaching a library would pass and hide it.
 - The corpus states no library type's value forms: each format has its `ltr8-*` library's corpus, and a library's
   schemaless names (`!uuid`, `!date`, `!int32`, …) are its `ltr8-tson-<name>` module's `*ValueFormsTest`, read through
   the library alone. `class1/vocabulary` holds the kernel's names.
@@ -26,8 +28,8 @@ tests — a conformance/integration check against an external, language-agnostic
 to catch drift against the spec.
 
 **Two runners, split by conformance class and therefore by module.** `ConformanceSuiteTest` (`tson-compiler`) runs
-`class1/` against the real `Lexer`/`TsonDataParser`/`BaseTypeResolver` and the standard libraries' and temporal.tn's
-atom vocabulary (`WithTemporal.VOCABULARY`). `Class2ConformanceSuiteTest` (`tson`) runs `class2/` against the `Tson`
+`class1/` against the real `Lexer`/`TsonDataParser`/`BaseTypeResolver` and the kernel's atom vocabulary
+(`SuiteProcessor.VOCABULARY`). `Class2ConformanceSuiteTest` (`tson`) runs `class2/` against the `Tson`
 front door, because a Class 2 vector is about a phase boundary — did this schema resolve, did it link, does this
 document validate against it — and those boundaries are `Tson.validateSchema`/`Tson.validate`'s to own, not a test's to
 reassemble. What the two share lives in `tson-compiler/src/testShared`, added to both test source sets: `SuiteCheckout`
@@ -130,17 +132,18 @@ member of a nested schema map in one sub-package per earlier segment (`geo.route
 `io.ltr8.tson.suite.data.geo.Route`), composed onto the library's own binder
 (`SchemaModelNameBinder.contextExtendedWith`), and handed to the front door as the one context schemas and data bind
 through (`ProcessorConfig.withDataBindContext(SuiteBindings.context())`). `SidecarSchemasTest` resolves the fixtures
-under the same binding. **The corpus asks a runner's processor for the kernel, core.tn's closure and policy.tn**
-(`RUNNER.md`): a library's own rules are its module's tests, so no vector names a library type. The class2 runner
-adds policy.tn's library (`TsonPolicy.LIBRARY`), whose import `Tson.of` cannot obtain; the class1 runner does not, a
-`class1/` import never being fetched. The class2 runner builds one `Tson` and
-forks it per vector, so every vector binds through one context. A new fixture record is a new host record beside them;
+under the same binding. **The corpus asks a runner's processor for the kernel alone** (`RUNNER.md`): a library's own
+rules are its module's tests, so no vector names a library type or imports a bundled schema beyond meta.tn, and a
+processor holding nothing more is what keeps that true — a vector that reaches a library fails on a name or an import
+the processor cannot obtain. `SuiteProcessor` (testShared) builds it for the class1 runner and the tests resolving the
+corpus directly; the class2 runner builds it as `Tson.builder()` with no library, once, and forks it per vector, so
+every vector binds through one context. A new fixture record is a new host record beside them;
 the fixture's `@doc` lists the records its value entries hold, which is the corpus's half of the contract (`RUNNER.md`).
 **A `schema/` vector's expected side is read under the subject's first `!!import`** (`ResolvedForm.readResolved`, a
 `withImports(…).readAs(text, "meta.schema")` read, its root tag `!schema` the kernel root's alias of `meta.schema`; the
 pre-loaded kernel where the subject imports nothing), and the object reader binds through `SuiteBindings` too: a fixture
-imports the bundled schemas it builds on and adds its own types, and a value entry in resolved output is typed by that
-fixture alone, so a vector showing a value by name written back as written reads only there. Only the first:
+imports the kernel and adds its own types, and a value entry in resolved output is typed by that fixture alone, so a
+vector showing a value by name written back as written reads only there. Only the first:
 `SuiteBindings` binds by name across the corpus, and reading under every import would bind a second fixture's same-named
 record to the first's class.
 

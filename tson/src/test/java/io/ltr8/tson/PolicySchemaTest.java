@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.bundled.PolicyTson;
 import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.meta.EnumBody;
@@ -16,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import io.ltr8.tson.tree.TsonAtom;
 import io.ltr8.tson.tree.TsonRecord;
 import org.junit.jupiter.api.Test;
@@ -100,14 +102,33 @@ class PolicySchemaTest {
     /** A deployment's policy document states no data version: the tables are the processor's, not its choice. */
     @Test
     void aDeploymentsPolicyDocumentValidates() {
-        assertEquals(List.of(), PolicyTson.standard().validate("""
+        assertEquals(List.of(), limitProblems("64"));
+    }
+
+    /**
+     * A limit is a positive count, {@code !meta.count ^ { min: 1 }}: {@code 0x40} is outside a count's grammar (an
+     * atom form a resolver refuses, [TSON-DATA] §8.1), and 0 admits no document and is below the minimum.
+     */
+    @Test
+    void aLimitIsAPositiveCountJudgedAtItsField() {
+        for (var expected : Map.of("0x40", Diagnostic.Code.ATOM_FORM_INVALID,
+                "0", Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION).entrySet()) {
+            List<Diagnostic> problems = limitProblems(expected.getKey());
+            assertEquals(List.of(expected.getValue()), problems.stream().map(Diagnostic::code).toList(),
+                    problems::toString);
+            assertEquals(Optional.of("/limits/max_depth"), problems.getFirst().path());
+        }
+    }
+
+    private static List<Diagnostic> limitProblems(String maxDepth) {
+        return PolicyTson.standard().validate("""
                 !!import:"https://tson.io/2027/41/m/policy.tn"
                 !policy.processor {
                   identifier_policy: { level: HIGHLY_RESTRICTIVE  per_segment: false
                                        skeleton_distinctness: true  permitting: [] }
                   token_policy: { level: UNRESTRICTED  permitting: [] }
-                  limits: { max_depth: 64 }
+                  limits: { max_depth: %s }
                 }
-                """));
+                """.formatted(maxDepth));
     }
 }

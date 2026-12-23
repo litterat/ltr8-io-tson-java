@@ -15,6 +15,7 @@ import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.suite.Sidecar;
 import io.ltr8.tson.suite.SuiteBindings;
 import io.ltr8.tson.suite.SuiteCheckout;
+import io.ltr8.tson.suite.SuiteProcessor;
 import io.ltr8.tson.suite.Vectors;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DynamicTest;
@@ -101,10 +102,14 @@ class CheckpointSoundnessTest {
     }
 
     private static final TsonCompiledVocabularyRegistry CORE = WithTemporal.registry(ProcessorConfig.defaults()
+            .withSchemaAccess(SchemaAccess.of(BundledTexts::fetch)));
+
+    /** The corpus's vectors read under the processor {@code RUNNER.md} asks for. */
+    private static final TsonCompiledVocabularyRegistry KERNEL = SuiteProcessor.registry(ProcessorConfig.defaults()
             .withDataBindContext(SuiteBindings.context())
             .withSchemaAccess(SchemaAccess.of(CheckpointSoundnessTest::fetch)));
 
-    /** The corpus's own schemas, by the path under {@code schemas/} their identity ends in, beside the bundled. */
+    /** The corpus's own schemas, by the path under {@code schemas/} their identity ends in, beside the kernel. */
     private static String fetch(String uri) {
         String prefix = "https://tson.io/test-suite/schemas/";
         String identity = uri.startsWith("//") ? "https:" + uri : uri;
@@ -118,14 +123,14 @@ class CheckpointSoundnessTest {
                 throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND, "no such schema", e);
             }
         }
-        return BundledTexts.fetch(identity);
+        return TsonBundledSchemas.fetch(identity);
     }
 
-    /** The reads resolving {@code source} made at its checkpoints. */
-    private static Log resolved(String source) {
+    /** The reads resolving {@code source} over {@code core} made at its checkpoints. */
+    private static Log resolved(TsonCompiledVocabularyRegistry core, String source) {
         Log log = new Log();
         TsonSchemaParser parser = new TsonSchemaParser(source);
-        new SchemaResolver(CORE, LimitsPolicy.defaults(), log).resolveSchema(parser.parseSchemaDocument(),
+        new SchemaResolver(core, LimitsPolicy.defaults(), log).resolveSchema(parser.parseSchemaDocument(),
                 parser.schemaPositions());
         return log;
     }
@@ -137,7 +142,7 @@ class CheckpointSoundnessTest {
             if (TsonBundledSchemas.isKernel(id)) {
                 continue; // read through its pre-loaded stand-in, at no checkpoint
             }
-            Log log = resolved(BundledTexts.fetch(id));
+            Log log = resolved(CORE, BundledTexts.fetch(id));
             assertEquals(List.of(), log.divergences(), id);
             reads += log.reads.size();
         }
@@ -162,7 +167,7 @@ class CheckpointSoundnessTest {
         if (!bucket.equals("valid") || !Sidecar.outcomeOf(sidecar).equals("valid")) {
             return;
         }
-        Log log = resolved(Sidecar.subjectSource(subject));
+        Log log = resolved(KERNEL, Sidecar.subjectSource(subject));
         assertEquals(List.of(), log.divergences());
         VECTORS.incrementAndGet();
         READS.addAndGet(log.reads.size());
