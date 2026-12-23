@@ -132,5 +132,5 @@ different target rather than one spelled twice, so `toTson`'s char path is untou
 **The Unicode mechanisms the policies configure are `ltr8-unicode-identifier`'s** — the restriction levels, skeleton
 distinctness, the identifier profiles and normalization forms — and what `policy` holds is the choice a deployment
 makes with them; the line is mechanism versus choice (`design/modules.md`). A consumer names `policy` to configure a
-processor, with `RestrictionLevel` for its level. The series' own name grammar is `tson-atom`'s `IdentifierGrammar`
+processor, with `RestrictionLevel` for its level. The series' own name grammar is `tson-schema`'s `IdentifierGrammar`
 (`design/base-types-and-atom-vocabulary.md`).

@@ -9,6 +9,7 @@ history lives in git.
   none depending on TSON: `ltr8-iregex`, `ltr8-unicode-identifier`, `ltr8-unicode-units`, `ltr8-internet`,
   `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes`, `ltr8-number` and `ltr8-jsonpointer`.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
+- `tson-schema` holds the kernel's library and knows no other: it names no `ltr8-tson-*` module and no standard list.
 - `ltr8-bind` is a leaf, `tson-tree` depends only on `ltr8-jsonpointer`, and `tson-base` only on `ltr8-bind`,
   `ltr8-internet`, `ltr8-unicode-identifier` and `ltr8-unicode-units`; `tson-json` has no dependency on
   `tson-compiler`, and `tson-encoding` names no type of either stack.
@@ -62,7 +63,13 @@ module has a real `module-info.java`; module names mirror each module's root exp
   parsers so a registry can carry a vocabulary; what a parser is written with, `AtomTypeParser`, `LengthRefusal` and
   `TextRefusal`, so a library's parsers need no module but this one; the number token, `DataNumbers` (§7.6's grammar)
   and `NumberNarrowing`, held below `ltr8-tson-numeric` for the reason its entry gives; and the facet-comparison
-  mechanics, `AtomNarrowing` and `AtomCoherence`). **The host
+  mechanics, `AtomNarrowing` and `AtomCoherence`). **And the kernel's library, shaped like every other**: `TsonKernel`
+  (`LIBRARY`), meta.tn's parsers in the unexported `schema.atom.parser`, and in `schema.atom` `AtomParsers` (a
+  resolved body to its parser), `AtomRefusal`, `IdentifierGrammar` (§7.7's name grammar, built from the kernel's
+  `meta.identifier`) and `ReferenceGrammar`. The vocabulary is the type system's and not an encoding's, because
+  [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser exactly as a TSON quoted token's text would
+  be; **what stays out is everything that depends on *how* a token was written**: `AtomType` takes a `String`, and §4
+  base type resolution and `Token` stay in `tson-compiler` with `TokenValue`, JSON having no token forms. **The host
   value types are not here**: `Rational` and `Complex` are `ltr8-number`'s and the `CidrNetwork` pair `ltr8-internet`'s,
   because *what do I get back from `!rational`?* is a question about the type system rather than about §8's model, and
   they depend on nothing. It requires `ltr8-number` transitively for the number token's grammar, `DataNumbers.GRAMMAR`
@@ -88,24 +95,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `schema.meta` types directly. `schema.meta` names no `tson-compiler` type; where it needs one structurally it declares a
   local stand-in (`schema.meta.Token` mirrors `ast.TokenValue`/`TokenForm`; `tson-base`'s `SourcePosition` is an interface
   `tson-compiler`'s `Position` implements), converted at the one spot that needs it.
-- **`tson-atom`** — the built-in atom vocabulary: which tokens each family accepts and what host value results (§5.2's
-  parsing contracts). **A module rather than a package inside an engine, because the vocabulary is not an engine's** —
-  [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser exactly as a TSON quoted token's text would be, so
-  which families a reader binds, and what they read to, is a property of the type system and not of the encoding that carried
-  them. Two packages, split by who touches them: `io.ltr8.tson.atom` is what a caller names — the two indices over
-  `tson-schema`'s `AtomType` (`BuiltinTypeVocabulary` by name, `HostAtoms` by host class), `AtomParsers` from a
-  resolved body, `VocabularyAtoms` for the write direction, `IdentifierGrammar` (§7.7's name grammar, built from the
-  kernel's `meta.identifier`);
-  `io.ltr8.tson.atom.parser` is the kernel's family implementations and is **unexported**, on
-  the same terms as `tson-compiler`'s own `lexer` and `reader`. Depends on `tson-schema` (a parser holds its constraint
-  record), `tson-base`, `ltr8-tson-numeric`, `ltr8-tson-binary`, `ltr8-tson-internet`, `ltr8-tson-uuid` and
-  `ltr8-tson-http` (transitively: `StandardLibraries.NUMERIC`, `BINARY`, `NET`, `UUID` and `HTTP` are their
-  libraries), `ltr8-iregex` and `ltr8-unicode-units`, which quotes the text a refusal names by the rule every `ltr8`
-  library quotes by.
-  **What deliberately stayed behind is everything that depends on *how* a token was written**: `AtomType` takes a `String`,
-  and what needs the lexical form — §4 base type resolution, whose §4.4 rule is that a quoted token is a string, and
-  `Token`, which records the spelling §8's resolved form carries — stays in `tson-compiler` with `TokenValue`,
-  `BaseTypeResolver` and its result `BaseValue`, JSON having no token forms.
+- **`tson-atom`** — `io.ltr8.tson.atom`: the standard list, `StandardLibraries` (the seven documents a processor
+  links by default, the kernel first, each with the atoms it declares) and `StandardAtoms`, the vocabulary they make.
+  **A list, not a vocabulary**: each library's atoms are its own module's and the kernel's `tson-schema`'s, so what is
+  here is which of them make the default. Depends on `tson-schema`, `tson-base`, `ltr8-tson-numeric`,
+  `ltr8-tson-binary`, `ltr8-tson-internet`, `ltr8-tson-uuid` and `ltr8-tson-http` (transitively:
+  `StandardLibraries.NUMERIC`, `BINARY`, `NET`, `UUID` and `HTTP` are their libraries).
 - **`ltr8-tson-temporal`** — `io.ltr8.tson.temporal`: temporal.tn's library whole, `TsonTemporal` (`ID`, `SHA256`,
   `LIBRARY`) and the parsers, package-private, reached through the library's atoms; and `temporal.schema`, the five
   constraint records. **The records are a package of their own**: they are the library's data, bound from a schema
@@ -187,7 +182,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   **Its own module because neither stack can hold it for the other**: `tson-json` does not depend on
   `tson-compiler`, so the join in either stack is that stack's alone, which is how the two encodings came to bind
   the same schema differently. It cannot go lower: it names `ltr8-bind`'s descriptors, which `tson-schema` must not.
-  Not `tson-atom` either, which is the atom vocabulary and would become a miscellany. **Which entry a name is asked
+  Not `tson-atom` either, which is the standard list and would become a miscellany. **Which entry a name is asked
   as stays in `tson-schema`** (`TsonSchema.bindingCandidates`, `entryKey`), being a fact of the linked schema
   that a writer or a tree read needs without binding anything.
 - **`tson-tree`** — **only** `io.ltr8.tson.tree` (the data-document *value* model — `TsonValue` and its
@@ -201,7 +196,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `io.ltr8.iregex`), a native RFC 9485 I-Regexp engine developed in its own repository and taken from Maven Central
   at a released version. It depends on nothing. TSON pins its `regex`
   atom to I-Regexp (`unicode.regex_type`'s fixed `spec = rfc9485`), so the library owns I-Regexp semantics rather
-  than `java.util.regex` (a laxer superset). `tson-schema`, `tson-atom`, `ltr8-tson-internet` and `tson-compiler`
+  than `java.util.regex` (a laxer superset). `tson-schema`, `ltr8-tson-internet` and `tson-compiler`
   require it. A defect in
   matching or in a refusal is fixed there and arrives here as a version.
 - **`ltr8-internet`** — not a module of this build: the library `io.ltr8:ltr8-internet`, of its own
@@ -287,15 +282,15 @@ module has a real `module-info.java`; module names mirror each module's root exp
   included; a caller evaluating a pointer folds its tokens over its own tree. It depends on nothing. `tson-tree` requires it
   transitively for `TsonValue.at`.
 - **`ltr8-unicode-units`** — not a module of this build: the library `io.ltr8:ltr8-unicode-units`, of its own
-  repository. **Only** `io.ltr8.unicode.units`, a class per unit counted: `CodePoints`, `Utf8` and `Utf16`,
-  a text's length in each, bounds judged without reading what the length in units settles; `Quote`, the one rule by
-  which an `ltr8` library quotes text it refused; and in `Utf8` also RFC 3629's UTF-8 judged and decoded, refusing what
-  is not UTF-8 with a `Utf8SyntaxException` rather than substituting U+FFFD, as [TSON-DATA] §7.1 requires of a document.
-  It is the bottom of the `ltr8` libraries and depends on nothing, not even `ltr8-unicode-identifier`: what every
-  library needs of a text before it reads a format in it sits below all of them, so that each can take it and
+  repository. **Only** `io.ltr8.unicode.units`, a class per unit counted: `CodePoints`, `Utf8` and `Utf16`, a text's
+  length in each, bounds judged without reading what the length in units settles; `Quote`, the one rule by which an
+  `ltr8` library quotes text it refused; and in `Utf8` also RFC 3629's UTF-8 judged and decoded, refusing what is not
+  UTF-8 with a `Utf8SyntaxException` rather than substituting U+FFFD, as [TSON-DATA] §7.1 requires of a document. It is
+  the bottom of the `ltr8` libraries and depends on nothing, not even `ltr8-unicode-identifier`: what every library
+  needs of a text before it reads a format in it sits below all of them, so that each can take it and
   `ltr8-unicode-identifier` may itself depend on it. A text-level judgement is here, a Unicode property or algorithm
-  there. `tson-base` reads a fetched schema document and a percent-encoded identity through `Utf8`, `tson-atom` quotes a
-  refusal's text through `Quote` and counts a length through `CodePoints`, as `tson-schema`'s coherence counts a
+  there. `tson-base` reads a fetched schema document and a percent-encoded identity through `Utf8`, `tson-schema`'s
+  parsers quote a refusal's text through `Quote` and count a length through `CodePoints`, as its coherence counts a
   member's; each requires it, not transitively, no public signature naming its types.
 - **`ltr8-unicode-identifier`** — not a module of this build: the library `io.ltr8:ltr8-unicode-identifier` (JPMS
   module and package `io.ltr8.unicode.identifier`), developed in its own repository and taken from Maven Central at
@@ -304,14 +299,14 @@ module has a real `module-info.java`; module names mirror each module's root exp
   Script_Extensions, by the JDK's Unicode version or a forced `UnicodeVersion`), `Normalization`,
   `IdentifierProfile`, `ConfusableScope` and `RestrictionLevel`. The boundary is **mechanism versus choice**: what
   the Unicode standards define lives there, and what a format chooses — its own profile, the policy it applies and
-  the words of a refusal — stays with the format (`tson-atom`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and
+  the words of a refusal — stays with the format (`tson-schema`'s `IdentifierGrammar`, `tson-base`'s `TokenPolicy` and
   `IdentifierPolicy`). `tson-base` takes it as `api` and requires it transitively, so the engines above read
   `Unicode`, `Normalization` and `IdentifierProfile` without naming a second module, and a consumer naming a level
   names `RestrictionLevel`, since the levels are Unicode's: its types are in TSON's public signatures, and a consumer
   of TSON meets the library's version. A defect in a table or an algorithm is fixed there and arrives here as a
   version.
 - **`tson-compiler`** — the engine: lexer, both grammars, base type resolution, the token-side atom glue
-  (`atom`: `RawTokenParser`, `ValueParser` — the vocabulary itself is `tson-atom`'s),
+  (`atom`: `RawTokenParser`, `ValueParser` — the vocabulary itself is `tson-schema`'s and each library's),
   schema resolution, Class 2 compilation, the compiled reader stack, the schema-aware read facades
   (`TsonTreeReader`/`TsonObjectReader`) over their schemaless `reader`-package engines
   (`SchemalessTreeReader`/`DataClassObjectReader`), the `TsonTreeWriter`/`TsonObjectWriter` writers over

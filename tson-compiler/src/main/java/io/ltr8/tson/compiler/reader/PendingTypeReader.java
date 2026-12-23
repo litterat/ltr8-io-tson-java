@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;

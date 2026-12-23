@@ -2,6 +2,7 @@ package io.ltr8.tson.cli;
 
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CliProcessorTest {
 
-    private static final List<TsonLibrary> CANDIDATES = List.of(StandardLibraries.META, StandardLibraries.NUMERIC,
+    private static final List<TsonLibrary> CANDIDATES = List.of(TsonKernel.LIBRARY, StandardLibraries.NUMERIC,
             StandardLibraries.BINARY, TsonTemporal.LIBRARY, StandardLibraries.NET, StandardLibraries.UUID,
             StandardLibraries.HTTP, StandardLibraries.CORE, TsonPolicy.LIBRARY);
 

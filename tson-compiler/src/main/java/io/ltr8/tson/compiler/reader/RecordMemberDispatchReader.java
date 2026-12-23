@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;

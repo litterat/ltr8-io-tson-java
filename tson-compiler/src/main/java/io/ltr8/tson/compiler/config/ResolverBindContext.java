@@ -17,7 +17,7 @@ import java.util.List;
  * need. A form taking no libraries takes {@link StandardLibraries#ALL}.
  *
  * <p>None could travel. {@link Token}, {@link ValueRef} and {@link TypeRef} are {@code tson-schema}'s, a reference's
- * text read by {@code tson-atom}'s grammar ({@link TypeRefNameBridge}, registered for {@link NameRef} as well, since a
+ * text read by {@code tson-schema}'s grammar ({@link TypeRefNameBridge}, registered for {@link NameRef} as well, since a
  * value written by its own class is described by its variant), and {@link
  * SourcePosition}'s bridge names this module's own {@code Position}, the only concrete implementation there is.
  * {@link Rational}, the {@code rational} reader's host value, is a record, which {@code ltr8-bind} would otherwise

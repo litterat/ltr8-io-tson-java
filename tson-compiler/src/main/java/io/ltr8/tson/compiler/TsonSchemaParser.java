@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.IdentifierGrammar;
+import io.ltr8.tson.schema.atom.IdentifierGrammar;
 import io.ltr8.tson.compiler.stream.DocumentStart;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.base.DiagnosticsReceiver;

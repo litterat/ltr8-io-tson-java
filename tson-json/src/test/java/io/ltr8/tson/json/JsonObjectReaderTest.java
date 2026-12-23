@@ -321,7 +321,7 @@ class JsonObjectReaderTest {
         void a_box_reads_as_its_primitive_does() {
             // A component declared `Integer` and one declared `int` are one position as far as a document
             // is concerned, so both halves of every pair are in the index -- a hole in one is invisible
-            // until a caller happens to declare the other. `HostAtomsTest` pins the index itself; this is
+            // until a caller happens to declare the other. `StandardAtomsByHostClassTest` pins the index itself; this is
             // the same claim at the reader, which is where a caller would meet it.
             String source = "{\"b\": 1, \"s\": 2, \"i\": 3, \"l\": 4, \"f\": 5.5, \"d\": 6.5}";
 

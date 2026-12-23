@@ -6,7 +6,7 @@ import io.ltr8.tson.base.diagnostics.ConfusableDiagnostics;
 import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.ast.TokenValue;
-import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;

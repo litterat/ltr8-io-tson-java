@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -130,7 +130,7 @@ final class FieldNames {
         if (resolved.isEmpty() && body.nameType().isEmpty()) {
             // The default where no kernel is in scope to resolve it: the identifier grammar it stands for.
             for (String field : body.fields().keySet()) {
-                Optional<String> violation = io.ltr8.tson.atom.IdentifierGrammar.validate(field);
+                Optional<String> violation = io.ltr8.tson.schema.atom.IdentifierGrammar.validate(field);
                 if (violation.isPresent()) {
                     return Optional.of(new EnumLabels.Violation(name, who + ": field name '" + field
                             + "' is not an identifier: " + violation.get()));

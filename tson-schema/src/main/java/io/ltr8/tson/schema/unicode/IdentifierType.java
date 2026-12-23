@@ -21,7 +21,7 @@ import java.util.Optional;
  * The kernel's {@code identifier_type} constructor ({@code text_type & atom.specification & { ... }}) -- a
  * UAX #31 identifier profile, with {@code text_type}'s facets applied inside it: lengths, a {@code pattern} such
  * as a naming convention, and {@code members} for a closed vocabulary of names. Pure constraint values;
- * {@code tson-atom}'s {@code IdentifierParser} holds one and does the reading, through the
+ * the kernel's {@code IdentifierParser} holds one and does the reading, through the
  * {@link IdentifierProfile} that {@link #profile()} builds.
  *
  * <p>The profile facets are {@code start} and {@code continue} (the Unicode property each set is drawn from),
@@ -34,7 +34,7 @@ import java.util.Optional;
  * {@code net.uri_type}'s are. {@code continue} is a Java keyword, so its component is {@link #continueBase}.
  *
  * <p>{@code identifier => !unicode.identifier_type { continue_add: "-" }} is a constructor-application instance (§5.5)
- * whose resolved body is exactly {@link #IDENTIFIER}, and whose profile is [TSON-DATA] §7.7's: {@code tson-atom}'s
+ * whose resolved body is exactly {@link #IDENTIFIER}, and whose profile is [TSON-DATA] §7.7's:
  * {@code IdentifierGrammar} builds the series' name grammar from it.
  */
 @Typename(name = "unicode.identifier_type")

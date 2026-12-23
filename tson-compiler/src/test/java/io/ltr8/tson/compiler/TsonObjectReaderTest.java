@@ -1030,7 +1030,7 @@ class TsonObjectReaderTest {
     /**
      * A family has a host type of its own, so the component alone says which one -- no type-ref, no schema.
      * The reason the two are separate types: one class two families produce answers nothing, and
-     * {@code HostAtoms} can carry no entry for it.
+     * the vocabulary's host-class index can carry no entry for it.
      */
     @Test
     void aNetworkComponentPicksItsFamilyWithNoTypeRefAtAll() throws DataBindException {

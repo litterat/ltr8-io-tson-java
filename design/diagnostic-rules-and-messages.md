@@ -96,7 +96,7 @@ fired.
 untouched — it is shared with two schemaless binders that have no read context, and with the JSON stack,
 none of which can be handed a `Diagnostic`. What `AtomRefusal` carries is the four non-locational components
 (code, message, `expected`, `actual`); the reader adds the location, since only it has one. It lives in
-`tson-atom` rather than on `Diagnostic` for the reason the rest of the classifying half sits with each
+`tson-schema`'s `schema.atom` rather than on `Diagnostic` for the reason the rest of the classifying half sits with each
 encoding: the `of*` factories each switch on an exception an *encoding* declares, and
 `AtomTypeException` is the vocabulary's own and neither encoding's — so a factory for it on `Diagnostic`
 would make the base depend on the vocabulary, while a copy per reader is how two encodings come to disagree

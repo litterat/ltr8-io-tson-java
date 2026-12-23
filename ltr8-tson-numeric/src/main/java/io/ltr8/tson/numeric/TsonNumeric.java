@@ -20,8 +20,8 @@ import java.math.BigInteger;
  *
  * <p>Every primitive is read beside its box, the pair easiest to leave half-stated: a component declared
  * {@code Integer} and one declared {@code int} are one position to a document, so a hole in one half is invisible
- * until a caller declares the other. {@code HostAtomsTest} pins the pairing. {@link Number} is not read: it is
- * abstract and names no family.
+ * until a caller declares the other. {@code StandardAtomsByHostClassTest} pins the pairing. {@link Number} is not
+ * read: it is abstract and names no family.
  *
  * <p>A Java {@code int} reads as {@code int32} rather than as an {@code integer} bounded to 32 bits. The two admit
  * the same values, and the first makes a schemaless read a preview of the schema-directed one: an {@code int}

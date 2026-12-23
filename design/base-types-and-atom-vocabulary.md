@@ -1,7 +1,7 @@
 # Base types and atom vocabulary
 
-What a token means: §4 base type resolution for untyped tokens, and the built-in atom vocabulary (`tson-atom`) that
-reads typed ones. Current form only; history lives in git.
+What a token means: §4 base type resolution for untyped tokens, and the built-in atom vocabulary that reads typed
+ones. Current form only; history lives in git.
 
 **Invariants**
 
@@ -12,18 +12,18 @@ reads typed ones. Current form only; history lives in git.
 - There is no `null`: absence is `_` and is lexical, never a `TokenValue`; the unquoted token `null` is the string
   `null`.
 - `NumberGrammar` identifies and extracts a `NumberForm`; it does not convert to a host numeric type — binding does.
-- Three questions — name (`BuiltinTypeVocabulary`), resolved body (`AtomParsers`), host class (`HostAtoms`) — answered
-  by an `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a second table drifts.
-  No engine reads a static vocabulary: each is given one, and a reader or writer made for a schema, a registry, a
-  `Tson` or a `Json` is given the registry's (`TsonSchemaRegistry.atoms()`), so a schemaless read through a `Tson`
-  answers in the vocabulary its schemas link in. A registry's vocabulary is the atoms of the libraries it is built over
-  (`TsonLibrary.atoms()`); only a facade built with no registry and the kernel's own constants name
-  `StandardAtoms.VOCABULARY`, the atoms of `StandardLibraries.ALL`, which temporal.tn's are not: a no-registry facade
-  reads `!date` as an unknown type, and so does any engine default that names `StandardLibraries.ALL` where it
-  should ask its registry. The resolver's refinement writer is one such: it registers every string-content host of
-  its registry's vocabulary, or a temporal refinement would fail to re-serialise its source.
-  A family also states its [TSON-JSON] §5 form and its class stability, and a host class's
-  identity is its library's: the engines ask the vocabulary and enumerate no family.
+- Three questions — name (`forName`), resolved body (`AtomParsers`), host class (`forTypedPosition` and the two content
+  indices) — answered by an `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a
+  second table drifts. No engine reads a static vocabulary: each is given one, and a reader or writer made for a schema,
+  a registry, a `Tson` or a `Json` is given the registry's (`TsonSchemaRegistry.atoms()`), so a schemaless read through
+  a `Tson` answers in the vocabulary its schemas link in. A registry's vocabulary is the atoms of the libraries it is
+  built over (`TsonLibrary.atoms()`); a kernel constant reads in the kernel's atoms alone (`AtomParsers.forType(Top)`),
+  and only a facade built with no registry names `StandardAtoms.VOCABULARY`, the atoms of `StandardLibraries.ALL`, which
+  temporal.tn's are not: a no-registry facade reads `!date` as an unknown type, and so does any engine default that
+  names `StandardLibraries.ALL` where it should ask its registry. The resolver's refinement writer is one such: it
+  registers every string-content host of its registry's vocabulary, or a temporal refinement would fail to re-serialise
+  its source. A family also states its [TSON-JSON] §5 form and its class stability, and a host class's identity is its
+  library's: the engines ask the vocabulary and enumerate no family.
 - `Atom` is not sealed, so a library's bodies can live in its own module, and no switch tells one family from another
   by its class. Its `@Union` is what binding describes `meta.atom` by in the seal's place.
 - Pattern facets are `String`, validated and matched through `ltr8-iregex` (I-Regexp), never `java.util.regex`.
@@ -41,25 +41,26 @@ encoding the vocabulary serves), `design/readers-and-diagnostics.md`.
 
 ## Where the atom vocabulary lives
 
-`tson-atom`, not `tson-compiler`, because [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser
-exactly as a TSON quoted token's text would be: which families a reader can bind, and what each produces, is the type
-system's, not an encoding's. `module-info.java` states the split by package.
+`tson-schema` (`schema.atom`, and the kernel's parsers in the unexported `schema.atom.parser`) and each library's own
+module, not `tson-compiler`, because [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser exactly as
+a TSON quoted token's text would be: which families a reader can bind, and what each produces, is the type system's,
+not an encoding's. `design/modules.md` has each module's share.
 
 **`AtomType` takes a `String`.** What needs the lexical form is no atom of this vocabulary: §4 base type resolution,
 whose §4.4 rule is that a quoted token is a string (`ValueParser`, what an untyped position holds), and `Token`, which
 *is* the token because §8's resolved form records the spelling (`RawTokenParser`). Those two,
 `TokenValue`/`TokenForm` and `BaseTypeResolver` stay in `tson-compiler`, JSON having no token forms.
 
-**Three questions, one vocabulary.** `BuiltinTypeVocabulary` maps a built-in *name* to a parser carrying the
+**Three questions, one vocabulary.** `AtomVocabulary.forName` maps a built-in *name* to a parser carrying the
 constraints §5 fixes; `AtomParsers` maps a resolved *body* to one carrying whatever the schema resolved, which is what a
-user's own `!integer ^ { max: 100 }` needs; `HostAtoms` maps a *host class* back to the family that produces it.
-`VocabularyAtoms` is the write direction. All four answer from an `AtomVocabulary`, built from the `AtomLibrary` each
+user's own `!integer ^ { max: 100 }` needs; the host-class indices map a *host class* back to the family that produces
+it, and `writes()` is the write direction. All answer from an `AtomVocabulary`, built from the `AtomLibrary` each
 document declares (its families, names, and the host classes it reads and writes) and refusing a key stated twice, so
 a family is stated once, by its document. The compiled readers (`AtomTypeReader.ATOM`) and the linker both ask
 `AtomParsers`, so there is no second opinion about which parser reads which body.
 `meta.void_type` is the *encoding's*: `AtomParsers` declines it, its reading depending on a sentinel no token is.
 
-`HostAtoms` answers by **what may reach the position**. `forStringContentHostType` and `forNumberContentHostType` are
+The host-class indices answer by **what may reach the position**. `forStringContent` and `forNumberContent` are
 [TSON-JSON] §5's per-family *kinds*, since JSON's grammar tells a string from a number and §5's table admits one or
 the other per family; `forTypedPosition` is their union plus `text` and `boolean`, for TSON, where a typed position
 never consults the form and `12` and `"12"` are one `int32` ([TSON-SCHEMA] §7.3).
@@ -109,7 +110,7 @@ answer the same way. `AtomVocabulary.forTypedPosition` is the lookup (`DataClass
   to `ltr8-number`'s ceiling (`DataNumbers.GRAMMAR`), which no policy raises: a quoted or JSON-string number does not
   pass the stream's count.
 
-## Built-in atom vocabulary (`tson-atom`)
+## Built-in atom vocabulary
 
 `AtomType<T>` is a built-in atom's parsing contract (§5.2), over text: `read(String)`, `write(T)`, and `boundTo`, the
 family reading into a caller's target, bound once where the reader is built.
@@ -131,7 +132,7 @@ value — §4.2's special status for the two tokens is a base-resolution rule a 
 `BooleanParser` is the one statement of what `boolean` reads; `AtomParsers.forEntry` hands it out for the entry of
 that name, which is the name-keyed read the invariant allows, and both encodings' atom factories ask it rather
 than keeping a second. A token that is neither member is the enum miss it is —
-`ATOM_CONSTRAINT_VIOLATION`, matching every other enum. It stays out of `VocabularyAtoms` on `text`'s own terms: base
+`ATOM_CONSTRAINT_VIOLATION`, matching every other enum. It has no `writes()` entry, on `text`'s own terms: base
 resolution recovers a boolean from an unquoted `true`, so a writer annotating every one would restate the token.
 
 **An enum's members are text and its `type` says what they are labels of**, which changes nothing here: matching is
@@ -178,12 +179,12 @@ rather than a facet; that is why `doc`'s CommonMark is its type's documented con
 does narrow, such as a media type that must parse, is a type of its own.
 
 - **Each constructor splits into two classes:** a constraint-*values* record in the package of its namespace
-  (`unicode.TextType`, `numeric.schema.IntegerType`, …, the kernel's `*_type` shape) and a same-named `*Parser` in the
-  unexported `atom.parser` that holds one and does the `read`/`write`/validate work. A library with a module of its own
-  holds both: `ltr8-tson-temporal`'s records are public in `io.ltr8.tson.temporal.schema` and its parsers
-  package-private beside the library, in `io.ltr8.tson.temporal`, and `ltr8-tson-numeric`'s, `ltr8-tson-internet`'s,
-  `ltr8-tson-uuid`'s and `ltr8-tson-http`'s likewise in `io.ltr8.tson.numeric`, `io.ltr8.tson.internet`,
-  `io.ltr8.tson.uuid` and `io.ltr8.tson.http`.
+  (`unicode.TextType`, `numeric.schema.IntegerType`, …, the kernel's `*_type` shape) and a same-named `*Parser` that
+  holds one and does the `read`/`write`/validate work, both in the module of the library that declares the family. The
+  kernel's parsers are in `tson-schema`'s unexported `schema.atom.parser`; `ltr8-tson-temporal`'s records are public in
+  `io.ltr8.tson.temporal.schema` and its parsers package-private beside the library, in `io.ltr8.tson.temporal`, and
+  `ltr8-tson-numeric`'s, `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s likewise in
+  `io.ltr8.tson.numeric`, `io.ltr8.tson.internet`, `io.ltr8.tson.uuid` and `io.ltr8.tson.http`.
 - **`RegexParser` returns `String`, and `TextType.pattern`/`UriType.pattern` are `Optional<String>`, not `Pattern`**:
   `regex` IS-A piece of text (§5.8), and a plain equatable `String` binds generically with no `DataBridge`. The text is
   validated by `IRegex.parse` (`unicode.regex_type`'s `spec` is fixed to RFC 9485; `java.util.regex`'s grammar is a superset)
@@ -219,9 +220,8 @@ does narrow, such as a media type that must parse, is a type of its own.
   `hygiene` §8.2's restricted-character rule, both over `PROFILE`, and both **report** a violation rather than
   throwing one, so one check serves a caller that owes a parse error and one that owes a diagnostic: the identical
   violation is a `ParseException` from the lexer and a refusal from the linker. It is not a parser — it refuses text
-  not in NFC, where `IdentifierParser.IDENTIFIER` reads a value and puts it into NFC first. It lives in `tson-atom`
-  rather than `tson-base` because its one definition is `tson-schema`'s, and `tson-atom` is the module under both
-  encodings that can see it.
+  not in NFC, where `IdentifierParser.IDENTIFIER` reads a value and puts it into NFC first. It lives in `tson-schema`
+  rather than `tson-base` because its one definition, `IdentifierType.IDENTIFIER`, is `tson-schema`'s.
 - **The network family reuses one grammar per address form, never a second copy, and judges no facet of its
   own.** Both are `ltr8-internet`'s `InternetAddress`, which `Iri`'s grammar reads its IP literals through too: its IPv6
   half reads RFC 4291 §2.2's embedded IPv4 tail by the same strict `dec-octet` rule, and a CIDR network's address
@@ -243,9 +243,9 @@ does narrow, such as a media type that must parse, is a type of its own.
   which `AtomRefusal` files as `TYPE_MISMATCH`), and writes one as `Iri.fromJavaUri` reads it under the family's
   grammar, a `WriteException` where the grammar refuses it: percent-encoding is never the way out, because
   `URI.equals` holds a character and its escaped octets apart, and what is written must read back to an equal
-  value. Every one is an IRI-reference, so `HostAtoms` answers `URI` and `Iri` with `iri_reference`, the widest —
+  value. Every one is an IRI-reference, so the host-class index answers `URI` and `Iri` with `iri_reference`, the widest —
   one class over several families answers here, where the CIDR pair's does not, because one family's value space
-  contains the others'. `VocabularyAtoms` names the narrowest atom per value, so a
+  contains the others'. net.tn's `writes()` names the narrowest atom per value, so a
   written value reads back. `net.iri_type`'s facets are `net.uri_type`'s, compared through `IriType.uriFacets`. A
   directive argument is no `iri_reference`: the parser takes any single-line token, and `SchemaReference` reads it
   where the reference is read, so the header names no `net` type. An extern's `schema` is the kernel's
@@ -260,7 +260,7 @@ does narrow, such as a media type that must parse, is a type of its own.
 - **A CIDR value is a network, not its text, and a family each** — `cidr4` reads to `io.ltr8.internet.CidrInet4Network`
   and `cidr6` to `CidrInet6Network` (the prefix octets and the prefix length), so `2001:0db8:0000:…/32` binds equal to
   `2001:db8::/32`, and writing goes through RFC 5952's canonical form, as an `ipv6`'s does. **A type each because
-  a host type is how a component names a family**: `HostAtoms` inverts the vocabulary by class, so a class two
+  a host type is how a component names a family**: the host-class index inverts the vocabulary by class, so a class two
   families produce answers nothing — the reason `Inet4Address` and `Inet6Address` are separate too. They share the
   sealed `CidrNetwork` supertype and, through `CidrBits`, one implementation of the prefix arithmetic; a component
   naming the supertype binds as a union, which is what it is. `mac` and `email` keep `String`: nothing about their

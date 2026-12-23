@@ -5,15 +5,13 @@ import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.uuid.TsonUuid;
 import java.util.List;
 
 /** The seven documents of the standard list, each with the atoms it declares. */
 public final class StandardLibraries {
-
-    /** The kernel, which every list a registry's root is linked from starts with. */
-    public static final TsonLibrary META = KernelAtoms.LIBRARY;
 
     public static final TsonLibrary NUMERIC = TsonNumeric.LIBRARY;
 
@@ -29,7 +27,7 @@ public final class StandardLibraries {
             () -> TsonBundledSchemas.fetch(TsonBundledSchemas.CORE_ID)).build();
 
     /** The seven in dependency order: each follows every one it imports. */
-    public static final List<TsonLibrary> ALL = List.of(META, NUMERIC, BINARY, NET, UUID, HTTP, CORE);
+    public static final List<TsonLibrary> ALL = List.of(TsonKernel.LIBRARY, NUMERIC, BINARY, NET, UUID, HTTP, CORE);
 
     private StandardLibraries() {
     }

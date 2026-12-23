@@ -19,7 +19,7 @@ Forty-odd notes, each opening with its invariants. Pick by the class you are abo
 
 | Area | Notes (`design/…`) |
 |---|---|
-| **Lexing and data parsing** | `lexer-and-data-parsing.md` (lexer, Tier 2 stream, Tier 3 AST) · `base-types-and-atom-vocabulary.md` (§4 resolution, `tson-atom`) |
+| **Lexing and data parsing** | `lexer-and-data-parsing.md` (lexer, Tier 2 stream, Tier 3 AST) · `base-types-and-atom-vocabulary.md` (§4 resolution, the atom vocabulary) |
 | **Schema grammar, desugaring** | `schema-grammar.md` (`TsonSchemaParser`) · `schema-grammar-and-desugaring.md` (`SchemaDesugarer`, sugar table, forms written in place) · `desugaring-forms-over-parameters.md` (forms over a parameter, a parametric record's body refused) |
 | **Resolution** | `references.md` (the forms a name takes, a reference's store and judgement, what an application is) · `schema-resolution.md` (`DefinitionResolver`, field states, groups, exception boundary) · `constructor-application.md` (`!C {…}`, which fields take `~`/`=`) · `atom-refinement-and-coherence.md` · `resolver-vocabulary-and-bootstrap.md` (`WireForm`/`TypeSlots`/`CanonicalApplication`, alias hops, meta-kernel bootstrap) |
 | **Parametric records (§5.10)** | `parametric-records.md` (a parametric record, `Param`, `ParamRef`, bounds) · `parametric-materialisation.md` (`ParametricMaterialiser`, where an application closes, regularity) |
@@ -91,8 +91,8 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 |---|---|
 | `tson-base` | Shared by every encoding: `Diagnostic`, policies, schema sources, byte I/O |
 | `ltr8-bind` | Generic `DataValue`↔object binding engine, its binding annotations and the `Annotations` carrier; knows nothing of schemas |
-| `tson-schema` | Resolved-schema value model (`schema.meta`, a package per kernel namespace), registry, bundled text |
-| `tson-atom` | The built-in atom vocabulary, over `String`, and §7.7's name grammar, shared by both encodings |
+| `tson-schema` | Resolved-schema value model (`schema.meta`, a package per kernel namespace), registry, bundled text; the kernel's library (`TsonKernel`: its atoms' parsers, §7.7's name grammar) |
+| `tson-atom` | The standard list: `StandardLibraries` and the `StandardAtoms` vocabulary they make |
 | `ltr8-tson-numeric` | numeric.tn's library: the document, its records and its numeric atoms' parsers; `tson-atom` lists it as standard |
 | `ltr8-tson-binary` | binary.tn's library: the document, its record and the `bytes` parser; `tson-atom` lists it as standard |
 | `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' parsers; `tson-cli` composes it |

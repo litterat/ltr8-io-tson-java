@@ -6,8 +6,8 @@ import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
 import io.ltr8.tson.base.io.Utf8Sink;
-import io.ltr8.tson.atom.IdentifierGrammar;
-import io.ltr8.tson.atom.ReferenceGrammar;
+import io.ltr8.tson.schema.atom.IdentifierGrammar;
+import io.ltr8.tson.schema.atom.ReferenceGrammar;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

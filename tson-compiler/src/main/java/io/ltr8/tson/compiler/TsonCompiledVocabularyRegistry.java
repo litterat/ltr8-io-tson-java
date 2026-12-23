@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.*;
@@ -188,7 +189,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * bounded number of the lists asked for most recently keep theirs, and one asked for again after that many others
      * links its root again.
      *
-     * @throws IllegalArgumentException if {@code libraries} does not start with {@link StandardLibraries#META}, or
+     * @throws IllegalArgumentException if {@code libraries} does not start with {@link TsonKernel#LIBRARY}, or
      *         two of them name one identity
      * @throws SchemaFetchException if a library's document imports one no library before it holds
      * @throws IllegalStateException if a library's text does not hash to its digest
@@ -214,9 +215,9 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * vocabulary itself, against its own bind context.
      */
     private static TsonSchemaRegistry linkedRoot(List<TsonLibrary> libraries) {
-        if (libraries.isEmpty() || libraries.getFirst() != StandardLibraries.META) {
+        if (libraries.isEmpty() || libraries.getFirst() != TsonKernel.LIBRARY) {
             throw new IllegalArgumentException("the libraries start with " + (libraries.isEmpty() ? "none"
-                    : libraries.getFirst()) + ", and a list starts with the kernel's, StandardLibraries.META: "
+                    : libraries.getFirst()) + ", and a list starts with the kernel's, TsonKernel.LIBRARY: "
                     + "it is pre-loaded by special resolution ([TSON-SCHEMA] §3.4), so put it first");
         }
         TsonCompiledVocabularyRegistry loader = new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(

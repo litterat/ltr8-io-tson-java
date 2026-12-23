@@ -2,7 +2,7 @@ package io.ltr8.tson.json.atom;
 
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassBridge;
-import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.atom.AtomValidationException;
@@ -19,7 +19,7 @@ import java.util.Optional;
  * <p>The leaf half of the <em>bind</em> read, where the target class stands in for the schema: {@code
  * DataClassObjectReader} walks structure and hands each leaf here, so no reader that walks structure holds an
  * atom rule. A schema-directed position is {@code reader.AtomReader}'s instead, the schema naming the family
- * there where the host class names it here; both hand content to the same {@code tson-atom} parsers
+ * there where the host class names it here; both hand content to the same family parsers
  * ([TSON-JSON] §5.1), so neither holds an atom grammar of its own. {@link #describe} is the one thing the
  * two share: how a JSON event is named in a diagnostic's {@code actual}. Unexported, on the same terms as
  * {@code tson-compiler}'s own {@code atom} package -- a consumer names a value or a reader, never a parser.

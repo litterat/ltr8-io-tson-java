@@ -3,20 +3,10 @@ plugins {
 }
 
 dependencies {
-    // The atom families are the type system's, not the text encoding's: [TSON-JSON] §5.1 hands a JSON
-    // string's content to the atom's own parser exactly as a TSON quoted token's text would be, so both
-    // encodings read the same families to the same host values. This module is that vocabulary, over the
-    // four things it genuinely needs and nothing else.
-    //
-    // The schema model's constraint records are what a parser holds (an IntegerParser holds an IntegerType),
-    // and `schema.atom`'s host values are what several of them produce -- so `tson-schema` is api, not
-    // implementation: a caller naming AtomParsers names a `Top` at the call site.
+    // `StandardLibraries.ALL` starts with `TsonKernel.LIBRARY`, and its members are `TsonLibrary`s. `api`: a caller
+    // naming the list names both.
     api(project(":tson-schema"))
     api(project(":tson-base"))
-
-    // TSON pins its `regex` atom to I-Regexp (RFC 9485), so RegexParser validates through the native
-    // engine rather than through java.util.regex, which is a laxer superset.
-    implementation("io.ltr8:ltr8-iregex:1.1.0")
 
     // numeric.tn's, binary.tn's, net.tn's, uuid.tn's and http.tn's libraries are each their own module's;
     // `StandardLibraries.NUMERIC`, `BINARY`, `NET`, `UUID` and `HTTP` are they. `api`: a schema over one holds the
@@ -26,10 +16,6 @@ dependencies {
     api(project(":ltr8-tson-internet"))
     api(project(":ltr8-tson-uuid"))
     api(project(":ltr8-tson-http"))
-
-    // A refused text is quoted by the rule every ltr8 library quotes by, and a length counted in code points, through
-    // ltr8-unicode-units. `implementation`: no public signature names the library.
-    implementation("io.ltr8:ltr8-unicode-units:1.0.0")
 
     // temporal.tn's library, which a test of how a refusal from a library's own module is read composes.
     testImplementation(project(":ltr8-tson-temporal"))
