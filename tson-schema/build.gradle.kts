@@ -26,8 +26,8 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// meta.tn's and core.tn's resolved forms, for the tests that hold the resolver to them: they are test resources here,
-// beside their documents, and the resolver is in modules that depend on this one.
+// meta.tn's resolved form, for the tests that hold the resolver to it: it is a test resource here, beside the kernel,
+// and the resolver is in modules that depend on this one.
 val testResources = configurations.create("testResources") {
     isCanBeConsumed = true
     isCanBeResolved = false

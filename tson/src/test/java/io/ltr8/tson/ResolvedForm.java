@@ -50,13 +50,13 @@ final class ResolvedForm {
     }
 
     /**
-     * The kernel's or core's resolved form, {@code file} by name: a test resource of tson-schema's, on this module's
-     * test classpath through its {@code testResources}.
+     * The kernel's resolved form, {@code meta-resolved.tn}: a test resource of tson-schema's, on this module's test
+     * classpath through its {@code testResources}.
      */
-    static String fixture(String file) throws IOException {
-        try (InputStream in = ResolvedForm.class.getResourceAsStream("/" + file)) {
+    static String kernelFixture() throws IOException {
+        try (InputStream in = ResolvedForm.class.getResourceAsStream("/meta-resolved.tn")) {
             if (in == null) {
-                throw new IOException(file + " is not on the test classpath");
+                throw new IOException("meta-resolved.tn is not on the test classpath");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }

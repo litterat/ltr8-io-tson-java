@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.bundled.WithTemporal;
@@ -38,11 +39,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * document's own name ([TSON-SCHEMA] §9): meta.tn, the kernel, holds its wait cycle's closure and the
  * concepts that go with it under the open {@code meta}; numeric.tn, binary.tn, temporal.tn and net.tn each import the
  * kernel alone and declare their constructors under {@code numeric}, {@code binary}, {@code temporal} and {@code net};
- * core.tn imports the libraries but temporal.tn and declares the author annotations; and a schema importing a
+ * docs.tn imports the kernel alone and declares the documentation annotations at its root; core.tn imports the
+ * libraries but temporal.tn and declares nothing; and a schema importing a
  * document reserves its map names and its roots' names. The processor is composed with temporal.tn's library, which
  * only one that names it serves.
  */
 class KernelUnderMetaTest {
+
+    private static final String DOCS = StandardLibraries.DOCS.id();
 
     private static List<Diagnostic> problems(String body) {
         return problems("https://tson.io/2027/41/m/core.tn", body);
@@ -89,8 +93,10 @@ class KernelUnderMetaTest {
                 "uri_reference", "uri", "iri_reference", "iri"), rootNames(TsonInternet.ID));
         assertEquals(Set.of("uuid_type", "uuid"), rootNames(TsonUuid.ID));
         assertEquals(Set.of("media_type"), rootNames(TsonHttp.ID));
-        assertEquals(Set.of("deprecated", "title", "comment", "examples", "read_only", "write_only"),
-                rootNames(TsonBundledSchemas.CORE_ID));
+        assertEquals(Set.of("deprecated", "title", "comment", "examples"), rootNames(DOCS));
+        assertEquals(Set.of(), mapNames(DOCS));
+        assertEquals(Set.of(), rootNames(TsonBundledSchemas.CORE_ID));
+        assertEquals(Set.of(), mapNames(TsonBundledSchemas.CORE_ID));
 
         TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
         assertEquals(SchemaReference.parse(TsonUuid.ID).identity(), core.originOf("uuid_type"));
@@ -149,6 +155,43 @@ class KernelUnderMetaTest {
                 """));
         for (String imported : List.of(TsonHttp.ID, TsonBundledSchemas.CORE_ID)) {
             assertFalse(problems(imported, "http => { n: meta.count }").isEmpty(), imported);
+        }
+    }
+
+    /**
+     * The documentation annotations are docs.tn's: a schema importing it alone writes them, one importing the kernel
+     * alone has none of them and may declare the names itself, and one importing core.tn reaches them through its
+     * import of docs.tn.
+     */
+    @Test
+    void theDocumentationAnnotationsAreDocsTns() {
+        String annotated = """
+                @title:"Order" @comment:"Kept for the 2026 importers."
+                order => {
+                  @deprecated
+                  @examples:["A-100" "B-205"]
+                  sku: text
+                }
+                """;
+        assertEquals(List.of(), problems(DOCS, annotated));
+        assertEquals(List.of(), problems(TsonBundledSchemas.CORE_ID, annotated));
+        String kernel = TsonBundledSchemas.META_ID;
+        for (String annotation : List.of("@title:\"Order\"", "@deprecated", "@comment:\"x\"", "@examples:[\"x\"]")) {
+            assertFalse(problems(kernel, annotation + " order => { sku: text }").isEmpty(), annotation);
+        }
+        assertEquals(List.of(), problems(kernel, """
+                title      => { text: text }
+                deprecated => { since: text }
+                """), "a kernel-only schema may declare the names itself");
+        assertEquals(SchemaReference.parse(DOCS).identity(), linked(TsonBundledSchemas.CORE_ID).originOf("title"));
+    }
+
+    /** No bundled document declares {@code read_only} or {@code write_only}, core.tn's closure included. */
+    @Test
+    void noBundledDocumentDeclaresReadOnlyOrWriteOnly() {
+        for (String annotation : List.of("@read_only", "@write_only")) {
+            assertFalse(problems("order => { " + annotation + " id: text }").isEmpty(), annotation);
+            assertFalse(problems(annotation + " order => { id: text }").isEmpty(), annotation);
         }
     }
 

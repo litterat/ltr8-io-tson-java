@@ -37,10 +37,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * core.tn} through the fully generic fetch-parse-resolve-register-compile path -- exactly the sequence {@link
  * TsonBundledSchemas}'s own class Javadoc documents as the intended way to load this library's three bundled schema
  * documents.
- *
- * <p>Every real {@code core.tn} declaration resolves in a single source-order pass, the same way
- * meta.tn's own 31 do -- core.tn's own declaration order already places each dependency before its
- * use, so no {@code KernelBootstrapResolver}-style two-pass ordering is needed here either.
  */
 class CoreSchemaImportTest {
 
@@ -79,7 +75,7 @@ class CoreSchemaImportTest {
     }
 
     @Test
-    void resolvesAndRegistersEveryRealCoreTn1Declaration() {
+    void resolvesAndRegistersCoreTnOverItsImports() {
         TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
 
         Optional<TsonSchema> registered = schemaRegistry.get(TsonBundledSchemas.CORE_ID);
@@ -87,9 +83,10 @@ class CoreSchemaImportTest {
 
         TsonSchema core = registered.get();
         String own = io.ltr8.tson.base.SchemaReference.parse(TsonBundledSchemas.CORE_ID).identity();
-        assertEquals(6, core.entries().keySet().stream().filter(name -> registered.get().originOf(name).equals(own))
-                .count(), "expected every core.tn declaration to resolve");
+        assertEquals(0, core.entries().keySet().stream().filter(name -> registered.get().originOf(name).equals(own))
+                .count(), "core.tn declares nothing");
         assertTrue(core.entries().containsKey("title") && core.entries().containsKey("examples"));
+        assertEquals(SchemaReference.parse(StandardLibraries.DOCS.id()).identity(), core.originOf("title"));
 
         // A representative spread of the libraries' real declarations core.tn imports -- atom refinements (int32) and
         // constructor applications (float32, email, complex) -- all genuinely present in the validated, registered

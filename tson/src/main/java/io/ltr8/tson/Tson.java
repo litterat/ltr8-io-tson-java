@@ -34,8 +34,8 @@ import java.util.Optional;
  * config wiring), the way Retrofit sits on top of OkHttp or Apache HttpClient5 sits on top of
  * HttpCore5. Doesn't reimplement anything -- every method here just constructs/returns the real
  * {@code tson-compiler}/{@code tson-schema} class underneath. Built via {@link #of(ProcessorConfig)}, or
- * {@link #standard()} for the defaults, each over a fresh, governed registry holding the seven standard libraries'
- * schemas (meta, numeric, binary, net, uuid, http, core), or {@link #builder()} for one composed with other libraries
+ * {@link #standard()} for the defaults, each over a fresh, governed registry holding the eight standard libraries'
+ * schemas (meta, numeric, binary, net, uuid, http, docs, core), or {@link #builder()} for one composed with other libraries
  * too, such as temporal.tn's and policy.tn's, or {@link #fork()} for a registry starting from this one's:
  *
  * <pre>{@code
@@ -79,10 +79,9 @@ import java.util.Optional;
  * classes as its data does. A value entry no class binds is held as a tree: the schema
  * loads and validates, and {@link #bindRegistry()} refuses it with {@code BIND_MISMATCH} at the entry.
  *
- * <p>Out of the box this serves only the seven standard libraries' schemas, meta.tn (the kernel), numeric.tn,
- * binary.tn, net.tn, uuid.tn, http.tn and core.tn, and a schemaless document has their built-in names and no others:
- * {@link
- * SchemaSource#registeredOnly()} is the default source, so a schema importing anything
+ * <p>Out of the box this serves only the eight standard libraries' schemas, meta.tn (the kernel), numeric.tn,
+ * binary.tn, net.tn, uuid.tn, http.tn, docs.tn and core.tn, and a schemaless document has their built-in names and no
+ * others: {@link SchemaSource#registeredOnly()} is the default source, so a schema importing anything
  * else has to be registered first, or reachable through a source configured on {@link ProcessorConfig} -- {@link
  * HttpSchemaSource} and {@link FileSchemaSource} ship, and both deny by default.
  *
@@ -167,7 +166,7 @@ public final class Tson {
 
         /**
          * Appends the standard libraries after the kernel, in their order: numeric.tn, binary.tn, net.tn, uuid.tn,
-         * http.tn and core.tn ({@link StandardLibraries#ALL} past {@link TsonKernel#LIBRARY}). A library of the
+         * http.tn, docs.tn and core.tn ({@link StandardLibraries#ALL} past {@link TsonKernel#LIBRARY}). A library of the
          * caller's own that imports any of them is appended after this.
          */
         public Builder standard() {

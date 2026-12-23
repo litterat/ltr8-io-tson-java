@@ -37,6 +37,7 @@ The JPMS modules, all published together as `io.ltr8:<module>`:
 | `ltr8-tson-internet` | `io.ltr8.tson.internet` | net.tn's library, `TsonInternet`: the document and its network atoms' parsers, a standard library (`StandardLibraries.NET`); its constraint records (`UriType`, `IriType`, `EmailType`, `Cidr4Type`, …) in `io.ltr8.tson.internet.schema` |
 | `ltr8-tson-uuid` | `io.ltr8.tson.uuid` | uuid.tn's library, `TsonUuid`: the document and the `uuid` parser, a standard library (`StandardLibraries.UUID`); its constraint record `UuidType` in `io.ltr8.tson.uuid.schema` |
 | `ltr8-tson-http` | `io.ltr8.tson.http` | http.tn's library, `TsonHttp`: the document and the `media_type` parser, a standard library (`StandardLibraries.HTTP`); its constraint record `MediaTypeType` in `io.ltr8.tson.http.schema` |
+| `ltr8-tson-docs` | `io.ltr8.tson.docs` | docs.tn's library, `TsonDocs`: the document alone, the documentation annotations `@title`, `@deprecated`, `@comment` and `@examples`, a standard library (`StandardLibraries.DOCS`) |
 | `ltr8-tson-policy` | `io.ltr8.tson.policy` | policy.tn's library, `TsonPolicy`: the document, and the records a policy document binds to (`Processor`, `IdentifierPolicy`, `TokenPolicy`, `Limits`) in `io.ltr8.tson.policy.schema` |
 | `tson-encoding`  | `io.ltr8.tson.encoding`   | `TsonTypeBinding`: which Java class a schema type binds to, as a compiled schema's `binding(…)` answers it |
 | `tson-tree`      | `io.ltr8.tson.tree`       | `TsonValue` and its node types — the read output of tree mode   |
@@ -73,8 +74,9 @@ with no compatibility guarantee between revisions — so a schema `!!id` pinned 
 ## Workflow
 
 1. **Decide whether you need a schema at all.** Reading one document with no schema is one
-   constructor and one call — `new TsonTreeReader().read(text)`. `Tson.standard()` bootstraps the seven
-   standard libraries (meta, numeric, binary, net, uuid, http, core) and is what you need only once a *schema* is in play; a
+   constructor and one call — `new TsonTreeReader().read(text)`. `Tson.standard()` bootstraps the eight
+   standard libraries (meta, numeric, binary, net, uuid, http, docs, core) and is what you need only once a *schema*
+   is in play; a
    `Tson` that reads temporal.tn's `date`, `time`, `datetime`, `duration` and `period` is built with its library,
    `Tson.builder().standard().library(TsonTemporal.LIBRARY).build()`, schemaless `!date` included, and one that
    reads a policy document (`policy.tn`) with `TsonPolicy.LIBRARY`.
@@ -130,7 +132,7 @@ import io.ltr8.tson.compiler.*;    // the readers, writers, registries
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.tree.TsonValue;
 
-// the standard libraries (meta.tn, numeric.tn, binary.tn, net.tn, uuid.tn, http.tn, core.tn) and temporal.tn's
+// the standard libraries (meta.tn, numeric.tn, binary.tn, net.tn, uuid.tn, http.tn, docs.tn, core.tn) and temporal.tn's
 Tson tson = Tson.builder().standard().library(TsonTemporal.LIBRARY).build();
 
 String schema = """
@@ -344,8 +346,8 @@ project shipped exactly that bug.
 
 ## Fetching schemas
 
-Out of the box a `Tson` serves only the seven standard libraries' schemas (meta, numeric, binary, net, uuid, http,
-core), and
+Out of the box a `Tson` serves only the eight standard libraries' schemas (meta, numeric, binary, net, uuid, http,
+docs, core), and
 temporal.tn or policy.tn beside them when built with `TsonTemporal.LIBRARY` or `TsonPolicy.LIBRARY`:
 `SchemaAccess.registeredOnly()` is the default, so anything else must be registered first or reachable through a
 configured source. Two fetching sources ship, plus a non-fetching third:

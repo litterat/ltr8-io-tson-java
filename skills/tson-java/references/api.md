@@ -42,7 +42,7 @@ public final class Tson {
     public TsonCompiledSchemaLoader loader();
 
     public static final class Builder {
-        public Builder standard();   // appends numeric.tn, binary.tn, net.tn, uuid.tn, http.tn and core.tn,
+        public Builder standard();   // appends numeric.tn, binary.tn, net.tn, uuid.tn, http.tn, docs.tn and core.tn,
                                      // the standard libraries after the kernel
         public Builder library(TsonLibrary library);         // appended: a library follows every one it imports
         public Builder libraries(List<TsonLibrary> libraries);
@@ -55,8 +55,8 @@ public final class Tson {
 ```
 
 `Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
-holding the seven standard libraries' schemas — meta.tn (the kernel), numeric.tn, binary.tn, net.tn, uuid.tn, http.tn
-and core.tn —
+holding the eight standard libraries' schemas — meta.tn (the kernel), numeric.tn, binary.tn, net.tn, uuid.tn, http.tn,
+docs.tn and core.tn —
 linked once and shared by every `Tson` over the same libraries in the same order, every registry holding a copy of each
 that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
@@ -720,16 +720,17 @@ public final class TsonLibrary {                        // one pre-loaded docume
 ```
 
 `TsonKernel.LIBRARY` (`tson-schema`, `io.ltr8.tson.schema`) is meta.tn's, the kernel's, which every list starts with.
-`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds `NUMERIC`, `BINARY`, `NET`, `UUID`, `HTTP` and `CORE` as
-`TsonLibrary` values, and `ALL`, the seven in dependency order, the kernel's first. `NUMERIC` is `TsonNumeric.LIBRARY`,
-of the module `ltr8-tson-numeric` (`io.ltr8.tson.numeric`), which holds numeric.tn whole (`ID`, `SHA256`, `LIBRARY`, as
-`TsonTemporal` below); `NET` is `TsonInternet.LIBRARY`, of the module `ltr8-tson-internet` (`io.ltr8.tson.internet`),
-which holds net.tn whole on the same terms; `BINARY` is `TsonBinary.LIBRARY` (`ltr8-tson-binary`, `io.ltr8.tson.binary`,
-binary.tn), `UUID` `TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`, uuid.tn) and `HTTP` `TsonHttp.LIBRARY`
-(`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn), on the same terms. `tson-atom` requires the five transitively, core.tn
-importing their documents. temporal.tn is no standard library: its `TsonLibrary` is `TsonTemporal.LIBRARY`, of the
-module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and which the `tson` command
-composes:
+`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds `NUMERIC`, `BINARY`, `NET`, `UUID`, `HTTP`, `DOCS` and
+`CORE` as `TsonLibrary` values, and `ALL`, the eight in dependency order, the kernel's first. `NUMERIC` is
+`TsonNumeric.LIBRARY`, of the module `ltr8-tson-numeric` (`io.ltr8.tson.numeric`), which holds numeric.tn whole (`ID`,
+`SHA256`, `LIBRARY`, as `TsonTemporal` below); `NET` is `TsonInternet.LIBRARY`, of the module `ltr8-tson-internet`
+(`io.ltr8.tson.internet`), which holds net.tn whole on the same terms; `BINARY` is `TsonBinary.LIBRARY`
+(`ltr8-tson-binary`, `io.ltr8.tson.binary`, binary.tn), `UUID` `TsonUuid.LIBRARY` (`ltr8-tson-uuid`,
+`io.ltr8.tson.uuid`, uuid.tn) and `HTTP` `TsonHttp.LIBRARY` (`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn), on the
+same terms. `tson-atom` requires the five transitively, core.tn importing their documents. `DOCS` is `TsonDocs.LIBRARY`
+(`ltr8-tson-docs`, `io.ltr8.tson.docs`, docs.tn), the documentation annotations and no atom or record, which core.tn
+imports too. temporal.tn is no standard library: its `TsonLibrary` is `TsonTemporal.LIBRARY`, of the module
+`ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and which the `tson` command composes:
 
 ```java
 public final class TsonTemporal {

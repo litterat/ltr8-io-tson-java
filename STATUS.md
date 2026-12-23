@@ -88,9 +88,10 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       alone, hold their instances at their root (`integer`, `int32`, `bytes`, `date`, `uuid`) and their constructors
       under a map of their own (`numeric.decimal_type`, `binary.bytes_type`, `temporal.date_type`,
       `http.media_type_type`), uuid.tn's `uuid_type` at its root.
-      core.tn imports numeric.tn, binary.tn, net.tn, uuid.tn and http.tn and its root holds only the author annotations
-      (`@title`, `@deprecated`, …). A schema importing core reserves `meta`, `atom`, `numeric`, `unicode`, `net`,
-      `http`, `binary` and the root names of the kernel, the five libraries and core, so
+      docs.tn imports the kernel alone and holds the documentation annotations at its root (`@title`, `@deprecated`,
+      `@comment`, `@examples`). core.tn imports numeric.tn, binary.tn, net.tn, uuid.tn, http.tn and docs.tn and
+      declares nothing. A schema importing core reserves `meta`, `atom`, `numeric`, `unicode`, `net`,
+      `http`, `binary` and the root names of the kernel and the six libraries it imports, so
       `record`, `identifier`, `type_ref` and `kind` stay free; one importing only temporal.tn sees `date` and no `int32`.
       Any schema may contribute a member to a nested map, which stays its own
 - [x] A constructor is an ordinary record type (Part 2 §4.1) — `uuid_type`'s value is

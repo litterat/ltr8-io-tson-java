@@ -8,8 +8,8 @@ them. A rule stated there is not restated here.
 - `main` implements the *published* revision; a proposal branch merges when the spec lands and not before.
 - While a proposal branch is open, all work lands on it, a fix `main` could carry included.
 - The bundled schemas carry the proposing revision's identities from the proposal's first commit.
-- A bundled schema is a resource at the root of the module holding its library, and its resolved form a test resource
-  of the same module.
+- A bundled schema is a resource at the root of the module holding its library, and the kernel's resolved form a test
+  resource of `tson-schema`.
 - A Part 3 finding is a spec edit in the same session; a Part 1/2 finding is a register entry.
 - The register holds what is open, renumbers from #1 when a revision closes, and is self-contained.
 - Part 2 §13.2's artifact rows are the one digest pin no script writes.
@@ -48,23 +48,24 @@ root, outside every package, so `TsonLibrary` reads it without the package being
 `tson-schema`'s, served by `TsonBundledSchemas`.
 
 **§13.2 is the pin that silently drifts.** `scripts/restamp-bundled-schemas.sh` writes every pin in the repo, in
-dependency order (meta.tn; numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn and http.tn; core.tn; policy.tn), and the
+dependency order (meta.tn; numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and docs.tn; core.tn;
+policy.tn), and the
 getting-started example, which pins core and temporal and so has a digest that moves with them. It does not write Part 2
 §13.2's artifact rows, which are edited by hand so the table names the bytes beside it; its Part 1 and Guide rows stay
 at the revision those documents are. `tson hash <module>/src/main/resources/<name>.tn` is the check.
-`TsonBundledSchemas`, `TsonNumeric`, `TsonBinary`, `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp` and
-`TsonPolicy` (each of those libraries being its own module's), `InitCommand`, `README.md` and the CLI's `cli.tn` carry
+`TsonBundledSchemas`, `TsonNumeric`, `TsonBinary`, `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp`, `TsonDocs`
+and `TsonPolicy` (each of those libraries being its own module's), `InitCommand`, `README.md` and the CLI's `cli.tn` carry
 the published values too, and `CliProcessor` holds cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn
 (`SPEC-FEEDBACK.md` #29).
 
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what
 lets a schema change land across several commits with the integrity checks left on.
 
-**`meta-resolved.tn` and `core-resolved.tn` are the only external statement of what a conforming resolver
-produces**, which is why `ResolvedFixtureTest` compares them and why each changes with its document. A library's
-document has no resolved form here: the kernel's is the one the resolver is built against. Both are test resources of
-`tson-schema`, which `tson`'s and `tson-compiler`'s tests read off their classpath through its `testResources`
-configuration. Three things about the comparison are easy to undo:
+**`meta-resolved.tn` is the only external statement of what a conforming resolver produces**, which is why
+`ResolvedFixtureTest` compares it and why it changes with the kernel. No other bundled document has a resolved form
+here: the kernel's is the one the resolver is built against, and the others' entries are forms it already holds. It is
+a test resource of `tson-schema`, which `tson`'s and `tson-compiler`'s tests read off their classpath through its
+`testResources` configuration. Three things about the comparison are easy to undo:
 
 - **Key annotations are compared from the parsed text**, never through the bound document, which drops them: both
   sides would carry none and agree for the wrong reason.

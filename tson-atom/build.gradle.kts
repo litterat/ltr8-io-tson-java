@@ -16,6 +16,9 @@ dependencies {
     api(project(":ltr8-tson-internet"))
     api(project(":ltr8-tson-uuid"))
     api(project(":ltr8-tson-http"))
+    // docs.tn's library, `StandardLibraries.DOCS`. `implementation`: it binds no class, so a caller walking a schema
+    // over it names none of its module's.
+    implementation(project(":ltr8-tson-docs"))
 
     // temporal.tn's library, which a test of how a refusal from a library's own module is read composes.
     testImplementation(project(":ltr8-tson-temporal"))

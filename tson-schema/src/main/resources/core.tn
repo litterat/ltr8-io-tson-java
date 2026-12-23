@@ -1,41 +1,15 @@
-!!id:"https://tson.io/2027/41/m/core.tn?sha256=cd869645b157f575a81974d164a77a6e8f293b3ab3908cffae9a8c0a88ff21f6"
+!!id:"https://tson.io/2027/41/m/core.tn?sha256=3fab40deca2ddbaf7d853be79eef20946569e3566a590d49e5093709670bd654"
 !!import:"https://tson.io/2027/41/m/numeric.tn?sha256=bec57d0218afe40b0f12b76f84e3457342c2348b0902d7cce91a2498aa45303b"
 !!import:"https://tson.io/2027/41/m/binary.tn?sha256=0a2147c0a780da5ebd7b8715cd0deee1079851d1fafd56c3d32d46a4df95a72f"
 !!import:"https://tson.io/2027/41/m/net.tn?sha256=8e3736b69c67a57d2213ec6f4a950ad686a0c56f32fb7875d2cd0a5ba2c97c1b"
 !!import:"https://tson.io/2027/41/m/uuid.tn?sha256=6f3ff5944b748a39efcaccc38d6efc752e9d31159060c8736e19537014559731"
 !!import:"https://tson.io/2027/41/m/http.tn?sha256=74da3fa4ea763fd2440db2c10fee9a145709b4489950eb5ae0619106732f5dbe"
+!!import:"https://tson.io/2027/41/m/docs.tn?sha256=eb72cbc44b7db2361bfb2d70dacdcd6d58be8971aad3a9ba14ef110ff0db5a92"
 @doc:"""
-  TSON core: the numeric, binary, network, UUID and media types in one import.
-  It imports numeric.tn, binary.tn, net.tn, uuid.tn and http.tn, and declares
-  the author annotations, none of which changes what a type admits
-  ([TSON-SCHEMA] §6, §9). A schema naming a temporal type imports temporal.tn
+  TSON core: the numeric, binary, network, UUID and media types and the
+  documentation annotations in one import. It imports numeric.tn, binary.tn,
+  net.tn, uuid.tn, http.tn and docs.tn, and declares nothing of its own
+  ([TSON-SCHEMA] §9). A schema naming a temporal type imports temporal.tn
   beside it.
   """
-!schema {
-  @doc:"""
-    Marks a definition or field as deprecated, written bare before it:
-    `@deprecated`.
-    """
-  deprecated => @meta.annotation void
-
-  @doc:"A short human-readable name for a definition or field."
-  title => @meta.annotation text
-
-  @doc:"""
-    A note for a schema's maintainers, which a documentation tool leaves out.
-    """
-  comment => @meta.annotation text
-
-  @doc:"""
-    Example values for a definition or field. Each is the text a reader is
-    shown, conventionally the value in TSON notation, and nothing parses or
-    checks one.
-    """
-  examples => @meta.annotation [text]
-
-  @doc:"Marks a field a consumer may read but not write."
-  read_only => @meta.annotation void
-
-  @doc:"Marks a field a consumer may write but not read."
-  write_only => @meta.annotation void
-}
+!schema {}

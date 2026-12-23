@@ -26,7 +26,7 @@ class CliProcessorTest {
 
     private static final List<TsonLibrary> CANDIDATES = List.of(TsonKernel.LIBRARY, StandardLibraries.NUMERIC,
             StandardLibraries.BINARY, TsonTemporal.LIBRARY, StandardLibraries.NET, StandardLibraries.UUID,
-            StandardLibraries.HTTP, StandardLibraries.CORE, TsonPolicy.LIBRARY);
+            StandardLibraries.HTTP, StandardLibraries.DOCS, StandardLibraries.CORE, TsonPolicy.LIBRARY);
 
     private static final String TEMPORAL_IMPORT =
             "!!import:\"" + TsonTemporal.ID + "?sha256=" + TsonTemporal.SHA256 + "\"\n";

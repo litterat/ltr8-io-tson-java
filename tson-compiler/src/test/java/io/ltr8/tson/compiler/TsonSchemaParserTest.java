@@ -1090,9 +1090,9 @@ class TsonSchemaParserTest {
     }
 
     @Test
-    void coreTypeLibraryParses() {
-        SchemaDocument doc = parse(BundledTexts.text("core.tn"));
-        assertFalse(doc.body().declarations().isEmpty());
+    void coreAndDocsParse() {
+        assertTrue(parse(BundledTexts.text("core.tn")).body().declarations().isEmpty(), "core.tn declares nothing");
+        assertEquals(4, parse(BundledTexts.text("docs.tn")).body().declarations().size());
     }
 
 
