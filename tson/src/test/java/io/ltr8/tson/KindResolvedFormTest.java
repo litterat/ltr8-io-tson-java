@@ -1,9 +1,10 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.RefBody;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -29,7 +30,7 @@ class KindResolvedFormTest {
             }""";
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(BundledLibraries.schemaModelContext()));
     }
 
     @Test

@@ -4,7 +4,6 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
@@ -14,6 +13,10 @@ import io.ltr8.tson.library.RivalWaypoint;
 import io.ltr8.tson.library.Waypoint;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.temporal.TsonTemporal;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.numeric.TsonNumeric;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -112,12 +115,6 @@ class LibraryBindingTest {
         };
     }
 
-    private static List<TsonLibrary> standardWithTemporal() {
-        List<TsonLibrary> libraries = new ArrayList<>(StandardLibraries.ALL);
-        libraries.add(TsonTemporal.LIBRARY);
-        return libraries;
-    }
-
     private static TsonLibrary.Builder library(String text) {
         return TsonLibrary.of(new TsonSchemaParser(text).parseSchemaDocument().id().orElseThrow(),
                 new TsonSchemaParser(text).contentHash().orElseThrow(), () -> text);
@@ -129,12 +126,12 @@ class LibraryBindingTest {
 
     @Test
     void everyEntryAStandardLibraryDeclaresAtAPathBindsItsClassOrIsRefusedBeforeTheConsumer() throws Exception {
-        DataBindContext context = Tson.builder().standard().library(TsonTemporal.LIBRARY)
-                .config(consumerBinding(answeringEverything(standardWithTemporal()))).build().dataBindContext();
+        DataBindContext context = BundledTson.builder()
+                .config(consumerBinding(answeringEverything(BundledLibraries.LIBRARIES))).build().dataBindContext();
         List<String> classless = new ArrayList<>();
 
-        for (TsonLibrary library : List.of(StandardLibraries.NUMERIC, TsonTemporal.LIBRARY,
-                StandardLibraries.NET)) {
+        for (TsonLibrary library : List.of(TsonNumeric.LIBRARY, TsonTemporal.LIBRARY,
+                TsonInternet.LIBRARY)) {
             for (var declared : new TsonSchemaParser(library.text()).parseSchemaDocument().body().declarations()
                     .entrySet()) {
                 String name = declared.getKey();
@@ -159,8 +156,8 @@ class LibraryBindingTest {
 
     @Test
     void aLibraryWhoseClassesAreNoneOfTheModelsBindsDataTheConsumerBinds() throws Exception {
-        DataBindContext context = Tson.builder().standard().library(TsonTemporal.LIBRARY)
-                .config(consumerBinding(answeringEverything(standardWithTemporal()))).build().dataBindContext();
+        DataBindContext context = BundledTson.builder()
+                .config(consumerBinding(answeringEverything(BundledLibraries.LIBRARIES))).build().dataBindContext();
 
         assertEquals(ConsumerClass.class, context.nameBinder().resolve("policy.processor"));
     }
@@ -297,7 +294,7 @@ class LibraryBindingTest {
     @Test
     void aLibrarysTypeBoundByStatedNameReadsInBindModeAtTheRootAndUnderAConsumersSchemaAndWritesBack() {
         TsonLibrary geo = library(GEO).binds("geo.waypoint", Point.class).build();
-        Tson tson = Tson.builder().standard().library(geo)
+        Tson tson = BundledTson.builder().library(geo)
                 .config(consumerBinding(DataNameBinder.ofMap(Map.of("trip", Trip.class)))).build();
         tson.resolve(TRIP);
 

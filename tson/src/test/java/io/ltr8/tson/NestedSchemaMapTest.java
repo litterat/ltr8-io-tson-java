@@ -11,6 +11,7 @@ import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonRecord;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -47,7 +48,7 @@ class NestedSchemaMapTest {
             }""";
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults()
+        return BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, GEO)))));
     }
 

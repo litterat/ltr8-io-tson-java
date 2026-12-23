@@ -1,6 +1,5 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
@@ -10,7 +9,6 @@ import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ApplyBody;
@@ -23,6 +21,8 @@ import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.TypeSlots;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -99,9 +99,9 @@ class TypeInPlaceSubstitutionTest {
         SchemaSource source = uri -> SCHEMA;
         DataBindContext context = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "bound", Bound.class))
-                        .orElse(SchemaModelNameBinder.INSTANCE))
+                        .orElse(BundledLibraries.MODEL_BINDER))
                 .build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context));
     }
 
@@ -209,7 +209,7 @@ class TypeInPlaceSubstitutionTest {
      */
     @Test
     void theExplicitSpellingAndTheSugarAreOneResolvedForm() {
-        var entries = Tson.standard().resolve(SPELLINGS).entries();
+        var entries = BundledTson.of().resolve(SPELLINGS).entries();
         RecordBody explicit = (RecordBody) entries.get("explicit");
         RecordBody sugar = (RecordBody) entries.get("sugar");
         for (String field : List.of("a", "m", "s", "r", "b")) {
@@ -225,7 +225,7 @@ class TypeInPlaceSubstitutionTest {
      */
     @Test
     void noConstructorsApplicationStandsInResolvedOutput() {
-        var entries = Tson.standard().resolve(SPELLINGS).entries();
+        var entries = BundledTson.of().resolve(SPELLINGS).entries();
         for (String name : entries.keySet()) {
             Top value = entries.get(name);
             List<ApplyBody> held = new ArrayList<>();
@@ -244,7 +244,7 @@ class TypeInPlaceSubstitutionTest {
     // ── What the declaration still judges, now that the forms are written in place ─────────────
 
     private static List<Diagnostic> problems(String declarations) {
-        return Tson.standard().validateSchema("""
+        return BundledTson.of().validateSchema("""
                 !!id:"https://example.test/type-in-place-rules.tn"
                 !!import:"%s"
                 !!import:"%s"
@@ -337,7 +337,7 @@ class TypeInPlaceSubstitutionTest {
         SchemaValidationException refused = assertThrows(SchemaValidationException.class,
                 () -> TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/read.tn", List.of(),
                         Map.<String, Top>of("r", r)),
-                        new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)));
+                        new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES)));
         assertTrue(refused.getMessage().contains("unresolved reference 'T'"), refused.getMessage());
     }
 

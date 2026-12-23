@@ -4,6 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ReadException;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class DiagnosticsReceiverTest {
     @Test
     void theThrowingReceiverStopsAtTheFirstProblem() {
         ReadException thrown = assertThrows(ReadException.class,
-                () -> new TsonObjectReader().read(THREE_BAD, Three.class));
+                () -> BundledLibraries.objectReader().read(THREE_BAD, Three.class));
 
         assertEquals(Optional.of("/a"), thrown.diagnostic().path());
         assertEquals(Diagnostic.Code.TYPE_MISMATCH, thrown.diagnostic().code());
@@ -41,7 +42,7 @@ class DiagnosticsReceiverTest {
     void aCollectorGathersEveryProblemInDocumentOrder() {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
 
-        new TsonObjectReader().withDiagnostics(problems).read(THREE_BAD, Three.class);
+        BundledLibraries.objectReader().withDiagnostics(problems).read(THREE_BAD, Three.class);
 
         assertEquals(List.of("/a", "/b", "/c"), problems.diagnostics().stream().map(d -> d.path().orElseThrow()).toList());
     }
@@ -50,7 +51,7 @@ class DiagnosticsReceiverTest {
     void aCollectorIsEmptyWhenNothingIsWrong() {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
 
-        Three value = new TsonObjectReader().withDiagnostics(problems).read("{ a: 1  b: 2  c: 3 }", Three.class);
+        Three value = BundledLibraries.objectReader().withDiagnostics(problems).read("{ a: 1  b: 2  c: 3 }", Three.class);
 
         assertEquals(new Three(1, 2, 3), value);
         assertTrue(problems.isEmpty());
@@ -69,14 +70,14 @@ class DiagnosticsReceiverTest {
         };
 
         assertThrows(IllegalStateException.class,
-                () -> new TsonObjectReader().withDiagnostics(cappedAtTwo).read(THREE_BAD, Three.class));
+                () -> BundledLibraries.objectReader().withDiagnostics(cappedAtTwo).read(THREE_BAD, Three.class));
 
         assertEquals(List.of("/a", "/b"), seen);
     }
 
     @Test
     void withDiagnosticsLeavesTheReaderItWasDerivedFromUnchanged() {
-        TsonObjectReader reader = new TsonObjectReader();
+        TsonObjectReader reader = BundledLibraries.objectReader();
 
         reader.withDiagnostics(DiagnosticsReceiver.collecting()).read(THREE_BAD, Three.class);
 

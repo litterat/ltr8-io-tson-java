@@ -8,6 +8,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,7 +39,7 @@ class JsonNestedChoiceTest {
             }
             """;
 
-    private static final Tson TSON = Tson.of(ProcessorConfig.defaults()
+    private static final Tson TSON = BundledTson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
 
     private static final Json JSON = Json.of(TSON.schemaRegistry());
@@ -123,13 +124,14 @@ class JsonNestedChoiceTest {
 
     @Test
     void aBoundNestedChoiceReceivesTheSameValueInBothEncodings() {
-        Tson bound = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding()));
+        Tson bound = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(binding()));
         bound.resolve(SCHEMA);
         H fromJson = Json.of(bound.schemaRegistry()).objectReader().withSchema(ID).readAs("""
                         {"o": {"$type": "narrow", "$value": 5}, "al": {"$type": "narrow_alias", "$value": "s"},
                          "f": {"$type": "boolean", "$value": true}, "os": [{"$type": "narrow", "$value": "t"}]}""",
                         "h", H.class);
-        H fromTson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
+        H fromTson = BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(binding())).objectReader().read("!!import:\"" + ID
                 + "\"\n!h { o: !narrow 5  al: !narrow_alias \"s\"  f: !boolean true  os: [ !narrow \"t\" ] }", H.class);
 
@@ -156,7 +158,7 @@ class JsonNestedChoiceTest {
                   outer    => ( boolean | narrow_x )
                   h        => { o?: outer }
                 }""".formatted(subject, foreign));
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of((SchemaSource) documents::get)));
 
         assertEquals(List.of(), tson.validate("!!import:\"" + subject + "\"\n!h { o: !narrow_x 5 }"));

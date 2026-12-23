@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.annotation.Transparent;
 import io.ltr8.bind.DataBindContext;
@@ -35,6 +34,7 @@ import io.ltr8.tson.compiler.TsonObjectReaderTest.UserFractionBridge;
 import io.ltr8.tson.compiler.TsonObjectReaderTest.UserFractionHolder;
 import io.ltr8.tson.compiler.TsonObjectReaderTest.UriHolder;
 import io.ltr8.tson.compiler.TsonObjectReaderTest.UuidHolder;
+import io.ltr8.tson.bundled.BundledLibraries;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,8 +49,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TsonObjectWriterTest {
 
     // Host types on: a union member written as `!circle` is read back by the tag naming its class.
-    private final TsonObjectReader reader = new TsonObjectReader().withHostTypes();
-    private final TsonObjectWriter writer = new TsonObjectWriter();
+    private final TsonObjectReader reader = BundledLibraries.objectReader().withHostTypes();
+    private final TsonObjectWriter writer = BundledLibraries.objectWriter();
 
     @Test
     void writeSimpleRecord() throws DataBindException {
@@ -184,7 +184,8 @@ class TsonObjectWriterTest {
     @Test
     void writeTransparentUnionMemberRegisteredAsAnAtomWritesNoTag() throws DataBindException {
         DataBindContext context = DataBindContext.builder().registerAtom(Label.class, new LabelBridge()).build();
-        assertEquals("{ labelled: \"x\" }", new TsonObjectWriter(context).toTson(new LabelledHolder(new Label("x"))));
+        assertEquals("{ labelled: \"x\" }", BundledLibraries.objectWriter(context)
+                .toTson(new LabelledHolder(new Label("x"))));
     }
 
     @Test
@@ -305,8 +306,8 @@ class TsonObjectWriterTest {
     void writeRationalComplexDurationRoundTripThroughDataBridges() throws DataBindException {
         DataBindContext fractionContext = DataBindContext.builder()
                 .registerAtom(UserFraction.class, new UserFractionBridge()).build();
-        TsonObjectReader fractionReader = new TsonObjectReader(fractionContext);
-        TsonObjectWriter fractionWriter = new TsonObjectWriter(fractionContext);
+        TsonObjectReader fractionReader = BundledLibraries.objectReader(fractionContext);
+        TsonObjectWriter fractionWriter = BundledLibraries.objectWriter(fractionContext);
         UserFractionHolder fraction = fractionReader.read("{ value: !rational \"2/3\" }", UserFractionHolder.class);
         String fractionTson = fractionWriter.toTson(fraction);
         assertEquals("{ value: !rational \"2/3\" }", fractionTson);
@@ -314,8 +315,8 @@ class TsonObjectWriterTest {
 
         DataBindContext complexContext = DataBindContext.builder()
                 .registerAtom(UserComplex.class, new UserComplexBridge()).build();
-        TsonObjectReader complexReader = new TsonObjectReader(complexContext);
-        TsonObjectWriter complexWriter = new TsonObjectWriter(complexContext);
+        TsonObjectReader complexReader = BundledLibraries.objectReader(complexContext);
+        TsonObjectWriter complexWriter = BundledLibraries.objectWriter(complexContext);
         UserComplexHolder complex = complexReader.read("{ value: !complex 3+4i }", UserComplexHolder.class);
         // UserComplexBridge.toData() goes through BigDecimal.valueOf(double), which reflects
         // Double.toString()'s own canonical form -- "3.0", not "3" -- for a whole-number double.
@@ -323,8 +324,8 @@ class TsonObjectWriterTest {
 
         DataBindContext durationContext = DataBindContext.builder()
                 .registerAtom(UserDuration.class, new UserDurationBridge()).build();
-        TsonObjectReader durationReader = WithTemporal.objectReader(durationContext);
-        TsonObjectWriter durationWriter = WithTemporal.objectWriter(durationContext);
+        TsonObjectReader durationReader = BundledLibraries.objectReader(durationContext);
+        TsonObjectWriter durationWriter = BundledLibraries.objectWriter(durationContext);
         UserDurationHolder duration =
                 durationReader.read("{ value: !duration PT4H5M6S }", UserDurationHolder.class);
         assertEquals("{ value: !duration \"PT4H5M6S\" }", durationWriter.toTson(duration));

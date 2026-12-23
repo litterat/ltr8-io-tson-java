@@ -4,6 +4,7 @@ import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DirectDefinitionShapeTest {
 
     private static TsonSchema resolve(String id, String declarations) {
-        return Tson.standard().resolve("""
+        return BundledTson.of().resolve("""
                 !!id:"https://example.test/%s.tn"
                 !!import:"%s"
                 !!import:"%s"

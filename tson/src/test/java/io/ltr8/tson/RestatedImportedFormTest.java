@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledTson;
 
 /**
  * A schema restating a form an import writes ([TSON-SCHEMA] §8.2): a type written in place is no entry, and a
@@ -23,7 +24,7 @@ class RestatedImportedFormTest {
     /** meta.tn writes {@code [meta.type_ref]} in place; a declaration of the same form is this schema's own. */
     @Test
     void aFormAnImportWritesInPlaceIsDeclaredWithoutACollision() {
-        assertDoesNotThrow(() -> Tson.standard().resolve("""
+        assertDoesNotThrow(() -> BundledTson.of().resolve("""
                 !!id:"https://example.test/restated-form.tn"
                 !!import:"%s"
                 !!import:"%s"
@@ -36,7 +37,7 @@ class RestatedImportedFormTest {
     /** The same one layer down, through core.tn's {@code set}. */
     @Test
     void aConsumerConstructingWithItsImportsConstructorLinks() {
-        assertDoesNotThrow(() -> Tson.standard().resolve("""
+        assertDoesNotThrow(() -> BundledTson.of().resolve("""
                 !!id:"https://example.test/restated-form-core.tn"
                 !!import:"%s"
                 !!import:"%s"
@@ -51,7 +52,7 @@ class RestatedImportedFormTest {
     @Test
     void aLocalDeclarationShadowingAnImportedNameCollides() {
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                () -> Tson.standard().resolve("""
+                () -> BundledTson.of().resolve("""
                         !!id:"https://example.test/shadowing.tn"
                         !!import:"%s"
                         !!import:"%s"

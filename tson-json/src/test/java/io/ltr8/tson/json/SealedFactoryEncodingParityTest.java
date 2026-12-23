@@ -10,6 +10,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ class SealedFactoryEncodingParityTest {
 
     /** A processor that has not yet registered the schema -- resolving an already-registered one is an error. */
     private static Tson processor() {
-        return Tson.of(ProcessorConfig.defaults()
+        return BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
     }
 

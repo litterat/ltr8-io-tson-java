@@ -5,6 +5,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
+import io.ltr8.tson.bundled.BundledJson;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;
@@ -53,7 +54,7 @@ class JsonBaseSyntaxDiagnosticTest {
         void reports_it_on_the_object_path_too() {
             DiagnosticsCollector problems = new DiagnosticsCollector();
 
-            Person person = JsonObjectReader.standard().withDiagnostics(problems)
+            Person person = BundledJson.objectReader().withDiagnostics(problems)
                     .read("{\"name\": \"ada\", \"age\": }", Person.class);
 
             assertNull(person);
@@ -77,7 +78,7 @@ class JsonBaseSyntaxDiagnosticTest {
         void keeps_the_value_level_problems_it_found_before_the_syntax_failed() {
             DiagnosticsCollector problems = new DiagnosticsCollector();
 
-            JsonObjectReader.standard().withDiagnostics(problems)
+            BundledJson.objectReader().withDiagnostics(problems)
                     .read("{\"name\": 1, \"age\": \"x\", ", Person.class);
 
             List<Diagnostic.Code> codes = problems.diagnostics().stream().map(Diagnostic::code).toList();
@@ -101,7 +102,7 @@ class JsonBaseSyntaxDiagnosticTest {
         @Test
         void carries_the_position_into_a_stack_trace_without_repeating_it_in_the_message() {
             ReadException thrown = assertThrows(ReadException.class,
-                    () -> JsonObjectReader.standard().read("{\"name\": }", Person.class));
+                    () -> BundledJson.objectReader().read("{\"name\": }", Person.class));
 
             assertFalse(thrown.getMessage().contains("at line"), thrown.getMessage());
             assertTrue(thrown.toString().contains("at line"), thrown.toString());

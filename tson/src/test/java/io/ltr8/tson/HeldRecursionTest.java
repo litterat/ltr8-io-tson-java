@@ -6,6 +6,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,7 +38,7 @@ class HeldRecursionTest {
     }
 
     private static List<Diagnostic> problems(String declarations) {
-        return Tson.standard().validateSchema(schema(declarations));
+        return BundledTson.of().validateSchema(schema(declarations));
     }
 
     /** One schema error at each of {@code entries}, in order, the first's message holding each fragment. */
@@ -145,7 +146,7 @@ class HeldRecursionTest {
                 !!import:"%s"
                 !schema {
                 %s}""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, NODE);
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(
                 SchemaSource.ofMap(Map.of("https://example.test/nodes.tn", nodes)))));
         String importing = schema("  wrap => <T> { label: text  n: node<T> }\n  wrap_text => wrap<text>")
                 .replace("!schema", "!!import:\"https://example.test/nodes.tn\"\n!schema");
@@ -186,7 +187,7 @@ class HeldRecursionTest {
         assertEquals(List.of(), problems(declarations));
         String text = schema(declarations);
         SchemaSource source = uri -> text;
-        TsonValue read = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))).treeReader()
+        TsonValue read = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))).treeReader()
                 .read("!!import:\"" + ID + "\"\n!wrap_text { label: l  n: { value: a  next: { value: b } } }");
         assertEquals("b", read.get("n").get("next").get("value").asString().orElseThrow(), read::toString);
     }

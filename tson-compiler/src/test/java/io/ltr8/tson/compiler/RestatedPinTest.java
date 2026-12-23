@@ -2,8 +2,8 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -25,7 +25,7 @@ class RestatedPinTest {
                 !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema
                 """ + body;
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), uri -> {
+        return BundledLibraries.registry(BundledLibraries.schemaModelContext(), uri -> {
             if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }

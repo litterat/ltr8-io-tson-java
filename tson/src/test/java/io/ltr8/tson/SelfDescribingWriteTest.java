@@ -1,8 +1,6 @@
 package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.WriteException;
-import io.ltr8.tson.compiler.TsonTreeWriter;
-import io.ltr8.tson.compiler.TsonTreeReader;
 import io.ltr8.tson.base.io.ByteSink;
 
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -11,6 +9,8 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.tree.TsonAtom;
 import io.ltr8.tson.tree.TsonRecord;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -54,7 +54,7 @@ class SelfDescribingWriteTest {
             }
             throw new IllegalStateException("no schema for " + uri);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     /** The default is a bare value -- what a writer is usually asked for, and what `describing` opts out of. */
@@ -143,20 +143,20 @@ class SelfDescribingWriteTest {
      */
     @Test
     void bothWritersWriteToAnyByteSink() {
-        TsonValue value = new TsonTreeReader().read("{ sku: \"A-1\"  note: \"h\\u00e9llo\" }");
+        TsonValue value = BundledLibraries.treeReader().read("{ sku: \"A-1\"  note: \"h\\u00e9llo\" }");
 
         java.nio.ByteBuffer buffer = java.nio.ByteBuffer.allocate(256);
-        new TsonTreeWriter().write(value, ByteSink.of(buffer));
+        BundledLibraries.treeWriter().write(value, ByteSink.of(buffer));
         buffer.flip();
         byte[] fromBuffer = new byte[buffer.remaining()];
         buffer.get(fromBuffer);
 
         java.io.ByteArrayOutputStream stream = new java.io.ByteArrayOutputStream();
-        new TsonTreeWriter().write(value, stream);
+        BundledLibraries.treeWriter().write(value, stream);
 
         assertArrayEquals(stream.toByteArray(), fromBuffer,
                 "a sink and a stream must produce the same bytes");
-        assertEquals(new TsonTreeWriter().toTson(value),
+        assertEquals(BundledLibraries.treeWriter().toTson(value),
                 new String(fromBuffer, java.nio.charset.StandardCharsets.UTF_8),
                 "and the same document toTson builds through an Appendable");
     }

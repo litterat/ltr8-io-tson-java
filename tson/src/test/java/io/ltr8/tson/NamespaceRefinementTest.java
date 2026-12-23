@@ -6,7 +6,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.source.SchemaAccess;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.NamespaceBody;
@@ -16,6 +15,8 @@ import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.tree.TsonMap;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -59,7 +60,7 @@ class NamespaceRefinementTest {
             }""";
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> API_SCHEMA)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> API_SCHEMA)));
     }
 
     private static String data(String body) {
@@ -305,9 +306,9 @@ class NamespaceRefinementTest {
     }
 
     private static Tson binding() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> API_SCHEMA))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> API_SCHEMA))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("method", Method.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
+                                .orElse(BundledLibraries.MODEL_BINDER)).build()));
     }
 }

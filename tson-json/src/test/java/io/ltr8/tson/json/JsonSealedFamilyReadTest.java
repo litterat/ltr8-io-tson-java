@@ -3,6 +3,7 @@ package io.ltr8.tson.json;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -45,7 +46,7 @@ class JsonSealedFamilyReadTest {
             """;
 
     private static Json json() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
         return Json.of(tson.schemaRegistry());
     }

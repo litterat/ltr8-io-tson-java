@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.Position;
@@ -12,12 +11,12 @@ import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.compiler.AsLinked;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -52,7 +51,7 @@ class PositionalReadErrorsTest {
     }
 
     private static TsonCompiledSchema compile(TsonSchema linkedSchema) {
-        TsonCompiledVocabularyRegistry core = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
+        TsonCompiledVocabularyRegistry core = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         return TsonCompiledSchemaRegistry.tree(core).compile(linkedSchema);
     }
 
@@ -74,7 +73,7 @@ class PositionalReadErrorsTest {
         Map<SchemaMap.Declaration, Position> declarationPositions = schemaParser.declarationPositions();
 
         Map<String, Top> entries = new LinkedHashMap<>();
-        DefinitionResolver resolver = new DefinitionResolver(StandardAtoms.VOCABULARY,
+        DefinitionResolver resolver = new DefinitionResolver(BundledLibraries.VOCABULARY,
                 (type, value) -> { throw new UnsupportedOperationException("not exercised by this test"); },
                 name -> null, entries::get);
 

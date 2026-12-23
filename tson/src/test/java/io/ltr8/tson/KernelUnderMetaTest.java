@@ -1,9 +1,6 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.numeric.TsonNumeric;
-import io.ltr8.tson.bundled.TemporalTson;
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.binary.TsonBinary;
@@ -24,6 +21,9 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.uuid.schema.UuidType;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.base.SchemaReference;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
+import io.ltr8.tson.docs.TsonDocs;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class KernelUnderMetaTest {
 
-    private static final String DOCS = StandardLibraries.DOCS.id();
+    private static final String DOCS = TsonDocs.LIBRARY.id();
 
     private static List<Diagnostic> problems(String body) {
         return problems("https://tson.io/2027/41/m/core.tn", body);
@@ -59,7 +59,7 @@ class KernelUnderMetaTest {
     private static List<Diagnostic> problems(List<String> imported, String body) {
         StringBuilder imports = new StringBuilder();
         imported.forEach(id -> imports.append("!!import:\"").append(id).append("\"\n"));
-        return TemporalTson.standard().validateSchema("""
+        return BundledTson.of().validateSchema("""
                 !!id:"https://example.test/k.tn"
                 %s!schema {
                 %s
@@ -68,7 +68,7 @@ class KernelUnderMetaTest {
     }
 
     private static TsonSchema linked(String id) {
-        return TemporalTson.standard().schemaRegistry().get(id).orElseThrow();
+        return BundledTson.of().schemaRegistry().get(id).orElseThrow();
     }
 
     /**
@@ -227,7 +227,7 @@ class KernelUnderMetaTest {
      */
     @Test
     void metaIsOneOpenNamespaceAcrossItsContributors() {
-        TsonSchema linked = Tson.standard().resolve("""
+        TsonSchema linked = BundledTson.of().resolve("""
                 !!id:"https://example.test/contributes.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema { meta => !schema { code_type => unicode.text_type & { max_length?: = 4 } } }
@@ -388,9 +388,9 @@ class KernelUnderMetaTest {
     @Test
     void theNumericLibraryStandsOnTheKernelAlone() {
         assertEquals(List.of(SchemaReference.parse(TsonBundledSchemas.META_ID).identity()),
-                io.ltr8.tson.compiler.TsonDocumentPeek.of(io.ltr8.tson.atom.StandardLibraries.NUMERIC.text()).header()
+                io.ltr8.tson.compiler.TsonDocumentPeek.of(TsonNumeric.LIBRARY.text()).header()
                         .imports().stream().map(id -> SchemaReference.parse(id).identity()).toList());
-        Tson numericOnly = Tson.builder().library(io.ltr8.tson.atom.StandardLibraries.NUMERIC).build();
+        Tson numericOnly = Tson.builder().library(TsonNumeric.LIBRARY).build();
         TsonSchema numeric = numericOnly.schemaRegistry().get(TsonNumeric.ID).orElseThrow();
         RecordBody size = (RecordBody) numeric.entries().get("numeric.integer_size");
         assertEquals(io.ltr8.tson.schema.meta.TypeRef.of("integer"), size.fields().get("bits").type());
@@ -457,7 +457,7 @@ class KernelUnderMetaTest {
     /** {@code integer} is numeric.tn's root entry, and a refinement of it names it bare. */
     @Test
     void aRefinementNamesTheKernelsInstanceBare() {
-        TsonSchema schema = Tson.standard().resolve("""
+        TsonSchema schema = BundledTson.of().resolve("""
                 !!id:"https://example.test/r.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema { small => !integer ^ { min: 0 } }
@@ -503,25 +503,25 @@ class KernelUnderMetaTest {
      */
     @Test
     void theSchemaModelBindsTheKernelDocumentsDeclarations() throws Exception {
-        assertEquals(RecordBody.class, SchemaModelNameBinder.INSTANCE.resolve("meta.record"));
-        assertEquals(UuidType.class, SchemaModelNameBinder.INSTANCE.resolve("uuid_type"));
-        assertEquals(RecordField.class, SchemaModelNameBinder.INSTANCE.resolve("meta.record_field"));
-        assertEquals(Ipv4Type.class, SchemaModelNameBinder.INSTANCE.resolve("net.ipv4_type"));
+        assertEquals(RecordBody.class, BundledLibraries.MODEL_BINDER.resolve("meta.record"));
+        assertEquals(UuidType.class, BundledLibraries.MODEL_BINDER.resolve("uuid_type"));
+        assertEquals(RecordField.class, BundledLibraries.MODEL_BINDER.resolve("meta.record_field"));
+        assertEquals(Ipv4Type.class, BundledLibraries.MODEL_BINDER.resolve("net.ipv4_type"));
         assertEquals(io.ltr8.tson.numeric.schema.DecimalType.class,
-                SchemaModelNameBinder.INSTANCE.resolve("numeric.decimal_type"));
+                BundledLibraries.MODEL_BINDER.resolve("numeric.decimal_type"));
         assertEquals(io.ltr8.tson.temporal.schema.DateType.class,
-                SchemaModelNameBinder.of(WithTemporal.LIBRARIES).resolve("temporal.date_type"));
+                SchemaModelNameBinder.of(BundledLibraries.LIBRARIES).resolve("temporal.date_type"));
         assertEquals(io.ltr8.tson.binary.schema.BytesType.class,
-                SchemaModelNameBinder.INSTANCE.resolve("binary.bytes_type"));
+                BundledLibraries.MODEL_BINDER.resolve("binary.bytes_type"));
         assertEquals(io.ltr8.tson.temporal.schema.DateTimeType.class,
-                SchemaModelNameBinder.of(WithTemporal.LIBRARIES).resolve("temporal.datetime_type"));
+                SchemaModelNameBinder.of(BundledLibraries.LIBRARIES).resolve("temporal.datetime_type"));
         assertEquals(io.ltr8.tson.numeric.schema.IntegerType.class,
-                SchemaModelNameBinder.INSTANCE.resolve("numeric.integer_type"));
+                BundledLibraries.MODEL_BINDER.resolve("numeric.integer_type"));
         assertEquals(io.ltr8.tson.schema.unicode.TextType.class,
-                SchemaModelNameBinder.INSTANCE.resolve("unicode.text_type"));
-        assertThrows(io.ltr8.bind.DataBindException.class, () -> SchemaModelNameBinder.INSTANCE.resolve("record"));
+                BundledLibraries.MODEL_BINDER.resolve("unicode.text_type"));
+        assertThrows(io.ltr8.bind.DataBindException.class, () -> BundledLibraries.MODEL_BINDER.resolve("record"));
         assertThrows(io.ltr8.bind.DataBindException.class,
-                () -> SchemaModelNameBinder.INSTANCE.resolve("meta.short_text_type"));
+                () -> BundledLibraries.MODEL_BINDER.resolve("meta.short_text_type"));
     }
 
     /**
@@ -530,7 +530,7 @@ class KernelUnderMetaTest {
      */
     @Test
     void theRootTagIsTheSpellingOfTheKernelsSchema() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(BundledLibraries.schemaModelContext()));
         List<Diagnostic> problems = new java.util.ArrayList<>();
         tson.treeReader().withImports(List.of(TsonBundledSchemas.META_ID)).withDiagnostics(problems::add)
                 .readAs("!schema { a => !meta.record { fields: {} } }", KernelNames.SCHEMA);

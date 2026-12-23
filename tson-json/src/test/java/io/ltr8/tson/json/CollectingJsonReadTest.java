@@ -4,6 +4,7 @@ import io.ltr8.bind.annotation.Record;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ReadException;
+import io.ltr8.tson.bundled.BundledJson;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;
@@ -28,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayNameGeneration(DisplayNameGenerator.ReplaceUnderscores.class)
 class CollectingJsonReadTest {
 
-    private static final JsonObjectReader READER = JsonObjectReader.standard();
+    private static final JsonObjectReader READER = BundledJson.objectReader();
 
     public record Person(String name, int age) {
     }

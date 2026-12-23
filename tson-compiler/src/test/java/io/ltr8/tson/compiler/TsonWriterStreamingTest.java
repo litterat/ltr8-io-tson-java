@@ -4,6 +4,7 @@ import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.tree.TsonArray;
 import io.ltr8.tson.tree.TsonAtom;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -66,9 +67,9 @@ class TsonWriterStreamingTest {
         Person value = new Person("Ada", 36);
         RecordingStream out = new RecordingStream();
 
-        new TsonObjectWriter().write(value, out);
+        BundledLibraries.objectWriter().write(value, out);
 
-        assertEquals(new TsonObjectWriter().toTson(value), out.text());
+        assertEquals(BundledLibraries.objectWriter().toTson(value), out.text());
     }
 
     @Test
@@ -76,9 +77,9 @@ class TsonWriterStreamingTest {
         TsonValue node = TsonArray.of(TsonAtom.of("a"), TsonAtom.of(BigInteger.ONE));
         RecordingStream out = new RecordingStream();
 
-        new TsonTreeWriter().write(node, out);
+        BundledLibraries.treeWriter().write(node, out);
 
-        assertEquals(new TsonTreeWriter().toTson(node), out.text());
+        assertEquals(BundledLibraries.treeWriter().toTson(node), out.text());
     }
 
     /** UTF-8 ([TSON-DATA] §9.1), not the platform default -- the one thing a stream API can get wrong silently. */
@@ -87,9 +88,10 @@ class TsonWriterStreamingTest {
         Person value = new Person("Ada Lovelace — éà中", 36);
         RecordingStream out = new RecordingStream();
 
-        new TsonObjectWriter().write(value, out);
+        BundledLibraries.objectWriter().write(value, out);
 
-        assertArrayEquals(new TsonObjectWriter().toTson(value).getBytes(StandardCharsets.UTF_8), out.bytes.toByteArray(),
+        assertArrayEquals(BundledLibraries.objectWriter().toTson(value).getBytes(StandardCharsets.UTF_8),
+                out.bytes.toByteArray(),
                 "the stream's bytes are the document's UTF-8 encoding");
     }
 
@@ -102,7 +104,7 @@ class TsonWriterStreamingTest {
     void theStreamIsFlushedAndNotClosed() {
         RecordingStream out = new RecordingStream();
 
-        new TsonObjectWriter().write(new Person("Ada", 36), out);
+        BundledLibraries.objectWriter().write(new Person("Ada", 36), out);
 
         assertFalse(out.text().isEmpty(), "flushed: the document reached the stream");
         assertFalse(out.closed, "not closed: the stream belongs to the caller");
@@ -120,7 +122,7 @@ class TsonWriterStreamingTest {
         }
         RecordingStream out = new RecordingStream();
 
-        new TsonTreeWriter().write(TsonArray.of(elements.toArray(new TsonValue[0])), out);
+        BundledLibraries.treeWriter().write(TsonArray.of(elements.toArray(new TsonValue[0])), out);
 
         assertTrue(out.writes.size() > 1,
                 "arrived in " + out.writes.size() + " write(s) -- one would mean the document was materialised first");
@@ -132,9 +134,9 @@ class TsonWriterStreamingTest {
     void anAppendableSinkTakesTheDocumentToo() {
         StringBuilder out = new StringBuilder("prefix: ");
 
-        new TsonObjectWriter().write(new Person("Ada", 36), out);
+        BundledLibraries.objectWriter().write(new Person("Ada", 36), out);
 
-        assertEquals("prefix: " + new TsonObjectWriter().toTson(new Person("Ada", 36)), out.toString());
+        assertEquals("prefix: " + BundledLibraries.objectWriter().toTson(new Person("Ada", 36)), out.toString());
     }
 
     /**
@@ -162,7 +164,7 @@ class TsonWriterStreamingTest {
         };
 
         UncheckedIOException thrown = assertThrows(UncheckedIOException.class,
-                () -> new TsonObjectWriter().write(new Person("Ada", 36), failing));
+                () -> BundledLibraries.objectWriter().write(new Person("Ada", 36), failing));
 
         assertEquals("sink is gone", thrown.getCause().getMessage());
     }

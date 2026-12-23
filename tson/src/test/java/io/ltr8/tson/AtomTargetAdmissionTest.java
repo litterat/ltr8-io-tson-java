@@ -7,7 +7,8 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -48,9 +49,9 @@ class AtomTargetAdmissionTest {
                 %s
                 }
                 """.formatted(decls);
-        DataNameBinder binder = name -> "t".equals(name) ? bound : SchemaModelNameBinder.INSTANCE.resolve(name);
+        DataNameBinder binder = name -> "t".equals(name) ? bound : BundledLibraries.MODEL_BINDER.resolve(name);
         SchemaSource source = uri -> schema;
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
     }
 

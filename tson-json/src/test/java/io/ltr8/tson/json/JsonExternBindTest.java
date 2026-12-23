@@ -10,6 +10,7 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.EntryKey;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -112,7 +113,7 @@ class JsonExternBindTest {
         return ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)).withDataBindContext(BINDING);
     }
 
-    private static final Tson TSON = Tson.of(config());
+    private static final Tson TSON = BundledTson.of(config());
     private static final Json JSON = Json.of(TSON.schemaRegistry());
 
     static {

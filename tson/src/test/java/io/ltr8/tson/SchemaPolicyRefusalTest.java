@@ -5,6 +5,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,7 +37,7 @@ class SchemaPolicyRefusalTest {
     }
 
     private static List<Diagnostic> refusals(String declarations) {
-        List<Diagnostic> problems = Tson.standard().validateSchema("""
+        List<Diagnostic> problems = BundledTson.of().validateSchema("""
                 !!id:"https://example.test/refusal.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
@@ -110,7 +111,7 @@ class SchemaPolicyRefusalTest {
      */
     @Test
     void theInstanceStatesThePolicyThatRefusedTheName() {
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.ASCII_ONLY)));
 
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, tson.validateSchema("""
@@ -138,10 +139,10 @@ class SchemaPolicyRefusalTest {
         String document = "!p" + CYR_A + "y 1";
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT, Diagnostic.Code.UNKNOWN_TYPE_REF),
-                Tson.standard().validate(document).stream().map(Diagnostic::code).toList(),
+                BundledTson.of().validate(document).stream().map(Diagnostic::code).toList(),
                 "the default policy refuses a mixed-script type-ref");
 
-        List<Diagnostic> relaxed = Tson.of(ProcessorConfig.defaults()
+        List<Diagnostic> relaxed = BundledTson.of(ProcessorConfig.defaults()
                         .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE)
                                 .permitting(Character.UnicodeScript.LATIN, Character.UnicodeScript.CYRILLIC)))
                 .validate(document);

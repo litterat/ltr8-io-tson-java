@@ -8,7 +8,6 @@ import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.stream.TsonEvent;
 import io.ltr8.tson.compiler.stream.TsonEventSource;
 import io.ltr8.tson.schema.TsonSchema;
@@ -20,6 +19,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.compiler.AsLinked;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -66,7 +66,7 @@ class StreamingLazinessTest {
     }
 
     private static TsonCompiledSchema compile(TsonSchema linkedSchema) {
-        TsonCompiledVocabularyRegistry core = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
+        TsonCompiledVocabularyRegistry core = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         return TsonCompiledSchemaRegistry.tree(core).compile(linkedSchema);
     }
 

@@ -6,6 +6,7 @@ import io.ltr8.tson.base.policy.*;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -37,7 +38,7 @@ class ProcessorPolicyConfigTest {
 
     @Test
     void theWholePolicyRoundTripsThroughTheInstance() {
-        assertEquals(TIGHTENED, Tson.of(ProcessorConfig.defaults().withProcessorPolicy(TIGHTENED)).processorPolicy());
+        assertEquals(TIGHTENED, BundledTson.of(ProcessorConfig.defaults().withProcessorPolicy(TIGHTENED)).processorPolicy());
     }
 
     /**
@@ -48,7 +49,7 @@ class ProcessorPolicyConfigTest {
     void theSchemaRegistryStatesTheConfigItsSchemasAreLinkedUnder() {
         SchemaAccess access = SchemaAccess.of(SchemaSource.registeredOnly());
         ProcessorConfig config = ProcessorConfig.defaults().withProcessorPolicy(TIGHTENED).withSchemaAccess(access);
-        Tson tson = Tson.of(config);
+        Tson tson = BundledTson.of(config);
         ProcessorConfig stated = tson.schemaRegistry().config();
 
         assertEquals(TIGHTENED, stated.processorPolicy());
@@ -64,7 +65,7 @@ class ProcessorPolicyConfigTest {
      */
     @Test
     void theComponentSettersReachTheSameValue() {
-        Tson piecewise = Tson.of(ProcessorConfig.defaults()
+        Tson piecewise = BundledTson.of(ProcessorConfig.defaults()
                 .withIdentifierPolicy(TIGHTENED.identifierPolicy())
                 .withTokenPolicy(TIGHTENED.tokenPolicy())
                 .withLimits(TIGHTENED.limits()));
@@ -80,7 +81,7 @@ class ProcessorPolicyConfigTest {
      */
     @Test
     void statingOneComponentLeavesTheOthersAlone() {
-        ProcessorPolicy stated = Tson.of(ProcessorConfig.defaults()
+        ProcessorPolicy stated = BundledTson.of(ProcessorConfig.defaults()
                         .withLimits(LimitsPolicy.defaults().withMaxDepth(8))
                         .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.ASCII_ONLY)))
                 .processorPolicy();
@@ -94,7 +95,7 @@ class ProcessorPolicyConfigTest {
     /** A component stated after the whole policy refines it; the policy is not a floor the components clear. */
     @Test
     void aComponentStatedAfterTheWholePolicyRefinesIt() {
-        ProcessorPolicy stated = Tson.of(ProcessorConfig.defaults()
+        ProcessorPolicy stated = BundledTson.of(ProcessorConfig.defaults()
                         .withProcessorPolicy(TIGHTENED)
                         .withLimits(LimitsPolicy.defaults()))
                 .processorPolicy();
@@ -110,7 +111,8 @@ class ProcessorPolicyConfigTest {
      */
     @Test
     void theIdentifierHalfOfAWholePolicyReachesTheLinker() {
-        List<Diagnostic> refused = Tson.of(ProcessorConfig.defaults().withProcessorPolicy(TIGHTENED)).validateSchema("""
+        List<Diagnostic> refused = BundledTson.of(ProcessorConfig.defaults().withProcessorPolicy(TIGHTENED))
+                .validateSchema("""
                 !!id:"https://example.test/whole-policy.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
@@ -124,7 +126,7 @@ class ProcessorPolicyConfigTest {
     /** And the limits half reaches a read, the other component that has to travel past the report. */
     @Test
     void theLimitsHalfOfAWholePolicyReachesARead() {
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withProcessorPolicy(ProcessorPolicy.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(3))));
 
         assertEquals(LimitsPolicy.defaults().withMaxDepth(3), tson.limitsPolicy());
@@ -145,6 +147,6 @@ class ProcessorPolicyConfigTest {
                 """.formatted("{ a: ".repeat(levels), " }".repeat(levels));
 
         assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED),
-                Tson.standard().validateSchema(schema).stream().map(Diagnostic::code).toList());
+                BundledTson.of().validateSchema(schema).stream().map(Diagnostic::code).toList());
     }
 }

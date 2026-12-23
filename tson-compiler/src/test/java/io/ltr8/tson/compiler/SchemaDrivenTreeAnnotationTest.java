@@ -2,10 +2,10 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -73,7 +73,7 @@ class SchemaDrivenTreeAnnotationTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledVocabularyRegistry core =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source);
         return (TsonValue) TsonCompiledSchemaRegistry.tree(core).get(SCHEMA_ID).get("shape")
                 .read(TestDocuments.document(data));
     }
@@ -190,8 +190,8 @@ class SchemaDrivenTreeAnnotationTest {
 
         // Preserving: the re-read is schemaless, and the written text carries the schema's own type-refs,
         // which nothing is in scope to define on the way back in.
-        String written = new TsonTreeWriter().toTson(shape);
-        TsonValue reread = new TsonTreeReader().preservingUnknownTypeRefs().read(written);
+        String written = BundledLibraries.treeWriter().toTson(shape);
+        TsonValue reread = BundledLibraries.treeReader().preservingUnknownTypeRefs().read(written);
 
         assertEquals(List.of("doc"), names(reread));
         assertEquals(List.of("label"), names(reread.get("name")));

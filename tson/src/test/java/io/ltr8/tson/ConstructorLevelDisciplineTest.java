@@ -5,6 +5,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,8 @@ class ConstructorLevelDisciplineTest {
                 !schema {
                 %s }
                 """.formatted(firstImport, secondImport, declarations);
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, source)))))
+        return BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, source)))))
                 .validateSchema(source);
     }
 
@@ -64,7 +66,7 @@ class ConstructorLevelDisciplineTest {
                   composed => c & { extra: meta.identifier }
                 }
                 """;
-        var entries = Tson.standard().resolve(source).entries();
+        var entries = BundledTson.of().resolve(source).entries();
 
         assertTrue(TypeChain.supertypesOf(entries.get("c")).contains("meta.top"), "the base-kind composition");
         assertTrue(TypeChain.supertypesOf(entries.get("composed")).contains("meta.top"),
@@ -118,7 +120,7 @@ class ConstructorLevelDisciplineTest {
                   plan => !steps { first => "a"  second => "b" }
                 }
                 """;
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(libraryId, library)))));
 
         assertEquals(List.of(), tson.validateSchema(library));

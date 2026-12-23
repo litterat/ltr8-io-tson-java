@@ -14,6 +14,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -99,7 +100,7 @@ class ImportedVocabularyTest {
             Set.of("io.ltr8.tson.compiler.consumer"), Map.of());
 
     private static DataBindContext consumerContext() {
-        return SchemaModelNameBinder.contextExtendedWith(CONSUMER_NAMES);
+        return BundledLibraries.contextExtendedWith(CONSUMER_NAMES);
     }
 
     private static TsonCompiledVocabularyRegistry core(DataBindContext context) {
@@ -111,7 +112,7 @@ class ImportedVocabularyTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(context, source);
+        return BundledLibraries.registry(context, source);
     }
 
     /** An API document importing the vocabulary above, named for the case so each test gets its own identity. */
@@ -179,7 +180,7 @@ class ImportedVocabularyTest {
      */
     @Test
     void theVocabularyRecordBindsToTheRegisteredJavaClass() throws Exception {
-        DataNameBinder binder = SchemaModelNameBinder.extendedWith(CONSUMER_NAMES);
+        DataNameBinder binder = SchemaModelNameBinder.extendedWith(CONSUMER_NAMES, BundledLibraries.LIBRARIES);
         assertEquals(Operation.class, binder.resolve("operation"),
                 "the name binder is the whole of the registration");
         assertEquals(io.ltr8.tson.schema.meta.RecordBody.class, binder.resolve("meta.record"),
@@ -384,7 +385,7 @@ class ImportedVocabularyTest {
     void resolvedOutputCarriesTheOperations() {
         Top entry = linked("write", SEARCH).entries().get("api");
 
-        String written = new TsonObjectWriter(consumerContext()).toTson(entry).replaceAll("\\s+", " ");
+        String written = BundledLibraries.objectWriter(consumerContext()).toTson(entry).replaceAll("\\s+", " ");
 
         // No `kind` is written: §8.1's output has no field for one. What
         // identifies a namespace entry in output is its value -- the constructor's instance the entry is.

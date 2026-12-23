@@ -6,6 +6,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,7 +39,7 @@ class DirectApplicationDeclarationTest {
     }
 
     private static TsonSchema resolve(String id, String declarations) {
-        return Tson.standard().resolve(schema(id, declarations));
+        return BundledTson.of().resolve(schema(id, declarations));
     }
 
     private static List<String> named(TsonSchema linked, String prefix) {
@@ -143,7 +144,7 @@ class DirectApplicationDeclarationTest {
     /** And the tag a document writes is that name. */
     @Test
     void anAbstractBaseDispatchesOnTheDeclaredName() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(schema("dad7", FAMILY));
 
         TsonValue value = tson.treeReader().withSchema("https://example.test/dad7.tn")

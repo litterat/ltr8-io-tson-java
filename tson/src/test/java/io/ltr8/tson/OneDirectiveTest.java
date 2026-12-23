@@ -6,6 +6,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,7 @@ class OneDirectiveTest {
                 .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                 .map(Map.Entry::getValue).findFirst()
                 .orElseThrow(() -> new IllegalStateException("unexpected fetch: " + uri));
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     /** A data document may import several schemas, and its root names a type of any of them. */

@@ -1,18 +1,17 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,8 +40,8 @@ class CoreConfigTest {
 
     private static TsonCompiledVocabularyRegistry coreOver(ProcessorConfig config) {
         return new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(config
-                .withDataBindContext(SchemaModelNameBinder.defaultContext())
-                .withSchemaAccess(SchemaAccess.of(SOURCE)), StandardLibraries.ALL));
+                .withDataBindContext(BundledLibraries.schemaModelContext())
+                .withSchemaAccess(SchemaAccess.of(SOURCE)), BundledLibraries.LIBRARIES));
     }
 
     @Test

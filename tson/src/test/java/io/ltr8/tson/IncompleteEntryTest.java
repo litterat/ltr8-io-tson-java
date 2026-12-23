@@ -16,6 +16,7 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonArray;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -62,7 +63,7 @@ class IncompleteEntryTest {
             """);
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(DOCUMENTS))));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(DOCUMENTS))));
     }
 
     private static String schema(String body) {
@@ -432,7 +433,7 @@ class IncompleteEntryTest {
 
     @Test
     void anImportedIncompleteEntryIsJudgedByItsOwnSchemasLink() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(
                 "https://example.test/bad.tn", """
                         !!id:"https://example.test/bad.tn"
                         !!import:"https://tson.io/2027/41/m/core.tn"
@@ -536,7 +537,7 @@ class IncompleteEntryTest {
 
     @Test
     void anImportedAliasRestatesTheSlot() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(
                 "https://example.test/labels.tn", """
                         !!id:"https://example.test/labels.tn"
                         !!import:"https://tson.io/2027/41/m/core.tn"

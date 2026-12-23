@@ -1,12 +1,11 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -29,7 +28,7 @@ class ForwardReferenceResolutionTest {
                 !schema {
                 """ + body + "\n}\n";
         SchemaResolver resolver =
-                new SchemaResolver(new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext()));
+                new SchemaResolver(BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext()));
         return resolver.resolveSchema(new TsonSchemaParser(document).parseSchemaDocument());
     }
 

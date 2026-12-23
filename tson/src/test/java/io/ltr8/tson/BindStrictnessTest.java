@@ -9,12 +9,13 @@ import io.ltr8.bind.annotation.Unbound;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import java.util.List;
 import java.util.Optional;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.tson.compiler.TsonObjectWriter;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
@@ -93,8 +94,8 @@ class BindStrictnessTest {
 
     private static Tson tson(String schema, Class<?> bound) {
         SchemaSource source = uri -> schema;
-        DataNameBinder binder = name -> "order".equals(name) ? bound : SchemaModelNameBinder.INSTANCE.resolve(name);
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        DataNameBinder binder = name -> "order".equals(name) ? bound : BundledLibraries.MODEL_BINDER.resolve(name);
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
     }
 
@@ -261,9 +262,9 @@ class BindStrictnessTest {
     private static Tson moneyTson(boolean registered) {
         SchemaSource source = uri -> MONEY_SCHEMA;
         DataNameBinder binder = name -> "order".equals(name) ? OrderPriced.class
-                : SchemaModelNameBinder.INSTANCE.resolve(name);
+                : BundledLibraries.MODEL_BINDER.resolve(name);
         DataBindContext.Builder builder = DataBindContext.builder().nameBinder(binder);
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext((registered ? builder.registerAtom(Money.class, new MoneyBridge())
                         : builder).build()));
     }

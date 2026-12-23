@@ -4,6 +4,7 @@ import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
+import io.ltr8.tson.bundled.BundledTson;
 
 import org.junit.jupiter.api.Test;
 
@@ -72,7 +73,7 @@ class RestatedFieldAnnotationsTest {
             """.formatted(ID);
 
     private static RecordField field(String type, String name) {
-        TsonSchema linked = Tson.standard().resolve(SCHEMA);
+        TsonSchema linked = BundledTson.of().resolve(SCHEMA);
         RecordBody body = (RecordBody) linked.entries().get(type);
         return body.fields().entrySet().stream().filter(f -> f.getKey().equals(name))
                 .map(java.util.Map.Entry::getValue).findFirst().orElseThrow();

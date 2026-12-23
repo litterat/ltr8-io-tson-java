@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.tree.TsonMap;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,7 +33,7 @@ class SchemalessTreeAnnotationTest {
      * one by default, which is {@code TypeTagCheck}'s business, not this test's.
      */
     private static TsonValue read(String source) {
-        return new TsonTreeReader().preservingUnknownTypeRefs().read(source);
+        return BundledLibraries.treeReader().preservingUnknownTypeRefs().read(source);
     }
 
     /** The annotation names on a node, in order -- what §3.1's ordering/multiplicity rules are stated over. */
@@ -133,7 +134,7 @@ class SchemalessTreeAnnotationTest {
         // the value it annotates.
         TsonValue root = read("@doc:\"an order\" !order { tier: @deprecated GOLD }");
 
-        assertEquals("@doc:\"an order\" !order { tier: @deprecated \"GOLD\" }", new TsonTreeWriter().toTson(root));
+        assertEquals("@doc:\"an order\" !order { tier: @deprecated \"GOLD\" }", BundledLibraries.treeWriter().toTson(root));
     }
 
     @Test
@@ -152,7 +153,7 @@ class SchemalessTreeAnnotationTest {
                 """;
         TsonValue once = read(source);
 
-        String written = new TsonTreeWriter().toTson(once);
+        String written = BundledLibraries.treeWriter().toTson(once);
         TsonValue twice = read(written);
 
         assertEquals(once, twice, () -> "round trip lost something; wrote: " + written);

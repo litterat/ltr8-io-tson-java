@@ -7,7 +7,6 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.EnumBody;
@@ -20,6 +19,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.compiler.AsLinked;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -158,7 +158,7 @@ class RecordClosureTest {
                         new Token("NONE", Token.Form.UNQUOTED))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/bind-closure.tn",
                 List.of(), entries);
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
+        DataBindContext context = BundledLibraries.schemaModelContext();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(AsLinked.of(schema),
                 ValueReaderFactoryRegistry.bind(context));
         DiagnosticsCollector problems = new DiagnosticsCollector();

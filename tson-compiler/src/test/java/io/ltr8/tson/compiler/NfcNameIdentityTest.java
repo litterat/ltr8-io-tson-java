@@ -4,6 +4,7 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.tree.TsonMap;
 import io.ltr8.tson.tree.TsonRecord;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,7 +31,7 @@ class NfcNameIdentityTest {
     private static final String NFD = "cafe" + new String(Character.toChars(0x0301));
 
     private static TsonValue read(String source) {
-        return new TsonTreeReader().read(source);
+        return BundledLibraries.treeReader().read(source);
     }
 
     @Test

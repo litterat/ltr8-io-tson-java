@@ -4,10 +4,10 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -31,8 +31,8 @@ class CheckpointBindingTest {
     @Test
     void aCheckpointAnswersNoBindingAndDefersAClassThatCannotBeDescribed() {
         DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(
-                Map.of("held", Unreadable.class)).orElse(SchemaModelNameBinder.INSTANCE)).build();
-        TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(context,
+                Map.of("held", Unreadable.class)).orElse(BundledLibraries.MODEL_BINDER)).build();
+        TsonCompiledVocabularyRegistry core = BundledLibraries.registry(context,
                 SchemaSource.ofMap(Map.of()));
         Map<String, Top> entries = new LinkedHashMap<>();
         entries.put("held", RecordBody.of(RecordBody.fieldMap()));

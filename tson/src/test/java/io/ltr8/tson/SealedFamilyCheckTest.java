@@ -4,6 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -58,7 +59,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void theAnnotationSpellingNamesNoType() {
-        assertTrue(problems(Tson.standard(), "retired", """
+        assertTrue(problems(BundledTson.of(), "retired", """
                 {
                   pet => @abstract { name: text }
                 }""").contains("does not name a type"));
@@ -68,7 +69,7 @@ class SealedFamilyCheckTest {
 
     @Test
     void aWellFormedSealedFamilyLoads() {
-        isClean(Tson.standard(), "happy", """
+        isClean(BundledTson.of(), "happy", """
                 {
                   pet => abstract { pet_type: text =?  name: text }
                   dog => pet & { pet_type?: = "dog"  breed: text }
@@ -85,7 +86,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void aSubtypePinningTheSelectorDoesNotCarryTheMark() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         String schema = schema("inherit", """
                 {
                   pet => abstract { pet_type: text =?  name: text }
@@ -109,7 +110,7 @@ class SealedFamilyCheckTest {
     /** §5.10's 2x2: the pins are distinct as tuples, in the base's declaration order. */
     @Test
     void aMatrixFamilyIsDistinctAsTuples() {
-        isClean(Tson.standard(), "matrix", """
+        isClean(BundledTson.of(), "matrix", """
                 {
                   cell => abstract { row: text =?  col: text =?  v: int32 }
                   a1 => cell & { row?: = "a"  col?: = "1" }
@@ -123,14 +124,14 @@ class SealedFamilyCheckTest {
     @Test
     void anAbstractRecordWithNoDiscriminatorIsTagDispatched() {
         // No selector is no defect: the members are selected by the tag, which is ABSTRACT's own reading.
-        isClean(Tson.standard(), "nodisc", "{ pet => abstract { name: text } }");
+        isClean(BundledTson.of(), "nodisc", "{ pet => abstract { name: text } }");
     }
 
     @Test
     void anAbstractRecordWithADiscriminatorIsTheFamilyBase() {
         // The spelling the design settles on: 'abstract' states that the record has no values of its own,
         // and the '=?' field states what its members are selected by. There is no second mark.
-        isClean(Tson.standard(), "absdisc", "{ pet => abstract { pet_type: text =?  name: text }"
+        isClean(BundledTson.of(), "absdisc", "{ pet => abstract { pet_type: text =?  name: text }"
                 + "  dog => pet & { pet_type: = \"dog\" } }");
     }
 
@@ -138,16 +139,16 @@ class SealedFamilyCheckTest {
     void aSelectorImpliesAbstractAndTheMarkIsAnAssertion() {
         // The record's members pin the selector, so it is the base they are selected from and has no values
         // of its own: ABSTRACT is derived, and 'abstract' beside it asserts what the body already says.
-        isClean(Tson.standard(), "opendisc",
+        isClean(BundledTson.of(), "opendisc",
                 "{ pet => { pet_type: text =?  name: text }  dog => pet & { pet_type: = \"dog\" } }");
-        isClean(Tson.standard(), "markeddisc",
+        isClean(BundledTson.of(), "markeddisc",
                 "{ pet => abstract { pet_type: text =?  name: text }  dog => pet & { pet_type: = \"dog\" } }");
     }
 
     /** `final` says nothing may extend it, where a selector says its members do. */
     @Test
     void aFinalRecordWithASelectorIsRefused() {
-        assertTrue(problems(Tson.standard(), "finaldisc",
+        assertTrue(problems(BundledTson.of(), "finaldisc",
                 "{ pet => final { pet_type: text =?  name: text } }")
                 .contains("could never exist"));
     }
@@ -156,7 +157,7 @@ class SealedFamilyCheckTest {
 
     @Test
     void composingOntoAFinalRecordIsRefused() {
-        assertTrue(problems(Tson.standard(), "compose", """
+        assertTrue(problems(BundledTson.of(), "compose", """
                 {
                   base => final { x: int32 }
                   sub  => base & { y: int32 }
@@ -165,7 +166,7 @@ class SealedFamilyCheckTest {
 
     @Test
     void aCompositionOnlyRestatingAFinalRecordsFieldIsRefused() {
-        assertTrue(problems(Tson.standard(), "restate", """
+        assertTrue(problems(BundledTson.of(), "restate", """
                 {
                   base => final { x: int32 }
                   sub  => base & { x?: int32 = 1 }
@@ -178,7 +179,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void subtractingFromAFinalRecordIsAdmissible() {
-        isClean(Tson.standard(), "subtract", """
+        isClean(BundledTson.of(), "subtract", """
                 {
                   base => final { x: int32  y: int32 }
                   cut  => base - { y }
@@ -189,7 +190,7 @@ class SealedFamilyCheckTest {
 
     @Test
     void aSelectorMustBeRequired() {
-        assertTrue(problems(Tson.standard(), "optsel",
+        assertTrue(problems(BundledTson.of(), "optsel",
                 "{ pet => abstract { pet_type?: text =?  name: text } }")
                 .contains("is a discriminator ('=?') that may be omitted"));
     }
@@ -201,7 +202,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void aSelectorMustBeAnAtomOrAnEnum() {
-        assertTrue(problems(Tson.standard(), "recsel", """
+        assertTrue(problems(BundledTson.of(), "recsel", """
                 {
                   inner => { q: text }
                   pet => abstract { pet_type: inner =?  name: text }
@@ -216,7 +217,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void aSelectorMayNotBeAGroupMember() {
-        assertTrue(problems(Tson.standard(), "grpsel",
+        assertTrue(problems(BundledTson.of(), "grpsel",
                 "{ pet => abstract { name: text  ( pet_type: text =? | other: text ) } }")
                 .contains("a field group member takes no value modifier"));
     }
@@ -225,7 +226,7 @@ class SealedFamilyCheckTest {
 
     @Test
     void aSubtypeThatDoesNotPinTheSelectorIsRefused() {
-        assertTrue(problems(Tson.standard(), "nopin", """
+        assertTrue(problems(BundledTson.of(), "nopin", """
                 {
                   pet => abstract { pet_type: text =?  name: text }
                   bird => pet & { wings: int32 }
@@ -235,7 +236,7 @@ class SealedFamilyCheckTest {
     /** A default is omissible, so it cannot dispatch -- a pin and nothing else (§5.2). */
     @Test
     void aDefaultIsNotAPin() {
-        assertTrue(problems(Tson.standard(), "defpin", """
+        assertTrue(problems(BundledTson.of(), "defpin", """
                 {
                   pet => abstract { pet_type: text =?  name: text }
                   dog => pet & { pet_type?: text ~ "dog" }
@@ -244,7 +245,7 @@ class SealedFamilyCheckTest {
 
     @Test
     void twoSubtypesPinningOneValueAreRefused() {
-        assertTrue(problems(Tson.standard(), "dup", """
+        assertTrue(problems(BundledTson.of(), "dup", """
                 {
                   pet => abstract { pet_type: text =?  name: text }
                   dog => pet & { pet_type?: = "dog"  breed: text }
@@ -259,7 +260,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void collidingMembersAreNamedByTheDeclarationsThatCollide() {
-        String refusal = problems(Tson.standard(), "displayed", """
+        String refusal = problems(BundledTson.of(), "displayed", """
                 {
                   pet => abstract { pet_type: text =? }
                   pet_of => <V> pet & { pet: V }
@@ -281,7 +282,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void pinsThatDifferOnlyInRadixCollide() {
-        assertTrue(problems(Tson.standard(), "radix", """
+        assertTrue(problems(BundledTson.of(), "radix", """
                 {
                   code => abstract { id: int32 =?  name: text }
                   a => code & { id?: = 255  x: text }
@@ -292,7 +293,7 @@ class SealedFamilyCheckTest {
     /** And the same for scale, §5.5 making {@code 1} and {@code 1.0} one number. */
     @Test
     void pinsThatDifferOnlyInScaleCollide() {
-        assertTrue(problems(Tson.standard(), "scale", """
+        assertTrue(problems(BundledTson.of(), "scale", """
                 {
                   code => abstract { id: number =?  name: text }
                   a => code & { id?: = 1  x: text }
@@ -314,7 +315,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void aMemberAppliedAtAUseSiteIsRefused() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("use-site", "{\n" + MEMBER_PARAMETRIC + """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("use-site", "{\n" + MEMBER_PARAMETRIC + """
                   kennel => { k: dog_of<text> }
                 }"""));
 
@@ -332,7 +333,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void aMemberAppliedInsideAParametricRecordIsRefusedAtItsApplication() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("in-template", "{\n" + MEMBER_PARAMETRIC
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("in-template", "{\n" + MEMBER_PARAMETRIC
                 + """
                   kennel_of => <T> { d: dog_of<T> }
                   kt        => kennel_of<text>
@@ -346,7 +347,7 @@ class SealedFamilyCheckTest {
     /** The declared spelling of the same member loads, and a use site writes its name. */
     @Test
     void aDeclaredMemberLoads() {
-        isClean(Tson.standard(), "declared", "{\n" + MEMBER_PARAMETRIC + """
+        isClean(BundledTson.of(), "declared", "{\n" + MEMBER_PARAMETRIC + """
                   dogs   => dog_of<text>
                   kennel => { k: dogs }
                 }""");
@@ -355,7 +356,7 @@ class SealedFamilyCheckTest {
     /** A record in place that joins no family loads -- an application of a family's base included. */
     @Test
     void anApplicationThatJoinsNoFamilyLoadsAtAUseSite() {
-        isClean(Tson.standard(), "no-family", """
+        isClean(BundledTson.of(), "no-family", """
                 {
                   outcome => abstract <T> { code: T }
                   box     => <T> { v: T }
@@ -389,7 +390,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void anImporterAddingAnUnpinnedSubtypeIsRefused() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(BASE);
 
         List<Diagnostic> diagnostics = tson.validateSchema(importer("nopin", "{ bird => pet & { wings: int32 } }"));
@@ -401,7 +402,7 @@ class SealedFamilyCheckTest {
     /** And the new sibling can collide with an imported one. */
     @Test
     void anImporterCollidingWithAnImportedPinIsRefused() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(BASE);
 
         List<Diagnostic> diagnostics = tson.validateSchema(
@@ -418,7 +419,7 @@ class SealedFamilyCheckTest {
      */
     @Test
     void twoImportsAddingCollidingMembersAreRefusedAtTheImporter() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(BASE);
         tson.resolve(importer("cats", "{ cat => pet & { pet_type?: = \"cat\"  indoor: boolean } }"));
         tson.resolve(importer("kittens", "{ kitten => pet & { pet_type?: = \"cat\"  age: int32 } }"));
@@ -440,7 +441,7 @@ class SealedFamilyCheckTest {
     /** And two imports adding distinct members load together. */
     @Test
     void twoImportsAddingDistinctMembersLoad() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(BASE);
         tson.resolve(importer("cats", "{ cat => pet & { pet_type?: = \"cat\"  indoor: boolean } }"));
         tson.resolve(importer("birds", "{ bird => pet & { pet_type?: = \"bird\"  wings: int32 } }"));
@@ -456,7 +457,7 @@ class SealedFamilyCheckTest {
     /** An importer that adds a well-formed member is not refused, and neither is the family it joins. */
     @Test
     void anImporterAddingAProperlyPinnedSubtypeLoads() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(BASE);
 
         assertEquals(List.of(), tson.validateSchema(

@@ -2,8 +2,8 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.bundled.BundledTexts;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -128,7 +128,7 @@ class TsonSchemaStripperTest {
 
     @Test
     void stripsEveryBundledSchemaToValidSyntax() {
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             String source = BundledTexts.fetch(id);
             String stripped = TsonSchemaStripper.strip(source);
 

@@ -1,6 +1,5 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
@@ -8,6 +7,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SourcePosition;
+import io.ltr8.tson.bundled.BundledTson;
 import java.time.Period;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +41,7 @@ class PeriodRangeTest {
     private static final Tson TSON = governing();
 
     private static Tson governing() {
-        Tson tson = TemporalTson.of(ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("box", Box.class))).build()));
         tson.resolve(SCHEMA);
         return tson;
@@ -107,7 +107,7 @@ class PeriodRangeTest {
     void aSchemaStatingSuchAPeriodIsASchemaError() {
         for (String declaration : new String[] {"t => !period ^ { max: P9999999999M }",
                 "t => { p?: period ~ P9999999999M }"}) {
-            List<Diagnostic> reported = TemporalTson.standard().validateSchema("""
+            List<Diagnostic> reported = BundledTson.of().validateSchema("""
                     !!id:"https://example.test/period-range-schema.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
                     !!import:"https://tson.io/2027/41/m/core.tn"

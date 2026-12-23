@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.TsonTypeReader;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -32,7 +33,7 @@ class PositionalNameTest {
             }""";
 
     private static List<Diagnostic> read(String data) {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         TsonTypeReader<?> holder = tson.treeRegistry().compile(tson.resolve(SCHEMA)).get("holder");
         List<Diagnostic> reported = new ArrayList<>();
         Object value = holder.read(TestDocuments.document(data, reported::add));
@@ -77,7 +78,7 @@ class PositionalNameTest {
     @Test
     void aNameFillsThePositionalRecordFieldInASchemaDocument() {
         for (String fields : List.of("{ p => text }", "{ p => { type: text } }")) {
-            assertEquals(List.of(), Tson.standard().validateSchema("""
+            assertEquals(List.of(), BundledTson.of().validateSchema("""
                     !!id:"https://example.test/positional-name-schema.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
                     !!import:"https://tson.io/2027/41/m/core.tn"

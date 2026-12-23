@@ -6,9 +6,10 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -42,7 +43,7 @@ class NestedChoiceTest {
             }
             """;
 
-    private static final Tson TSON = Tson.of(ProcessorConfig.defaults()
+    private static final Tson TSON = BundledTson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
 
     private static List<Diagnostic> validate(String body) {
@@ -66,7 +67,7 @@ class NestedChoiceTest {
     // ── the schema (§5.4) ──
 
     private static List<Diagnostic> schemaProblems(String declarations) {
-        return Tson.standard().validateSchema("""
+        return BundledTson.of().validateSchema("""
                 !!id:"https://example.test/nested-choice-refused.tn"
                 !!import:"%s"
                 !!import:"%s"
@@ -133,7 +134,7 @@ class NestedChoiceTest {
 
     @Test
     void aDisjointNestedChoiceLoads() {
-        assertEquals(List.of(), Tson.standard().validateSchema(SCHEMA));
+        assertEquals(List.of(), BundledTson.of().validateSchema(SCHEMA));
     }
 
     /** Refused at load, the schema reaches neither read mode. */
@@ -151,7 +152,8 @@ class NestedChoiceTest {
                   h      => { o: outer }
                 }
                 """;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> refused)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> refused)));
         String document = "!!import:\"https://example.test/nested-choice-refused.tn\"\n!h { o: !either !a { x: \"1\" } }";
         List<Diagnostic> problems = tson.validate(document);
         assertFalse(problems.isEmpty());
@@ -196,7 +198,7 @@ class NestedChoiceTest {
                   held   => either
                   narrow => ( int32 | text )
                 }""".formatted(FOREIGN, TsonBundledSchemas.CORE_ID), EXTERNS, subject);
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) documents::get)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) documents::get)));
     }
 
     private static Diagnostic externRefusal(String declarations) {
@@ -310,9 +312,10 @@ class NestedChoiceTest {
     }
 
     private static H bind(String body) {
-        Tson bound = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
+        Tson bound = BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(DataBindContext.builder()
-                        .nameBinder(DataNameBinder.ofMap(Map.of("h", H.class)).orElse(SchemaModelNameBinder.INSTANCE))
+                        .nameBinder(DataNameBinder.ofMap(Map.of("h", H.class)).orElse(BundledLibraries.MODEL_BINDER))
                         .registerAtom(Object.class).build()));
         return bound.objectReader().read("!!import:\"" + ID + "\"\n!h " + body, H.class);
     }

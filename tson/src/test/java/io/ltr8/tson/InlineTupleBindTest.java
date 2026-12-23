@@ -10,6 +10,7 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonObjectReader;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -66,7 +67,7 @@ class InlineTupleBindTest {
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND, "only " + ID, null);
         };
         DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)).build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context)).objectReader().withSchema(ID).withDiagnostics(diagnostics::add);
     }
 

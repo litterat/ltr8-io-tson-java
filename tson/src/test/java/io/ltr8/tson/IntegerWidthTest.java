@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -32,8 +33,8 @@ class IntegerWidthTest {
     /** A three-billion-bit width loads, and a value reads against it in either signedness. */
     @Test
     void aSchemaWithAHugeWidthLoadsAndReads() {
-        assertEquals(List.of(), Tson.of(ProcessorConfig.defaults()).validateSchema(WIDE));
-        Tson tson = Tson.of(ProcessorConfig.defaults());
+        assertEquals(List.of(), BundledTson.of(ProcessorConfig.defaults()).validateSchema(WIDE));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults());
         TsonCompiledSchema compiled = tson.treeRegistry().compile(tson.resolve(WIDE));
 
         TsonValue wide = (TsonValue) compiled.get("wide").read(TestDocuments.document("-123456789012345678901234567890"));
@@ -50,7 +51,7 @@ class IntegerWidthTest {
      */
     @Test
     void wideningAWideWidthIsRefused() {
-        List<?> problems = Tson.of(ProcessorConfig.defaults()).validateSchema("""
+        List<?> problems = BundledTson.of(ProcessorConfig.defaults()).validateSchema("""
                 !!id:"https://example.test/wider.tn"
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
@@ -65,7 +66,7 @@ class IntegerWidthTest {
     /** A stated bound outside a wide width is incoherent, judged without building the width's ceiling. */
     @Test
     void aBoundOutsideAWideWidthIsIncoherent() {
-        List<?> problems = Tson.of(ProcessorConfig.defaults()).validateSchema("""
+        List<?> problems = BundledTson.of(ProcessorConfig.defaults()).validateSchema("""
                 !!id:"https://example.test/outside.tn"
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
@@ -89,15 +90,15 @@ class IntegerWidthTest {
                   vast  => !integer ^ { size: { bits: 9223372036854775808  signed: false } }
                 }
                 """;
-        assertEquals(List.of(), Tson.of(ProcessorConfig.defaults()).validateSchema(schema));
-        Tson tson = Tson.of(ProcessorConfig.defaults());
+        assertEquals(List.of(), BundledTson.of(ProcessorConfig.defaults()).validateSchema(schema));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults());
         TsonCompiledSchema compiled = tson.treeRegistry().compile(tson.resolve(schema));
         assertTrue(compiled.get("based").read(TestDocuments.document("9223372036854775807")) instanceof TsonValue);
         assertThrows(RuntimeException.class,
                 () -> compiled.get("based").read(TestDocuments.document("9223372036854775808")));
 
         for (String bits : List.of("0", "-8")) {
-            List<?> problems = Tson.of(ProcessorConfig.defaults()).validateSchema("""
+            List<?> problems = BundledTson.of(ProcessorConfig.defaults()).validateSchema("""
                     !!id:"https://example.test/none.tn"
                     !!import:"https://tson.io/2027/41/m/numeric.tn"
                     !schema { none => !integer ^ { size: { bits: %s  signed: true } } }

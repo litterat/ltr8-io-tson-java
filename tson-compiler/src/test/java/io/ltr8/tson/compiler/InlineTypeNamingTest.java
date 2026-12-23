@@ -4,8 +4,8 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -53,7 +53,7 @@ class InlineTypeNamingTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         return TsonCompiledSchemaRegistry.tree(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source)).get(ID);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source)).get(ID);
     }
 
     /** Every problem in one read, so each fixture below is one assertion over the same compiled schema. */
@@ -77,7 +77,7 @@ class InlineTypeNamingTest {
         };
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
         new TsonTreeReader(TsonCompiledSchemaRegistry.tree(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source)))
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source)))
                 .withDiagnostics(problems)
                 .read("!!import:\"" + ID + "\"\n" + document);
         assertEquals(1, problems.diagnostics().size(), problems.diagnostics()::toString);

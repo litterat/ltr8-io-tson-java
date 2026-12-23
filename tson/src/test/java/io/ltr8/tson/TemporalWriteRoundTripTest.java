@@ -1,6 +1,5 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.LocalDate;
@@ -8,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.time.OffsetTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
+import io.ltr8.tson.bundled.BundledTson;
 
 /** A date, a time and a date-time written by the object writer read back through the object reader as written. */
 class TemporalWriteRoundTripTest {
@@ -17,7 +17,7 @@ class TemporalWriteRoundTripTest {
 
     @Test
     void wholeSecondsAndShortFractionsRoundTrip() {
-        Tson tson = TemporalTson.standard();
+        Tson tson = BundledTson.of();
         Moments moments = new Moments(LocalDate.of(0, 1, 1), OffsetTime.of(10, 15, 0, 500_000_000, ZoneOffset.UTC),
                 OffsetDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneOffset.ofHours(-8)));
 

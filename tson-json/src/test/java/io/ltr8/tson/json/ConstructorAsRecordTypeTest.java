@@ -4,9 +4,10 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.uuid.schema.UuidType;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -45,7 +46,7 @@ class ConstructorAsRecordTypeTest {
     private static final String HEAD = "!!import:\"" + ID + "\"\n";
 
     private static Tson tson() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.contextExtendedWith(
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(BundledLibraries.contextExtendedWith(
                 new DataNameBinder.DefaultDataNameBinder(Set.of("io.ltr8.tson.json"),
                         Map.of("holder", "constructor_holder", "pick", "constructor_pick")))));
         assertEquals(List.of(), tson.validateSchema(SCHEMA), "a constructor is a type a field may be typed by");

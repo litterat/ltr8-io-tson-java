@@ -1,6 +1,5 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -9,6 +8,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -59,7 +59,7 @@ class JsonAtomReadTest {
             }
             """;
 
-    private static final Tson TSON = TemporalTson.standard();
+    private static final Tson TSON = BundledTson.of();
 
     /**
      * Compiled over §5's vocabulary alone, with no read mode over it -- so these tests can assert what each

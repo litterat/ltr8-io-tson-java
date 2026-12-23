@@ -6,6 +6,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.FileSchemaSource;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -49,7 +50,7 @@ class SchemaSourceConfigTest {
     void fileSchemasServesADocumentEndToEnd(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("order-1.tn"), SCHEMA);
 
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
         TsonValue order = tson.treeReader().read(DOCUMENT);
 
         assertEquals("ABC-1", order.get("sku").asString().orElseThrow());
@@ -64,7 +65,7 @@ class SchemaSourceConfigTest {
         Files.writeString(dir.resolve("order-1.tn"), SCHEMA);
         FileSchemaSource source = FileSchemaSource.builder().mapHost(HOST, dir).build();
 
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
         tson.resolve(source.fetch(SCHEMA_URI));
 
         assertEquals("ABC-1", tson.treeReader().read(DOCUMENT).get("sku").asString().orElseThrow());
@@ -86,7 +87,7 @@ class SchemaSourceConfigTest {
         String otherUri = "https://other.example.test/thing-1.tn";
         Files.writeString(second.resolve("thing-1.tn"), SCHEMA.replace(SCHEMA_URI, otherUri));
 
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.builder()
                         .fileSchemas(HOST, first)
                         .fileSchemas("other.example.test", second)
@@ -104,7 +105,8 @@ class SchemaSourceConfigTest {
     @Test
     void anUnnamedHostIsNotServed(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("order-1.tn"), SCHEMA);
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas("elsewhere.example.test", dir)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.fileSchemas("elsewhere.example.test", dir)));
 
         String refusal = onlyMessage(tson.validate(DOCUMENT));
         assertFalse(refusal.contains("elsewhere.example.test"), refusal);
@@ -124,7 +126,7 @@ class SchemaSourceConfigTest {
         int offset = schema.indexOf("A?");
         octets[offset] = (byte) 0xFF;
         Files.write(dir.resolve("order-1.tn"), octets);
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
 
         List<Diagnostic> problems = tson.validate(DOCUMENT);
         assertEquals(1, problems.size(), problems::toString);
@@ -136,7 +138,7 @@ class SchemaSourceConfigTest {
     /** A mapped host with no file behind the reference says so without naming the directory it looked in. */
     @Test
     void aMissingFileDoesNotNameItsDirectory(@TempDir Path dir) {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
 
         String missing = onlyMessage(tson.validate(DOCUMENT));
         assertFalse(missing.contains(dir.toString()), missing);
@@ -153,7 +155,7 @@ class SchemaSourceConfigTest {
         } catch (UnsupportedOperationException | IOException noSymlinks) {
             return; // a filesystem without symlinks has nothing to test here
         }
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, served)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, served)));
 
         String refusal = onlyMessage(tson.validate(DOCUMENT));
         assertFalse(refusal.contains(dir.toString()), refusal);
@@ -164,7 +166,7 @@ class SchemaSourceConfigTest {
     /** `httpSchemas` allows a host without fetching anything, so this needs no server to be worth asserting. */
     @Test
     void httpSchemasAllowsOnlyTheHostsItNames() {
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.httpSchemas("allowed.example.test", "internal.corp.example")));
 
         String refusal = onlyMessage(tson.validate("""
@@ -189,7 +191,8 @@ class SchemaSourceConfigTest {
     /** The short form for a caller who already has the text: no host, no directory, no fetching. */
     @Test
     void ofMapServesADocumentEndToEnd() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(SCHEMA_URI, SCHEMA)))));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(SCHEMA_URI, SCHEMA)))));
 
         assertEquals("ABC-1", tson.treeReader().read(DOCUMENT).get("sku").asString().orElseThrow());
     }
@@ -201,7 +204,8 @@ class SchemaSourceConfigTest {
      */
     @Test
     void ofMapReportsASchemaItDoesNotHoldAsUnavailable() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(SCHEMA_URI, SCHEMA)))));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(SCHEMA_URI, SCHEMA)))));
 
         List<Diagnostic> problems = tson.validate(UNPUBLISHED);
 
@@ -224,7 +228,7 @@ class SchemaSourceConfigTest {
     @Test
     void aSourceReturningNullSaysSoRatherThanFailingDeeperIn() {
         Map<String, String> schemas = Map.of(SCHEMA_URI, SCHEMA);
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(schemas::get)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(schemas::get)));
 
         IllegalStateException thrown =
                 assertThrows(IllegalStateException.class, () -> tson.treeReader().read(UNPUBLISHED));
@@ -242,7 +246,7 @@ class SchemaSourceConfigTest {
     @Test
     void aSourceReturningNullIsAFaultEvenWhenCollecting() {
         Map<String, String> schemas = Map.of(SCHEMA_URI, SCHEMA);
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(schemas::get)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(schemas::get)));
 
         assertThrows(IllegalStateException.class, () -> tson.validate(UNPUBLISHED));
     }

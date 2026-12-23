@@ -1,13 +1,11 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
@@ -16,6 +14,7 @@ import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.internet.schema.Ipv4Type;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,8 +37,8 @@ class NetSchemaImportTest {
      * so {@code TsonSchemaRegistry#register}'s import merge runs one stage later, in the test.
      */
     private static TsonResolvedSchema parseNet(TsonSchemaRegistry registry) {
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonCompiledVocabularyRegistry compiledRegistry = new TsonCompiledVocabularyRegistry(context);
+        DataBindContext context = BundledLibraries.schemaModelContext();
+        TsonCompiledVocabularyRegistry compiledRegistry = BundledLibraries.emptyRegistry(context);
         TsonCompiledSchemaLoader loader = compiledRegistry;
 
         for (String id : List.of(TsonBundledSchemas.META_ID)) {
@@ -56,7 +55,7 @@ class NetSchemaImportTest {
 
     @Test
     void mergesTheKernelIntoNetTnsOwnDeclarations() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
 
         TsonResolvedSchema net = parseNet(registry);
         // `net`, its twelve members (ten constructors, `scheme_set` and `scheme_name`) and the twelve instances at the
@@ -75,7 +74,7 @@ class NetSchemaImportTest {
 
     @Test
     void registeringAConstructorWithoutItsImportedVocabularyCorrectlyFailsValidation() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
 
         TsonResolvedSchema net = parseNet(registry);
         Top cidr4Type = net.entries().get("net.cidr4_type");

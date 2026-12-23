@@ -1,13 +1,11 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.reader.Dom;
 import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
@@ -20,6 +18,8 @@ import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.uuid.TsonUuid;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.docs.TsonDocs;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -52,8 +52,8 @@ class CoreSchemaImportTest {
 
     private static Loaded loadMetaKernelMetaAndCore() {
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
-                .withDataBindContext(SchemaModelNameBinder.defaultContext())
-                .withSchemaAccess(SchemaAccess.of(BundledTexts::fetch)), StandardLibraries.ALL);
+                .withDataBindContext(BundledLibraries.schemaModelContext())
+                .withSchemaAccess(SchemaAccess.of(BundledTexts::fetch)), BundledLibraries.LIBRARIES);
         TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry);
         TsonCompiledSchemaLoader loader = registry;
 
@@ -86,7 +86,7 @@ class CoreSchemaImportTest {
         assertEquals(0, core.entries().keySet().stream().filter(name -> registered.get().originOf(name).equals(own))
                 .count(), "core.tn declares nothing");
         assertTrue(core.entries().containsKey("title") && core.entries().containsKey("examples"));
-        assertEquals(SchemaReference.parse(StandardLibraries.DOCS.id()).identity(), core.originOf("title"));
+        assertEquals(SchemaReference.parse(TsonDocs.LIBRARY.id()).identity(), core.originOf("title"));
 
         // A representative spread of the libraries' real declarations core.tn imports -- atom refinements (int32) and
         // constructor applications (float32, email, complex) -- all genuinely present in the validated, registered

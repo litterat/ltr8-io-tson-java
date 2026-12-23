@@ -8,10 +8,10 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.ResolverBindContext;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -68,8 +68,8 @@ class JsonValueRefReadTest {
      */
     private static Json json(Class<?> pick) {
         SchemaSource source = uri -> SCHEMA;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
-                .withDataBindContext(SchemaModelNameBinder.contextExtendedWith(DataNameBinder.ofMap(
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+                .withDataBindContext(BundledLibraries.contextExtendedWith(DataNameBinder.ofMap(
                         Map.of("order", Order.class, "customer", Customer.class, "pick", pick)))));
         assertEquals(List.of(), tson.validateSchema(SCHEMA));
         return Json.of(tson.schemaRegistry());

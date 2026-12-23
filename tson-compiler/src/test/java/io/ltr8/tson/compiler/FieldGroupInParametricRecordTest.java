@@ -2,9 +2,9 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.FieldGroup;
 import io.ltr8.tson.schema.meta.RecordBody;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -41,7 +41,7 @@ class FieldGroupInParametricRecordTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         return TsonCompiledSchemaRegistry.tree(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source)).get(ID);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source)).get(ID);
     }
 
     private static List<FieldGroup> groupsOf(TsonCompiledSchema schema, String entry) {

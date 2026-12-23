@@ -6,6 +6,7 @@ import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.io.ByteSource;
+import io.ltr8.tson.bundled.BundledTson;
 
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class JsonIdentifierValueHygieneTest {
     private static final Json JSON = json(IdentifierPolicy.defaults());
 
     private static Json json(IdentifierPolicy identifiers) {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withIdentifierPolicy(identifiers));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withIdentifierPolicy(identifiers));
         tson.resolve(SCHEMA);
         return Json.of(tson.schemaRegistry());
     }

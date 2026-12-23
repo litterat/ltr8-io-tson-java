@@ -7,6 +7,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledJson;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;
@@ -42,7 +43,7 @@ class JsonIdentifierPolicyTest {
     /** U+00AD SOFT HYPHEN: inside the grammar's continue set, outside the identifier profile. */
     private static final String RESTRICTED_CHARACTER = "{\"na\\u00ADme\": \"x\", \"age\": 1}";
 
-    private static final JsonObjectReader READER = JsonObjectReader.standard();
+    private static final JsonObjectReader READER = BundledJson.objectReader();
 
     public record Person(String name, int age) {
     }
@@ -159,21 +160,21 @@ class JsonIdentifierPolicyTest {
         @Test
         void relaxing_it_admits_what_the_default_refuses() {
             // §8.2 requires a relaxation be code rather than ambient, which is what this surface is.
-            JsonObjectReader relaxed = JsonObjectReader.standard(ProcessorPolicy.defaults()
+            JsonObjectReader relaxed = BundledJson.objectReader(ProcessorPolicy.defaults()
                     .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.UNRESTRICTED)));
             assertEquals(List.of(), refusals(relaxed, MIXED_SCRIPT, Person.class));
         }
 
         @Test
         void unrestricted_drops_the_identifier_profile_with_the_level() {
-            JsonObjectReader relaxed = JsonObjectReader.standard(ProcessorPolicy.defaults()
+            JsonObjectReader relaxed = BundledJson.objectReader(ProcessorPolicy.defaults()
                     .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.UNRESTRICTED)));
             assertEquals(List.of(), refusals(relaxed, RESTRICTED_CHARACTER, Person.class));
         }
 
         @Test
         void naming_the_scripts_a_deployment_expects_admits_them() {
-            JsonObjectReader cyrillic = JsonObjectReader.standard(ProcessorPolicy.defaults()
+            JsonObjectReader cyrillic = BundledJson.objectReader(ProcessorPolicy.defaults()
                     .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE)
                             .permitting(Character.UnicodeScript.LATIN, Character.UnicodeScript.CYRILLIC)));
             assertEquals(List.of(), refusals(cyrillic, MIXED_SCRIPT, Person.class));
@@ -203,7 +204,7 @@ class JsonIdentifierPolicyTest {
             // omission: at a Map position these are keys, and two keys that read alike are two
             // legitimately distinct keys. The attack and the safe case are spelled identically -- §4.1 in
             // one sentence -- so this must be accepted.
-            JsonObjectReader reader = JsonObjectReader.standard(BILINGUAL);
+            JsonObjectReader reader = BundledJson.objectReader(BILINGUAL);
             assertEquals(List.of(), codes(reader, "{\"entries\": " + LOOK_ALIKE + "}", Ledger.class));
         }
 
@@ -220,14 +221,14 @@ class JsonIdentifierPolicyTest {
             // not have and is reported on its own. The TSON bind path draws the line in the same place;
             // drawing it elsewhere would make this encoding stricter for a rule §8.2 states once.
             assertEquals(List.of(Diagnostic.Code.UNRECOGNIZED_FIELD),
-                    codes(JsonObjectReader.standard(BILINGUAL), LOOK_ALIKE, Invoice.class));
+                    codes(BundledJson.objectReader(BILINGUAL), LOOK_ALIKE, Invoice.class));
         }
 
         @Test
         void are_refused_by_a_deployment_that_raises_the_token_policy() {
             // The surface that does reach a key. §8.2's identifier policy judges names; where JSON cannot
             // know a member is a name, what is left is the rule that judges data.
-            JsonObjectReader strictTokens = JsonObjectReader.standard(
+            JsonObjectReader strictTokens = BundledJson.objectReader(
                     BILINGUAL.withTokenPolicy(TokenPolicy.singleScript()));
             assertTrue(codes(strictTokens, "{\"entries\": " + LOOK_ALIKE + "}", Ledger.class)
                     .contains(Diagnostic.Code.RESTRICTED_SCRIPT));
@@ -246,7 +247,7 @@ class JsonIdentifierPolicyTest {
             String key = "{\"byName\": {\"n\\u0430me\": 1}}";
             assertEquals(List.of(), codes(READER, key, Scores.class));
 
-            JsonObjectReader strictTokens = JsonObjectReader.standard(ProcessorPolicy.defaults()
+            JsonObjectReader strictTokens = BundledJson.objectReader(ProcessorPolicy.defaults()
                     .withTokenPolicy(TokenPolicy.singleScript()));
             assertTrue(codes(strictTokens, key, Scores.class).contains(Diagnostic.Code.RESTRICTED_SCRIPT),
                     "a key is out of the identifier policy's reach and inside the token policy's");

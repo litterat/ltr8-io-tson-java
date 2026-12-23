@@ -6,6 +6,7 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -59,7 +60,7 @@ class TextNormalizationTest {
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND,
                     "this fixture serves only " + ID, null);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     private static String document(String body) {
@@ -173,7 +174,7 @@ class TextNormalizationTest {
     /** An enum's members match in NFC as well, whatever its name type's form. */
     @Test
     void anEnumMatchesADecomposedSpellingOfItsMember() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve("""
                 !!id:"https://example.test/normalized-enum.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"

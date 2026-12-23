@@ -15,6 +15,7 @@ import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.policy.schema.TokenPolicy;
 import io.ltr8.tson.tree.TsonAtom;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -53,7 +54,7 @@ class PolicyCompositionTest {
 
     @Test
     void aTsonOfTheStandardLibrariesRefusesASchemaImportingPolicyTn() {
-        List<Diagnostic> problems = Tson.of(ProcessorConfig.defaults()).validateSchema(SCHEMA);
+        List<Diagnostic> problems = BundledTson.of(ProcessorConfig.defaults()).validateSchema(SCHEMA);
 
         assertEquals(1, problems.size(), problems.toString());
         assertEquals(Diagnostic.Code.SCHEMA_NOT_PERMITTED, problems.getFirst().code());
@@ -62,7 +63,7 @@ class PolicyCompositionTest {
 
     @Test
     void aPolicyDocumentsImportIsNotObtainedWithoutTheLibrary() {
-        Tson standard = Tson.standard();
+        Tson standard = BundledTson.of();
         List<Diagnostic> problems = standard.validate(DOCUMENT);
 
         assertEquals(1, problems.size(), problems.toString());
@@ -80,7 +81,7 @@ class PolicyCompositionTest {
                 new IdentifierPolicy(RestrictionLevel.HIGHLY_RESTRICTIVE, false, true, List.of(List.of("Latin", "Han"))),
                 new TokenPolicy(RestrictionLevel.UNRESTRICTED, List.of()), null, limits);
 
-        assertEquals(expected, PolicyTson.standard().objectReader().read(DOCUMENT, Object.class));
+        assertEquals(expected, PolicyTson.of().objectReader().read(DOCUMENT, Object.class));
     }
 
     /**
@@ -89,7 +90,7 @@ class PolicyCompositionTest {
      */
     @Test
     void aPolicyDocumentConfiguresAProcessorsLimits() {
-        ProcessorPolicy policy = PolicyTson.standard().objectReader().read(DOCUMENT, Processor.class).toPolicy();
+        ProcessorPolicy policy = PolicyTson.of().objectReader().read(DOCUMENT, Processor.class).toPolicy();
 
         assertEquals(LimitsPolicy.defaults().withMaxDepth(128).withMaxDocumentSize(Long.MAX_VALUE)
                 .withMaxNumericLiteralLength(LimitsPolicy.MOST_NUMERIC_LITERAL_LENGTH), policy.limits());
@@ -97,7 +98,7 @@ class PolicyCompositionTest {
 
     @Test
     void aConsumerRecordHoldsTheLibrarysProcessor() {
-        Tson tson = Tson.builder().standard().library(TsonPolicy.LIBRARY).config(ProcessorConfig.defaults()
+        Tson tson = BundledTson.builder().library(TsonPolicy.LIBRARY).config(ProcessorConfig.defaults()
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("deployment", Deployment.class))).build())).build();
         tson.resolve(SCHEMA);
@@ -121,13 +122,13 @@ class PolicyCompositionTest {
                 .nameBinder(DataNameBinder.ofMap(Map.of("policy.processor", Deployment.class))).build());
 
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> Tson.builder().standard().library(TsonPolicy.LIBRARY).config(config).build());
+                () -> BundledTson.builder().library(TsonPolicy.LIBRARY).config(config).build());
 
         assertTrue(refused.getMessage().contains("'policy.processor' is bound by the library '" + TsonPolicy.ID
                 + "' to " + Processor.class.getName() + ", and the consumer's binder answers "
                 + Deployment.class.getName()), refused.getMessage());
         // The standard libraries fix no policy name, so the same binding is the consumer's to make there.
-        Tson.of(config);
+        BundledTson.of(config);
     }
 
     /**
@@ -136,7 +137,7 @@ class PolicyCompositionTest {
      */
     @Test
     void aLimitBindsNoClassAndReadsToItsInt64() {
-        Tson tson = PolicyTson.standard();
+        Tson tson = PolicyTson.of();
 
         assertEquals(5L, ((Number) assertInstanceOf(TsonAtom.class,
                 tson.treeReader().withSchema(TsonPolicy.ID).readAs("5", "policy.limit")).value()).longValue());

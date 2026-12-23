@@ -4,8 +4,8 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -35,8 +35,8 @@ class FamilyJoinersTest {
     private static final Map<String, Top> READY = ready();
 
     private static Map<String, Top> ready() {
-        TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
-                SchemaModelNameBinder.defaultContext(), SchemaSource.ofMap(Map.of("https://example.test/family.tn", LIB)));
+        TsonCompiledVocabularyRegistry core = BundledLibraries.registry(
+                BundledLibraries.schemaModelContext(), SchemaSource.ofMap(Map.of("https://example.test/family.tn", LIB)));
         return new LinkedHashMap<>(core.resolveLinked("https://example.test/family.tn").entries().entries());
     }
 

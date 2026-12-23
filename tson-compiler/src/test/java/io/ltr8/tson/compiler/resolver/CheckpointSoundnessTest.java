@@ -10,13 +10,13 @@ import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.suite.Sidecar;
 import io.ltr8.tson.suite.SuiteBindings;
 import io.ltr8.tson.suite.SuiteCheckout;
 import io.ltr8.tson.suite.SuiteProcessor;
 import io.ltr8.tson.suite.Vectors;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -101,7 +101,7 @@ class CheckpointSoundnessTest {
         }
     }
 
-    private static final TsonCompiledVocabularyRegistry CORE = WithTemporal.registry(ProcessorConfig.defaults()
+    private static final TsonCompiledVocabularyRegistry CORE = BundledLibraries.processorRegistry(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of(BundledTexts::fetch)));
 
     /** The corpus's vectors read under the processor {@code RUNNER.md} asks for. */
@@ -138,7 +138,7 @@ class CheckpointSoundnessTest {
     @Test
     void theBundledSchemasReadAtEachCheckpointAsInTheFullClosure() {
         int reads = 0;
-        for (String id : WithTemporal.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             if (TsonBundledSchemas.isKernel(id)) {
                 continue; // read through its pre-loaded stand-in, at no checkpoint
             }

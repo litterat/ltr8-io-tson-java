@@ -3,11 +3,10 @@ package io.ltr8.tson.compiler.writer;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.EntryFacts;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -60,8 +59,8 @@ class ExternTagsTest {
     /** A positionless record bound only through an alias of it holds its boundary as the read binds it. */
     @Test
     void aRecordBoundThroughAnAliasOfAPositionlessEntryHoldsItsBoundary() {
-        TsonSchema linked = positionless(TsonCompiledVocabularyRegistry.withStandardLibrary(
-                SchemaModelNameBinder.defaultContext(), SchemaSource.ofMap(SOURCES)).resolveLinked(HOST));
+        TsonSchema linked = positionless(BundledLibraries.registry(
+                BundledLibraries.schemaModelContext(), SchemaSource.ofMap(SOURCES)).resolveLinked(HOST));
         DataBindContext context = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("ships", H.class, "x", X.class))).build();
 

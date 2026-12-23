@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,7 +36,7 @@ class AliasedArgumentIdentityTest {
     private static final String ID = "https://example.test/argument-identity.tn";
 
     private static TsonSchema resolve() {
-        return Tson.standard().resolve("""
+        return BundledTson.of().resolve("""
                 !!id:"%s"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"

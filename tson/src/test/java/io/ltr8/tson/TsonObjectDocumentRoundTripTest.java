@@ -4,13 +4,13 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.WriteException;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.compiler.TsonObjectDocument;
-import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.List;
@@ -49,10 +49,10 @@ class TsonObjectDocumentRoundTripTest {
 
     private static Tson tson() {
         SchemaSource source = uri -> SCHEMA;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
+                                .orElse(BundledLibraries.MODEL_BINDER)).build()));
         tson.resolve(SCHEMA);
         return tson;
     }
@@ -72,7 +72,7 @@ class TsonObjectDocumentRoundTripTest {
         assertEquals(Optional.of("order"), document.rootType());
         assertEquals(new Order("ABC-1", 3), document.value());
 
-        String written = new TsonObjectWriter().toTson(document);
+        String written = BundledLibraries.objectWriter().toTson(document);
 
         TsonObjectDocument<Order> reread = tson().objectReader().readDocument(written, Order.class);
         assertEquals(document, reread, "the document round-trips, header and root type included");
@@ -129,7 +129,7 @@ class TsonObjectDocumentRoundTripTest {
                 !!import:"%s"
                 !order { sku: "ABC-1"  quantity: 3 }""".formatted(SCHEMA_URI), Order.class);
 
-        String written = new TsonObjectWriter()
+        String written = BundledLibraries.objectWriter()
                 .describing("https://example.test/ignored.tn", "ignored")
                 .identifiedBy("https://example.test/orders/9.tn")
                 .toTson(governed);
@@ -151,7 +151,7 @@ class TsonObjectDocumentRoundTripTest {
                 Optional.empty(), List.of(SCHEMA_URI), Optional.empty(), new Order("ABC-1", 3));
 
         WriteException thrown =
-                assertThrows(WriteException.class, () -> new TsonObjectWriter().toTson(handAssembled));
+                assertThrows(WriteException.class, () -> BundledLibraries.objectWriter().toTson(handAssembled));
         assertTrue(thrown.getMessage().contains("no root type"), thrown.getMessage());
     }
 

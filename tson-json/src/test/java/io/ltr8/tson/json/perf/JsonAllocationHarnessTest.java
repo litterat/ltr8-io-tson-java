@@ -1,7 +1,5 @@
 package io.ltr8.tson.json.perf;
 
-import io.ltr8.tson.bundled.TemporalTson;
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
@@ -19,6 +17,8 @@ import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.perf.AllocationProbe;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -94,7 +94,7 @@ class JsonAllocationHarnessTest {
         assumeTrue(AllocationProbe.supported(), "needs HotSpot's per-thread allocation counter");
 
         // Over a registry composed with temporal.tn's library, whose `datetime` an order's `placed` is.
-        Tson tson = TemporalTson.standard();
+        Tson tson = BundledTson.of();
         reader = Json.of(tson.schemaRegistry()).objectReader();
         // Everything a first read builds -- the bind descriptors above all -- is startup state under this
         // design, so it is built here rather than measured as a read's cost.
@@ -105,7 +105,7 @@ class JsonAllocationHarnessTest {
         schemaReader = Json.of(tson.schemaRegistry()).treeReader().withSchema(SCHEMA_ID);
         DataBindContext binding = TsonLibrary.registerScalars(DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class))),
-                WithTemporal.LIBRARIES).build();
+                BundledLibraries.LIBRARIES).build();
         boundOrder = JsonSchemaCompiler.compile(linked, ValueReaderFactoryRegistry.bind(binding))
                 .get("order");
         for (int i = 0; i < 2_000; i++) {

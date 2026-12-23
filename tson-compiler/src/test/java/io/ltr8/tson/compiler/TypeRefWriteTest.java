@@ -1,8 +1,8 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TypeRefWriteTest {
 
     private static String written(Object value) {
-        return new TsonObjectWriter(SchemaModelNameBinder.defaultContext()).toTson(value).replaceAll("\\s+", " ")
+        return BundledLibraries.objectWriter(BundledLibraries.schemaModelContext()).toTson(value).replaceAll("\\s+", " ")
                 .trim();
     }
 

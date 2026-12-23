@@ -12,6 +12,7 @@ import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonRecord;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -46,7 +47,8 @@ class WaitOrderTest {
     }
 
     private static Tson tson(ProcessorConfig config, String declarations) {
-        return Tson.of(config.withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, schema(declarations))))));
+        return BundledTson.of(
+                config.withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, schema(declarations))))));
     }
 
     private static Tson tson(String declarations) {

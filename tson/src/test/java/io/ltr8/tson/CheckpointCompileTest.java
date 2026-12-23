@@ -7,6 +7,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -56,7 +57,7 @@ class CheckpointCompileTest {
             "holder", Holder.class, "a", A.class))).build();
 
     private static Tson tson(String declarations) {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(HOST)
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(HOST)
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, HEADER + declarations + "}\n")))));
     }
 

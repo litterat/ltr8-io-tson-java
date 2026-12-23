@@ -5,6 +5,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.FetchPolicy;
 import io.ltr8.tson.base.source.FileSchemaSource;
 import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,7 +48,7 @@ class SchemaAccessConfigTest {
     void anAccessReachesTheLoader(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("order-1.tn"), SCHEMA);
 
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.fileSchemas(HOST, dir)));
 
         assertEquals("ABC-1", tson.treeReader().read(DOCUMENT).get("sku").asString().orElseThrow());
     }
@@ -56,7 +57,7 @@ class SchemaAccessConfigTest {
     @Test
     void theDefaultAccessFetchesNothing() {
         assertEquals(List.of(Diagnostic.Code.SCHEMA_NOT_PERMITTED),
-                Tson.standard().validate(DOCUMENT).stream().map(Diagnostic::code).toList());
+                BundledTson.of().validate(DOCUMENT).stream().map(Diagnostic::code).toList());
     }
 
     /**
@@ -71,7 +72,7 @@ class SchemaAccessConfigTest {
     void theCapInsideAnAccessGovernsTheLoader(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("order-1.tn"), SCHEMA);
 
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.builder()
                         .fetchPolicy(FetchPolicy.defaults().withMaxDocumentBytes(16))
                         .fileSchemas(HOST, dir)
@@ -89,7 +90,7 @@ class SchemaAccessConfigTest {
     void thePinRequirementInsideAnAccessGovernsTheLoader(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("order-1.tn"), SCHEMA);
 
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.builder()
                         .fetchPolicy(FetchPolicy.defaults().withRequireContentHashPin(true))
                         .fileSchemas(HOST, dir)
@@ -104,7 +105,7 @@ class SchemaAccessConfigTest {
     void aSourceOfYourOwnReachesTheLoader(@TempDir Path dir) throws IOException {
         Files.writeString(dir.resolve("order-1.tn"), SCHEMA);
 
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(FileSchemaSource.builder().mapHost(HOST, dir).build())));
 
         assertEquals("ABC-1", tson.treeReader().read(DOCUMENT).get("sku").asString().orElseThrow());

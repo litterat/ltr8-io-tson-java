@@ -7,6 +7,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -49,7 +50,7 @@ class SchemaAnnotationScopeTest {
             """;
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source())));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source())));
     }
 
     private static SchemaSource source() {

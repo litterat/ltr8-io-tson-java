@@ -1,13 +1,11 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -15,6 +13,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,7 +54,7 @@ class TypeInhabitanceTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledVocabularyRegistry core =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source);
         return TsonCompiledSchemaRegistry.tree(core).get(ID);
     }
 
@@ -255,7 +254,8 @@ class TypeInhabitanceTest {
                 RecordBody.fieldMap(Map.entry("x", RecordField.required(TypeRef.of("x"))))));
 
         TsonSchemaLinker.link(new TsonResolvedSchema("https://example.test/two.tn",
-                List.of(), entries), new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL), problems);
+                List.of(), entries), new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES),
+                problems);
 
         List<Diagnostic> reported = problems.diagnostics();
         assertTrue(reported.size() >= 2, () -> "expected one per entry, got " + reported);

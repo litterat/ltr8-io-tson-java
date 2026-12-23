@@ -3,11 +3,11 @@ package io.ltr8.tson.json;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.tson.Tson;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.compiler.TsonObjectReader;
-import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.schema.TsonLibrary;
+import io.ltr8.tson.bundled.BundledJson;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.net.Inet4Address;
@@ -67,20 +67,20 @@ class SharedAtomVocabularyTest {
 
     @Test
     void aContextRegisteringEveryScalarIsTheOneBoundThroughSoItsDescriptorsAreShared() {
-        DataBindContext composed = TsonLibrary.withScalars(bare(), StandardLibraries.ALL);
+        DataBindContext composed = TsonLibrary.withScalars(bare(), BundledLibraries.LIBRARIES);
         DataBindContext lacking = bare();
 
-        assertSame(composed, TsonLibrary.withScalars(composed, StandardLibraries.ALL));
-        assertSame(composed, JsonObjectReader.using(composed).dataBindContext());
-        assertSame(composed, Json.of(ProcessorConfig.defaults().withDataBindContext(composed)).dataBindContext());
-        assertNotSame(lacking, JsonObjectReader.using(lacking).dataBindContext());
+        assertSame(composed, TsonLibrary.withScalars(composed, BundledLibraries.LIBRARIES));
+        assertSame(composed, BundledJson.objectReader(composed).dataBindContext());
+        assertSame(composed, BundledJson.json(ProcessorConfig.defaults().withDataBindContext(composed)).dataBindContext());
+        assertNotSame(lacking, BundledJson.objectReader(lacking).dataBindContext());
     }
 
     @Test
     void theDefaultConfigurationRegistersNoScalar() {
         DataBindContext.Builder defaults = ProcessorConfig.defaults().dataBindContext().toBuilder();
 
-        for (TsonLibrary library : StandardLibraries.ALL) {
+        for (TsonLibrary library : BundledLibraries.LIBRARIES) {
             for (Class<?> scalar : library.scalars()) {
                 assertFalse(defaults.registersAtom(scalar), scalar.getName());
             }
@@ -89,7 +89,7 @@ class SharedAtomVocabularyTest {
 
     @Test
     void theTsonFrontDoorBindsTheScalarsThroughABareContext() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(bare()));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(bare()));
 
         assertEquals(STAMP, tson.objectReader().read(TSON_STAMP, Stamp.class));
         assertEquals(STAMP, tson.objectReader().read(tson.objectWriter().toTson(STAMP), Stamp.class));
@@ -97,13 +97,14 @@ class SharedAtomVocabularyTest {
 
     @Test
     void theTsonFacadesBindTheScalarsThroughABareContext() {
-        assertEquals(STAMP, new TsonObjectReader(bare()).read(TSON_STAMP, Stamp.class));
-        assertEquals(STAMP, new TsonObjectReader(bare()).read(new TsonObjectWriter(bare()).toTson(STAMP), Stamp.class));
+        assertEquals(STAMP, BundledLibraries.objectReader(bare()).read(TSON_STAMP, Stamp.class));
+        assertEquals(STAMP, BundledLibraries.objectReader(bare())
+                .read(BundledLibraries.objectWriter(bare()).toTson(STAMP), Stamp.class));
     }
 
     @Test
     void theJsonFrontDoorBindsTheScalarsThroughABareContext() {
-        Json json = Json.of(ProcessorConfig.defaults().withDataBindContext(bare()));
+        Json json = BundledJson.json(ProcessorConfig.defaults().withDataBindContext(bare()));
 
         assertEquals(STAMP, json.objectReader().read(JSON_STAMP, Stamp.class));
         assertEquals(JSON_STAMP, json.objectWriter().toJson(STAMP));
@@ -111,28 +112,28 @@ class SharedAtomVocabularyTest {
 
     @Test
     void theJsonFacadesBindTheScalarsThroughABareContext() {
-        assertEquals(STAMP, JsonObjectReader.using(bare()).read(JSON_STAMP, Stamp.class));
-        assertEquals(JSON_STAMP, JsonObjectWriter.using(bare()).toJson(STAMP));
+        assertEquals(STAMP, BundledJson.objectReader(bare()).read(JSON_STAMP, Stamp.class));
+        assertEquals(JSON_STAMP, BundledJson.objectWriter(bare()).toJson(STAMP));
     }
 
     @Test
     void aConsumersOwnBridgeForAScalarStandsInTson() {
-        String written = new TsonObjectWriter(bridged()).toTson(STAMP);
+        String written = BundledLibraries.objectWriter(bridged()).toTson(STAMP);
 
         assertTrue(written.contains("c0000201"), written);
-        assertEquals(STAMP, new TsonObjectReader(bridged()).read(written, Stamp.class));
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(bridged()));
+        assertEquals(STAMP, BundledLibraries.objectReader(bridged()).read(written, Stamp.class));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(bridged()));
         assertEquals(written, tson.objectWriter().toTson(STAMP));
         assertEquals(STAMP, tson.objectReader().read(written, Stamp.class));
     }
 
     @Test
     void aConsumersOwnBridgeForAScalarStandsInJson() {
-        String written = JsonObjectWriter.using(bridged()).toJson(STAMP);
+        String written = BundledJson.objectWriter(bridged()).toJson(STAMP);
 
         assertTrue(written.contains("\"c0000201\""), written);
-        assertEquals(STAMP, JsonObjectReader.using(bridged()).read(written, Stamp.class));
-        Json json = Json.of(ProcessorConfig.defaults().withDataBindContext(bridged()));
+        assertEquals(STAMP, BundledJson.objectReader(bridged()).read(written, Stamp.class));
+        Json json = BundledJson.json(ProcessorConfig.defaults().withDataBindContext(bridged()));
         assertEquals(written, json.objectWriter().toJson(STAMP));
         assertEquals(STAMP, json.objectReader().read(written, Stamp.class));
     }

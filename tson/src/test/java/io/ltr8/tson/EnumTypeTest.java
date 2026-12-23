@@ -7,6 +7,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.EnumBody;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -48,7 +49,7 @@ class EnumTypeTest {
     /** {@code enum}'s type is {@code meta.identifier}, and a member that is not one is refused -- once. */
     @Test
     void aVocabularyRefusesAMemberThatIsNotAName() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("vocab", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("vocab", """
                 { activity => !enum ["sedentary" "lightly active"] }"""));
 
         String messages = messages(diagnostics);
@@ -64,7 +65,7 @@ class EnumTypeTest {
      */
     @Test
     void aSchemasOwnIdentifierLeavesTheOneAnEnumPinsAlone() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("own-identifier", """
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("own-identifier", """
                 { identifier => !unicode.identifier_type { pattern: "[a-z]+" }
                   shout      => !enum [LOUD QUIET] }""")));
     }
@@ -74,7 +75,7 @@ class EnumTypeTest {
      */
     @Test
     void aParametricRecordOverAnEnumIsRefused() {
-        List<Diagnostic> refused = Tson.standard().validateSchema(schema("held-enum", """
+        List<Diagnostic> refused = BundledTson.of().validateSchema(schema("held-enum", """
                 { names => <M> !enum [a b M] }"""));
         assertTrue(messages(refused).contains("a parametric record's body is a record body"), messages(refused));
     }
@@ -82,7 +83,7 @@ class EnumTypeTest {
     /** An author's own identifier type admits names the kernel's does not, and an enum over it has them. */
     @Test
     void anEnumOverItsOwnIdentifierTypeAdmitsItsNames() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("words", """
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("words", """
                 { words    => !unicode.identifier_type { continue_add: "-"  medial: " " }
                   activity => !meta.enum_type { name_type: words  members: [sedentary "lightly active"] } }""")));
     }
@@ -90,7 +91,7 @@ class EnumTypeTest {
     /** {@code text} is a text family and no identifier family, so an enum over it is refused. */
     @Test
     void anEnumOverTextIsRefused() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("over-text", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("over-text", """
                 { cities => !meta.enum_type { name_type: text  members: ["new york" "los angeles"] } }"""));
 
         assertTrue(messages(diagnostics).contains("its name_type 'text' is not an identifier family"),
@@ -100,26 +101,26 @@ class EnumTypeTest {
     /** The bracket sugar is unchanged, and so is what it means. */
     @Test
     void theVocabularySpellingIsUntouched() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("plain", """
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("plain", """
                 { status => !enum [OPEN ACTIVE DONE] }""")));
     }
 
     /** A refinement narrows the member set; the type is fixed where the enum was constructed. */
     @Test
     void aRefinementNarrowsTheMembersAndNeverTheType() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("narrow", """
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("narrow", """
                 { status => !enum [OPEN ACTIVE DONE]
                   live   => !status ^ { members: [OPEN ACTIVE] } }""")));
 
         // A completion of `enum` is the construction written out, so the enum's own narrowing rule refuses both.
-        List<Diagnostic> completed = Tson.standard().validateSchema(schema("retype-completed", """
+        List<Diagnostic> completed = BundledTson.of().validateSchema(schema("retype-completed", """
                 { upper  => !unicode.identifier_type { pattern: "[A-Z]+" }
                   names  => !enum [OPEN DONE]
                   strict => !names ^ { name_type: upper } }"""));
         assertTrue(messages(completed).contains("an enum's name_type is fixed where it is constructed"),
                 messages(completed));
 
-        List<Diagnostic> free = Tson.standard().validateSchema(schema("retype-free", """
+        List<Diagnostic> free = BundledTson.of().validateSchema(schema("retype-free", """
                 { upper  => !unicode.identifier_type { pattern: "[A-Z]+" }
                   names  => !meta.enum_type { name_type: meta.identifier  members: [OPEN DONE] }
                   strict => !names ^ { name_type: upper } }"""));
@@ -129,7 +130,7 @@ class EnumTypeTest {
     /** A name type is one by the entry it reaches, not by spelling (§5.2), and the refinement states the source's. */
     @Test
     void aRefinementRestatesTheNameTypeThroughAnAlias() {
-        TsonSchema linked = Tson.standard().resolve(schema("restated", """
+        TsonSchema linked = BundledTson.of().resolve(schema("restated", """
                 { live   => !status ^ { name_type: label  members: [OPEN ACTIVE] }
                   status => !enum [OPEN ACTIVE DONE]
                   label  => meta.type_name }"""));
@@ -145,7 +146,7 @@ class EnumTypeTest {
      */
     @Test
     void anOrdinarySchemaEnumeratesItsOwnNamingVocabulary() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         String kebab = """
                 { kebab => !unicode.identifier_type { continue_add: "-"  pattern: "[a-z]+(-[a-z]+)*" }
                   steps => !meta.enum_type { name_type: kebab  members: [make-tea drink-tea] }
@@ -154,7 +155,7 @@ class EnumTypeTest {
         String head = "!!import:\"https://example.test/steps.tn\"\n!rec ";
         assertEquals(List.of(), tson.validate(head + "{ s: make-tea }"));
 
-        List<Diagnostic> refused = Tson.standard().validateSchema(schema("steps-bad", """
+        List<Diagnostic> refused = BundledTson.of().validateSchema(schema("steps-bad", """
                 { kebab => !unicode.identifier_type { continue_add: "-"  pattern: "[a-z]+(-[a-z]+)*" }
                   steps => !meta.enum_type { name_type: kebab  members: [make-tea Drink] } }"""));
         assertTrue(messages(refused).contains("member 'Drink' is not a value of its name_type 'kebab'"),
@@ -167,7 +168,7 @@ class EnumTypeTest {
      */
     @Test
     void aTypeThatIsNoIdentifierFamilyIsRefused() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("numbers", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("numbers", """
                 { ports => !meta.enum_type { name_type: integer  members: ["80" "443"] } }"""));
 
         assertTrue(messages(diagnostics).contains("its name_type 'integer' is not an identifier family"),
@@ -176,7 +177,7 @@ class EnumTypeTest {
 
     @Test
     void aTypeNamingNothingIsRefused() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("nothing", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("nothing", """
                 { e => !meta.enum_type { name_type: no_such_type  members: [a] } }"""));
 
         assertTrue(messages(diagnostics).contains("its name_type 'no_such_type' names nothing in scope"),
@@ -209,7 +210,7 @@ class EnumTypeTest {
                 !!import:"%s"
                 !schema { steps => !kebab_enum [make-tea Drink] }
                 """.formatted(vocabularyId);
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(
                 Map.of(vocabularyId, vocabulary, userId, user, "https://example.test/kebab-bad.tn", bad)))));
 
         assertEquals(List.of(), tson.validateSchema(user));
@@ -227,7 +228,7 @@ class EnumTypeTest {
      */
     @Test
     void anEnumReadsItsMembersAndNamesThemOnAMiss() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(schema("read", """
                 { words    => !unicode.identifier_type { continue_add: "-"  medial: " " }
                   activity => !meta.enum_type { name_type: words  members: [sedentary "lightly active"] }
@@ -250,7 +251,7 @@ class EnumTypeTest {
      */
     @Test
     void aTextValueSetIsStringClassBesideAnEnumOfTheSameSpellings() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve("""
                 !!id:"https://example.test/answers.tn"
                 !!import:"%s"
@@ -267,7 +268,7 @@ class EnumTypeTest {
     /** {@code boolean} is an enum like any other and stays one. */
     @Test
     void booleanIsStillAnOrdinaryEnum() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(schema("bool", "{ rec => { b: boolean } }"));
         String head = "!!import:\"https://example.test/bool.tn\"\n!rec ";
 

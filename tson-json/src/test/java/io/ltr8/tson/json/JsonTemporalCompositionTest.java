@@ -3,8 +3,9 @@ package io.ltr8.tson.json;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.temporal.TsonTemporal;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +29,7 @@ class JsonTemporalCompositionTest {
 
     @Test
     void aDateIsReadThroughASchemaInARegistryComposedWithTheLibrary() {
-        Tson tson = TemporalTson.of(ProcessorConfig.defaults());
+        Tson tson = BundledTson.of(ProcessorConfig.defaults());
         tson.resolve(SCHEMA);
         Json json = Json.of(tson.schemaRegistry());
 
@@ -38,12 +39,16 @@ class JsonTemporalCompositionTest {
 
     @Test
     void theSchemaIsRefusedInARegistryOfTheStandardLibraries() {
-        Tson tson = Tson.of(ProcessorConfig.defaults());
+        Tson tson = standardOnly();
         List<Diagnostic> refused = tson.validateSchema(SCHEMA);
         assertEquals(TsonTemporal.ID, refused.getFirst().actual(), refused.toString());
 
         List<Diagnostic> problems = Json.of(tson.schemaRegistry()).validate("{\"on\": \"2026-01-15\"}", ID, "launch");
         assertEquals(1, problems.size(), problems.toString());
         assertEquals(Diagnostic.Code.SCHEMA_NOT_PERMITTED, problems.getFirst().code());
+    }
+    /** A processor over the standard libraries alone, which do not hold temporal.tn. */
+    private static Tson standardOnly() {
+        return Tson.builder().libraries(BundledLibraries.STANDARD.subList(1, BundledLibraries.STANDARD.size())).build();
     }
 }

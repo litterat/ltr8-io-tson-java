@@ -8,8 +8,9 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
-import io.ltr8.tson.compiler.TsonObjectReader;
-import io.ltr8.tson.compiler.TsonTreeReader;
+import io.ltr8.tson.bundled.BundledJson;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -51,7 +52,7 @@ class AllOrNothingReadTest {
         return ProcessorConfig.defaults().withDataBindContext(binding);
     }
 
-    private static final Tson TSON = Tson.of(config());
+    private static final Tson TSON = BundledTson.of(config());
     private static final Json JSON;
 
     static {
@@ -120,17 +121,18 @@ class AllOrNothingReadTest {
         ProcessorPolicy policy = ProcessorPolicy.defaults().withTokenPolicy(ascii);
         Map<String, Object> read = new LinkedHashMap<>();
         DiagnosticsCollector tsonTree = new DiagnosticsCollector();
-        read.put("tson tree", new TsonTreeReader(policy).withDiagnostics(tsonTree)
+        read.put("tson tree", BundledLibraries.treeReader(policy).withDiagnostics(tsonTree)
                 .read("{ text: \"" + text + "\" }"));
         DiagnosticsCollector tsonBind = new DiagnosticsCollector();
-        read.put("tson bind", new TsonObjectReader(DataBindContext.builder().build(), policy).withDiagnostics(tsonBind)
+        read.put("tson bind", BundledLibraries.objectReader(DataBindContext.builder().build(), policy)
+                .withDiagnostics(tsonBind)
                 .read("{ text: \"" + text + "\" }", Note.class));
 
         DiagnosticsCollector jsonTree = new DiagnosticsCollector();
         read.put("json tree", JsonTreeReader.standard(policy).withDiagnostics(jsonTree)
                 .read("{\"text\": \"" + text + "\"}"));
         DiagnosticsCollector jsonBind = new DiagnosticsCollector();
-        read.put("json bind", JsonObjectReader.standard(policy).withDiagnostics(jsonBind)
+        read.put("json bind", BundledJson.objectReader(policy).withDiagnostics(jsonBind)
                 .read("{\"text\": \"" + text + "\"}", Note.class));
 
         Map<String, Object> nothing = new LinkedHashMap<>();

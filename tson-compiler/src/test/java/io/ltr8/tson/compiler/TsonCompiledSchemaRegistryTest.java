@@ -8,11 +8,11 @@ import io.ltr8.bind.annotation.Union;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -63,15 +63,15 @@ class TsonCompiledSchemaRegistryTest {
      */
     private static final DataNameBinder MANUAL_BINDER = name -> "my_record".equals(name)
             ? MyRecord.class
-            : SchemaModelNameBinder.INSTANCE.resolve(name);
+            : BundledLibraries.MODEL_BINDER.resolve(name);
 
     /** {@link #MANUAL_BINDER} with the schema model's own registrations beside it. */
     private static final DataBindContext MANUAL_CONTEXT = ResolverBindContext.registerAbsent(DataBindContext.builder()
-            .nameBinder(MANUAL_BINDER)).build();
+            .nameBinder(MANUAL_BINDER), BundledLibraries.LIBRARIES).build();
 
     /** {@link #core(DataBindContext)} under the schema model's default context, which binds no class of this test. */
     private static TsonCompiledVocabularyRegistry core() {
-        return core(SchemaModelNameBinder.defaultContext());
+        return core(BundledLibraries.schemaModelContext());
     }
 
     /** A fresh core with the standard library loaded and the one user schema fetchable through the source. */
@@ -82,7 +82,7 @@ class TsonCompiledSchemaRegistryTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(context, source);
+        return BundledLibraries.registry(context, source);
     }
 
     @Test
@@ -120,10 +120,9 @@ class TsonCompiledSchemaRegistryTest {
     @Test
     void everyCoreHoldsItsOwnCopyOfTheBundledSchemasLinkedOnce() {
         TsonSchemaRegistry one = core().schemaRegistry();
-        TsonSchemaRegistry two = TsonCompiledVocabularyRegistry
-                .withStandardLibrary(MANUAL_CONTEXT, SchemaSource.registeredOnly()).schemaRegistry();
+        TsonSchemaRegistry two = BundledLibraries.registry(MANUAL_CONTEXT, SchemaSource.registeredOnly()).schemaRegistry();
 
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             String identity = SchemaReference.parse(id).identity();
             TsonSchema inOne = one.getByCanonicalIdentity(identity).orElseThrow();
             TsonSchema inTwo = two.getByCanonicalIdentity(identity).orElseThrow();
@@ -141,7 +140,7 @@ class TsonCompiledSchemaRegistryTest {
     void aResolutionCompilesNothingIntoTheCore() {
         TsonCompiledVocabularyRegistry core = core();
 
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             assertTrue(core.schemaRegistry().get(id).isPresent(), id);
             assertTrue(core.get(id).isEmpty(), id);
         }

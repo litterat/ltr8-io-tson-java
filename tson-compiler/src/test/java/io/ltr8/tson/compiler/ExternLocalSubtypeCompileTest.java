@@ -6,10 +6,10 @@ import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,7 +66,7 @@ class ExternLocalSubtypeCompileTest {
     }
 
     private static TsonSchema linked() {
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
+        return BundledLibraries.registry(BundledLibraries.schemaModelContext(),
                 SchemaSource.ofMap(SOURCES)).resolveLinked(LOCAL);
     }
 

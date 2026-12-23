@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
@@ -15,6 +14,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.unicode.TextType;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -59,7 +59,7 @@ class ChoiceUntaggedRecoveryTest {
         entries.put("contact", choiceDef);
         ValueReaderContext context = new ValueReaderContext(
                 new TsonSchema("id", List.of(), entries,
-                        new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)),
+                        new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES)),
                 readers);
         return ChoiceReader.FACTORY.create("contact", choiceDef, context);
     }

@@ -3,13 +3,13 @@ import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.ProcessorConfig;
 
-import io.ltr8.tson.compiler.TsonObjectWriter;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TypeRefAnnotationTest {
 
     private static Top read(String document) {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()))
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(BundledLibraries.schemaModelContext()))
                 .objectReader().withSchema(TsonBundledSchemas.META_ID)
                 .readAs(document, "meta.top", Top.class);
     }
@@ -74,7 +74,7 @@ class TypeRefAnnotationTest {
                   n => !meta.record_field { type: @doc:"the token itself" text }
                 } }"""));
 
-        String written = new TsonObjectWriter(SchemaModelNameBinder.defaultContext()).toTson(type);
+        String written = BundledLibraries.objectWriter(BundledLibraries.schemaModelContext()).toTson(type);
 
         assertTrue(written.contains("@doc"), written);
         assertTrue(written.contains("the token itself"), written);

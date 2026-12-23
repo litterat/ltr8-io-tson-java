@@ -6,6 +6,7 @@ import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -51,7 +52,7 @@ class LimitsPolicyTest {
 
     @Test
     void aDocumentDeepEnoughToExhaustTheStackIsReportedRatherThanThrown() {
-        List<Diagnostic> problems = problems(new TsonTreeReader(), nested(PAST_THE_STACK));
+        List<Diagnostic> problems = problems(BundledLibraries.treeReader(), nested(PAST_THE_STACK));
 
         assertEquals(1, problems.size(), problems::toString);
         assertEquals(Diagnostic.Code.LIMIT_EXCEEDED, problems.getFirst().code());
@@ -65,7 +66,7 @@ class LimitsPolicyTest {
     @Test
     void theObjectReaderIsBoundedTheSameWay() {
         DiagnosticsCollector collected = new DiagnosticsCollector();
-        Object bound = new TsonObjectReader().withDiagnostics(collected)
+        Object bound = BundledLibraries.objectReader().withDiagnostics(collected)
                 .read(nested(PAST_THE_STACK), Object.class);
 
         assertNull(bound);
@@ -87,7 +88,7 @@ class LimitsPolicyTest {
     /** Exactly at the bound reads; one past it does not. The document either side differs by one bracket. */
     @Test
     void theBoundIsTheDeepestDepthThatStillReads() {
-        TsonTreeReader reader = new TsonTreeReader(ProcessorPolicy.defaults()
+        TsonTreeReader reader = BundledLibraries.treeReader(ProcessorPolicy.defaults()
                 .withLimits(LimitsPolicy.defaults().withMaxDepth(8)));
 
         assertNotNull(reader.read(nested(8)));
@@ -102,7 +103,7 @@ class LimitsPolicyTest {
      */
     @Test
     void aRefusalCarriesTheBoundAndWhereItWasCrossed() {
-        Diagnostic refusal = problems(new TsonTreeReader(ProcessorPolicy.defaults()
+        Diagnostic refusal = problems(BundledLibraries.treeReader(ProcessorPolicy.defaults()
                 .withLimits(LimitsPolicy.defaults().withMaxDepth(4))), nested(5)).getFirst();
 
         assertEquals("at most 4 levels of nesting", refusal.expected());
@@ -124,16 +125,16 @@ class LimitsPolicyTest {
     /** Fail-fast is the other half of the same routing: a receiver that throws still throws for this. */
     @Test
     void aFailFastReadThrowsRatherThanReturningNothing() {
-        assertThrows(RuntimeException.class, () -> new TsonTreeReader().read(nested(PAST_THE_STACK)));
+        assertThrows(RuntimeException.class, () -> BundledLibraries.treeReader().read(nested(PAST_THE_STACK)));
     }
 
     /** A bound raised past the default reads deeper, and the reader that judged reports the bound it applied. */
     @Test
     void aRaisedBoundReadsDeeperAndIsReportedByTheReader() {
-        TsonTreeReader deeper = new TsonTreeReader(ProcessorPolicy.defaults()
+        TsonTreeReader deeper = BundledLibraries.treeReader(ProcessorPolicy.defaults()
                 .withLimits(LimitsPolicy.defaults().withMaxDepth(500)));
 
-        assertEquals(LimitsPolicy.DEFAULT_MAX_DEPTH, new TsonTreeReader().limitsPolicy().maxDepth());
+        assertEquals(LimitsPolicy.DEFAULT_MAX_DEPTH, BundledLibraries.treeReader().limitsPolicy().maxDepth());
         assertEquals(500, deeper.limitsPolicy().maxDepth());
         assertNotNull(deeper.read(nested(500)));
     }
@@ -179,7 +180,7 @@ class LimitsPolicyTest {
     /** A number past the configured length is refused for it, with the bound and the token's position. */
     @Test
     void aNumberPastTheConfiguredLengthIsALimitRefusal() {
-        TsonTreeReader reader = new TsonTreeReader(ProcessorPolicy.defaults()
+        TsonTreeReader reader = BundledLibraries.treeReader(ProcessorPolicy.defaults()
                 .withLimits(LimitsPolicy.defaults().withMaxNumericLiteralLength(8)));
 
         assertNotNull(reader.read("[12345678]"));
@@ -194,8 +195,8 @@ class LimitsPolicyTest {
     /** By default a number is held to the library's own default, 128 code points, and keeps its type past it. */
     @Test
     void aNumberPastTheDefaultLengthIsALimitRefusalAndNeverAString() {
-        assertNotNull(new TsonTreeReader().read("1".repeat(128)));
-        assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), problems(new TsonTreeReader(), "1".repeat(129))
+        assertNotNull(BundledLibraries.treeReader().read("1".repeat(128)));
+        assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), problems(BundledLibraries.treeReader(), "1".repeat(129))
                 .stream().map(Diagnostic::code).toList());
     }
 
@@ -205,12 +206,13 @@ class LimitsPolicyTest {
      */
     @Test
     void aMediaTypePastItsLibrarysLengthIsALimitRefusal() {
-        List<Diagnostic> problems = problems(new TsonTreeReader(), "!media_type \"text/" + "a".repeat(1_020) + "\"");
+        List<Diagnostic> problems = problems(BundledLibraries.treeReader(),
+                "!media_type \"text/" + "a".repeat(1_020) + "\"");
 
         assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED), problems.stream().map(Diagnostic::code).toList());
         assertEquals("at most 1024 code points", problems.getFirst().expected());
         assertTrue(problems.getFirst().dataPosition().isPresent(), problems::toString);
-        assertEquals(List.of(Diagnostic.Code.ATOM_FORM_INVALID), problems(new TsonTreeReader(),
+        assertEquals(List.of(Diagnostic.Code.ATOM_FORM_INVALID), problems(BundledLibraries.treeReader(),
                 "!media_type \"text/" + "a".repeat(1_019) + "\"").stream().map(Diagnostic::code).toList());
     }
 
@@ -225,7 +227,7 @@ class LimitsPolicyTest {
     /** A document nowhere near the bound is unaffected, which is every real document. */
     @Test
     void anOrdinaryDocumentIsUntouched() {
-        TsonValue value = new TsonTreeReader().read("{ person: { name: \"Ada\"  tags: [ a b c ] } }");
+        TsonValue value = BundledLibraries.treeReader().read("{ person: { name: \"Ada\"  tags: [ a b c ] } }");
 
         assertEquals("Ada", value.at("/person/name").asString().orElseThrow());
     }

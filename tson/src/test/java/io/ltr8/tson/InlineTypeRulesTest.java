@@ -9,6 +9,8 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -53,13 +55,13 @@ class InlineTypeRulesTest {
     }
 
     private static List<Diagnostic> problems(String declarations) {
-        return Tson.standard().validateSchema(schema(declarations));
+        return BundledTson.of().validateSchema(schema(declarations));
     }
 
     private static Tson tson(String declarations) {
         String text = schema(declarations);
         SchemaSource source = uri -> text;
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     private static void refused(String declarations, String fragment) {
@@ -127,9 +129,9 @@ class InlineTypeRulesTest {
         SchemaSource source = uri -> text;
         io.ltr8.bind.DataBindContext context = io.ltr8.bind.DataBindContext.builder()
                 .nameBinder(io.ltr8.bind.DataNameBinder.ofMap(java.util.Map.of("setting", Setting.class))
-                        .orElse(io.ltr8.tson.compiler.config.SchemaModelNameBinder.INSTANCE)).registerAtom(Object.class)
+                        .orElse(BundledLibraries.MODEL_BINDER)).registerAtom(Object.class)
                 .build();
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context));
         String data = "!!import:\"" + ID + "\"\n!setting { kind: { of: !meta.array { element_type: int32 } }  v: %s }";
 
@@ -187,7 +189,7 @@ class InlineTypeRulesTest {
     @Test
     void anApplicationRestatedAtAnOperandIsAbsorbed() {
         assertEquals(List.of(), problems("  x => box<text> & { w: text }"));
-        RecordBody x = assertInstanceOf(RecordBody.class, Tson.standard().resolve(schema("  x => box<text> & { w: text }"))
+        RecordBody x = assertInstanceOf(RecordBody.class, BundledTson.of().resolve(schema("  x => box<text> & { w: text }"))
                 .entries().get("x"));
         assertEquals(List.of("v", "w"), List.copyOf(x.fields().keySet()));
         assertFalse(x.fields().get("w").optional(), "the restatement made 'w' required");
@@ -199,7 +201,7 @@ class InlineTypeRulesTest {
     void anAbsorbedOperandReachesTheDeclaredApplication() {
         String declarations = "  tb => pet_box<text>\n  x => pet_box<text> & { legs: int32 }";
         assertEquals(List.of(), problems(declarations));
-        Top x = Tson.standard().resolve(schema(declarations)).entries().get("x");
+        Top x = BundledTson.of().resolve(schema(declarations)).entries().get("x");
         List<String> supertypes = TypeChain.supertypesOf(x);
         assertTrue(supertypes.contains("animal"), supertypes::toString);
         assertTrue(supertypes.contains("tb"), supertypes::toString);
@@ -222,7 +224,7 @@ class InlineTypeRulesTest {
                   vt     => vip<text>
                 """;
         assertEquals(List.of(), problems(declarations));
-        var entries = Tson.standard().resolve(schema(declarations)).entries();
+        var entries = BundledTson.of().resolve(schema(declarations)).entries();
         RecordBody x = assertInstanceOf(RecordBody.class, entries.get("x"));
         assertEquals(List.of("legs", "v"), List.copyOf(x.fields().keySet()));
         assertFalse(x.fields().get("legs").optional(), "the restatement made 'legs' required");

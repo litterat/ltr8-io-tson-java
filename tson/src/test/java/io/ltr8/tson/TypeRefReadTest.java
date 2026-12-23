@@ -7,11 +7,12 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.uuid.schema.UuidType;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -55,7 +56,7 @@ class TypeRefReadTest {
     private static final SchemaSource SOURCE = uri -> IDS_SCHEMA;
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE)));
     }
 
     private static TsonValue read(String data) {
@@ -180,10 +181,10 @@ class TypeRefReadTest {
      */
     @Test
     void bindModeNamesTheDeclaredEntryAndRefusesAnApplication() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE))
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("typed", Typed.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
+                                .orElse(BundledLibraries.MODEL_BINDER)).build()));
 
         Typed typed = tson.objectReader().read("!!import:\"" + IDS + "\"\n!typed { t: inner }", Typed.class);
 
@@ -195,10 +196,10 @@ class TypeRefReadTest {
 
     @Test
     void bindModeReadsTheNameIntoText() {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE))
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("ledger", Ledger.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
+                                .orElse(BundledLibraries.MODEL_BINDER)).build()));
 
         Ledger ledger = tson.objectReader().read("!!import:\"" + IDS + "\"\n!ledger { named: stock_id }",
                 Ledger.class);

@@ -9,6 +9,7 @@ import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import java.math.BigInteger;
 import java.util.Map;
@@ -43,7 +44,7 @@ class TsonTest {
      */
     @Test
     void anImportedTypeLibrarysNamesResolve() {
-        TsonSchema linked = Tson.standard().resolve("""
+        TsonSchema linked = BundledTson.of().resolve("""
                 !!id:"https://example.test/oops.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
@@ -55,7 +56,7 @@ class TsonTest {
 
     @Test
     void resolvesAndCompilesATinySchemaThatImportsCoreTn1() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
 
         TsonSchema linked = tson.resolve(TINY_DOCUMENT);
         // Merged view: the two local declarations, plus core.tn's whole closure, the kernel's
@@ -89,7 +90,7 @@ class TsonTest {
      */
     @Test
     void resolvingKeepsEachDeclarationsOwnSourcePosition() {
-        TsonSchema linked = Tson.standard().resolve(TINY_DOCUMENT);
+        TsonSchema linked = BundledTson.of().resolve(TINY_DOCUMENT);
 
         // Declared on lines 5 and 6 of TINY_DOCUMENT (1-based, counting the three header lines and `{`).
         assertEquals(5, linked.positionOf("my_int").orElseThrow().line());
@@ -99,7 +100,7 @@ class TsonTest {
     /** An imported entry keeps its *own* schema's position, not one relative to the importer. */
     @Test
     void anImportedEntryKeepsThePositionItsOwnSchemaGaveIt() {
-        TsonSchema linked = Tson.standard().resolve(TINY_DOCUMENT);
+        TsonSchema linked = BundledTson.of().resolve(TINY_DOCUMENT);
 
         // int32 comes from core.tn, which declares it far below this three-line document could reach.
         int int32Line = linked.positionOf("int32").orElseThrow().line();
@@ -108,7 +109,7 @@ class TsonTest {
 
     @Test
     void resolveThenCompileThroughTheTreeRegistry() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
 
         TsonCompiledSchema compiled = tson.treeRegistry().compile(tson.resolve(TINY_DOCUMENT));
 
@@ -118,7 +119,7 @@ class TsonTest {
 
     @Test
     void theStandardLibraryItselfIsReachableThroughTheLoader() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
 
         TsonCompiledVocabulary meta = tson.loader().loadVocabulary(TsonBundledSchemas.META_ID);
 
@@ -134,7 +135,7 @@ class TsonTest {
         DataBindContext context = DataBindContext.builder()
                 .nameBinder(io.ltr8.bind.DataNameBinder.ofMap(Map.of("point", Point.class, "meta.record", Point.class)))
                 .build();
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(context));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(context));
 
         assertEquals(Point.class, tson.dataBindContext().nameBinder().resolve("point"));
         assertEquals(io.ltr8.tson.schema.meta.RecordBody.class,
@@ -165,7 +166,7 @@ class TsonTest {
                 .nameBinder(io.ltr8.bind.DataNameBinder.ofMap(Map.of(
                         "token", Token.class, "value_entry", ValueEntry.class, "meta.record", Point.class)))
                 .build();
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(io.ltr8.tson.base.source.SchemaAccess.of(uri -> schema))
                 .withDataBindContext(context));
         io.ltr8.bind.DataNameBinder binder = tson.dataBindContext().nameBinder();
@@ -185,7 +186,7 @@ class TsonTest {
 
     @Test
     void objectReaderIsUsableWithTheDefaultDataBindContext() throws Exception {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         assertNotNull(tson.dataBindContext());
 
         TsonObjectReader reader = tson.objectReader();

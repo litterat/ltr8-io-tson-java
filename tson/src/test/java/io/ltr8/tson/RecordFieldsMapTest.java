@@ -8,6 +8,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ class RecordFieldsMapTest {
             """;
 
     private static List<Diagnostic> validateSchema(String id, String declarations) {
-        return Tson.standard().validateSchema(HEADER.formatted(id) + "{\n" + declarations + "\n}\n");
+        return BundledTson.of().validateSchema(HEADER.formatted(id) + "{\n" + declarations + "\n}\n");
     }
 
     private static Diagnostic only(List<Diagnostic> problems) {
@@ -50,7 +51,7 @@ class RecordFieldsMapTest {
      */
     @Test
     void aNameWrittenTwiceInTheExplicitFormIsTheMapsDuplicateKey() {
-        Diagnostic read = only(Tson.standard().validate("""
+        Diagnostic read = only(BundledTson.of().validate("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !meta.record { fields: { x => { type: boolean }  x => { type: text } } }
                 """));
@@ -87,7 +88,7 @@ class RecordFieldsMapTest {
 
     @Test
     void fieldsKeepTheirDeclarationOrder() {
-        RecordBody row = (RecordBody) Tson.standard().resolve(HEADER.formatted("ordered") + """
+        RecordBody row = (RecordBody) BundledTson.of().resolve(HEADER.formatted("ordered") + """
                 {
                   base => { zeta: text  alpha: int32 }
                   row => base & { mid?: text  beta: text }

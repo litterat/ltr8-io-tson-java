@@ -7,6 +7,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.TypeInline;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,11 +40,11 @@ class ConstructionSugarTest {
     }
 
     private static TsonSchema resolve(String label, String body) {
-        return Tson.standard().resolve(schema(label, body));
+        return BundledTson.of().resolve(schema(label, body));
     }
 
     private static List<Diagnostic> problems(String label, String body) {
-        return Tson.standard().validateSchema(schema(label, body));
+        return BundledTson.of().validateSchema(schema(label, body));
     }
 
     /** The entry a record field's type names. */

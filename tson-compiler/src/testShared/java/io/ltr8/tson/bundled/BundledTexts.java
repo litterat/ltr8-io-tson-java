@@ -7,13 +7,13 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * A schema source serving the text of every library in {@link WithTemporal#LIBRARIES} and of {@link
+ * A schema source serving the text of every library in {@link BundledLibraries#LIBRARIES} and of {@link
  * TsonPolicy#LIBRARY}, matched by canonical identity so a pinned import is served as written: the ten documents live
  * in more than one module, so no one module's resources hold them all.
  */
 public final class BundledTexts {
 
-    private static final List<TsonLibrary> ALL = Stream.concat(WithTemporal.LIBRARIES.stream(),
+    private static final List<TsonLibrary> ALL = Stream.concat(BundledLibraries.LIBRARIES.stream(),
             Stream.of(TsonPolicy.LIBRARY)).toList();
 
     private BundledTexts() {

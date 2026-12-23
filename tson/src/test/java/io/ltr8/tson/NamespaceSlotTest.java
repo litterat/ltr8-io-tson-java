@@ -10,6 +10,7 @@ import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.suite.SuiteBindings;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -40,7 +41,7 @@ class NamespaceSlotTest {
 
     /** A fresh instance, binding the schema model as resolved output does. */
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults()
+        return BundledTson.of(ProcessorConfig.defaults()
                 .withDataBindContext(SuiteBindings.context()));
     }
 

@@ -6,6 +6,7 @@ import io.ltr8.tson.base.source.HttpSchemaSource;
 import com.sun.net.httpserver.HttpServer;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,7 +95,7 @@ class HttpSchemaSourceThroughTsonTest {
     void aDocumentNamingAnHttpSchemaResolvesAndValidates() {
         String schemaUri = "https://" + HOST + "/2027/41/app/order-1.tn";
         try (HttpSchemaSource source = source()) {
-            Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+            Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
             tson.resolve(source.fetch(schemaUri));
 
             TsonValue order = tson.treeReader().read("""
@@ -132,7 +133,7 @@ class HttpSchemaSourceThroughTsonTest {
             }
         };
 
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(counting)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(counting)));
         tson.resolve(DERIVED);
 
         assertTrue(maxDepth.get() > 0, "the import must actually have been fetched");
@@ -154,7 +155,7 @@ class HttpSchemaSourceThroughTsonTest {
                     // which is the invariant this project states everywhere. What is shared here is the origin.
                     try (HttpSchemaSource source = source()) {
                         start.await();
-                        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+                        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
                         assertEquals(java.util.List.of(), tson.validateSchema(DERIVED));
                     } catch (Throwable t) {
                         failures.add(t);

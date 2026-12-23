@@ -9,6 +9,11 @@ application {
     applicationName = "tson"
 }
 
+// The libraries a test composes when it names none of its own (BundledLibraries) and a Tson over them (BundledTson),
+// shared with every module's tests.
+sourceSets["test"].java.srcDir("../tson-compiler/src/testShared/java")
+sourceSets["test"].java.srcDir("../tson/src/testShared/java")
+
 dependencies {
     implementation(project(":tson-base"))
     implementation(project(":tson"))
@@ -27,6 +32,8 @@ dependencies {
 
     implementation(project(":ltr8-bind"))
 
+    // docs.tn's library, which a test about the documentation annotations names.
+    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

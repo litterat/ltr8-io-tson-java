@@ -10,8 +10,9 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ class TsonLockTest {
             return served.fetch(uri);
         };
         ProcessorConfig config = ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(counting));
-        Tson tson = Tson.of(context == null ? config : config.withDataBindContext(context));
+        Tson tson = BundledTson.of(context == null ? config : config.withDataBindContext(context));
         tson.resolve(ExternWorld.text(HELD, "held => { h: text }"));
         tson.resolve(ExternWorld.text(OTHER, "other => { o: int32 }"));
         return tson;
@@ -232,7 +233,7 @@ class TsonLockTest {
     }
 
     private static DataBindContext binding(Map<String, Class<?>> classes) {
-        return DataBindContext.builder().nameBinder(DataNameBinder.ofMap(classes).orElse(SchemaModelNameBinder.INSTANCE))
+        return DataBindContext.builder().nameBinder(DataNameBinder.ofMap(classes).orElse(BundledLibraries.MODEL_BINDER))
                 .build();
     }
 

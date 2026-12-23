@@ -1,13 +1,11 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
@@ -19,6 +17,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.compiler.AsLinked;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 
@@ -84,7 +83,7 @@ class MetaKernelSchemaRegistryTest {
      */
     @Test
     void registeringTheRawBootstrapMetaKernelDirectlyIsRejected() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
         TsonSchema unlinked = AsLinked.of(KernelBootstrapResolver.kernelSchema());
 
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
@@ -102,7 +101,7 @@ class MetaKernelSchemaRegistryTest {
     @Test
     void neitherRawNorLinkedBootstrapFormCanEverBeRegistered() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
         TsonSchema linked = TsonSchemaLinker.linkBootstrap(raw);
 
         assertTrue(raw.bootstrap());
@@ -128,10 +127,10 @@ class MetaKernelSchemaRegistryTest {
      */
     @Test
     void registeringTheOrdinarilyResolvedNonBootstrapMetaKernelSucceeds() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
 
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonCompiledVocabularyRegistry compiledRegistry = new TsonCompiledVocabularyRegistry(context);
+        DataBindContext context = BundledLibraries.schemaModelContext();
+        TsonCompiledVocabularyRegistry compiledRegistry = BundledLibraries.emptyRegistry(context);
         TsonCompiledSchemaLoader loader = compiledRegistry;
 
         String source = TsonBundledSchemas.fetch(TsonBundledSchemas.META_ID);

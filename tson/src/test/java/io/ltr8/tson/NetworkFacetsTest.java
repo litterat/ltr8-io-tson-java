@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledTson;
 
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +44,7 @@ class NetworkFacetsTest {
             """.formatted(ID);
 
     private static List<Diagnostic> read(String field, String value) {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
         return tson.validate("!!import:\"" + ID + "\"\n!holder { " + field + ": \"" + value + "\" }");
     }
@@ -118,7 +119,7 @@ class NetworkFacetsTest {
     @Test
     void aMalformedNetworkInTheListIsRefusedAtSchemaLoad() {
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                () -> Tson.standard().resolve("""
+                () -> BundledTson.of().resolve("""
                         !!id:"https://example.test/bad-network.tn"
                         !!import:"https://tson.io/2027/41/m/meta.tn"
                         !!import:"https://tson.io/2027/41/m/core.tn"
@@ -137,7 +138,7 @@ class NetworkFacetsTest {
     @Test
     void aWithinAndExcludingPairThatAdmitsNothingIsRefusedAtSchemaLoad() {
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                () -> Tson.standard().resolve("""
+                () -> BundledTson.of().resolve("""
                         !!id:"https://example.test/empty-network-pair.tn"
                         !!import:"https://tson.io/2027/41/m/meta.tn"
                         !!import:"https://tson.io/2027/41/m/core.tn"
@@ -156,7 +157,7 @@ class NetworkFacetsTest {
     @Test
     void aNetworkFamilyPairEmptiedByItsPrefixBoundIsRefusedAtSchemaLoad() {
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                () -> Tson.standard().resolve("""
+                () -> BundledTson.of().resolve("""
                         !!id:"https://example.test/empty-network-bound.tn"
                         !!import:"https://tson.io/2027/41/m/meta.tn"
                         !!import:"https://tson.io/2027/41/m/core.tn"
@@ -171,7 +172,7 @@ class NetworkFacetsTest {
     /** The same body with the ceiling lifted past the largest surviving block loads and reads. */
     @Test
     void liftingTheCeilingPastTheSurvivingBlockLoadsTheSameBody() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve("""
                 !!id:"https://example.test/inhabited-network-bound.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"

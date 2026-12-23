@@ -118,8 +118,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   the libraries it is composed with and no others, a schemaless document's included, so whether `!date` reads is
   the processor's composition and not the engine's: `Tson.of` reads it as an unknown type, `Tson.builder()` with
   `TsonTemporal.LIBRARY` reads a date. core.tn does not import temporal.tn, so composing the library is what makes
-  its import loadable, and a schema naming `date` imports it beside core.tn. A test reading a temporal type composes
-  it through `testShared`'s `WithTemporal`; the conformance runners hold the kernel alone.
+  its import loadable, and a schema naming `date` imports it beside core.tn. A test naming no libraries of its own
+  composes `testShared`'s `BundledLibraries`, the standard libraries and this one; the conformance runners hold the
+  kernel alone.
 - **`ltr8-tson-numeric`** — `io.ltr8.tson.numeric`: numeric.tn's library whole, `TsonNumeric` (`ID`, `SHA256`,
   `LIBRARY`) and the parsers, package-private; and `numeric.schema`, the six constraint records, on temporal's terms.
   **The number token is the engine's, not the library's**: §7.6's grammar (`DataNumbers`) and the narrowing of an

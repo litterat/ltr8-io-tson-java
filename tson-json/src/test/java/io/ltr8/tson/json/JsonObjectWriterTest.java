@@ -1,10 +1,11 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
+import io.ltr8.tson.bundled.BundledJson;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;
@@ -42,8 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayNameGeneration(DisplayNameGenerator.ReplaceUnderscores.class)
 class JsonObjectWriterTest {
 
-    private static final JsonObjectWriter WRITER = JsonObjectWriter.standard();
-    private static final JsonObjectReader READER = JsonObjectReader.standard();
+    private static final JsonObjectWriter WRITER = BundledJson.objectWriter();
+    private static final JsonObjectReader READER = BundledJson.objectReader();
 
     public record Person(String name, int age) {
     }
@@ -121,7 +122,7 @@ class JsonObjectWriterTest {
             Moments moments = new Moments(OffsetTime.of(10, 15, 0, 500_000_000, ZoneOffset.UTC),
                     OffsetDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneOffset.ofHours(-8)));
             // temporal.tn's atoms, which only a facade over a registry composed with its library writes.
-            Json json = Json.of(TemporalTson.standard().schemaRegistry());
+            Json json = Json.of(BundledTson.of().schemaRegistry());
             String written = json.objectWriter().toJson(moments);
             assertEquals("{\"at\":\"10:15:00.5Z\",\"when\":\"2026-01-01T00:00:00-08:00\"}", written);
             assertEquals(moments, json.objectReader().read(written, Moments.class));
@@ -389,7 +390,7 @@ class JsonObjectWriterTest {
 
         @Test
         void hands_out_writers_that_are_the_inverses_of_its_readers() {
-            Json json = Json.standard();
+            Json json = BundledJson.json();
             Person ada = new Person("Ada", 36);
             assertEquals(ada, json.objectReader().read(json.objectWriter().toJson(ada), Person.class));
             assertEquals(Json.parse("{\"a\":[1,2]}"),

@@ -8,9 +8,10 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.TsonSchema;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.CountType;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -49,14 +50,14 @@ class MetaCountTest {
             """;
 
     private static Tson tson(String schema, Class<?> bound) {
-        DataNameBinder binder = name -> "t".equals(name) ? bound : SchemaModelNameBinder.INSTANCE.resolve(name);
+        DataNameBinder binder = name -> "t".equals(name) ? bound : BundledLibraries.MODEL_BINDER.resolve(name);
         SchemaSource source = uri -> schema;
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
     }
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
     }
 
     private static String doc(String body) {
@@ -95,7 +96,7 @@ class MetaCountTest {
         for (String facet : List.of("!text ^ { min_length: +5 }", "!text ^ { max_length: 0x10 }",
                 "!meta.array { element_type: text  max_items: 1_000 }", "!text ^ { length: -0 }",
                 "!bytes ^ { length: 032 }")) {
-            List<Diagnostic> problems = Tson.standard().validateSchema("""
+            List<Diagnostic> problems = BundledTson.of().validateSchema("""
                     !!id:"https://example.test/facet.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
                     !!import:"https://tson.io/2027/41/m/binary.tn"
@@ -108,7 +109,7 @@ class MetaCountTest {
 
     @Test
     void numericCountIsNoName() {
-        List<Diagnostic> problems = Tson.standard().validateSchema("""
+        List<Diagnostic> problems = BundledTson.of().validateSchema("""
                 !!id:"https://example.test/old.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema { t => { n: numeric.count } }

@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.compiler.union.Badge;
 import io.ltr8.tson.compiler.union.Dot;
 import io.ltr8.tson.compiler.union.Holder;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class OpenBranchUnionWriteTest {
 
     private static String written(Object value) {
-        return new TsonObjectWriter().toTson(value).replaceAll("\\s+", " ").trim();
+        return BundledLibraries.objectWriter().toTson(value).replaceAll("\\s+", " ").trim();
     }
 
     /** The closed leaf was never in question -- it is a member by exact class. */
@@ -42,7 +43,7 @@ class OpenBranchUnionWriteTest {
     /** Two writes through one writer: the first registers the member, the second finds it already there. */
     @Test
     void writingTheSameImplementationTwiceIsStable() {
-        TsonObjectWriter writer = new TsonObjectWriter();
+        TsonObjectWriter writer = BundledLibraries.objectWriter();
         String first = writer.toTson(new Holder(new Badge("gold"))).replaceAll("\\s+", " ").trim();
         String second = writer.toTson(new Holder(new Badge("gold"))).replaceAll("\\s+", " ").trim();
 

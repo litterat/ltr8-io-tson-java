@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.tree.*;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -25,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TsonTreeWriterTest {
 
     /** Preserving: {@code !person} is scenery for the round trip, and a schemaless read reports an unlinked type-ref by default. */
-    private static final TsonTreeReader READER = new TsonTreeReader().preservingUnknownTypeRefs();
-    private static final TsonTreeWriter WRITER = new TsonTreeWriter();
+    private static final TsonTreeReader READER = BundledLibraries.treeReader().preservingUnknownTypeRefs();
+    private static final TsonTreeWriter WRITER = BundledLibraries.treeWriter();
 
     @Test
     void writesAHandBuiltRecordWithSeparationNotCommas() {

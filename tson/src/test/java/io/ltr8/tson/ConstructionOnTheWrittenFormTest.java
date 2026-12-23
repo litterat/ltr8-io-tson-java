@@ -14,6 +14,7 @@ import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.suite.Sidecar;
 import io.ltr8.tson.suite.Vectors;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -49,13 +50,13 @@ class ConstructionOnTheWrittenFormTest {
     }
 
     private static TsonSchema resolve(String label, String body) {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         assertEquals(List.of(), tson.validateSchema(schema(label + "-check", body)));
         return tson.resolve(schema(label, body));
     }
 
     private static List<Diagnostic> problems(String label, String body) {
-        return Tson.standard().validateSchema(schema(label, body));
+        return BundledTson.of().validateSchema(schema(label, body));
     }
 
     private static TypeExpr fieldType(TsonSchema linked, String record, String field) {

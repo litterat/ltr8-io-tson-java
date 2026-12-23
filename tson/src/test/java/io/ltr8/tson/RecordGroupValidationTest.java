@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TsonTypeReader;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -28,7 +29,7 @@ class RecordGroupValidationTest {
                     ( email: text | phone: text )
                   }
                 }""";
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         return tson.treeRegistry().compile(tson.resolve(schema)).get("contact");
     }
 

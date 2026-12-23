@@ -6,7 +6,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -14,6 +13,8 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -72,9 +73,9 @@ class RecordInPlaceEndToEndTest {
     private static Tson tson(Map<String, Class<?>> bound) {
         SchemaSource source = uri -> SCHEMA;
         DataBindContext context = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(bound).orElse(SchemaModelNameBinder.INSTANCE))
+                .nameBinder(DataNameBinder.ofMap(bound).orElse(BundledLibraries.MODEL_BINDER))
                 .build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context));
     }
 
@@ -249,9 +250,9 @@ class RecordInPlaceEndToEndTest {
         SchemaSource source = uri -> WRITTEN;
         DataBindContext context = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("placed", Placed.class))
-                        .orElse(SchemaModelNameBinder.INSTANCE))
+                        .orElse(BundledLibraries.MODEL_BINDER))
                 .build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context));
     }
 

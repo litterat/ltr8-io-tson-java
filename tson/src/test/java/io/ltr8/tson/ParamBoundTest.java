@@ -7,6 +7,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.meta.ParametricEntry;
 import io.ltr8.tson.schema.meta.Param;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -46,7 +47,7 @@ class ParamBoundTest {
 
     private static Map<String, List<Param>> parameters() {
         Map<String, List<Param>> parameters = new LinkedHashMap<>();
-        Tson.standard().resolve(SCHEMA).entries().forEach((name, definition) -> {
+        BundledTson.of().resolve(SCHEMA).entries().forEach((name, definition) -> {
             if (ParametricEntry.isParametric(definition)) {
                 parameters.put(name, ParametricEntry.parameters(definition));
             }
@@ -59,7 +60,7 @@ class ParamBoundTest {
     }
 
     private static List<Diagnostic> problems(String declarations) {
-        return Tson.standard().validateSchema(HEADER + "{\n" + declarations + "\n}\n");
+        return BundledTson.of().validateSchema(HEADER + "{\n" + declarations + "\n}\n");
     }
 
     private static void assertRefused(String declarations, String fragment) {
@@ -155,7 +156,7 @@ class ParamBoundTest {
                 !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema { boxed => <T: text> { a: T } }
                 """;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(
                 SchemaSource.ofMap(Map.of("https://example.test/boxes.tn", imported)))));
         String importing = """
                 !!id:"https://example.test/rebox.tn"

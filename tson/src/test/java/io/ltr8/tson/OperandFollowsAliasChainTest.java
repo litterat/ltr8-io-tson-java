@@ -5,6 +5,7 @@ import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -44,11 +45,11 @@ class OperandFollowsAliasChainTest {
     }
 
     private static TsonSchema resolve(String id, String declarations) {
-        return Tson.standard().resolve(schema(id, declarations));
+        return BundledTson.of().resolve(schema(id, declarations));
     }
 
     private static String refusal(String id, String declarations) {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema(id, declarations));
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema(id, declarations));
         assertFalse(diagnostics.isEmpty(), "expected a refusal, got none");
         return diagnostics.stream().map(Diagnostic::message).reduce("", (a, b) -> a + "\n" + b);
     }

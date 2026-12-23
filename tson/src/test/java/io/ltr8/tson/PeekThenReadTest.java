@@ -10,11 +10,11 @@ import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
-import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -79,9 +79,10 @@ class PeekThenReadTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         DataNameBinder binder =
-                name -> "order".equals(name) ? Order.class : SchemaModelNameBinder.INSTANCE.resolve(name);
+                name -> "order".equals(name) ? Order.class : BundledLibraries.MODEL_BINDER.resolve(name);
         DataBindContext context = DataBindContext.builder().nameBinder(binder).profile(profile).build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)).withDataBindContext(context));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+                .withDataBindContext(context));
     }
 
     private static final String V1_DOC = """
@@ -177,7 +178,7 @@ class PeekThenReadTest {
         TsonDocumentPeek peek = tson.begin(oneShot(V1_DOC));
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> new TsonObjectReader(tson.dataBindContext(),
+                () -> BundledLibraries.objectReader(tson.dataBindContext(),
                         ProcessorPolicy.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(8)))
                         .read(peek, Order.class));
 

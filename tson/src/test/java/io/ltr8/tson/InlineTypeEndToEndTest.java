@@ -8,7 +8,6 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -20,6 +19,8 @@ import io.ltr8.tson.schema.meta.TupleElement;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -96,9 +97,9 @@ class InlineTypeEndToEndTest {
     private static Tson tson() {
         SchemaSource source = uri -> SCHEMA;
         DataBindContext context = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(Map.of("lines", Lines.class)).orElse(SchemaModelNameBinder.INSTANCE))
+                .nameBinder(DataNameBinder.ofMap(Map.of("lines", Lines.class)).orElse(BundledLibraries.MODEL_BINDER))
                 .build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context));
     }
 

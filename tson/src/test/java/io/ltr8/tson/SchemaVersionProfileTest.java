@@ -7,8 +7,9 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -82,9 +83,10 @@ class SchemaVersionProfileTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        DataNameBinder binder = name -> "order".equals(name) ? Order.class : SchemaModelNameBinder.INSTANCE.resolve(name);
+        DataNameBinder binder = name -> "order".equals(name) ? Order.class : BundledLibraries.MODEL_BINDER.resolve(name);
         DataBindContext context = DataBindContext.builder().nameBinder(binder).profile(profile).build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)).withDataBindContext(context));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+                .withDataBindContext(context));
     }
 
     private static final String V1_DOC = """

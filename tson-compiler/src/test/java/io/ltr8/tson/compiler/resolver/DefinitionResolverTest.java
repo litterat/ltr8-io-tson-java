@@ -2,8 +2,6 @@ package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.bind.annotation.AnnotatedMap;
-import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
@@ -11,13 +9,11 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonSchemaParser;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.TsonCompiledVocabulary;
-import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
@@ -71,6 +67,8 @@ import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.AsLinked;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.docs.TsonDocs;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import java.util.LinkedHashMap;
@@ -119,7 +117,7 @@ class DefinitionResolverTest {
                     + "false voidable: false role: \"FREE\" } \"signed\" => { type: boolean optional: false "
                     + "voidable: false role: \"FREE\" } } groups: [] extension: \"OPEN\" discriminators: [] }";
 
-    private static final AtomVocabulary ATOMS = StandardAtoms.VOCABULARY;
+    private static final AtomVocabulary ATOMS = BundledLibraries.VOCABULARY;
 
     /** Throws if ever actually invoked -- most tests below never reach {@code Instance}/{@code AtomRefinement} binding at all; the ones that do build their own {@link DefinitionResolver} wrapping a real compiled reader instead of using this field. */
     private static final ConstructionReader NEVER_CALLED = (type, value) -> {
@@ -141,7 +139,7 @@ class DefinitionResolverTest {
     private final Map<String, Top> resolved = new LinkedHashMap<>();
 
     private final DefinitionResolver resolver = new DefinitionResolver(ATOMS, NEVER_CALLED, EMPTY_NAMESPACE, resolved::get);
-    private final TsonObjectWriter mapper = new TsonObjectWriter();
+    private final TsonObjectWriter mapper = BundledLibraries.objectWriter();
 
     private static DefinitionResolver definitionResolverFor(TsonCompiledVocabulary vocabulary,
                                                             DefinitionGetter definitionGetter) {
@@ -1573,7 +1571,7 @@ class DefinitionResolverTest {
         TsonResolvedSchema synthetic = new TsonResolvedSchema(TsonBundledSchemas.META_ID, List.of(),
                 AnnotatedMap.of(entries), false, Map.of(), facts);
         TsonSchema linkedSynthetic = AsLinked.of(synthetic);
-        return new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext()).bootstrap(linkedSynthetic);
+        return BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext()).bootstrap(linkedSynthetic);
     }
 
     /**
@@ -1594,13 +1592,13 @@ class DefinitionResolverTest {
      */
     private static TsonCompiledVocabulary compiledBundled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID, TsonBinary.ID,
-                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, StandardLibraries.DOCS.id(), TsonBundledSchemas.CORE_ID);
+                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonDocs.LIBRARY.id(), TsonBundledSchemas.CORE_ID);
     }
 
     /** The same, with net.tn resolved and registered over the kernel: its constructors are its own, under {@code net}. */
     private static TsonCompiledVocabulary netCompiled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID, TsonBinary.ID,
-                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, StandardLibraries.DOCS.id(), TsonBundledSchemas.CORE_ID);
+                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonDocs.LIBRARY.id(), TsonBundledSchemas.CORE_ID);
     }
 
     /** The kernel and numeric.tn, whose integer family is its own. */
@@ -1612,9 +1610,9 @@ class DefinitionResolverTest {
     private static TsonCompiledVocabulary bundledCompiled(String... ids) {
         io.ltr8.tson.schema.TsonSchemaRegistry registry =
                 new io.ltr8.tson.schema.TsonSchemaRegistry(ProcessorConfig.defaults(),
-                        io.ltr8.tson.atom.StandardLibraries.ALL);
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonCompiledSchemaLoader throwawayLoader = new TsonCompiledVocabularyRegistry(context,
+                        BundledLibraries.LIBRARIES);
+        DataBindContext context = BundledLibraries.schemaModelContext();
+        TsonCompiledSchemaLoader throwawayLoader = BundledLibraries.emptyRegistry(context,
                 uri -> BundledTexts.fetch(uri.contains("?") ? uri.substring(0, uri.indexOf('?')) : uri));
         Map<String, Top> entries = new LinkedHashMap<>();
         Map<String, EntryFacts> facts = new LinkedHashMap<>();

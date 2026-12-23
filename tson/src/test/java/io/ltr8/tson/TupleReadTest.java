@@ -8,9 +8,10 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TsonTreeWriter;
 import io.ltr8.tson.compiler.TsonTypeReader;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonTuple;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import java.math.BigInteger;
 import java.util.Optional;
@@ -51,7 +52,7 @@ class TupleReadTest {
     }
 
     private static TsonTypeReader<?> treeReader(String declaration, String type) {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         return tson.treeRegistry().compile(tson.resolve(schema(declaration))).get(type);
     }
 
@@ -142,7 +143,7 @@ class TupleReadTest {
         TsonValue pair = read("[integer?, text]", "pair", "[_ \"hello\"]");
 
         assertTrue(pair.get(0).isVoid());
-        assertEquals("!pair [ _ !text \"hello\" ]", new TsonTreeWriter().toTson(pair));
+        assertEquals("!pair [ _ !text \"hello\" ]", BundledLibraries.treeWriter().toTson(pair));
     }
 
     /** And a REQUIRED one does not -- the default state, since a tuple element's `state` defaults to REQUIRED. */
@@ -165,10 +166,10 @@ class TupleReadTest {
     }
 
     private static Tson tsonBindingPair() {
-        DataNameBinder binder = name -> "pair".equals(name) ? Pair.class : SchemaModelNameBinder.INSTANCE.resolve(name);
+        DataNameBinder binder = name -> "pair".equals(name) ? Pair.class : BundledLibraries.MODEL_BINDER.resolve(name);
         DataBindContext context =
                 DataBindContext.builder().nameBinder(binder).build();
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(context));
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(context));
     }
 
     /** The same schema through {@code TupleBindReader}: a real, positionally-bound Java object, not a node. */

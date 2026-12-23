@@ -5,6 +5,7 @@ import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.schema.TsonLibrary;
+import io.ltr8.tson.numeric.TsonNumeric;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -67,7 +68,7 @@ class KernelOnlyProcessorTest {
             assertEquals(List.of(Diagnostic.Code.UNKNOWN_TYPE_REF), problems.stream().map(Diagnostic::code).toList(),
                     data);
         }
-        assertTrue(Tson.builder().library(io.ltr8.tson.atom.StandardLibraries.NUMERIC).build()
+        assertTrue(Tson.builder().library(TsonNumeric.LIBRARY).build()
                 .validate("!int64 42").isEmpty());
     }
 

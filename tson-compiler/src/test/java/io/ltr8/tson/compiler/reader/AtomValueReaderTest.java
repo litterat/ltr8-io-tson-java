@@ -5,7 +5,6 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.compiler.resolver.KernelBootstrapResolver;
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
@@ -27,6 +26,7 @@ import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.uuid.schema.UuidType;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.compiler.AsLinked;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class AtomValueReaderTest {
 
     private static final TsonSchemaRegistry TEMPORAL =
-            new TsonSchemaRegistry(ProcessorConfig.defaults(), WithTemporal.LIBRARIES);
+            new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
 
     private static Object readValue(Top atomBody, String source) {
         Top atomEntry = atomBody;

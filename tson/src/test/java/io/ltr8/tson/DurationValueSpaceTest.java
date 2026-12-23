@@ -1,8 +1,8 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.temporal.schema.DurationType;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -44,13 +44,13 @@ class DurationValueSpaceTest {
 
     private static Fixture governing(String declarations) {
         String schema = schemaDeclaring(declarations);
-        Tson tson = TemporalTson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(schema);
         return new Fixture(tson, schema.split("\"")[1]);
     }
 
     private static List<Diagnostic> loading(String declarations) {
-        return TemporalTson.standard().validateSchema(schemaDeclaring(declarations));
+        return BundledTson.of().validateSchema(schemaDeclaring(declarations));
     }
 
     // ── the two ends, through a document ─────────────────────────────────

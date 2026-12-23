@@ -7,8 +7,9 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -67,7 +68,7 @@ class ChoiceSubtypeTagTest {
             }
             """;
 
-    static final Tson TSON = Tson.of(ProcessorConfig.defaults()
+    static final Tson TSON = BundledTson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
 
     static List<Diagnostic> validate(String body) {
@@ -176,7 +177,7 @@ class ChoiceSubtypeTagTest {
     /** The choice is not refused at its declaration for a type IS-A two of its variants: the schema loads. */
     @Test
     void aChoiceWhoseVariantsShareASubtypeLoads() {
-        assertEquals(List.of(), Tson.standard().validateSchema(SCHEMA));
+        assertEquals(List.of(), BundledTson.of().validateSchema(SCHEMA));
     }
 
     @Test
@@ -265,8 +266,8 @@ class ChoiceSubtypeTagTest {
                 Map.entry("shape", Shape.class), Map.entry("round", Round.class), Map.entry("disc", Disc.class),
                 Map.entry("circle", Circle.class), Map.entry("square", Square.class), Map.entry("hb", Hb.class),
                 Map.entry("mark", Mark.class), Map.entry("seal", Seal.class), Map.entry("hm", Hm.class));
-        DataNameBinder binder = DataNameBinder.ofMap(names).orElse(SchemaModelNameBinder.INSTANCE);
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
+        DataNameBinder binder = DataNameBinder.ofMap(names).orElse(BundledLibraries.MODEL_BINDER);
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
     }
 

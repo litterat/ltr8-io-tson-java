@@ -9,6 +9,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.compiler.TsonTreeReader;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,7 +46,7 @@ class ReaderPolicyIsTheRegistrysTest {
                 .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("person", Person.class))).build());
-        Tson tson = Tson.of(strict ? config.withTokenPolicy(TokenPolicy.asciiOnly()) : config);
+        Tson tson = BundledTson.of(strict ? config.withTokenPolicy(TokenPolicy.asciiOnly()) : config);
         tson.resolve(SCHEMA);
         return tson;
     }

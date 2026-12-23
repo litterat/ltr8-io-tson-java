@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -40,13 +41,13 @@ class TextMemberSetTest {
 
     @Test
     void aMemberSetComposesWithTheFacetsBesideIt() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("ok", """
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("ok", """
                 { code => !text ^ { length: 2  members: ["AU" "NZ"] } }""")));
     }
 
     @Test
     void aMemberTheLengthFacetsExcludeIsASchemaLoadError() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("len", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("len", """
                 { code => !text ^ { length: 2  members: ["AU" "NZL"] } }"""));
 
         assertTrue(messages(diagnostics).contains("member 'NZL' is 3 characters, and length is 2"),
@@ -60,7 +61,7 @@ class TextMemberSetTest {
      */
     @Test
     void aMemberThePatternExcludesIsASchemaLoadError() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("pat", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("pat", """
                 { code => !text ^ { pattern: "[A-Z]{2}"  members: ["AU" "nz"] } }"""));
 
         assertTrue(messages(diagnostics).contains("member 'nz' does not match pattern [A-Z]{2}"),
@@ -74,10 +75,10 @@ class TextMemberSetTest {
      */
     @Test
     void theComposingFamiliesInheritTheMemberSet() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("uri", """
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("uri", """
                 { endpoint => !uri ^ { members: ["https://a.test/" "https://b.test/"] } }""")));
 
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("uripat", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("uripat", """
                 { endpoint => !uri ^ { pattern: "https://.*"  members: ["ftp://a.test/"] } }"""));
         assertTrue(messages(diagnostics).contains("does not match pattern"), messages(diagnostics));
     }
@@ -90,14 +91,14 @@ class TextMemberSetTest {
      */
     @Test
     void aPatternedTextMayBeNarrowedToAMemberSet() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("narrow", """
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("narrow", """
                 { country_code => !text ^ { pattern: "[A-Z]{2}" }
                   nordic => !country_code ^ { members: ["SE" "NO" "DK"] } }""")));
     }
 
     @Test
     void aMemberSetAlreadySetMayNotBeShrunk() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("shrink", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("shrink", """
                 { country_code => !text ^ { members: ["SE" "NO" "DK"] }
                   sweden => !country_code ^ { members: ["SE"] } }"""));
 
@@ -106,7 +107,7 @@ class TextMemberSetTest {
 
     @Test
     void aPatternAlreadySetMayNotBeReplaced() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("repat", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("repat", """
                 { country_code => !text ^ { pattern: "[A-Z]{2}" }
                   lower => !country_code ^ { pattern: "[a-z]{2}" } }"""));
 
@@ -117,7 +118,7 @@ class TextMemberSetTest {
 
     @Test
     void aValueOutsideTheMemberSetIsNamedAgainstIt() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(schema("read", """
                 { code => !text ^ { length: 2  members: ["AU" "NZ"] }
                   rec => { c: code } }"""));

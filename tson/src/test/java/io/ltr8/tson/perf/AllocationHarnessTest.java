@@ -1,5 +1,4 @@
 package io.ltr8.tson.perf;
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
@@ -8,7 +7,6 @@ import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.policy.TokenPolicy;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.compiler.TsonDataEmitter;
@@ -16,6 +14,8 @@ import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonTreeReader;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import java.lang.ref.WeakReference;
@@ -116,16 +116,16 @@ class AllocationHarnessTest {
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "line", Line.class,
                                         "named", Names.class, "labelled", Names.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE)).build());
+                                .orElse(BundledLibraries.MODEL_BINDER)).build());
     }
 
     @BeforeAll
     static void startUp() {
         assumeTrue(AllocationProbe.supported(), "needs HotSpot's per-thread allocation counter");
 
-        tson = TemporalTson.of(config());
+        tson = BundledTson.of(config());
         reader = tson.objectReader();
-        restrictedReader = TemporalTson.of(config().withTokenPolicy(TokenPolicy.highlyRestrictive())).objectReader();
+        restrictedReader = BundledTson.of(config().withTokenPolicy(TokenPolicy.highlyRestrictive())).objectReader();
         // The same processor, so what separates this from `reader` is the schema and nothing else -- the
         // classes stand in for it, which is what lets the root's `!order` link to Order. The root names no schema,
         // so the read is schemaless, in the atoms of the libraries the processor is composed with.
@@ -297,8 +297,8 @@ class AllocationHarnessTest {
      */
     @Test
     void theLookAlikeCheckOverASchemalessReadCostsItsScopes() {
-        TsonTreeReader checked = new TsonTreeReader().preservingUnknownTypeRefs();
-        TsonTreeReader unchecked = new TsonTreeReader(ProcessorPolicy.defaults().withIdentifierPolicy(
+        TsonTreeReader checked = BundledLibraries.treeReader().preservingUnknownTypeRefs();
+        TsonTreeReader unchecked = BundledLibraries.treeReader(ProcessorPolicy.defaults().withIdentifierPolicy(
                 IdentifierPolicy.defaults().withSkeletonDistinctness(false))).preservingUnknownTypeRefs();
         for (int i = 0; i < 2_000; i++) {
             AllocationProbe.sink = checked.read(ROOT);
@@ -453,9 +453,9 @@ class AllocationHarnessTest {
     /** Bytes per level of nesting between two depths, the flat per-read cost cancelling out. */
     private static double perLevelBetween(int shallow, int deep) {
         double atDeep = AllocationProbe.allocatedPerOperation(2_000, () ->
-                AllocationProbe.sink = new TsonTreeReader().read(nested(deep)));
+                AllocationProbe.sink = BundledLibraries.treeReader().read(nested(deep)));
         double atShallow = AllocationProbe.allocatedPerOperation(2_000, () ->
-                AllocationProbe.sink = new TsonTreeReader().read(nested(shallow)));
+                AllocationProbe.sink = BundledLibraries.treeReader().read(nested(shallow)));
         return (atDeep - atShallow) / (deep - shallow);
     }
 

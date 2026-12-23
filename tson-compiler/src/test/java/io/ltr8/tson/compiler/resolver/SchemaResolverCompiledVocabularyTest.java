@@ -10,7 +10,6 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTexts;
@@ -23,6 +22,7 @@ import io.ltr8.tson.schema.meta.RecordExtensionType;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.VoidType;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -78,9 +78,9 @@ class SchemaResolverCompiledVocabularyTest {
 
     /** The same, fetching through {@code source}. */
     private static TsonCompiledVocabularyRegistry loadMetaKernelAndMeta(SchemaSource source) {
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
+        DataBindContext context = BundledLibraries.schemaModelContext();
 
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(context, source);
+        TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(context, source);
         TsonCompiledVocabularyRegistry loader = registry;
 
         String metaKernelSource = BundledTexts.fetch(TsonBundledSchemas.META_ID);
@@ -104,9 +104,9 @@ class SchemaResolverCompiledVocabularyTest {
      * where object mode would be beside the point.
      */
     private static TsonResolvedSchema resolveMetaKernelOrdinarily() {
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
+        DataBindContext context = BundledLibraries.schemaModelContext();
         TsonCompiledVocabularyRegistry throwawayRegistry =
-                new TsonCompiledVocabularyRegistry(context, BundledTexts::fetch);
+                BundledLibraries.emptyRegistry(context, BundledTexts::fetch);
         TsonCompiledSchemaLoader throwawayLoader = throwawayRegistry;
 
         String metaKernelSource = BundledTexts.fetch(TsonBundledSchemas.META_ID);
@@ -163,7 +163,7 @@ class SchemaResolverCompiledVocabularyTest {
 
     @Test
     void aLoaderThatNeverGotCoreRegisteredThrowsClearly() {
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
+        TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         // The kernel only -- no core.tn -- resolved over its own freshly bootstrapped compiled form (loadVocabulary).
         registry.register(resolveMetaKernelOrdinarily());
         TsonCompiledSchemaLoader loader = registry;
@@ -202,7 +202,7 @@ class SchemaResolverCompiledVocabularyTest {
 
     @Test
     void resolveSchemaThrowsClearlyWhenAnImportCantBeResolvedAtAll() {
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
+        TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         SchemaResolver resolver = new SchemaResolver(registry);
         SchemaDocument miniDocument = new TsonSchemaParser(MINI_DOCUMENT.replace("m/meta.tn", "m/core.tn"))
                 .parseSchemaDocument();
@@ -453,7 +453,7 @@ class SchemaResolverCompiledVocabularyTest {
 
     @Test
     void loaderBootstrapsMetaKernelFromAnEmptyRegistryWithNoInfiniteLoop() {
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
+        TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         TsonCompiledSchemaLoader loader = registry;
 
         // The kernel is its own vocabulary -- if resolve() ever fell through to the generic
@@ -476,7 +476,7 @@ class SchemaResolverCompiledVocabularyTest {
         // The bootstrap stand-in is built once per registry and answers every lookup, but is never registered
         // -- the permanent, materialized registry entry for the kernel comes from a separate, deliberate
         // "load and register" step done once elsewhere.
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
+        TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         TsonCompiledSchemaLoader loader = registry;
 
         TsonCompiledVocabulary first = loader.loadVocabulary(TsonBundledSchemas.META_ID);
@@ -489,7 +489,7 @@ class SchemaResolverCompiledVocabularyTest {
 
     @Test
     void loaderWithTheDefaultSourceThrowsClearlyForAnUnregisteredNonBootstrapUri() {
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
+        TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         TsonCompiledSchemaLoader loader = registry;
 
         SchemaFetchException thrown = assertThrows(SchemaFetchException.class,
@@ -502,8 +502,8 @@ class SchemaResolverCompiledVocabularyTest {
         // The kernel registered explicitly, through ordinary SchemaResolver.resolveSchema rather than the raw
         // bootstrap output (TsonSchemaRegistry#register refuses a schema with bootstrap() == true), and then
         // served from the registry, not from the one-off bootstrap stand-in.
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(context, BundledTexts::fetch);
+        DataBindContext context = BundledLibraries.schemaModelContext();
+        TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(context, BundledTexts::fetch);
         TsonCompiledSchemaLoader loader = registry;
 
         String metaKernelSource = BundledTexts.fetch(TsonBundledSchemas.META_ID);

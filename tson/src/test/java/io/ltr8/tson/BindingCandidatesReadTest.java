@@ -13,6 +13,7 @@ import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.EntryFacts;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -57,7 +58,7 @@ class BindingCandidatesReadTest {
 
     private static Tson tson(Map<String, Class<?>> bound) {
         DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bound)).build();
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(context)
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(context)
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(SOURCES))));
     }
 

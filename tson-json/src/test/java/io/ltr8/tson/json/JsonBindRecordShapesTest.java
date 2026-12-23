@@ -6,6 +6,7 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -69,10 +70,10 @@ class JsonBindRecordShapesTest {
         return ProcessorConfig.defaults().withDataBindContext(binding);
     }
 
-    private static final Tson TSON = Tson.of(config(BINDINGS));
+    private static final Tson TSON = BundledTson.of(config(BINDINGS));
 
     private static Json json(ProcessorConfig config) {
-        Tson tson = Tson.of(config);
+        Tson tson = BundledTson.of(config);
         tson.resolve(SCHEMA);
         return Json.of(tson.schemaRegistry());
     }

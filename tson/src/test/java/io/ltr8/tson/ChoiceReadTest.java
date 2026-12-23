@@ -7,6 +7,7 @@ import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -46,7 +47,7 @@ class ChoiceReadTest {
                     inline: (text | boolean)
                   }
                 }""".formatted(contact);
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         return tson.treeRegistry().compile(tson.resolve(schema)).get("person");
     }
 
@@ -150,7 +151,7 @@ class ChoiceReadTest {
             }""";
 
     private static TsonValue readHolder(String loose, String tight) {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         TsonTypeReader<?> reader = tson.treeRegistry().compile(tson.resolve(STRADDLING)).get("holder");
         return (TsonValue) reader.read(TestDocuments.document("{ loose: " + loose + "  tight: " + tight + " }"));
     }
@@ -161,7 +162,7 @@ class ChoiceReadTest {
 
     @Test
     void aChoiceListingAFloatAdmittingSpecialsIsNotDisjoint() {
-        TsonSchema linked = Tson.standard().resolve(STRADDLING);
+        TsonSchema linked = BundledTson.of().resolve(STRADDLING);
 
         assertFalse(disjoint(linked, "loose"));
         assertTrue(disjoint(linked, "tight"));

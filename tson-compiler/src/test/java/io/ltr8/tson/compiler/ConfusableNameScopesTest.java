@@ -6,10 +6,10 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -72,8 +72,8 @@ class ConfusableNameScopesTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledSchemaRegistry.tree(TsonCompiledVocabularyRegistry.withStandardLibrary(
-                ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext())
+        return TsonCompiledSchemaRegistry.tree(BundledLibraries.registry(
+                ProcessorConfig.defaults().withDataBindContext(BundledLibraries.schemaModelContext())
                         .withSchemaAccess(SchemaAccess.of(source)).withIdentifierPolicy(identifiers))).get(ID);
     }
 
@@ -213,7 +213,7 @@ class ConfusableNameScopesTest {
     @Test
     void aSchemalessRecordsFieldNamesAreChecked() {
         DiagnosticsCollector problems = new DiagnosticsCollector();
-        new TsonTreeReader().withDiagnostics(problems).read("{ pass: 1  " + CYRILLIC_PASS + ": 2 }");
+        BundledLibraries.treeReader().withDiagnostics(problems).read("{ pass: 1  " + CYRILLIC_PASS + ": 2 }");
 
         assertEquals(List.of(Diagnostic.Code.CONFUSABLE_NAMES),
                 problems.diagnostics().stream().map(Diagnostic::code).toList(),
@@ -224,7 +224,7 @@ class ConfusableNameScopesTest {
     @Test
     void anOutrightDuplicateIsStillReportedAsADuplicate() {
         DiagnosticsCollector problems = new DiagnosticsCollector();
-        new TsonTreeReader().withDiagnostics(problems).read("{ admin: 1  admin: 2 }");
+        BundledLibraries.treeReader().withDiagnostics(problems).read("{ admin: 1  admin: 2 }");
 
         assertEquals(List.of(Diagnostic.Code.DUPLICATE_FIELD),
                 problems.diagnostics().stream().map(Diagnostic::code).toList(),

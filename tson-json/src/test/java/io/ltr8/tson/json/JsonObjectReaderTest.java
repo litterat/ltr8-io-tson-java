@@ -7,6 +7,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.bind.annotation.Field;
+import io.ltr8.tson.bundled.BundledJson;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;
@@ -40,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayNameGeneration(DisplayNameGenerator.ReplaceUnderscores.class)
 class JsonObjectReaderTest {
 
-    private static final JsonObjectReader READER = JsonObjectReader.standard();
+    private static final JsonObjectReader READER = BundledJson.objectReader();
 
     // A primitive component is required (ltr8-bind makes it so); an object component is not, unless the
     // class says so with @Field(required = true). Both states are exercised below.
@@ -502,7 +503,7 @@ class JsonObjectReaderTest {
             JsonObjectReader lenient = READER.ignoringUnknownFields();
             String deep = "{\"name\": \"a\", \"age\": 1, \"extra\": " + "[".repeat(200) + "]".repeat(200) + "}";
             assertThrows(ReadException.class, () -> lenient.read(deep, Person.class));
-            assertInstanceOf(Person.class, JsonObjectReader.standard(ProcessorPolicy.defaults()
+            assertInstanceOf(Person.class, BundledJson.objectReader(ProcessorPolicy.defaults()
                             .withLimits(LimitsPolicy.defaults().withMaxDepth(256)))
                     .ignoringUnknownFields().read(deep, Person.class));
         }

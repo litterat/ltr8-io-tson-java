@@ -1,15 +1,15 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.SchemaReference;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,17 +63,17 @@ final class ExternWorld {
 
     /** A processor composed with temporal.tn's library too, so an extern may name any bundled document's entry. */
     Tson tson() {
-        return TemporalTson.of(config());
+        return BundledTson.of(config());
     }
 
     /** A processor binding the schema type names {@code classes} maps, beside the schema model's own. */
     Tson tson(Map<String, Class<?>> classes) {
-        return tson(DataNameBinder.ofMap(classes).orElse(SchemaModelNameBinder.INSTANCE));
+        return tson(DataNameBinder.ofMap(classes).orElse(BundledLibraries.MODEL_BINDER));
     }
 
     /** A processor binding classes through {@code binder}, beside the schema model's own. */
     Tson tson(DataNameBinder binder) {
-        return TemporalTson.of(config().withDataBindContext(DataBindContext.builder()
+        return BundledTson.of(config().withDataBindContext(DataBindContext.builder()
                 .nameBinder(binder).build()));
     }
 

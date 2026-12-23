@@ -7,7 +7,8 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.TsonObjectReader;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -54,7 +55,7 @@ class ClassTypedPositionTest {
         DataBindContext context = DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("box", Box.class)))
                 .build();
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, SCHEMA))))
                 .withDataBindContext(context));
         tson.resolve(SCHEMA);
@@ -71,7 +72,7 @@ class ClassTypedPositionTest {
     /** The codes a class-typed read with no schema at all reports for the same body. */
     private static List<Diagnostic.Code> underClass(String body) {
         DiagnosticsCollector problems = new DiagnosticsCollector();
-        new TsonObjectReader().withDiagnostics(problems).read(body, Box.class);
+        BundledLibraries.objectReader().withDiagnostics(problems).read(body, Box.class);
         return problems.diagnostics().stream().map(Diagnostic::code).toList();
     }
 
@@ -81,7 +82,7 @@ class ClassTypedPositionTest {
     }
 
     private static Box boundUnderClass(String body) {
-        return new TsonObjectReader().read(body, Box.class);
+        return BundledLibraries.objectReader().read(body, Box.class);
     }
 
     private static void agrees(String body) {
@@ -147,7 +148,7 @@ class ClassTypedPositionTest {
     /** Bind mode is all-or-nothing, so a refused leaf costs the whole object on both paths. */
     @Test
     void a_refused_leaf_yields_no_object_either_way() {
-        assertNull(new TsonObjectReader().withDiagnostics(new DiagnosticsCollector())
+        assertNull(BundledLibraries.objectReader().withDiagnostics(new DiagnosticsCollector())
                 .read("{ i: 1.0 }", Box.class));
     }
 }

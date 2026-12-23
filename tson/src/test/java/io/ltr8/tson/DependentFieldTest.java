@@ -7,10 +7,11 @@ import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -56,13 +57,13 @@ class DependentFieldTest {
               labelled  => { ( kind: meta.type_ref | name: text )  ( v: kind! | w: text )? }""");
 
     private static Tson tson(String schema) {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(
                 Map.of(ID, schema)))));
     }
 
     /** The one problem {@code declarations} reports, as its message. */
     private static String refusal(String declarations) {
-        List<Diagnostic> problems = Tson.standard().validateSchema(schema(declarations));
+        List<Diagnostic> problems = BundledTson.of().validateSchema(schema(declarations));
         assertEquals(1, problems.size(), () -> declarations + " -> " + problems);
         assertEquals(Diagnostic.Code.SCHEMA_ERROR, problems.getFirst().code(), problems::toString);
         return problems.getFirst().message();
@@ -87,7 +88,7 @@ class DependentFieldTest {
                 "cell => !meta.record { fields: { kind => meta.type_ref  v => !meta.record_field { "
                         + "type: { of: !meta.dependent { on: kind } } } } }",
                 "cell => abstract { kind: meta.type_ref =?  v?: kind! }\n  int_cell => cell & { kind?: = int32 }")) {
-            assertEquals(List.of(), Tson.standard().validateSchema(schema(declarations)), declarations);
+            assertEquals(List.of(), BundledTson.of().validateSchema(schema(declarations)), declarations);
         }
     }
 
@@ -133,7 +134,7 @@ class DependentFieldTest {
                 "cell => { ( kind: meta.type_ref | name: text )?  v?: kind! }",
                 "cell => { ( kind: meta.type_ref | name: text )  ( v: kind! | w: text )? }",
                 "cell => { ( kind: meta.type_ref | name: text )  ( v: kind! | w: text ) }")) {
-            assertEquals(List.of(), Tson.standard().validateSchema(schema(declarations)), declarations);
+            assertEquals(List.of(), BundledTson.of().validateSchema(schema(declarations)), declarations);
         }
     }
 
@@ -295,7 +296,7 @@ class DependentFieldTest {
 
     @Test
     void theKernelsRecordFieldValueIsReadAgainstItsType() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         String meta = "!!import:\"https://tson.io/2027/41/m/meta.tn\"\n";
         assertEquals(List.of(), tson.validate(meta + "!meta.record_field { type: meta.count  optional: true  "
                 + "role: DEFAULT  value: 5 }"));
@@ -308,7 +309,7 @@ class DependentFieldTest {
     /** What a parametric record's literal is judged by, and its refusals on an open type, are §5.10's as written. */
     @Test
     void aParametricRecordsLiteralNeedsAClosedType() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema(
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema(
                 "box => <T> { n?: int32 ~ 5  w: T }\n  b => box<text>")));
         assertTrue(refusal("box => <T> { n?: int32 ~ nope  w: T }\n  b => box<text>")
                 .contains("is not a value of that type"));
@@ -324,7 +325,7 @@ class DependentFieldTest {
      */
     @Test
     void aDependentTypeStandsDirectlyAtAFieldsTypeAlone() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         String meta = "!!import:\"https://tson.io/2027/41/m/meta.tn\"\n";
         assertEquals(List.of(), tson.validate(meta + "!meta.record { fields: { kind => { type: meta.type_ref }  "
                 + "value => { type: { of: !meta.dependent { on: kind } }  optional: true } } }"));
@@ -340,7 +341,7 @@ class DependentFieldTest {
             String declaration = "cell => !meta.record { fields: { kind => !meta.record_field { type: meta.type_ref }  "
                     + "v => !meta.record_field { type: { of: " + type + " } } } }";
             // A choice holding one is also refused as no disjoint choice, a dependent type having no form class.
-            List<Diagnostic> problems = Tson.standard().validateSchema(schema(declaration));
+            List<Diagnostic> problems = BundledTson.of().validateSchema(schema(declaration));
             assertTrue(problems.stream().anyMatch(problem -> problem.message().contains(
                     "stands only directly at a record field's")), () -> declaration + " -> " + problems);
         }
@@ -357,7 +358,7 @@ class DependentFieldTest {
     void theMarkIsASyntaxErrorOffAFieldsType() {
         for (String declaration : List.of("cell => { kind: meta.type_ref  v: [ kind! ] }", "x => kind!",
                 "cell => { kind: meta.type_ref  v: ( kind! | text ) }")) {
-            Diagnostic problem = only(Tson.standard().validateSchema(schema(declaration)));
+            Diagnostic problem = only(BundledTson.of().validateSchema(schema(declaration)));
             assertTrue(problem.message().contains("'kind!' is a dependent field's type, and stands only as a record "
                     + "field's type"), problem.message());
         }
@@ -374,7 +375,7 @@ class DependentFieldTest {
         for (String declaration : List.of(
                 "cell => !meta.record { fields: { kind => meta.type_ref  v => !meta.record_field { type: kind! } } }",
                 "x => !meta.array { element_type: kind! }")) {
-            List<Diagnostic> problems = Tson.standard().validateSchema(schema(declaration));
+            List<Diagnostic> problems = BundledTson.of().validateSchema(schema(declaration));
             assertTrue(problems.stream().anyMatch(problem -> problem.message().equals(separator)),
                     () -> declaration + " -> " + problems);
         }
@@ -399,8 +400,8 @@ class DependentFieldTest {
     }
 
     private static Tson bound(Class<?> cell) {
-        DataNameBinder binder = name -> "cell".equals(name) ? cell : SchemaModelNameBinder.INSTANCE.resolve(name);
-        return Tson.of(ProcessorConfig.defaults()
+        DataNameBinder binder = name -> "cell".equals(name) ? cell : BundledLibraries.MODEL_BINDER.resolve(name);
+        return BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, CELLS))))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).registerAtom(Object.class).build()));
     }
@@ -424,8 +425,8 @@ class DependentFieldTest {
     @Test
     void aBoundDependentFieldWrittenWithoutItsGroupMemberSiblingIsRefused() {
         DataNameBinder binder = name -> "grouped".equals(name) ? Grouped.class
-                : SchemaModelNameBinder.INSTANCE.resolve(name);
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+                : BundledLibraries.MODEL_BINDER.resolve(name);
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, CELLS))))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).registerAtom(Object.class).build()));
         String header = "!!import:\"" + ID + "\"\n";

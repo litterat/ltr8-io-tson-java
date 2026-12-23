@@ -1,12 +1,12 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -56,7 +56,7 @@ class JsonChoiceReadTest {
             }
             """;
 
-    private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(Tson.standard().resolve(SCHEMA));
+    private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(BundledTson.of().resolve(SCHEMA));
 
     private record Read(JsonValue value, List<Diagnostic> problems) {
 

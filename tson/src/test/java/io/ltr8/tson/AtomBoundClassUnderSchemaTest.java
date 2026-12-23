@@ -8,9 +8,9 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.TsonObjectReader;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -90,28 +90,29 @@ class AtomBoundClassUnderSchemaTest {
 
     /** {@code invoice} binds to {@code bound}; every other name resolves as the schema model's own. */
     private static DataBindContext context(Class<?> bound, boolean withBridge) {
-        DataNameBinder binder = name -> "invoice".equals(name) ? bound : SchemaModelNameBinder.INSTANCE.resolve(name);
+        DataNameBinder binder = name -> "invoice".equals(name) ? bound : BundledLibraries.MODEL_BINDER.resolve(name);
         DataBindContext.Builder builder = DataBindContext.builder().nameBinder(binder);
         return (withBridge ? builder.registerAtom(Money.class, new MoneyBridge()) : builder).build();
     }
 
     private static Tson tson(String schema, DataBindContext context) {
         SchemaSource source = uri -> schema;
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)).withDataBindContext(context));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+                .withDataBindContext(context));
     }
 
     // ── Schemaless: the answer a schema-driven read has to match ─────────
 
     @Test
     void schemalessABridgedAtomBinds() {
-        BridgedInvoice invoice = new TsonObjectReader(context(BridgedInvoice.class, true))
+        BridgedInvoice invoice = BundledLibraries.objectReader(context(BridgedInvoice.class, true))
                 .read(BARE, BridgedInvoice.class);
         assertEquals(new Money("12.34"), invoice.total());
     }
 
     @Test
     void schemalessATransparentWrapperBinds() {
-        TransparentInvoice invoice = new TsonObjectReader(context(TransparentInvoice.class, false))
+        TransparentInvoice invoice = BundledLibraries.objectReader(context(TransparentInvoice.class, false))
                 .read(BARE, TransparentInvoice.class);
         assertEquals(new Sku("12.34"), invoice.total());
     }
