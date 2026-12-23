@@ -171,7 +171,7 @@ for a verdict.
 **The `class2/` layers are the three answers a Class 2 processor gives.** `schema/` needs no invented expectation
 format: §1.3 makes producing a resolved schema value a MUST and §8 fixes its serialization, so a valid vector's subject
 is a schema document and its expected side is that document's resolved output in §8's own form, read back through
-`ResolvedForm` (shared with `ResolvedFixtureTest`, which asks the same question of `spec/fixtures/*-resolved.tn`) and
+`ResolvedForm` (shared with `ResolvedFixtureTest`, which asks the same question of the `*-resolved.tn` fixtures) and
 compared entry for entry, `@meta.application` and `@meta.completion` key annotations included, incomplete entries
 left out on both sides. Names are compared as written: every entry is
 declared. A nested schema map is walked into: `ResolvedForm.entries` keys each member under its path, `readResolved`

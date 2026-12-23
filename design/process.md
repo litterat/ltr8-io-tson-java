@@ -8,6 +8,8 @@ them. A rule stated there is not restated here.
 - `main` implements the *published* revision; a proposal branch merges when the spec lands and not before.
 - While a proposal branch is open, all work lands on it, a fix `main` could carry included.
 - The bundled schemas carry the proposing revision's identities from the proposal's first commit.
+- A bundled schema is a resource at the root of the module holding its library, and its resolved form a test resource
+  of the same module.
 - A Part 3 finding is a spec edit in the same session; a Part 1/2 finding is a register entry.
 - The register holds what is open, renumbers from #1 when a revision closes, and is self-contained.
 - Part 2 §13.2's artifact rows are the one digest pin no script writes.
@@ -24,10 +26,10 @@ it. The branch is the argument: there the register's entries state what is *runn
 and not before, since merging a divergence early costs `main` the one signal it exists to give.
 
 **A proposal carries its revision's identities and version (`0.NN.0-SNAPSHOT`) from its first commit**, so a content
-change lands on artifacts named for the revision proposing it and nothing is re-identified at the end. On the branch
-all three parts in `spec/` are the proposed text, edited in place, with a change log beside them in the form of
-`spec/tson-rev40-changelog.md`: `git diff main -- spec/` is the proposal, section numbers stay stable because the code
-cites them, and every example is one the implementation accepts.
+change lands on artifacts named for the revision proposing it and nothing is re-identified at the end. On the branch all
+three parts in `spec/` are the proposed text, edited in place, with a change log beside them in the form of
+`spec/tson-rev40-changelog.md`: `git diff main -- spec/` is the proposal's text and `git diff -M main -- '*.tn'` its
+documents, section numbers stay stable because the code cites them, and every example is one the implementation accepts.
 
 **While a proposal is open, every change branches off it and PRs into it**, a defect `main` also has included.
 Splitting work between the two means merging `main` into the proposal after each fix, for a `main` nobody is releasing
@@ -41,29 +43,34 @@ there are none: no release, no remote repository, every version `-SNAPSHOT`. The
 
 ## The bundled schemas
 
+**A document lives in its library's module** so the module can leave this repository with it, and at the module's
+root, outside every package, so `TsonLibrary` reads it without the package being opened. meta.tn and core.tn are
+`tson-schema`'s, served by `TsonBundledSchemas`.
+
 **§13.2 is the pin that silently drifts.** `scripts/restamp-bundled-schemas.sh` writes every pin in the repo, in
-dependency order (meta.tn; numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn and http.tn; core.tn; policy.tn), and
-the getting-started example, which pins core and temporal and so has a digest that moves with them. It does not write
-Part 2 §13.2's artifact rows, which are edited by hand so the table names the bytes beside it; its Part 1 and Guide
-rows stay at the revision those documents are. `tson hash spec/m/<name>.tn` is the check. `TsonBundledSchemas`,
-`TsonNumeric`, `TsonBinary`, `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp` and `TsonPolicy` (each of those
-libraries being its own module's), `InitCommand`, `README.md` and the CLI's `cli.tn` carry the published values too,
-and `CliProcessor` holds cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn (`SPEC-FEEDBACK.md` #29).
+dependency order (meta.tn; numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn and http.tn; core.tn; policy.tn), and the
+getting-started example, which pins core and temporal and so has a digest that moves with them. It does not write Part 2
+§13.2's artifact rows, which are edited by hand so the table names the bytes beside it; its Part 1 and Guide rows stay
+at the revision those documents are. `tson hash <module>/src/main/resources/<name>.tn` is the check.
+`TsonBundledSchemas`, `TsonNumeric`, `TsonBinary`, `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp` and
+`TsonPolicy` (each of those libraries being its own module's), `InitCommand`, `README.md` and the CLI's `cli.tn` carry
+the published values too, and `CliProcessor` holds cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn
+(`SPEC-FEEDBACK.md` #29).
 
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what
 lets a schema change land across several commits with the integrity checks left on.
 
-**The `*-resolved.tn` fixtures are the only external statement of what a conforming resolver produces**, which is why
-`ResolvedFixtureTest` compares them and why they move with the `.tn` beside them. Three things about the comparison
-are easy to undo:
+**`meta-resolved.tn` and `core-resolved.tn` are the only external statement of what a conforming resolver
+produces**, which is why `ResolvedFixtureTest` compares them and why each changes with its document. A library's
+document has no resolved form here: the kernel's is the one the resolver is built against. Both are test resources of
+`tson-schema`, which `tson`'s and `tson-compiler`'s tests read off their classpath through its `testResources`
+configuration. Three things about the comparison are easy to undo:
 
 - **Key annotations are compared from the parsed text**, never through the bound document, which drops them: both
   sides would carry none and agree for the wrong reason.
 - **`@doc` is not compared.** A fixture keeps its header note and leaves entry docs out, since a summary of a source
   doc only drifts from it.
-- **A fixture states its own document's entries only**, never an import's members of the same map, and every fixture
-  but the kernel's is read beside its source: a resolved form is read under its source's imports and not over its own
-  entries, where [TSON-SCHEMA] §8.1 supplies nothing beside the document.
+- **A fixture states its own document's entries only**, never an import's members of the same map.
 
 ### Writing the bundled schemas' docs
 

@@ -24,11 +24,10 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// TsonBundledSchemas needs the bundled schemas' own source files on the classpath at runtime (none can be resolved
-// from nothing -- see that class's own Javadoc). Packaged straight from the repo's own spec/m rather than a duplicated
-// copy under src/main/resources, so there is exactly one file per document to keep in sync with the spec.
-tasks.named<org.gradle.language.jvm.tasks.ProcessResources>("processResources") {
-    from(rootProject.layout.projectDirectory.dir("spec/m")) {
-        include("meta.tn", "core.tn")
-    }
+// meta.tn's and core.tn's resolved forms, for the tests that hold the resolver to them: they are test resources here,
+// beside their documents, and the resolver is in modules that depend on this one.
+val testResources = configurations.create("testResources") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
 }
+artifacts.add(testResources.name, layout.projectDirectory.dir("src/test/resources"))

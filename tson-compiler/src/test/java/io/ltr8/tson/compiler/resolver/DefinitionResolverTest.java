@@ -73,9 +73,6 @@ import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.AsLinked;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -204,8 +201,8 @@ class DefinitionResolverTest {
     }
 
     @Test
-    void resolvesIntegerSizeFromTheRealNumericFixture() throws IOException, DataBindException {
-        SchemaDocument doc = new TsonSchemaParser(readFixture("numeric.tn")).parseSchemaDocument();
+    void resolvesIntegerSizeFromTheRealNumericFixture() throws DataBindException {
+        SchemaDocument doc = new TsonSchemaParser(BundledTexts.text("numeric.tn")).parseSchemaDocument();
         SchemaMap.Declaration declaration = doc.body().declarations().get("numeric.integer_size");
 
         Top resolved = resolver.resolve(declaration);
@@ -335,7 +332,7 @@ class DefinitionResolverTest {
     //    supported yet (see DefinitionResolver's own Javadoc).
 
     @Test
-    void resolvesTopAsAFreshEmptyRecord() throws IOException, DataBindException {
+    void resolvesTopAsAFreshEmptyRecord() throws DataBindException {
         SchemaMap schemaMap = kernelDeclarations();
 
         Top top = resolver.resolve(schemaMap.declarations().get("meta.top"));
@@ -348,7 +345,7 @@ class DefinitionResolverTest {
     }
 
     @Test
-    void resolvesAtomProductSumAndAliasByComposingWithTop() throws IOException, DataBindException {
+    void resolvesAtomProductSumAndAliasByComposingWithTop() throws DataBindException {
         SchemaMap schemaMap = kernelDeclarations();
         resolved.put("meta.top", resolver.resolve(schemaMap.declarations().get("meta.top")));
         resolved.put("meta.type", resolver.resolve(schemaMap.declarations().get("meta.type")));
@@ -399,7 +396,7 @@ class DefinitionResolverTest {
     // ── Field groups (§5.11) + constructor flag + OPTIONAL fields: integer_type ──
 
     @Test
-    void resolvesIntegerTypeWithFieldGroupsAndOptionalFields() throws IOException, DataBindException {
+    void resolvesIntegerTypeWithFieldGroupsAndOptionalFields() throws DataBindException {
         SchemaMap schemaMap = kernelDeclarations();
         resolved.put("meta.top", resolver.resolve(schemaMap.declarations().get("meta.top")));
         resolved.put("meta.type", resolver.resolve(schemaMap.declarations().get("meta.type")));
@@ -434,7 +431,7 @@ class DefinitionResolverTest {
     //    regardless of what the referenced name itself resolves to.
 
     @Test
-    void resolvesBareTypeReferencesToAnAliasEntry() throws IOException, DataBindException {
+    void resolvesBareTypeReferencesToAnAliasEntry() throws DataBindException {
         SchemaMap schemaMap = kernelDeclarations();
 
         Top typeName = resolver.resolve(schemaMap.declarations().get("meta.type_name"));
@@ -658,7 +655,7 @@ class DefinitionResolverTest {
     // ── Field modifiers (§5.2, §5.10): default (~) and fixed (=) values ───
 
     @Test
-    void resolvesTupleElementFromTheRealMetaKernelFixture() throws IOException, DataBindException {
+    void resolvesTupleElementFromTheRealMetaKernelFixture() throws DataBindException {
         // tuple_element => { element_type: meta.type_ref  voidable?: boolean ~ false } -- a fresh
         // record (no supertypes, so no tightening involved), exercising an ordinary literal default.
         SchemaMap schemaMap = kernelDeclarations();
@@ -675,13 +672,13 @@ class DefinitionResolverTest {
 
     @Disabled("A field written in place is read through the compiled vocabulary, which this unit resolver does not have")
     @Test
-    void resolvesFieldGroupFromTheRealMetaKernelFixture() throws IOException, DataBindException {
+    void resolvesFieldGroupFromTheRealMetaKernelFixture() throws DataBindException {
         // field_group => { members: [[text; 1..]; 1..]  optional_members?: [text; 1..]
         //                  optional?: boolean ~ false }
         // -- a fresh record combining sugar forms with an ordinary literal default modifier. Desugared first,
         // as SchemaResolver does: each bracket form is the construction written in place at its field.
         SchemaMap schemaMap = SchemaDesugarer.desugar(
-                new TsonSchemaParser(readFixture("meta.tn")).parseSchemaDocument()).body();
+                new TsonSchemaParser(BundledTexts.text("meta.tn")).parseSchemaDocument()).body();
 
         Top fieldGroup = resolver.resolve(schemaMap.declarations().get("meta.field_group"));
 
@@ -731,7 +728,7 @@ class DefinitionResolverTest {
     //    field in place rather than being rejected as a duplicate name.
 
     @Test
-    void resolvesArrayFromTheRealMetaKernelFixtureTighteningProductsInheritedFields() throws IOException, DataBindException {
+    void resolvesArrayFromTheRealMetaKernelFixtureTighteningProductsInheritedFields() throws DataBindException {
         SchemaMap schemaMap = kernelDeclarations();
         resolved.put("meta.top", resolver.resolve(schemaMap.declarations().get("meta.top")));
         resolved.put("meta.type", resolver.resolve(schemaMap.declarations().get("meta.type")));
@@ -763,7 +760,7 @@ class DefinitionResolverTest {
     }
 
     @Test
-    void resolvesMapFromTheRealMetaKernelFixtureTighteningProductsInheritedFields() throws IOException, DataBindException {
+    void resolvesMapFromTheRealMetaKernelFixtureTighteningProductsInheritedFields() throws DataBindException {
         SchemaMap schemaMap = kernelDeclarations();
         resolved.put("meta.top", resolver.resolve(schemaMap.declarations().get("meta.top")));
         resolved.put("meta.type", resolver.resolve(schemaMap.declarations().get("meta.type")));
@@ -860,7 +857,7 @@ class DefinitionResolverTest {
     // ── An incomplete entry of the kernel's (§5.5): set_type ──────────────
 
     @Test
-    void metaSetTypeIsAnArrayLeftOpenItsElementTypeAbsent() throws IOException {
+    void metaSetTypeIsAnArrayLeftOpenItsElementTypeAbsent() {
         // set_type => !meta.array ^ { voidable: false  ordered: false  unique_items: true }: a construction left
         // open, no type and no constructor, each written field read where it is written.
         resolveUpToArray();
@@ -877,7 +874,7 @@ class DefinitionResolverTest {
     // ── A field typed by a named constructor application ──────────────────
 
     @Test
-    void resolvesEnumTypeAndEnumFromTheRealMetaKernelFixture() throws IOException, DataBindException {
+    void resolvesEnumTypeAndEnumFromTheRealMetaKernelFixture() throws DataBindException {
         SchemaMap schemaMap = schemaMapFromFixture();
         resolved.put("meta.top", resolver.resolve(schemaMap.declarations().get("meta.top")));
         resolved.put("meta.type", resolver.resolve(schemaMap.declarations().get("meta.type")));
@@ -907,7 +904,7 @@ class DefinitionResolverTest {
     // ── Constructor application (§5.5, §5.6, Phase B step 4) ──────────────
 
     @Test
-    void resolvesProductAccessTypeInstanceFromTheRealMetaKernelFixture() throws IOException {
+    void resolvesProductAccessTypeInstanceFromTheRealMetaKernelFixture() {
         // product_access_type => !enum [INDEX NAMED], completing `enum` -- which is declared *later* in the
         // real file, so it's resolved into `resolved` by hand here first (DefinitionResolver has no
         // forward-reference support of its own; KernelBootstrapResolver's own two-pass ordering is what
@@ -947,7 +944,7 @@ class DefinitionResolverTest {
      * wait cycle, and reads its other enums through this path.
      */
     @Test
-    void booleanInstanceResolvesCorrectlyViaTheCompiledReader() throws IOException {
+    void booleanInstanceResolvesCorrectlyViaTheCompiledReader() {
         SchemaMap schemaMap = schemaMapFromFixture();
         resolved.put("meta.top", resolver.resolve(schemaMap.declarations().get("meta.top")));
         resolved.put("meta.type", resolver.resolve(schemaMap.declarations().get("meta.type")));
@@ -967,7 +964,7 @@ class DefinitionResolverTest {
      * {@code hex} to be a *type* of, the same octets being {@code "3q2+7w=="} and {@code "deadbeef"}.
      */
     @Test
-    void resolvesBytesFromTheRealCoreTypeLibraryFixture() throws IOException {
+    void resolvesBytesFromTheRealCoreTypeLibraryFixture() {
         SchemaMap schemaMap = schemaMapFromCoreFixture();
         TsonCompiledVocabulary bundledVocabulary = compiledBundled();
 
@@ -979,7 +976,7 @@ class DefinitionResolverTest {
     }
 
     @Test
-    void resolvesFloat32AndFloat64FromTheRealCoreTypeLibraryFixture() throws IOException {
+    void resolvesFloat32AndFloat64FromTheRealCoreTypeLibraryFixture() {
         // float32 => !float_type { format: BINARY32 } -- never mentions allow_nan/allow_infinity/
         // allow_subnormal/allow_negative_zero (all `boolean ~ true` in numeric.tn's real float_type),
         // so this only resolves at all because the compiled RecordBindReader fills in REQUIRED_DEFAULT
@@ -996,7 +993,7 @@ class DefinitionResolverTest {
     }
 
     @Test
-    void resolvesCidrEmailAndMacInstancesFromTheRealTypeLibraryFixtures() throws IOException {
+    void resolvesCidrEmailAndMacInstancesFromTheRealTypeLibraryFixtures() {
         // cidr4 => !cidr4_type {}, cidr6 => !cidr6_type {}, email => !email_type {}, mac => !mac_type
         // {} -- all four constructors are record-only additions (Cidr4Type/Cidr6Type/EmailType/
         // MacType), no tson-compiler vocab compiler, added specifically so these real declarations
@@ -1057,7 +1054,7 @@ class DefinitionResolverTest {
     }
 
     @Test
-    void resolvesIpv4AndIpv6InstancesFromTheRealNetTypeLibraryFixture() throws IOException {
+    void resolvesIpv4AndIpv6InstancesFromTheRealNetTypeLibraryFixture() {
         // ipv4 => !ipv4_type {}, ipv6 => !ipv6_type {} -- Ipv4Type/Ipv6Type, same treatment as
         // Cidr4Type/Cidr6Type above (record-only, no vocab compiler, flat String spec).
         SchemaMap schemaMap = schemaMapFromFixture("net.tn");
@@ -1072,7 +1069,7 @@ class DefinitionResolverTest {
     }
 
     @Test
-    void resolvesComplexAndDeclaredInstancesFromTheRealCoreTypeLibraryFixture() throws IOException {
+    void resolvesComplexAndDeclaredInstancesFromTheRealCoreTypeLibraryFixture() {
         // complex => !complex_type {} -- ComplexType, same record-only/no-compiler treatment as the
         // other atom families above.
         //
@@ -1377,7 +1374,7 @@ class DefinitionResolverTest {
      * DefinitionResolver#mergeWithSource}.
      */
     @Test
-    void atomRefinementInheritsARequiredFieldItsSourceAlreadyFixed() throws IOException {
+    void atomRefinementInheritsARequiredFieldItsSourceAlreadyFixed() {
         TsonCompiledVocabulary bundledVocabulary = compiledBundled();
         Map<String, Top> namespace = new LinkedHashMap<>(bundledVocabulary.schema().entries().entries());
         DefinitionResolver resolver = definitionResolverFor(bundledVocabulary, namespace::get);
@@ -1542,7 +1539,7 @@ class DefinitionResolverTest {
     }
 
     /** The kernel's and the data-format libraries' declarations, temporal.tn's among them. */
-    private SchemaMap schemaMapFromCoreFixture() throws IOException {
+    private SchemaMap schemaMapFromCoreFixture() {
         Map<String, SchemaMap.Declaration> declarations = new java.util.LinkedHashMap<>();
         for (String file : List.of("meta.tn", "numeric.tn", "binary.tn", "temporal.tn", "net.tn", "uuid.tn", "http.tn")) {
             schemaMapFromFixture(file).declarations().forEach(declarations::putIfAbsent);
@@ -1550,8 +1547,8 @@ class DefinitionResolverTest {
         return new SchemaMap(List.of(), declarations);
     }
 
-    private SchemaMap schemaMapFromFixture(String name) throws IOException {
-        String source = Files.readString(Path.of("").toAbsolutePath().resolve("../spec/m/" + name).normalize());
+    private SchemaMap schemaMapFromFixture(String name) {
+        String source = BundledTexts.text(name);
         return SchemaDesugarer.desugar(new TsonSchemaParser(source).parseSchemaDocument()).body();
     }
 
@@ -1633,7 +1630,7 @@ class DefinitionResolverTest {
     }
 
     /** Populates the shared {@link #resolved} field up through {@code array} -- callers continue resolving against it via {@link #resolver} directly, no return value needed now that {@link #resolved} is a field, not a per-call local. */
-    private void resolveUpToArray() throws IOException {
+    private void resolveUpToArray() {
         SchemaMap schemaMap = schemaMapFromFixture();
         resolved.put("meta.top", resolver.resolve(schemaMap.declarations().get("meta.top")));
         resolved.put("meta.type", resolver.resolve(schemaMap.declarations().get("meta.type")));
@@ -1642,7 +1639,7 @@ class DefinitionResolverTest {
         resolved.put("meta.array", resolver.resolve(schemaMap.declarations().get("meta.array")));
     }
 
-    private SchemaMap schemaMapFromFixture() throws IOException {
+    private SchemaMap schemaMapFromFixture() {
         return kernelDeclarations();
     }
 
@@ -1650,10 +1647,11 @@ class DefinitionResolverTest {
      * The kernel's and the libraries' declarations, each desugared as {@code SchemaResolver}
      * desugars it: {@code type}'s own fields are {@code [meta.type_ref]} sugar, and every constructor composes them in.
      */
-    private SchemaMap kernelDeclarations() throws IOException {
+    private SchemaMap kernelDeclarations() {
         Map<String, SchemaMap.Declaration> declarations = new java.util.LinkedHashMap<>();
         for (String file : List.of("meta.tn", "numeric.tn", "binary.tn", "temporal.tn", "net.tn", "uuid.tn", "http.tn")) {
-            SchemaMap map = SchemaDesugarer.desugar(new TsonSchemaParser(readFixture(file)).parseSchemaDocument()).body();
+            SchemaMap map = SchemaDesugarer.desugar(new TsonSchemaParser(BundledTexts.text(file)).parseSchemaDocument())
+                    .body();
             map.declarations().forEach(declarations::putIfAbsent);
         }
         return new SchemaMap(List.of(), declarations);
@@ -2270,7 +2268,7 @@ class DefinitionResolverTest {
      * dependencies rather than source order (see {@code ForwardReferenceResolutionTest}).
      */
     @Test
-    void compositionRejectsAnUnresolvedSupertype() throws IOException {
+    void compositionRejectsAnUnresolvedSupertype() {
         SchemaMap schemaMap = kernelDeclarations();
         // "top" deliberately left out of the resolved map -- atom's supertype resolves to nothing
         // (the shared resolved field starts empty, and nothing puts "top" into it before this call).
@@ -2494,9 +2492,5 @@ class DefinitionResolverTest {
                 resolveSnippetsAgainstMetaKernel("pet => { kind: text =?  name: text }"));
         assertEquals(RecordExtensionType.ABSTRACT, body.extension());
         assertEquals(List.of("kind"), body.discriminators());
-    }
-
-    private static String readFixture(String file) throws IOException {
-        return Files.readString(Path.of("").toAbsolutePath().resolve("../spec/m/" + file).normalize());
     }
 }

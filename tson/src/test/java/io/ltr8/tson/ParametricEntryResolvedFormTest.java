@@ -16,15 +16,11 @@ import io.ltr8.tson.schema.meta.ParamRef;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import org.junit.jupiter.api.Test;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * What [TSON-SCHEMA] §8.1 says about a <b>parametric</b> entry's resolved form, asked of real documents.
@@ -49,16 +45,6 @@ class ParametricEntryResolvedFormTest {
         return TemporalTson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
     }
 
-    /** {@code spec/fixtures}, found by walking up rather than assumed relative to a working directory. */
-    private static Path specDirectory() {
-        Path directory = Path.of("").toAbsolutePath();
-        while (directory != null && !Files.isDirectory(directory.resolve("spec/fixtures"))) {
-            directory = directory.getParent();
-        }
-        assertNotNull(directory, "no spec/fixtures above " + Path.of("").toAbsolutePath());
-        return directory.resolve("spec/fixtures");
-    }
-
     // ── What holds today, and must go on holding ─────────────────────────
 
     /**
@@ -72,19 +58,9 @@ class ParametricEntryResolvedFormTest {
     @Test
     void everyPublishedResolvedFixtureValidatesAgainstItsGoverningSchema() throws Exception {
         Tson tson = tson();
-        // A library's form holds instances of constructors its source declares, and a resolved form is read under its
-        // source's imports, not over its own entries as [TSON-SCHEMA] §8.1 reads one: each is read beside its source.
-        Map<String, String[]> fixtures = new LinkedHashMap<>();
-        fixtures.put("meta-resolved.tn", new String[0]);
-        fixtures.put("numeric-resolved.tn", new String[] {TsonNumeric.ID});
-        fixtures.put("temporal-resolved.tn", new String[] {TsonTemporal.ID});
-        fixtures.put("net-resolved.tn", new String[] {TsonInternet.ID});
-        fixtures.put("core-resolved.tn", new String[] {TsonBundledSchemas.CORE_ID});
-        for (Map.Entry<String, String[]> fixture : fixtures.entrySet()) {
-            List<Diagnostic> diagnostics = ResolvedForm.validateResolved(tson,
-                    Files.readString(specDirectory().resolve(fixture.getKey())), fixture.getValue());
-            assertEquals(List.of(), diagnostics,
-                    () -> fixture.getKey() + " does not validate against the schema it names");
+        for (String fixture : List.of("meta-resolved.tn", "core-resolved.tn")) {
+            assertEquals(List.of(), ResolvedForm.validateResolved(tson, ResolvedForm.fixture(fixture)),
+                    () -> fixture + " does not validate against the schema it names");
         }
     }
 

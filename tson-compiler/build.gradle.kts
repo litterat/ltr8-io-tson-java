@@ -37,6 +37,8 @@ dependencies {
     // a policy document composes the library, and testShared's BundledTexts serves both documents.
     testImplementation(project(":ltr8-tson-temporal"))
     testImplementation(project(":ltr8-tson-policy"))
+    // meta.tn's resolved form, which KernelWaitGraphTest builds the kernel's wait graph from.
+    testRuntimeOnly(project(":tson-schema", "testResources"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

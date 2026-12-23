@@ -917,8 +917,8 @@ each library as a module of its own (its document, its constraint records, its p
 bind to) cannot offer a processor without the temporal one, and a consumer that reads no date carries the library
 that parses them.
 
-**What is running.** The behaviour below, which the text of Parts 1 and 2 does not state: `spec/m/core.tn` and
-`spec/m/temporal.tn` are changed, and the two parts are not.
+**What is running.** The behaviour below, which the text of Parts 1 and 2 does not state: `core.tn` and
+`temporal.tn` are changed, and the two parts are not.
 - `core.tn` imports `numeric.tn`, `binary.tn`, `net.tn`, `uuid.tn` and `http.tn` (#29, #31). A schema writing
   `date`, `time`,
   `datetime`, `duration` or `period` imports `temporal.tn`, and in a schema whose closure does not hold it those names
@@ -1132,7 +1132,7 @@ own name", and a UUID library's own name is `uuid`, the root an author writes. �
 any entry of that name that is no schema map", and in one document the two would be one key twice ([TSON-DATA] §2.6),
 so the convention cannot be met.
 
-**What is running.** The layout below, on this branch's `spec/m/` and the engine; the text of Parts 1 and 2 is not
+**What is running.** The layout below, on this branch's bundled schemas and the engine; the text of Parts 1 and 2 is not
 changed, and the statements it diverges from are listed after it.
 - **`uuid.tn`** (`https://tson.io/2027/41/m/uuid.tn`) imports the kernel alone and declares two entries, both at its
   root and no map: the constructor `uuid_type`, with `spec` pinned to RFC 9562 and `version` a `meta.count`, and
@@ -1311,7 +1311,7 @@ their RFCs. An implementation that holds each library as a module of its own (it
 its parsers, the host classes its values bind to, and the library those are read through) carries an RFC 4648 codec in
 its kernel for a family the kernel never uses.
 
-**What is running.** The layout below, on this branch's `spec/m/` and the engine; the text of Parts 1 and 2 is not
+**What is running.** The layout below, on this branch's bundled schemas and the engine; the text of Parts 1 and 2 is not
 changed, and the statements it diverges from are listed after it.
 - **`binary.tn`** (`https://tson.io/2027/41/m/binary.tn`) imports the kernel alone and declares the map `binary`,
   holding `binary.bytes_encoding` and `binary.bytes_type`, and `bytes => !binary.bytes_type {}` at its root, each as
@@ -1333,7 +1333,7 @@ changed, and the statements it diverges from are listed after it.
 **The statements it diverges from.**
 - §1.4: "The kernel's root entries — `void`, `boolean`, `integer`, `int64`, `text`, `bytes`, …"; `bytes` is
   `binary.tn`'s (#23 and #30 have the other names).
-- §1.5's artifact table and "eleven companion artifacts": no row for `binary.tn` or `binary-resolved.tn`.
+- §1.5's artifact table and "eleven companion artifacts": no row for `binary.tn`.
 - §2.2.3: "the kernel's thirteen root names and the map names `meta`, `atom`, `numeric`, `unicode`, `net`, `binary`";
   the kernel's are eight and three, and a `core.tn` closure reserves `binary` and `bytes` through `binary.tn`.
 - §5.5's `bytes` paragraph: "The kernel declares one `bytes` and no spelled siblings"; `binary.tn` declares it.
@@ -1359,3 +1359,20 @@ standard list. The kernel's content and identity change, so this is a revision's
 **Suggested resolution.** §9 lists `binary.tn` with a row of its own, the kernel's row without `bytes` and `binary`,
 and `core.tn` importing it; its paragraphs on what the kernel holds, and §1.4, §1.5, §2.2.3, §5.5 and §7.1, follow, and
 §13.2 gains the row. [TSON-DATA] §5.3's library column names `binary`, and §5.1 and §5.5 name `binary.tn`.
+
+## 32. §1.5, §13.2: a library's resolver-output fixture restates what the kernel's already holds a resolver to
+
+**The problem.** §1.5 lists a non-normative resolver-output fixture for the kernel, for each of the numeric, temporal
+and network libraries, and for core, and §13.2 names the five as published beside the document. A fixture is there to
+check a resolver, and the kernel's does: `meta-resolved.tn` holds records, choices, enums, sets, constructors and
+their instances, completions, and key and value annotations. A library's fixture holds the constructors it declares
+and their instances, forms the kernel's already writes, so it checks the library's text against a second copy of
+itself, and each library that becomes a document of its own (#29, #31) would add one more artifact to publish and keep
+in step.
+
+**What is running.** This implementation carries `meta-resolved.tn` and `core-resolved.tn` and compares its resolver's
+output with both. No library document has a fixture, so nothing outside this implementation states a library's
+resolved output.
+
+**Suggested resolution.** §1.5 and §13.2 list the kernel's fixture, and core's while core is a published document;
+the three library rows go. This entry is a proposal: the published text is unchanged.

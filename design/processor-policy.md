@@ -23,7 +23,7 @@ the wait depth are counted. Current form only; history lives in git.
   restriction level of either surface read it off the policy they already hold, and
   `ProcessorPolicy.unicodeDataVersion()` is its version. `ProcessorPolicy` refuses two policies at different versions,
   since one version is stated for both. A version stated beside it could name tables not in force.
-- `LimitsPolicy` and `spec/m/policy.tn`'s `policy.limits` carry the whole §9.1 and §11.5 table with the spec's defaults,
+- `LimitsPolicy` and policy.tn's `policy.limits` carry the whole §9.1 and §11.5 table with the spec's defaults,
   every field optional on the wire and typed `policy.limit` (1 to 2^63-1), and `PolicySchemaTest` holds the two to one
   order and one set of defaults. Two are counted: nesting depth in `TsonDataStream.advance` (and `JsonStream`) — the
   token stream, not the readers — so the refusal lands before any reader descends and reaches schema documents too; and
@@ -42,7 +42,7 @@ the wait depth are counted. Current form only; history lives in git.
   constraint: an atom's default length, decimal128's exponents, a regex's expansion, nesting and count
   (`SPEC-FEEDBACK.md` #19), and an identifier's 2,048 code points, its text's 8,192 and its 30 marks in a row (#20)
   are `LIMIT_EXCEEDED`. Which it is follows from the spec, never from the library's kind.
-- Its wire shape is the spec's: `spec/m/policy.tn` (a bundled companion artifact, `ltr8-tson-policy`'s
+- Its wire shape is the spec's: policy.tn (a bundled companion artifact, `ltr8-tson-policy`'s
   `TsonPolicy`) declares `policy.processor` and its parts, every entry a member of its `policy` schema map, bound to
   that library's records, and the CLI's `diagnostics.tn` imports it rather than restating it. `PolicySchemaTest`
   holds `policy.restriction_level` to `RestrictionLevel` and `policy.limits` to `LimitsPolicy`. No document

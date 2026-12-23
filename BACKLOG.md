@@ -109,9 +109,7 @@ spec-required case:
   as a schema is resolved instead: the form's own entries made ready by `WaitOrder` over what its imports hold, each
   value read through readers compiled from the entries ready so far, so the fixture's readers come from the fixture.
   `parseResolvedForm`'s grammar-only kind reading stays. Then add `schema/valid` vectors for a same-document
-  constructor and value entry, check that every `-resolved.tn` re-resolves to itself, and drop
-  `ResolvedFixtureTest`'s reading of a fixture beside its source, which each library's needs because its instances
-  (net.tn's `ipv4 => !net.ipv4_type {}`) name constructors the form declares.
+  constructor and value entry, and check that every `-resolved.tn` re-resolves to itself.
 - [ ] **An instance of a constructor composing `record` is refused** ([TSON-SCHEMA] §4.1, §5.8). `c => record & {
   extra: text }` is a constructor whose instances are record types carrying one facet more, and `x => !c { fields: {
   id => { type: text } }  extra: "hello" }` should follow record composition: `x` is a record type read by the record
@@ -518,25 +516,14 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   the kernel's `meta.schema_reference`, whose `SchemaReference` is `tson-base`'s and reads hosts through
   `ltr8-internet` without net.tn.
 
-- [ ] **A bundled schema's text is a resource of its module, not a file under `spec/m`.** Each module packages its
-  document by a `processResources` block reaching into the root project's `spec/m`, three `tson-compiler` tests read
-  `../spec/m/` by path, and `scripts/restamp-bundled-schemas.sh` hashes `spec/m/<name>.tn`: none of it survives a
-  module leaving this repository, which each `ltr8-tson-*` module is to do. In order:
-  1. numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and policy.tn move (`git mv`) to
-     `<module>/src/main/resources/`, at the root so the resource path each `TsonLibrary` names is unchanged; the
-     `processResources` blocks go; the restamp script takes a document's path from a table. No byte of a document
-     changes, so no pin moves.
-  2. meta.tn and core.tn move to `tson-schema/src/main/resources/`, core.tn until its home is ruled. The tests
-     reading `../spec/m/` read the text the module publishes. `spec/` then holds the three Parts and the changelog;
-     `spec/CLAUDE.md`, `design/process.md` and the `/shipit` skill name the new places.
-  3. Each module checks its own pins: its document's `!!id` digest is its `SHA256`, and each `!!import` pin is the
-     digest the imported library's descriptor states. The script becomes a walk of the modules in import order,
-     so a module in a repository of its own restamps against the jars it depends on.
-  4. `spec/fixtures/*-resolved.tn` follow their documents, once ruled where a resolved form is checked: the tests
-     reading them are `tson`'s and `tson-compiler`'s, which a library in its own repository does not hold.
-  Before a module is exported, not before the move: the content hash is computed by `TsonContentHash` in
-  `tson-compiler` and by the script's own `shasum`, and a library needs it beside `TsonLibrary`; and whatever
-  publishes `https://tson.io/<year>/<revision>/m/` reads the documents from where they then are.
+- [ ] **Each module checks its own pins.** A bundled schema is a resource of its library's module, but
+  `scripts/restamp-bundled-schemas.sh` stamps all nine from one table in this repository, which a module in a
+  repository of its own does not have. A module's document's `!!id` digest is to be its `SHA256`, and each `!!import`
+  pin the digest the imported library's descriptor states; the script becomes a walk of the modules in import order,
+  so a module restamps against the jars it depends on. Two more things must be true before a module is exported: the
+  content hash is computed by `TsonContentHash` in `tson-compiler` and by the script's own `shasum`, and a library
+  needs it beside `TsonLibrary`; and whatever publishes `https://tson.io/<year>/<revision>/m/` reads the documents from
+  their modules.
 
 - [ ] **No BOM: a consumer states the version of each module it names.** Ten modules publish under
   `io.ltr8` at one version, and a consumer depending on more than the front door (`tson` with `tson-json`, or
@@ -761,7 +748,7 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   [TSON-DATA] §8.1 gives to the layer that detects it -- the resolver, following the reference.
 
 - [ ] **Counting the rest of [TSON-DATA] §9.1's resource limits, and [TSON-SCHEMA] §11.5's.** The whole table is
-  stated: `spec/m/policy.tn`'s `policy.limits` declares all sixteen, optional with the spec's defaults, and `LimitsPolicy`
+  stated: policy.tn's `policy.limits` declares all sixteen, optional with the spec's defaults, and `LimitsPolicy`
   and policy.tn's record `Limits` carry each one, so every limit is configured and reported. Nesting depth, numeric literal
   length and wait depth are counted.
   What is left, per limit, is the counter, a `LIMIT_EXCEEDED` refusal naming the limit and the configured threshold,

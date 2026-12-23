@@ -60,7 +60,7 @@ and of `WaitOrder` and `SchemaResolver.Vocabulary`, carries the mechanism.
 - **The bootstrap hand-builds exactly the pre-loaded set** (`KernelBootstrapResolver.PRE_LOADED`: the instances and
   the one refinement on the kernel's one wait cycle, §3.4, §3.4.1 rule 4) and makes every other entry ready by
   `WaitOrder`, the algorithm every schema runs. `KernelBootstrapResolverTest` measures the cycle with `WaitGraph` from
-  `spec/fixtures/meta-resolved.tn` and holds the set to it, so a kernel edit that moves the cycle fails there, and
+  `meta-resolved.tn` and holds the set to it, so a kernel edit that moves the cycle fails there, and
   `theBootstrapIsTheSameInAnyOrder` holds the output to the kernel's ordinary resolution. A pre-loaded completion
   (`boolean => !enum […]`) is merged on the written form, since resolving its incomplete entry waits on the cycle.
 - **The kernel judges kinds and constructors with a predicate admitting every name; every other schema by each name's

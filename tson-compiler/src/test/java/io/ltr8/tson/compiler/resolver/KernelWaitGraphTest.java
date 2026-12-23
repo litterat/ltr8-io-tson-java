@@ -4,8 +4,8 @@ import io.ltr8.tson.compiler.TsonDataParser;
 import io.ltr8.tson.compiler.ast.Document;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,10 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * WaitGraph} states it).
  *
  * <p>Rule 4 makes the pre-loaded set a measurement rather than a list: it is exactly the one cycle the kernel must
- * close, {@code meta.record} and what reading a {@code !meta.record} waits on. So this reads {@code
- * spec/fixtures/meta-resolved.tn} schemalessly, builds the wait graph from the fixture's own declarations, and
- * asserts that the graph has exactly one cycle, that it holds {@code meta.record}, and that every other entry reads in
- * an order whose longest wait chain is within rule 6's default bound of 64. The measurements go to stdout.
+ * close, {@code meta.record} and what reading a {@code !meta.record} waits on. So this reads {@code meta-resolved.tn}
+ * schemalessly, builds the wait graph from the fixture's own declarations, and asserts that the graph has exactly one
+ * cycle, that it holds {@code meta.record}, and that every other entry reads in an order whose longest wait chain is
+ * within rule 6's default bound of 64. The measurements go to stdout.
  */
 class KernelWaitGraphTest {
 
@@ -201,18 +201,14 @@ class KernelWaitGraphTest {
 
     // ── The fixture ──────────────────────────────────────────────────────
 
-    /** {@code meta-resolved.tn}, read schemalessly as the resolved form it is. */
+    /**
+     * {@code meta-resolved.tn}, read schemalessly as the resolved form it is: a test resource of tson-schema's, on this
+     * module's test classpath through its {@code testResources}.
+     */
     static Document fixture() throws Exception {
-        return new TsonDataParser(Files.readString(specDirectory().resolve("meta-resolved.tn"))).parseResolvedForm();
-    }
-
-    /** {@code spec/fixtures}, found by walking up rather than assumed relative to a working directory. */
-    private static Path specDirectory() {
-        Path directory = Path.of("").toAbsolutePath();
-        while (directory != null && !Files.isDirectory(directory.resolve("spec/fixtures"))) {
-            directory = directory.getParent();
+        try (InputStream in = KernelWaitGraphTest.class.getResourceAsStream("/meta-resolved.tn")) {
+            assertNotNull(in, "meta-resolved.tn is not on the test classpath");
+            return new TsonDataParser(new String(in.readAllBytes(), StandardCharsets.UTF_8)).parseResolvedForm();
         }
-        assertNotNull(directory, "no spec/fixtures above " + Path.of("").toAbsolutePath());
-        return directory.resolve("spec/fixtures");
     }
 }
