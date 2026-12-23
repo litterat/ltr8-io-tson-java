@@ -329,9 +329,9 @@ class AllocationHarnessTest {
                 AllocationProbe.sink = stream.next();
             }
         });
-        TsonTreeReader schemaless = new TsonTreeReader().preservingUnknownTypeRefs();
+        TsonTreeReader schemaless = tson.treeReader().preservingUnknownTypeRefs();
         double schemalessTree = AllocationProbe.allocatedPerOperation(20_000, () ->
-                AllocationProbe.sink = schemaless.read(DOCUMENT));
+                AllocationProbe.sink = schemaless.readWithoutSchema(DOCUMENT));
         double schemaTree = AllocationProbe.allocatedPerOperation(20_000, () ->
                 AllocationProbe.sink = tson.treeReader().read(DOCUMENT));
         double schemalessBind = AllocationProbe.allocatedPerOperation(20_000, () ->

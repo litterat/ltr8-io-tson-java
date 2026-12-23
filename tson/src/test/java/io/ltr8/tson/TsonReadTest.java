@@ -5,8 +5,6 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.*;
-import io.ltr8.tson.compiler.TsonObjectReader;
-import io.ltr8.tson.compiler.TsonTreeReader;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.tree.TsonValue;
@@ -262,18 +260,6 @@ class TsonReadTest {
         assertEquals(new Point(3, 4), value);
     }
 
-    @Test
-    void aStandaloneObjectReaderIgnoresADeclaredSchema() {
-        // Built without a schema environment -> schemaless: any !!schema is ignored, binds to the class
-        // (the Jackson-style "target class is the contract" case), even a !!schema the reader couldn't resolve.
-        // The class is the schema for the root's !point only because the reader is told so.
-        Point value = new TsonObjectReader(tsonWithPointBinding().dataBindContext()).withHostTypes().read("""
-                !!import:"https://example.test/point-1.tn"
-                !point { x: 3  y: 4 }""", Point.class);
-
-        assertEquals(new Point(3, 4), value);
-    }
-
     // ── withDiagnostics: the schema-aware collecting read ──
 
     @Test
@@ -379,11 +365,21 @@ class TsonReadTest {
         assertEquals(Diagnostic.Code.UNKNOWN_TYPE, problems.diagnostics().getFirst().code());
     }
 
+    /** A schema {@code withSchema} names and the processor does not hold is refused at the read that reaches it. */
     @Test
-    void aSchemalessReaderCannotBeGivenASchema() {
-        // No schema environment to resolve the URI through -- fail where it's written, not at the read.
-        assertThrows(IllegalStateException.class, () -> new TsonTreeReader().withSchema(POINT_ID));
-        assertThrows(IllegalStateException.class, () -> new TsonObjectReader().withSchema(POINT_ID));
+    void readAsReportsASchemaTheProcessorDoesNotHold() {
+        Tson tson = BundledTson.of();
+        DiagnosticsCollector tree = DiagnosticsReceiver.collecting();
+        DiagnosticsCollector bound = DiagnosticsReceiver.collecting();
+
+        assertNull(tson.treeReader().withSchema(POINT_ID).withDiagnostics(tree).readAs("{ x: 3  y: 4 }", "point"));
+        assertNull(tson.objectReader().withSchema(POINT_ID).withDiagnostics(bound)
+                .readAs("{ x: 3  y: 4 }", "point", Point.class));
+
+        for (DiagnosticsCollector problems : List.of(tree, bound)) {
+            assertEquals(List.of(Diagnostic.Code.SCHEMA_NOT_PERMITTED),
+                    problems.diagnostics().stream().map(Diagnostic::code).toList());
+        }
     }
 
     /**

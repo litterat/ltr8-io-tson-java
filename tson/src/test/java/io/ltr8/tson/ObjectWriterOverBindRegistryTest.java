@@ -1,6 +1,5 @@
 package io.ltr8.tson;
 
-import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.SchemaReference;
@@ -129,25 +128,6 @@ class ObjectWriterOverBindRegistryTest {
         assertTrue(afterFirst > beforeFirst, "the first describing compiles the schema in the bind registry");
         assertEquals(afterFirst, binder.asks.get());
         assertEquals(home, tson.bindRegistry().get(HOME).schema());
-    }
-
-    /**
-     * Whatever context a writer is built over, a schema's tags are its registry's: a writer over a context alone has
-     * no registry to read them from, so it cannot tag by a binding the read does not invert.
-     */
-    @Test
-    void aWriterOverAContextAloneCannotDescribeASchema() {
-        Tson tson = world.tson(pets(Dog.class, Cat.class));
-        TsonSchema home = tson.loader().resolveLinked(HOME);
-        DataBindContext swapped = DataBindContext.builder().nameBinder(pets(Cat.class, Dog.class)).build();
-
-        IllegalStateException refused = assertThrows(IllegalStateException.class,
-                () -> new TsonObjectWriter(swapped).describing(home, "home"));
-
-        assertEquals("a schemaless TsonObjectWriter has no bind registry to read the bindings of '" + HOME
-                + "' from -- obtain one from Tson.objectWriter()", refused.getMessage());
-        String written = tson.objectWriter().describing(home, "home").toTson(HOME_VALUE);
-        assertEquals(HOME_VALUE, tson.objectReader().read(written, Home.class), written);
     }
 
     @Test

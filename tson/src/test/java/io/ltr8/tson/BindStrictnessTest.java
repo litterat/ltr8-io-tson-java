@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Optional;
 import io.ltr8.bind.DataClassField;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.bundled.BundledTson;
 import java.util.Arrays;
@@ -175,21 +174,19 @@ class BindStrictnessTest {
      */
     @Test
     void anUnboundComponentIsNotAFieldAndIsNotWritten() throws Exception {
-        DataBindContext context = DataBindContext.builder()
-                .nameBinder(name -> OrderTraced.class).build();
-        DataClassRecord descriptor = (DataClassRecord) context.getDescriptor(OrderTraced.class);
+        Tson tson = tson(SCHEMA, OrderTraced.class);
+        DataClassRecord descriptor = (DataClassRecord) tson.dataBindContext().getDescriptor(OrderTraced.class);
 
         List<String> published = Arrays.stream(descriptor.fields()).map(DataClassField::name).toList();
         assertEquals(List.of("sku", "quantity", "currency"), published, "the wire-facing fields");
 
-        String written = new TsonObjectWriter(context).toTson(new OrderTraced("A", 1, "AUD", Optional.of("t")));
+        String written = tson.objectWriter().toTson(new OrderTraced("A", 1, "AUD", Optional.of("t")));
         assertFalse(written.contains("trace"), written);
 
         // And it still constructs: the class's own component arrives as the engine's void value, not as a
         // hole in the array, which is what keeps the read side of `@Unbound` unchanged.
         assertEquals(new OrderTraced("A", 1, "AUD", Optional.empty()),
-                read(tson(SCHEMA, OrderTraced.class), OrderTraced.class,
-                        DiagnosticsReceiver.throwing()));
+                read(tson, OrderTraced.class, DiagnosticsReceiver.throwing()));
     }
 
     /**

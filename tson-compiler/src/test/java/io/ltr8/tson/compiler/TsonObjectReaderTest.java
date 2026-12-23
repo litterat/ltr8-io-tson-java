@@ -919,7 +919,7 @@ class TsonObjectReaderTest {
 
     @Test
     void builtinUuidAnnotationBindsDirectlyThroughTheMapper() throws DataBindException {
-        // Unlike Rational/Complex, UUID isn't a Java record, so it doesn't collide with
+        // Unlike Complex, UUID isn't a Java record, so it doesn't collide with
         // ltr8-bind's record auto-detection -- but it also can't self-declare @Atom (it's a JDK
         // class), so TsonObjectReader registers it, with the libraries' other scalars, on the context
         // it is given rather than requiring every caller to do so themselves.
@@ -1202,7 +1202,7 @@ class TsonObjectReaderTest {
     @Test
     void aBareContextBindsByteArrayAsTheScalarTheReaderRegisters() throws DataBindException {
         // byte[].isArray() is true, so ClassBinder's array auto-detection claims it ahead of the
-        // atom/vocabulary path -- the same shape of collision Rational/Complex have with record
+        // atom/vocabulary path -- the same shape of collision Complex has with record
         // auto-detection -- on a context registering no atom for it, so the reader registers it.
         DataBindContext bare = DataBindContext.builder().build();
         assertFalse(bare.getDescriptor(byte[].class) instanceof DataClassAtom);
@@ -1232,15 +1232,9 @@ class TsonObjectReaderTest {
     }
 
     @Test
-    void directBindingToTsonsOwnRationalDoesNotWork() throws DataBindException {
-        // Rational is itself a Java record (numerator, denominator) -- ClassBinder auto-
-        // detects real records ahead of anything atom-related, so a target of Rational.class gets
-        // treated as a 2-field record, not routed through RationalParser at all. The value's core is
-        // a token ("2/3"), not a record, so binding fails outright. This is exactly why the
-        // recommended path is a DataBridge (below), not direct binding to tson-compiler's own minimal
-        // Rational/Complex types.
-        assertThrows(ReadException.class,
-                () -> new TsonObjectReader().read("{ value: !rational \"2/3\" }", RationalHolder.class));
+    void builtinRationalAnnotationBindsDirectlyThroughTheMapper() throws DataBindException {
+        RationalHolder h = mapper.read("{ value: !rational \"2/3\" }", RationalHolder.class);
+        assertEquals(new Rational(BigInteger.valueOf(2), BigInteger.valueOf(3)), h.value());
     }
 
     /** Stand-in for a richer third-party type an application might already use, e.g. Apache Commons Math's {@code BigFraction} -- structurally similar, but a different class the binder has never heard of. */
@@ -1277,8 +1271,8 @@ class TsonObjectReaderTest {
 
     @Test
     void directBindingToTsonsOwnComplexDoesNotWork() throws DataBindException {
-        // Same reasoning as Rational: Complex is itself a Java record (real, imaginary), so it's
-        // auto-detected as a record target, not routed through ComplexParser.
+        // Complex is itself a Java record (real, imaginary), so it's auto-detected as a record target,
+        // not routed through ComplexParser.
         assertThrows(ReadException.class, () -> mapper.read("{ value: !complex 3+4i }", ComplexHolder.class));
     }
 
