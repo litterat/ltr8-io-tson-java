@@ -30,7 +30,7 @@ class SchemaContentHashTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/hashed-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               point => { x: int32  y: int32 }
             }
@@ -62,7 +62,7 @@ class SchemaContentHashTest {
     void aSchemaWithNoLineTerminatorAfterItsIdHasNoHash() {
         String oneLine = "!!id:\"https://example.test/one-line-1.tn\" "
                 + "!!import:\"https://tson.io/2027/41/m/meta.tn\" "
-                + "!!import:\"https://tson.io/2027/41/m/core.tn\" !schema { point => { x: int32 } }";
+                + "!!import:\"https://tson.io/2027/41/io/ltr8/test/libraries.tn\" !schema { point => { x: int32 } }";
         assertEquals(Optional.empty(), BundledTson.of().resolve(oneLine).contentHash());
     }
 
@@ -111,7 +111,7 @@ class SchemaContentHashTest {
         return """
                 !!id:"https://example.test/%s.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"%s"
                 !schema {
                   line => { from: point  to: point }

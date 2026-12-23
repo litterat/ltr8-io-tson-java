@@ -33,7 +33,7 @@ class SchemaAnnotationScopeTest {
     private static final String LIB = """
             !!id:"https://example.test/annotation-lib.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               status => @meta.annotation int32
             }
@@ -89,7 +89,7 @@ class SchemaAnnotationScopeTest {
             assertEquals(List.of(), tson.validateSchema("""
                     !!id:"https://example.test/local-annotations.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
-                    !!import:"https://tson.io/2027/41/m/core.tn"
+                    !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                     !schema {
                     %s}
                     """.formatted(body)));
@@ -106,7 +106,7 @@ class SchemaAnnotationScopeTest {
         List<Diagnostic> problems = validate("""
                 !!id:"https://example.test/local-annotation-value.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   status => @meta.annotation int32
                   order => @status:"created" { id: int32 }
@@ -126,7 +126,7 @@ class SchemaAnnotationScopeTest {
         assertEquals(List.of(), tson.validateSchema("""
                 !!id:"https://example.test/imported-annotations.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://example.test/annotation-lib.tn"
                 !schema {
                   order => @status:201 { id: int32 }
@@ -143,7 +143,7 @@ class SchemaAnnotationScopeTest {
         List<Diagnostic> problems = validate("""
                 !!id:"https://example.test/unknown-annotation.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   order => @no_such_annotation:"x" { id: int32 }
                 }
@@ -164,7 +164,7 @@ class SchemaAnnotationScopeTest {
         String marker = """
                 !!id:"https://example.test/marker-annotation.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   reviewed => @meta.annotation %s
                   order => @reviewed { id: int32 }
@@ -188,7 +188,7 @@ class SchemaAnnotationScopeTest {
         String schema = """
                 !!id:"https://example.test/meta-governed.tn"
                 !!import:"https://example.test/meta-http.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   @method:"POST" order => { id: int32 }
                   item => @method:"GET" { id: int32 }

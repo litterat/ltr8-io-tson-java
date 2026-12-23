@@ -5,6 +5,7 @@ plugins {
 // The libraries a test composes when it names none of its own (BundledLibraries) and a Tson over them (BundledTson),
 // shared with every module's tests.
 sourceSets["test"].java.srcDir("../tson-compiler/src/testShared/java")
+sourceSets["test"].resources.srcDir("../tson-compiler/src/testShared/resources")
 sourceSets["test"].java.srcDir("../tson/src/testShared/java")
 
 dependencies {

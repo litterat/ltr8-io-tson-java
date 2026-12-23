@@ -84,7 +84,7 @@ class ValuesByNameTest {
         return """
                 !!id:"%s"
                 !!import:"https://example.test/meta-service.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   order               => { sku: text  quantity: int32 }
                   place_order_request => { order: order }
@@ -113,14 +113,14 @@ class ValuesByNameTest {
         return BundledLibraries.registry(BundledLibraries.contextExtendedWith(HOSTS), SOURCE);
     }
 
-    /** A schema under the meta above, importing orders.tn and core.tn, declaring {@code declarations}. */
+    /** A schema under the meta above, importing orders.tn and the tests' document, declaring {@code declarations}. */
     private static String api(String label, String declarations) {
         String id = "https://example.test/api-" + label + ".tn";
         DOCUMENTS.put(id, """
                 !!id:"%s"
                 !!import:"https://example.test/meta-service.tn"
                 !!import:"https://example.test/orders.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   %s
                 }

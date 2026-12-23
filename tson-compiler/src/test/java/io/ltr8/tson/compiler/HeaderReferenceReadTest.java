@@ -29,7 +29,7 @@ class HeaderReferenceReadTest {
     private static final String SCHEMA_ID = "https://example.test/header.tn";
     private static final String SCHEMA = """
             !!id:"https://example.test/header.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               point => { x: int64 }
             }

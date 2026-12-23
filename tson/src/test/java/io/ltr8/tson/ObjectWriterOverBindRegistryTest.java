@@ -177,7 +177,7 @@ class ObjectWriterOverBindRegistryTest {
         Tson fork = base.fork();
         TsonSchema forksHome = fork.schemaRegistry().get(HOME).orElseThrow();
         assertSame(fork.schemaRegistry(), forksHome.registry());
-        assertSame(fork.schemaRegistry(), fork.schemaRegistry().get(ExternWorld.CORE).orElseThrow().registry());
+        assertSame(fork.schemaRegistry(), fork.schemaRegistry().get(ExternWorld.LIBRARIES).orElseThrow().registry());
 
         String written = fork.objectWriter().describing(forksHome, "home").toTson(HOME_VALUE);
 

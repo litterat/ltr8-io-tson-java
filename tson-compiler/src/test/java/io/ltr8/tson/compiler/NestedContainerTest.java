@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A nested bracket form ({@code [[T; 2], U]}, {@code [[T]; 3]}) in an ordinary user schema -- one importing
- * {@code meta.tn} and {@code core.tn} -- driven through the real bundled chain, from the sugar an
+ * {@code meta.tn} and the tests' document -- driven through the real bundled chain, from the sugar an
  * author writes to a reader enforcing the inner container's own constraints. The end-to-end peer of {@code
  * SchemaDesugarerTest}'s nested-form cases, which pin the rewrite itself.
  *
@@ -50,7 +50,7 @@ class NestedContainerTest {
         String schema = """
                 !!id:"https://example.test/nested-container.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                 %s
                 }

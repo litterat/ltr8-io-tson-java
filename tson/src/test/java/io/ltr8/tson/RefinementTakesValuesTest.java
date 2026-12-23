@@ -32,7 +32,7 @@ class RefinementTakesValuesTest {
 
     private static final String LIBRARY = """
             !!id:"https://example.test/lib.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               bounded => meta.array & { max_items?: = 9 }
             }
@@ -41,7 +41,7 @@ class RefinementTakesValuesTest {
     private static String schema(String declarations) {
         return """
                 !!id:"https://example.test/m.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://example.test/lib.tn"
                 !schema {
                 %s

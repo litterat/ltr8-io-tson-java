@@ -45,7 +45,7 @@ class AtomCoherenceTest {
 
     /**
      * The property that keeps this check silent on every real schema: an incoherence needs two
-     * present facets, so every unconstrained instance in the package -- the bodies core.tn's own
+     * present facets, so every unconstrained instance in the package -- the bodies the libraries' own
      * atoms all resolve to -- is coherent by construction.
      */
     @Test

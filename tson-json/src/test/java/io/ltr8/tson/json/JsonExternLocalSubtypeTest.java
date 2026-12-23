@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class JsonExternLocalSubtypeTest {
 
-    static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
     static final String ORDER = "https://example.test/order.tn";
     static final String LOCAL = "https://example.test/local.tn";
 
@@ -53,7 +53,7 @@ class JsonExternLocalSubtypeTest {
     }
 
     static void schema(String id, String body, String... imports) {
-        StringBuilder text = new StringBuilder("!!id:\"" + id + "\"\n!!import:\"" + CORE + "\"\n");
+        StringBuilder text = new StringBuilder("!!id:\"" + id + "\"\n!!import:\"" + LIBRARIES + "\"\n");
         for (String each : imports) {
             text.append("!!import:\"").append(each).append("\"\n");
         }

@@ -25,7 +25,7 @@ class PositionalNameTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/positional-name.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               named  => { v: text }
               slot   => { type: meta.ref<meta.record> }
@@ -81,7 +81,7 @@ class PositionalNameTest {
             assertEquals(List.of(), BundledTson.of().validateSchema("""
                     !!id:"https://example.test/positional-name-schema.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
-                    !!import:"https://tson.io/2027/41/m/core.tn"
+                    !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                     !schema {
                       r => !meta.record { fields: %s }
                     }""".formatted(fields)), fields);

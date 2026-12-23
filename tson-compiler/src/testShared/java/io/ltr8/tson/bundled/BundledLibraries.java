@@ -8,6 +8,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
+import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.compiler.TsonObjectWriter;
@@ -19,15 +20,20 @@ import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.temporal.TsonTemporal;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * The libraries a test composes when it names none of its own: the standard libraries and temporal.tn's, and the
- * registries, contexts, readers and writers over them. The one test source naming the standard list, so the list
- * changes here and nowhere else. Every reader and writer is built over a registry composed as {@code Tson.Builder}
- * composes one, so a schemaless read here is the one a processor makes. One under the defaults is built once; a
- * registry or a context is built per call, since a test registers into one and a descriptor cache is a context's.
+ * The libraries a test composes when it names none of its own: the standard libraries, temporal.tn's and the tests'
+ * own document importing them all, and the registries, contexts, readers and writers over them. The one test source
+ * naming the standard list, so the list changes here and nowhere else. Every reader and writer is built over a
+ * registry composed as {@code Tson.Builder} composes one, so a schemaless read here is the one a processor makes. One
+ * under the defaults is built once; a registry or a context is built per call, since a test registers into one and a
+ * descriptor cache is a context's.
  */
 public final class BundledLibraries {
 
@@ -37,9 +43,18 @@ public final class BundledLibraries {
     /** core.tn's library, which no module of its own holds. */
     public static final TsonLibrary CORE = StandardLibraries.CORE;
 
-    /** {@link #STANDARD} and {@link TsonTemporal#LIBRARY}, in dependency order. */
+    /** The identity of {@link #TEST}'s document, the one import a test schema names to have every library's names. */
+    public static final String TEST_ID = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
+
+    /**
+     * The tests' own document, importing every library here but the kernel and declaring nothing. No release fixes
+     * its text, so its digest is the hash of the text as it stands, and an edit to it needs no restamp.
+     */
+    public static final TsonLibrary TEST = testLibrary();
+
+    /** {@link #STANDARD}, {@link TsonTemporal#LIBRARY} and {@link #TEST}, in dependency order. */
     public static final List<TsonLibrary> LIBRARIES =
-            Stream.concat(STANDARD.stream(), Stream.of(TsonTemporal.LIBRARY)).toList();
+            Stream.concat(STANDARD.stream(), Stream.of(TsonTemporal.LIBRARY, TEST)).toList();
 
     public static final AtomVocabulary VOCABULARY = AtomVocabulary.of(
             LIBRARIES.stream().map(TsonLibrary::atoms).toList());
@@ -57,6 +72,17 @@ public final class BundledLibraries {
     private static final TsonObjectWriter OBJECT_WRITER = objectWriter(resolverContext());
 
     private BundledLibraries() {
+    }
+
+    private static TsonLibrary testLibrary() {
+        byte[] text;
+        try (InputStream in = BundledLibraries.class.getResourceAsStream("libraries.tn")) {
+            text = in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        String document = new String(text, StandardCharsets.UTF_8);
+        return TsonLibrary.of(TEST_ID, TsonContentHash.sha256(text), () -> document).build();
     }
 
     /** A context carrying the libraries' scalars and the schema model's own registrations. */

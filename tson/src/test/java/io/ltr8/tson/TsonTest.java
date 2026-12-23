@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The same real scenario {@code TinySchemaImportsCoreTn1Test} proves by hand-assembling
  * {@code TsonSchemaRegistry}/{@code TsonCompiledVocabularyRegistry} directly -- a small, user-defined schema
- * importing core.tn -- but through this class's own public front door instead, confirming the builder
+ * importing the tests' document -- but through this class's own public front door instead, confirming the builder
  * genuinely replaces that wiring.
  */
 class TsonTest {
@@ -31,7 +31,7 @@ class TsonTest {
     private static final String TINY_DOCUMENT = """
             !!id:"https://example.test/tson-test.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               my_int => int32
               my_percentage => !integer ^ { min: 1  max: 100 }
@@ -39,14 +39,14 @@ class TsonTest {
             """;
 
     /**
-     * An imported type library contributes its namespace ([TSON-SCHEMA] §2.2.3): core.tn's {@code uuid}
-     * resolves.
+     * An imported type library contributes its namespace ([TSON-SCHEMA] §2.2.3): uuid.tn's {@code uuid},
+     * through the tests' document, resolves.
      */
     @Test
     void anImportedTypeLibrarysNamesResolve() {
         TsonSchema linked = BundledTson.of().resolve("""
                 !!id:"https://example.test/oops.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   my_thing => uuid
                 }
@@ -59,7 +59,7 @@ class TsonTest {
         Tson tson = BundledTson.of();
 
         TsonSchema linked = tson.resolve(TINY_DOCUMENT);
-        // Merged view: the two local declarations, plus core.tn's whole closure, the kernel's
+        // Merged view: the two local declarations, plus the tests' document's whole closure, the kernel's
         // entries among it -- TsonSchemaLinker.link copies an import's own entries in, unlike the raw resolved
         // TsonResolvedSchema resolve()'s own resolution step produces internally, which stays local-only.
         String own = io.ltr8.tson.base.SchemaReference.parse(linked.id()).identity();
@@ -102,9 +102,9 @@ class TsonTest {
     void anImportedEntryKeepsThePositionItsOwnSchemaGaveIt() {
         TsonSchema linked = BundledTson.of().resolve(TINY_DOCUMENT);
 
-        // int32 comes from core.tn, which declares it far below this three-line document could reach.
+        // int32 comes from numeric.tn, which declares it far below this three-line document could reach.
         int int32Line = linked.positionOf("int32").orElseThrow().line();
-        assertTrue(int32Line > 10, "expected core.tn's own line for int32, got " + int32Line);
+        assertTrue(int32Line > 10, "expected numeric.tn's own line for int32, got " + int32Line);
     }
 
     @Test
@@ -156,7 +156,7 @@ class TsonTest {
         String schema = """
                 !!id:"https://example.test/tokens.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   token => { text: text }
                   value_entry => { label: text }

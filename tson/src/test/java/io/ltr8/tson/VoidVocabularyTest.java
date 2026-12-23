@@ -25,7 +25,7 @@ class VoidVocabularyTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/2027/41/void-vocabulary-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               slots   => !meta.array { element_type: int32  voidable: true }
               entries => !meta.map { key_type: text  value_type: int32  voidable: true }

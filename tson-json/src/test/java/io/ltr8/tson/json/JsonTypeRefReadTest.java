@@ -33,7 +33,7 @@ class JsonTypeRefReadTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/json-kinds.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               stock_id    => !uuid_type {}
               customer_id => !uuid_type {}

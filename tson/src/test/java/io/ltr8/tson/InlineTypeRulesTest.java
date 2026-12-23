@@ -51,7 +51,7 @@ class InlineTypeRulesTest {
                 !!import:"%s"
                 !schema {
                 %s%s
-                }""".formatted(ID, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, PRELUDE, declarations);
+                }""".formatted(ID, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, PRELUDE, declarations);
     }
 
     private static List<Diagnostic> problems(String declarations) {
@@ -125,7 +125,7 @@ class InlineTypeRulesTest {
                 !!import:"%s"
                 !!import:"%s"
                 !schema { setting => { kind: meta.type_expr  v?: kind! } }"""
-                .formatted(ID, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+                .formatted(ID, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
         SchemaSource source = uri -> text;
         io.ltr8.bind.DataBindContext context = io.ltr8.bind.DataBindContext.builder()
                 .nameBinder(io.ltr8.bind.DataNameBinder.ofMap(java.util.Map.of("setting", Setting.class))

@@ -41,13 +41,13 @@ class HttpSchemaSourceThroughTsonTest {
     private static final String SCHEMA = """
             !!id:"https://schemas.example.com/2027/41/app/order-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema { order => { sku: text  quantity: int32 } }""";
 
     private static final String BASE = """
             !!id:"https://schemas.example.com/2027/41/app/base-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema { sku_code => !text ^ { min_length: 1 } }""";
 
     private static final String DERIVED = """

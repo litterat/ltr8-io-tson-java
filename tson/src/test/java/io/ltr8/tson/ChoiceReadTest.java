@@ -38,7 +38,7 @@ class ChoiceReadTest {
         String schema = """
                 !!id:"https://example.test/choice-read.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   contact => %s
                   person => {
@@ -142,7 +142,7 @@ class ChoiceReadTest {
     private static final String STRADDLING = """
             !!id:"https://example.test/choice-straddling.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               loose => ( float64 | text )
               strict => !numeric.float_type { format: BINARY64  allow_nan: false  allow_infinity: false }

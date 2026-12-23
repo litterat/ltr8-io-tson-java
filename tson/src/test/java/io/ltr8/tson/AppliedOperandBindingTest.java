@@ -44,7 +44,7 @@ class AppliedOperandBindingTest {
               pong => msg_of<pong_bodies> & { kind?: = "pong" }
 
               channel => { m: msg }
-            }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     public sealed interface Msg permits Ping, Pong {
     }
@@ -116,7 +116,7 @@ class AppliedOperandBindingTest {
               box     => <V> { item: V }
               int_box => box<int32>
               boxes   => { a: int_box }
-            }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     /** The generic class a code generator would emit for a parametric record: its component erases to {@code Object}. */
     public record Box<V>(V item) {

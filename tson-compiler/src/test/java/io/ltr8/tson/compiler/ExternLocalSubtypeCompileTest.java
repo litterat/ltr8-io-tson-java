@@ -32,13 +32,13 @@ class ExternLocalSubtypeCompileTest {
 
     private static final Map<String, String> SOURCES = Map.of(ORDER, """
             !!id:"https://example.test/order.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               order => { ref: text }
             }
             """, LOCAL, """
             !!id:"https://example.test/local.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://example.test/order.tn"
             !schema {
               o2     => !meta.extern { schema: "https://example.test/order.tn"  type: order }

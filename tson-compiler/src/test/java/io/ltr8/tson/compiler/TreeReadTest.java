@@ -23,7 +23,7 @@ class TreeReadTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/tree-read.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               point => { x: int32  y: int32 }
               shape => { name: text  origin: point  tags: [text] }

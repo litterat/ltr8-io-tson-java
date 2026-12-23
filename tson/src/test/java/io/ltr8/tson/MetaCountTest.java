@@ -111,7 +111,7 @@ class MetaCountTest {
     void numericCountIsNoName() {
         List<Diagnostic> problems = BundledTson.of().validateSchema("""
                 !!id:"https://example.test/old.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { t => { n: numeric.count } }
                 """);
 

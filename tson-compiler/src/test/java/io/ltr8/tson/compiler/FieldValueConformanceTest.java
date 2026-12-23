@@ -39,7 +39,7 @@ class FieldValueConformanceTest {
         String schema = """
                 !!id:"https://example.test/field-value.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                 %s
                 }
@@ -242,7 +242,7 @@ class FieldValueConformanceTest {
         String schema = """
                 !!id:"https://example.test/field-value.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   a => { n?: int32 ~ "nope" }
                   b => { m?: int32 = "also nope" }

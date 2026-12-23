@@ -36,7 +36,7 @@ class JsonAtomReadTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/atoms-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               count      => int32
@@ -71,7 +71,7 @@ class JsonAtomReadTest {
 
     /**
      * The kernel's own compiled readers. {@code value} and {@code meta.identifier} are declared by meta.tn
-     * and by nothing else -- core.tn re-declares only {@code void} -- so the two {@code unit} instances this
+     * and by nothing else, so the two {@code unit} instances this
      * encoding reads by rules of its own (§5.7) are reachable only here.
      */
     private static final JsonCompiledSchema KERNEL = JsonSchemaCompiler.compile(
@@ -87,8 +87,8 @@ class JsonAtomReadTest {
     /**
      * Drives one compiled reader the way a facade will: the root declaration is <b>seeded from the name the
      * read entered through</b>, not left to the reader to claim. The two differ whenever that name aliases
-     * something else -- {@code day => date} compiles to core.tn's {@code date} reader, and a diagnostic
-     * naming core.tn points the author at a file they did not write instead of the line they can edit.
+     * something else -- {@code day => date} compiles to temporal.tn's {@code date} reader, and a diagnostic
+     * naming temporal.tn points the author at a file they did not write instead of the line they can edit.
      */
     private static Read read(JsonCompiledSchema schema, String typeName, String json) {
         List<Diagnostic> problems = new ArrayList<>();

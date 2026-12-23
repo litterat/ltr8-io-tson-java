@@ -40,7 +40,7 @@ class SchemaPolicyRefusalTest {
         List<Diagnostic> problems = BundledTson.of().validateSchema("""
                 !!id:"https://example.test/refusal.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                 %s
                 }
@@ -117,7 +117,7 @@ class SchemaPolicyRefusalTest {
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, tson.validateSchema("""
                 !!id:"https://example.test/refusal-policy.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { p%sy => text }
                 """.formatted(CYR_A)).getFirst().code());
 

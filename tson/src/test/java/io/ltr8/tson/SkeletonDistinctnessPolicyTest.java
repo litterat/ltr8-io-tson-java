@@ -38,7 +38,7 @@ class SkeletonDistinctnessPolicyTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/skeletons-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               slug => !unicode.identifier_type { continue_add: "-" }
               handlers => { slug => text }
@@ -85,7 +85,7 @@ class SkeletonDistinctnessPolicyTest {
             String schema = """
                     !!id:"https://example.test/skeletons-2.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
-                    !!import:"https://tson.io/2027/41/m/core.tn"
+                    !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                     !schema { %s }
                     """.formatted(declarations);
             assertEquals(List.of(Diagnostic.Code.CONFUSABLE_NAMES),

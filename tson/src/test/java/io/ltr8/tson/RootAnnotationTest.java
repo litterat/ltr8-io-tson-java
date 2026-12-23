@@ -35,7 +35,7 @@ class RootAnnotationTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/api-2.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               api => { name: text }
               since => text

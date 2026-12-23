@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaReference;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
@@ -42,7 +43,7 @@ class ExternResolvedFormTest {
         assertEquals(new Extern(SchemaReference.parse(ORDER_1), "order"), resolved);
 
         String written = tson.objectWriter().toTson(resolved);
-        assertEquals(resolved, tson.objectReader().withSchema(TsonBundledSchemas.CORE_ID)
+        assertEquals(resolved, tson.objectReader().withSchema(BundledLibraries.TEST_ID)
                 .readAs(written, "meta.extern", Object.class), written);
     }
 

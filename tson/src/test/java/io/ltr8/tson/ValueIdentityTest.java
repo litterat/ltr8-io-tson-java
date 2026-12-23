@@ -24,7 +24,7 @@ class ValueIdentityTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/identity.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               digests => set<bytes>

@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.FamilySelectors;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -29,7 +30,7 @@ class ParametricRecordExtensionTest {
             !!import:"%s"
             !!import:"%s"
             !schema
-            """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            """.formatted("%s", TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     private static Namespace<Top> entries(String id, String declarations) {
         return BundledTson.of().resolve(HEADER.formatted(id) + "{\n" + declarations + "}").entries();

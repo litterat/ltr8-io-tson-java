@@ -39,7 +39,7 @@ class UnjudgedDocumentTest {
         String broken = """
                 !!id:"https://example.test/unjudged.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   json_name => !unicode.identifier_type { start_add: "@" }
                   node => !meta.record { name_type: json_name  fields: { "@id" => { type: nonesuch } } }
@@ -56,7 +56,7 @@ class UnjudgedDocumentTest {
         tson.resolve("""
                 !!id:"https://example.test/unjudged.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { other => { a: text } }
                 """);
         List<Diagnostic> problems = tson.validate(DOCUMENT);

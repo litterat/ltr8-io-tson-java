@@ -45,7 +45,7 @@ class NamespaceRefinementTest {
     private static final String API_SCHEMA = """
             !!id:"https://example.test/api.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               method  => { verb: text }
               api     => !meta.namespace { key_type: meta.identifier  value_type: method }
@@ -71,7 +71,7 @@ class NamespaceRefinementTest {
         String schema = """
                 !!id:"https://example.test/s.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   method  => { verb: text }
                   api     => !meta.namespace { key_type: meta.identifier  value_type: method }
@@ -136,7 +136,7 @@ class NamespaceRefinementTest {
         Namespace<Top> entries = tson.resolve("""
                 !!id:"https://example.test/alias.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   k2          => !api ^ { key_type: method_name }
                   kernel      => !api ^ { key_type: meta.type_name }

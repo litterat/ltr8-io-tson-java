@@ -7,6 +7,7 @@ sourceSets["test"].java.srcDir("../tson-base/src/testShared/java")
 
 // The standard libraries with temporal.tn's or policy.tn's, and a Tson over them, for a test needing either.
 sourceSets["test"].java.srcDir("../tson-compiler/src/testShared/java")
+sourceSets["test"].resources.srcDir("../tson-compiler/src/testShared/resources")
 sourceSets["test"].java.srcDir("../tson/src/testShared/java")
 
 dependencies {

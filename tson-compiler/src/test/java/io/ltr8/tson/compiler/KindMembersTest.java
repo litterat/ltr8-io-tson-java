@@ -43,7 +43,7 @@ class KindMembersTest {
     private static final String HEADER = """
             !!id:"https://example.test/kinds.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema
             """;
 
@@ -204,7 +204,7 @@ class KindMembersTest {
                 """, """
                 !!id:"https://example.test/kind-ids.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   stock_id => !uuid_type {}
                   some_id  => meta.ref<uuid_type>
@@ -429,7 +429,7 @@ class KindMembersTest {
         assertTrue(link("""
                 !!id:"https://example.test/kinds.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   enum_type => text
                 }
@@ -437,7 +437,7 @@ class KindMembersTest {
         SchemaValidationException e = assertThrows(SchemaValidationException.class, () -> link("""
                 !!id:"https://example.test/kinds.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   meta => text
                 }

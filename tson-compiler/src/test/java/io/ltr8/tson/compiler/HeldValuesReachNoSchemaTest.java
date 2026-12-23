@@ -45,7 +45,7 @@ class HeldValuesReachNoSchemaTest {
 
     private static final Map<String, String> SOURCES = Map.of(LIB, """
             !!id:"https://example.test/lib.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               order    => { id: text }
               standard => !order { id: x }
@@ -54,7 +54,7 @@ class HeldValuesReachNoSchemaTest {
             }
             """, USER, """
             !!id:"https://example.test/user.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://example.test/lib.tn"
             !schema {
               o1        => !meta.extern { schema: "https://example.test/lib.tn"  type: order }

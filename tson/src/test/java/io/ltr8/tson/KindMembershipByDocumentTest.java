@@ -42,7 +42,7 @@ class KindMembershipByDocumentTest {
     void theSameNameIsAMemberWhereTheDocumentImportsItsDeclaration() {
         assertEquals(List.of(), validate("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !meta.record_field { type: int32 }
                 """));
     }

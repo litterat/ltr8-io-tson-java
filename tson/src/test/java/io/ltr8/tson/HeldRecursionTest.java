@@ -4,6 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.bundled.BundledTson;
@@ -34,7 +35,7 @@ class HeldRecursionTest {
                 !!import:"%s"
                 !schema {
                 %s
-                }""".formatted(ID, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations);
+                }""".formatted(ID, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, declarations);
     }
 
     private static List<Diagnostic> problems(String declarations) {
@@ -145,7 +146,7 @@ class HeldRecursionTest {
                 !!import:"%s"
                 !!import:"%s"
                 !schema {
-                %s}""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, NODE);
+                %s}""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, NODE);
         Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(
                 SchemaSource.ofMap(Map.of("https://example.test/nodes.tn", nodes)))));
         String importing = schema("  wrap => <T> { label: text  n: node<T> }\n  wrap_text => wrap<text>")

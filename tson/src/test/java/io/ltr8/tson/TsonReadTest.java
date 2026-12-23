@@ -31,7 +31,7 @@ class TsonReadTest {
     private static final String POINT_SCHEMA = """
             !!id:"https://example.test/point-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema { point => { x: int32  y: int32 } }
             """;
 

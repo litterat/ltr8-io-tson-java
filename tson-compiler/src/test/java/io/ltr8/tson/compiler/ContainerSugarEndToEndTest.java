@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The container sugar forms in an ordinary user schema -- one importing {@code meta.tn} and
- * {@code core.tn} -- driven through the real bundled chain. The end-to-end peer of {@code
+ * the tests' document -- driven through the real bundled chain. The end-to-end peer of {@code
  * SchemaDesugarerTest}, which pins the same rewrite on the AST alone.
  *
  * <p>Sugar and the {@code !} form are the <b>only</b> two ways to build a container. A generic-application head
@@ -50,7 +50,7 @@ class ContainerSugarEndToEndTest {
         String schema = """
                 !!id:"https://example.test/container-sugar.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                 %s
                 }

@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CheckpointReadTest {
 
     private static final String META = "!!import:\"https://tson.io/2027/41/m/meta.tn\"\n";
-    private static final String CORE = "!!import:\"https://tson.io/2027/41/m/core.tn\"\n";
+    private static final String LIBRARIES = "!!import:\"https://tson.io/2027/41/io/ltr8/test/libraries.tn\"\n";
     private static final String LIB_IMPORT = "!!import:\"https://example.test/lib.tn\"\n";
 
     private static final String LIB = """
@@ -103,10 +103,13 @@ class CheckpointReadTest {
 
     // ── An annotation's name, in the reading document's namespace ─────────
 
-    /** {@code api}'s declaring schema imports numeric.tn alone; the annotating schema imports core.tn, which has it. */
+    /**
+     * {@code api}'s declaring schema imports numeric.tn alone; the annotating schema imports the tests' document,
+     * which has it.
+     */
     @Test
     void anAnnotationInsideAValueUnderAnImportedTypeResolvesInTheReadingDocument() {
-        assertEquals(List.of(), validateSchema(schema("titled", LIB_IMPORT + CORE,
+        assertEquals(List.of(), validateSchema(schema("titled", LIB_IMPORT + LIBRARIES,
                 "  orders => !api { h: @title:\"a title\" \"v\" }\n")));
     }
 
@@ -115,11 +118,11 @@ class CheckpointReadTest {
         String note = "  note => text\n";
         String record = "  r => !meta.record { fields: { a => @note:\"hi\" { type: int32 } } }\n";
         for (String declarations : List.of(note + record, record + note)) {
-            assertEquals(List.of(), validateSchema(schema("noted", CORE, declarations)), declarations);
+            assertEquals(List.of(), validateSchema(schema("noted", LIBRARIES, declarations)), declarations);
         }
-        String sugar = schema("sugared", CORE, "  note => text\n  r => { @note:\"hi\" a: int32 }\n");
+        String sugar = schema("sugared", LIBRARIES, "  note => text\n  r => { @note:\"hi\" a: int32 }\n");
         assertEquals(ResolvedForm.rendered(entry(sugar, "r")),
-                ResolvedForm.rendered(entry(schema("noted", CORE, note + record), "r")));
+                ResolvedForm.rendered(entry(schema("noted", LIBRARIES, note + record), "r")));
     }
 
     // ── A member selected by its pin ──────────────────────────────────────
@@ -138,7 +141,7 @@ class CheckpointReadTest {
      */
     @Test
     void aMemberThatJoinedAfterTheReadersWereCompiledIsSelected() {
-        assertEquals(List.of(), validateSchema(schema("joined", LIB_IMPORT + CORE,
+        assertEquals(List.of(), validateSchema(schema("joined", LIB_IMPORT + LIBRARIES,
                 "  early => @title:\"t\" { a: text }\n"
                         + "  posts => !routed { r: { kind: put  path: \"/\" } }\n"
                         + "  put => route & { kind?: = \"put\" }\n")));
@@ -147,7 +150,7 @@ class CheckpointReadTest {
     /** An annotation naming a declaration not yet ready stops the read, which waits on it. */
     @Test
     void anAnnotationNamingADeclarationNotYetReadyIsWaitedOn() {
-        assertEquals(List.of(), validateSchema(schema("later", CORE,
+        assertEquals(List.of(), validateSchema(schema("later", LIBRARIES,
                 "  r => !meta.record { fields: { a => @note:5 { type: int32 } } }\n"
                         + "  note => !integer ^ { min: 0 }\n")));
     }

@@ -126,7 +126,7 @@ class ParametricEntryResolvedFormTest {
         tson.resolve("""
                 !!id:"https://example.com/shapes.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   base     => { id: text }
                   pair     => <A, B> { first: A  second: B }
@@ -137,7 +137,7 @@ class ParametricEntryResolvedFormTest {
                 }
                 """);
         List<String> ids = List.of(TsonBundledSchemas.META_ID, TsonNumeric.ID,
-                TsonTemporal.ID, TsonInternet.ID, TsonBundledSchemas.CORE_ID,
+                TsonTemporal.ID, TsonInternet.ID, BundledLibraries.TEST_ID,
                 "https://example.com/shapes.tn");
 
         List<String> broken = new ArrayList<>();

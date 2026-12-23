@@ -44,7 +44,7 @@ class BindingTableTest {
 
     private static final Map<String, String> SOURCES = Map.of(HOST, """
             !!id:"https://example.test/host.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               t    => { n: int32 }
               near => t
@@ -54,7 +54,7 @@ class BindingTableTest {
             }
             """, LIB, """
             !!id:"https://example.test/lib.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               x => { n: int32 }
             }
@@ -224,7 +224,7 @@ class BindingTableTest {
         TsonSchema composed = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(context)).resolve("""
                 !!id:"https://example.test/composed.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   my_list => meta.array & { min_items?: = 1 }
                 }

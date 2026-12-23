@@ -1,0 +1,18 @@
+!!id:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
+!!import:"https://tson.io/2027/41/m/numeric.tn"
+!!import:"https://tson.io/2027/41/m/binary.tn"
+!!import:"https://tson.io/2027/41/m/temporal.tn"
+!!import:"https://tson.io/2027/41/m/net.tn"
+!!import:"https://tson.io/2027/41/m/uuid.tn"
+!!import:"https://tson.io/2027/41/m/http.tn"
+!!import:"https://tson.io/2027/41/m/docs.tn"
+@doc:"""
+  The tests' own: the libraries a test composes by default, beside the
+  kernel, in one import, for a test schema naming their types. A schema
+  declaring nothing, its namespace its imports, which are unpinned so a
+  library's restamp leaves this document as it is.
+
+  Not part of the standard, and not published: only the tests' processors
+  hold it.
+  """
+!schema {}

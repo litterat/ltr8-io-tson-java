@@ -43,8 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * a URI of {@code document.imports()}), {@link TsonCompiledSchemaLoader#loadVocabulary} it and get back a
  * *compiled* vocabulary genuinely usable to read real data -- not merely present. Exercised
  * directly against the loader itself, not through the resolver, since that's exactly what {@code
- * resolveSchema} does internally with no further logic of its own: core.tn's own {@code !!import} target is the
- * kernel, which imports nothing. Also covers {@code resolveSchema} itself, separately, below.
+ * resolveSchema} does internally with no further logic of its own: the tests' document's first {@code !!import} target is
+ * numeric.tn. Also covers {@code resolveSchema} itself, separately, below.
  * Deliberately doesn't touch {@code bindAtomInstance} at all (see that
  * method's own Javadoc for why that's a separate, later step); this only proves the wiring to
  * *reach* an import's compiled vocabulary works.
@@ -118,9 +118,9 @@ class SchemaResolverCompiledVocabularyTest {
     void coreTn1sOwnMetaTargetResolvesToMetaTn1sCompiledReader() {
         TsonCompiledSchemaLoader loader = loadMetaKernelAndMeta();
         SchemaDocument coreDocument =
-                new TsonSchemaParser(BundledTexts.fetch(TsonBundledSchemas.CORE_ID)).parseSchemaDocument();
+                new TsonSchemaParser(BundledTexts.fetch(BundledLibraries.TEST_ID)).parseSchemaDocument();
 
-        // core's first !!import names numeric.tn with a ?sha256= pin -- compare by identity.
+        // The tests' document's first !!import names numeric.tn -- compare by identity.
         assertEquals(SchemaReference.parse(TsonNumeric.ID).identity(),
                 SchemaReference.parse(coreDocument.imports().getFirst()).identity());
 
@@ -133,7 +133,7 @@ class SchemaResolverCompiledVocabularyTest {
     void theCompiledVocabularyGenuinelyReadsRealData() {
         TsonCompiledSchemaLoader loader = loadMetaKernelAndMeta();
         SchemaDocument coreDocument =
-                new TsonSchemaParser(BundledTexts.fetch(TsonBundledSchemas.CORE_ID)).parseSchemaDocument();
+                new TsonSchemaParser(BundledTexts.fetch(BundledLibraries.TEST_ID)).parseSchemaDocument();
 
         TsonCompiledVocabulary compiledMeta = loader.loadVocabulary(coreDocument.imports().getFirst());
         Object result = compiledMeta.compiledSchema().get("atom.ordering")
@@ -164,16 +164,17 @@ class SchemaResolverCompiledVocabularyTest {
     @Test
     void aLoaderThatNeverGotCoreRegisteredThrowsClearly() {
         TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
-        // The kernel only -- no core.tn -- resolved over its own freshly bootstrapped compiled form (loadVocabulary).
+        // The kernel only -- not the tests' document -- resolved over its own freshly bootstrapped compiled form
+        // (loadVocabulary).
         registry.register(resolveMetaKernelOrdinarily());
         TsonCompiledSchemaLoader loader = registry;
 
-        // core.tn isn't the kernel's own well-known bootstrap case, and the default SchemaSource
+        // The tests' document isn't the kernel's own well-known bootstrap case, and the default SchemaSource
         // fetches nothing -- so this is exactly SchemaSource.registeredOnly()'s own rejection.
         SchemaFetchException thrown = assertThrows(SchemaFetchException.class,
-                () -> loader.loadVocabulary(TsonBundledSchemas.CORE_ID));
+                () -> loader.loadVocabulary(BundledLibraries.TEST_ID));
         assertEquals(SchemaFetchException.Reason.NOT_PERMITTED, thrown.reason());
-        assertTrue(thrown.getMessage().contains("core.tn"));
+        assertTrue(thrown.getMessage().contains("libraries.tn"));
         assertTrue(thrown.getMessage().contains("no fetch capability"));
     }
 
@@ -204,15 +205,15 @@ class SchemaResolverCompiledVocabularyTest {
     void resolveSchemaThrowsClearlyWhenAnImportCantBeResolvedAtAll() {
         TsonCompiledVocabularyRegistry registry = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         SchemaResolver resolver = new SchemaResolver(registry);
-        SchemaDocument miniDocument = new TsonSchemaParser(MINI_DOCUMENT.replace("m/meta.tn", "m/core.tn"))
+        SchemaDocument miniDocument = new TsonSchemaParser(MINI_DOCUMENT.replace("m/meta.tn", "io/ltr8/test/libraries.tn"))
                 .parseSchemaDocument();
 
-        // The default source fetches nothing, and core.tn is not the kernel the library serves from its own
+        // The default source fetches nothing, and the tests' document is not the kernel the library serves from its own
         // bytes, so what fails is obtaining the import, not resolving it -- and SchemaSource.fetch names the
         // type that says so.
         SchemaFetchException thrown = assertThrows(SchemaFetchException.class,
                 () -> resolver.resolveSchema(miniDocument));
-        assertTrue(thrown.getMessage().contains("core.tn"));
+        assertTrue(thrown.getMessage().contains("libraries.tn"));
     }
 
     /**
@@ -399,7 +400,7 @@ class SchemaResolverCompiledVocabularyTest {
 
     /**
      * One namespace per schema ([TSON-SCHEMA] §3.3): a schema importing the kernel alone, and one importing the
-     * kernel and core.tn, each resolve in one namespace.
+     * kernel and the tests' document, each resolve in one namespace.
      */
     @Test
     void resolveSchemaAdmitsTheKernelAloneOrWithCore() {
@@ -412,7 +413,7 @@ class SchemaResolverCompiledVocabularyTest {
         String importingTheKernelAndCore = """
                 !!id:"https://example.test/mini.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { my_type => { v: text } }
                 """;
         for (String source : List.of(importingTheKernel, importingTheKernelAndCore)) {
@@ -424,7 +425,7 @@ class SchemaResolverCompiledVocabularyTest {
 
     /**
      * Every edge the bundled chain and a vocabulary schema use links: policy.tn importing the kernel, a vocabulary
-     * schema importing the kernel, and a schema importing that one and core.tn.
+     * schema importing the kernel, and a schema importing that one and the tests' document.
      */
     @Test
     void theBundledChainAndAVocabularyImportStillLink() {
@@ -437,7 +438,7 @@ class SchemaResolverCompiledVocabularyTest {
                 "https://example.test/orders.tn", """
                         !!id:"https://example.test/orders.tn"
                         !!import:"https://example.test/meta-api.tn"
-                        !!import:"https://tson.io/2027/41/m/core.tn"
+                        !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                         !schema { order => { sku: text  quantity: int32 } }
                         """);
         SchemaSource local = SchemaSource.ofMap(sources);
@@ -493,7 +494,7 @@ class SchemaResolverCompiledVocabularyTest {
         TsonCompiledSchemaLoader loader = registry;
 
         SchemaFetchException thrown = assertThrows(SchemaFetchException.class,
-                () -> loader.loadVocabulary("https://tson.io/2027/41/m/core.tn"));
+                () -> loader.loadVocabulary("https://tson.io/2027/41/io/ltr8/test/libraries.tn"));
         assertTrue(thrown.getMessage().contains("no fetch capability"));
     }
 

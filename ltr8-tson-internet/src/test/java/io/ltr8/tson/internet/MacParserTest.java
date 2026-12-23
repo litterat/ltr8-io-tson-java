@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * {@code mac} (§5.5, EUI-48 per RFC 9542): six hex octets separated consistently by {@code :} or by
- * {@code -}. core.tn nominates no canonical form, so the authored text comes back unchanged.
+ * {@code -}. net.tn nominates no canonical form, so the authored text comes back unchanged.
  */
 class MacParserTest {
 
@@ -19,7 +19,7 @@ class MacParserTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "00-1B-63-84-45-E6",        // hyphen form -- unquoted-safe, which is why core.tn mentions it
+            "00-1B-63-84-45-E6",        // hyphen form -- unquoted-safe, which is why net.tn mentions it
             "00:1B:63:84:45:E6",        // colon form -- must be quoted on the wire, same value here
             "aa-bb-cc-dd-ee-ff",        // lowercase hex
             "Aa-bB-Cc-dD-Ee-fF",        // mixed case
@@ -48,7 +48,7 @@ class MacParserTest {
             "00-1B-63-84-45-E6-77",     // seven
             "00-1B-63-84-45-E",         // short octet
             "00-1B-63-84-45-E66",       // long octet
-            "001B.6384.45E6",           // Cisco dotted-quad form, not EUI-48 as core.tn describes it
+            "001B.6384.45E6",           // Cisco dotted-quad form, not EUI-48 as net.tn describes it
             "00 1B 63 84 45 E6",        // space-separated
             "GG-1B-63-84-45-E6",        // non-hex
             "001B638445E6",             // unseparated

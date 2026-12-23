@@ -35,7 +35,7 @@ class BrokenSchemaDuringDataValidationTest {
     private static final String BROKEN_SCHEMA = """
             !!id:"https://example.test/broken-during-read.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               widens => !uint8 ^ { min: -10  max: 300 }
               point => { x: int32  y: int32 }
@@ -68,7 +68,7 @@ class BrokenSchemaDuringDataValidationTest {
         String unparseable = """
                 !!id:"https://example.test/broken-during-read.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   first => { x: }
                   point => { x: int32  y: int32 }

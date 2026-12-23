@@ -39,7 +39,7 @@ class AliasedArgumentIdentityTest {
         return BundledTson.of().resolve("""
                 !!id:"%s"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   user_id  => uuid
                   stock_id => uuid

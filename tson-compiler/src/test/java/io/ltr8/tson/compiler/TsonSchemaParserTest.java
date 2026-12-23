@@ -73,10 +73,10 @@ class TsonSchemaParserTest {
         SchemaDocument doc = parse("""
                 !!id:"https://example.com/x.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { a => text }""");
         assertEquals("https://example.com/x.tn", doc.id().orElseThrow());
-        assertEquals(List.of("https://tson.io/2027/41/m/meta.tn", "https://tson.io/2027/41/m/core.tn"), doc.imports());
+        assertEquals(List.of("https://tson.io/2027/41/m/meta.tn", "https://tson.io/2027/41/io/ltr8/test/libraries.tn"), doc.imports());
     }
 
     @Test
@@ -1004,7 +1004,7 @@ class TsonSchemaParserTest {
         SchemaDocument doc = parse("""
                 !!id:"https://example.com/task.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 @doc:"Task-tracking example schema."
                 !schema {
                   priority => !integer ^ { min: 1  max: 5 }
@@ -1318,11 +1318,11 @@ class TsonSchemaParserTest {
         SchemaDocument doc = parse("""
                 !!id:"https://example.com/s.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { a => text }""");
 
         assertEquals(Optional.of("https://example.com/s.tn"), doc.id());
-        assertEquals(List.of("https://tson.io/2027/41/m/meta.tn", "https://tson.io/2027/41/m/core.tn"), doc.imports());
+        assertEquals(List.of("https://tson.io/2027/41/m/meta.tn", "https://tson.io/2027/41/io/ltr8/test/libraries.tn"), doc.imports());
     }
 
     // ── A dependent field's type (§5.2, §12.1, §12.3) ─────────────────────

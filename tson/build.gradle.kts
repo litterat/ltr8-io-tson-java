@@ -7,6 +7,7 @@ plugins {
 // It shares the corpus checkout search and sidecar reading with the Class 1 runner -- see that module's
 // src/testShared, added to both test source sets rather than copied into each.
 sourceSets["test"].java.srcDir("../tson-compiler/src/testShared/java")
+sourceSets["test"].resources.srcDir("../tson-compiler/src/testShared/resources")
 
 // A Tson composed with temporal.tn's library or policy.tn's, shared with tson-json's tests.
 sourceSets["test"].java.srcDir("src/testShared/java")

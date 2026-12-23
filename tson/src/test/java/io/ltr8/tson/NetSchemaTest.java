@@ -31,7 +31,7 @@ class NetSchemaTest {
     private static final String SCHEMA = """
             !!id:"%s"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/net.tn"
             !schema {
               listener => { host: host  port: uint16 }
@@ -117,7 +117,7 @@ class NetSchemaTest {
         assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                 !!id:"https://example.test/regrant.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://tson.io/2027/41/m/net.tn"
                 !schema {
                   ascii => !hostname ^ { allow_idn: false }

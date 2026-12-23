@@ -31,7 +31,7 @@ class FixedToVoidBindTest {
             !!import:"%s"
             !schema {
               person => { name: text  retired?: void? }
-            }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     public record Person(String name, String retired) {
     }

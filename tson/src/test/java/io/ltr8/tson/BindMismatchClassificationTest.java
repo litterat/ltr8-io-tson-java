@@ -52,14 +52,14 @@ class BindMismatchClassificationTest {
     private static final String IMPORTING_HEADER = """
             !!id:"https://example.test/api-bindmismatch.tn"
             !!import:"https://example.test/meta-bindmismatch.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema
             """;
 
     private static final String ORDINARY_HEADER = """
             !!id:"https://example.test/bindmismatch.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema
             """;
 

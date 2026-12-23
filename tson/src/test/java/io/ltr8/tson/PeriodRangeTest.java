@@ -27,7 +27,7 @@ class PeriodRangeTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/period-range.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema { box => { p: period } }
             """;
@@ -110,7 +110,7 @@ class PeriodRangeTest {
             List<Diagnostic> reported = BundledTson.of().validateSchema("""
                     !!id:"https://example.test/period-range-schema.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
-                    !!import:"https://tson.io/2027/41/m/core.tn"
+                    !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                     !!import:"https://tson.io/2027/41/m/temporal.tn"
                     !schema { %s }
                     """.formatted(declaration));
