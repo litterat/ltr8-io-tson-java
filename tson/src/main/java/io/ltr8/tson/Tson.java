@@ -10,7 +10,6 @@ import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
@@ -33,13 +32,12 @@ import java.util.Optional;
  * mechanical surface (lexer, both grammars, resolution, linking-adjacent validation, compilation,
  * config wiring), the way Retrofit sits on top of OkHttp or Apache HttpClient5 sits on top of
  * HttpCore5. Doesn't reimplement anything -- every method here just constructs/returns the real
- * {@code tson-compiler}/{@code tson-schema} class underneath. Built via {@link #of(ProcessorConfig)}, or
- * {@link #standard()} for the defaults, each over a fresh, governed registry holding the eight standard libraries'
- * schemas (meta, numeric, binary, net, uuid, http, docs, core), or {@link #builder()} for one composed with other libraries
- * too, such as temporal.tn's and policy.tn's, or {@link #fork()} for a registry starting from this one's:
+ * {@code tson-compiler}/{@code tson-schema} class underneath. Built via {@link #builder()} over the libraries the
+ * caller names, the kernel's first and always, each over a fresh, governed registry holding their documents, or
+ * {@link #fork()} for a registry starting from this one's:
  *
  * <pre>{@code
- * Tson tson = Tson.standard();
+ * Tson tson = Tson.builder().library(TsonNumeric.LIBRARY).library(TsonUuid.LIBRARY).build();
  * tson.resolve(schemaText);                      // registers the schema by its own !!id
  * TsonValue value = tson.treeReader().withSchema(schemaId).readAs(dataText, "my_type");
  * }</pre>
@@ -79,11 +77,11 @@ import java.util.Optional;
  * classes as its data does. A value entry no class binds is held as a tree: the schema
  * loads and validates, and {@link #bindRegistry()} refuses it with {@code BIND_MISMATCH} at the entry.
  *
- * <p>Out of the box this serves only the eight standard libraries' schemas, meta.tn (the kernel), numeric.tn,
- * binary.tn, net.tn, uuid.tn, http.tn, docs.tn and core.tn, and a schemaless document has their built-in names and no
- * others: {@link SchemaSource#registeredOnly()} is the default source, so a schema importing anything
- * else has to be registered first, or reachable through a source configured on {@link ProcessorConfig} -- {@link
- * HttpSchemaSource} and {@link FileSchemaSource} ship, and both deny by default.
+ * <p>It serves the documents of the libraries it is built over and no others, and a schemaless document has their
+ * built-in names and no others: built over the kernel alone, {@code !uuid} is an unknown type and a schema naming
+ * {@code integer} is refused. {@link SchemaSource#registeredOnly()} is the default source, so a schema importing
+ * anything else has to be registered first, or reachable through a source configured on {@link ProcessorConfig} --
+ * {@link HttpSchemaSource} and {@link FileSchemaSource} ship, and both deny by default.
  *
  * <p>{@link TsonObjectReader}/{@link TsonObjectWriter} live in {@code tson-compiler}'s own root
  * package, alongside the other read-side front doors -- {@code DefinitionResolver}, part of that
@@ -112,38 +110,20 @@ public final class Tson {
         ProcessorConfig config = core.schemaRegistry().config();
         this.policy = config.processorPolicy();
         this.core = core;
-        this.treeWriter = new TsonTreeWriter(core.schemaRegistry().atoms());
         this.dataBindContext = config.dataBindContext();
         this.tree = TsonCompiledSchemaRegistry.tree(core);
         this.bind = TsonCompiledSchemaRegistry.bind(core);
-    }
-
-    /**
-     * The unconfigured environment: the bundled standard library, nothing else fetchable, and the default
-     * policy. {@code Json.standard()} is the other encoding's counterpart, and the two answer alike on
-     * purpose -- a caller who needs no configuration should not have to name a configuration to say so.
-     */
-    public static Tson standard() {
-        return of(ProcessorConfig.defaults());
-    }
-
-    /**
-     * The governed environment for {@code config}, over a fork of the standard library under it: the bundled schemas
-     * are in its registry, linked once and shared with every other {@code Tson} over them. It is {@code
-     * builder().standard().config(config).build()}.
-     *
-     * <p>The configuration is a value and lives in {@code tson-base}, so the same one configures every
-     * encoding; what cannot live there is this method, which names the compiler's own registry. That split
-     * is the whole of why construction is here and settings are there.
-     */
-    public static Tson of(ProcessorConfig config) {
-        return builder().standard().config(config).build();
+        this.treeWriter = new TsonTreeWriter(tree);
     }
 
     /**
      * A builder of a {@code Tson} over the libraries it is given, starting with the kernel's ({@link
-     * TsonKernel#LIBRARY}) alone and the defaults: {@code Tson.builder().library(StandardLibraries.NUMERIC)
-     * .build()} serves meta.tn and numeric.tn and nothing else.
+     * TsonKernel#LIBRARY}) alone and the defaults: {@code Tson.builder().library(TsonNumeric.LIBRARY).build()}
+     * serves meta.tn and numeric.tn and nothing else, and {@code Tson.builder().build()} the kernel alone.
+     *
+     * <p>The configuration is a value and lives in {@code tson-base}, so the same one configures every
+     * encoding; what cannot live there is the builder, which names the compiler's own registry. That split
+     * is the whole of why construction is here and settings are there.
      */
     public static Builder builder() {
         return new Builder();
@@ -162,15 +142,6 @@ public final class Tson {
         public Builder library(TsonLibrary library) {
             libraries.add(Objects.requireNonNull(library, "library"));
             return this;
-        }
-
-        /**
-         * Appends the standard libraries after the kernel, in their order: numeric.tn, binary.tn, net.tn, uuid.tn,
-         * http.tn, docs.tn and core.tn ({@link StandardLibraries#ALL} past {@link TsonKernel#LIBRARY}). A library of the
-         * caller's own that imports any of them is appended after this.
-         */
-        public Builder standard() {
-            return libraries(StandardLibraries.ALL.subList(1, StandardLibraries.ALL.size()));
         }
 
         /** Appends each of {@code libraries}, in order. */
@@ -221,7 +192,7 @@ public final class Tson {
      * through the fork compiles it again.
      */
     public Tson fork() {
-        // The registry's config already holds the composed context; going back through of(config) would compose the
+        // The registry's config already holds the composed context; going back through the builder would compose the
         // kernel's names over it a second time and build a second context with its own descriptor cache.
         return new Tson(new TsonCompiledVocabularyRegistry(schemaRegistry().fork()));
     }

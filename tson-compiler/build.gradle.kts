@@ -8,9 +8,6 @@ sourceSets["test"].resources.srcDir("src/testShared/resources")
 dependencies {
     implementation(project(":tson-base"))
     implementation(project(":tson-schema"))
-    // The standard list: the libraries a registry over no list of its own and the schemaless front doors compose,
-    // and the vocabulary they make.
-    implementation(project(":tson-atom"))
     // Which host class each schema entry binds to, loaded once per bind compile: the answer this engine's bind
     // readers are built from, shared with tson-json so the two encodings bind by one implementation. Public
     // signatures return its TsonTypeBinding (TsonCompiledSchema.binding), so it is `requires transitive`.
@@ -33,16 +30,40 @@ dependencies {
     // module cycle. DefinitionResolver's atom-refinement merge is the caller that forces it.
     implementation(project(":ltr8-bind"))
 
-    // temporal.tn's and policy.tn's libraries, which no main module here composes: a test reading a temporal type or
-    // a policy document composes the library, and testShared's BundledTexts serves both documents.
+    // The bundled libraries, which no main code here composes: testShared's BundledLibraries names each a test
+    // composes, and BundledTexts serves their documents.
+    testImplementation(project(":ltr8-tson-numeric"))
+    testImplementation(project(":ltr8-tson-binary"))
+    testImplementation(project(":ltr8-tson-internet"))
+    testImplementation(project(":ltr8-tson-uuid"))
+    testImplementation(project(":ltr8-tson-http"))
+    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(project(":ltr8-tson-temporal"))
     testImplementation(project(":ltr8-tson-policy"))
     // meta.tn's resolved form, which KernelWaitGraphTest builds the kernel's wait graph from.
     testRuntimeOnly(project(":tson-schema", "testResources"))
 
-    // docs.tn's library, which a test about the documentation annotations names.
-    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
+
+// The kernel bootstrapped with no library on the classpath: a source set of its own, since the test source set
+// composes every bundled library and so could not show the kernel needs none.
+val kernelTest by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+configurations["kernelTestImplementation"].extendsFrom(configurations.implementation.get())
+dependencies {
+    "kernelTestImplementation"(platform("org.junit:junit-bom:6.0.3"))
+    "kernelTestImplementation"("org.junit.jupiter:junit-jupiter")
+    "kernelTestRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+}
+val kernelTestTask = tasks.register<Test>("kernelTest") {
+    description = "Bootstraps the kernel with no library on the classpath."
+    group = "verification"
+    testClassesDirs = kernelTest.output.classesDirs
+    classpath = kernelTest.runtimeClasspath
+}
+tasks.named("check") { dependsOn(kernelTestTask) }

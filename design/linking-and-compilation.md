@@ -22,7 +22,7 @@ are `design/namespace-types-and-value-entries.md`'s.
   schema is resolved and registered with the imports, and none of its names merges.
 - **Collisions are decided by an entry's origin**, never by name occurrence or by form. One schema reached by several
   routes unifies (its copies differ only in `subtypes`, which `unified` unions). Two different schemas declaring one
-  name is an error naming both; since identities carry the revision, a closure reaching two revisions of core.tn
+  name is an error naming both; since identities carry the revision, a closure reaching two revisions of numeric.tn
   fails at the merge rather than later as a conflict between identically spelled types. Two documents writing
   `[text]` declare nothing between them: nothing is minted, so nothing unifies by form (§8.2). A local entry reusing
   a closure name is refused and dropped, keeping the import's, which is already-linked material. An entry's

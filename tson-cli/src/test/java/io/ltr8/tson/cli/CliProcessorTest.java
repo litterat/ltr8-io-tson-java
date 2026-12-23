@@ -12,7 +12,6 @@ import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.binary.TsonBinary;
-import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.docs.TsonDocs;
 import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
@@ -32,7 +31,7 @@ class CliProcessorTest {
 
     private static final List<TsonLibrary> CANDIDATES = List.of(TsonKernel.LIBRARY, TsonNumeric.LIBRARY,
             TsonBinary.LIBRARY, TsonTemporal.LIBRARY, TsonInternet.LIBRARY, TsonUuid.LIBRARY,
-            TsonHttp.LIBRARY, TsonDocs.LIBRARY, BundledLibraries.CORE, TsonPolicy.LIBRARY);
+            TsonHttp.LIBRARY, TsonDocs.LIBRARY, TsonPolicy.LIBRARY);
 
     private static final String TEMPORAL_IMPORT =
             "!!import:\"" + TsonTemporal.ID + "?sha256=" + TsonTemporal.SHA256 + "\"\n";

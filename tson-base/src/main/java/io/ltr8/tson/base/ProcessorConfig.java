@@ -19,7 +19,7 @@ import java.util.Objects;
  *       two Unicode surfaces and §9.1's resource bounds. A denial rule over documents, meaningful with no
  *       schema and no Java class in hand.</li>
  *   <li>{@link #withSchemaAccess} -- where it may <b>obtain a schema</b>, and under what constraints. Deny
- *       by default: nothing beyond the bundled standard library is fetchable until this says so.</li>
+ *       by default: nothing beyond the libraries a processor is built over is fetchable until this says so.</li>
  *   <li>{@link #withDataBindContext} -- which <b>Java classes</b> the schema's types bind to.</li>
  * </ul>
  *
@@ -27,11 +27,11 @@ import java.util.Objects;
  * {@code Order}) and a schema's value entries ({@code create_order => !operation { ... }}, {@code operation} ->
  * {@code Operation}) alike: within one closure a name means one thing, so one binder is coherent. The kernel's own
  * vocabulary ({@code meta.record}, {@code numeric.integer_type}, ...) always binds to the schema model, composed
- * under the context's binder by {@code Tson.of}, so a consumer's binder cannot rebind it.
+ * under the context's binder by {@code Tson.Builder}, so a consumer's binder cannot rebind it.
  *
  * <p><b>It lives here, and construction does not.</b> A configuration is a value: it names what a
  * deployment chose and knows nothing about how a processor is assembled from it. Building one names the
- * compiler's own registry and so belongs with the engine -- {@code Tson.of(config)} -- which is what lets
+ * compiler's own registry and so belongs with the engine -- {@code Tson.builder()} -- which is what lets
  * this be shared rather than duplicated per encoding. Every setting returns a new instance, so a
  * configuration may be handed out, kept, and derived from without the holder losing what they stated.
  *
@@ -69,9 +69,9 @@ public final class ProcessorConfig {
     }
 
     /**
-     * Where this deployment may obtain a schema beyond the bundled standard library, and under what
+     * Where this deployment may obtain a schema beyond the libraries its processor is built over, and under what
      * constraints -- the {@link SchemaSource} and the {@link FetchPolicy} governing it, as one value.
-     * Defaults to {@link SchemaAccess#registeredOnly()}: nothing beyond the standard library is fetchable.
+     * Defaults to {@link SchemaAccess#registeredOnly()}: nothing beyond those libraries is fetchable.
      *
      * <p><b>The vocabulary for stating one lives on {@link SchemaAccess} and not here</b>, so there is one
      * place to learn it and one place it can drift: {@link SchemaAccess#httpSchemas} and

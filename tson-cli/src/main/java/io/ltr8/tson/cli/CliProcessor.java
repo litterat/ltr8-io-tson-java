@@ -1,15 +1,20 @@
 package io.ltr8.tson.cli;
 
 import io.ltr8.tson.Tson;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.compiler.TsonDocumentHeader;
 import io.ltr8.tson.compiler.TsonDocumentPeek;
+import io.ltr8.tson.binary.TsonBinary;
+import io.ltr8.tson.docs.TsonDocs;
+import io.ltr8.tson.http.TsonHttp;
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.temporal.TsonTemporal;
+import io.ltr8.tson.uuid.TsonUuid;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -20,7 +25,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * The processor every command builds, over the libraries {@code cli.tn}'s header imports, in its order. A
@@ -35,13 +39,14 @@ import java.util.stream.Stream;
 final class CliProcessor {
 
     /** cli.tn's content hash ([TSON-DATA] §2.2.1), stamped by {@code scripts/restamp-bundled-schemas.sh}. */
-    static final String SHA256 = "d37f0a56e388b2622dd01edb8528d41513e2113be1bacfd135deb4ecbdceeb60";
+    static final String SHA256 = "f3c061c781726a2b36307def3516fc2eac0ab4165d66a355ee718837cf51db25";
 
     private static final String RESTAMP = "run scripts/restamp-bundled-schemas.sh";
 
     /** Every library this module has on hand; cli.tn names which of them the command is built over. */
-    private static final List<TsonLibrary> CANDIDATES =
-            Stream.concat(StandardLibraries.ALL.stream(), Stream.of(TsonTemporal.LIBRARY, TsonPolicy.LIBRARY)).toList();
+    private static final List<TsonLibrary> CANDIDATES = List.of(TsonNumeric.LIBRARY, TsonBinary.LIBRARY,
+            TsonTemporal.LIBRARY, TsonInternet.LIBRARY, TsonUuid.LIBRARY, TsonHttp.LIBRARY, TsonDocs.LIBRARY,
+            TsonPolicy.LIBRARY);
 
     /**
      * Composed on first use rather than in a static initializer: a broken invariant then reaches the command's

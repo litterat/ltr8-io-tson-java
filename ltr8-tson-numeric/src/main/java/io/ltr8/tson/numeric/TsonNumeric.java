@@ -20,7 +20,7 @@ import java.math.BigInteger;
  *
  * <p>Every primitive is read beside its box, the pair easiest to leave half-stated: a component declared
  * {@code Integer} and one declared {@code int} are one position to a document, so a hole in one half is invisible
- * until a caller declares the other. {@code StandardAtomsByHostClassTest} pins the pairing. {@link Number} is not
+ * until a caller declares the other. {@code AtomsByHostClassTest} pins the pairing. {@link Number} is not
  * read: it is abstract and names no family.
  *
  * <p>A Java {@code int} reads as {@code int32} rather than as an {@code integer} bounded to 32 bits. The two admit
@@ -39,7 +39,7 @@ public final class TsonNumeric {
      * numeric.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2),
      * which the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "bec57d0218afe40b0f12b76f84e3457342c2348b0902d7cce91a2498aa45303b";
+    public static final String SHA256 = "db3068f600f52ac2f169adbd3df86e4ca34fa8eae906eeb9b45222b57379a1be";
 
     private static final int[] INTEGER_WIDTHS = {8, 16, 32, 64, 128, 256};
 

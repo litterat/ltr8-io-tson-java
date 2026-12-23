@@ -22,7 +22,6 @@ import io.ltr8.tson.compiler.resolver.KindMembers;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.*;
 import io.ltr8.tson.schema.atom.AtomParsers;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -185,7 +184,7 @@ public final class TsonSchemaLinker {
         }
         // The bootstrap is this library's own artifact, not user input, so it is linked under the default
         // rather than under whatever a caller configured -- a policy should not be able to break the kernel.
-        return linkWith(bootstrap, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL),
+        return linkWith(bootstrap, new TsonSchemaRegistry(ProcessorConfig.defaults(), List.of(TsonKernel.LIBRARY)),
                 null, IdentifierPolicy.defaults(), null, Set.of());
     }
 
@@ -1463,11 +1462,11 @@ public final class TsonSchemaLinker {
      * one flat name-to-type map with no hidden layers.
      *
      * <p><b>A collision is decided by entry identity, not by name occurrence.</b> The same schema reached
-     * through several routes -- the diamond every practical schema forms by importing core.tn -- is one set
-     * of entries, so re-arrival is unification, not conflict. Two *different* schemas declaring one name is
+     * through several routes -- the diamond a schema forms by importing two libraries, each over meta.tn -- is one
+     * set of entries, so re-arrival is unification, not conflict. Two *different* schemas declaring one name is
      * the real collision, and it is still an error: distinct types cannot share a name in a flat namespace.
-     * That is also what makes a revision mismatch (one route reaching {@code /2026/37/m/core.tn}, another
-     * {@code /2027/41/m/core.tn}) a hard error at namespace-construction time rather than a confusing field
+     * That is also what makes a revision mismatch (one route reaching {@code /2026/37/m/numeric.tn}, another
+     * {@code /2027/41/m/numeric.tn}) a hard error at namespace-construction time rather than a confusing field
      * conflict between two identically-spelled types much later.
      *
      * <p>Identity is the canonical one ([TSON-DATA] §2.2.1), so a pinned and an unpinned reference to one

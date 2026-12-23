@@ -1,12 +1,9 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
-import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
 import io.ltr8.tson.compiler.reader.DataClassObjectReader;
 import io.ltr8.tson.compiler.reader.NamespaceInstanceReader;
@@ -14,7 +11,6 @@ import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.stream.DocumentEnd;
 import io.ltr8.tson.compiler.stream.DocumentStart;
 import io.ltr8.tson.compiler.stream.TsonEvent;
-import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.Namespace;
 
@@ -28,17 +24,14 @@ import java.util.Optional;
  * Binds a TSON document to a Java object of a caller-chosen target class -- the class-driven read-side
  * front door, the inverse of {@link TsonObjectWriter} and the object-shaped peer of {@link TsonTreeReader}.
  *
- * <p><b>Two modes, fixed at construction.</b> A reader from {@code Tson#objectReader()} (the {@code
- * (TsonCompiledSchemaRegistry)} constructor) is <i>schema-aware</i>: a document that
- * declares an {@code !!import} is validated against it as it binds -- the schema resolves through that
- * environment's own source, the document's root type-ref (e.g. {@code !person}) selects the type, and a
- * target class the schema's root type does not bind to is rejected up front, before the value is read
- * ({@link Diagnostic.Code#TYPE_MISMATCH}). A reader built standalone ({@link #TsonObjectReader()} / {@link
- * #TsonObjectReader(DataBindContext)}) is <i>schemaless</i>: {@code targetClass} is the whole contract and
- * any {@code !!import} the document declares is ignored -- the way a JSON binder treats the target class
- * itself as the schema. When no {@code !!import} is present the two modes behave identically. {@link
- * #readWithoutSchema} forces the schemaless path on a schema-aware reader (bind a self-describing document
- * without validating it -- e.g. when its schema is unavailable and the class is the intended contract).
+ * <p><b>Over a registry, always.</b> A reader from {@code Tson#objectReader()} (the {@code
+ * (TsonCompiledSchemaRegistry)} constructor) validates a document that declares an {@code !!import} against it as it
+ * binds -- the schema resolves through that environment's own source, the document's root type-ref (e.g. {@code
+ * !person}) selects the type, and a target class the schema's root type does not bind to is rejected up front, before
+ * the value is read ({@link Diagnostic.Code#TYPE_MISMATCH}). A document declaring none is bound <i>schemaless</i>:
+ * {@code targetClass} is the whole contract -- the way a JSON binder treats the target class itself as the schema.
+ * {@link #readWithoutSchema} forces the schemaless path on a document that declares one (bind a self-describing
+ * document without validating it -- e.g. when its schema is unavailable and the class is the intended contract).
  *
  * <p>Either way the class-driven binding itself is done by {@link DataClassObjectReader}, driven by the
  * target class's own {@code ltr8-bind} {@link DataClass} descriptor: it streams events off a {@link
@@ -49,7 +42,7 @@ import java.util.Optional;
  *
  * <p>A read is fail-fast by default, throwing {@link ReadException} at the first problem. {@link
  * #withDiagnostics} swaps that for any other {@link DiagnosticsReceiver} -- a collector gathers every
- * problem in the document in one pass, in schema-aware and schemaless mode alike.
+ * problem in the document in one pass, schema-driven and schemaless alike.
  *
  * <p><b>Binding is all-or-nothing: a document that reported anything binds to {@code null}</b>, and the
  * diagnostics are the whole result. Collecting mode changes how many problems a caller learns about, never
@@ -66,10 +59,7 @@ public final class TsonObjectReader {
 
     private final DataClassObjectReader schemaless;
 
-    /**
-     * The bind-mode compiled-schema registry a schema-aware reader validates through, or {@code null} for a schemaless
-     * reader (any {@code !!import} is then ignored).
-     */
+    /** The bind-mode compiled-schema registry a document's {@code !!import} is validated through. */
     private final TsonCompiledSchemaRegistry bind;
 
     /** Where this reader's reads report their problems -- fail-fast unless {@link #withDiagnostics} said otherwise. */
@@ -80,14 +70,14 @@ public final class TsonObjectReader {
 
     /**
      * Everything this reader will admit and spend: [TSON-DATA] §8.2's two name and token surfaces, the
-     * Unicode data version behind them, and §9.1's bounds. Fixed at construction: a schema-aware reader's is its
-     * registry's, the policy its schemas were linked under, and no derivation changes it.
+     * Unicode data version behind them, and §9.1's bounds. Fixed at construction: its registry's, the policy its
+     * schemas were linked under, and no derivation changes it.
      */
     private final ProcessorPolicy policy;
 
     /**
-     * Schema-aware -- validates a self-describing document against its {@code !!import}, resolved and
-     * compiled through {@code bind}. Used by {@code Tson#objectReader()}.
+     * Validates a self-describing document against its {@code !!import}, resolved and compiled through {@code bind},
+     * and binds one declaring none to the target class alone. Used by {@code Tson#objectReader()}.
      *
      * <p><b>Takes the registry rather than building one</b>, so a caller holding a registry shares its
      * compiled-schema cache with every reader made from it instead of each reader compiling the same schema
@@ -109,37 +99,12 @@ public final class TsonObjectReader {
     }
 
     /**
-     * The compiled-schema registry this reader validates through, or {@code null} if it is schemaless.
+     * The compiled-schema registry this reader validates through.
      * Package-private, for the same reason as {@link TsonTreeReader#compiledSchemas()}: sharing one cache
      * is otherwise unobservable, since compiling twice differs from compiling once only in cost.
      */
     TsonCompiledSchemaRegistry compiledSchemas() {
         return bind;
-    }
-
-    /**
-     * Schemaless -- binds to the target class alone, ignoring any {@code !!import} the document declares -- under
-     * {@link ProcessorPolicy#defaults()}, through {@code context} with each scalar of {@link StandardLibraries#ALL}
-     * registered that it registers no atom for.
-     */
-    public TsonObjectReader(DataBindContext context) {
-        this(context, ProcessorPolicy.defaults());
-    }
-
-    /**
-     * {@link #TsonObjectReader(DataBindContext)} under {@code policy}: [TSON-DATA] §8.2's identifier and token
-     * policies and §9.1's limits, stated in code where a reader is built, so a relaxation is greppable and never
-     * ambient. A schemaless read has no registry to take a policy from, so this is where it is stated.
-     */
-    public TsonObjectReader(DataBindContext context, ProcessorPolicy policy) {
-        this(new DataClassObjectReader(TsonLibrary.withScalars(context, StandardLibraries.ALL),
-                StandardAtoms.VOCABULARY), null, DiagnosticsReceiver.throwing(), null,
-                Objects.requireNonNull(policy, "policy"));
-    }
-
-    /** Schemaless, over a context binding no class of the caller's. */
-    public TsonObjectReader() {
-        this(DataBindContext.builder().build());
     }
 
     /** Shares {@code bind} and {@code schemaless} rather than rebuilding them -- a derived reader must keep the original's compiled-schema cache, not start an empty one. */
@@ -159,10 +124,6 @@ public final class TsonObjectReader {
      * registered (e.g. via {@code Tson#resolve}) or be servable by the configured {@code SchemaSource}.
      */
     public TsonObjectReader withSchema(String schemaUri) {
-        if (bind == null) {
-            throw new IllegalStateException("a schemaless TsonObjectReader has no schema environment to resolve '"
-                    + schemaUri + "' through -- obtain one from Tson.objectReader()");
-        }
         return new TsonObjectReader(schemaless, bind, receiver, List.of(schemaUri), policy);
     }
 
@@ -175,7 +136,6 @@ public final class TsonObjectReader {
         if (imports.isEmpty()) {
             throw new IllegalArgumentException("withImports needs at least one schema to read under");
         }
-        withSchema(imports.getFirst()); // refuses a schemaless reader, naming the schema
         return new TsonObjectReader(schemaless, bind, receiver, List.copyOf(imports), policy);
     }
 
@@ -259,8 +219,7 @@ public final class TsonObjectReader {
      * and the resource limits -- what a caller states beside the diagnostics from a read, and what a
      * deployment publishes so a sender never writes a document that would be refused.
      *
-     * <p>A schema-aware reader's is its registry's ({@link #TsonObjectReader(TsonCompiledSchemaRegistry)}); a
-     * schemaless reader's is the one it was constructed with.
+     * <p>Its registry's ({@link #TsonObjectReader(TsonCompiledSchemaRegistry)}).
      */
     public ProcessorPolicy processorPolicy() {
         return policy;
@@ -288,7 +247,7 @@ public final class TsonObjectReader {
 
     /**
      * Reads {@code source}'s whole document into {@code targetClass}, fail-fast -- validated against its
-     * {@code !!import} if this reader is schema-aware and the document declares one, schemaless otherwise.
+     * {@code !!import} if the document declares one, schemaless otherwise.
      */
     public <T> T read(String source, Class<T> targetClass) {
         try (ByteSource bytes = ByteSource.of(source)) {
@@ -338,7 +297,7 @@ public final class TsonObjectReader {
 
     /**
      * Like {@link #read(String, Class)} but always schemaless -- binds to {@code targetClass} without validating, even
-     * when the document declares an {@code !!import}. (A schemaless reader's {@link #read} already does this.)
+     * when the document declares an {@code !!import}.
      */
     public <T> T readWithoutSchema(String source, Class<T> targetClass) {
         try (ByteSource bytes = ByteSource.of(source)) {
@@ -534,7 +493,7 @@ public final class TsonObjectReader {
         }
         T value;
         Optional<String> rootType = Optional.empty();
-        if (bind == null || start.imports().isEmpty()) {
+        if (start.imports().isEmpty()) {
             value = schemaless.read(ctx, type);
         } else {
             Bound<T> bound = readAgainstSchema(start.imports(), references, ctx, type, null);
@@ -561,7 +520,7 @@ public final class TsonObjectReader {
         if (references == null) {
             return refusedHeader(ctx);
         }
-        T result = (ignoreSchema || bind == null || start.imports().isEmpty())
+        T result = (ignoreSchema || start.imports().isEmpty())
                 ? schemaless.read(ctx, type)
                 : valueOf(readAgainstSchema(start.imports(), references, ctx, type, null));
         requireDocumentEnd(ctx);

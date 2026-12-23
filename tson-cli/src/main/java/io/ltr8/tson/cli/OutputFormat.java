@@ -5,6 +5,7 @@ import io.ltr8.tson.policy.schema.Limits;
 import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.policy.schema.TokenPolicy;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TsonObjectWriter;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
@@ -119,7 +120,7 @@ enum OutputFormat {
 
     private static String renderTson(ValidationRun run) {
         try {
-            return new TsonObjectWriter().toTson(run);
+            return writer().toTson(run);
         } catch (WriteException e) {
             throw new IllegalStateException("failed to render this CLI's own diagnostics as TSON", e);
         }
@@ -430,8 +431,13 @@ enum OutputFormat {
         return escaped.append('"').toString();
     }
 
+    /** The command's own processor's, so a report is written by the bindings its reads invert. */
+    private static TsonObjectWriter writer() {
+        return CliProcessor.of(ProcessorConfig.defaults()).objectWriter();
+    }
+
     /**
-     * Writes {@code report} via the plain, schemaless {@link TsonObjectWriter} (Class 1 -- there's no
+     * Writes {@code report} schemalessly, through {@link #writer()} (Class 1 -- there's no
      * schema-aware writer yet, tracked in {@code BACKLOG.md}'s "Write side").
      *
      * <p>The dogfooding claim -- that what this emits is genuinely valid against {@code diagnostics.tn},
@@ -441,7 +447,7 @@ enum OutputFormat {
      */
     private static String renderTson(ValidationReport report) {
         try {
-            return new TsonObjectWriter().toTson(report);
+            return writer().toTson(report);
         } catch (WriteException e) {
             throw new IllegalStateException("failed to render this CLI's own diagnostics as TSON", e);
         }
@@ -450,7 +456,7 @@ enum OutputFormat {
     /** {@code tson policy} as TSON -- the same {@code policy} record the envelopes carry, on its own. */
     private static String renderTson(Processor policy) {
         try {
-            return new TsonObjectWriter().toTson(policy);
+            return writer().toTson(policy);
         } catch (WriteException e) {
             throw new IllegalStateException("failed to render this CLI's own policy as TSON", e);
         }

@@ -152,8 +152,8 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
      * field list): name what <em>is</em> declared, so the fix takes one step instead of a guess.
      *
      * <p>Unlike a record's field list, this namespace is not necessarily small -- an {@code !!import}
-     * flattens the imported schema's entries into this one, so a schema declaring one type over core.tn has
-     * ~50 names, and spelling all of them buries the one the author wrote. So the prose leads with the
+     * flattens the imported schema's entries into this one, so a schema declaring one type over numeric.tn has
+     * dozens of names, and spelling all of them buries the one the author wrote. So the prose leads with the
      * nearest declared name when there is one, and lists only the first few. The full set stays available
      * through {@link #declaredTypeNames} for the machine-readable end of a {@code Diagnostic}.
      */

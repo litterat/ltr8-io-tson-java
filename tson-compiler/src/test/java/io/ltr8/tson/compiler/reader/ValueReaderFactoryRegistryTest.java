@@ -106,7 +106,7 @@ class ValueReaderFactoryRegistryTest {
     /**
      * <b>Every {@code ~}-marked constructor in the table builds a real reader</b> -- there is no
      * "registered to an {@code ErrorReader} so the schema still compiles" entry left. {@code
-     * CoreSchemaImportTest} pins the same fact over core.tn's own entries; this pins it at the table, where a
+     * LibrariesImportTest} pins the same fact over the libraries' own entries; this pins it at the table, where a
      * new constructor would be added.
      *
      * <p>An entry the compiler can build no reader for is still possible and still becomes an

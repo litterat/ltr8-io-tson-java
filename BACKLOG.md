@@ -506,18 +506,8 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   TSON records adopt the JSON shape and the shared module exists, so the move carries code already in its final
   form.
 
-- [ ] **net.tn, uuid.tn and http.tn leave the standard libraries, as temporal.tn did.** Their libraries are
-  `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, and `StandardLibraries.NET`, `UUID` and `HTTP`
-  are them because core.tn imports the three, so `tson-atom` depends on the modules and `Tson.standard()` serves
-  their documents. Leaving takes core.tn's imports on a proposal branch, or core.tn with them; then `tson-atom` drops
-  the dependencies, `tson-cli` composes the modules as it does the temporal one (`cli.tn`'s imports, which already
-  list them), and the tests and runners compose them as `BundledLibraries` does. Awaiting the ruling on which libraries
-  a `core.tn` or a standard document holds, and whether a schemaless read is read under it. What stays either way:
-  the kernel's `meta.schema_reference`, whose `SchemaReference` is `tson-base`'s and reads hosts through
-  `ltr8-internet` without net.tn.
-
 - [ ] **Each module checks its own pins.** A bundled schema is a resource of its library's module, but
-  `scripts/restamp-bundled-schemas.sh` stamps all ten from one table in this repository, which a module in a
+  `scripts/restamp-bundled-schemas.sh` stamps all nine from one table in this repository, which a module in a
   repository of its own does not have. A module's document's `!!id` digest is to be its `SHA256`, and each `!!import`
   pin the digest the imported library's descriptor states; the script becomes a walk of the modules in import order,
   so a module restamps against the jars it depends on. Two more things must be true before a module is exported: the
@@ -828,7 +818,7 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   the process holds two roots, the same reads through the first processor take 20,064 to 20,088 B and 3,238 B. The
   binder's shared `Vocabulary` is not the cause, and JFR's sampled allocation sites do not resolve a difference that
   small. Find what a read reaches through a root that changes when there are two, with `:tson:allocationReport` and
-  the restricted processor built over a list holding a copy of `StandardLibraries.CORE`.
+  the restricted processor built over a list holding a copy of one of `BundledLibraries.LIBRARIES`.
 - [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
   against a `pattern` "is a separate capability built on `ltr8-iregex`'s AST (see `BACKLOG.md`)"; values are matched
   today, by `IRegex.matches`, and the library exports no AST. State what the class does.

@@ -34,22 +34,24 @@ mechanics are `design/compiled-registries.md`'s; the readers a `Tson` hands out 
   it cannot drift. A consumer's binder answering another class for a name a
   library binds, bare or within the library's namespace, is refused at `build()`, naming both classes and the fix,
   never outranked: a precedence would drop a line of the consumer's configuration unread. A library binding no class
-  (core.tn) fixes nothing: its values are data. Every other name is the consumer's, `meta.token` and an
+  (docs.tn) fixes nothing: its values are data. Every other name is the consumer's, `meta.token` and an
   open map member a consumer schema adds included. The libraries' scalars are registered where the consumer's
-  context lacks them (`TsonLibrary.registerScalars`), by `Tson` and by every facade over a context with no registry behind it
-  (`Json.of(config)`, the two object readers and writers), so a consumer registers none and its own registration of
+  context lacks them (`TsonLibrary.registerScalars`), by `Tson` and by `Json.of(config, libraries)`, the one facade
+  over a context with no registry behind it, so a consumer registers none and its own registration of
   one, bridge and all, stands; a context lacking none is bound through as it is, or each facade built over it would
   describe its classes again. A facade over a registry takes its config's context, already composed. A value entry
   whose type no class binds is held as a tree. `Tson.dataBindContext()` is the composed
   context, and `objectReader()` and `objectWriter()` are built over the bind registry and take its context, so a
   write tags by the bindings a read inverts. Every reader a `Tson` hands out reads under its registry's processor
   policy, set at construction and not derivable, so `Tson.processorPolicy()` is the policy every read applies.
-- **A processor's vocabulary is the libraries it is built over, and nothing else.** `Tson.of` is the standard
-  libraries (`StandardLibraries.ALL`), so it serves neither temporal.tn's document nor its names, and a schemaless
-  `!date` is `UNKNOWN_TYPE_REF` there; `Tson.builder().standard().library(TsonTemporal.LIBRARY)` serves both. Nor
-  does it serve policy.tn, whose import there is `SCHEMA_NOT_PERMITTED` as temporal.tn's is. Every
-  build over one list of libraries forks one root, whatever its config (`design/compiled-registries.md`).
-- **`Tson.fork()` takes its registry's config as it is**, never going back through `Tson.of`: composing the kernel's
+- **A processor's vocabulary is the libraries it is built over, and nothing else.** No list is composed on a
+  caller's behalf: `Tson.builder().build()` is the kernel alone, so a schemaless `!uuid` is `UNKNOWN_TYPE_REF` there and
+  an import of numeric.tn is `SCHEMA_NOT_PERMITTED`; `.library(TsonUuid.LIBRARY)` serves uuid.tn's document and
+  names both. A schemaless read is paired with whatever libraries the processor holds, as a JSON reader pairs with
+  any schema its caller chooses. A default list would decide for every consumer which formats a document may name,
+  and put every library module on the engine's classpath. Every build over one list of libraries forks one root,
+  whatever its config (`design/compiled-registries.md`).
+- **`Tson.fork()` takes its registry's config as it is**, never going back through the builder: composing the kernel's
   names over an already composed context builds a second context, with its own descriptor cache and open unions, so a
   class would be described twice. A fork and its base share the context, and a fork of a locked `Tson` is unlocked.
 - **`Tson.lock()` locks the registry, then compiles every schema it holds in both read modes**, through the read

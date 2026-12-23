@@ -75,7 +75,7 @@ configuration like the policies rather than machinery like an encoding's reader.
 deployment states -- the policy, the schema access, the bind context, and the one seam into the meta
 vocabulary -- with every setting returning a new instance, so a configuration may be handed out and
 derived from without the holder losing what they stated. Construction is not here and cannot be: it names
-the compiler's registry, which is why `Tson.of(config)` lives with the engine.
+the compiler's registry, which is why `Tson.builder()` lives with the engine.
 **`SchemaReference` reads an IRI reference, then constrains it** — `ltr8-internet`'s `Iri` for the syntax, its `Host`
 for the host, so a host or path beyond US-ASCII is an identity and every spelling of one identity is one string. It
 is a value of its own rather than an `Iri` because nearly all of an IRI's freedom is refused here (another scheme, a

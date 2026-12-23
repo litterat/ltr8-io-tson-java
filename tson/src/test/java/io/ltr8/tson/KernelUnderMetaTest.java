@@ -39,8 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * document's own name ([TSON-SCHEMA] §9): meta.tn, the kernel, holds its wait cycle's closure and the
  * concepts that go with it under the open {@code meta}; numeric.tn, binary.tn, temporal.tn and net.tn each import the
  * kernel alone and declare their constructors under {@code numeric}, {@code binary}, {@code temporal} and {@code net};
- * docs.tn imports the kernel alone and declares the documentation annotations at its root; core.tn imports the
- * libraries but temporal.tn and declares nothing; and a schema importing a
+ * docs.tn imports the kernel alone and declares the documentation annotations at its root; and a schema importing a
  * document reserves its map names and its roots' names. The processor is composed with temporal.tn's library, which
  * only one that names it serves.
  */
@@ -49,7 +48,7 @@ class KernelUnderMetaTest {
     private static final String DOCS = TsonDocs.LIBRARY.id();
 
     private static List<Diagnostic> problems(String body) {
-        return problems("https://tson.io/2027/41/io/ltr8/test/libraries.tn", body);
+        return problems(BundledLibraries.TEST_ID, body);
     }
 
     private static List<Diagnostic> problems(String imported, String body) {
@@ -95,19 +94,15 @@ class KernelUnderMetaTest {
         assertEquals(Set.of("media_type"), rootNames(TsonHttp.ID));
         assertEquals(Set.of("deprecated", "title", "comment", "examples"), rootNames(DOCS));
         assertEquals(Set.of(), mapNames(DOCS));
-        assertEquals(Set.of(), rootNames(TsonBundledSchemas.CORE_ID));
-        assertEquals(Set.of(), mapNames(TsonBundledSchemas.CORE_ID));
 
-        TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
-        assertEquals(SchemaReference.parse(TsonUuid.ID).identity(), core.originOf("uuid_type"));
-        assertEquals(SchemaReference.parse(TsonHttp.ID).identity(), core.originOf("http.media_type_type"));
-        assertEquals(SchemaReference.parse(TsonNumeric.ID).identity(), core.originOf("int32"));
-        assertFalse(core.entries().containsKey("temporal.date_type") || core.entries().containsKey("date"),
-                "core.tn's closure holds no temporal.tn entry");
-        assertEquals(SchemaReference.parse(TsonBinary.ID).identity(), core.originOf("binary.bytes_type"));
-        assertEquals(SchemaReference.parse(TsonBinary.ID).identity(), core.originOf("bytes"));
-        assertFalse(core.isKernel("numeric.decimal_type") || core.isKernel("uuid_type")
-                || core.isKernel("binary.bytes_type") || core.isKernel("bytes"));
+        TsonSchema all = linked(BundledLibraries.TEST_ID);
+        assertEquals(SchemaReference.parse(TsonUuid.ID).identity(), all.originOf("uuid_type"));
+        assertEquals(SchemaReference.parse(TsonHttp.ID).identity(), all.originOf("http.media_type_type"));
+        assertEquals(SchemaReference.parse(TsonNumeric.ID).identity(), all.originOf("int32"));
+        assertEquals(SchemaReference.parse(TsonBinary.ID).identity(), all.originOf("binary.bytes_type"));
+        assertEquals(SchemaReference.parse(TsonBinary.ID).identity(), all.originOf("bytes"));
+        assertFalse(all.isKernel("numeric.decimal_type") || all.isKernel("uuid_type")
+                || all.isKernel("binary.bytes_type") || all.isKernel("bytes"));
         TsonSchema kernel = linked(TsonBundledSchemas.META_ID);
         assertTrue(kernel.entries().containsKey("meta.type_ref") && kernel.entries().containsKey("meta.map")
                 && kernel.entries().containsKey("atom.ordering"));
@@ -400,14 +395,6 @@ class KernelUnderMetaTest {
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema { age => !integer ^ { min: 0 }  row => { id: int64  age: age } }
                 """));
-    }
-
-    /** core.tn imports no temporal.tn, so its names and its map's name are free to a schema importing core alone. */
-    @Test
-    void aSchemaImportingCoreAloneMayDeclareTemporalTnsNames() {
-        assertEquals(List.of(), problems(TsonBundledSchemas.CORE_ID, "date => { day: uint8  month: uint8  year: int32 }"));
-        assertEquals(List.of(), problems(TsonBundledSchemas.CORE_ID, "temporal => { era: text }"));
-        assertFalse(problems(List.of(TsonBundledSchemas.CORE_ID, TsonTemporal.ID), "date => { day: uint8 }").isEmpty());
     }
 
     /** {@code enum} is at the kernel's root, so an enumeration applies it bare, and there is no {@code meta.enum}. */

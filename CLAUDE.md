@@ -51,10 +51,10 @@ The spec is a working revision that changes without compatibility guarantees. Wh
 and check the revision number rather than trusting a cached copy. On this branch `spec/` holds **Revision 41's proposed
 text, edited in place**: Parts 1, 2 and 3, with `spec/tson-rev41-changelog.md` recording the change, so
 `git diff main -- spec/` is the proposal's text and `git diff -M main -- '*.tn'` its documents. Each bundled schema is
-a resource of the module holding its library: `tson-schema/src/main/resources/{meta,core}.tn`, and
+a resource of the module holding its library: `tson-schema/src/main/resources/meta.tn`, and
 `<module>/src/main/resources/<name>.tn` for numeric, binary, temporal, net, uuid, http, docs and policy, each in its
 `ltr8-tson-*` module. **Editing a bundled schema means re-stamping** (`scripts/restamp-bundled-schemas.sh`), or
-`Tson.standard()` fails and most of the suite with it. `spec/CLAUDE.md` has the rules for the Parts,
+every processor built over the library fails and most of the suite with it. `spec/CLAUDE.md` has the rules for the Parts,
 `design/process.md` those for the bundled schemas.
 
 **Branches.** `main` is the reference implementation of the *published* revision (40): identities `/2026/40/m/`,
@@ -92,19 +92,18 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `tson-base` | Shared by every encoding: `Diagnostic`, policies, schema sources, byte I/O |
 | `ltr8-bind` | Generic `DataValue`↔object binding engine, its binding annotations and the `Annotations` carrier; knows nothing of schemas |
 | `tson-schema` | Resolved-schema value model (`schema.meta`, a package per kernel namespace), registry, bundled text; the kernel's library (`TsonKernel`: its atoms' parsers, §7.7's name grammar) |
-| `tson-atom` | The standard list: `StandardLibraries` and the `StandardAtoms` vocabulary they make |
-| `ltr8-tson-numeric` | numeric.tn's library: the document, its records and its numeric atoms' parsers; `tson-atom` lists it as standard |
-| `ltr8-tson-binary` | binary.tn's library: the document, its record and the `bytes` parser; `tson-atom` lists it as standard |
-| `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' parsers; `tson-cli` composes it |
-| `ltr8-tson-internet` | net.tn's library: the document, its records and its network atoms' parsers; `tson-atom` lists it as standard |
-| `ltr8-tson-uuid` | uuid.tn's library: the document, its record and the `uuid` parser; `tson-atom` lists it as standard |
-| `ltr8-tson-http` | http.tn's library: the document, its record and the `media_type` parser; `tson-atom` lists it as standard |
-| `ltr8-tson-docs` | docs.tn's library: the document alone, the documentation annotations; `tson-atom` lists it as standard |
-| `ltr8-tson-policy` | policy.tn's library: the document and the records a policy is stated in; `tson-cli` composes it |
+| `ltr8-tson-numeric` | numeric.tn's library: the document, its records and its numeric atoms' parsers |
+| `ltr8-tson-binary` | binary.tn's library: the document, its record and the `bytes` parser |
+| `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' parsers |
+| `ltr8-tson-internet` | net.tn's library: the document, its records and its network atoms' parsers |
+| `ltr8-tson-uuid` | uuid.tn's library: the document, its record and the `uuid` parser |
+| `ltr8-tson-http` | http.tn's library: the document, its record and the `media_type` parser |
+| `ltr8-tson-docs` | docs.tn's library: the document alone, the documentation annotations |
+| `ltr8-tson-policy` | policy.tn's library: the document and the records a policy is stated in |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |
 | `tson-tree` | `TsonValue` data tree model; depends only on `io.ltr8:ltr8-jsonpointer` |
 | `tson-compiler` | The engine: lexer, grammars, resolver, linker, compiler, readers, writers, facades |
-| `tson` | The front door: `Tson` |
+| `tson` | The front door: `Tson`, built over the libraries its caller names |
 | `tson-json` | The JSON encoding, a separate stack with no dependency on `tson-compiler` |
 | `tson-cli` | The `tson` command |
 

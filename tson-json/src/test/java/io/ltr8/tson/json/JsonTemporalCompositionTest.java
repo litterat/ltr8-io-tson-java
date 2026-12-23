@@ -3,8 +3,13 @@ package io.ltr8.tson.json;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.binary.TsonBinary;
+import io.ltr8.tson.docs.TsonDocs;
+import io.ltr8.tson.http.TsonHttp;
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.temporal.TsonTemporal;
-import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.uuid.TsonUuid;
 import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
@@ -37,8 +42,8 @@ class JsonTemporalCompositionTest {
     }
 
     @Test
-    void theSchemaIsRefusedInARegistryOfTheStandardLibraries() {
-        Tson tson = standardOnly();
+    void theSchemaIsRefusedInARegistryWithoutTheLibrary() {
+        Tson tson = withoutTemporal();
         List<Diagnostic> refused = tson.validateSchema(SCHEMA);
         assertEquals(TsonTemporal.ID, refused.getFirst().actual(), refused.toString());
 
@@ -46,8 +51,9 @@ class JsonTemporalCompositionTest {
         assertEquals(1, problems.size(), problems.toString());
         assertEquals(Diagnostic.Code.SCHEMA_NOT_PERMITTED, problems.getFirst().code());
     }
-    /** A processor over the standard libraries alone, which do not hold temporal.tn. */
-    private static Tson standardOnly() {
-        return Tson.builder().libraries(BundledLibraries.STANDARD.subList(1, BundledLibraries.STANDARD.size())).build();
+    /** A processor over every bundled data-format library but temporal.tn's. */
+    private static Tson withoutTemporal() {
+        return Tson.builder().libraries(List.of(TsonNumeric.LIBRARY, TsonBinary.LIBRARY, TsonInternet.LIBRARY,
+                TsonUuid.LIBRARY, TsonHttp.LIBRARY, TsonDocs.LIBRARY)).build();
     }
 }

@@ -12,9 +12,10 @@ in `schema.atom` `AtomParsers`, `AtomRefusal`, §7.7's name grammar (`Identifier
 `NamespaceBody`, `Namespace` and `ValueEntry`, `design/parametric-records.md` for a parametric record (`RecordBody`
 with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 
-- Knows no standard list and no library but the kernel: nothing here names `tson-atom` or an `ltr8-tson-*` module, and a
-  kernel constant reads in the kernel's own atoms (`AtomParsers.forType(Top)`). A test of a kernel parser composes
-  `TsonKernel.LIBRARY`; one needing another library's atoms belongs in `tson-atom`.
+- Knows no library but the kernel: nothing here names an `ltr8-tson-*` module, and a kernel constant reads in the
+  kernel's own atoms (`AtomParsers.forType(Top)`). A test of a kernel parser composes `TsonKernel.LIBRARY`; one
+  needing another library's atoms belongs in that library's module, or in `tson-compiler`'s `atom` tests where it
+  composes several.
 - `AtomType` takes text only. Anything depending on *how* a token was written (`value`, `Token`) stays in the encoding.
 - `AtomParsers` is the one answer to "which parser reads this body"; the compiled readers and the linker both ask it.
 - Pattern facets are `String`, matched through `ltr8-iregex` (I-Regexp) — never `java.util.regex`.
@@ -46,6 +47,6 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 - `register` refuses a schema linked in another registry, a fork's base included: a schema built by hand names the
   registry it is registered in.
 - The registry never overwrites an identity. A bundled schema's text is a resource of its library's module (meta.tn
-  and core.tn this one's, `src/main/resources`) and is verified against the held digests (`TsonBundledSchemas`', and
+  this one's, `src/main/resources`) and is verified against the held digests (`TsonBundledSchemas`', and
   each library module's `SHA256`) on every load: after editing one, run `scripts/restamp-bundled-schemas.sh`.
-  `TsonBundledSchemas.fetch` serves the two it holds; the other bundled documents' texts are their libraries'.
+  `TsonBundledSchemas.fetch` serves meta.tn alone; the other bundled documents' texts are their libraries'.

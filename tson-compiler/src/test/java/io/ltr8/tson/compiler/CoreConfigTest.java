@@ -81,12 +81,4 @@ class CoreConfigTest {
 
         assertSame(limits, core.limits());
     }
-
-    @Test
-    void theStandardLibraryFactoryBuildsItsRegistryUnderTheConfigItIsGiven() {
-        ProcessorConfig config = ProcessorConfig.defaults()
-                .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.HIGHLY_RESTRICTIVE).perSegment());
-
-        assertSame(config, TsonCompiledVocabularyRegistry.withStandardLibrary(config).schemaRegistry().config());
-    }
 }

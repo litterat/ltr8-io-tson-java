@@ -3,8 +3,13 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
+import io.ltr8.tson.binary.TsonBinary;
+import io.ltr8.tson.docs.TsonDocs;
+import io.ltr8.tson.http.TsonHttp;
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.temporal.TsonTemporal;
-import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.uuid.TsonUuid;
 import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
@@ -16,9 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * temporal.tn is a library a processor is composed with, not one of the standard libraries: {@link Tson#of} serves
- * neither its document nor its built-in names, and a {@code Tson} built with {@link TsonTemporal#LIBRARY} serves
- * both.
+ * A {@code Tson} built without {@link TsonTemporal#LIBRARY} serves neither temporal.tn's document nor its built-in
+ * names, and one built with it serves both.
  */
 class TemporalCompositionTest {
 
@@ -32,8 +36,8 @@ class TemporalCompositionTest {
     }
 
     @Test
-    void aTsonOfTheStandardLibrariesRefusesASchemaImportingTemporalTn() {
-        List<Diagnostic> problems = standardOnly().validateSchema(SCHEMA);
+    void aTsonWithoutTheLibraryRefusesASchemaImportingTemporalTn() {
+        List<Diagnostic> problems = withoutTemporal().validateSchema(SCHEMA);
 
         assertEquals(1, problems.size(), problems.toString());
         assertEquals(Diagnostic.Code.SCHEMA_NOT_PERMITTED, problems.getFirst().code());
@@ -51,13 +55,13 @@ class TemporalCompositionTest {
 
     @Test
     void aSchemalessDateIsAnUnknownTypeWithoutTheLibrary() {
-        List<Diagnostic> problems = standardOnly().validate("!date 2026-01-15");
+        List<Diagnostic> problems = withoutTemporal().validate("!date 2026-01-15");
 
         assertEquals(1, problems.size(), problems.toString());
         assertEquals(Diagnostic.Code.UNKNOWN_TYPE_REF, problems.getFirst().code());
-        assertThrows(ReadException.class, () -> standardOnly().treeReader().read("!date 2026-01-15"));
+        assertThrows(ReadException.class, () -> withoutTemporal().treeReader().read("!date 2026-01-15"));
         assertThrows(ReadException.class,
-                () -> standardOnly().objectReader().read("{ on: !date 2026-01-15 }", Stamp.class));
+                () -> withoutTemporal().objectReader().read("{ on: !date 2026-01-15 }", Stamp.class));
     }
 
     @Test
@@ -70,8 +74,9 @@ class TemporalCompositionTest {
                 tson.objectReader().read("{ on: !date 2026-01-15 }", Stamp.class));
         assertTrue(tson.objectWriter().toTson(new Stamp(LocalDate.of(2026, 1, 15))).contains("2026-01-15"));
     }
-    /** A processor over the standard libraries alone, which do not hold temporal.tn. */
-    private static Tson standardOnly() {
-        return Tson.builder().libraries(BundledLibraries.STANDARD.subList(1, BundledLibraries.STANDARD.size())).build();
+    /** A processor over every bundled data-format library but temporal.tn's. */
+    private static Tson withoutTemporal() {
+        return Tson.builder().libraries(List.of(TsonNumeric.LIBRARY, TsonBinary.LIBRARY, TsonInternet.LIBRARY,
+                TsonUuid.LIBRARY, TsonHttp.LIBRARY, TsonDocs.LIBRARY)).build();
     }
 }

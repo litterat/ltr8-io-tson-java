@@ -21,7 +21,6 @@ import io.ltr8.tson.schema.atom.IdentifierGrammar;
 import io.ltr8.tson.compiler.TsonDataEmitter;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.compiler.ast.DataValue;
-import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -89,11 +88,6 @@ public final class DataClassObjectWriter {
         this.externs = externs;
         this.vocabularyAtoms = new HashMap<>(atoms.writes());
         this.treeWriter = new TreeValueWriter(atoms);
-    }
-
-    /** Over the {@code schema.meta} resolution vocabulary -- what the schema resolver writes through. */
-    public DataClassObjectWriter(AtomVocabulary atoms) {
-        this(ResolverBindContext.defaultContext(), atoms);
     }
 
     // ── Entry points ─────────────────────────────────────────────────────

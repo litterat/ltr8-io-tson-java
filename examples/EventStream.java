@@ -4,7 +4,7 @@
 /// library via the module system:
 ///
 ///   ./gradlew :tson:modules
-///   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/EventStream.java
+///   java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/EventStream.java
 ///
 /// `TsonDataStream` never materializes a tree -- memory held is proportional to nesting depth, not
 /// document size -- the right tool for very large documents or a custom consumer.

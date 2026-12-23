@@ -129,7 +129,7 @@ class TsonReadContextTest {
     @Test
     void underDeclarationSeedsOnlyWhenNothingIsAlreadyAnchored() {
         TsonReadContext ctx = contextOver(token("42", new Position(1, 1, 0)));
-        SchemaLocation atom = SchemaLocation.of("tson.io/core.tn", "int32", Optional.of(new Position(110, 3, 4858)));
+        SchemaLocation atom = SchemaLocation.of("tson.io/numeric.tn", "int32", Optional.of(new Position(110, 3, 4858)));
         SchemaLocation record = SchemaLocation.of("a.test/s.tn", "point", Optional.of(new Position(4, 1, 20)));
 
         assertEquals(Optional.of(atom), ctx.underDeclaration(atom).schemaLocation());

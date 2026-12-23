@@ -93,7 +93,7 @@ class PolicyFileTest {
         Path deep = write(dir, "deep.tn", DEEP);
         Path schema = write(dir, "schema.tn", """
                 !!id:"https://example.test/s.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema { caf\u00e9 => { b: text } }
                 """);
 

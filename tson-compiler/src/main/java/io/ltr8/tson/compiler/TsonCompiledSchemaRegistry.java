@@ -55,7 +55,7 @@ public final class TsonCompiledSchemaRegistry {
     /**
      * How many combinations of imports a registry holds compiled. Whoever sends a document chooses its imports, so
      * the combinations a registry can be asked for grow with the subsets of what it holds. Two small schemas over the
-     * standard library retain about 180 KB, and one evicted costs its next reader a link and a compile.
+     * bundled data-format libraries retain about 180 KB, and one evicted costs its next reader a link and a compile.
      */
     static final int COMBINATIONS = 64;
 

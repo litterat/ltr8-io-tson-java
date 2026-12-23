@@ -16,7 +16,7 @@ public final class TsonBinary {
      * binary.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2), which
      * the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "0a2147c0a780da5ebd7b8715cd0deee1079851d1fafd56c3d32d46a4df95a72f";
+    public static final String SHA256 = "9f0ff753a0290b6d7a05782ba810425c596670044d153a2acd30af60197bf7d3";
 
     /** binary.tn's one family and its instance, over its packaged text. */
     public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonBinary.class, "/binary.tn")

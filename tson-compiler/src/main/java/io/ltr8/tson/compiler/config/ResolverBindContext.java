@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler.config;
 
 import io.ltr8.bind.DataBindContext;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.TsonLibrary;
@@ -14,7 +13,7 @@ import java.util.List;
 /**
  * The scalars the libraries state ({@link TsonLibrary#scalars()}) plus the registrations that cannot live beside
  * them -- what binding <b>this library's own resolved schema model</b> needs on top of what a consumer's classes
- * need. A form taking no libraries takes {@link StandardLibraries#ALL}.
+ * need.
  *
  * <p>None could travel. {@link Token}, {@link ValueRef} and {@link TypeRef} are {@code tson-schema}'s, a reference's
  * text read by {@code tson-schema}'s grammar ({@link TypeRefNameBridge}, registered for {@link NameRef} as well, since a
@@ -41,15 +40,6 @@ public final class ResolverBindContext {
     private ResolverBindContext() {
     }
 
-    /** A fresh context carrying the libraries' scalars and the schema model's own registrations. */
-    public static DataBindContext defaultContext() {
-        return registerDefaults(DataBindContext.builder()).build();
-    }
-
-    public static DataBindContext.Builder registerDefaults(DataBindContext.Builder builder) {
-        return registerDefaults(builder, StandardLibraries.ALL);
-    }
-
     /** {@code builder} with the scalars of {@code libraries} and the schema model's own registrations added. */
     public static DataBindContext.Builder registerDefaults(DataBindContext.Builder builder,
             List<TsonLibrary> libraries) {
@@ -61,10 +51,6 @@ public final class ResolverBindContext {
                 .registerAtom(TypeRef.class, new TypeRefNameBridge())
                 .registerAtom(NameRef.class, new TypeRefNameBridge.ForName())
                 .registerAtom(Object.class);
-    }
-
-    public static DataBindContext.Builder registerAbsent(DataBindContext.Builder builder) {
-        return registerAbsent(builder, StandardLibraries.ALL);
     }
 
     /**

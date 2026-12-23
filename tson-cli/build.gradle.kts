@@ -26,15 +26,19 @@ dependencies {
     // the report, the exit codes and the policy field are the run's, not an encoding's.
     implementation(project(":tson-json"))
 
-    // temporal.tn's and policy.tn's libraries, which the one processor the commands build is composed with
-    // (`CliProcessor`). A report states its policy in policy.tn's records.
+    // The libraries the one processor the commands build is composed with, as cli.tn lists them (`CliProcessor`).
+    // A report states its policy in policy.tn's records.
+    implementation(project(":ltr8-tson-numeric"))
+    implementation(project(":ltr8-tson-binary"))
     implementation(project(":ltr8-tson-temporal"))
+    implementation(project(":ltr8-tson-internet"))
+    implementation(project(":ltr8-tson-uuid"))
+    implementation(project(":ltr8-tson-http"))
+    implementation(project(":ltr8-tson-docs"))
     implementation(project(":ltr8-tson-policy"))
 
     implementation(project(":ltr8-bind"))
 
-    // docs.tn's library, which a test about the documentation annotations names.
-    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

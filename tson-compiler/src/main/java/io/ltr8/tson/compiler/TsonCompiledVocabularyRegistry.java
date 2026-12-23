@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaFetchException;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
@@ -61,8 +60,8 @@ import java.util.function.Supplier;
  *
  * <p><b>{@link #withLibraries} is the ordinary entry point</b>: it builds a core over a fork, under a config, of a
  * root holding the documents of a list of {@link TsonLibrary libraries} -- read from each library's own text, so it
- * works whatever the configured source -- and {@link #withStandardLibrary} is that over {@link
- * StandardLibraries#ALL}. The plain constructors leave the registry empty, for a caller that populates it itself.
+ * works whatever the configured source. The constructor takes a registry as it stands, for a caller that populates
+ * it itself.
  *
  * <p><b>Keyed by canonical identity</b> ({@link SchemaReference#identity}, scheme and query
  * stripped), matching the paired {@link TsonSchemaRegistry}. So two differently-spelled-but-equivalent
@@ -143,16 +142,6 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         this.foreignBoundSchemas = new Foreign(resolver);
     }
 
-    /** A core over a fresh, empty registry under the defaults with {@code context}, fetching nothing. */
-    public TsonCompiledVocabularyRegistry(DataBindContext context) {
-        this(context, SchemaSource.registeredOnly());
-    }
-
-    /** A core over a fresh, empty registry under the defaults with {@code context} and {@code source}. */
-    public TsonCompiledVocabularyRegistry(DataBindContext context, SchemaSource source) {
-        this(new TsonSchemaRegistry(configOf(context, source), StandardLibraries.ALL));
-    }
-
     private static ProcessorConfig configOf(DataBindContext context, SchemaSource source) {
         return ProcessorConfig.defaults().withDataBindContext(context).withSchemaAccess(SchemaAccess.of(source));
     }
@@ -177,11 +166,6 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         return TsonCompiledVocabulary.compile(linked, resolver);
     }
 
-    /** {@link #withLibraries} over {@link StandardLibraries#ALL}. */
-    public static TsonCompiledVocabularyRegistry withStandardLibrary(ProcessorConfig config) {
-        return withLibraries(config, StandardLibraries.ALL);
-    }
-
     /**
      * A core over a fork under {@code config} of a locked root holding a copy of each document {@code libraries}
      * names, linked in the order given, so each library follows every one its document imports. Cores over the same
@@ -203,7 +187,7 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
      * The roots of the 16 lists of libraries cores were built over most recently. A root is a function of its
      * libraries alone and immutable ({@link #linkedRoot}), so one serves every core over its list; a fork holds its
      * root, so a root dropped here lives on in the cores forked from it. A process composes a handful of lists, and a
-     * root of the standard libraries retains under a megabyte.
+     * root of the kernel and numeric.tn, binary.tn, net.tn, uuid.tn, http.tn and docs.tn retains under a megabyte.
      */
     private static final LibraryMemo<TsonSchemaRegistry> ROOTS =
             new LibraryMemo<>(16, TsonCompiledVocabularyRegistry::linkedRoot);
@@ -229,11 +213,6 @@ public final class TsonCompiledVocabularyRegistry implements TsonCompiledSchemaL
         }
         loader.schemaRegistry.lock();
         return loader.schemaRegistry;
-    }
-
-    /** {@link #withStandardLibrary(ProcessorConfig)} under the defaults with {@code context} and {@code source}. */
-    public static TsonCompiledVocabularyRegistry withStandardLibrary(DataBindContext context, SchemaSource source) {
-        return withStandardLibrary(configOf(context, source));
     }
 
     private ProcessorConfig config() {

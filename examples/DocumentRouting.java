@@ -4,10 +4,11 @@
 /// library via the module system:
 ///
 ///   ./gradlew :tson:modules
-///   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/DocumentRouting.java
+///   java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/DocumentRouting.java
 ///
 /// [TSON-DATA] §7.1: classification reads the header and the root's tag and never the root's value,
 /// so a stream, preview or content sniffer can classify a document from its opening bytes.
+import io.ltr8.tson.numeric.TsonNumeric;
 import module io.ltr8.tson;
 
 void main() {
@@ -23,10 +24,11 @@ void main() {
     IO.println("schema document? " + peek.isSchemaDocument());
 
     // A schema document says so with its root's tag, !schema -- the same peek classifies it.
-    TsonDocumentPeek schema = TsonDocumentPeek.of("""
+    String orderSchema = """
             !!id:"https://example.com/order-2.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
-            !schema { order => { id: int32 } }""");
+            !!import:"https://tson.io/2027/41/m/numeric.tn"
+            !schema { order => { id: int32  note: text } }""";
+    TsonDocumentPeek schema = TsonDocumentPeek.of(orderSchema);
     IO.println("schema document? " + schema.isSchemaDocument() + " (imports " + schema.header().imports() + ")");
 
     // A one-shot stream -- an HTTP request body, say -- is never rewound: the peek holds the rest of
@@ -35,6 +37,8 @@ void main() {
     TsonDocumentPeek peeked = TsonDocumentPeek.of(body);
     IO.println("routing to " + peeked.header().imports().getFirst());
 
-    TsonValue value = new TsonTreeReader().preservingUnknownTypeRefs().read(peeked);   // a Tson instance in real use
+    Tson tson = Tson.builder().library(TsonNumeric.LIBRARY).build();
+    tson.resolve(orderSchema);
+    TsonValue value = tson.treeReader().read(peeked);   // validated against the schema the header names
     IO.println("note: " + value.get("note").asString().orElseThrow());
 }

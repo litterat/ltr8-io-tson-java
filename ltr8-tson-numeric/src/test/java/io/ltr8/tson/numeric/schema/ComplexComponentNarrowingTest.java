@@ -14,10 +14,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * fits. {@code INTEGER ⊂ NUMBER ⊂ RATIONAL} are the exact tiers and {@code FLOAT32 ⊂ FLOAT64} the approximate
  * ones; the two families are incomparable, binary64 carrying ±inf and NaN that no exact decimal represents.
  *
- * <p>core.tn's own {@code @doc} shows both spellings side by side — {@code ^ { component: INTEGER }} for
- * Gaussian integers and {@code ^ { component: FLOAT64 }} for floating-point complex — and only the first is a
- * refinement. The second claims an IS-A that does not hold, which is the defect the four sibling binary types
- * were removed for, reached by a different route.
+ * <p>The two spellings read alike — {@code ^ { component: INTEGER }} for Gaussian integers and
+ * {@code ^ { component: FLOAT64 }} for floating-point complex — and only the first is a refinement. The second claims
+ * an IS-A that does not hold, which is the defect the four sibling binary types were removed for, reached by a
+ * different route.
  */
 class ComplexComponentNarrowingTest {
 
@@ -58,8 +58,7 @@ class ComplexComponentNarrowingTest {
     }
 
     /**
-     * The case core.tn documents and this refuses: neither family contains the other, so the IS-A a
-     * refinement claims is false in both directions.
+     * Neither family contains the other, so the IS-A a refinement claims is false in both directions.
      */
     @Test
     void crossingTheExactAndApproximateFamiliesIsRefused() {

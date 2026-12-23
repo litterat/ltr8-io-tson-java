@@ -17,17 +17,18 @@ One-time: gather the library's runtime module jars into `tson/build/modules`:
 Then run any example directly (from the repo root):
 
 ```
-java --module-path tson/build/modules --add-modules io.ltr8.tson examples/ObjectBinding.java
-java --module-path tson/build/modules --add-modules io.ltr8.tson examples/TreeWalk.java
-java --module-path tson/build/modules --add-modules io.ltr8.tson examples/EventStream.java
-java --module-path tson/build/modules --add-modules io.ltr8.tson examples/SchemaValidation.java
-java --module-path tson/build/modules --add-modules io.ltr8.tson examples/SchemaAwareRead.java
-java --module-path tson/build/modules --add-modules io.ltr8.tson examples/DocumentRouting.java
+java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/ObjectBinding.java
+java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/TreeWalk.java
+java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/EventStream.java
+java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/SchemaValidation.java
+java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/SchemaAwareRead.java
+java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/DocumentRouting.java
 ```
 
 - `--module-path tson/build/modules` puts the `tson` module jars on the module path.
-- `--add-modules io.ltr8.tson` resolves the front-door module (and, transitively, `tson-compiler`,
-  `tson-schema`, `ltr8-bind`), making them readable from the program's own code.
+- `--add-modules ALL-MODULE-PATH` resolves every module there: the front door (and, transitively,
+  `tson-compiler`, `tson-schema`, `ltr8-bind`) and the libraries the examples build a processor over
+  (`ltr8-tson-numeric`, `ltr8-tson-internet`, `ltr8-tson-uuid`), making them readable from the program's own code.
 - Inside each file, `import module io.ltr8.tson;` imports the front door and its transitive modules in
   one line; `IO.println` and `java.base` types (`UUID`, `Inet4Address`, …) come for free from a compact
   source file's implicit `java.base` import.
@@ -43,7 +44,7 @@ These are the six numbered reader entry points from the main [README](../README.
 
 | File | Shows |
 |---|---|
-| [`ObjectBinding.java`](ObjectBinding.java) | Schemaless — bind a TSON document straight to a Java `record` (built-in types `!ipv4`/`!uuid`/`!date` map to `java.base` types). |
+| [`ObjectBinding.java`](ObjectBinding.java) | Schemaless — bind a TSON document straight to a Java `record` (the libraries' types `!ipv4`/`!uuid`/`!email` map to `java.base` types). |
 | [`TreeWalk.java`](TreeWalk.java) | Schemaless — parse into a navigable `Document`/`CoreValue` AST. |
 | [`EventStream.java`](EventStream.java) | Schemaless — pull a lazy `TsonEvent` stream without materializing a tree. |
 | [`SchemaValidation.java`](SchemaValidation.java) | Schema-driven — compile a TSON *schema* and validate data against a type, collecting every problem in one pass. |

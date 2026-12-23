@@ -19,11 +19,9 @@ import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.uuid.TsonUuid;
 import io.ltr8.tson.bundled.BundledLibraries;
-import io.ltr8.tson.docs.TsonDocs;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -32,25 +30,23 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The same proof {@link NetSchemaImportTest} gives for net.tn, for core.tn: registers the kernel explicitly (its own
- * well-known bootstrap case, per {@link TsonCompiledVocabularyRegistry}'s own Javadoc), then loads meta.tn and {@code
- * core.tn} through the fully generic fetch-parse-resolve-register-compile path -- exactly the sequence {@link
- * TsonBundledSchemas}'s own class Javadoc documents as the intended way to load this library's three bundled schema
- * documents.
+ * The same proof {@link NetSchemaImportTest} gives for net.tn, for the tests' own document importing every library:
+ * registers the kernel explicitly (its own well-known bootstrap case, per {@link TsonCompiledVocabularyRegistry}'s own
+ * Javadoc), then loads meta.tn and that document through the fully generic fetch-parse-resolve-register-compile path.
  */
-class CoreSchemaImportTest {
+class LibrariesImportTest {
 
     /**
      * The registered {@link TsonSchemaRegistry} plus the exact {@link TsonCompiledVocabularyRegistry}
      * that loaded everything into it -- a second call reusing this same loader hits {@code
      * TsonCompiledVocabularyRegistry}'s own cache (see {@link TsonCompiledVocabularyRegistry#loadVocabulary}'s own case
-     * 1) rather than attempting to register {@code core.tn} a second time, which {@link
+     * 1) rather than attempting to register the tests' document a second time, which {@link
      * TsonSchemaRegistry#register} would correctly reject as a duplicate identity.
      */
     private record Loaded(TsonSchemaRegistry schemaRegistry, TsonCompiledVocabularyRegistry registry) {
     }
 
-    private static Loaded loadMetaKernelMetaAndCore() {
+    private static Loaded loadMetaKernelMetaAndLibraries() {
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
                 .withDataBindContext(BundledLibraries.schemaModelContext())
                 .withSchemaAccess(SchemaAccess.of(BundledTexts::fetch)), BundledLibraries.LIBRARIES);
@@ -68,110 +64,80 @@ class CoreSchemaImportTest {
         registry.register(resolvedMetaKernel);
 
         loader.loadVocabulary(TsonBundledSchemas.META_ID);
-        loader.resolveLinked(TsonBundledSchemas.CORE_ID); // core.tn is a non-meta import: resolved, not compiled here
+        loader.resolveLinked(BundledLibraries.TEST_ID); // a non-meta import: resolved, not compiled here
         loader.resolveLinked(TsonInternet.ID); // and so is net.tn
 
         return new Loaded(schemaRegistry, registry);
     }
 
-    @Test
-    void resolvesAndRegistersCoreTnOverItsImports() {
-        TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
-
-        Optional<TsonSchema> registered = schemaRegistry.get(TsonBundledSchemas.CORE_ID);
-        assertTrue(registered.isPresent(), "expected core.tn to be registered");
-
-        TsonSchema core = registered.get();
-        String own = io.ltr8.tson.base.SchemaReference.parse(TsonBundledSchemas.CORE_ID).identity();
-        assertEquals(0, core.entries().keySet().stream().filter(name -> registered.get().originOf(name).equals(own))
-                .count(), "core.tn declares nothing");
-        assertTrue(core.entries().containsKey("title") && core.entries().containsKey("examples"));
-        assertEquals(SchemaReference.parse(TsonDocs.LIBRARY.id()).identity(), core.originOf("title"));
-
-        // A representative spread of the libraries' real declarations core.tn imports -- atom refinements (int32) and
-        // constructor applications (float32, email, complex) -- all genuinely present in the validated, registered
-        // namespace, which also holds the kernel's entries under `meta`: an import contributes its closure (§2.2.3).
-        assertTrue(core.entries().containsKey("int32"));
-        assertTrue(core.entries().containsKey("uint8"));
-        assertTrue(core.entries().containsKey("bytes"));
-        assertTrue(core.entries().containsKey("float32"));
-        assertTrue(core.entries().containsKey("float64"));
-        assertTrue(core.entries().containsKey("email"));
-        assertTrue(core.entries().containsKey("complex"));
-        assertTrue(core.entries().containsKey("meta.declared"));
-        assertTrue(core.entries().containsKey("meta.record_field"));
-        assertTrue(core.entries().containsKey("text"));
-    }
-
     /**
      * The network families are net.tn's: their instances at its root, their constructors under its {@code net}, and
-     * core.tn, importing it, holds each by net.tn's identity.
+     * a document importing it holds each by net.tn's identity.
      */
     @Test
-    void theNetworkFamiliesAreNetTnsAndNotCores() {
-        TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
+    void theNetworkFamiliesAreNetTnsAndNotTheImportersOwn() {
+        TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndLibraries().schemaRegistry();
         TsonSchema net = schemaRegistry.get(TsonInternet.ID).orElseThrow();
-        TsonSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
 
         Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host",
                 "uri_reference", "uri", "iri_reference", "iri");
-        String own = io.ltr8.tson.base.SchemaReference.parse(TsonInternet.ID).identity();
+        String own = SchemaReference.parse(TsonInternet.ID).identity();
         TsonSchema linkedNet = schemaRegistry.get(TsonInternet.ID).orElseThrow();
         assertEquals(network, net.entries().keySet().stream().filter(name -> linkedNet.originOf(name).equals(own))
                 .filter(name -> !name.equals("net") && !name.startsWith("net.") && !name.startsWith("array_"))
                 .collect(java.util.stream.Collectors.toSet()));
         assertTrue(net.entries().containsKey("net.ipv4_type"));
-        TsonSchema linkedCore = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
-        assertTrue(network.stream().allMatch(name -> linkedCore.originOf(name).equals(own)),
-                "core.tn holds net.tn's names as net.tn's");
+        TsonSchema all = schemaRegistry.get(BundledLibraries.TEST_ID).orElseThrow();
+        assertTrue(network.stream().allMatch(name -> all.originOf(name).equals(own)),
+                "the importer holds net.tn's names as net.tn's");
     }
 
     /**
-     * {@code uuid} and {@code media_type} are each a document's of their own, uuid.tn's and http.tn's, which core.tn
-     * imports beside net.tn: net.tn declares neither, and core.tn holds each family by its own document's identity.
+     * {@code uuid} and {@code media_type} are each a document's of their own, uuid.tn's and http.tn's: net.tn declares
+     * neither, and a document importing all three holds each family by its own document's identity.
      */
     @Test
     void theUuidAndMediaTypeFamiliesAreTheirOwnDocumentsAndNotNets() {
-        TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndCore().schemaRegistry();
+        TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndLibraries().schemaRegistry();
         TsonSchema net = schemaRegistry.get(TsonInternet.ID).orElseThrow();
-        TsonSchema core = schemaRegistry.get(TsonBundledSchemas.CORE_ID).orElseThrow();
+        TsonSchema all = schemaRegistry.get(BundledLibraries.TEST_ID).orElseThrow();
 
         for (String name : List.of("uuid", "media_type")) {
             assertFalse(net.entries().containsKey(name), "net.tn declares " + name);
         }
-        String uuid = io.ltr8.tson.base.SchemaReference.parse(TsonUuid.ID).identity();
-        String http = io.ltr8.tson.base.SchemaReference.parse(TsonHttp.ID).identity();
-        assertEquals(uuid, core.originOf("uuid"));
-        assertEquals(http, core.originOf("media_type"));
-        assertEquals(http, core.originOf("http.media_type_type"));
-        assertEquals(uuid, core.originOf("uuid_type"));
+        String uuid = SchemaReference.parse(TsonUuid.ID).identity();
+        String http = SchemaReference.parse(TsonHttp.ID).identity();
+        assertEquals(uuid, all.originOf("uuid"));
+        assertEquals(http, all.originOf("media_type"));
+        assertEquals(http, all.originOf("http.media_type_type"));
+        assertEquals(uuid, all.originOf("uuid_type"));
     }
 
     /**
      * {@link TsonCompiledVocabularyRegistry#register} (reached via {@code loader.load}, inside {@link
-     * #loadMetaKernelMetaAndCore}) already compiled every one of core.tn's own entries as a side
+     * #loadMetaKernelMetaAndLibraries}) already compiled every entry of the tests' document as a side
      * effect of registering it -- but {@link TsonSchemaCompiler}'s own per-entry build-failure
      * deferral means a broken entry wouldn't have failed that step; it would silently have compiled to
      * an {@code ErrorReader} instead (see that class's own Javadoc), only throwing once someone
-     * actually tries to {@code read} it. So this walks every entry and asserts the set is empty: core.tn is
-     * the whole standard library, so "every one of these reads" is the strongest single statement about the
+     * actually tries to {@code read} it. So this walks every entry and asserts the set is empty: the document's
+     * closure is every bundled library, so "every one of these reads" is the strongest single statement about the
      * compiled reader stack this repo can make, and a regression here is silent everywhere else.
      *
      * <p>Written as a set rather than a boolean so a new gap names itself.
      */
     @Test
-    void noCoreEntryCompilesToAnErrorReader() {
-        Loaded loaded = loadMetaKernelMetaAndCore();
-        TsonSchema core = loaded.schemaRegistry().get(TsonBundledSchemas.CORE_ID).orElseThrow();
+    void noLibraryEntryCompilesToAnErrorReader() {
+        Loaded loaded = loadMetaKernelMetaAndLibraries();
+        TsonSchema all = loaded.schemaRegistry().get(BundledLibraries.TEST_ID).orElseThrow();
 
-        // core.tn's readers are compiled per mode in a read registry, exactly as they are when a user schema
-        // imports it. DOM mode is enough to check which entries error.
-        TsonCompiledSchema compiledCore =
-                TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonBundledSchemas.CORE_ID);
+        // The readers are compiled per mode in a read registry, exactly as they are when a user schema imports the
+        // libraries. DOM mode is enough to check which entries error.
+        TsonCompiledSchema compiledAll =
+                TsonCompiledSchemaRegistry.tree(loaded.registry()).get(BundledLibraries.TEST_ID);
 
         Set<String> errored = new TreeSet<>();
-        for (String name : core.entries().keySet()) {
-            TsonTypeReader<?> reader = compiledCore.get(name);
+        for (String name : all.entries().keySet()) {
+            TsonTypeReader<?> reader = compiledAll.get(name);
             if (reader.getClass().getSimpleName().equals("ErrorReader")) {
                 errored.add(name);
             }
@@ -183,7 +149,7 @@ class CoreSchemaImportTest {
     /** As above, for net.tn. */
     @Test
     void noNetEntryCompilesToAnErrorReader() {
-        Loaded loaded = loadMetaKernelMetaAndCore();
+        Loaded loaded = loadMetaKernelMetaAndLibraries();
         TsonSchema net = loaded.schemaRegistry().get(TsonInternet.ID).orElseThrow();
         TsonCompiledSchema compiledNet =
                 TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonInternet.ID);
@@ -205,7 +171,7 @@ class CoreSchemaImportTest {
      */
     @Test
     void theCidrEntriesReadRealValuesAgainstNetTnsOwnDeclarations() {
-        Loaded loaded = loadMetaKernelMetaAndCore();
+        Loaded loaded = loadMetaKernelMetaAndLibraries();
         TsonCompiledSchema compiledNet =
                 TsonCompiledSchemaRegistry.tree(loaded.registry()).get(TsonInternet.ID);
 

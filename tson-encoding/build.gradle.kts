@@ -22,7 +22,13 @@ dependencies {
     // Tests only, and one direction only: a binding is loaded from a schema resolved and linked by the real
     // pipeline, which is `tson-compiler`'s and reached through the front door, as `tson-json`'s tests reach it.
     testImplementation(project(":tson"))
-    // temporal.tn's and policy.tn's libraries, which testShared's BundledLibraries and BundledTexts compose.
+    // The bundled libraries, which testShared's BundledLibraries and BundledTexts compose.
+    testImplementation(project(":ltr8-tson-numeric"))
+    testImplementation(project(":ltr8-tson-binary"))
+    testImplementation(project(":ltr8-tson-internet"))
+    testImplementation(project(":ltr8-tson-uuid"))
+    testImplementation(project(":ltr8-tson-http"))
+    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(project(":ltr8-tson-temporal"))
     testImplementation(project(":ltr8-tson-policy"))
 

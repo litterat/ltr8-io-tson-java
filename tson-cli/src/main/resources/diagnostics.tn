@@ -1,5 +1,4 @@
 !!id:"https://tson.io/2027/41/io/ltr8/cli/diagnostics.tn"
-!!import:"https://tson.io/2027/41/m/core.tn"
 !!import:"https://tson.io/2027/41/m/policy.tn"
 @doc:"""
   The tson CLI's report: what a run found, and the policy it judged under. A

@@ -2,10 +2,8 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.compiler.writer.TreeValueWriter;
 import io.ltr8.bind.DataBindException;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.tree.*;
 import io.ltr8.tson.tree.TsonDocument;
 import io.ltr8.tson.tree.TsonValue;
@@ -40,26 +38,18 @@ import java.io.UncheckedIOException;
  */
 public final class TsonTreeWriter {
 
-    /**
-     * The engine of every writer over the standard vocabulary -- see {@link TreeValueWriter}. Stateless past its atom
-     * table, so one instance serves all of them.
-     */
-    private static final TreeValueWriter STANDARD = new TreeValueWriter(StandardAtoms.VOCABULARY);
-
     /** The engine this facade puts a document around, shared by every writer derived from this one. */
     private final TreeValueWriter engine;
 
     /** The document header this writer emits, if any -- see {@link #describing}. */
     private final TsonDocumentHeader header;
 
-    /** A writer of the atoms {@link StandardAtoms#VOCABULARY} declares. */
-    public TsonTreeWriter() {
-        this(STANDARD, TsonDocumentHeader.NONE);
-    }
-
-    /** A writer of the atoms {@code atoms} declares: a registry's ({@code TsonSchemaRegistry#atoms}). */
-    public TsonTreeWriter(AtomVocabulary atoms) {
-        this(new TreeValueWriter(atoms), TsonDocumentHeader.NONE);
+    /**
+     * A writer of the atoms the libraries of {@code registry}'s schema registry declare, as a read under it reads
+     * them. Used by {@code Tson#treeWriter()}.
+     */
+    public TsonTreeWriter(TsonCompiledSchemaRegistry registry) {
+        this(new TreeValueWriter(registry.core().schemaRegistry().atoms()), TsonDocumentHeader.NONE);
     }
 
     private TsonTreeWriter(TreeValueWriter engine, TsonDocumentHeader header) {

@@ -20,7 +20,7 @@ class CompileCommandTest {
         Path schema = writeFile(dir, "schema.tn", """
                 !!id:"https://example.test/cli-compile-ok.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   my_int => int32
                   my_record => { value: int32 }
@@ -84,7 +84,7 @@ class CompileCommandTest {
         Path schema = writeFile(dir, "json-shaped.tn", """
                 !!id:"https://example.test/cli-compile-json-shaped.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   quantity_t => !integer ^ { minimum: 1  maximum: 100 }
                 }

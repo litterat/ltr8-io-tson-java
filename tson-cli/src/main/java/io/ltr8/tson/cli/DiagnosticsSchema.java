@@ -2,11 +2,11 @@ package io.ltr8.tson.cli;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.bind.DataBindContext;
+import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,9 +14,9 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Compiles this module's own {@code diagnostics.tn} (a small schema, importing core.tn and
- * policy.tn, declaring {@code diagnostic}/{@code validation_report}/{@code file_report}/{@code
- * validation_run} over policy.tn's {@code policy.processor}), *compiled* in object-binding mode --
+ * Compiles this module's own {@code diagnostics.tn} (a small schema, importing policy.tn, declaring {@code
+ * diagnostic}/{@code validation_report}/{@code file_report}/{@code validation_run} over policy.tn's {@code
+ * policy.processor}), *compiled* in object-binding mode --
  * bound directly to {@link CliDiagnostic}/{@link ValidationReport}/{@link FileReport}/{@link ValidationRun}
  * via {@link #BINDER}, and policy.tn's entries to the records its library binds ({@link
  * io.ltr8.tson.policy.TsonPolicy#LIBRARY}) -- what {@link OutputFormat#TSON} reads a written report back through, to prove
@@ -38,7 +38,8 @@ final class DiagnosticsSchema {
         case "diagnostic" -> CliDiagnostic.class;
         case "diagnostic_code" -> Diagnostic.Code.class;
         case "outcome" -> Outcome.class;
-        default -> SchemaModelNameBinder.INSTANCE.resolve(name);
+        // The processor's binder answers every name a library fixes before this one is asked.
+        default -> throw new DataBindException("'" + name + "' is no type of diagnostics.tn's");
     };
 
     private DiagnosticsSchema() {

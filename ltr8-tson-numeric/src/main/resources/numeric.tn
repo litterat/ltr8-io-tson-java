@@ -1,10 +1,10 @@
-!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=bec57d0218afe40b0f12b76f84e3457342c2348b0902d7cce91a2498aa45303b"
+!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=db3068f600f52ac2f169adbd3df86e4ca34fa8eae906eeb9b45222b57379a1be"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON numeric library: `integer` and the sized integers `int8` to
   `uint256`, the exact `number` and `rational`, `complex`, and the IEEE 754
-  `float32` and `float64`. A schema imports it, or core.tn, to write them
-  ([TSON-DATA] §5.6, [TSON-SCHEMA] §5.5).
+  `float32` and `float64`. A schema imports it to write them ([TSON-DATA] §5.6,
+  [TSON-SCHEMA] §5.5).
 
   Shared by every family here and in temporal.tn: a lower bound does not exceed
   the upper; `multiple_of` is strictly positive and tests the value's magnitude;

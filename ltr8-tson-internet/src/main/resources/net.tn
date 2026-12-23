@@ -1,10 +1,9 @@
-!!id:"https://tson.io/2027/41/m/net.tn?sha256=8e3736b69c67a57d2213ec6f4a950ad686a0c56f32fb7875d2cd0a5ba2c97c1b"
+!!id:"https://tson.io/2027/41/m/net.tn?sha256=67d38b85d058b32c7d7283bdd802515282bd0f2afda2cd062301e4f21effbc80"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON network library: `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`,
   `hostname`, `host`, `uri`, `uri_reference`, `iri` and `iri_reference`. A
-  schema imports it, or core.tn, to write them ([TSON-DATA] §5.5,
-  [TSON-SCHEMA] §5.5).
+  schema imports it to write them ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
   """
 !schema {
   @doc:"The network constructors, each named by its path, `net.ipv4_type`."

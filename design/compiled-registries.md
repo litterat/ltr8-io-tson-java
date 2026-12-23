@@ -1,7 +1,7 @@
 # The compiled registries
 
 `TsonCompiledVocabularyRegistry`, the resolution core over one `TsonSchemaRegistry`; `TsonCompiledSchemaRegistry`,
-a per-mode read registry over a core; the standard library, forks and the lock; and why the read path is safe to
+a per-mode read registry over a core; the roots, forks and the lock; and why the read path is safe to
 share. The registry's own storage rules are `design/linking-and-compilation.md`'s; `Tson.lock()` and the front
 door are `design/front-door-and-config.md`'s.
 
@@ -14,7 +14,7 @@ door are `design/front-door-and-config.md`'s.
 - **A root is linked from the libraries it is given (`TsonLibrary`), in their order, the kernel's first**, under the
   defaults and the schema model's own context over those libraries, and locked; every core's registry is a fork of
   one. No configuration reaches a root, or it would be a function of the first core built and could not be shared.
-- **One root per list, shared by every core over it, the standard list no different** (`LibraryMemo`, the binder's
+- **One root per list, shared by every core over it** (`LibraryMemo`, the binder's
   vocabulary held the same way). Keyed by the libraries in order, each by identity: two stating one id may differ
   in parsers and classes. Concurrent first builds wait for one link; a failed link is not held, so the next build
   meets the same refusal. The memo keeps the lists asked for most recently, since a caller may build libraries and
@@ -84,7 +84,7 @@ Related: `design/linking-and-compilation.md`, `design/class2-compilation.md`,
   reach. A field of the schema cannot be lost.
 - **Loading the six afresh per registry.** The simplest model, measured at 48 ms and 91 MB allocated per registry
   warm, against 0.1 ms for a `Tson` over the shared six: a registry per request cannot afford it.
-- **Extending the standard root with a list's extra libraries.** The CLI's list puts temporal.tn between numeric.tn
+- **Extending a shorter list's root with a list's extra libraries.** The CLI's list puts temporal.tn between numeric.tn
   and net.tn, so a prefix rule serves some lists where a key on the whole list serves all.
 - **Weak or soft references to roots.** A root holds its libraries, so a weak key is kept alive by its own value, and
   a soft one leaves whether a build relinks to the collector.

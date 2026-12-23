@@ -5,7 +5,7 @@ plugins {
 // The allocation probe, shared with :tson's harness -- see that srcDir's note there.
 sourceSets["test"].java.srcDir("../tson-base/src/testShared/java")
 
-// The standard libraries with temporal.tn's or policy.tn's, and a Tson over them, for a test needing either.
+// The bundled libraries, and a Tson over them, for a test composing them.
 sourceSets["test"].java.srcDir("../tson-compiler/src/testShared/java")
 sourceSets["test"].resources.srcDir("../tson-compiler/src/testShared/resources")
 sourceSets["test"].java.srcDir("../tson/src/testShared/java")
@@ -20,23 +20,16 @@ dependencies {
     // object with no TSON schema in sight. `api` rather than `implementation` because a caller building a
     // `DataBindContext` to hand `JsonObjectReader` names its types directly.
     //
-    // The schema-directed decode of [TSON-JSON] §5-§8 does *not* bring a dependency on `tson-compiler`, which
-    // this line long predicted that it would. What a compiled JSON reader needs is `TsonSchema` -- a
-    // record in `tson-schema`, a module requiring only `tson-base`, and one `tson-atom` below already
-    // re-exports. So what crosses from the schema pipeline is its output, a value model; the resolve -> link ->
-    // register phases that produce it stay `tson-compiler`'s and are named by no type in this module.
+    // The schema-directed decode of [TSON-JSON] §5-§8 does *not* bring a dependency on `tson-compiler`. What a
+    // compiled JSON reader needs is `TsonSchema` -- a record in `tson-schema`, a module requiring only `tson-base`.
+    // So what crosses from the schema pipeline is its output, a value model; the resolve -> link -> register phases
+    // that produce it stay `tson-compiler`'s and are named by no type in this module.
     api(project(":tson-base"))
     api(project(":ltr8-bind"))
 
-    // The standard list -- StandardLibraries' scalars, so this encoding's readers bind the host types the
-    // built-in families read to exactly as the TSON text one does. [TSON-JSON] §5.1 is why that is right
-    // rather than convenient: a string's content is handed to the atom's own parser exactly as a TSON
-    // quoted token's text would be.
-    api(project(":tson-atom"))
-
-    // `TsonSchema` and the `schema.meta` value model the compiled readers walk. `tson-atom` already
-    // re-exports it, so this line adds nothing to the module graph; it declares that this module reads it in
-    // its own right rather than by accident of another dependency's `requires transitive`.
+    // `TsonSchema` and the `schema.meta` value model the compiled readers walk, and `TsonLibrary`, whose scalars
+    // and atoms a class-directed read binds by: [TSON-JSON] §5.1 hands a string's content to the atom's own parser
+    // exactly as a TSON quoted token's text would be, so the libraries are the type system's and not an encoding's.
     api(project(":tson-schema"))
 
     // Which host class each schema entry binds to, the answer bind mode's readers are built from -- the one
@@ -49,13 +42,18 @@ dependencies {
 
     // Tests only, and one direction only. Producing a `TsonSchema` means parsing, resolving and
     // linking a schema document, which is `tson-compiler`'s and reached here through the `:tson` front door
-    // -- so the schema-directed readers are exercised against schemas resolved by the real pipeline, core.tn
-    // included, rather than against a value model assembled by hand. It is also what a cross-encoding parity
+    // -- so the schema-directed readers are exercised against schemas resolved by the real pipeline, the bundled
+    // libraries included, rather than against a value model assembled by hand. It is also what a cross-encoding parity
     // test needs, since asserting one verdict over both encodings means running both.
     testImplementation(project(":tson"))
 
-    // temporal.tn's and policy.tn's libraries, which no main module here composes: a test reading a temporal type or
-    // a policy document composes the library.
+    // The bundled libraries, which no main code here composes: a test names the libraries it composes.
+    testImplementation(project(":ltr8-tson-numeric"))
+    testImplementation(project(":ltr8-tson-binary"))
+    testImplementation(project(":ltr8-tson-internet"))
+    testImplementation(project(":ltr8-tson-uuid"))
+    testImplementation(project(":ltr8-tson-http"))
+    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(project(":ltr8-tson-temporal"))
     testImplementation(project(":ltr8-tson-policy"))
 

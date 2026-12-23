@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 #
-# Re-stamp the ten bundled schemas' content-hash pins, bottom-up, plus every copy of them this repo carries. Each
+# Re-stamp the nine bundled schemas' content-hash pins, bottom-up, plus every copy of them this repo carries. Each
 # document is a resource of the module holding its library, at the path DOCUMENTS below gives it. Run it after any
 # edit to one: a digest is over the document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin,
-# the !!import pins of numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and docs.tn and their own !!id
-# pins (their bytes now differ), core.tn's and policy.tn's pins above those, the held digest constants
-# (TsonBundledSchemas', and the SHA256 of each library that is a module of its own: TsonNumeric, TsonBinary,
-# TsonTemporal, TsonInternet, TsonUuid, TsonHttp, TsonDocs and TsonPolicy), the getting-started example's pins in
-# README.md and InitCommand.java, and cli.tn's pins and CliProcessor's digest of it.
+# the !!import pins of numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn, docs.tn and policy.tn and their
+# own !!id pins (their bytes now differ), the held digest constants (TsonBundledSchemas' META_SHA256, and the SHA256
+# of each library that is a module of its own: TsonNumeric, TsonBinary, TsonTemporal, TsonInternet, TsonUuid,
+# TsonHttp, TsonDocs and TsonPolicy), the getting-started example's pins in InitCommand.java, and cli.tn's pins and
+# CliProcessor's digest of it.
 #
 #   scripts/restamp-bundled-schemas.sh            re-stamp in place
 #   scripts/restamp-bundled-schemas.sh --check    report what is stale, write nothing (exit 1 if any)
 #
 # The library verifies the packaged bytes against the held digest on every load, so a stale pin is
-# not a test-only failure -- it fails Tson.standard(). Restamping is what keeps the checks on
+# not a test-only failure -- it fails every processor built over the library. Restamping is what keeps the checks on
 # while a schema is edited across several commits.
 #
 # [TSON-DATA] §2.2.1's content hash is sha256 over every byte past the !!id line, so the id line can
@@ -34,7 +34,7 @@ fi
 
 STALE=0
 
-CARRIERS=(README.md tson-cli/src/main/java/io/ltr8/tson/cli/InitCommand.java)
+CARRIERS=(tson-cli/src/main/java/io/ltr8/tson/cli/InitCommand.java)
 
 # The base URL a document identifies itself by: its own !!id with any query stripped. Read rather than
 # hardcoded, so a spec-revision bump moves the identities and this script follows them.
@@ -98,26 +98,19 @@ restamp_constant() {
     echo "restamped: $file -> $name = $want"
 }
 
-# The getting-started example schema, extracted from the README's fenced block. README.md and
-# InitCommand.java carry byte-identical copies (bar the text block's indent), so one is hashed and
-# both are stamped; a divergence between them is caught here rather than shipping two examples.
+# The getting-started example schema, extracted from InitCommand.java's text block, bar its indent.
 example_digest() {
-    local readme init
-    readme=$(awk '/^!!id:"https:\/\/example\.com\/.*person\.tn/,/^```$/' README.md | sed '$d')
+    local init
     init=$(sed -n '/private static final String SCHEMA = """/,/^            """;$/p' \
         tson-cli/src/main/java/io/ltr8/tson/cli/InitCommand.java | sed '1d;$d' | sed 's/^            //')
-    if [[ $readme != "$init" ]]; then
-        echo "README.md and InitCommand.java carry different example schemas -- reconcile them first" >&2
-        exit 2
-    fi
-    printf '%s\n' "$readme" | tail -n +2 | shasum -a 256 | cut -d' ' -f1
+    printf '%s\n' "$init" | tail -n +2 | shasum -a 256 | cut -d' ' -f1
 }
 
 # --- bottom-up: each layer's digest is stamped into the layers above before they are hashed ---
 
-# Each document and where it is, in dependency order: the kernel, the seven libraries importing it alone, core
-# importing all of them but temporal, and policy. Every document's pins to an earlier one are re-stamped, whichever it
-# imports, so the order is the only thing this table states about the imports.
+# Each document and where it is, in dependency order: the kernel, then the eight libraries importing it alone. Every
+# document's pins to an earlier one are re-stamped, whichever it imports, so the order is the only thing this table
+# states about the imports.
 DOCUMENTS=(
     meta=tson-schema/src/main/resources/meta.tn
     numeric=ltr8-tson-numeric/src/main/resources/numeric.tn
@@ -127,7 +120,6 @@ DOCUMENTS=(
     uuid=ltr8-tson-uuid/src/main/resources/uuid.tn
     http=ltr8-tson-http/src/main/resources/http.tn
     docs=ltr8-tson-docs/src/main/resources/docs.tn
-    core=tson-schema/src/main/resources/core.tn
     policy=ltr8-tson-policy/src/main/resources/policy.tn
 )
 NAMES=()
@@ -148,8 +140,8 @@ for i in "${!NAMES[@]}"; do
     restamp "$file" "${IDS[$i]}" "${DIGESTS[$i]}"
 done
 
-# A document whose library is a module of its own holds its digest there, as SHA256; the rest are
-# TsonBundledSchemas' <NAME>_SHA256.
+# A document whose library is a module of its own holds its digest there, as SHA256; the kernel's is
+# TsonBundledSchemas' META_SHA256.
 BUNDLED=tson-schema/src/main/java/io/ltr8/tson/schema/TsonBundledSchemas.java
 for i in "${!NAMES[@]}"; do
     case ${NAMES[$i]} in
@@ -180,7 +172,8 @@ for carrier in "${CARRIERS[@]}"; do
         restamp "$carrier" "${IDS[$i]}" "${DIGESTS[$i]}"
     done
 done
-EXAMPLE_ID=$(awk '/^!!id:"https:\/\/[^"]*person\.tn/ { sub(/^!!id:"/, ""); sub(/[?"].*$/, ""); print; exit }' README.md)
+EXAMPLE_ID=$(awk '/^ *!!id:"https:\/\/[^"]*person\.tn/ { sub(/^ *!!id:"/, ""); sub(/[?"].*$/, ""); print; exit }' \
+    tson-cli/src/main/java/io/ltr8/tson/cli/InitCommand.java)
 EXAMPLE=$(example_digest)
 for carrier in "${CARRIERS[@]}"; do
     restamp "$carrier" "$EXAMPLE_ID" "$EXAMPLE"

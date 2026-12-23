@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 
 /**
  * A schema source serving the text of every library in {@link BundledLibraries#LIBRARIES} and of {@link
- * TsonPolicy#LIBRARY}, matched by canonical identity so a pinned import is served as written: the eleven documents live
+ * TsonPolicy#LIBRARY}, matched by canonical identity so a pinned import is served as written: the ten documents live
  * in more than one module, so no one module's resources hold them all.
  */
 public final class BundledTexts {
@@ -19,7 +19,7 @@ public final class BundledTexts {
     private BundledTexts() {
     }
 
-    /** @throws IllegalStateException if {@code uri} names none of the eleven */
+    /** @throws IllegalStateException if {@code uri} names none of the ten */
     public static String fetch(String uri) {
         String identity = SchemaReference.parse(uri).identity();
         for (TsonLibrary library : ALL) {
@@ -33,7 +33,7 @@ public final class BundledTexts {
     /**
      * The text of the bundled document whose identity ends in {@code document} ({@code numeric.tn}).
      *
-     * @throws IllegalStateException if {@code document} names none of the eleven
+     * @throws IllegalStateException if {@code document} names none of the ten
      */
     public static String text(String document) {
         for (TsonLibrary library : ALL) {

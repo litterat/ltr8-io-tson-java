@@ -53,7 +53,7 @@ class PolicyCompositionTest {
     }
 
     @Test
-    void aTsonOfTheStandardLibrariesRefusesASchemaImportingPolicyTn() {
+    void aTsonWithoutTheLibraryRefusesASchemaImportingPolicyTn() {
         List<Diagnostic> problems = BundledTson.of(ProcessorConfig.defaults()).validateSchema(SCHEMA);
 
         assertEquals(1, problems.size(), problems.toString());

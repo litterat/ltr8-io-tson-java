@@ -16,7 +16,7 @@ public final class TsonUuid {
      * uuid.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2), which
      * the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "6f3ff5944b748a39efcaccc38d6efc752e9d31159060c8736e19537014559731";
+    public static final String SHA256 = "73bcf7a9e02fb2291b05b2d82dd925b8ab071fa95ebd6ce831f8a17c65ecdacc";
 
     /** uuid.tn's one family and its instance, over its packaged text. */
     public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonUuid.class, "/uuid.tn")
