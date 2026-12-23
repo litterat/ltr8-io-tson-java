@@ -517,7 +517,7 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   `ltr8-internet` without net.tn.
 
 - [ ] **Each module checks its own pins.** A bundled schema is a resource of its library's module, but
-  `scripts/restamp-bundled-schemas.sh` stamps all nine from one table in this repository, which a module in a
+  `scripts/restamp-bundled-schemas.sh` stamps all ten from one table in this repository, which a module in a
   repository of its own does not have. A module's document's `!!id` digest is to be its `SHA256`, and each `!!import`
   pin the digest the imported library's descriptor states; the script becomes a walk of the modules in import order,
   so a module restamps against the jars it depends on. Two more things must be true before a module is exported: the

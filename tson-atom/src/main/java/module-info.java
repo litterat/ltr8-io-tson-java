@@ -15,4 +15,5 @@ module io.ltr8.tson.atom {
     requires transitive io.ltr8.tson.internet;
     requires transitive io.ltr8.tson.uuid;
     requires transitive io.ltr8.tson.http;
+    requires io.ltr8.tson.docs;
 }

@@ -59,8 +59,8 @@ including records, record groups, enums and some in-built types. The `2027/41` i
 URIs is the draft year/revision marker from the spec's release scheme.
 
 ```tson
-!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=651d0a590fa3accd26f28a9b3d1155091d43b497adecc22d4eb404a7b97d5244"
-!!import:"https://tson.io/2027/41/m/core.tn?sha256=cd869645b157f575a81974d164a77a6e8f293b3ab3908cffae9a8c0a88ff21f6"
+!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=0a2a79d01428f58ce48bf73edf72ae8cef9824794485c6eb1447af9198374408"
+!!import:"https://tson.io/2027/41/m/core.tn?sha256=3fab40deca2ddbaf7d853be79eef20946569e3566a590d49e5093709670bd654"
 !!import:"https://tson.io/2027/41/m/temporal.tn?sha256=5e147103ce35a7debd0fc724fc09253e8f06634e94a306313c45444adeeb8b21"
 @doc:"An example schema from `tson init-example` -- a short tour of TSON. Edit this file or person-data.tn, then re-run tson validate to see what changes."
 !schema {
@@ -598,8 +598,9 @@ written by its path (`meta.record`, `meta.identifier`, `meta.type_ref`, `meta.re
 binary.tn, temporal.tn, net.tn, uuid.tn and http.tn each import it alone, with their instances at their root (`int32`,
 `bytes`, `date`, `ipv4`, `uuid`, `media_type`) and their constructors under a map of their own (`numeric.decimal_type`,
 `binary.bytes_type`, `temporal.date_type`, `net.ipv4_type`, `http.media_type_type`), uuid.tn's `uuid_type` at its root
-beside `uuid`; core.tn imports numeric.tn, binary.tn, net.tn, uuid.tn and http.tn and adds the author annotations
-(`@title`, `@deprecated`, …).
+beside `uuid`; docs.tn, importing it alone too, holds the documentation annotations at its root (`@title`,
+`@deprecated`, `@comment`, `@examples`); and core.tn imports numeric.tn, binary.tn, net.tn, uuid.tn, http.tn and
+docs.tn and declares nothing.
 Import core.tn for those, temporal.tn beside it for `date` and its kin, or only the libraries you want: a schema
 importing temporal.tn alone sees `date` and no `int32`. temporal.tn is a library a processor is composed with
 (`Tson.builder().standard().library(TsonTemporal.LIBRARY)`, as the `tson` command composes it), not one of the

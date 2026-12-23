@@ -22,6 +22,7 @@ val moduleDescriptions = mapOf(
     "ltr8-tson-binary" to "binary.tn's library: its document, constraint record and the parser of its bytes atom",
     "ltr8-tson-uuid" to "uuid.tn's library: its document, constraint record and the parser of its uuid atom",
     "ltr8-tson-http" to "http.tn's library: its document, constraint record and the parser of its media type atom",
+    "ltr8-tson-docs" to "docs.tn's library: its document, the annotations for a schema's human-readable side",
     "ltr8-tson-policy" to "policy.tn's library: its document and the records a processor policy is stated in",
     "tson-encoding" to "Which host class each schema entry binds to: the one binding both encodings read objects through",
     "tson-tree" to "TSON data-document tree model: TsonValue and its pure immutable node types",

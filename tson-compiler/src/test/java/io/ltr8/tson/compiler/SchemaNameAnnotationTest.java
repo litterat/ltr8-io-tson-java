@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.bind.annotation.Annotations;
+import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
@@ -51,10 +52,10 @@ class SchemaNameAnnotationTest {
     /** Bound through the type §6 says the name refers to -- {@code doc => @meta.annotation text}, a String. */
     @Test
     void aDeclarationsDocArrivesAsAString() {
-        Namespace<Top> core = entriesOf(TsonBundledSchemas.CORE_ID);
+        Namespace<Top> docs = entriesOf(StandardLibraries.DOCS.id());
 
         assertEquals("A note for a schema's maintainers, which a documentation tool leaves out.",
-                core.getAnnotations("comment").value("doc", String.class).orElseThrow());
+                docs.getAnnotations("comment").value("doc", String.class).orElseThrow());
     }
 
     /** The plain-key interface is untouched, which is the whole point of the facade. */
@@ -68,21 +69,20 @@ class SchemaNameAnnotationTest {
     }
 
     /**
-     * Every entry core.tn declares is documented, its aliases of the kernel's entries aside, and the annotations
-     * survive resolution *and* linking --
-     * the linker rebuilds its entry map several times over, so this is the pass that would silently lose
-     * them.
+     * Every entry docs.tn declares is documented, and the annotations survive resolution *and* linking -- the linker
+     * rebuilds its entry map several times over, so this is the pass that would silently lose them.
      */
     @Test
-    void everyCoreDeclarationKeepsItsDocumentationThroughLinking() {
-        TsonSchema linked = linkedSchema(TsonBundledSchemas.CORE_ID);
-        Namespace<Top> core = linked.entries();
-        String own = io.ltr8.tson.base.SchemaReference.parse(TsonBundledSchemas.CORE_ID).identity();
+    void everyDocsDeclarationKeepsItsDocumentationThroughLinking() {
+        String id = StandardLibraries.DOCS.id();
+        TsonSchema linked = linkedSchema(id);
+        Namespace<Top> docs = linked.entries();
+        String own = SchemaReference.parse(id).identity();
 
-        List<String> declared = core.keySet().stream().filter(k -> linked.originOf(k).equals(own))
-                .filter(k -> !(core.get(k) instanceof io.ltr8.tson.schema.meta.Alias)).toList();
-        long documented = declared.stream().filter(k -> core.getAnnotations(k).has("doc")).count();
-        assertEquals(declared.size(), documented, "core.tn documents every declaration it makes");
+        List<String> declared = docs.keySet().stream().filter(k -> linked.originOf(k).equals(own)).toList();
+        assertEquals(List.of("comment", "deprecated", "examples", "title"), declared.stream().sorted().toList());
+        assertEquals(declared, declared.stream().filter(k -> docs.getAnnotations(k).has("doc")).toList(),
+                "docs.tn documents every declaration it makes");
     }
 
     /** An imported name keeps the documentation its own schema resolved, not the importer's. */

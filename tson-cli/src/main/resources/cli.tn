@@ -5,7 +5,8 @@
 !!import:"https://tson.io/2027/41/m/net.tn?sha256=8e3736b69c67a57d2213ec6f4a950ad686a0c56f32fb7875d2cd0a5ba2c97c1b"
 !!import:"https://tson.io/2027/41/m/uuid.tn?sha256=6f3ff5944b748a39efcaccc38d6efc752e9d31159060c8736e19537014559731"
 !!import:"https://tson.io/2027/41/m/http.tn?sha256=74da3fa4ea763fd2440db2c10fee9a145709b4489950eb5ae0619106732f5dbe"
-!!import:"https://tson.io/2027/41/m/core.tn?sha256=cd869645b157f575a81974d164a77a6e8f293b3ab3908cffae9a8c0a88ff21f6"
+!!import:"https://tson.io/2027/41/m/docs.tn?sha256=eb72cbc44b7db2361bfb2d70dacdcd6d58be8971aad3a9ba14ef110ff0db5a92"
+!!import:"https://tson.io/2027/41/m/core.tn?sha256=3fab40deca2ddbaf7d853be79eef20946569e3566a590d49e5093709670bd654"
 !!import:"https://tson.io/2027/41/m/policy.tn?sha256=c1078648f2f015ef01020814cb284d300ce6d3d108e212ab6fb26daf85d81557"
 @doc:"""
   The libraries the tson command's processor is built over, in the order it

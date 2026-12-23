@@ -17,9 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * This resolver's output against the spec's own published resolver output.
  *
- * <p><b>The fixtures ask for exactly this.</b> {@code *-resolved.tn} carry the instruction in their
- * own {@code @doc}: <i>"Parse the source schema, run the resolver, canonicalise, compare."</i> They are
- * non-normative, but they are the only external statement of what a conforming resolver should produce, and
+ * <p><b>The fixture asks for exactly this.</b> {@code meta-resolved.tn} carries the instruction in its
+ * own {@code @doc}: <i>"Parse the source schema, run the resolver, canonicalise, compare."</i> It is
+ * non-normative, but it is the only external statement of what a conforming resolver should produce, and
  * comparing against them is the one check in this repo that is not this implementation marking its own
  * homework.
  *
@@ -42,65 +42,37 @@ class ResolvedFixtureTest {
 
     // ── The comparison ───────────────────────────────────────────────────
 
-    private record Comparison(String label, Map<String, Object> fixture,
-                               Map<String, Top> ours, String text) {
-
-    }
-
-    private static Comparison compare(String label, String fixtureFile, String id) throws Exception {
-        return new Comparison(label, fixtureEntries(fixtureFile), ourEntries(id),
-                ResolvedForm.fixture(fixtureFile));
-    }
-
-    private static Map<String, Object> fixtureEntries(String file) throws Exception {
-        Map<String, Object> bound = ResolvedForm.readResolved(tson(), ResolvedForm.fixture(file));
-        assertNotNull(bound, file + " did not read back at all");
+    private static Map<String, Object> fixtureEntries() throws Exception {
+        Map<String, Object> bound = ResolvedForm.readResolved(tson(), ResolvedForm.kernelFixture());
+        assertNotNull(bound, "meta-resolved.tn did not read back at all");
         return bound;
     }
 
-    /** This schema's OWN entries -- the fixture is resolver output, from before an import merged anything in. */
-    private static Map<String, Top> ourEntries(String id) {
-        return ResolvedForm.ownEntries(tson(), id);
-    }
-
-    /** The fixture of each bundled schema that has one, by the identity of its source. */
-    private static final Map<String, String> FIXTURES = Map.of(
-            "meta-resolved.tn", TsonBundledSchemas.META_ID,
-            "core-resolved.tn", TsonBundledSchemas.CORE_ID);
-
-    private static List<Comparison> all() throws Exception {
-        List<Comparison> all = new java.util.ArrayList<>();
-        for (Map.Entry<String, String> fixture : new java.util.TreeMap<>(FIXTURES).entrySet()) {
-            all.add(compare(fixture.getKey(), fixture.getKey(), fixture.getValue()));
-        }
-        return all;
+    /** The kernel's OWN entries -- the fixture is resolver output, from before an import merged anything in. */
+    private static Map<String, Top> ourEntries() {
+        return ResolvedForm.ownEntries(tson(), TsonBundledSchemas.META_ID);
     }
 
     // ── The absolutes ────────────────────────────────────────────────────
 
     /**
-     * Every entry of every fixture binds into this model. Absolute, and the property that was missing for
+     * Every entry of the fixture binds into this model. Absolute, and the property that was missing for
      * most of this project's life: nothing consumed a resolved document, so the value model had drifted from
      * the schema it mirrors in four separate ways without anything noticing.
      */
     @Test
     void everyFixtureEntryReadsBackIntoTheValueModel() throws Exception {
-        for (Comparison comparison : all()) {
-            assertTrue(comparison.fixture().size() > 0, comparison.label() + " bound no entries at all");
-            comparison.fixture().forEach((name, definition) ->
-                    assertNotNull(definition, comparison.label() + ": " + name + " bound to null"));
-        }
+        Map<String, Object> fixture = fixtureEntries();
+        assertTrue(fixture.size() > 0, "meta-resolved.tn bound no entries at all");
+        fixture.forEach((name, definition) -> assertNotNull(definition, name + " bound to null"));
     }
 
     /** And every one of them names something this resolver also produced. */
     @Test
     void everyFixtureEntryHasACounterpartHere() throws Exception {
-        for (Comparison comparison : all()) {
-            var missing = new TreeSet<>(comparison.fixture().keySet());
-            missing.removeAll(comparison.ours().keySet());
-            assertEquals(List.of(), List.copyOf(missing),
-                    comparison.label() + ": the fixture declares entries this resolver does not produce");
-        }
+        var missing = new TreeSet<>(fixtureEntries().keySet());
+        missing.removeAll(ourEntries().keySet());
+        assertEquals(List.of(), List.copyOf(missing), "the fixture declares entries this resolver does not produce");
     }
 
     // ── The substance ────────────────────────────────────────────────────
@@ -108,10 +80,8 @@ class ResolvedFixtureTest {
     /** Both directions: neither side declares an entry the other does not. */
     @Test
     void theEntrySetsAreIdentical() throws Exception {
-        for (Comparison comparison : all()) {
-            assertEquals(new TreeSet<>(comparison.fixture().keySet()), new TreeSet<>(comparison.ours().keySet()),
-                    comparison.label() + ": the two do not declare the same entries");
-        }
+        assertEquals(new TreeSet<>(fixtureEntries().keySet()), new TreeSet<>(ourEntries().keySet()),
+                "the two do not declare the same entries");
     }
 
     /**
@@ -128,11 +98,10 @@ class ResolvedFixtureTest {
      */
     @Test
     void everyEntryResolvesIdentically() throws Exception {
-        for (Comparison comparison : all()) {
-            comparison.fixture().forEach((name, fixtureDefinition) -> assertEquals(
-                    ResolvedForm.rendered(fixtureDefinition), ResolvedForm.rendered(comparison.ours().get(name)),
-                    comparison.label() + ": " + name + " does not resolve to what the fixture records"));
-        }
+        Map<String, Top> ours = ourEntries();
+        fixtureEntries().forEach((name, fixtureDefinition) -> assertEquals(
+                ResolvedForm.rendered(fixtureDefinition), ResolvedForm.rendered(ours.get(name)),
+                name + " does not resolve to what the fixture records"));
     }
 
     /**
@@ -143,14 +112,12 @@ class ResolvedFixtureTest {
      */
     @Test
     void everyKeyCarriesTheSameAnnotations() throws Exception {
-        for (Map.Entry<String, String> fixture : FIXTURES.entrySet()) {
-            Map<String, List<String>> written = ResolvedForm.fixtureKeyAnnotations(ResolvedForm.fixture(fixture.getKey()));
-            Map<String, List<String>> ours = ResolvedForm.ourKeyAnnotations(tson(), fixture.getValue());
-            assertEquals(written, ours, fixture.getKey() + ": a key's annotations differ from this resolver's");
-        }
-        // Non-vacuous: the kernel marks its atoms, so an empty-equals-empty pass is not available here either.
-        assertTrue(ResolvedForm.fixtureKeyAnnotations(ResolvedForm.fixture("meta-resolved.tn"))
-                .get("meta.count").contains("@atom.ordering:TOTAL"), "meta-resolved.tn marks count @atom.ordering:TOTAL");
+        Map<String, List<String>> written = ResolvedForm.fixtureKeyAnnotations(ResolvedForm.kernelFixture());
+        assertEquals(written, ResolvedForm.ourKeyAnnotations(tson(), TsonBundledSchemas.META_ID),
+                "a key's annotations differ from this resolver's");
+        // Non-vacuous: the kernel marks its atoms, so an empty-equals-empty pass is not available.
+        assertTrue(written.get("meta.count").contains("@atom.ordering:TOTAL"),
+                "meta-resolved.tn marks count @atom.ordering:TOTAL");
     }
 
     /**
@@ -160,31 +127,23 @@ class ResolvedFixtureTest {
      */
     @Test
     void everyDeclaredCompletionCarriesWhatItClosed() throws Exception {
-        for (Map.Entry<String, String> fixture : FIXTURES.entrySet()) {
-            assertEquals(ResolvedForm.markedCompletions(ResolvedForm.fixture(fixture.getKey())),
-                    ResolvedForm.ourCompletions(tson(), fixture.getValue()),
-                    fixture.getKey() + ": a key's @meta.completion differs from this resolver's");
-        }
-        assertEquals(List.of("enum"), ResolvedForm.markedCompletions(ResolvedForm.fixture("meta-resolved.tn"))
-                .get("boolean"), "meta-resolved.tn marks boolean a completion of enum");
+        Map<String, List<String>> written = ResolvedForm.markedCompletions(ResolvedForm.kernelFixture());
+        assertEquals(written, ResolvedForm.ourCompletions(tson(), TsonBundledSchemas.META_ID),
+                "a key's @meta.completion differs from this resolver's");
+        assertEquals(List.of("enum"), written.get("boolean"), "meta-resolved.tn marks boolean a completion of enum");
     }
 
     /**
-     * <b>And every entry's value carries the same annotations</b> -- {@code @meta.annotation} on the kernel's and
-     * core's annotation types, {@code @atom.ordering}/{@code @atom.bounded} on meta's -- read from the fixture's text and
+     * <b>And every entry's value carries the same annotations</b> -- {@code @meta.annotation} on the kernel's
+     * annotation types, {@code @atom.ordering}/{@code @atom.bounded} on its atoms -- read from the fixture's text and
      * from this resolver's entry facts, a value's Java shape having no slot for them.
      */
     @Test
     void everyValueCarriesTheSameAnnotations() throws Exception {
-        for (Map.Entry<String, String> fixture : FIXTURES.entrySet()) {
-            Map<String, List<String>> written = ResolvedForm.fixtureValueAnnotations(
-                    ResolvedForm.fixture(fixture.getKey()));
-            Map<String, List<String>> ours = ResolvedForm.ourValueAnnotations(tson(), fixture.getValue());
-            assertEquals(written, ours, fixture.getKey() + ": a value's annotations differ from this resolver's");
-        }
+        Map<String, List<String>> written = ResolvedForm.fixtureValueAnnotations(ResolvedForm.kernelFixture());
+        assertEquals(written, ResolvedForm.ourValueAnnotations(tson(), TsonBundledSchemas.META_ID),
+                "a value's annotations differ from this resolver's");
         // Non-vacuous: the kernel marks its annotation types on their values.
-        assertTrue(ResolvedForm.fixtureValueAnnotations(ResolvedForm.fixture("meta-resolved.tn"))
-                .get("doc").contains("@meta.annotation"),
-                "meta-resolved.tn marks doc's value @meta.annotation");
+        assertTrue(written.get("doc").contains("@meta.annotation"), "meta-resolved.tn marks doc's value @meta.annotation");
     }
 }

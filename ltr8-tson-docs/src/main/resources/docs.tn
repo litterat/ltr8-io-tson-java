@@ -1,0 +1,29 @@
+!!id:"https://tson.io/2027/41/m/docs.tn?sha256=eb72cbc44b7db2361bfb2d70dacdcd6d58be8971aad3a9ba14ef110ff0db5a92"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
+@doc:"""
+  The TSON documentation library: annotations for the human-readable side of
+  a schema, none of which changes what a type admits ([TSON-SCHEMA] §6). A
+  schema imports it, or core.tn, to write them: `@title:"Order"`.
+  """
+!schema {
+  @doc:"""
+    Marks a definition or field as deprecated, written bare before it:
+    `@deprecated`.
+    """
+  deprecated => @meta.annotation void
+
+  @doc:"A short human-readable name for a definition or field."
+  title => @meta.annotation text
+
+  @doc:"""
+    A note for a schema's maintainers, which a documentation tool leaves out.
+    """
+  comment => @meta.annotation text
+
+  @doc:"""
+    Example values for a definition or field. Each is the text a reader is
+    shown, conventionally the value in TSON notation, and nothing parses or
+    checks one.
+    """
+  examples => @meta.annotation [text]
+}

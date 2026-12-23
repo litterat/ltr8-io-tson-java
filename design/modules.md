@@ -95,12 +95,13 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `schema.meta` types directly. `schema.meta` names no `tson-compiler` type; where it needs one structurally it declares a
   local stand-in (`schema.meta.Token` mirrors `ast.TokenValue`/`TokenForm`; `tson-base`'s `SourcePosition` is an interface
   `tson-compiler`'s `Position` implements), converted at the one spot that needs it.
-- **`tson-atom`** — `io.ltr8.tson.atom`: the standard list, `StandardLibraries` (the seven documents a processor
+- **`tson-atom`** — `io.ltr8.tson.atom`: the standard list, `StandardLibraries` (the eight documents a processor
   links by default, the kernel first, each with the atoms it declares) and `StandardAtoms`, the vocabulary they make.
   **A list, not a vocabulary**: each library's atoms are its own module's and the kernel's `tson-schema`'s, so what is
   here is which of them make the default. Depends on `tson-schema`, `tson-base`, `ltr8-tson-numeric`,
   `ltr8-tson-binary`, `ltr8-tson-internet`, `ltr8-tson-uuid` and `ltr8-tson-http` (transitively:
-  `StandardLibraries.NUMERIC`, `BINARY`, `NET`, `UUID` and `HTTP` are their libraries).
+  `StandardLibraries.NUMERIC`, `BINARY`, `NET`, `UUID` and `HTTP` are their libraries), and on `ltr8-tson-docs` not
+  transitively: `StandardLibraries.DOCS` is a `TsonLibrary`, and the library binds no class a caller would name.
 - **`ltr8-tson-temporal`** — `io.ltr8.tson.temporal`: temporal.tn's library whole, `TsonTemporal` (`ID`, `SHA256`,
   `LIBRARY`) and the parsers, package-private, reached through the library's atoms; and `temporal.schema`, the five
   constraint records. **The records are a package of their own**: they are the library's data, bound from a schema
@@ -150,6 +151,12 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-atom` or the other. **Standard libraries**, on internet's terms: core.tn imports both, so
   `StandardLibraries.UUID` and `HTTP` are their libraries, listed before `CORE`, and `tson-atom` requires both modules
   transitively.
+- **`ltr8-tson-docs`** — `io.ltr8.tson.docs`: docs.tn's library, `TsonDocs`, the document alone. **The
+  documentation annotations are a library of their own**: `deprecated`, `title`, `comment` and `examples` change
+  nothing a type admits and need nothing but the kernel, and a schema importing a data-format library alone may
+  declare their names for itself. No atom, no record, no `.schema` package: an annotation is a type read as any type
+  is. Depends on `tson-schema` alone, and on nothing of `tson-atom`. **A standard library**: core.tn imports docs.tn,
+  so `StandardLibraries.DOCS` is its library, listed before `CORE`, and `Tson.standard()` serves it.
 - **`ltr8-tson-binary`** — `io.ltr8.tson.binary`: binary.tn's library, `TsonBinary`, the `bytes` family, its
   parser package-private and its record `BytesType` in `binary.schema`, on temporal's terms. **The kernel reads
   nothing through the family**: no kernel declaration names `bytes` or a `binary.*` entry, so neither the kernel's

@@ -919,8 +919,8 @@ that parses them.
 
 **What is running.** The behaviour below, which the text of Parts 1 and 2 does not state: `core.tn` and
 `temporal.tn` are changed, and the two parts are not.
-- `core.tn` imports `numeric.tn`, `binary.tn`, `net.tn`, `uuid.tn` and `http.tn` (#29, #31). A schema writing
-  `date`, `time`,
+- `core.tn` imports `numeric.tn`, `binary.tn`, `net.tn`, `uuid.tn`, `http.tn` and `docs.tn` (#29, #31, #33). A
+  schema writing `date`, `time`,
   `datetime`, `duration` or `period` imports `temporal.tn`, and in a schema whose closure does not hold it those names
   and `temporal` are free.
 - A processor is built over the kernel and the libraries it is given. The vocabulary a document with no import has
@@ -931,17 +931,17 @@ that parses them.
 - `policy.tn` is held the same way, though it declares no built-in name: a processor not given its library refuses a
   document or schema importing it as one that cannot be obtained, the identity named, and a deployment's policy
   document reads only under a processor given it. The processor built with no libraries named holds the kernel,
-  `numeric.tn`, `binary.tn`, `net.tn`, `uuid.tn`, `http.tn` and `core.tn`. One built over the kernel alone has no
+  `numeric.tn`, `binary.tn`, `net.tn`, `uuid.tn`, `http.tn`, `docs.tn` and `core.tn`. One built over the kernel alone has no
   integer type, which is `numeric.tn`'s (#30): `!integer` and `!int64` are outside its vocabulary, and a number token
   with no type annotation still resolves by base type resolution ([TSON-DATA] §4). It has no `!bytes` either, which
   is `binary.tn`'s (#31).
-- The `tson` command and the Class 2 conformance runner are built over all six libraries and policy.tn's, the
-  Class 1 runner over the six: the corpus exercises every row and every bundled document.
+- The `tson` command and the Class 2 conformance runner are built over all seven libraries and policy.tn's, the
+  Class 1 runner over the seven: the corpus exercises every row and every bundled document.
 
 **The statements it diverges from.**
 - §9: "Implementations MUST pre-load the kernel (§3.4, §10.1) and SHOULD pre-load the libraries", over "Six bundled
   documents". A processor here pre-loads the kernel and the documents of the libraries it is given, so one given
-  neither temporal.tn's nor policy.tn's pre-loads seven of the nine (#29, #31).
+  neither temporal.tn's nor policy.tn's pre-loads eight of the ten (#29, #31, #33).
 - §1.5's artifact table: `core.tn` is "The bundle: imports the three libraries".
 - §1.6: the first example imports `core.tn` alone and writes `due?: date`. It is refused, `date` unresolved, until
   it imports `temporal.tn` too.
@@ -1370,9 +1370,70 @@ and their instances, forms the kernel's already writes, so it checks the library
 itself, and each library that becomes a document of its own (#29, #31) would add one more artifact to publish and keep
 in step.
 
-**What is running.** This implementation carries `meta-resolved.tn` and `core-resolved.tn` and compares its resolver's
-output with both. No library document has a fixture, so nothing outside this implementation states a library's
-resolved output.
+**What is running.** This implementation carries `meta-resolved.tn` alone and compares its resolver's output with it.
+No other bundled document has a fixture, `core.tn`'s included: it declares nothing (#33), so its fixture would state
+nothing beyond its header. Nothing outside this implementation states a library's resolved output.
 
-**Suggested resolution.** §1.5 and §13.2 list the kernel's fixture, and core's while core is a published document;
-the three library rows go. This entry is a proposal: the published text is unchanged.
+**Suggested resolution.** §1.5 and §13.2 list the kernel's fixture alone; the three library rows and core's go. This
+entry is a proposal: the published text is unchanged.
+
+## 33. §6, §9, §1.5, §3.3.3, §13.2: the author annotations are a library of their own, and `core.tn` declares nothing
+
+**The problem.** §6 and §9 give `core.tn` two jobs: it is the bundle, one import standing for the libraries, and it
+declares the six author annotations, `deprecated`, `title`, `comment`, `examples`, `read_only` and `write_only`. The
+two do not belong together. Four of the annotations are documentation: they state the human-readable side of a schema
+and change nothing a type admits, need nothing but the kernel, and are the place a documentation vocabulary grows (a
+language tag for a text, a text format beside `doc`'s). A schema importing a data-format library alone has none of
+them, and can have them only by importing every library `core.tn` bundles. The other two, `read_only` and
+`write_only`, are no documentation: they state which way an API's consumer may move a field's value, which is an API
+description's vocabulary and not a schema's, and §6 says nothing of what a processor or a consumer does with either.
+
+**What is running.** The layout below, on this branch's bundled schemas and the engine; the text of Parts 1 and 2 is not
+changed, and the statements it diverges from are listed after it.
+- **`docs.tn`** (`https://tson.io/2027/41/m/docs.tn`) imports the kernel alone and declares four entries at its root
+  and no map, each as `core.tn` declared it, the same body, `@meta.annotation` and `@doc`: `deprecated` (`void`),
+  `title` and `comment` (`text`), and `examples` (`[text]`). A schema importing it alone writes `@title:"Order"`,
+  `@deprecated`, `@comment:"…"` and `@examples:["…"]`, and reserves the four names.
+- **`core.tn` declares nothing**: its root schema map is empty (#25), and it imports `docs.tn` beside `numeric.tn`,
+  `binary.tn`, `net.tn`, `uuid.tn` and `http.tn`. A schema importing `core.tn` writes the four as it did, reached
+  through that import.
+- **`read_only` and `write_only` are declared by no bundled document.** In a schema whose closure declares neither,
+  `@read_only` and `@write_only` are the resolver error any annotation naming no type is (§3.3.3), a `core.tn` closure
+  included, and a schema may declare either name for itself.
+- **A schema importing the kernel alone has none of the four**: `@title` there names no type, and the schema may
+  declare `title` and the rest itself, as it could before.
+- **A processor holds `docs.tn` as it holds `numeric.tn`** (#24): the processor built with no libraries named holds it.
+  It declares no atom, so a schemaless document's vocabulary is unchanged.
+- The resolver-output fixture for `core.tn` is not carried (#32).
+
+**The statements it diverges from.**
+- §1.5's artifact table: `core.tn` is "The bundle: imports the three libraries, and declares the author annotations
+  (§6, §9)"; `docs.tn` has no row, and "eleven companion artifacts" does not count it.
+- §2.2.3: a schema importing `core.tn` reserves "the libraries' and `core.tn`'s roots"; `core.tn` has none, and the
+  four names are `docs.tn`'s.
+- §3.3.3: "`@title` core's root entry"; it is `docs.tn`'s. And "`core.tn` declares the author annotations
+  `deprecated`, `title`, `comment`, `examples`, `read_only` and `write_only`"; `docs.tn` declares the first four, and
+  no bundled document the last two.
+- §6's list of advisory annotations: "**Core's author annotations**", with "the void presence markers `@deprecated`,
+  `@read_only` and `@write_only`", and "A schema importing the libraries without `core.tn` may declare annotations of
+  those names itself"; the markers are `@deprecated` alone, the four are `docs.tn`'s, and a schema whose closure does
+  not hold `docs.tn` may declare them.
+- §9: "Six bundled documents" (#29, #31: there are ten with `docs.tn`). Its table: the `core.tn` row's roots are "the
+  author annotations `deprecated`, `title`, `comment`, `examples`, `read_only`, `write_only`", where it has none, and
+  there is no row for `docs.tn`. And "`core.tn` holds the author annotations and nothing else, so that a schema
+  importing a library alone may declare `title` or `deprecated` for itself"; `core.tn` holds nothing, and `docs.tn` the
+  four.
+- §13.2 has no row for `docs.tn`; its `core.tn` row carries the changed document's digest.
+
+[TSON-DATA] names none of the six as a bundled document's, and [TSON-JSON] names none of them, so neither is edited.
+
+**What it costs.** A schema importing a library without `core.tn` and writing `@title` imports `docs.tn` beside it;
+one importing `core.tn` changes nothing for the four. A schema writing `@read_only` or `@write_only` under `core.tn` is
+refused until it declares the mark itself, so the two lose their one shared spelling. `docs.tn` is one more bundled
+document, and its library one more in the standard list. `core.tn`'s content and identity change, so this is a
+revision's change and not an erratum.
+
+**Suggested resolution.** §9 lists `docs.tn` with a row of its own, roots `deprecated`, `title`, `comment` and
+`examples` and no map, and the `core.tn` row imports it and declares nothing; its paragraph on what `core.tn` holds
+says so. §6's list names "`docs.tn`'s documentation annotations" with `@deprecated` the one presence marker, and drops
+`@read_only` and `@write_only`; §3.3.3, §2.2.3 and §1.5 follow, and §13.2 gains the row.

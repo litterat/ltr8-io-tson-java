@@ -1594,13 +1594,13 @@ class DefinitionResolverTest {
      */
     private static TsonCompiledVocabulary compiledBundled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID, TsonBinary.ID,
-                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
+                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, StandardLibraries.DOCS.id(), TsonBundledSchemas.CORE_ID);
     }
 
     /** The same, with net.tn resolved and registered over the kernel: its constructors are its own, under {@code net}. */
     private static TsonCompiledVocabulary netCompiled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID, TsonBinary.ID,
-                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonBundledSchemas.CORE_ID);
+                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, StandardLibraries.DOCS.id(), TsonBundledSchemas.CORE_ID);
     }
 
     /** The kernel and numeric.tn, whose integer family is its own. */

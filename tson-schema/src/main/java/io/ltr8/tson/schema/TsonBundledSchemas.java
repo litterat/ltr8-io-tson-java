@@ -11,11 +11,11 @@ import java.util.regex.Pattern;
 /**
  * The real, published identities of two of the schema documents this library bundles and pre-loads -- meta (the
  * kernel: the one wait cycle a processor closes by pre-loading, every name it references and the concepts that belong
- * with them, [TSON-SCHEMA] §3.4) and core (importing the libraries but temporal, and declaring the author
- * annotations) -- plus {@link #fetch}, their raw source text, straight off this module's own classpath. Every other
- * bundled document -- the data-format libraries and policy, the processor policy's vocabulary -- is its own module's
- * ({@code ltr8-tson-numeric}, {@code ltr8-tson-binary}, {@code ltr8-tson-temporal} and the rest), which holds its
- * identity and its text.
+ * with them, [TSON-SCHEMA] §3.4) and core (importing the libraries but temporal, and declaring nothing) -- plus
+ * {@link #fetch}, their raw source text, straight off this module's own classpath. Every other bundled document --
+ * the data-format libraries, the documentation library and policy, the processor policy's vocabulary -- is its own
+ * module's ({@code ltr8-tson-numeric}, {@code ltr8-tson-docs}, {@code ltr8-tson-temporal} and the rest), which holds
+ * its identity and its text.
  * Each document's root holds the vocabulary an author writes, and its machinery sits under open nested maps: the
  * kernel's under three ({@link KernelNames}), the libraries' constructors under {@code numeric}, {@code binary},
  * {@code temporal}, {@code net} and {@code http}, maps of their own.
@@ -53,7 +53,7 @@ public final class TsonBundledSchemas {
     public static final String META_SHA256 = "6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2";
 
     /** core's own published content-hash digest -- the {@code ?sha256=} on {@code core.tn}'s {@code !!id}. */
-    public static final String CORE_SHA256 = "cd869645b157f575a81974d164a77a6e8f293b3ab3908cffae9a8c0a88ff21f6";
+    public static final String CORE_SHA256 = "3fab40deca2ddbaf7d853be79eef20946569e3566a590d49e5093709670bd654";
 
     private static final Map<String, String> RESOURCES = Map.of(
             SchemaReference.parse(META_ID).identity(), "/meta.tn",

@@ -33,7 +33,7 @@ dependencies {
     // a policy document composes the library.
     testImplementation(project(":ltr8-tson-temporal"))
     testImplementation(project(":ltr8-tson-policy"))
-    // meta.tn's and core.tn's resolved forms, read off the classpath by the tests that hold the resolver to them.
+    // meta.tn's resolved form, read off the classpath by the tests that hold the resolver to it.
     testRuntimeOnly(project(":tson-schema", "testResources"))
 
     testImplementation(platform("org.junit:junit-bom:6.0.3"))

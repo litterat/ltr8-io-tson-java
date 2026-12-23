@@ -27,8 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
  *
  * <p>A parametric entry is a parametric record: a {@code !meta.record} carrying {@code parameters}, each a type written
  * where it stands as its name, a reference value, so the record is read against {@code record}'s own vocabulary as any
- * record is. The tests below hold that against real documents: the published fixtures validate, a parametric record
- * validates and reads back with its parameters, and every entry with parameters is one.
+ * record is. The tests below hold that against real documents: the kernel's published fixture validates, a parametric
+ * record validates and reads back with its parameters, and every entry with parameters is one.
  */
 class ParametricEntryResolvedFormTest {
 
@@ -48,20 +48,17 @@ class ParametricEntryResolvedFormTest {
     // ── What holds today, and must go on holding ─────────────────────────
 
     /**
-     * <b>The published resolver-output fixtures are valid data under the schema each names.</b> §1.3 makes
+     * <b>The kernel's published resolver-output fixture is valid data under the schema it names.</b> §1.3 makes
      * producing a resolved schema value a MUST and §8 fixes its serialization, so this is the baseline claim
-     * of §8's whole output form -- and the fixtures are the spec's own statement of it, not this
+     * of §8's whole output form -- and the fixture is the spec's own statement of it, not this
      * implementation's.
      *
      * <p>The kernel declares no parametric record, so this is a regression guard over closed entries.
      */
     @Test
-    void everyPublishedResolvedFixtureValidatesAgainstItsGoverningSchema() throws Exception {
-        Tson tson = tson();
-        for (String fixture : List.of("meta-resolved.tn", "core-resolved.tn")) {
-            assertEquals(List.of(), ResolvedForm.validateResolved(tson, ResolvedForm.fixture(fixture)),
-                    () -> fixture + " does not validate against the schema it names");
-        }
+    void theKernelsResolvedFixtureValidatesAgainstItsGoverningSchema() throws Exception {
+        assertEquals(List.of(), ResolvedForm.validateResolved(tson(), ResolvedForm.kernelFixture()),
+                "meta-resolved.tn does not validate against the schema it names");
     }
 
     // ── A parametric record's resolved form ───────────────────────────────────
