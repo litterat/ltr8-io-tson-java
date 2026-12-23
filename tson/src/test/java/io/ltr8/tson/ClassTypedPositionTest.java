@@ -45,7 +45,7 @@ class ClassTypedPositionTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/typed.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               box => { i?: int32?  b?: int8?  s?: text?  d?: float64?  flag?: boolean? }
             }

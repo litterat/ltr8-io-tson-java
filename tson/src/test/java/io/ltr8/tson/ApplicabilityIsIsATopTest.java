@@ -42,7 +42,7 @@ class ApplicabilityIsIsATopTest {
         String source = """
                 !!id:"https://example.test/u.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                 %s }
                 """.formatted(declarations);
@@ -77,7 +77,7 @@ class ApplicabilityIsIsATopTest {
         String source = """
                 !!id:"https://example.test/u.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   bare    => int32
                   closed  => !meta.alias { target: int32 }
@@ -116,7 +116,7 @@ class ApplicabilityIsIsATopTest {
             String user = """
                     !!id:"https://example.test/u.tn"
                     !!import:"https://example.test/m.tn"
-                    !!import:"https://tson.io/2027/41/m/core.tn"
+                    !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                     !schema { tags => !%s { element_type: text } }
                     """.formatted(head);
             List<Diagnostic> problems = BundledTson.of(ProcessorConfig.defaults()

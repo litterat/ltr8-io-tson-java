@@ -56,7 +56,7 @@ class ExternLoadingTest {
         TsonSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
                 extern("a", ORDER_1, "order") + extern("b", ORDER_2, "order") + extern("c", ORDER_1, "card"),
                 "https://example.test/shared.tn"));
-        assertEquals(List.of(SchemaReference.parse(ExternWorld.CORE).identity(),
+        assertEquals(List.of(SchemaReference.parse(ExternWorld.LIBRARIES).identity(),
                 SchemaReference.parse("https://example.test/shared.tn").identity(),
                 SchemaReference.parse(ORDER_1).identity(), SchemaReference.parse(ORDER_2).identity()),
                 linked.dependencies());

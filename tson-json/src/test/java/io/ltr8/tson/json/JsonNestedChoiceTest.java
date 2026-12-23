@@ -29,7 +29,7 @@ class JsonNestedChoiceTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/json-nested-choice.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               narrow       => ( int32 | text )
               narrow_alias => narrow
@@ -146,13 +146,13 @@ class JsonNestedChoiceTest {
         String subject = "https://example.test/json-nested-choice-externs.tn";
         Map<String, String> documents = Map.of(foreign, """
                 !!id:"%s"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   narrow => ( int32 | text )
                 }""".formatted(foreign), subject, """
                 !!id:"%s"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   narrow_x => !meta.extern { schema: "%s"  type: narrow }
                   outer    => ( boolean | narrow_x )
@@ -175,7 +175,7 @@ class JsonNestedChoiceTest {
         String refused = """
                 !!id:"https://example.test/json-nested-choice-refused.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   a      => { x: text }
                   b      => { y: text }

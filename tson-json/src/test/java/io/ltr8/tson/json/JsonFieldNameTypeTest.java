@@ -23,7 +23,7 @@ class JsonFieldNameTypeTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/json-field-names.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               json_name => !unicode.identifier_type { start_add: "@$" }
               node => !meta.record { name_type: json_name  fields: {

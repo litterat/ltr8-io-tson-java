@@ -1,6 +1,5 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -27,7 +26,7 @@ class SchemaLinkedInTest {
                 !!id:"%s"
                 !!import:"%s"
                 !schema { thing => { t: text } }
-                """.formatted(SUBJECT, TsonBundledSchemas.CORE_ID));
+                """.formatted(SUBJECT, BundledLibraries.TEST_ID));
 
         assertSame(tson.schemaRegistry(), resolved.registry());
         assertSame(resolved, tson.schemaRegistry().get(SUBJECT).orElseThrow());

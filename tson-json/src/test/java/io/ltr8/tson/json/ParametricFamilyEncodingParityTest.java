@@ -8,6 +8,7 @@ import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTson;
@@ -45,7 +46,7 @@ class ParametricFamilyEncodingParityTest {
             !!import:"%s"
             !!import:"%s"
             !schema
-            """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            """.formatted("%s", TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     /** An abstract record states the selector, a parametric record composes it, and each member pins it -- by the pin. */
     private static final String SEALED = HEADER.formatted("tsealed") + """

@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class JsonExternChoiceTagTest {
 
-    static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
     static final String A1 = "https://example.test/a1.tn";
     static final String A2 = "https://example.test/a2.tn";
     static final String ENV = "https://example.test/env.tn";
@@ -87,7 +87,7 @@ class JsonExternChoiceTagTest {
     }
 
     static void schema(String id, String body) {
-        DOCUMENTS.put(id, "!!id:\"" + id + "\"\n!!import:\"" + CORE + "\"\n!schema {\n" + body.indent(2) + "}\n");
+        DOCUMENTS.put(id, "!!id:\"" + id + "\"\n!!import:\"" + LIBRARIES + "\"\n!schema {\n" + body.indent(2) + "}\n");
     }
 
     static String extern(String entry, String schema, String type) {

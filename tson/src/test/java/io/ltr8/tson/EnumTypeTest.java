@@ -4,6 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.EnumBody;
@@ -34,7 +35,7 @@ class EnumTypeTest {
             !!import:"%s"
             !!import:"%s"
             !schema
-            """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            """.formatted("%s", TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     private static String schema(String name, String body) {
         return HEADER.formatted(name) + body;

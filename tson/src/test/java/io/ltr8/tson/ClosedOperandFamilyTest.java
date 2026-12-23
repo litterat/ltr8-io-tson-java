@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.tree.TsonValue;
@@ -51,7 +52,7 @@ class ClosedOperandFamilyTest {
                 !!import:"%s"
                 !schema {
                 %s}
-                """.formatted(id, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, body);
+                """.formatted(id, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, body);
     }
 
     private static TsonValue read(String id, String body, String document) {

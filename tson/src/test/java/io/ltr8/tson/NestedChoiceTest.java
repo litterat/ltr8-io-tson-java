@@ -31,7 +31,7 @@ class NestedChoiceTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/nested-choice.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               narrow       => ( int32 | text )
               narrow_alias => narrow
@@ -76,7 +76,7 @@ class NestedChoiceTest {
                   b      => { y: text }
                   either => ( a | b )
                 %s
-                }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations));
+                }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, declarations));
     }
 
     private static Diagnostic schemaRefusal(String declarations) {
@@ -143,7 +143,7 @@ class NestedChoiceTest {
         String refused = """
                 !!id:"https://example.test/nested-choice-refused.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   a      => { x: text }
                   b      => { y: text }
@@ -179,7 +179,7 @@ class NestedChoiceTest {
                   b      => { y: text }
                   either => ( a | b )
                 %s
-                }""".formatted(EXTERNS, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations);
+                }""".formatted(EXTERNS, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, declarations);
     }
 
     private static String extern(String entry, String type) {
@@ -197,7 +197,7 @@ class NestedChoiceTest {
                   either => ( a | b )
                   held   => either
                   narrow => ( int32 | text )
-                }""".formatted(FOREIGN, TsonBundledSchemas.CORE_ID), EXTERNS, subject);
+                }""".formatted(FOREIGN, BundledLibraries.TEST_ID), EXTERNS, subject);
         return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) documents::get)));
     }
 

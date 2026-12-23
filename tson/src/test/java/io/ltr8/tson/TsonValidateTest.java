@@ -26,7 +26,7 @@ class TsonValidateTest {
     private static final String POINT_SCHEMA = """
             !!id:"https://example.test/point-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema { point => { x: int32  y: int32 } }
             """;
 
@@ -109,7 +109,7 @@ class TsonValidateTest {
     @Test
     void anUnknownRootTypeNamesWhatTheSchemaDoesDeclare() {
         // The root-position analogue of UNRECOGNIZED_FIELD: the prose suggests the nearest declared name and
-        // `expected` carries the whole closed set, including the core.tn entries the !!import flattens
+        // `expected` carries the whole closed set, including the libraries' entries the !!import flattens
         // in -- which is why the prose lists only a few of them rather than all.
         List<Diagnostic> problems = tsonWithPoint().validate("""
                 !!import:"https://example.test/point-1.tn"
@@ -227,7 +227,7 @@ class TsonValidateTest {
         // record the absence rather than refuse the document, and refuse the pin when one arrives.
         String oneLine = "!!id:\"https://example.test/one-1.tn\" "
                 + "!!import:\"https://tson.io/2027/41/m/meta.tn\" "
-                + "!!import:\"https://tson.io/2027/41/m/core.tn\" !schema { point => { x: int32 } }";
+                + "!!import:\"https://tson.io/2027/41/io/ltr8/test/libraries.tn\" !schema { point => { x: int32 } }";
         Tson tson = BundledTson.of();
         tson.resolve(oneLine);
 
@@ -308,7 +308,7 @@ class TsonValidateTest {
      * positions through resolution -- {@code schemaPosition} was dead in production until they did.
      *
      * <p><b>The schema end is the author's own path, not the leaf the constraint came from.</b> {@code y}'s
-     * type is {@code int32}, declared in core.tn, and naming <em>that</em> would send a reader to a file they
+     * type is {@code int32}, declared in numeric.tn, and naming <em>that</em> would send a reader to a file they
      * did not write, at a line past the end of the four-line schema their data named -- while never mentioning
      * the field they can actually edit. So the pointer is {@code /point/y} and the identity is point-1.tn's:
      * JSON Schema 2020-12 §12.3's {@code keywordLocation}, which likewise follows the validation path rather
@@ -342,7 +342,7 @@ class TsonValidateTest {
         tson.resolve("""
                 !!id:"https://example.test/nested-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   person => { home: address }
 
@@ -363,7 +363,7 @@ class TsonValidateTest {
      * A read whose root is not a record has no enclosing declaration to anchor on, so the reader's own is
      * taken -- and for an imported type that is the schema which <em>declared</em> it, which is the whole
      * reason {@code TsonSchemaLinker} keeps each merged entry's origin. Nothing encloses {@code int32} here,
-     * so nothing displaces core.tn.
+     * so nothing displaces numeric.tn.
      */
     @Test
     void aRootValueWithNoEnclosingRecordCarriesItsOwnDeclaringSchema() {
@@ -386,7 +386,7 @@ class TsonValidateTest {
         tson.resolve("""
                 !!id:"https://example.test/tags-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { tagged => { tags: [text] } }
                 """);
 
@@ -446,7 +446,7 @@ class TsonValidateTest {
         String schema = """
                 !!id:"https://example.test/pct-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   my_percentage => !integer ^ { min: 1  max: 100 }
                   reading => { pct: my_percentage }
@@ -501,7 +501,7 @@ class TsonValidateTest {
         String schema = """
                 !!id:"https://example.test/facets-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://tson.io/2027/41/m/temporal.tn"
                 !schema {
                   status => !enum [PENDING SHIPPED DELIVERED]

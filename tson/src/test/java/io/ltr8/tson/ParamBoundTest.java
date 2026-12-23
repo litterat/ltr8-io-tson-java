@@ -28,7 +28,7 @@ class ParamBoundTest {
     private static final String HEADER = """
             !!id:"https://example.test/bounds-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema
             """;
 
@@ -153,7 +153,7 @@ class ParamBoundTest {
         String imported = """
                 !!id:"https://example.test/boxes.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { boxed => <T: text> { a: T } }
                 """;
         Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(
@@ -161,7 +161,7 @@ class ParamBoundTest {
         String importing = """
                 !!id:"https://example.test/rebox.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://example.test/boxes.tn"
                 !schema { rebox => <T> { b: boxed<T> } }
                 """;

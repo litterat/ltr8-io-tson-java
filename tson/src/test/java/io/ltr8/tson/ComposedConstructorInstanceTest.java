@@ -43,7 +43,7 @@ class ComposedConstructorInstanceTest {
         return """
                 !!id:"https://example.test/composed.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   my_list => meta.array & { min_items?: = 1 }
                 """ + body + "\n}\n";

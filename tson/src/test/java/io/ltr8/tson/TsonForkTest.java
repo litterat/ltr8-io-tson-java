@@ -2,7 +2,6 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.LimitsPolicy;
-import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
@@ -33,7 +32,7 @@ class TsonForkTest {
                 !!id:"%s"
                 !!import:"%s"
                 !schema { %s }
-                """.formatted(SUBJECT, TsonBundledSchemas.CORE_ID, body);
+                """.formatted(SUBJECT, BundledLibraries.TEST_ID, body);
     }
 
     private static String data(String root) {
@@ -108,7 +107,7 @@ class TsonForkTest {
         TsonSchema lib = registry.get(LIB).orElseThrow();
         TsonSchema temporal = registry.get(TsonTemporal.ID).orElseThrow();
 
-        for (TsonSchema held : List.of(user, lib, temporal, registry.get(TsonBundledSchemas.CORE_ID).orElseThrow())) {
+        for (TsonSchema held : List.of(user, lib, temporal, registry.get(BundledLibraries.TEST_ID).orElseThrow())) {
             assertSame(registry, held.registry(), held.id());
         }
         assertSame(lib, user.externTarget("o1").orElseThrow().foreign());

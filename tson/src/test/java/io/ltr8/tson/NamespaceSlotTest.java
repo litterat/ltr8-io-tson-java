@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.TsonSchema;
@@ -37,7 +38,7 @@ class NamespaceSlotTest {
             !!import:"%s"
             !schema {
               person => { name: text  age?: integer  nick?: text }
-            }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     /** A fresh instance, binding the schema model as resolved output does. */
     private static Tson tson() {
@@ -70,7 +71,7 @@ class NamespaceSlotTest {
                   name => { type: text }
                   age  => { type: integer  optional: true }
                   nick => { type: text  optional: true }
-                } } }""", List.of(TsonBundledSchemas.CORE_ID));
+                } } }""", List.of(BundledLibraries.TEST_ID));
         RecordBody back = assertInstanceOf(RecordBody.class, read.get("person"));
         assertEquals(List.of("name", "age", "nick"), List.copyOf(back.fields().keySet()));
         assertEquals(ResolvedForm.rendered(person.fields()), ResolvedForm.rendered(back.fields()));

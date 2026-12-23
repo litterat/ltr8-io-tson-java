@@ -8,6 +8,7 @@ import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.bundled.BundledTson;
@@ -56,7 +57,7 @@ class SealedFactoryEncodingParityTest {
               pong => msg_of<pong_bodies> & { kind?: = "pong" }
 
               channel => { m: msg }
-            }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     /** A rule as both encodings must state it: which rule, where in the data, the constraint, and the prose. */
     private record Rule(Diagnostic.Code code, String path, String expected, String message) {

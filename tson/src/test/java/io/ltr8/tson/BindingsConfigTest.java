@@ -27,7 +27,7 @@ class BindingsConfigTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/orders.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               order => { sku: text  quantity: int32  when: datetime }
@@ -53,7 +53,7 @@ class BindingsConfigTest {
     private static final String SHORT_SCHEMA = """
             !!id:"https://example.test/orders.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               order => { sku: text  quantity: int32 }
             }

@@ -49,7 +49,7 @@ class KernelUnderMetaTest {
     private static final String DOCS = TsonDocs.LIBRARY.id();
 
     private static List<Diagnostic> problems(String body) {
-        return problems("https://tson.io/2027/41/m/core.tn", body);
+        return problems("https://tson.io/2027/41/io/ltr8/test/libraries.tn", body);
     }
 
     private static List<Diagnostic> problems(String imported, String body) {
@@ -128,7 +128,7 @@ class KernelUnderMetaTest {
     /**
      * {@code uuid} and {@code media_type} are uuid.tn's and http.tn's, not net.tn's: a schema importing net.tn alone
      * names neither and may declare both names and the map {@code http} itself, and one importing either document
-     * alone, or core.tn, which imports both, writes them.
+     * alone, or the tests' document, which imports both, writes them.
      */
     @Test
     void theUuidAndMediaTypeFamiliesAreTheirOwnDocumentsAndNotNetTns() {
@@ -149,19 +149,19 @@ class KernelUnderMetaTest {
                 page => { type: media_type }
                 json => !http.media_type_type { suffixes: [json] }
                 """));
-        assertEquals(List.of(), problems(TsonBundledSchemas.CORE_ID, """
+        assertEquals(List.of(), problems(BundledLibraries.TEST_ID, """
                 page => { id: uuid  type: media_type }
                 json => !http.media_type_type { suffixes: [json] }
                 """));
-        for (String imported : List.of(TsonHttp.ID, TsonBundledSchemas.CORE_ID)) {
+        for (String imported : List.of(TsonHttp.ID, BundledLibraries.TEST_ID)) {
             assertFalse(problems(imported, "http => { n: meta.count }").isEmpty(), imported);
         }
     }
 
     /**
      * The documentation annotations are docs.tn's: a schema importing it alone writes them, one importing the kernel
-     * alone has none of them and may declare the names itself, and one importing core.tn reaches them through its
-     * import of docs.tn.
+     * alone has none of them and may declare the names itself, and one importing the tests' document reaches them
+     * through its import of docs.tn.
      */
     @Test
     void theDocumentationAnnotationsAreDocsTns() {
@@ -174,7 +174,7 @@ class KernelUnderMetaTest {
                 }
                 """;
         assertEquals(List.of(), problems(DOCS, annotated));
-        assertEquals(List.of(), problems(TsonBundledSchemas.CORE_ID, annotated));
+        assertEquals(List.of(), problems(BundledLibraries.TEST_ID, annotated));
         String kernel = TsonBundledSchemas.META_ID;
         for (String annotation : List.of("@title:\"Order\"", "@deprecated", "@comment:\"x\"", "@examples:[\"x\"]")) {
             assertFalse(problems(kernel, annotation + " order => { sku: text }").isEmpty(), annotation);
@@ -183,10 +183,10 @@ class KernelUnderMetaTest {
                 title      => { text: text }
                 deprecated => { since: text }
                 """), "a kernel-only schema may declare the names itself");
-        assertEquals(SchemaReference.parse(DOCS).identity(), linked(TsonBundledSchemas.CORE_ID).originOf("title"));
+        assertEquals(SchemaReference.parse(DOCS).identity(), linked(BundledLibraries.TEST_ID).originOf("title"));
     }
 
-    /** No bundled document declares {@code read_only} or {@code write_only}, core.tn's closure included. */
+    /** No bundled document declares {@code read_only} or {@code write_only}, the tests' document's closure included. */
     @Test
     void noBundledDocumentDeclaresReadOnlyOrWriteOnly() {
         for (String annotation : List.of("@read_only", "@write_only")) {
@@ -229,7 +229,7 @@ class KernelUnderMetaTest {
     void metaIsOneOpenNamespaceAcrossItsContributors() {
         TsonSchema linked = BundledTson.of().resolve("""
                 !!id:"https://example.test/contributes.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { meta => !schema { code_type => unicode.text_type & { max_length?: = 4 } } }
                 """);
         Namespace<?> members = (Namespace<?>) ((ValueEntry) linked.entries().get("meta")).value();
@@ -246,7 +246,7 @@ class KernelUnderMetaTest {
      */
     @Test
     void aLibrarysMapIsItsOwn() {
-        TsonSchema core = linked(TsonBundledSchemas.CORE_ID);
+        TsonSchema core = linked(BundledLibraries.TEST_ID);
         Namespace<?> numeric = (Namespace<?>) ((ValueEntry) core.entries().get("numeric")).value();
         assertTrue(numeric.containsKey("integer_type") && numeric.containsKey("decimal_type"),
                 numeric.keySet()::toString);
@@ -292,7 +292,7 @@ class KernelUnderMetaTest {
 
     /**
      * The kernel declares no {@code net}: the IRI family is net.tn's ([TSON-SCHEMA] §9), so its names and the map's
-     * are free to a schema whose closure holds no net.tn, and an IRI is written by importing net.tn or core.tn.
+     * are free to a schema whose closure holds no net.tn, and an IRI is written by importing net.tn or the tests' document.
      */
     @Test
     void theIriFamilyIsNetTnsAndNotTheKernels() {
@@ -302,7 +302,7 @@ class KernelUnderMetaTest {
         assertFalse(problems(kernel, "web => !net.iri_type { schemes: [https] }").isEmpty());
         assertEquals(List.of(), problems(kernel, "net => { n: meta.count }"), "net is no kernel map");
         assertEquals(List.of(), problems(kernel, "iri => { scheme: text  rest: text }"));
-        for (String imported : List.of(TsonInternet.ID, TsonBundledSchemas.CORE_ID)) {
+        for (String imported : List.of(TsonInternet.ID, BundledLibraries.TEST_ID)) {
             assertEquals(List.of(), problems(imported, """
                     page => { href: iri  rel?: iri_reference }
                     web  => !iri ^ { schemes: [https] }
@@ -314,7 +314,7 @@ class KernelUnderMetaTest {
     /**
      * The kernel declares no number but {@code meta.count}: the integer family is numeric.tn's ([TSON-SCHEMA] §9), so
      * its names and the map {@code numeric} are free to a schema whose closure holds no numeric.tn, and an integer is
-     * written by importing numeric.tn or core.tn.
+     * written by importing numeric.tn or the tests' document.
      */
     @Test
     void theIntegerFamilyIsNumericTnsAndNotTheKernels() {
@@ -327,7 +327,7 @@ class KernelUnderMetaTest {
                 int64   => { high: integer  low: integer }
                 numeric => !schema { integer_type => { digits: text } }
                 """), "a kernel-only schema may declare the names and the map itself");
-        for (String imported : List.of(TsonNumeric.ID, TsonBundledSchemas.CORE_ID)) {
+        for (String imported : List.of(TsonNumeric.ID, BundledLibraries.TEST_ID)) {
             assertEquals(List.of(), problems(imported, """
                     age  => !integer ^ { min: 0  max: 150 }
                     row  => { id: int64  age: age }
@@ -341,7 +341,7 @@ class KernelUnderMetaTest {
     /**
      * The kernel declares no {@code bytes}: the octet-sequence family is binary.tn's ([TSON-SCHEMA] §9), so its names
      * and the map {@code binary} are free to a schema whose closure holds no binary.tn, and an octet sequence is
-     * written by importing binary.tn or core.tn.
+     * written by importing binary.tn or the tests' document.
      */
     @Test
     void theBytesFamilyIsBinaryTnsAndNotTheKernels() {
@@ -353,7 +353,7 @@ class KernelUnderMetaTest {
                 binary => !schema { bytes_type => { octets: [meta.count] } }
                 blob   => { data: bytes  raw: binary.bytes_type }
                 """), "a kernel-only schema may declare the names and the map itself");
-        for (String imported : List.of(TsonBinary.ID, TsonBundledSchemas.CORE_ID)) {
+        for (String imported : List.of(TsonBinary.ID, BundledLibraries.TEST_ID)) {
             assertEquals(List.of(), problems(imported, """
                     digest => !bytes ^ { length: 32 }
                     hex    => !binary.bytes_type { encoding: HEX  max_length: 16 }
@@ -405,8 +405,8 @@ class KernelUnderMetaTest {
     /** core.tn imports no temporal.tn, so its names and its map's name are free to a schema importing core alone. */
     @Test
     void aSchemaImportingCoreAloneMayDeclareTemporalTnsNames() {
-        assertEquals(List.of(), problems("date => { day: uint8  month: uint8  year: int32 }"));
-        assertEquals(List.of(), problems("temporal => { era: text }"));
+        assertEquals(List.of(), problems(TsonBundledSchemas.CORE_ID, "date => { day: uint8  month: uint8  year: int32 }"));
+        assertEquals(List.of(), problems(TsonBundledSchemas.CORE_ID, "temporal => { era: text }"));
         assertFalse(problems(List.of(TsonBundledSchemas.CORE_ID, TsonTemporal.ID), "date => { day: uint8 }").isEmpty());
     }
 
@@ -459,7 +459,7 @@ class KernelUnderMetaTest {
     void aRefinementNamesTheKernelsInstanceBare() {
         TsonSchema schema = BundledTson.of().resolve("""
                 !!id:"https://example.test/r.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { small => !integer ^ { min: 0 } }
                 """);
         assertEquals(List.of("integer"), TypeChain.supertypesOf(schema.entries().get("small")));

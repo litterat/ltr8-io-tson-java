@@ -48,7 +48,7 @@ class JsonBindContainerReadTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/bind-containers-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               address => { street: text  city: text }

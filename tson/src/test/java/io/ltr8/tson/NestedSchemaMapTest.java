@@ -37,7 +37,7 @@ class NestedSchemaMapTest {
 
     private static final String GEO = """
             !!id:"https://example.test/geo.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               geo => !schema {
                 address  => { street: text }

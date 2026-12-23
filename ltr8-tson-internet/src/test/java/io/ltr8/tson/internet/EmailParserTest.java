@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * {@code email} (core.tn, pinned to RFC 5322): the {@code dot-atom "@" dot-atom} core, plus the length and
+ * {@code email} (net.tn, pinned to RFC 5322): the {@code dot-atom "@" dot-atom} core, plus the length and
  * pattern facets it composes from {@code text_type}. The deliberately-rejected-though-valid RFC 5322 forms
  * are pinned here too, so the subset is a tested decision rather than an accident -- see
  * {@link io.ltr8.internet.Mailbox}.

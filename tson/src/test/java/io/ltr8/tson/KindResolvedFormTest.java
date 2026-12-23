@@ -1,7 +1,6 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.ProcessorConfig;
-import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.bundled.BundledTson;
@@ -22,7 +21,7 @@ class KindResolvedFormTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/kind-resolved.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               stock_id    => !uuid_type {}
               customer_id => !uuid_type {}
@@ -45,7 +44,7 @@ class KindResolvedFormTest {
                 written, "of is a reference, written unquoted");
 
         RefBody read = assertInstanceOf(RefBody.class,
-                tson.objectReader().withSchema(TsonBundledSchemas.CORE_ID).readAs(written, "meta.ref",
+                tson.objectReader().withSchema(BundledLibraries.TEST_ID).readAs(written, "meta.ref",
                         Object.class));
         assertEquals(Optional.empty(), read.index());
         assertEquals(linked, read);

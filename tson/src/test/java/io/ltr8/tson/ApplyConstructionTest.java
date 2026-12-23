@@ -52,7 +52,7 @@ class ApplyConstructionTest {
                   result => abstract <T> { ok: boolean =?  value?: T }
                   tree   => <T> { value: T  kids?: [tree<T>] }
                 %s
-                }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations);
+                }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, declarations);
     }
 
     private static Map<String, Top> entries(String declarations) {

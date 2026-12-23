@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -41,7 +42,7 @@ class OperandFollowsAliasChainTest {
                 !!import:"%s"
                 !schema {
                 %s}
-                """.formatted(id, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations);
+                """.formatted(id, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, declarations);
     }
 
     private static TsonSchema resolve(String id, String declarations) {

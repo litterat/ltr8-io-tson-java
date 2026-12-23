@@ -2,7 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ContentHashMismatchException;
-import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
@@ -19,17 +19,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * [TSON-SCHEMA] §2.2.3.
  *
  * <p>The two halves are one rule. Because the namespace is flat and transitive, the diamond every practical
- * schema forms -- two imports that both import core.tn -- must unify rather than collide; because it is flat,
+ * schema forms -- two imports that both import the tests' document -- must unify rather than collide; because it is flat,
  * a name may denote exactly one type, so nothing may shadow or redefine a name the closure already binds, and
  * two genuinely different schemas claiming one name is a hard error.
  */
 class TransitiveImportTest {
 
-    private static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    private static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
     private static final String META = "https://tson.io/2027/41/m/meta.tn";
-    private static final String CORE_SHA256 = TsonBundledSchemas.CORE_SHA256;
+    private static final String LIBRARIES_SHA256 = BundledLibraries.TEST.sha256();
 
-    /** A leaf schema: imports core.tn (as every practical schema does) and declares one record of its own. */
+    /** A leaf schema: imports the tests' document and declares one record of its own. */
     private static String leaf(String id, String typeName) {
         return """
                 !!id:"%s"
@@ -38,7 +38,7 @@ class TransitiveImportTest {
                 !schema {
                   %s => { name: text }
                 }
-                """.formatted(id, META, CORE, typeName);
+                """.formatted(id, META, LIBRARIES, typeName);
     }
 
     /** A schema importing {@code importId} and re-exposing one declaration of its own. */
@@ -54,7 +54,7 @@ class TransitiveImportTest {
     }
 
     /**
-     * The diamond. {@code a} and {@code b} each import core.tn and declare one type; {@code c} imports both.
+     * The diamond. {@code a} and {@code b} each import the tests' document and declare one type; {@code c} imports both.
      * core's entries arrive by two routes, but they are one set of entries from one schema, so they unify.
      */
     @Test
@@ -73,11 +73,14 @@ class TransitiveImportTest {
                 }
                 """);
 
-        assertTrue(problems.isEmpty(), () -> "core.tn reached through both imports is one schema, so it "
+        assertTrue(problems.isEmpty(), () -> "the tests' document reached through both imports is one schema, so it "
                 + "unifies rather than colliding, but got: " + problems);
     }
 
-    /** The same diamond with core.tn named explicitly too -- a third route to the same entries, still one set. */
+    /**
+     * The same diamond with the tests' document named explicitly too -- a third route to the same entries, still one
+     * set.
+     */
     @Test
     void aSchemaMayImportCoreAlongsideTwoSchemasThatAlsoImportIt() {
         Tson tson = BundledTson.of();
@@ -87,7 +90,7 @@ class TransitiveImportTest {
         List<Diagnostic> problems = tson.validateSchema("""
                 !!id:"https://example.test/c-2.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://example.test/a-2.tn"
                 !!import:"https://example.test/b-2.tn"
                 !schema {
@@ -100,8 +103,8 @@ class TransitiveImportTest {
 
     /**
      * The transitive half: {@code d} imports only {@code a-3.tn} and names {@code text}, which {@code a-3.tn}
-     * reaches through its own import of core.tn. The flat namespace makes it available: one namespace per schema,
-     * its whole import closure ([TSON-SCHEMA] §2.2.3).
+     * reaches through its own import of the tests' document. The flat namespace makes it available: one namespace per
+     * schema, its whole import closure ([TSON-SCHEMA] §2.2.3).
      */
     @Test
     void aNameReachedThroughAnImportsOwnImportIsInScope() {
@@ -117,7 +120,7 @@ class TransitiveImportTest {
                 }
                 """);
 
-        assertTrue(problems.isEmpty(), () -> "'text' arrives through a-3.tn's own import of core.tn and the "
+        assertTrue(problems.isEmpty(), () -> "'text' arrives through a-3.tn's own import of the tests' document and the "
                 + "namespace is flat, so it is in scope, but got: " + problems);
     }
 
@@ -129,8 +132,8 @@ class TransitiveImportTest {
         List<Diagnostic> problems = tson.validateSchema("""
                 !!id:"https://example.test/dup-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   thing => { label: text }
                 }
@@ -142,7 +145,7 @@ class TransitiveImportTest {
 
     /**
      * <b>Revision skew is a hard error.</b> {@code p} and {@code q} reach two different schemas that each
-     * declare {@code widget} -- the shape a spec-revision bump produces, core.tn's identity carrying
+     * declare {@code widget} -- the shape a spec-revision bump produces, a bundled schema's identity carrying
      * {@code /2026/32/} in its path. The two {@code widget}s are distinct entries, so a schema importing both
      * routes cannot build a flat namespace, and says so at namespace-construction time rather than failing
      * later on a field conflict between two identically-spelled types.
@@ -193,7 +196,7 @@ class TransitiveImportTest {
                 }
                 """);
 
-        assertFalse(problems.isEmpty(), "'uuid' is core.tn's, reached transitively through a-4.tn -- "
+        assertFalse(problems.isEmpty(), "'uuid' is uuid.tn's, reached transitively through a-4.tn -- "
                 + "redefining it locally must be refused, not silently shadowed");
         assertTrue(problems.getFirst().message().contains("uuid"), problems::toString);
     }
@@ -240,7 +243,7 @@ class TransitiveImportTest {
 
     // ── Hash pins (§2.2.1: the pin is verification metadata, not identity) ──
 
-    /** {@link #leaf} with a {@code ?sha256=} pin on its core.tn import. */
+    /** {@link #leaf} with a {@code ?sha256=} pin on its import of the tests' document. */
     private static String leafPinningCore(String id, String typeName) {
         return """
                 !!id:"%s"
@@ -249,12 +252,12 @@ class TransitiveImportTest {
                 !schema {
                   %s => { name: text }
                 }
-                """.formatted(id, META, CORE, CORE_SHA256, typeName);
+                """.formatted(id, META, LIBRARIES, LIBRARIES_SHA256, typeName);
     }
 
     /**
      * <b>A pinned and an unpinned route to one schema unify, and the importer needs neither.</b> {@code a}
-     * pins core.tn, {@code b} does not, and {@code c} imports the two peers without naming core.tn at all --
+     * pins the tests' document, {@code b} does not, and {@code c} imports the two peers without naming it at all --
      * yet writes {@code text}, which reaches it transitively. Canonicalization strips the query (§2.2.1), so
      * the pin never enters identity and the two routes are one schema.
      */
@@ -275,10 +278,10 @@ class TransitiveImportTest {
                 """);
 
         assertTrue(problems.isEmpty(), () -> "a pin is verification metadata, not identity, so the two "
-                + "routes to core.tn are one schema: " + problems);
+                + "routes to the tests' document are one schema: " + problems);
     }
 
-    /** Importing core.tn unpinned is fine where a peer pins it -- the importer chooses its own spelling. */
+    /** Importing the tests' document unpinned is fine where a peer pins it -- the importer chooses its own spelling. */
     @Test
     void theImporterMayNameCoreUnpinnedWhereItsPeerPinsIt() {
         Tson tson = BundledTson.of();
@@ -287,7 +290,7 @@ class TransitiveImportTest {
         List<Diagnostic> problems = tson.validateSchema("""
                 !!id:"https://example.test/c-pin-2.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://example.test/a-pin-2.tn"
                 !schema {
                   thing => { left: alpha  label: text }
@@ -306,19 +309,19 @@ class TransitiveImportTest {
         List<Diagnostic> problems = tson.validateSchema("""
                 !!id:"https://tson.io/2027/41/ltr8/example/c-pin-3.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn?sha256=%s"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn?sha256=%s"
                 !!import:"https://example.test/b-nopin-2.tn"
                 !schema {
                   thing => { right: beta  label: text }
                 }
-                """.formatted(CORE_SHA256));
+                """.formatted(LIBRARIES_SHA256));
 
         assertTrue(problems.isEmpty(), () -> problems.toString());
     }
 
     /**
      * The pin is still verified (§2.2.1's MUST), and unification does not launder a wrong one: reaching
-     * core.tn through an unpinned peer as well does not excuse a pin that disagrees with the content.
+     * the tests' document through an unpinned peer as well does not excuse a pin that disagrees with the content.
      */
     @Test
     void aPinThatDisagreesWithTheContentIsStillRejected() {
@@ -329,7 +332,7 @@ class TransitiveImportTest {
         assertThrows(ContentHashMismatchException.class, () -> tson.resolve("""
                 !!id:"https://example.test/c-pin-4.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn?sha256=%s"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn?sha256=%s"
                 !!import:"https://example.test/b-nopin-3.tn"
                 !schema {
                   thing => { right: beta  label: text }

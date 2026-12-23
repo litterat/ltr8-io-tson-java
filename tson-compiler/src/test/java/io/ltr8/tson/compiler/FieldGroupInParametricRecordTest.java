@@ -24,7 +24,7 @@ class FieldGroupInParametricRecordTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/grouped-template.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               fragment => <T> { ( include: T | name?: T  type?: T )? }
               contact => <T> { ( email: T | phone: T )+ }

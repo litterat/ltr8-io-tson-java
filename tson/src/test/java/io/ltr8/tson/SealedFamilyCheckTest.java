@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
@@ -30,7 +31,7 @@ class SealedFamilyCheckTest {
             !!import:"%s"
             !!import:"%s"
             !schema
-            """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            """.formatted("%s", TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     private static String schema(String name, String body) {
         return HEADER.formatted(name) + body;
@@ -373,7 +374,7 @@ class SealedFamilyCheckTest {
             !schema {
               pet => abstract { pet_type: text =?  name: text }
               dog => pet & { pet_type?: = "dog"  breed: text }
-            }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     private static String importer(String name, String body) {
         return """

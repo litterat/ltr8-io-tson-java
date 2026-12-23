@@ -55,7 +55,7 @@ class RecordInPlaceEndToEndTest {
               }
               linked  => { n: node<int32> }
               settled => { s: setting<text> }
-            }""".formatted(ID, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(ID, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     public record Order(String id) {
     }
@@ -235,7 +235,7 @@ class RecordInPlaceEndToEndTest {
                 closed?: xy<int32>
                 lines:   [{ sku: text  qty: int32 }]
               }
-            }""".formatted(WRITTEN_ID, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(WRITTEN_ID, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     public record Point(int x, int y) {
     }

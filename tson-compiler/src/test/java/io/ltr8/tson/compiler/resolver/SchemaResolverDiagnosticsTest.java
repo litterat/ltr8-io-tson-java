@@ -45,7 +45,7 @@ class SchemaResolverDiagnosticsTest {
     private static final String FOUR_BROKEN = """
             !!id:"https://example.test/broken.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               widens => !uint8 ^ { min: -10  max: 300 }
               fine => int32
@@ -64,7 +64,7 @@ class SchemaResolverDiagnosticsTest {
                 BundledTexts.fetch(TsonBundledSchemas.META_ID)).parseSchemaDocument();
         registry.register(new SchemaResolver(loader).resolveSchema(metaKernel));
         loader.loadVocabulary(TsonBundledSchemas.META_ID);
-        loader.resolveLinked(TsonBundledSchemas.CORE_ID);
+        loader.resolveLinked(BundledLibraries.TEST_ID);
         return loader;
     }
 
@@ -130,7 +130,7 @@ class SchemaResolverDiagnosticsTest {
         List<Diagnostic> diagnostics = resolveCollecting("""
                 !!id:"https://example.test/broken.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   child => !uint8 ^ { min: -10 }
                   parent => child & { extra: int32 }
@@ -153,7 +153,7 @@ class SchemaResolverDiagnosticsTest {
         List<Diagnostic> diagnostics = resolveCollecting("""
                 !!id:"https://example.test/broken.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   bad_min => !integer ^ { min: "abc" }
                   bad_max => !integer ^ { max: "xyz" }
@@ -188,7 +188,7 @@ class SchemaResolverDiagnosticsTest {
         List<Diagnostic> diagnostics = resolveCollecting("""
                 !!id:"https://example.test/broken.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   vacuous => [int32; 0..]
                   inverted => [int32; 5..3]
@@ -216,7 +216,7 @@ class SchemaResolverDiagnosticsTest {
         List<Diagnostic> diagnostics = resolveCollecting("""
                 !!id:"https://example.test/broken.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   vacuous => [int32; 0..]
                   widens => !uint8 ^ { min: -10  max: 300 }
@@ -241,7 +241,7 @@ class SchemaResolverDiagnosticsTest {
         List<Diagnostic> diagnostics = resolveCollecting("""
                 !!id:"https://example.test/broken.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   vacuous => [int32; 0..]
                   user => vacuous & { extra: int32 }
@@ -258,7 +258,7 @@ class SchemaResolverDiagnosticsTest {
         TsonSchemaParser parser = new TsonSchemaParser("""
                 !!id:"https://example.test/broken.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   vacuous => [int32; 0..]
                   fine => int32

@@ -73,7 +73,7 @@ class InlineTypeEndToEndTest {
                 owner:  meta.ref<order>
                 nested: {text => nonempty_type<text>}
               }
-            }""".formatted(ID, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(ID, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     private static final String DATA = """
             !!import:"%s"

@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Top;
@@ -27,7 +28,7 @@ class DirectDefinitionShapeTest {
                 !!import:"%s"
                 !schema {
                 %s}
-                """.formatted(id, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations));
+                """.formatted(id, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, declarations));
     }
 
     // ── A sugar form at declaration position is the entry ────────────────

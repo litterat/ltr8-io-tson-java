@@ -115,7 +115,7 @@ class ProcessorPolicyConfigTest {
                 .validateSchema("""
                 !!id:"https://example.test/whole-policy.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { p%sy => text }
                 """.formatted(CYR_A));
 
@@ -140,7 +140,7 @@ class ProcessorPolicyConfigTest {
         String schema = """
                 !!id:"https://example.test/deep.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   t => %stext%s
                 }

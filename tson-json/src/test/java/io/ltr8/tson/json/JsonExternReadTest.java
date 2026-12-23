@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class JsonExternReadTest {
 
-    static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
     static final String ORDER_1 = "https://example.test/order-1.tn";
     static final String ORDER_2 = "https://example.test/order-2.tn";
     static final String LIB = "https://example.test/lib.tn";
@@ -112,7 +112,7 @@ class JsonExternReadTest {
     }
 
     static void schema(String id, String body, String... imports) {
-        StringBuilder text = new StringBuilder("!!id:\"" + id + "\"\n!!import:\"" + CORE + "\"\n");
+        StringBuilder text = new StringBuilder("!!id:\"" + id + "\"\n!!import:\"" + LIBRARIES + "\"\n");
         for (String each : imports) {
             text.append("!!import:\"").append(each).append("\"\n");
         }

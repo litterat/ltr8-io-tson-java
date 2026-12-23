@@ -61,7 +61,7 @@ class SchemaNameAnnotationTest {
     /** The plain-key interface is untouched, which is the whole point of the facade. */
     @Test
     void theMapStillBehavesAsAPlainStringKeyedMap() {
-        Namespace<Top> core = entriesOf(TsonBundledSchemas.CORE_ID);
+        Namespace<Top> core = entriesOf(BundledLibraries.TEST_ID);
 
         assertTrue(core.containsKey("boolean"));
         assertEquals(core.get("boolean"), core.entrySet().stream()
@@ -88,10 +88,10 @@ class SchemaNameAnnotationTest {
     /** An imported name keeps the documentation its own schema resolved, not the importer's. */
     @Test
     void animportedNameKeepsItsOwnDocumentation() {
-        Namespace<Top> core = entriesOf(TsonBundledSchemas.CORE_ID);
+        Namespace<Top> core = entriesOf(BundledLibraries.TEST_ID);
         Namespace<Top> kernel = entriesOf(TsonBundledSchemas.META_ID);
 
-        // meta.schema is the kernel's own declaration, reached by core.tn through its !!import.
+        // meta.schema is the kernel's own declaration, reached by the tests' document through its !!import.
         assertEquals(kernel.getAnnotations("meta.schema").value("doc", String.class),
                 core.getAnnotations("meta.schema").value("doc", String.class));
         assertTrue(core.getAnnotations("meta.schema").has("doc"));

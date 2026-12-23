@@ -36,7 +36,7 @@ class DurationValueSpaceTest {
         return """
                 !!id:"https://example.test/duration-%d.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://tson.io/2027/41/m/temporal.tn"
                 !schema { %s }
                 """.formatted(NEXT.incrementAndGet(), declarations);

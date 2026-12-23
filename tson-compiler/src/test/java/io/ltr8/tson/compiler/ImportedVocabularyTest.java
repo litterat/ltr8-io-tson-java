@@ -121,7 +121,7 @@ class ImportedVocabularyTest {
         DOCUMENTS.put(id, """
                 !!id:"%s"
                 !!import:"https://example.test/meta-http.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   search_request  => { q: text }
                   search_response => { hits: [text] }

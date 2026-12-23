@@ -640,7 +640,7 @@ class TsonSchemaLinkerTest {
     /**
      * The other side of the identity rule: <b>one</b> schema reached by two routes unifies. {@code b.tn}
      * imports {@code shared.tn} and the importer names both, so every one of {@code shared.tn}'s entries
-     * arrives twice -- the diamond every schema importing core.tn forms. A name-occurrence rule rejects it;
+     * arrives twice -- the diamond every schema importing the tests' document forms. A name-occurrence rule rejects it;
      * an identity rule sees one set of entries (§2.2.3).
      */
     @Test

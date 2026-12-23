@@ -25,7 +25,7 @@ class RestatedFieldTypeTest {
         String schema = """
                 !!id:"https://example.test/restated.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema
                 """ + body;
         return BundledLibraries.registry(BundledLibraries.schemaModelContext(), uri -> {
@@ -299,13 +299,13 @@ class RestatedFieldTypeTest {
         String library = """
                 !!id:"https://example.test/wrap.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                 """ + WRAP + "}\n";
         String importer = """
                 !!id:"https://example.test/restated.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://example.test/wrap.tn"
                 !schema {
                   wrap_text => wrap<text>

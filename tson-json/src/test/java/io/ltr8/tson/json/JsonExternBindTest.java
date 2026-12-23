@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class JsonExternBindTest {
 
-    static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
     static final String ORDER_1 = "https://example.test/order-1.tn";
     static final String ORDER_2 = "https://example.test/order-2.tn";
     static final String NUMS = "https://example.test/nums.tn";
@@ -52,7 +52,7 @@ class JsonExternBindTest {
     }
 
     static void schema(String id, String body) {
-        DOCUMENTS.put(id, "!!id:\"" + id + "\"\n!!import:\"" + CORE + "\"\n!schema {\n" + body.indent(2) + "}\n");
+        DOCUMENTS.put(id, "!!id:\"" + id + "\"\n!!import:\"" + LIBRARIES + "\"\n!schema {\n" + body.indent(2) + "}\n");
     }
 
     static String extern(String entry, String schema, String type) {

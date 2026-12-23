@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ImportCombinationTest {
 
-    private static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    private static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
     private static final String ANIMALS = "https://example.test/animals.tn";
     private static final String CATS = "https://example.test/cats.tn";
     private static final String DOGS = "https://example.test/dogs.tn";
@@ -63,7 +63,7 @@ class ImportCombinationTest {
             "!pen { a: { name: n  hoots: y } }");
 
     private static String text(String id, String body, String... imports) {
-        StringBuilder text = new StringBuilder("!!id:\"" + id + "\"\n!!import:\"" + CORE + "\"\n");
+        StringBuilder text = new StringBuilder("!!id:\"" + id + "\"\n!!import:\"" + LIBRARIES + "\"\n");
         for (String each : imports) {
             text.append("!!import:\"").append(each).append("\"\n");
         }

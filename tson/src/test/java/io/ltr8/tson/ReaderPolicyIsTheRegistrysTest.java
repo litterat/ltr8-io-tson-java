@@ -29,7 +29,7 @@ class ReaderPolicyIsTheRegistrysTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/policy-subject.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               person => { name: text }
             }
@@ -92,7 +92,7 @@ class ReaderPolicyIsTheRegistrysTest {
      */
     @Test
     void aBundledSchemaIsReadUnderTheForksPolicyNotTheRoots() {
-        String bundled = "!!import:\"https://tson.io/2027/41/m/core.tn\"\n!text \"p\u0430y\"";
+        String bundled = "!!import:\"https://tson.io/2027/41/io/ltr8/test/libraries.tn\"\n!text \"p\u0430y\"";
         Tson strict = tson(true);
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT), treeCodes(new TsonTreeReader(strict.treeRegistry()),

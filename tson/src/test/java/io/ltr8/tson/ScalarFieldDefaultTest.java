@@ -22,7 +22,7 @@ class ScalarFieldDefaultTest {
         List<Diagnostic> problems = BundledTson.of().validateSchema("""
                 !!id:"https://example.test/period-default.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://tson.io/2027/41/m/temporal.tn"
                 !schema {
                   plan => { term?: period ~ P1Y }
@@ -35,7 +35,7 @@ class ScalarFieldDefaultTest {
         List<Diagnostic> problems = BundledTson.of().validateSchema("""
                 !!id:"https://example.test/duration-default.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://tson.io/2027/41/m/temporal.tn"
                 !schema {
                   plan => { gap?: duration ~ PT30M }

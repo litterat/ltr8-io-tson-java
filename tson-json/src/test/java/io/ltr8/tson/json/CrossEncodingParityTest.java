@@ -72,7 +72,7 @@ class CrossEncodingParityTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/parity-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema {
               person => {
@@ -395,7 +395,7 @@ class CrossEncodingParityTest {
     @Test
     void theRegistrysPolicyGovernsASchemaDirectedReadInBothEncodings() {
         String id = "https://example.test/parity-policy.tn";
-        String schema = "!!id:\"" + id + "\"\n!!import:\"https://tson.io/2027/41/m/core.tn\"\n"
+        String schema = "!!id:\"" + id + "\"\n!!import:\"https://tson.io/2027/41/io/ltr8/test/libraries.tn\"\n"
                 + "!schema {\n  label => text\n}\n";
         String value = "p\u0430y";
         for (boolean strict : List.of(true, false)) {
@@ -1573,7 +1573,7 @@ class CrossEncodingParityTest {
 
     private static final String BIND_SCHEMA = """
             !!id:"https://example.test/parity-bind-1.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               person   => { name: text }
               fragment => { ( include: text | name?: text  type?: text ) }
@@ -1761,7 +1761,7 @@ class CrossEncodingParityTest {
     private static final String KERNEL_SCHEMA = """
             !!id:"https://example.test/parity-kernel-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               holder      => { t: meta.type_ref  tt: unicode.text_type }
               header_name => !unicode.identifier_type { continue_add: "-" }
@@ -1811,7 +1811,7 @@ class CrossEncodingParityTest {
 
     private static final String HELD_SCHEMA = """
             !!id:"https://example.test/parity-held-1.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               order => { id: text }
               o1    => !order { id: A-1 }

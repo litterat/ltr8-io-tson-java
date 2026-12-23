@@ -15,15 +15,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A reference ({@code meta.ref<T>}) is declared in any schema: one namespace per schema ([TSON-SCHEMA] §3.3, §4.2)
- * puts the kernel's {@code ref} in every closure reaching core.tn or meta.tn, a schema a meta layer governs among
- * them.
+ * puts the kernel's {@code ref} in every closure reaching the tests' document or meta.tn, a schema a meta layer
+ * governs among them.
  * What a reference may name is still judged: a type, never a constructor, whose types a kind names.
  */
 class ReferenceDeclarationTest {
 
     private static final String KERNEL = "https://tson.io/2027/41/m/meta.tn";
     private static final String META = "https://tson.io/2027/41/m/meta.tn";
-    private static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    private static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
 
     private static String schema(String id, String firstImport, String secondImport, String declarations) {
         return """
@@ -46,7 +46,7 @@ class ReferenceDeclarationTest {
 
     @Test
     void anOrdinarySchemaDeclaresAReference() {
-        assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/picks.tn", META, CORE,
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/picks.tn", META, LIBRARIES,
                 PICKS)));
     }
 
@@ -56,7 +56,7 @@ class ReferenceDeclarationTest {
         String vocabularyId = "https://example.test/meta-picks.tn";
         String vocabulary = schema(vocabularyId, KERNEL, META, """
                   picked => { m: meta.ref<picked> }""");
-        String importing = schema("https://example.test/governed-picks.tn", vocabularyId, CORE, PICKS);
+        String importing = schema("https://example.test/governed-picks.tn", vocabularyId, LIBRARIES, PICKS);
         Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(vocabularyId, vocabulary)))));
 
@@ -66,7 +66,7 @@ class ReferenceDeclarationTest {
 
     @Test
     void anOrdinarySchemaAppliesTheReferenceConstructor() {
-        assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/picks.tn", META, CORE,
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/picks.tn", META, LIBRARIES,
                 """
                   order => { id: text }
                   oref  => !meta.ref { of: order }
@@ -86,6 +86,6 @@ class ReferenceDeclarationTest {
     @Test
     void aReferenceToAConstructorNamesTypes() {
         assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/ref-to-constructor.tn",
-                META, CORE, "  pick => { m: meta.ref<meta.record> }")));
+                META, LIBRARIES, "  pick => { m: meta.ref<meta.record> }")));
     }
 }

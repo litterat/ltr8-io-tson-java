@@ -89,12 +89,12 @@ class TsonDocumentPeekTest {
     void classifiesASchemaDocumentByItsRootTag() {
         TsonDocumentPeek peek = TsonDocumentPeek.of("""
                 !!id:"https://example.com/order.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { order => { id: int32 } }
                 """);
 
         assertTrue(peek.isSchemaDocument());
-        assertEquals(List.of("https://tson.io/2027/41/m/core.tn"), peek.header().imports());
+        assertEquals(List.of("https://tson.io/2027/41/io/ltr8/test/libraries.tn"), peek.header().imports());
         assertEquals(Optional.of("https://example.com/order.tn"), peek.header().id());
     }
 

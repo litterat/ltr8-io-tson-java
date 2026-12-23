@@ -30,7 +30,7 @@ class CompletionAnnotationTest {
 
     private static final Map<String, String> DOCUMENTS = Map.of(LIB, """
             !!id:"https://example.test/open-lib.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               nonempty => !meta.array ^ { min_items: 1 }
             }
@@ -44,7 +44,7 @@ class CompletionAnnotationTest {
         return tson().resolve("""
                 !!id:"https://example.test/completions.tn"
                 !!import:"https://example.test/open-lib.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                 """ + body + "\n}\n");
     }
@@ -98,7 +98,7 @@ class CompletionAnnotationTest {
     void anAuthorWrittenCompletionIsRefused() {
         List<Diagnostic> problems = tson().validateSchema("""
                 !!id:"https://example.test/written.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   @meta.completion:{ of: [enum] }
                   status => !enum [OPEN DONE]

@@ -52,7 +52,7 @@ class NamespaceValueHygieneTest {
     private static final String DATA_SCHEMA = """
             !!id:"https://example.test/2027/41/iface-data-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               slug  => !unicode.identifier_type { continue_add: "-" }
               method_name => slug

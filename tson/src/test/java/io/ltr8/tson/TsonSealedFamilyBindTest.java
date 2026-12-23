@@ -41,7 +41,7 @@ class TsonSealedFamilyBindTest {
               pong => msg & { kind?: = "pong"  latency: int32 }
 
               channel => { m: msg }
-            }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     public sealed interface Msg permits Ping, Pong {
     }

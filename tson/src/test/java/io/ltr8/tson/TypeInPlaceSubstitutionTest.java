@@ -81,7 +81,7 @@ class TypeInPlaceSubstitutionTest {
               }
               tree      => <T> { v: T  kids?: [tree<T>]  meta?: { first?: tree<T> } }
               tree_text => tree<text>
-            }""".formatted(ID, TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(ID, TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     public record Order(String id) {
     }
@@ -201,7 +201,7 @@ class TypeInPlaceSubstitutionTest {
               sugar    => <T> { a: [T]  m: {text => [T]}  s: set<T>  r: meta.ref<T>  b: [box<T>] }
               e        => explicit<order>
               g        => sugar<order>
-            }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
+            }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID);
 
     /**
      * Written explicitly or as sugar, a constructor's application over a parameter is its construction in place in
@@ -252,7 +252,7 @@ class TypeInPlaceSubstitutionTest {
                   box  => <T> { v: T }
                   node => <T> { value: T  next?: node<T> }
                 %s
-                }""".formatted(TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID, declarations));
+                }""".formatted(TsonBundledSchemas.META_ID, BundledLibraries.TEST_ID, declarations));
     }
 
     private static void refused(String declarations, String fragment) {

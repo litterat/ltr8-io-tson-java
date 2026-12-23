@@ -3,6 +3,7 @@
 // the Class 2 runner is in :tson, where the front door that resolves, links and validates a schema is.
 // One source of the contract rather than two, which is what RUNNER.md exists to keep from drifting.
 sourceSets["test"].java.srcDir("src/testShared/java")
+sourceSets["test"].resources.srcDir("src/testShared/resources")
 
 dependencies {
     implementation(project(":tson-base"))

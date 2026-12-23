@@ -45,7 +45,7 @@ class ResolutionOrderTest {
     private static final List<String> SAME_DOCUMENT = List.of("""
             !!id:"https://example.test/order.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               counted => !meta.array ^ { ordered: false }
               counts  => !counted { element_type: int32  min_items: 1 }
@@ -65,7 +65,7 @@ class ResolutionOrderTest {
             """, """
             !!id:"https://example.test/nested.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               geo => !schema {
                 counted => !meta.array ^ { ordered: false }

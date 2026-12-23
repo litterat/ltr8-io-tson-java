@@ -31,18 +31,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ImportCycleTest {
 
     private static final String META = "https://tson.io/2027/41/m/meta.tn";
-    private static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    private static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
 
     private final Map<String, String> documents = new LinkedHashMap<>();
 
     /**
-     * A schema importing {@code firstImport} and every {@code imports} entry, and declaring one record of its own. core.tn
-     * comes along always, as it does in any practical schema -- it is bundled and resolves before the fixtures do, so it
+     * A schema importing {@code firstImport} and every {@code imports} entry, and declaring one record of its own. The
+     * tests' document comes along always -- it is bundled and resolves before the fixtures do, so it
      * never appears in a reported chain.
      */
     private void schema(String id, String firstImport, List<String> imports, String body) {
         StringBuilder text = new StringBuilder("!!id:\"" + id + "\"\n!!import:\"" + firstImport + "\"\n");
-        text.append("!!import:\"").append(CORE).append("\"\n");
+        text.append("!!import:\"").append(LIBRARIES).append("\"\n");
         imports.forEach(each -> text.append("!!import:\"").append(each).append("\"\n"));
         documents.put(id, text.append("!schema {\n").append(body).append("\n}\n").toString());
     }

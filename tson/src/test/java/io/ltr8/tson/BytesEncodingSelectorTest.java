@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * core.tn's {@code binary.bytes_type.encoding} selector: which RFC 4648 alphabet the text class of encodings spells
+ * binary.tn's {@code binary.bytes_type.encoding} selector: which RFC 4648 alphabet the text class of encodings spells
  * a {@code bytes} value in.
  *
  * <p><b>It is a facet, and that is a claim about types rather than about values.</b> The value is the octets
@@ -48,7 +48,7 @@ class BytesEncodingSelectorTest {
     private static final String SCHEMA = """
             !!id:"%s"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               hexdigest => !binary.bytes_type { encoding: HEX  length: 4 }
               b32       => !binary.bytes_type { encoding: BASE32 }
@@ -175,7 +175,7 @@ class BytesEncodingSelectorTest {
                 () -> BundledTson.of().resolve("""
                         !!id:"https://example.test/refine-encoding.tn"
                         !!import:"https://tson.io/2027/41/m/meta.tn"
-                        !!import:"https://tson.io/2027/41/m/core.tn"
+                        !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                         !schema { hexbytes => !bytes ^ { encoding: HEX } }
                         """));
 
@@ -191,7 +191,7 @@ class BytesEncodingSelectorTest {
         tson.resolve("""
                 !!id:"%s"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { sha4 => !bytes ^ { length: 4 }  holder => { d: sha4 } }
                 """.formatted(id));
 

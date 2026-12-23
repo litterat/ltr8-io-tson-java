@@ -19,7 +19,7 @@ class MediaTypeSchemaTest {
     private static final String SCHEMA = """
             !!id:"%s"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/net.tn"
             !schema {
               content_type => !http.media_type_type { allow_parameters: true }
@@ -88,7 +88,7 @@ class MediaTypeSchemaTest {
         assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                 !!id:"https://example.test/widen.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://tson.io/2027/41/m/net.tn"
                 !schema {
                   json_type => !http.media_type_type { suffixes: [json] }
@@ -98,7 +98,7 @@ class MediaTypeSchemaTest {
         assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                 !!id:"https://example.test/regrant.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://tson.io/2027/41/m/net.tn"
                 !schema { with_params => !media_type ^ { allow_parameters: true } }
                 """));
@@ -110,7 +110,7 @@ class MediaTypeSchemaTest {
             assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                     !!id:"https://example.test/incoherent.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
-                    !!import:"https://tson.io/2027/41/m/core.tn"
+                    !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                     !!import:"https://tson.io/2027/41/m/net.tn"
                     !schema { odd => !http.media_type_type { %s } }
                     """.formatted(facet)), facet);

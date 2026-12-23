@@ -34,7 +34,7 @@ class ValueRefReadTest {
     private static final String SHOP_SCHEMA = """
             !!id:"https://example.test/shop.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               order      => { id: text  qty: int32 }
               rush_order => order & { by: text }
@@ -166,7 +166,7 @@ class ValueRefReadTest {
         String schema = """
                 !!id:"https://example.test/picks.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   order     => { id: text }
                   customer  => { name: text }
@@ -208,7 +208,7 @@ class ValueRefReadTest {
         String schema = """
                 !!id:"https://example.test/family.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   order     => { id: text }
                   o1        => !order { id: A-1 }

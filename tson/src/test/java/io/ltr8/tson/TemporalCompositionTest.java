@@ -24,7 +24,6 @@ class TemporalCompositionTest {
 
     private static final String SCHEMA = """
             !!id:"https://example.test/launch.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
             !!import:"https://tson.io/2027/41/m/temporal.tn"
             !schema { launch => { on: date } }
             """;

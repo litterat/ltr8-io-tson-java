@@ -44,7 +44,7 @@ class ConstructorLevelDisciplineTest {
 
     private static final String KERNEL = "https://tson.io/2027/41/m/meta.tn";
     private static final String META = "https://tson.io/2027/41/m/meta.tn";
-    private static final String CORE = "https://tson.io/2027/41/m/core.tn";
+    private static final String LIBRARIES = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
 
     /** In any schema, deriving from a constructor is ordinary — and the result is one. */
     @Test
@@ -79,7 +79,7 @@ class ConstructorLevelDisciplineTest {
      */
     @Test
     void aSchemasOwnProductIsNoBaseKind() {
-        assertEquals(List.of(), problems(META, CORE, """
+        assertEquals(List.of(), problems(META, LIBRARIES, """
                   product => { size: int32 }
                   mine    => meta.atom & product & { extra: text }
                 """));
@@ -88,7 +88,7 @@ class ConstructorLevelDisciplineTest {
     /** Two base kinds are a diamond over {@code meta.type}'s {@code chain} ([TSON-SCHEMA] §5.5, §5.8). */
     @Test
     void twoBaseKindsAreRefusedAsADiamond() {
-        List<Diagnostic> problems = problems(META, CORE, "  both => meta.atom & meta.product & { extra: text }");
+        List<Diagnostic> problems = problems(META, LIBRARIES, "  both => meta.atom & meta.product & { extra: text }");
 
         assertEquals(1, problems.size(), problems.toString());
         assertTrue(problems.getFirst().message().contains("chain"), problems.toString());
@@ -97,7 +97,7 @@ class ConstructorLevelDisciplineTest {
     /** An ordinary schema composes a base kind: the kernel's {@code product} is in its namespace. */
     @Test
     void anOrdinarySchemaDeclaresAConstructor() {
-        assertEquals(List.of(), problems(META, CORE, "  mine => meta.product & { id: meta.identifier }"));
+        assertEquals(List.of(), problems(META, LIBRARIES, "  mine => meta.product & { id: meta.identifier }"));
     }
 
     /** A constructor an ordinary library declares is applied by a schema importing it. */
@@ -107,7 +107,7 @@ class ConstructorLevelDisciplineTest {
         String library = """
                 !!id:"https://example.test/lib.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   steps => !meta.namespace { key_type: meta.identifier  value_type: text }
                 }
@@ -133,11 +133,11 @@ class ConstructorLevelDisciplineTest {
      */
     @Test
     void theDeclaringDocumentAppliesItsOwnConstructorInEitherOrder() {
-        assertEquals(List.of(), problems(META, CORE, """
+        assertEquals(List.of(), problems(META, LIBRARIES, """
                   my_array => !meta.array ^ { ordered: false }
                   tags     => !my_array { element_type: text }
                 """));
-        assertEquals(List.of(), problems(META, CORE, """
+        assertEquals(List.of(), problems(META, LIBRARIES, """
                   tags     => !my_array { element_type: text }
                   my_array => !meta.array ^ { ordered: false }
                 """));
@@ -151,7 +151,7 @@ class ConstructorLevelDisciplineTest {
     @Test
     void anInstanceOfANewFormIsAGap() {
         for (String kind : List.of("meta.atom", "meta.product", "meta.sum")) {
-            List<Diagnostic> problems = problems(META, CORE, """
+            List<Diagnostic> problems = problems(META, LIBRARIES, """
                       c => %s & { extra: text }
                       x => !c { extra: "hello" }
                     """.formatted(kind));
@@ -165,7 +165,7 @@ class ConstructorLevelDisciplineTest {
     /** An ordinary type over an ordinary type is untouched — the overwhelmingly common case. */
     @Test
     void anOrdinaryDerivationIsUnaffected() {
-        assertEquals(List.of(), problems(META, CORE, """
+        assertEquals(List.of(), problems(META, LIBRARIES, """
                   base    => { id: text }
                   derived => base & { extra: text }
                 """));

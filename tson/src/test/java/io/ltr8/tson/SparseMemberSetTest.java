@@ -31,7 +31,7 @@ class SparseMemberSetTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/ports-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               port => !integer ^ { members: [80 443 8080] }
               price => !number ^ { members: [1 2.50] }
@@ -128,7 +128,7 @@ class SparseMemberSetTest {
         return """
                 !!id:"https://example.test/one-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { t => %s }
                 """.formatted(body);
     }

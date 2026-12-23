@@ -35,7 +35,7 @@ class HttpSchemaSourceTest {
     private static final String SCHEMA = """
             !!id:"%s"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
                 order => { sku: text  quantity: int32 }
             }""";

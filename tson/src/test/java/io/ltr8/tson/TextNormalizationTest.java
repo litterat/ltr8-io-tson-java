@@ -25,7 +25,7 @@ class TextNormalizationTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/normalized-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               header_name => !unicode.identifier_type { start: NONE  continue: NONE
                 start_add: "abcdefghijklmnopqrstuvwxyz"  continue_add: "abcdefghijklmnopqrstuvwxyz0123456789-"
@@ -178,7 +178,7 @@ class TextNormalizationTest {
         tson.resolve("""
                 !!id:"https://example.test/normalized-enum.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   accented => !enum ["caf\u00e9" tea]
                   order    => { drink: accented }

@@ -73,7 +73,7 @@ class JsonNamespaceTypeTest {
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(META, META_TEXT))))).resolve("""
                 !!id:"https://example.test/defaults.tn"
                 !!import:"https://example.test/meta-headers.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema {
                   defaults => !headers { accept => "text/plain"  user-agent => "probe" }
                   greeting => text
