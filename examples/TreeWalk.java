@@ -4,7 +4,7 @@
 /// library via the module system:
 ///
 ///   ./gradlew :tson:modules
-///   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/TreeWalk.java
+///   java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/TreeWalk.java
 ///
 /// `TsonDataParser` builds an AST (`Document` -> `CoreValue`: `RecordValue` | `MapValue` |
 /// `ArrayValue` | `TokenValue` | ...) you can navigate -- good for tooling, transformation, or when

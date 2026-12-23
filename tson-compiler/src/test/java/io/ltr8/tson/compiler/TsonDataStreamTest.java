@@ -580,9 +580,9 @@ class TsonDataStreamTest {
     @Test
     void aStrayDirectiveIsNamedAtTheValuePosition() {
         TsonDataStream stream = new TsonDataStream(ByteSource.of(
-                "!!import:\"https://example.com/core.tn\"\n{ a: !!import:\"https://example.com/x.tn\" 1 }"));
+                "!!import:\"https://example.com/shared.tn\"\n{ a: !!import:\"https://example.com/x.tn\" 1 }"));
 
-        assertEquals(List.of("https://example.com/core.tn"), ((DocumentStart) stream.next()).imports());
+        assertEquals(List.of("https://example.com/shared.tn"), ((DocumentStart) stream.next()).imports());
 
         ParseException e = assertThrows(ParseException.class, () -> {
             while (stream.hasNext()) {

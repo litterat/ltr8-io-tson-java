@@ -174,7 +174,7 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
     /**
      * {@link #fork()} under {@code config}, which only a root registry allows: a fork's schemas were linked under
      * its config, so a fork of it holding them under another would state guarantees they were never linked under.
-     * A second policy or profile is a second fork of the root, such as the standard library's seven, which no
+     * A second policy or profile is a second fork of the root, such as its libraries' documents, which no
      * configuration reaches.
      *
      * @throws IllegalStateException if this registry is itself a fork

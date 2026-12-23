@@ -5,8 +5,10 @@ read applies around the value. The class Javadoc states each mode and control; t
 
 **Invariants**
 
-- Each reader is dual-mode, fixed at construction: standalone is schemaless, obtained from a `Tson` it is
-  schema-aware; a derived reader shares the original's compiled-schema registry, never rebuilding it.
+- Each reader is built over a compiled-schema registry, always: no constructor builds one without, so a schemaless
+  read answers in the vocabulary of the libraries its registry is built over and no default list. A document naming
+  no schema reads schemalessly through the same reader; a derived reader shares the original's registry, never
+  rebuilding it.
 - A failure reaching or resolving the schema is a diagnostic, not an exception — and a schema's own diagnostics go to
   the facade's receiver, never through `ctx.report`, which would rebuild them from the *data* cursor, stamping a data
   position on a problem in a schema and discarding its `schemaPointer`. A schema that resolves badly reports every
@@ -56,8 +58,8 @@ Related: `design/writers-and-document-header.md` (writers, `TsonDocumentHeader`,
 - **A processor policy per reader** (`withProcessorPolicy` and its three component derivations). A reader over a
   registry reads under the registry's, the policy its schemas were linked under: a reader judging a document under
   another applies rules its schema was not linked under, and a `Tson` would hand out readers disagreeing with its
-  own `processorPolicy()`. A schemaless reader, which has no registry, takes its policy at construction, so no
-  reader carries a derivation that one kind would have to refuse.
+  own `processorPolicy()`. Every reader having a registry, none carries a derivation that one kind would have to
+  refuse.
 - **Finding the root type-ref at the first event.** `data-value = *annotation [type-ref] core-value`, so
   `@doc:"…" !api { … }` annotates and types one value, and its root type-ref is `!api`. TSON has no comment syntax
   ([TSON-DATA] §2.4), so an annotation is the only way a document says what it is for, and a root that cannot carry

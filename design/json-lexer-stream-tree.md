@@ -40,7 +40,7 @@ Three consequences, all of them already true:
 - **A fail-fast read throws `ReadException`, never a parse exception.** A syntax failure goes through the
   read's own receiver like every other problem ([TSON-DATA] §8.1 makes it a verdict the sender can act on),
   and for a fail-fast read the receiver is what throws — so `Json.parse("[1] 2")` raises `ReadException` with
-  the position and `Diagnostic.Code` on `diagnostic()`, exactly as `new TsonTreeReader().read(…)` does. There
+  the position and `Diagnostic.Code` on `diagnostic()`, exactly as a `Tson`'s `treeReader().read(…)` does. There
   is no `JsonParseException` in this library; the stack raises `tson-base`'s shared `ParseException` beneath
   the readers, and the readers classify it (`JsonDiagnostics`).
 - **A collecting read never throws for a bad document.** It returns nothing and the collector says why —
@@ -154,8 +154,9 @@ can be seen, rather than picking them up from an overload that hides which defau
 off the policy rather than as a number, so there is no way to hand the stream a depth `LimitsPolicy` would
 have refused — that record refuses a bound below one, once, for every encoding.
 
-**A JSON reader takes its policy at construction and derives none.** One over a registry reads the registry's; a
-schemaless one is handed it (`JsonTreeReader.standard(policy)`, `JsonObjectReader.using(context, policy)`), and
+**A JSON reader takes its policy at construction and derives none.** One over a registry reads the registry's, and
+one from `Json.of(config, libraries)` the config's; the tree reader made with neither is handed it
+(`JsonTreeReader.standard(policy)`), and
 `ProcessorPolicy` carries the component derivations a caller composes it with (`design/processor-policy.md`).
 
 **Nesting depth is bounded here** (§10.1) — the one place every container opens, so a refusal lands before

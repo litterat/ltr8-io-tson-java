@@ -4,14 +4,19 @@
 /// library is loaded via the module system:
 ///
 ///   ./gradlew :tson:modules
-///   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/ObjectBinding.java
+///   java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/ObjectBinding.java
 ///
 /// `import module io.ltr8.tson;` pulls in the front door and its transitive modules;
 /// `import module java.base;` (implicit for a compact source file) gives `UUID`/`Inet4Address`/etc.
+/// A processor reads the names of the libraries it is built over: `!ipv4` and `!email` are net.tn's,
+/// `!uuid` is uuid.tn's.
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.uuid.TsonUuid;
 import module io.ltr8.tson;
 
 void main() {
-    Server server = new TsonObjectReader().read("""
+    Tson tson = Tson.builder().library(TsonInternet.LIBRARY).library(TsonUuid.LIBRARY).build();
+    Server server = tson.objectReader().read("""
             {
                 hostname: "web-01"
                 address: !ipv4 192.0.2.10
@@ -26,6 +31,6 @@ void main() {
 }
 
 // The target shape. Records, Map/List, tuples, enums and sealed unions all bind with no custom code;
-// the built-in vocabulary (!ipv4/!uuid/!email/...) maps to the matching java.base types. It must be
+// the libraries' vocabulary (!ipv4/!uuid/!email/...) maps to the matching java.base types. It must be
 // `public` so the library (a different module) can bind it reflectively.
 public record Server(String hostname, Inet4Address address, UUID id, String contact) {}

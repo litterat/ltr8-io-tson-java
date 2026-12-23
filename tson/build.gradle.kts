@@ -24,34 +24,44 @@ dependencies {
     // module still needs them on its own compile classpath.
     api(project(":tson-compiler"))
     api(project(":tson-schema"))
-    // Reachable through tson-compiler, declared here because JPMS resolution needs it present.
-    api(project(":tson-atom"))
     api(project(":tson-encoding"))
     api(project(":ltr8-bind"))
     api(project(":tson-tree"))
 
-    // temporal.tn's and policy.tn's libraries, which no main module here composes: a test reading a temporal type or
-    // a policy document composes the library.
+    // The bundled libraries, which no main code here composes: a test names the libraries it composes.
+    testImplementation(project(":ltr8-tson-numeric"))
+    testImplementation(project(":ltr8-tson-binary"))
+    testImplementation(project(":ltr8-tson-internet"))
+    testImplementation(project(":ltr8-tson-uuid"))
+    testImplementation(project(":ltr8-tson-http"))
+    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(project(":ltr8-tson-temporal"))
     testImplementation(project(":ltr8-tson-policy"))
     // meta.tn's resolved form, read off the classpath by the tests that hold the resolver to it.
     testRuntimeOnly(project(":tson-schema", "testResources"))
 
-    // docs.tn's library, which a test about the documentation annotations names.
-    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// The libraries the examples/ programs compose, which this module's runtime does not carry.
+val exampleLibraries by configurations.creating
+dependencies {
+    exampleLibraries(project(":ltr8-tson-numeric"))
+    exampleLibraries(project(":ltr8-tson-internet"))
+    exampleLibraries(project(":ltr8-tson-uuid"))
+}
+
 // Gather this module's runtime jars -- itself plus its transitive dependencies (tson-compiler,
-// tson-schema, ltr8-bind) -- into a single directory, so the single-file programs
-// in examples/ can run straight off the module path with no build tool:
+// tson-schema, ltr8-bind) -- and the libraries the examples compose into a single directory, so the single-file
+// programs in examples/ can run straight off the module path with no build tool:
 //   ./gradlew :tson:modules
-//   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/ObjectBinding.java
+//   java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/ObjectBinding.java
 tasks.register<Sync>("modules") {
     description = "Collects the tson runtime module jars into build/modules for the examples/ programs."
     from(configurations.runtimeClasspath)
+    from(exampleLibraries)
     from(tasks.named("jar"))
     into(layout.buildDirectory.dir("modules"))
 }

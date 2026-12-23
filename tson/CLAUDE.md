@@ -2,7 +2,9 @@
 
 One class, `Tson`, over `tson-compiler`. Read `design/front-door-and-config.md`.
 
-- `ProcessorConfig` is not here — it is a value in `tson-base`; construction (`Tson.of(config)`) is what lives here.
+- `ProcessorConfig` is not here — it is a value in `tson-base`; construction (`Tson.builder()`) is what lives here.
+- No main code here names a library or depends on an `ltr8-tson-*` module: a `Tson` holds the kernel and the libraries
+  its caller names. A test names the libraries it composes (`BundledTson` for all of them).
 - `Tson.validateSchema` owns the phase boundary: resolve only if the parse was whole, link only if resolution was clean,
   never register a schema that reported anything.
 - Concurrent reads through one `Tson` are safe and stated on the class; `SharedInstanceConcurrencyTest` pins it.

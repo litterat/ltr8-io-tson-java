@@ -44,18 +44,17 @@ there are none: no release, no remote repository, every version `-SNAPSHOT`. The
 ## The bundled schemas
 
 **A document lives in its library's module** so the module can leave this repository with it, and at the module's
-root, outside every package, so `TsonLibrary` reads it without the package being opened. meta.tn and core.tn are
-`tson-schema`'s, served by `TsonBundledSchemas`.
+root, outside every package, so `TsonLibrary` reads it without the package being opened. meta.tn is `tson-schema`'s,
+served by `TsonBundledSchemas`.
 
 **§13.2 is the pin that silently drifts.** `scripts/restamp-bundled-schemas.sh` writes every pin in the repo, in
-dependency order (meta.tn; numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and docs.tn; core.tn;
-policy.tn), and the
-getting-started example, which pins core and temporal and so has a digest that moves with them. It does not write Part 2
-§13.2's artifact rows, which are edited by hand so the table names the bytes beside it; its Part 1 and Guide rows stay
-at the revision those documents are. `tson hash <module>/src/main/resources/<name>.tn` is the check.
+dependency order (meta.tn; numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and docs.tn; policy.tn),
+and `tson init-example`'s schema, which pins numeric, temporal and uuid and so has a digest that moves with them. It
+does not write Part 2 §13.2's artifact rows, which are edited by hand so the table names the bytes beside it; its Part 1
+and Guide rows stay at the revision those documents are. `tson hash <module>/src/main/resources/<name>.tn` is the check.
 `TsonBundledSchemas`, `TsonNumeric`, `TsonBinary`, `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp`, `TsonDocs`
-and `TsonPolicy` (each of those libraries being its own module's), `InitCommand`, `README.md` and the CLI's `cli.tn` carry
-the published values too, and `CliProcessor` holds cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn
+and `TsonPolicy` (each of those libraries being its own module's), `InitCommand` and the CLI's `cli.tn` carry the
+published values too, and `CliProcessor` holds cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn
 (`SPEC-FEEDBACK.md` #29).
 
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what

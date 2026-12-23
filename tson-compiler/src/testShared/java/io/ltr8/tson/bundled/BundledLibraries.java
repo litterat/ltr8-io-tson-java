@@ -2,7 +2,6 @@ package io.ltr8.tson.bundled;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -16,32 +15,32 @@ import io.ltr8.tson.compiler.TsonTreeReader;
 import io.ltr8.tson.compiler.TsonTreeWriter;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.binary.TsonBinary;
+import io.ltr8.tson.docs.TsonDocs;
+import io.ltr8.tson.http.TsonHttp;
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.temporal.TsonTemporal;
+import io.ltr8.tson.uuid.TsonUuid;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.stream.Stream;
 
 /**
- * The libraries a test composes when it names none of its own: the standard libraries, temporal.tn's and the tests'
- * own document importing them all, and the registries, contexts, readers and writers over them. The one test source
- * naming the standard list, so the list changes here and nowhere else. Every reader and writer is built over a
- * registry composed as {@code Tson.Builder} composes one, so a schemaless read here is the one a processor makes. One
+ * The libraries a test composes when it names none of its own: the kernel, each bundled data-format and documentation
+ * library, and the tests' own document importing them all, and the registries, contexts, readers and writers over
+ * them. The one test source naming that list, so it changes here and nowhere else. Every reader and writer is built
+ * over a registry composed as {@code Tson.Builder} composes one, so a schemaless read here is the one a processor makes. One
  * under the defaults is built once; a registry or a context is built per call, since a test registers into one and a
  * descriptor cache is a context's.
  */
 public final class BundledLibraries {
-
-    /** The standard list alone, for a test whose processor must lack temporal.tn's names. */
-    public static final List<TsonLibrary> STANDARD = StandardLibraries.ALL;
-
-    /** core.tn's library, which no module of its own holds. */
-    public static final TsonLibrary CORE = StandardLibraries.CORE;
 
     /** The identity of {@link #TEST}'s document, the one import a test schema names to have every library's names. */
     public static final String TEST_ID = "https://tson.io/2027/41/io/ltr8/test/libraries.tn";
@@ -52,9 +51,10 @@ public final class BundledLibraries {
      */
     public static final TsonLibrary TEST = testLibrary();
 
-    /** {@link #STANDARD}, {@link TsonTemporal#LIBRARY} and {@link #TEST}, in dependency order. */
-    public static final List<TsonLibrary> LIBRARIES =
-            Stream.concat(STANDARD.stream(), Stream.of(TsonTemporal.LIBRARY, TEST)).toList();
+    /** In dependency order: each follows every one it imports, {@link #TEST} last. */
+    public static final List<TsonLibrary> LIBRARIES = List.of(TsonKernel.LIBRARY, TsonNumeric.LIBRARY,
+            TsonBinary.LIBRARY, TsonInternet.LIBRARY, TsonUuid.LIBRARY, TsonHttp.LIBRARY, TsonDocs.LIBRARY,
+            TsonTemporal.LIBRARY, TEST);
 
     public static final AtomVocabulary VOCABULARY = AtomVocabulary.of(
             LIBRARIES.stream().map(TsonLibrary::atoms).toList());
@@ -67,7 +67,7 @@ public final class BundledLibraries {
     private static final TsonObjectReader OBJECT_READER = objectReader(DataBindContext.builder().build());
 
     private static final TsonTreeWriter TREE_WRITER =
-            new TsonTreeWriter(processorRegistry(ProcessorConfig.defaults()).schemaRegistry().atoms());
+            new TsonTreeWriter(TsonCompiledSchemaRegistry.tree(processorRegistry(ProcessorConfig.defaults())));
 
     private static final TsonObjectWriter OBJECT_WRITER = objectWriter(resolverContext());
 

@@ -1603,10 +1603,10 @@ final class DefinitionResolver {
     /**
      * The schema model's context with every host class {@code atoms} reads from a string's content registered as an
      * atom, as {@link io.ltr8.tson.schema.TsonLibrary#scalars()} registers it: a refinement source holds the values
-     * of whichever libraries the registry is composed with, and the defaults describe only the standard ones'.
+     * of whichever libraries the registry is composed with, and {@code atoms} is what says which those are.
      */
     private static DataBindContext writingContext(AtomVocabulary atoms) {
-        DataBindContext.Builder builder = ResolverBindContext.registerDefaults(DataBindContext.builder());
+        DataBindContext.Builder builder = ResolverBindContext.registerDefaults(DataBindContext.builder(), List.of());
         for (Class<?> host : atoms.writes().keySet()) {
             if (atoms.forStringContent(host).isPresent() && !builder.registersAtom(host)) {
                 builder.registerAtom(host);

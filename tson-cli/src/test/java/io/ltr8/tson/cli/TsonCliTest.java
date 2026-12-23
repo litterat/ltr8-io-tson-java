@@ -83,7 +83,7 @@ class TsonCliTest {
     private static final String PLAIN_SCHEMA = """
             !!id:"https://example.test/cli-plain.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/numeric.tn"
             !schema {
               plain => { n: int32 }
             }
@@ -215,7 +215,7 @@ class TsonCliTest {
             Path schema = writeFile(dir, "authorerror.tn", """
                     !!id:"https://example.test/cli-author-error.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
-                    !!import:"https://tson.io/2027/41/m/core.tn"
+                    !!import:"https://tson.io/2027/41/m/numeric.tn"
                     %s
                     """.formatted(body));
 
@@ -242,7 +242,6 @@ class TsonCliTest {
         Path schema = writeFile(dir, "paged.tn", """
                 !!id:"https://example.test/cli-paged.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
                 !schema {
                   order => { id: text }
                   paged => <T> { items: [T] }
@@ -461,7 +460,7 @@ class TsonCliTest {
     void aSchemaPastTheWaitDepthIsRefused(@TempDir Path dir) throws IOException {
         Path schema = writeFile(dir, "chain.tn", """
                 !!id:"https://example.test/chain.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema {
                   w0 => w1 & { a: text }
                   w1 => w2 & { b: text }
@@ -497,7 +496,7 @@ class TsonCliTest {
         Path schema = writeFile(dir, "schema.tn", """
                 !!id:"https://example.test/cli-arg-test.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema { my_int => int32 }
                 """);
         Path data = writeFile(dir, "data.tson", "42");
@@ -513,7 +512,7 @@ class TsonCliTest {
         Path schema = writeFile(dir, "schema.tn", """
                 !!id:"https://example.test/cli-arg-test-2.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema { my_int => int32 }
                 """);
         Path data = writeFile(dir, "data.tson", """
@@ -533,7 +532,7 @@ class TsonCliTest {
         Path schema = writeFile(dir, "schema.tn", """
                 !!id:"https://example.test/cli-stdin.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema { my_int => int32 }
                 """);
         String data = "!!import:\"https://example.test/cli-stdin.tn\"\n!my_int 42\n";

@@ -5,6 +5,7 @@ import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.base.ContentHashMismatchException;
 import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.bundled.BundledTexts;
 import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.temporal.TsonTemporal;
@@ -31,7 +32,6 @@ class BundledSchemaPinTest {
         assertDigestMatches(TsonNumeric.ID, TsonNumeric.SHA256);
         assertDigestMatches(TsonTemporal.ID, TsonTemporal.SHA256);
         assertDigestMatches(TsonInternet.ID, TsonInternet.SHA256);
-        assertDigestMatches(TsonBundledSchemas.CORE_ID, TsonBundledSchemas.CORE_SHA256);
         assertDigestMatches(TsonPolicy.ID, TsonPolicy.SHA256);
     }
 
@@ -39,11 +39,11 @@ class BundledSchemaPinTest {
     void aCorrectlyPinnedReferenceToEachBundledSchemaVerifies() {
         Tson tson = BundledTson.of();
         assertDoesNotThrow(() -> {
-            // the kernel and a library are vocabulary (loadVocabulary); core.tn is an ordinary import (resolveLinked).
+            // A library is loaded as vocabulary (loadVocabulary) and resolved as an ordinary import (resolveLinked).
             tson.loader().loadVocabulary(TsonBundledSchemas.META_ID + "?sha256="
                     + TsonBundledSchemas.META_SHA256);
             tson.loader().loadVocabulary(TsonNumeric.ID + "?sha256=" + TsonNumeric.SHA256);
-            tson.loader().resolveLinked(TsonBundledSchemas.CORE_ID + "?sha256=" + TsonBundledSchemas.CORE_SHA256);
+            tson.loader().resolveLinked(BundledLibraries.TEST_ID + "?sha256=" + BundledLibraries.TEST.sha256());
         });
     }
 
@@ -51,7 +51,7 @@ class BundledSchemaPinTest {
     void aWrongPinToABundledSchemaIsRejected() {
         Tson tson = BundledTson.of();
         assertThrows(ContentHashMismatchException.class, () ->
-                tson.loader().resolveLinked(TsonBundledSchemas.CORE_ID + "?sha256=" + "a".repeat(64)));
+                tson.loader().resolveLinked(BundledLibraries.TEST_ID + "?sha256=" + "a".repeat(64)));
     }
 
     /**
@@ -64,13 +64,13 @@ class BundledSchemaPinTest {
     @Test
     void aWrongPinIsRejectedEvenOnceTheSchemaIsCompiledAndCached() {
         Tson tson = BundledTson.of();
-        String pinned = TsonBundledSchemas.CORE_ID + "?sha256=" + TsonBundledSchemas.CORE_SHA256;
+        String pinned = BundledLibraries.TEST_ID + "?sha256=" + BundledLibraries.TEST.sha256();
 
         assertDoesNotThrow(() -> tson.treeRegistry().get(pinned));   // compiles, and caches by identity
         assertDoesNotThrow(() -> tson.treeRegistry().get(pinned));   // a cache hit still verifies
 
         assertThrows(ContentHashMismatchException.class,
-                () -> tson.treeRegistry().get(TsonBundledSchemas.CORE_ID + "?sha256=" + "b".repeat(64)));
+                () -> tson.treeRegistry().get(BundledLibraries.TEST_ID + "?sha256=" + "b".repeat(64)));
     }
 
     private static void assertDigestMatches(String id, String heldDigest) {

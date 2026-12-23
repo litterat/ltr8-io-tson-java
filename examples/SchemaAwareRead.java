@@ -4,7 +4,7 @@
 /// library via the module system:
 ///
 ///   ./gradlew :tson:modules
-///   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/SchemaAwareRead.java
+///   java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/SchemaAwareRead.java
 ///
 /// A schema-aware `TsonTreeReader` -- from `tson.treeReader()`, over a configured schema source --
 /// reads a document's own `!!import` directive, resolves and validates against it, and returns a
@@ -14,6 +14,7 @@
 /// object-binding twin (see ObjectBinding.java for the binding side).
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.numeric.TsonNumeric;
 import module io.ltr8.tson;
 
 import java.util.Map;
@@ -26,14 +27,14 @@ void main() {
     String schema = """
             !!id:"https://example.com/2027/41/app/server-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/numeric.tn"
             !schema {
                 server => { hostname: text  port: int32 }
             }""";
 
-    Tson tson = Tson.of(ProcessorConfig.defaults()
+    Tson tson = Tson.builder().library(TsonNumeric.LIBRARY).config(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of(
-                    SchemaSource.ofMap(Map.of("https://example.com/2027/41/app/server-1.tn", schema)))));
+                    SchemaSource.ofMap(Map.of("https://example.com/2027/41/app/server-1.tn", schema))))).build();
 
     // Self-describing: the document names its own schema and root type. No other arguments needed --
     // the reader resolves the schema, selects the `server` type, and validates as it builds the tree.

@@ -1,5 +1,6 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.compiler.atom;
 
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.atom.AtomType;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * far as a document is concerned, and a hole in one half of the pair is invisible until a caller happens to
  * declare the other.
  */
-class StandardAtomsByHostClassTest {
+class AtomsByHostClassTest {
 
     /** The eight numeric pairs, primitive against box. */
     private static final Map<Class<?>, Class<?>> BOXED = Map.of(
@@ -29,8 +30,8 @@ class StandardAtomsByHostClassTest {
     @Test
     void a_primitive_and_its_box_reach_one_family() {
         BOXED.forEach((primitive, box) -> assertEquals(
-                StandardAtoms.VOCABULARY.forNumberContent(primitive).orElseThrow(),
-                StandardAtoms.VOCABULARY.forNumberContent(box).orElseThrow(),
+                BundledLibraries.VOCABULARY.forNumberContent(primitive).orElseThrow(),
+                BundledLibraries.VOCABULARY.forNumberContent(box).orElseThrow(),
                 () -> primitive + " and " + box + " must read through the same atom"));
     }
 
@@ -42,30 +43,30 @@ class StandardAtomsByHostClassTest {
         String past64Bits = "170141183460469231731687303715884105728";
 
         assertEquals(new BigInteger(past64Bits),
-                StandardAtoms.VOCABULARY.forNumberContent(BigInteger.class).orElseThrow().read(past64Bits));
+                BundledLibraries.VOCABULARY.forNumberContent(BigInteger.class).orElseThrow().read(past64Bits));
         // §5.3: digits and scale are preserved, so this is 199.90 and not 199.9.
         assertEquals("199.90",
-                ((BigDecimal) StandardAtoms.VOCABULARY.forNumberContent(BigDecimal.class).orElseThrow().read("199.90"))
+                ((BigDecimal) BundledLibraries.VOCABULARY.forNumberContent(BigDecimal.class).orElseThrow().read("199.90"))
                         .toPlainString());
     }
 
     @Test
     void a_width_maps_to_the_built_in_of_that_width() {
         // The inverse of IntegerParser's own "narrowest Java type that holds this atom", stated as the
-        // built-in names rather than as parser instances, so the claim is about core.tn and not about a
+        // built-in names rather than as parser instances, so the claim is about numeric.tn and not about a
         // constructor call.
-        assertEquals(StandardAtoms.VOCABULARY.forName("int8").orElseThrow(),
-                StandardAtoms.VOCABULARY.forNumberContent(byte.class).orElseThrow());
-        assertEquals(StandardAtoms.VOCABULARY.forName("int16").orElseThrow(),
-                StandardAtoms.VOCABULARY.forNumberContent(short.class).orElseThrow());
-        assertEquals(StandardAtoms.VOCABULARY.forName("int32").orElseThrow(),
-                StandardAtoms.VOCABULARY.forNumberContent(int.class).orElseThrow());
-        assertEquals(StandardAtoms.VOCABULARY.forName("int64").orElseThrow(),
-                StandardAtoms.VOCABULARY.forNumberContent(long.class).orElseThrow());
-        assertEquals(StandardAtoms.VOCABULARY.forName("float32").orElseThrow(),
-                StandardAtoms.VOCABULARY.forNumberContent(float.class).orElseThrow());
-        assertEquals(StandardAtoms.VOCABULARY.forName("float64").orElseThrow(),
-                StandardAtoms.VOCABULARY.forNumberContent(double.class).orElseThrow());
+        assertEquals(BundledLibraries.VOCABULARY.forName("int8").orElseThrow(),
+                BundledLibraries.VOCABULARY.forNumberContent(byte.class).orElseThrow());
+        assertEquals(BundledLibraries.VOCABULARY.forName("int16").orElseThrow(),
+                BundledLibraries.VOCABULARY.forNumberContent(short.class).orElseThrow());
+        assertEquals(BundledLibraries.VOCABULARY.forName("int32").orElseThrow(),
+                BundledLibraries.VOCABULARY.forNumberContent(int.class).orElseThrow());
+        assertEquals(BundledLibraries.VOCABULARY.forName("int64").orElseThrow(),
+                BundledLibraries.VOCABULARY.forNumberContent(long.class).orElseThrow());
+        assertEquals(BundledLibraries.VOCABULARY.forName("float32").orElseThrow(),
+                BundledLibraries.VOCABULARY.forNumberContent(float.class).orElseThrow());
+        assertEquals(BundledLibraries.VOCABULARY.forName("float64").orElseThrow(),
+                BundledLibraries.VOCABULARY.forNumberContent(double.class).orElseThrow());
     }
 
     /**
@@ -80,7 +81,7 @@ class StandardAtomsByHostClassTest {
                 double.class, Double.class, BigDecimal.class);
 
         for (Class<?> type : numeric) {
-            assertTrue(StandardAtoms.VOCABULARY.forStringContent(type).isEmpty(),
+            assertTrue(BundledLibraries.VOCABULARY.forStringContent(type).isEmpty(),
                     () -> type + " reads from a number, so it must not be reachable from a string");
         }
     }

@@ -18,7 +18,7 @@ class StripCommandTest {
     private static final String SCHEMA = """
             !!id:"https://example.test/thing-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/numeric.tn"
             !schema {
               @doc:"A thing."
               thing => int32
@@ -31,7 +31,7 @@ class StripCommandTest {
 
         String out = capture(true, () -> assertEquals(0, TsonCli.run(new String[] {"strip", file.toString()})));
 
-        assertEquals("!!import:\"41/meta\"\n!!import:\"41/core\"\n!schema {\nthing => int32\n}\n", out);
+        assertEquals("!!import:\"41/meta\"\n!!import:\"41/numeric\"\n!schema {\nthing => int32\n}\n", out);
         assertEquals(SCHEMA, Files.readString(file));
     }
 
@@ -42,7 +42,7 @@ class StripCommandTest {
         String out = capture(true,
                 () -> assertEquals(0, TsonCli.run(new String[] {"strip", "--keep-docs", file.toString()})));
 
-        assertEquals("!!import:\"41/meta\"\n!!import:\"41/core\"\n!schema {\n@doc:\"A thing.\" thing => int32\n}\n",
+        assertEquals("!!import:\"41/meta\"\n!!import:\"41/numeric\"\n!schema {\n@doc:\"A thing.\" thing => int32\n}\n",
                 out);
     }
 

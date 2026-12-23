@@ -18,9 +18,8 @@ import java.util.Optional;
  * <p><b>What crosses from the schema pipeline is {@link TsonSchema}, and that is the whole of it.</b>
  * Resolution, linking and registration are encoding-neutral -- they run over {@code schema.meta} values and
  * have never heard of an encoding -- so this module consumes their output and none of their machinery. That
- * output lives in {@code tson-schema}, a module requiring only {@code tson-base} and one {@code tson-atom}
- * already re-exports, which is why the schema-directed stack here costs no dependency on {@code
- * tson-compiler}.
+ * output lives in {@code tson-schema}, which knows no encoding, which is why the schema-directed stack here costs no
+ * dependency on {@code tson-compiler}.
  *
  * <p>Deliberately not {@code sealed} the way {@code TsonCompiledSchema} is: a schema compiles as vocabulary only
  * for another schema's resolution, which is the TSON side's business, and [TSON-JSON] §3.4 gives this encoding no
@@ -113,8 +112,8 @@ public final class JsonCompiledSchema {
      * declared, so the fix takes one step instead of a guess.
      *
      * <p><b>The schema's own declarations lead.</b> An {@code !!import} flattens the imported schema's
-     * entries into this one and merges them first, so a schema declaring one type over core.tn has ~50
-     * names of which the author wrote one — and listing them in namespace order shows fifty of core's and
+     * entries into this one and merges them first, so a schema declaring one type over numeric.tn has
+     * dozens of names of which the author wrote one — and listing them in namespace order shows numeric's and
      * none of theirs. An imported name is still a usable root type, so nothing is hidden; the count that
      * follows says how many more there are.
      */

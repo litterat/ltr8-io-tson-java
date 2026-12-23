@@ -1,6 +1,5 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
@@ -171,13 +170,5 @@ class TsonBuilderTest {
                 assertThrows(IllegalStateException.class, misstated::build).getMessage());
         assertEquals(assertThrows(IllegalArgumentException.class, twice::build).getMessage(),
                 assertThrows(IllegalArgumentException.class, twice::build).getMessage());
-    }
-
-    @Test
-    void theStandardStepAppendsTheStandardLibrariesAfterTheKernel() {
-        Tson standard = Tson.builder().standard().build();
-
-        assertEquals(StandardLibraries.ALL, standard.schemaRegistry().libraries());
-        assertSame(root(Tson.standard()), root(standard));
     }
 }

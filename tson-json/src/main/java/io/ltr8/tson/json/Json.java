@@ -5,8 +5,6 @@ import java.util.ArrayList;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
-import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.Diagnostic;
@@ -69,43 +67,21 @@ public final class Json {
     // ── The front door ───────────────────────────────────────────────────
 
     /**
-     * The unconfigured environment: the default bind vocabulary and the default policy.
-     * {@code Tson.standard()} is the TSON text front door's counterpart, and the two answer alike.
-     *
-     * <p>The bind context registers the scalars of {@link StandardLibraries#ALL} -- the same ones the other front
-     * door registers, so a class binds the same under both encodings. [TSON-JSON] §5.1 is why that is
-     * right rather than merely convenient: a string's content is handed to the atom's own parser exactly as
-     * a TSON quoted token's text would be, which makes the vocabulary the type system's rather than either
-     * encoding's.
-     */
-    public static Json standard() {
-        return of(ProcessorConfig.defaults());
-    }
-
-    /**
-     * This encoding under {@code config} -- <b>the same configuration value the TSON text front door takes</b>.
+     * This encoding under {@code config} over {@code libraries} -- <b>the same configuration value the TSON text front
+     * door takes</b>, and the libraries a {@code Tson} would be built over.
      *
      * <p>That is the point of it living in {@code tson-base}: what a deployment states about reading TSON --
      * what it will admit and spend, where it may obtain a schema, which Java classes its types bind to -- is
      * one statement, and stating it twice is two places for it to differ. A deployment reading both
      * encodings builds one {@code ProcessorConfig} and hands it to both.
      *
-     * <p>It binds through {@code config}'s bind context with each scalar of {@link StandardLibraries#ALL} registered
-     * that the context registers no atom for, as {@code Tson} does.
+     * <p>It binds through {@code config}'s bind context with each scalar of {@code libraries} registered that the
+     * context registers no atom for, as {@code Tson} does, and reads and writes the atoms they declare. [TSON-JSON]
+     * §5.1 is why the vocabulary is the libraries' rather than this encoding's: a string's content is handed to the
+     * atom's own parser exactly as a TSON quoted token's text would be.
      *
      * <p>An instance from here names no schema: a schema-directed read is one over a schema registry ({@link
      * #of(TsonSchemaRegistry)}), whose config it reads under.
-     */
-    public static Json of(ProcessorConfig config) {
-        Objects.requireNonNull(config, "config");
-        return new Json(config.withDataBindContext(TsonLibrary.withScalars(config.dataBindContext(),
-                StandardLibraries.ALL)), null, null, StandardAtoms.VOCABULARY);
-    }
-
-    /**
-     * {@link #of(ProcessorConfig)} over {@code libraries} rather than the standard libraries: it binds through {@code
-     * config}'s bind context with each of their scalars registered that the context registers no atom for, and reads
-     * and writes the atoms they declare.
      */
     public static Json of(ProcessorConfig config, List<TsonLibrary> libraries) {
         Objects.requireNonNull(config, "config");

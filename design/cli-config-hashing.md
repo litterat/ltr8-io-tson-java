@@ -2,7 +2,7 @@
 
 The outer ring: the bundled schema resources (`TsonBundledSchemas`, and `TsonNumeric`, `TsonBinary`, `TsonTemporal`,
 `TsonInternet`, `TsonUuid`, `TsonHttp`, `TsonDocs` and `TsonPolicy` for the documents whose library is a module of its
-own), content hashing (`TsonContentHash`) and the commands on it, the `tson` command (`tson-cli`), and the two default bind
+own), content hashing (`TsonContentHash`) and the commands on it, the `tson` command (`tson-cli`), and the two bind
 contexts. The restamp procedure is `design/process.md`'s; pin verification per identity is
 `design/compiled-registries.md`'s; the exit-code ranking's reasons are `TsonCli.exitCodeFor`'s Javadoc. Each command's
 class Javadoc carries its own decisions.
@@ -20,8 +20,7 @@ class Javadoc carries its own decisions.
   reports staleness and writes nothing.
 - Every command builds its `Tson` through `CliProcessor`: a schemaless document has the built-in names of the
   libraries its processor is composed with, so a command composing its own would read `!date` as an unknown type
-  where another reads a date. `tson-cli` is the one main source set depending on `ltr8-tson-temporal` and
-  `ltr8-tson-policy`.
+  where another reads a date. `tson-cli` is the one main source set depending on the `ltr8-tson-*` modules.
 - The command's libraries are `cli.tn`'s imports, in its order, after the kernel: the document decides, not code.
   Each import's `?sha256=` is checked against the `sha256()` of the library holding that identity, and cli.tn's own
   bytes against `CliProcessor.SHA256`; a disagreement is packaging, an `IllegalStateException` (exit 70), and the
@@ -54,11 +53,11 @@ class Javadoc carries its own decisions.
   refused whichever of the two states it. A file that cannot be applied is a flag value that is wrong: a usage
   error, exit 2. It is read by a processor at the defaults, since nothing it states can govern its own read.
 - `ProcessorConfig.dataBindContext()` defaults to a bare context, the consumer and schemaless default: the front door
-  or facade binding through it adds the libraries' scalars. `SchemaModelNameBinder.defaultContext()`, distinct because
-  a `DataNameBinder` is fixed when a `DataBindContext` is built, adds the scalars, the schema model's registrations
-  (`ResolverBindContext.registerDefaults`) and its binder, and nothing else: the context of the kernel's bootstrap and
-  of a registry built with no consumer classes, never a consumer default. How
-  `Tson.of` composes the two is `design/front-door-and-config.md`'s.
+  binding through it adds its libraries' scalars. The schema model's context over a list of libraries
+  (`SchemaModelNameBinder.of`, `ResolverBindContext.registerDefaults`), distinct because a `DataNameBinder` is fixed
+  when a `DataBindContext` is built, adds those scalars, the schema model's registrations and its binder, and nothing
+  else: the context of the kernel's bootstrap, over the kernel alone, never a consumer default. How
+  `Tson.Builder` composes the two is `design/front-door-and-config.md`'s.
 
 Related: `design/diagnostic-model.md` (the codes the exit codes ride on), `design/compiled-registries.md`,
 `design/front-door-and-config.md`, `design/process.md`, `design/json-encoding.md`.

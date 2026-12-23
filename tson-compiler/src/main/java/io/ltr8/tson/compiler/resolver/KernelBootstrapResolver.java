@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.SchemaReference;
@@ -22,6 +21,7 @@ import io.ltr8.tson.compiler.ast.schema.AtomRefinement;
 import io.ltr8.tson.compiler.ast.schema.Instance;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
+import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.reader.PendingTypeReader;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
@@ -29,6 +29,8 @@ import io.ltr8.tson.compiler.stream.ListEventSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.schema.TsonKernel;
+import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.resolved.SlotType;
@@ -191,6 +193,8 @@ public final class KernelBootstrapResolver {
      */
     private static final class Bootstrap implements WaitOrder.Readiness {
 
+        private static final List<TsonLibrary> KERNEL = List.of(TsonKernel.LIBRARY);
+
         private final String id;
         private final SchemaDocument document;
         private final Map<String, SchemaMap.Declaration> declarations = new LinkedHashMap<>();
@@ -200,10 +204,11 @@ public final class KernelBootstrapResolver {
         private final Map<String, EntryFacts> facts;
         private final WaitOrder order;
         private final DefinitionResolver resolver;
-        private final DataBindContext context = SchemaModelNameBinder.defaultContext();
+        /** The kernel's names alone: it imports nothing (§3.4), so no value it reads is another library's. */
+        private final DataBindContext context = ResolverBindContext.registerDefaults(
+                DataBindContext.builder().nameBinder(SchemaModelNameBinder.of(KERNEL)), KERNEL).build();
         /** What each checkpoint is linked in: empty, the kernel importing nothing and naming no extern (§3.4). */
-        private final TsonSchemaRegistry linkedIn = new TsonSchemaRegistry(ProcessorConfig.defaults(),
-                StandardLibraries.ALL);
+        private final TsonSchemaRegistry linkedIn = new TsonSchemaRegistry(ProcessorConfig.defaults(), KERNEL);
 
         Bootstrap(SchemaDocument document, SchemaPositions positions,
                   Map<String, EntryFacts> facts) {

@@ -22,7 +22,7 @@ class TsonSchemaStripperTest {
         String schema = """
                 !!id:"https://example.test/thing-1.tn%s"
                 !!import:"https://tson.io/2027/41/m/meta.tn%s"
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !!import:"https://example.test/shapes-1.tn%s"
                 @doc:\"""
                   Things.
@@ -45,7 +45,7 @@ class TsonSchemaStripperTest {
 
         assertEquals("""
                 !!import:"41/meta"
-                !!import:"41/core"
+                !!import:"41/numeric"
                 !!import:"https://example.test/shapes-1.tn"
                 !schema {
                 thing => int32
@@ -58,7 +58,7 @@ class TsonSchemaStripperTest {
     @Test
     void keepingDocsKeepsEveryAnnotation() {
         String schema = """
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 @doc:"Shapes."
                 !schema {
                   @doc:"A point." @atom.numeric
@@ -67,7 +67,7 @@ class TsonSchemaStripperTest {
                 """;
 
         assertEquals("""
-                !!import:"41/core"
+                !!import:"41/numeric"
                 @doc:"Shapes." !schema {
                 @doc:"A point." @atom.numeric point => { @doc:"Across." x: float64 }
                 }
@@ -90,7 +90,7 @@ class TsonSchemaStripperTest {
     @Test
     void rewritesAMultiLineTokenSingleLine() {
         String schema = """
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema {
                   @doc:\"""
                     Two "quoted"
@@ -100,7 +100,7 @@ class TsonSchemaStripperTest {
                 }
                 """;
 
-        assertEquals("!!import:\"41/core\"\n!schema {\n@doc:\"Two \\\"quoted\\\"\\nlines\" thing => int32\n}\n",
+        assertEquals("!!import:\"41/numeric\"\n!schema {\n@doc:\"Two \\\"quoted\\\"\\nlines\" thing => int32\n}\n",
                 TsonSchemaStripper.stripKeepingDocs(schema));
     }
 
@@ -109,17 +109,17 @@ class TsonSchemaStripperTest {
     void shortensOnlyTheSpecLibrary() {
         String schema = """
                 !!import:"http://tson.io/2027/41/m/meta.tn%s"
-                !!import:"https://tson.io/2027/41/m/core.tn"
-                !!import:"https://tson.io/2027/41/x/core.tn"
-                !!import:"https://example.test/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
+                !!import:"https://tson.io/2027/41/x/numeric.tn"
+                !!import:"https://example.test/2027/41/m/numeric.tn"
                 !schema { thing => int32 }
                 """.formatted(PIN);
 
         assertEquals("""
                 !!import:"41/meta"
-                !!import:"41/core"
-                !!import:"https://tson.io/2027/41/x/core.tn"
-                !!import:"https://example.test/2027/41/m/core.tn"
+                !!import:"41/numeric"
+                !!import:"https://tson.io/2027/41/x/numeric.tn"
+                !!import:"https://example.test/2027/41/m/numeric.tn"
                 !schema {
                 thing => int32
                 }
@@ -143,13 +143,13 @@ class TsonSchemaStripperTest {
     @Test
     void startsEachDeclarationOnItsOwnLine() {
         String schema = """
-                !!import:"https://tson.io/2027/41/m/core.tn"
+                !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !schema { @doc:"Paired." pair => <A, B> { first: A second: B } @atom.numeric old => int32
                   @doc:"Last." last => { @doc:"M." m?: int32 } }
                 """;
 
         assertEquals("""
-                !!import:"41/core"
+                !!import:"41/numeric"
                 !schema {
                 pair => <A, B> { first: A second: B }
                 @atom.numeric old => int32

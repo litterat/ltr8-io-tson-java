@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Runs every single-file program in {@code examples/} as a real subprocess -- the same
- * {@code java --module-path tson/build/modules --add-modules io.ltr8.tson examples/X.java} a reader
+ * {@code java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/X.java} a reader
  * runs -- so an API change that breaks an example (a rename, a signature change, a thrown exception)
  * fails the build instead of silently rotting the docs.
  *
@@ -57,7 +57,7 @@ class ExamplesTest {
             Process process = new ProcessBuilder(
                     java.toString(),
                     "--module-path", modulesDir.toString(),
-                    "--add-modules", "io.ltr8.tson",
+                    "--add-modules", "ALL-MODULE-PATH",
                     example.toString())
                     .redirectErrorStream(true)
                     .redirectOutput(outFile.toFile())

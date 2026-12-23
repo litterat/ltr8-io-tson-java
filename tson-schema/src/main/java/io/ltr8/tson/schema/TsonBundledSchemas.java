@@ -5,33 +5,28 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * The real, published identities of two of the schema documents this library bundles and pre-loads -- meta (the
- * kernel: the one wait cycle a processor closes by pre-loading, every name it references and the concepts that belong
- * with them, [TSON-SCHEMA] §3.4) and core (importing the libraries but temporal, and declaring nothing) -- plus
- * {@link #fetch}, their raw source text, straight off this module's own classpath. Every other bundled document --
- * the data-format libraries, the documentation library and policy, the processor policy's vocabulary -- is its own
- * module's ({@code ltr8-tson-numeric}, {@code ltr8-tson-docs}, {@code ltr8-tson-temporal} and the rest), which holds
- * its identity and its text.
+ * The real, published identity of the kernel, meta.tn -- the one wait cycle a processor closes by pre-loading, every
+ * name it references and the concepts that belong with them, [TSON-SCHEMA] §3.4 -- plus {@link #fetch}, its raw source
+ * text, straight off this module's own classpath. Every other bundled document -- the data-format libraries, the
+ * documentation library and policy, the processor policy's vocabulary -- is its own module's ({@code
+ * ltr8-tson-numeric}, {@code ltr8-tson-docs}, {@code ltr8-tson-temporal} and the rest), which holds its identity and
+ * its text.
  * Each document's root holds the vocabulary an author writes, and its machinery sits under open nested maps: the
  * kernel's under three ({@link KernelNames}), the libraries' constructors under {@code numeric}, {@code binary},
  * {@code temporal}, {@code net} and {@code http}, maps of their own.
  *
- * <p>Both the identities and their source text live here, in {@code tson-schema}: "what these documents
- * are" (identity) and "where their content lives" (fetch) sit in the one module every consumer of them
- * already depends on -- {@code tson-compiler}'s {@code TsonCompiledVocabularyRegistry} and {@code
- * KernelBootstrapResolver} among them,
- * {@code tson-compiler} depending on this module and never the reverse.
+ * <p>Both the identity and its source text live here, in {@code tson-schema}: "what the document is" (identity) and
+ * "where its content lives" (fetch) sit in the one module every consumer of it already depends on -- {@code
+ * tson-compiler}'s {@code TsonCompiledVocabularyRegistry} and {@code KernelBootstrapResolver} among them, {@code
+ * tson-compiler} depending on this module and never the reverse.
  *
  * <p>{@link #fetch} is a static method on a class of constants, so there is no instance to implement
  * {@link io.ltr8.tson.base.source.SchemaSource} with. Its shape is that interface's single abstract method
  * exactly -- {@code String fetch(String uri)} -- so a caller needing a {@code SchemaSource} passes the
- * method reference {@code TsonBundledSchemas::fetch}, and no adapter class exists on either side. Such a source
- * serves these two alone: core.tn imports the libraries but temporal, so a source core.tn is loaded through serves
- * those libraries' text beside them.
+ * method reference {@code TsonBundledSchemas::fetch}, and no adapter class exists on either side.
  */
 public final class TsonBundledSchemas {
 
@@ -42,22 +37,12 @@ public final class TsonBundledSchemas {
      */
     public static final String META_ID = "https://tson.io/2027/41/m/meta.tn";
 
-    /** core's own real, published identity -- see {@code core.tn}'s own {@code !!id}. */
-    public static final String CORE_ID = "https://tson.io/2027/41/m/core.tn";
-
     /**
      * The kernel's own published content-hash digest -- the {@code ?sha256=} on {@code meta.tn}'s own {@code !!id}.
      * [TSON-SCHEMA] §10.2's "implementation-held digest": the kernel's {@link TsonLibrary} states it, so a hash-pinned
      * reference to a pre-loaded schema can be verified, and the shipped resource checked against it.
      */
     public static final String META_SHA256 = "6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2";
-
-    /** core's own published content-hash digest -- the {@code ?sha256=} on {@code core.tn}'s {@code !!id}. */
-    public static final String CORE_SHA256 = "3fab40deca2ddbaf7d853be79eef20946569e3566a590d49e5093709670bd654";
-
-    private static final Map<String, String> RESOURCES = Map.of(
-            SchemaReference.parse(META_ID).identity(), "/meta.tn",
-            SchemaReference.parse(CORE_ID).identity(), "/core.tn");
 
     private static final String KERNEL_IDENTITY = SchemaReference.parse(META_ID).identity();
 
@@ -100,27 +85,18 @@ public final class TsonBundledSchemas {
     }
 
     /**
-     * Returns one of the two schemas' own raw source text, straight off this module's own
-     * classpath, where both are resources at its root. Matched by canonical identity, so an {@code !!import} that
-     * pins its target ({@code core.tn}'s of the libraries) is served as written.
+     * Returns the kernel's raw source text, straight off this module's own classpath, where it is a resource at its
+     * root. Matched by canonical identity, so a reference pinning it is served as written.
      *
-     * @throws IllegalStateException if {@code uri} names neither
+     * @throws IllegalStateException if {@code uri} does not name the kernel
      */
     public static String fetch(String uri) {
-        String resource;
-        try {
-            resource = RESOURCES.get(SchemaReference.parse(uri).identity());
-        } catch (io.ltr8.tson.base.SchemaValidationException notAnIdentity) {
-            resource = null;
+        if (!isKernel(uri)) {
+            throw new IllegalStateException("'" + uri + "' is not this library's own bundled schema (meta)");
         }
-        if (resource == null) {
-            throw new IllegalStateException(
-                    "'" + uri + "' is not one of this library's own bundled schemas "
-                            + "(meta, core)");
-        }
-        try (InputStream in = TsonBundledSchemas.class.getResourceAsStream(resource)) {
+        try (InputStream in = TsonBundledSchemas.class.getResourceAsStream("/meta.tn")) {
             if (in == null) {
-                throw new IOException(resource + " not found on the classpath");
+                throw new IOException("/meta.tn not found on the classpath");
             }
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {

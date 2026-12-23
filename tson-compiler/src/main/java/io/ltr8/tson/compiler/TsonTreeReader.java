@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.policy.LimitsPolicy;
@@ -8,7 +7,6 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 
 import java.util.function.Function;
 import java.util.List;
-import java.util.Objects;
 import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.reader.SchemalessTreeReader;
 import io.ltr8.tson.compiler.stream.DocumentEnd;
@@ -26,23 +24,20 @@ import java.io.InputStream;
  * door, the inverse of {@link TsonTreeWriter} and the tree-shaped peer of {@link TsonObjectReader} (which
  * produces bound Java objects). Like Jackson's {@code readTree}.
  *
- * <p><b>Two modes, fixed at construction.</b> A reader from {@code Tson#treeReader()} (the {@code
- * (TsonCompiledSchemaRegistry)} constructor) is <i>schema-aware</i>: a document that declares an {@code
- * !!import} is validated against it as the tree is built -- the schema resolves through that environment's
- * own source and the document's root type-ref (e.g. {@code !person}) selects the type, so the tree is
- * structure-preserving (record vs map, array vs tuple) with the schema's own leaf types. A reader built
- * standalone ({@link #TsonTreeReader()}) is <i>schemaless</i> (Class 1): any {@code !!import} the document
- * declares is ignored and the wire is the source of truth -- an array is always an {@link
- * TsonArray} (only a schema-driven read produces a tuple), {@code {}} is an empty {@link
- * TsonRecord}, and leaves are typed by §4 base resolution or the built-in vocabulary.
- * When no {@code !!import} is present the two modes behave identically. {@link #readWithoutSchema} forces
- * the schemaless path on a schema-aware reader.
+ * <p><b>Over a registry, always.</b> A reader from {@code Tson#treeReader()} (the {@code
+ * (TsonCompiledSchemaRegistry)} constructor) validates a document that declares an {@code !!import} against it as
+ * the tree is built -- the schema resolves through that environment's own source and the document's root type-ref
+ * (e.g. {@code !person}) selects the type, so the tree is structure-preserving (record vs map, array vs tuple) with
+ * the schema's own leaf types. A document declaring none is read <i>schemaless</i> (Class 1), as is any document
+ * through {@link #readWithoutSchema}: the wire is the source of truth -- an array is always an {@link TsonArray}
+ * (only a schema-driven read produces a tuple), {@code {}} is an empty {@link TsonRecord}, and leaves are typed by
+ * §4 base resolution or the built-in names of the libraries the registry is composed with.
  *
  * <p>Either way the tree is streamed off the event source ({@link TsonDataStream}) directly, building nodes
  * as events arrive without an intermediate {@code DataValue} AST. A read is fail-fast by default: a malformed
  * document or an out-of-range typed value throws {@link ReadException} at the first problem. {@link
  * #withDiagnostics} swaps that for any other {@link DiagnosticsReceiver} -- a collector gathers every
- * problem in one pass, in schema-aware and schemaless mode alike, and a read that reported anything hands
+ * problem in one pass, schema-driven and schemaless alike, and a read that reported anything hands
  * back no tree: a partial one could not say which of its parts to trust ({@link CountingReceiver}). That is
  * what makes this reader, with a collecting receiver, exactly what {@code Tson#validate} delegates to.
  *
@@ -53,21 +48,18 @@ import java.io.InputStream;
  * A fault in <i>this library</i> is not a document problem and still propagates as itself.
  *
  * <p>A schemaless read also checks type-refs: a built-in name of the libraries its registry is composed with
- * ({@code !uuid}, {@code !ipv4}; the standard libraries' alone without one) must sit on a token and that token must
+ * ({@code !uuid} where uuid.tn's is, {@code !ipv4} where net.tn's is) must sit on a token and that token must
  * satisfy the atom, and any other name -- having nothing to resolve against -- is
  * {@code UNKNOWN_TYPE_REF}. {@link #preservingUnknownTypeRefs} opts out of that last rule.
  *
- * <p>Wire annotations are captured in both modes: a node carries its own {@code annotations()} (§3.1).
+ * <p>Wire annotations are captured either way: a node carries its own {@code annotations()} (§3.1).
  */
 public final class TsonTreeReader {
 
     /** The schemaless engine this reader falls back to -- strict about type-refs unless {@link #preservingUnknownTypeRefs} said otherwise. */
     private final SchemalessTreeReader schemaless;
 
-    /**
-     * The tree-mode compiled-schema registry a schema-aware reader validates through, or {@code null} for a schemaless
-     * reader (any {@code !!import} is then ignored).
-     */
+    /** The tree-mode compiled-schema registry a document's {@code !!import} is validated through. */
     private final TsonCompiledSchemaRegistry tree;
 
     /** Where this reader's reads report their problems -- fail-fast unless {@link #withDiagnostics} said otherwise. */
@@ -78,14 +70,14 @@ public final class TsonTreeReader {
 
     /**
      * Everything this reader will admit and spend: [TSON-DATA] §8.2's two name and token surfaces, the
-     * Unicode data version behind them, and §9.1's bounds. Fixed at construction: a schema-aware reader's is its
-     * registry's, the policy its schemas were linked under, and no derivation changes it.
+     * Unicode data version behind them, and §9.1's bounds. Fixed at construction: its registry's, the policy its
+     * schemas were linked under, and no derivation changes it.
      */
     private final ProcessorPolicy policy;
 
     /**
-     * Schema-aware -- validates a self-describing document against its {@code !!import}, resolved and
-     * compiled through {@code tree}. Used by {@code Tson#treeReader()}.
+     * Validates a self-describing document against its {@code !!import}, resolved and compiled through {@code tree},
+     * and reads one declaring none under the names its libraries declare. Used by {@code Tson#treeReader()}.
      *
      * <p><b>Takes the registry rather than building one</b>, so a caller holding a registry shares its
      * compiled-schema cache with every reader made from it instead of each reader compiling the same schema
@@ -105,7 +97,7 @@ public final class TsonTreeReader {
     }
 
     /**
-     * The compiled-schema registry this reader validates through, or {@code null} if it is schemaless.
+     * The compiled-schema registry this reader validates through.
      * Package-private: a consumer picks a registry by which one they pass in, and the interesting property
      * -- that every reader derived from this one keeps the same instance, so a schema compiles once -- is
      * otherwise unobservable, since compiling twice differs from compiling once only in cost.
@@ -121,24 +113,6 @@ public final class TsonTreeReader {
                     + ".tree(core)) -- an object-binding one reads to bound Java objects, not TsonNodes");
         }
         return tree;
-    }
-
-    /**
-     * Schemaless (Class 1) -- reads the wire structure into a tree, ignoring any {@code !!import} the document
-     * declares -- under {@link ProcessorPolicy#defaults()}.
-     */
-    public TsonTreeReader() {
-        this(ProcessorPolicy.defaults());
-    }
-
-    /**
-     * {@link #TsonTreeReader()} under {@code policy}: [TSON-DATA] §8.2's identifier and token policies and §9.1's
-     * limits, stated in code where a reader is built, so a relaxation is greppable and never ambient. A schemaless
-     * read has no registry to take a policy from, so this is where it is stated.
-     */
-    public TsonTreeReader(ProcessorPolicy policy) {
-        this(null, DiagnosticsReceiver.throwing(), null, new SchemalessTreeReader(StandardAtoms.VOCABULARY),
-                Objects.requireNonNull(policy, "policy"));
     }
 
     /** Shares {@code tree} rather than rebuilding it -- a derived reader must keep the original's compiled-schema cache, not start an empty one. */
@@ -158,10 +132,6 @@ public final class TsonTreeReader {
      * registered (e.g. via {@code Tson#resolve}) or be servable by the configured {@code SchemaSource}.
      */
     public TsonTreeReader withSchema(String schemaUri) {
-        if (tree == null) {
-            throw new IllegalStateException("a schemaless TsonTreeReader has no schema environment to resolve '"
-                    + schemaUri + "' through -- obtain one from Tson.treeReader()");
-        }
         return new TsonTreeReader(tree, receiver, List.of(schemaUri), schemaless, policy);
     }
 
@@ -174,7 +144,6 @@ public final class TsonTreeReader {
         if (imports.isEmpty()) {
             throw new IllegalArgumentException("withImports needs at least one schema to read under");
         }
-        withSchema(imports.getFirst()); // refuses a schemaless reader, naming the schema
         return new TsonTreeReader(tree, receiver, List.copyOf(imports), schemaless, policy);
     }
 
@@ -189,7 +158,7 @@ public final class TsonTreeReader {
      * {@code !!import} defines those names but is deliberately out of scope, or round-tripping a tree through
      * {@link TsonTreeWriter}. Built-in type-refs
      * are still checked -- {@code !uuid nope} is a problem either way. Affects the schemaless path only; a
-     * schema-aware read resolves type-refs against its compiled schema.
+     * schema-driven read resolves type-refs against its compiled schema.
      */
     public TsonTreeReader preservingUnknownTypeRefs() {
         return new TsonTreeReader(tree, receiver, schemaUris, schemaless.preserving(), policy);
@@ -222,8 +191,7 @@ public final class TsonTreeReader {
      * and the resource limits -- what a caller states beside the diagnostics from a read, and what a
      * deployment publishes so a sender never writes a document that would be refused.
      *
-     * <p>A schema-aware reader's is its registry's ({@link #TsonTreeReader(TsonCompiledSchemaRegistry)}); a
-     * schemaless reader's is the one it was constructed with.
+     * <p>Its registry's ({@link #TsonTreeReader(TsonCompiledSchemaRegistry)}).
      */
     public ProcessorPolicy processorPolicy() {
         return policy;
@@ -251,8 +219,7 @@ public final class TsonTreeReader {
 
     /**
      * Reads {@code source}'s whole document into a {@link TsonValue} tree, fail-fast -- validated against
-     * its {@code !!import} if this reader is schema-aware and the document declares one, schemaless
-     * otherwise.
+     * its {@code !!import} if the document declares one, schemaless otherwise.
      */
     public TsonValue read(String source) {
         try (ByteSource bytes = ByteSource.of(source)) {
@@ -283,8 +250,8 @@ public final class TsonTreeReader {
      * the reader and the writer are the same code and a nuisance the moment a tree is handed on -- a server
      * routing a body it has parsed cannot ask the sender again.
      *
-     * <p>Reads exactly as {@link #read} does, validating against the document's {@code !!import} where this
-     * reader is schema-aware and one is declared. A document declaring no directives is not an error: its
+     * <p>Reads exactly as {@link #read} does, validating against the document's {@code !!import} where one is
+     * declared. A document declaring no directives is not an error: its
      * header components come back empty.
      *
      * @return the document, or {@code null} where {@link #read} would also return nothing -- a document that
@@ -305,7 +272,7 @@ public final class TsonTreeReader {
 
     /**
      * Like {@link #read(String)} but always schemaless -- reads the wire structure, even when the document declares an
-     * {@code !!import}. (A schemaless reader's {@link #read} already does this.)
+     * {@code !!import}.
      */
     public TsonValue readWithoutSchema(String source) {
         try (ByteSource bytes = ByteSource.of(source)) {
@@ -504,7 +471,7 @@ public final class TsonTreeReader {
             refusedHeader(ctx);
             return null;
         }
-        TsonValue root = (tree == null || start.imports().isEmpty())
+        TsonValue root = start.imports().isEmpty()
                 ? schemaless.read(ctx)
                 : readAgainstSchema(start.imports(), references, ctx, null);
         requireDocumentEnd(ctx);
@@ -526,7 +493,7 @@ public final class TsonTreeReader {
         if (references == null) {
             return refusedHeader(ctx);
         }
-        boolean schemaless = ignoreSchema || tree == null || start.imports().isEmpty();
+        boolean schemaless = ignoreSchema || start.imports().isEmpty();
         if (schemaless && !start.imports().isEmpty()) {
             // A document naming a schema, read without it: its field names are that schema's to judge.
             DefaultTsonReadContext.leavingFieldNamesToTheSchema(ctx);

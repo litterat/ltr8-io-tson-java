@@ -7,8 +7,6 @@ import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
 import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
 import io.ltr8.tson.compiler.library.LibraryMemo;
-import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.SchemaPaths;
@@ -29,7 +27,7 @@ import java.util.StringJoiner;
  * The {@link DataNameBinder} for the schema model: the names the kernel, meta.tn, declares -- its root vocabulary and
  * its members of {@code meta}, {@code atom}, {@code numeric}, {@code unicode} and {@code binary} -- and
  * the names each other library binding a class fixes: every entry its document declares at a path, and the name of
- * every class it binds ({@link TsonLibrary#bound()}). A form taking no libraries takes {@link StandardLibraries#ALL}.
+ * every class it binds ({@link TsonLibrary#bound()}).
  *
  * <p><b>The kernel's names follow the rule a consumer's dotted name follows</b> ({@link
  * DataNameBinder.DefaultDataNameBinder}): every segment before the last is a sub-package of {@code
@@ -43,7 +41,7 @@ import java.util.StringJoiner;
  * one name, or one class to two, are refused naming both, and one bound to a name the kernel declares is refused.
  *
  * <p><b>It answers only for that vocabulary, by declaring document.</b> Those entries are the ones whose values the
- * schema model describes; the libraries' roots and core.tn declare ordinary types over them, whose values are data,
+ * schema model describes; the libraries' roots declare ordinary types over them, whose values are data,
  * and a member a consumer's schema contributes to an open map ({@code meta}, {@code numeric}, …) is the
  * consumer's own. The packages also hold classes no schema declares -- {@code Token}, {@code ParametricEntry}, {@code
  * ValueEntry} and the like, the resolver's own model -- and a name that merely mangles to one of
@@ -94,9 +92,6 @@ public final class SchemaModelNameBinder {
 
     private static final DataNameBinder MANGLED = new DataNameBinder.DefaultDataNameBinder(Set.of(PACKAGE), ALIASES);
 
-    /** {@link #of} over {@link StandardLibraries#ALL}. */
-    public static final DataNameBinder INSTANCE = name -> Vocabulary.standard().resolve(name, null);
-
     /**
      * The schema model's binder over {@code libraries}: a name the kernel declares, bound by its path; a name another
      * of them fixes, bound to its class; any other name is refused, whatever class it would mangle to.
@@ -107,36 +102,6 @@ public final class SchemaModelNameBinder {
     public static DataNameBinder of(List<TsonLibrary> libraries) {
         Vocabulary vocabulary = Vocabulary.of(libraries);
         return name -> vocabulary.resolve(name, null);
-    }
-
-    /**
-     * The schema model's default context -- {@link ResolverBindContext}'s own built-in atom
-     * registrations, plus {@link #INSTANCE}. A {@link DataNameBinder} is fixed at a {@link DataBindContext}'s
-     * own construction, so it can't be attached after the fact -- a caller binding their own schema to their own
-     * Java library builds the context with {@link #contextExtendedWith} or {@link #over} instead and passes it to
-     * {@link ValueReaderFactoryRegistry#bind}.
-     */
-    public static DataBindContext defaultContext() {
-        return context(INSTANCE);
-    }
-
-    /**
-     * {@link #defaultContext()} extended with the names {@code additional} binds -- the records a schema's value
-     * entries are values of ({@code create_order => !operation { ... }}) and a data document's own types -- whose
-     * values bind to that consumer's Java classes.
-     *
-     * <p>Composition, never replacement: a name in {@link #INSTANCE}'s vocabulary binds there and {@code
-     * additional} is asked for every other name ({@link #extendedWith}). So a consumer cannot shadow {@code
-     * meta.record}/{@code meta.enum_type}, and cannot lose {@link ResolverBindContext}'s registrations by building a context
-     * that forgets them -- what the extension adds is names, and nothing else.
-     */
-    public static DataBindContext contextExtendedWith(DataNameBinder additional) {
-        return context(extendedWith(additional));
-    }
-
-    /** {@link #over(DataBindContext, List)} over {@link StandardLibraries#ALL}. */
-    public static DataBindContext over(DataBindContext consumer) {
-        return over(consumer, StandardLibraries.ALL);
     }
 
     /**
@@ -156,11 +121,6 @@ public final class SchemaModelNameBinder {
         DataBindContext.Builder builder = consumer.toBuilder()
                 .nameBinder(extendedWith(consumer.nameBinder(), libraries));
         return ResolverBindContext.registerAbsent(builder, libraries).build();
-    }
-
-    /** {@link #extendedWith(DataNameBinder, List)} over {@link StandardLibraries#ALL}. */
-    public static DataNameBinder extendedWith(DataNameBinder additional) {
-        return extendedWith(additional, StandardLibraries.ALL);
     }
 
     /**
@@ -199,10 +159,6 @@ public final class SchemaModelNameBinder {
         };
     }
 
-    private static DataBindContext context(DataNameBinder binder) {
-        return ResolverBindContext.registerDefaults(DataBindContext.builder().nameBinder(binder)).build();
-    }
-
     /** The binder a name outside the vocabulary is asked of. */
     @FunctionalInterface
     private interface Outside {
@@ -231,14 +187,6 @@ public final class SchemaModelNameBinder {
 
         private static final class Kernel {
             static final Set<String> NAMES = kernel();
-        }
-
-        private static final class Standard {
-            static final Vocabulary ALL = of(StandardLibraries.ALL);
-        }
-
-        static Vocabulary standard() {
-            return Standard.ALL;
         }
 
         static Vocabulary of(List<TsonLibrary> libraries) {

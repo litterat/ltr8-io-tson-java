@@ -88,8 +88,6 @@ class RegistryVocabularyTest {
             .identity(Word.class, word -> word.text().toLowerCase(Locale.ROOT))
             .build();
 
-    private static final AtomVocabulary WORDS = AtomVocabulary.of(List.of(WORDS_LIBRARY.atoms()));
-
     private static TsonCompiledVocabularyRegistry core(TsonLibrary library) {
         return new TsonCompiledVocabularyRegistry(new TsonSchemaRegistry(ProcessorConfig.defaults(), List.of(library)));
     }
@@ -157,9 +155,11 @@ class RegistryVocabularyTest {
     }
 
     @Test
-    void aTreeWriterWritesTheHostClassesItsVocabularyDeclares() {
+    void aTreeWriterWritesTheHostClassesItsRegistrysVocabularyDeclares() {
         TsonAtom word = new TsonAtom(new Word("hello"), Optional.empty(), List.of());
 
-        assertEquals("!word \"hello\"", new TsonTreeWriter(WORDS).toTson(word));
+        TsonTreeWriter writer = new TsonTreeWriter(TsonCompiledSchemaRegistry.tree(core(WORDS_LIBRARY)));
+
+        assertEquals("!word \"hello\"", writer.toTson(word));
     }
 }

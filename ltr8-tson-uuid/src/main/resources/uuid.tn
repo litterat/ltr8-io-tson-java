@@ -1,8 +1,8 @@
-!!id:"https://tson.io/2027/41/m/uuid.tn?sha256=6f3ff5944b748a39efcaccc38d6efc752e9d31159060c8736e19537014559731"
+!!id:"https://tson.io/2027/41/m/uuid.tn?sha256=73bcf7a9e02fb2291b05b2d82dd925b8ab071fa95ebd6ce831f8a17c65ecdacc"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
-  The TSON UUID library: `uuid` (RFC 9562). A schema imports it, or core.tn,
-  to write it ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
+  The TSON UUID library: `uuid` (RFC 9562). A schema imports it to write it
+  ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
   """
 !schema {
   @doc:"""

@@ -9,7 +9,10 @@ history lives in git.
   none depending on TSON: `ltr8-iregex`, `ltr8-unicode-identifier`, `ltr8-unicode-units`, `ltr8-internet`,
   `ltr8-http`, `ltr8-uuid`, `ltr8-datetime`, `ltr8-bytes`, `ltr8-number` and `ltr8-jsonpointer`.
 - `tson-compiler` depends on `tson-schema`, not the reverse; `schema.meta` names no `tson-compiler` type.
-- `tson-schema` holds the kernel's library and knows no other: it names no `ltr8-tson-*` module and no standard list.
+- `tson-schema` holds the kernel's library and knows no other: it names no `ltr8-tson-*` module.
+- No main code in `tson-schema`, `tson-encoding`, `tson-compiler`, `tson` or `tson-json` depends on an `ltr8-tson-*`
+  module or names a set of libraries: a processor is built over the list its caller names, and the kernel's
+  bootstrap runs over the kernel alone (`KernelBootstrapAloneTest`, a source set with no library on its classpath).
 - `ltr8-bind` is a leaf, `tson-tree` depends only on `ltr8-jsonpointer`, and `tson-base` only on `ltr8-bind`,
   `ltr8-internet`, `ltr8-unicode-identifier` and `ltr8-unicode-units`; `tson-json` has no dependency on
   `tson-compiler`, and `tson-encoding` names no type of either stack.
@@ -95,32 +98,21 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `schema.meta` types directly. `schema.meta` names no `tson-compiler` type; where it needs one structurally it declares a
   local stand-in (`schema.meta.Token` mirrors `ast.TokenValue`/`TokenForm`; `tson-base`'s `SourcePosition` is an interface
   `tson-compiler`'s `Position` implements), converted at the one spot that needs it.
-- **`tson-atom`** — `io.ltr8.tson.atom`: the standard list, `StandardLibraries` (the eight documents a processor
-  links by default, the kernel first, each with the atoms it declares) and `StandardAtoms`, the vocabulary they make.
-  **A list, not a vocabulary**: each library's atoms are its own module's and the kernel's `tson-schema`'s, so what is
-  here is which of them make the default. Depends on `tson-schema`, `tson-base`, `ltr8-tson-numeric`,
-  `ltr8-tson-binary`, `ltr8-tson-internet`, `ltr8-tson-uuid` and `ltr8-tson-http` (transitively:
-  `StandardLibraries.NUMERIC`, `BINARY`, `NET`, `UUID` and `HTTP` are their libraries), and on `ltr8-tson-docs` not
-  transitively: `StandardLibraries.DOCS` is a `TsonLibrary`, and the library binds no class a caller would name.
 - **`ltr8-tson-temporal`** — `io.ltr8.tson.temporal`: temporal.tn's library whole, `TsonTemporal` (`ID`, `SHA256`,
   `LIBRARY`) and the parsers, package-private, reached through the library's atoms; and `temporal.schema`, the five
   constraint records. **The records are a package of their own**: they are the library's data, bound from a schema
-  document and walked by a caller, and the split keeps the parsers unexported without a public class between them.
-  **One module per bundled schema's library**: what temporal.tn states — its text, its records, its parsers — changes
-  together and needs nothing of the other libraries'. Depends on `tson-schema` (`requires transitive`: the
-  library is a `TsonLibrary` and the records are `meta.Atom` bodies), `ltr8-bind`, `ltr8-datetime` and
-  `ltr8-unicode-units`, and on nothing of `tson-atom`, which depends on it: what a parser is written with is
-  `schema.atom`'s. Its text is temporal.tn, a resource at the module's root, outside every package, because
-  `TsonLibrary` reads it from `tson-schema` through the anchor class and a package resource would need an `opens`. So
-  `TsonBundledSchemas` holds two documents, and its `fetch` serves none of the documents whose library is a module of
-  its own.
-  **No standard library, and only `tson-cli` in main code depends on it.** A processor has the built-in names of
-  the libraries it is composed with and no others, a schemaless document's included, so whether `!date` reads is
-  the processor's composition and not the engine's: `Tson.of` reads it as an unknown type, `Tson.builder()` with
-  `TsonTemporal.LIBRARY` reads a date. core.tn does not import temporal.tn, so composing the library is what makes
-  its import loadable, and a schema naming `date` imports it beside core.tn. A test naming no libraries of its own
-  composes `testShared`'s `BundledLibraries`, the standard libraries and this one; the conformance runners hold the
-  kernel alone.
+  document and walked by a caller, and the split keeps the parsers unexported without a public class between them. **One
+  module per bundled schema's library**: what temporal.tn states — its text, its records, its parsers — changes together
+  and needs nothing of the other libraries'. Depends on `tson-schema` (`requires transitive`: the library is a
+  `TsonLibrary` and the records are `meta.Atom` bodies), `ltr8-bind`, `ltr8-datetime` and `ltr8-unicode-units`: what a
+  parser is written with is `schema.atom`'s. Its text is temporal.tn, a resource at the module's root, outside every
+  package, because `TsonLibrary` reads it from `tson-schema` through the anchor class and a package resource would need
+  an `opens`. So `TsonBundledSchemas` holds the kernel's document alone, and its `fetch` serves no document whose
+  library is a module of its own. **Only `tson-cli` in main code depends on it, as on every library module.** A
+  processor has the built-in names of the libraries it is composed with and no others, a schemaless document's included,
+  so whether `!date` reads is the processor's composition and not the engine's: `Tson.builder().build()` reads it as an
+  unknown type, and with `TsonTemporal.LIBRARY` reads a date. A test naming no libraries of its own composes
+  `testShared`'s `BundledLibraries`, every library module's; the conformance runners hold the kernel alone.
 - **`ltr8-tson-numeric`** — `io.ltr8.tson.numeric`: numeric.tn's library whole, `TsonNumeric` (`ID`, `SHA256`,
   `LIBRARY`) and the parsers, package-private; and `numeric.schema`, the six constraint records, on temporal's terms.
   **The number token is the engine's, not the library's**: §7.6's grammar (`DataNumbers`) and the narrowing of an
@@ -128,45 +120,36 @@ module has a real `module-info.java`; module names mirror each module's root exp
   unannotated number through them with no numeric library composed — `Tson.builder().build()`, the kernel alone,
   binds `42` to a `long` — and this library's parsers read through the same two; above either, one side would lose
   them or a cycle would form. Depends on `tson-schema`, `ltr8-number` (`requires transitive`: `rational` and `complex`
-  read to its values, and `RationalType`'s bounds are `Rational`s), `ltr8-bind` and `ltr8-unicode-units`, and on
-  nothing of `tson-atom`. Its text is numeric.tn, a resource as temporal's is. **A standard library still**,
-  on internet's terms: core.tn imports numeric.tn, so `StandardLibraries.NUMERIC` is `TsonNumeric.LIBRARY` and
-  `tson-atom` requires the module transitively.
+  read to its values, and `RationalType`'s bounds are `Rational`s), `ltr8-bind` and `ltr8-unicode-units`. Its text is
+  numeric.tn, a resource as temporal's is.
 - **`ltr8-tson-internet`** — `io.ltr8.tson.internet`: net.tn's library whole, `TsonInternet` (`ID`, `SHA256`,
   `LIBRARY`) and the parsers, package-private; and `internet.schema`, the ten constraint records, on temporal's
   terms. **What only the family uses is the family's**: the CIDR `within`/`excluding` emptiness rule
   (`NetworkCoherence`) lives here, so `tson-schema` names no `ltr8-internet` type. `HostDiagnostics` and
   `IriDiagnostics` stay in `tson-base`, because the kernel's `SchemaReference` words its refusals with them. Depends on
   `tson-schema`, `ltr8-internet` (`requires transitive`: its values are host types the library binds, and the records'
-  network facets are the `CidrNetwork` pair), `ltr8-bind`, `ltr8-iregex` and `ltr8-unicode-units`, and on nothing of
-  `tson-atom`. Its text is net.tn, a resource as temporal's is. **A standard library still**: core.tn imports
-  net.tn, so `StandardLibraries.NET` is `TsonInternet.LIBRARY` and `tson-atom` requires the module transitively, and
-  `Tson.standard()` serves both documents.
+  network facets are the `CidrNetwork` pair), `ltr8-bind`, `ltr8-iregex` and `ltr8-unicode-units`. Its text is net.tn,
+  a resource as temporal's is.
 - **`ltr8-tson-uuid`** and **`ltr8-tson-http`** — `io.ltr8.tson.uuid` and `io.ltr8.tson.http`: uuid.tn's and
   http.tn's libraries, `TsonUuid` and `TsonHttp`, each one family, its parser package-private and its record in
   `uuid.schema` or `http.schema`, on temporal's terms. **One document and one module per `ltr8` library a family reads
   through**: a family's text, record and parser change with the library beneath it, so `uuid` is `ltr8-uuid`'s and
   `media_type` `ltr8-http`'s, and neither is net.tn's, which needs neither library. The media type's refusal words
   (`MediaTypeDiagnostics`) are `ltr8-tson-http`'s. `ltr8-tson-uuid` requires `ltr8-uuid` not transitively, the value
-  being the JDK's; `ltr8-tson-http` requires `ltr8-http` transitively, for the host type. Neither depends on
-  `tson-atom` or the other. **Standard libraries**, on internet's terms: core.tn imports both, so
-  `StandardLibraries.UUID` and `HTTP` are their libraries, listed before `CORE`, and `tson-atom` requires both modules
-  transitively.
+  being the JDK's; `ltr8-tson-http` requires `ltr8-http` transitively, for the host type. Neither depends on the
+  other.
 - **`ltr8-tson-docs`** — `io.ltr8.tson.docs`: docs.tn's library, `TsonDocs`, the document alone. **The
   documentation annotations are a library of their own**: `deprecated`, `title`, `comment` and `examples` change
   nothing a type admits and need nothing but the kernel, and a schema importing a data-format library alone may
   declare their names for itself. No atom, no record, no `.schema` package: an annotation is a type read as any type
-  is. Depends on `tson-schema` alone, and on nothing of `tson-atom`. **A standard library**: core.tn imports docs.tn,
-  so `StandardLibraries.DOCS` is its library, listed before `CORE`, and `Tson.standard()` serves it.
+  is. Depends on `tson-schema` alone.
 - **`ltr8-tson-binary`** — `io.ltr8.tson.binary`: binary.tn's library, `TsonBinary`, the `bytes` family, its
   parser package-private and its record `BytesType` in `binary.schema`, on temporal's terms. **The kernel reads
   nothing through the family**: no kernel declaration names `bytes` or a `binary.*` entry, so neither the kernel's
   bootstrap nor any engine module needs the library, and a processor composed over the kernel alone has no `!bytes`
   and binds no octets. A `byte[]` component still renders in a diagnostic as hex in `tson-compiler` and `tson-json`;
   that is a value being printed, not read. Depends on `tson-schema`, `ltr8-bind`, `ltr8-bytes` and
-  `ltr8-unicode-units`, and on nothing of `tson-atom`. **A standard library**, on internet's terms: core.tn imports
-  binary.tn, so `StandardLibraries.BINARY` is its library, listed after `NUMERIC`, and `tson-atom` requires the module
-  transitively.
+  `ltr8-unicode-units`.
 - **`ltr8-tson-policy`** — `io.ltr8.tson.policy`: policy.tn's library and, in `policy.schema`, the records a
   policy document binds to. **The library binds its classes**, `policy.restriction_level` to `ltr8-unicode-identifier`'s
   `RestrictionLevel` by a name it states: the levels are Unicode's, and a second enum restating them would drift. So
@@ -174,9 +157,9 @@ module has a real `module-info.java`; module names mirror each module's root exp
   which binds no class and reads to its `int64`. **Two models of one policy, on purpose**: `tson-base`'s `policy` is
   what a processor applies (`UnicodeScript` sets, `int` limits), and these records are what a document states (a
   script by its UAX #24 alias, a limit as any `int64`), so a report states a policy its reader could not apply. The
-  records are the document's and not a CLI's, so any processor stating its policy states it in one shape. **No
-  standard library, and only `tson-cli` in main code depends on it**, on temporal's terms: `Tson.of` does not serve
-  policy.tn, so a document or schema importing it there names a schema that cannot be obtained.
+  records are the document's and not a CLI's, so any processor stating its policy states it in one shape. A processor
+  built without the library does not serve policy.tn, so a document or schema importing it there names a schema that
+  cannot be obtained.
 - **`tson-encoding`** — `io.ltr8.tson.encoding`: `TsonTypeBinding`, the answer to which host class an entry of a
   linked schema binds to, which a compiled schema of either encoding gives (`binding(name)`, `binding(key)`); and
   `io.ltr8.tson.encoding.plan`, exported only to `tson-compiler` and `tson-json`, holding the one implementation
@@ -190,7 +173,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   **Its own module because neither stack can hold it for the other**: `tson-json` does not depend on
   `tson-compiler`, so the join in either stack is that stack's alone, which is how the two encodings came to bind
   the same schema differently. It cannot go lower: it names `ltr8-bind`'s descriptors, which `tson-schema` must not.
-  Not `tson-atom` either, which is the standard list and would become a miscellany. **Which entry a name is asked
+  **Which entry a name is asked
   as stays in `tson-schema`** (`TsonSchema.bindingCandidates`, `entryKey`), being a fact of the linked schema
   that a writer or a tree read needs without binding anything.
 - **`tson-tree`** — **only** `io.ltr8.tson.tree` (the data-document *value* model — `TsonValue` and its
@@ -326,15 +309,16 @@ module has a real `module-info.java`; module names mirror each module's root exp
   OkHttp. Declares `tson-compiler`/`tson-schema`/`tson-encoding`/`ltr8-bind`/`tson-tree` as `api` so a caller sees
   the real classes underneath. **`ProcessorConfig` is not here** — a configuration is a value stating what a deployment
   chose, so it sits in `tson-base` with the values it holds and is shared by every encoding; what cannot
-  follow it is construction, which names the compiler's own registry. Hence `Tson.of(config)`, and
-  `Tson.standard()` for the unconfigured case.
+  follow it is construction, which names the compiler's own registry. Hence `Tson.builder()`, which takes the
+  config and the libraries; it names no library of its own, and depends on no library module.
 - **`tson-json`** — the JSON encoding ([TSON-JSON]): its own lexer, structural layer, tree (aligned with JEP 540's
   value model and nothing else of it), readers, writers and schema-directed reader stack, with no dependency on
   `tson-compiler`. Parity with the TSON stack is guarded by `CrossEncodingParityTest`, and which class an entry binds
   to is shared code (`tson-encoding`). `design/json-encoding.md` has the design.
 - **`tson-cli`** — the `tson` command-line application. Depends on nothing depending on it (exports
-  nothing), and is the one module whose main code depends on `ltr8-tson-temporal` and `ltr8-tson-policy`, composing
-  both into every command's processor; its reports state their policy in `ltr8-tson-policy`'s records.
+  nothing), and is the one module whose main code depends on the `ltr8-tson-*` modules, composing each library into
+  every command's processor (`CliProcessor`, the list cli.tn imports); its reports state their policy in
+  `ltr8-tson-policy`'s records.
 
 **JPMS enforcement is real, not just convention.** An unexported package is genuinely unreachable from
 other modules (verified by scratch-importing across a boundary and watching it fail). Main code only: tests compile

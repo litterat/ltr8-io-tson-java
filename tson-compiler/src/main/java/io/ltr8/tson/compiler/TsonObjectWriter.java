@@ -1,15 +1,11 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.base.io.ByteSink;
-import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataClass;
 import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
 import io.ltr8.tson.compiler.writer.ExternTags;
-import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -25,20 +21,16 @@ import java.util.Optional;
  * TsonObjectReader}'s own Javadoc for the read/write split and why this pair lives in {@code
  * tson-compiler}.
  *
- * <p><b>Two kinds, fixed at construction</b>, as the reader has. A writer over a bind registry (the {@code
- * (TsonCompiledSchemaRegistry)} constructor, {@code Tson#objectWriter()}) binds under the context that registry's
- * schemas are linked under and can describe a schema it holds ({@link #describing(TsonSchema, String)}). A writer
- * over a bind context alone is schemaless: the classes are the whole contract, and it names a schema only as text
- * ({@link #describing(String, String)}).
+ * <p><b>Over a bind registry, always</b>, as the reader is (the {@code (TsonCompiledSchemaRegistry)} constructor,
+ * {@code Tson#objectWriter()}): it binds under the context that registry's schemas are linked under, writes the atoms
+ * its libraries declare, and can describe a schema it holds ({@link #describing(TsonSchema, String)}) or name one as
+ * text alone ({@link #describing(String, String)}).
  */
 public final class TsonObjectWriter {
 
     private final DataBindContext context;
 
-    /**
-     * The bind-mode registry whose compiled schemas a described schema's tags are read from, or {@code null} for a
-     * schemaless writer.
-     */
+    /** The bind-mode registry whose compiled schemas a described schema's tags are read from. */
     private final TsonCompiledSchemaRegistry bind;
 
     /** The engine this facade puts a document around -- see {@link DataClassObjectWriter}. */
@@ -67,20 +59,6 @@ public final class TsonObjectWriter {
 
     private TsonObjectWriter(TsonSchemaRegistry registry, TsonCompiledSchemaRegistry bind) {
         this(registry.config().dataBindContext(), bind, registry.atoms());
-    }
-
-    /**
-     * Schemaless, over {@code context} with each scalar of {@link StandardLibraries#ALL} registered that it registers
-     * no atom for, writing the atoms {@link StandardAtoms#VOCABULARY} declares: {@link #describing(TsonSchema,
-     * String)} is refused.
-     */
-    public TsonObjectWriter(DataBindContext context) {
-        this(TsonLibrary.withScalars(context, StandardLibraries.ALL), null, StandardAtoms.VOCABULARY);
-    }
-
-    /** Schemaless, over {@link ResolverBindContext#defaultContext()}. */
-    public TsonObjectWriter() {
-        this(ResolverBindContext.defaultContext());
     }
 
     private TsonObjectWriter(DataBindContext context, TsonCompiledSchemaRegistry bind, AtomVocabulary atoms) {
@@ -142,7 +120,6 @@ public final class TsonObjectWriter {
      *                     Tson.loader().resolveLinked} or {@code Tson.schemaRegistry().get} of the {@code Tson} this
      *                     writer came from
      * @param rootTypeName the schema's own name for the root value's type, as for {@link #describing(String, String)}
-     * @throws IllegalStateException    if this writer is schemaless, with no bind registry to read the bindings from
      * @throws IllegalArgumentException if {@code schema} is not the schema the bind registry holds under its
      *                                  identity: one linked in another registry, or one it does not hold
      * @throws io.ltr8.tson.base.BindMismatchException  where a class the context binds to an entry of {@code schema}
@@ -152,10 +129,6 @@ public final class TsonObjectWriter {
      *                                                  bind read of {@code schema} refuses it
      */
     public TsonObjectWriter describing(TsonSchema schema, String rootTypeName) {
-        if (bind == null) {
-            throw new IllegalStateException("a schemaless TsonObjectWriter has no bind registry to read the bindings "
-                    + "of '" + schema.id() + "' from -- obtain one from Tson.objectWriter()");
-        }
         TsonSchemaRegistry registry = bind.core().schemaRegistry();
         if (registry.getByCanonicalIdentity(schema.identity()).orElse(null) != schema) {
             throw new IllegalArgumentException("'" + schema.id() + "' is not the schema this writer's registry holds "

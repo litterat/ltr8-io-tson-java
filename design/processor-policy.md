@@ -66,8 +66,8 @@ bare `int` beside a `TokenPolicy` is the same hazard with less to grep for.
 
 **A reader takes it once, at construction.** One over a compiled registry (`new TsonTreeReader(tree)`, `new
 TsonObjectReader(bind)`, `Json.of(registry)`'s two) reads its registry's config's; a schemaless one
-(`new TsonTreeReader(policy)`, `new TsonObjectReader(context, policy)`, `JsonTreeReader.standard(policy)`,
-`JsonObjectReader.using(context, policy)`) is handed it. A per-reader derivation lost: on a schema-directed reader it
+(`JsonTreeReader.standard(policy)`, the one reader made with no registry, JSON's tree having no atoms) is handed
+it. A per-reader derivation lost: on a schema-directed reader it
 reads a document under rules its schema was not linked under, the linker having judged the declared names under the
 registry's identifier policy, and a front door would hand out readers whose `processorPolicy()` disagrees with its
 own. Keeping the derivation for schemaless readers alone would be a method that throws on half the readers that
@@ -80,9 +80,9 @@ one reach the same processor and neither clobbers the other. `Tson` holds the on
 `Tson.processorPolicy()` is an accessor: the identifier half is handed to the schema registry at construction
 because the linker judges declared names, and that is a use of the policy rather than a second home for it. A
 policy reassembled on demand from components living in three places is one a caller can state and a report can
-contradict. It is also what lets one policy configure both encodings — `Json.of(config)` reads this same value
-off the `ProcessorConfig` that `Tson.of(config)` takes, and a deployment stating its constraints twice has two
-places to get them wrong.
+contradict. It is also what lets one policy configure both encodings — `Json.of(config, libraries)` reads this
+same value off the `ProcessorConfig` that `Tson.builder().config(config)` takes, and a deployment stating its
+constraints twice has two places to get them wrong.
 
 **The two surfaces have two types, because they have two shapes.** `IdentifierPolicy` is §8.2's identifier
 policy: a level and any `permitting` combinations, a unit (whole name or `perSegment()`), and

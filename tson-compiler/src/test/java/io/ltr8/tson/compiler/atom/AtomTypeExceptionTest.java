@@ -1,5 +1,6 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.compiler.atom;
 
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.atom.parser.EnumParser;
 import io.ltr8.tson.schema.atom.parser.TextParser;
 import io.ltr8.tson.binary.TsonBinary;
@@ -44,7 +45,7 @@ class AtomTypeExceptionTest {
     }
 
     private static AtomType<?> numeric(Top body) {
-        return AtomParsers.forType(StandardAtoms.VOCABULARY, body).orElseThrow();
+        return AtomParsers.forType(BundledLibraries.VOCABULARY, body).orElseThrow();
     }
 
     private static AtomTypeException rejecting(AtomType<?> type, String text) {
@@ -138,9 +139,9 @@ class AtomTypeExceptionTest {
         assertEquals("an RFC 3339 full-date",
                 rejecting(TEMPORAL.forName("date").orElseThrow(), "not-a-date").expected());
         assertEquals("an integer or based-integer form", rejecting(numeric(IntegerType.UNCONSTRAINED), "twelve").expected());
-        assertEquals("a UUID", rejecting(StandardAtoms.VOCABULARY.forName("uuid").orElseThrow(), "nope").expected());
+        assertEquals("a UUID", rejecting(BundledLibraries.VOCABULARY.forName("uuid").orElseThrow(), "nope").expected());
         assertEquals("an EUI-48 MAC address",
-                rejecting(StandardAtoms.VOCABULARY.forName("mac").orElseThrow(), "nope").expected());
+                rejecting(BundledLibraries.VOCABULARY.forName("mac").orElseThrow(), "nope").expected());
     }
 
     // ── A prohibition ────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.numeric;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** A refused atom's text reaches its message quoted by the rule every {@code ltr8} library quotes by. */
@@ -16,7 +18,8 @@ class RefusedTextQuotingTest {
 
     private static final String QUOTED = "\"1\\u0007\\u200B\\u2028\\u2029\\uD800\"";
 
-    private static final AtomType<?> INT32 = StandardAtoms.VOCABULARY.forName("int32").orElseThrow();
+    private static final AtomType<?> INT32 =
+            AtomVocabulary.of(List.of(TsonNumeric.LIBRARY.atoms())).forName("int32").orElseThrow();
 
     @Test
     void aRefusedAtomIsQuotedWithEachControlFormatSeparatorAndSurrogateEscaped() {

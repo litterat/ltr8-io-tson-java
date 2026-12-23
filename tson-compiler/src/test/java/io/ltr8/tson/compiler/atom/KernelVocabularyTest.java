@@ -1,4 +1,4 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.compiler.atom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -6,8 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.internet.Iri;
 import io.ltr8.tson.base.SchemaReference;
+import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.binary.schema.BytesType;
+import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.internet.schema.IriType;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.numeric.schema.IntegerType;
 import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.schema.atom.AtomType;
@@ -30,10 +33,10 @@ class KernelVocabularyTest {
     private static final AtomVocabulary KERNEL = AtomVocabulary.of(List.of(TsonKernel.LIBRARY.atoms()));
 
     private static final AtomVocabulary WITH_BINARY = AtomVocabulary.of(
-            List.of(TsonKernel.LIBRARY.atoms(), StandardLibraries.BINARY.atoms()));
+            List.of(TsonKernel.LIBRARY.atoms(), TsonBinary.LIBRARY.atoms()));
 
     private static final AtomVocabulary WITH_NUMERIC = AtomVocabulary.of(
-            List.of(TsonKernel.LIBRARY.atoms(), StandardLibraries.NUMERIC.atoms()));
+            List.of(TsonKernel.LIBRARY.atoms(), TsonNumeric.LIBRARY.atoms()));
 
     @Test
     void aKernelOnlyVocabularyReadsCountsAndNoInteger() {
@@ -88,7 +91,7 @@ class KernelVocabularyTest {
         assertTrue(kernel.forBody(IriType.REFERENCE).isEmpty() && kernel.forStringContent(Iri.class).isEmpty()
                 && kernel.forStringContent(URI.class).isEmpty(), "the IRI family is no kernel family");
 
-        AtomVocabulary net = AtomVocabulary.of(List.of(TsonKernel.LIBRARY.atoms(), StandardLibraries.NET.atoms()));
+        AtomVocabulary net = AtomVocabulary.of(List.of(TsonKernel.LIBRARY.atoms(), TsonInternet.LIBRARY.atoms()));
         assertEquals(net.forBody(IriType.IRI).orElseThrow(), net.forName("iri").orElseThrow());
         assertEquals(net.forName("iri_reference").orElseThrow(), net.forBody(IriType.REFERENCE).orElseThrow());
         assertTrue(net.forStringContent(Iri.class).isPresent() && net.forStringContent(URI.class).isPresent());

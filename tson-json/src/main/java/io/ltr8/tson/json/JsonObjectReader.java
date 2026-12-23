@@ -1,7 +1,5 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.base.BindMismatchException;
@@ -16,7 +14,6 @@ import io.ltr8.tson.json.reader.DataClassObjectReader;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.json.stream.JsonEventSource;
 import io.ltr8.tson.json.stream.JsonStream;
-import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import java.io.InputStream;
@@ -214,45 +211,10 @@ public final class JsonObjectReader {
                 Objects.requireNonNull(uri, "uri"), atoms);
     }
 
-    /**
-     * Over a caller's own bind context — one per binding profile — with each scalar of {@link StandardLibraries#ALL}
-     * registered that it registers no atom for, descriptors cached inside the context that results.
-     */
-    public static JsonObjectReader using(DataBindContext context) {
-        return using(context, ProcessorPolicy.defaults());
-    }
-
-    /**
-     * {@link #using(DataBindContext)} under {@code policy}. A class-directed reader has no registry to take a policy
-     * from, so this is where it is stated; a schema-directed reader's is its registry's.
-     */
-    public static JsonObjectReader using(DataBindContext context, ProcessorPolicy policy) {
-        return through(TsonLibrary.withScalars(context, StandardLibraries.ALL), policy, StandardAtoms.VOCABULARY);
-    }
-
     /** Over {@code context} as it stands, which already registers the scalars: {@code Json}'s, composed once. */
     static JsonObjectReader through(DataBindContext context, ProcessorPolicy policy, AtomVocabulary atoms) {
         return new JsonObjectReader(context, false, DiagnosticsReceiver.throwing(),
                 Objects.requireNonNull(policy, "policy"), null, null, atoms);
-    }
-
-    /**
-     * Over a context binding no class of the caller's -- records, arrays, maps, tuples, the primitive and
-     * boxed atoms, and the scalars of {@link StandardLibraries#ALL} ({@code UUID}, the network and identifier
-     * families). A library's scalars beyond them, temporal.tn's among them, come with a {@link Json} over a registry
-     * composed with it.
-     *
-     * <p><b>The same scalars the TSON text reader registers</b>, per [TSON-JSON] §5.1: a consumer must
-     * not have to discover that one front door treats their {@code UUID} component as a scalar and the
-     * other takes it apart.
-     */
-    public static JsonObjectReader standard() {
-        return standard(ProcessorPolicy.defaults());
-    }
-
-    /** {@link #standard()} under {@code policy}, as {@link #using(DataBindContext, ProcessorPolicy)} states one. */
-    public static JsonObjectReader standard(ProcessorPolicy policy) {
-        return using(DataBindContext.builder().build(), policy);
     }
 
     /**

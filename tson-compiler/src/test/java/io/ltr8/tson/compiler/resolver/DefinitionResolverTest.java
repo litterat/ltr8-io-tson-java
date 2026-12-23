@@ -1585,20 +1585,20 @@ class DefinitionResolverTest {
     }
 
     /**
-     * The kernel, the libraries and core.tn, registered as {@code TsonSchemaRegistry#register} takes them: resolved the
+     * The kernel and the libraries, registered as {@code TsonSchemaRegistry#register} takes them: resolved the
      * ordinary way through {@code SchemaResolver.resolveSchema}, a throwaway loader's pre-loaded stand-in supplying the
      * vocabulary, since the raw bootstrap output carries {@code bootstrap() == true} and the registry refuses it --
      * then compiled.
      */
     private static TsonCompiledVocabulary compiledBundled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID, TsonBinary.ID,
-                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonDocs.LIBRARY.id(), TsonBundledSchemas.CORE_ID);
+                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonDocs.LIBRARY.id());
     }
 
     /** The same, with net.tn resolved and registered over the kernel: its constructors are its own, under {@code net}. */
     private static TsonCompiledVocabulary netCompiled() {
         return bundledCompiled(TsonBundledSchemas.META_ID, TsonNumeric.ID, TsonBinary.ID,
-                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonDocs.LIBRARY.id(), TsonBundledSchemas.CORE_ID);
+                TsonInternet.ID, TsonUuid.ID, TsonHttp.ID, TsonDocs.LIBRARY.id());
     }
 
     /** The kernel and numeric.tn, whose integer family is its own. */

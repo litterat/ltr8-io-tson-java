@@ -1090,8 +1090,7 @@ class TsonSchemaParserTest {
     }
 
     @Test
-    void coreAndDocsParse() {
-        assertTrue(parse(BundledTexts.text("core.tn")).body().declarations().isEmpty(), "core.tn declares nothing");
+    void docsParses() {
         assertEquals(4, parse(BundledTexts.text("docs.tn")).body().declarations().size());
     }
 
@@ -1294,7 +1293,7 @@ class TsonSchemaParserTest {
     @Test
     void aSchemaDocumentMissingItsRootTagSaysSo() {
         for (String source : new String[]{
-                "!!import:\"https://example.com/core.tn\"\n{ a => text }",
+                "!!import:\"https://example.com/shared.tn\"\n{ a => text }",
                 "{ a => text }"}) {
             ParseException e = assertThrows(ParseException.class, () -> parse(source));
             assertTrue(e.getMessage().startsWith("a schema document's root is tagged '!schema'"), e.getMessage());

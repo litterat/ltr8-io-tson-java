@@ -18,7 +18,7 @@ Design notes for `tson-json`'s front door — `Json` and its two readers — the
   The pull past the root value is what rejects trailing content, and only a facade makes it.
 - A member the class does not declare refuses the document; `ignoringUnknownFields()` is the derived opt-out.
 - The target picks the parser and the JSON kind decides only whether the content is admitted; the vocabulary's
-  number-content and string-content indices are disjoint (`StandardAtomsByHostClassTest.no_host_type_is_in_both_indices`).
+  number-content and string-content indices are disjoint (`AtomsByHostClassTest.no_host_type_is_in_both_indices`).
 - Numbers convert exactly or error, each by its family's own contract; `float`/`double` round by theirs.
 - A union target is refused on read and a choice on write, because nothing in a Java class states §8.2's condition.
 - `JsonDataEmitter` owns every separator; every byte sink is UTF-8, each `write` to one flushes, and none is closed here.
@@ -40,7 +40,8 @@ object readers (`design/json-schema-directed-reading.md`). They are separate cac
 differ all the way down. **The config is the registry's**, not a second one handed beside it: the schemas were
 linked under its identifier policy and bind context (the consumer's, with the schema model's names composed over it),
 so a document read under another would be judged by rules its schemas were not, and a class described under two
-contexts could bind one type two ways. `Json.of(ProcessorConfig)` stays for schemaless reads and writes.
+contexts could bind one type two ways. `Json.of(ProcessorConfig, List<TsonLibrary>)` is the schemaless door: no
+registry, the libraries it names its vocabulary, as a `Tson` built over them would have.
 `validate(source, schemaUri, rootType)` is
 a collecting schema-directed tree read returning its diagnostics, the peer of `Tson.validate`.
 

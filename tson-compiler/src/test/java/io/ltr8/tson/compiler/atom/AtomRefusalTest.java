@@ -1,5 +1,6 @@
-package io.ltr8.tson.atom;
+package io.ltr8.tson.compiler.atom;
 
+import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
@@ -27,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AtomRefusalTest {
 
     /** {@code int8}, so both refusals are reachable from one family with one target. */
-    private static final AtomType<?> INT8 = StandardAtoms.VOCABULARY.forName("int8").orElseThrow();
+    private static final AtomType<?> INT8 = BundledLibraries.VOCABULARY.forName("int8").orElseThrow();
 
     private static final AtomVocabulary TEMPORAL = AtomVocabulary.of(List.of(TsonTemporal.LIBRARY.atoms()));
 
@@ -74,12 +75,12 @@ class AtomRefusalTest {
         // refusal to classify. This is what closes the numeric route into TYPE_MISMATCH: the
         // IllegalArgumentException that fed it was NumberNarrowing being handed a target it does not reach,
         // which boundTo now refuses first.
-        AtomType<?> number = StandardAtoms.VOCABULARY.forName("number").orElseThrow();
+        AtomType<?> number = BundledLibraries.VOCABULARY.forName("number").orElseThrow();
         assertTrue(number.boundTo(int.class).isEmpty());
 
         // What a numeric family still refuses at the read is a value outside the target's range, which is a
         // verdict on the token and files as one.
-        AtomType<?> int32 = StandardAtoms.VOCABULARY.forName("int32").orElseThrow();
+        AtomType<?> int32 = BundledLibraries.VOCABULARY.forName("int32").orElseThrow();
         RuntimeException failure = assertThrows(RuntimeException.class,
                 () -> int32.boundTo(byte.class).orElseThrow().read("300"));
         assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, AtomRefusal.of(failure, "300", byte.class).code());
@@ -88,7 +89,7 @@ class AtomRefusalTest {
     @Test
     void a_value_the_family_admits_and_the_target_cannot_hold_is_a_constraint() {
         // `integer` is unbounded, so the range check passes and the narrowing is what fails.
-        AtomType<?> integer = StandardAtoms.VOCABULARY.forNumberContent(BigInteger.class).orElseThrow();
+        AtomType<?> integer = BundledLibraries.VOCABULARY.forNumberContent(BigInteger.class).orElseThrow();
         RuntimeException failure = assertThrows(RuntimeException.class, () -> integer
                 .boundTo(byte.class).orElseThrow().read("200"));
 
@@ -144,7 +145,7 @@ class AtomRefusalTest {
     }
 
     private static void refusedAsJavaUri(String family, String malformedIpv6) {
-        AtomType<?> asUri = StandardAtoms.VOCABULARY.forName(family).orElseThrow().boundTo(URI.class).orElseThrow();
+        AtomType<?> asUri = BundledLibraries.VOCABULARY.forName(family).orElseThrow().boundTo(URI.class).orElseThrow();
         for (String[] row : new String[][] {
                 {"https://", "Expected authority"},
                 {"a:", "Expected scheme-specific part"},

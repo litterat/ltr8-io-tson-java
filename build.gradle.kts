@@ -15,7 +15,6 @@ val moduleDescriptions = mapOf(
     "tson-compiler" to "TSON engine: lexer, both grammars, schema resolution, Class 2 compilation, readers, writers",
     "tson-base" to "The diagnostic vocabulary and source positions every encoding and phase reports through",
     "tson-schema" to "TSON resolved-schema value model, the kernel's library, the schema registry and identity algorithm",
-    "tson-atom" to "The standard list: the libraries a processor links by default, and the atom vocabulary they make",
     "ltr8-tson-numeric" to "numeric.tn's library: its document, constraint records and the parsers of its numeric atoms",
     "ltr8-tson-temporal" to "temporal.tn's library: its document, constraint records and the parsers of its five atoms",
     "ltr8-tson-internet" to "net.tn's library: its document, constraint records and the parsers of its network atoms",

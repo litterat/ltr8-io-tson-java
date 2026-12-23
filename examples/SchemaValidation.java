@@ -4,23 +4,24 @@
 /// library via the module system:
 ///
 ///   ./gradlew :tson:modules
-///   java --module-path tson/build/modules --add-modules io.ltr8.tson examples/SchemaValidation.java
+///   java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/SchemaValidation.java
 ///
-/// `Tson.standard()` bootstraps the standard library (meta.tn, numeric.tn, binary.tn, net.tn, uuid.tn, http.tn and
-/// core.tn);
+/// `Tson.builder().library(TsonNumeric.LIBRARY).build()` is a processor over the kernel and numeric.tn, the one
+/// library the schema imports;
 //`resolve` / registers a schema under its own `!!id`. This data isn't self-describing, so the reader is told which /
 //schema and type apply -- `withSchema(uri).readAs(source, type)`. Tree mode returns an immutable, / queryable TsonValue
 //-- no Java class involved, the TSON schema is the source of truth -- that preserves / structure and types and is
 //navigable with get/at.
+import io.ltr8.tson.numeric.TsonNumeric;
 import module io.ltr8.tson;
 
 void main() {
-    Tson tson = Tson.standard();
+    Tson tson = Tson.builder().library(TsonNumeric.LIBRARY).build();
 
     String schema = """
             !!id:"https://example.com/2027/41/app/server-1.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
-            !!import:"https://tson.io/2027/41/m/core.tn"
+            !!import:"https://tson.io/2027/41/m/numeric.tn"
             !schema {
                 server => { hostname: text  port: int32 }
             }""";
