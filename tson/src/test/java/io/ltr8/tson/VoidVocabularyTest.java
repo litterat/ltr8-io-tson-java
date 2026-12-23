@@ -5,6 +5,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -44,7 +45,7 @@ class VoidVocabularyTest {
             }
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND, "only " + ID, null);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     private static List<Diagnostic.Code> codes(String body) {

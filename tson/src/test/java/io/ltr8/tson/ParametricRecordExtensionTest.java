@@ -7,6 +7,7 @@ import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordExtensionType;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,11 +32,11 @@ class ParametricRecordExtensionTest {
             """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
 
     private static Namespace<Top> entries(String id, String declarations) {
-        return Tson.standard().resolve(HEADER.formatted(id) + "{\n" + declarations + "}").entries();
+        return BundledTson.of().resolve(HEADER.formatted(id) + "{\n" + declarations + "}").entries();
     }
 
     private static String refusal(String id, String declarations) {
-        List<Diagnostic> diagnostics = Tson.standard()
+        List<Diagnostic> diagnostics = BundledTson.of()
                 .validateSchema(HEADER.formatted(id) + "{\n" + declarations + "}");
         assertTrue(!diagnostics.isEmpty(), "expected a refusal, got none");
         return diagnostics.stream().map(Diagnostic::message).reduce("", (a, b) -> a + "\n" + b);

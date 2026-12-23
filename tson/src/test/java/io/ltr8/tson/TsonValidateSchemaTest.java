@@ -6,6 +6,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.SourcePosition;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -31,7 +32,7 @@ class TsonValidateSchemaTest {
             !schema\s""";
 
     private static List<Diagnostic> check(String body) {
-        return Tson.standard().validateSchema(HEADER + body);
+        return BundledTson.of().validateSchema(HEADER + body);
     }
 
     /**
@@ -48,7 +49,8 @@ class TsonValidateSchemaTest {
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_PERMITTED,
                     "not an allowed host", null);
         };
-        List<Diagnostic> problems = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(refusing))).validateSchema("""
+        List<Diagnostic> problems = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(refusing)))
+                .validateSchema("""
                 !!id:"https://example.test/importer.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://example.test/nowhere.tn"
@@ -451,7 +453,7 @@ class TsonValidateSchemaTest {
     /** Never throws for a bad input document -- malformed syntax comes back as a diagnostic like anything else. */
     @Test
     void malformedSyntaxIsADiagnosticNotAnException() {
-        List<Diagnostic> problems = Tson.standard().validateSchema(HEADER + "{ oops => ");
+        List<Diagnostic> problems = BundledTson.of().validateSchema(HEADER + "{ oops => ");
 
         assertFalse(problems.isEmpty());
     }
@@ -506,7 +508,7 @@ class TsonValidateSchemaTest {
     /** A document-level problem carries RFC 6901's root pointer rather than naming a declaration. */
     @Test
     void anUnloadableImportIsReportedAgainstTheDocument() {
-        List<Diagnostic> problems = Tson.standard().validateSchema("""
+        List<Diagnostic> problems = BundledTson.of().validateSchema("""
                 !!id:"https://example.test/bad-import.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://example.test/nothing-here.tn"
@@ -530,7 +532,7 @@ class TsonValidateSchemaTest {
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema { widget => { name: text } }
                 """;
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(uri -> {
                     if (uri.equals("https://example.test/fetched-as.tn")) {
                         return lib;
@@ -553,7 +555,7 @@ class TsonValidateSchemaTest {
     /** A schema that failed is not registered, so a later call can't find a half-resolved entry from it. */
     @Test
     void aFailedSchemaIsNotRegistered() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
 
         assertFalse(tson.validateSchema(HEADER + "{ widens => !uint8 ^ { min: -10 } }").isEmpty());
         assertTrue(tson.schemaRegistry().get("https://example.test/validate-schema-test.tn").isEmpty());

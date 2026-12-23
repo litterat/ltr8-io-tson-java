@@ -6,7 +6,6 @@ import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.consumer.Pairing;
@@ -19,6 +18,7 @@ import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.suite.SuiteBindings;
 import io.ltr8.tson.suite.data.Binding;
 import io.ltr8.tson.suite.data.Method;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -110,7 +110,7 @@ class ValuesByNameTest {
             Set.of("io.ltr8.tson.suite.data", "io.ltr8.tson.compiler.consumer"), Map.of());
 
     private static TsonCompiledVocabularyRegistry registry() {
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.contextExtendedWith(HOSTS), SOURCE);
+        return BundledLibraries.registry(BundledLibraries.contextExtendedWith(HOSTS), SOURCE);
     }
 
     /** A schema under the meta above, importing orders.tn and core.tn, declaring {@code declarations}. */
@@ -379,10 +379,10 @@ class ValuesByNameTest {
                   %s => { a: %s }
                 }
                 """.formatted(id, constructor, fieldType));
-        DataBindContext context = SchemaModelNameBinder.contextExtendedWith(new DataNameBinder.DefaultDataNameBinder(
+        DataBindContext context = BundledLibraries.contextExtendedWith(new DataNameBinder.DefaultDataNameBinder(
                 Set.of("io.ltr8.tson.compiler.consumer"), Map.of()));
         BindMismatchException thrown = assertThrows(BindMismatchException.class,
-                () -> TsonCompiledVocabularyRegistry.withStandardLibrary(context, SOURCE).loadVocabulary(id));
+                () -> BundledLibraries.registry(context, SOURCE).loadVocabulary(id));
         assertTrue(thrown.getMessage().contains(expected), thrown.getMessage());
     }
 
@@ -400,7 +400,7 @@ class ValuesByNameTest {
                 routes => !bindings { post_orders => { method: orders.place_order  verb: POST  route: "/orders" } }""");
         Object body = registry.resolveLinked(id).entries().get("routes");
 
-        String written = new TsonObjectWriter(SuiteBindings.context()).toTson(body);
+        String written = BundledLibraries.objectWriter(SuiteBindings.context()).toTson(body);
         assertTrue(written.replaceAll("\\s+", " ").contains("method: orders.place_order"), written);
 
         Map<?, ?> read = (Map<?, ?>) registry.loadVocabulary(META_SERVICE).compiledSchema().find("meta.schema").orElseThrow()

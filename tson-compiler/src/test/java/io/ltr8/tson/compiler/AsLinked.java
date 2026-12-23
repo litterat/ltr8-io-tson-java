@@ -1,10 +1,10 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import java.util.Map;
 
@@ -22,7 +22,7 @@ public final class AsLinked {
     }
 
     public static TsonSchema of(TsonResolvedSchema schema, Map<String, String> entryOrigins) {
-        return of(schema, entryOrigins, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL));
+        return of(schema, entryOrigins, new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES));
     }
 
     public static TsonSchema of(TsonResolvedSchema schema, TsonSchemaRegistry registry) {

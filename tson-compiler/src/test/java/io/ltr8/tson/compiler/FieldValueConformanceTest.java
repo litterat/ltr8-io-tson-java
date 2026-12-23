@@ -4,9 +4,9 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +51,7 @@ class FieldValueConformanceTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledVocabularyRegistry core =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source);
         return TsonCompiledSchemaRegistry.tree(core).get(ID);
     }
 
@@ -255,7 +255,7 @@ class FieldValueConformanceTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledVocabularyRegistry core =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source);
 
         TsonCompiledSchema compiled = TsonCompiledSchemaRegistry.tree(core).get(ID, problems);
 

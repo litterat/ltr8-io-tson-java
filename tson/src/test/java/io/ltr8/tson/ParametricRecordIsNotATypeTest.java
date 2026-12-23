@@ -9,6 +9,7 @@ import io.ltr8.tson.schema.meta.RecordExtensionType;
 
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.TypeInline;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -39,15 +40,15 @@ class ParametricRecordIsNotATypeTest {
             """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
 
     private static TsonSchema linked(String id, String declarations) {
-        return Tson.standard().resolve(HEADER.formatted(id) + "{\n" + declarations + "}");
+        return BundledTson.of().resolve(HEADER.formatted(id) + "{\n" + declarations + "}");
     }
 
     private static List<Diagnostic> load(String id, String declarations) {
-        return Tson.standard().validateSchema(HEADER.formatted(id) + "{\n" + declarations + "}");
+        return BundledTson.of().validateSchema(HEADER.formatted(id) + "{\n" + declarations + "}");
     }
 
     private static List<Diagnostic> read(String id, String declarations, String document) {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(HEADER.formatted(id) + "{\n" + declarations + "}");
         List<Diagnostic> problems = new ArrayList<>();
         tson.treeReader().withDiagnostics(problems::add)

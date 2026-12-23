@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +72,7 @@ class BytesEncodingSelectorTest {
     private static final byte[] DEADBEEF = HexFormat.of().parseHex("deadbeef");
 
     private static Tson tson() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
         return tson;
     }
@@ -136,7 +137,7 @@ class BytesEncodingSelectorTest {
     /** Two types differing only in alphabet are two types, which is what a reader of either needs. */
     @Test
     void twoAlphabetsAreTwoTypes() {
-        var entries = Tson.standard().resolve(SCHEMA).entries();
+        var entries = BundledTson.of().resolve(SCHEMA).entries();
         assertNotEquals(entries.get("hexdigest"), entries.get("b32"));
     }
 
@@ -171,7 +172,7 @@ class BytesEncodingSelectorTest {
     @Test
     void encodingCannotBeRefined() {
         SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                () -> Tson.standard().resolve("""
+                () -> BundledTson.of().resolve("""
                         !!id:"https://example.test/refine-encoding.tn"
                         !!import:"https://tson.io/2027/41/m/meta.tn"
                         !!import:"https://tson.io/2027/41/m/core.tn"
@@ -186,7 +187,7 @@ class BytesEncodingSelectorTest {
     @Test
     void refiningForLengthKeepsTheSourcesAlphabet() {
         String id = "https://example.test/refine-length.tn";
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve("""
                 !!id:"%s"
                 !!import:"https://tson.io/2027/41/m/meta.tn"

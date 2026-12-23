@@ -9,6 +9,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +55,7 @@ class JsonOneTypeNameTest {
     private static final ProcessorConfig CONFIG = ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA));
 
-    private static final Tson TSON = Tson.of(CONFIG);
+    private static final Tson TSON = BundledTson.of(CONFIG);
 
     static {
         TSON.resolve(SCHEMA);
@@ -171,7 +172,7 @@ class JsonOneTypeNameTest {
         Map<String, Class<?>> names = Map.of("figure", Figure.class, "shape", Shape.class, "circle", Circle.class,
                 "square", Square.class, "memo", Memo.class, "fh", Fh.class);
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(names)).build();
-        Tson tson = Tson.of(CONFIG.withDataBindContext(binding));
+        Tson tson = BundledTson.of(CONFIG.withDataBindContext(binding));
         tson.resolve(SCHEMA);
         return Json.of(tson.schemaRegistry()).objectReader()
                 .withSchema(ID).withDiagnostics(problems::add).readAs(json, "fh", Fh.class);

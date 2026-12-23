@@ -1,7 +1,5 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardAtoms;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -9,7 +7,6 @@ import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.ApplyBody;
@@ -23,6 +20,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.DeclaredType;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -53,7 +51,7 @@ class ValueReaderFactoryRegistryTest {
     private static final ValueReaderContext CONTEXT =
             new ValueReaderContext(
                     new TsonSchema("id", List.of(), Map.of(),
-                            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)),
+                            new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES)),
                     NEVER_CALLED);
 
     @Test
@@ -61,7 +59,7 @@ class ValueReaderFactoryRegistryTest {
         ValueReaderFactoryRegistry registry = ValueReaderFactoryRegistry.tree();
 
         assertThrows(IllegalStateException.class,
-                () -> registry.resolve(StandardAtoms.VOCABULARY, ApplyBody.of("pair", "text")));
+                () -> registry.resolve(BundledLibraries.VOCABULARY, ApplyBody.of("pair", "text")));
     }
 
     @Test
@@ -69,8 +67,8 @@ class ValueReaderFactoryRegistryTest {
         ValueReaderFactoryRegistry registry = ValueReaderFactoryRegistry.tree();
 
         Top record = RecordBody.of(RecordBody.fieldMap());
-        assertSame(registry.resolve(StandardAtoms.VOCABULARY, record),
-                registry.resolve(StandardAtoms.VOCABULARY, record));
+        assertSame(registry.resolve(BundledLibraries.VOCABULARY, record),
+                registry.resolve(BundledLibraries.VOCABULARY, record));
     }
 
     /**
@@ -79,10 +77,10 @@ class ValueReaderFactoryRegistryTest {
      */
     @Test
     void everyBundledBodyDispatchedToAFactoryHasOne() {
-        TsonCompiledVocabularyRegistry standard = TsonCompiledVocabularyRegistry.withStandardLibrary(
+        TsonCompiledVocabularyRegistry standard = BundledLibraries.registry(
                 ProcessorConfig.defaults());
         List<String> gaps = new ArrayList<>();
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             TsonSchema linked = standard.resolveLinked(id);
             for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
                 Top body = entry.getValue();
@@ -92,9 +90,9 @@ class ValueReaderFactoryRegistryTest {
                 }
                 Top read = body instanceof NamespaceBody namespace ? namespace.read() : body;
                 for (ValueReaderFactoryRegistry registry : List.of(ValueReaderFactoryRegistry.tree(),
-                        ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext()))) {
+                        ValueReaderFactoryRegistry.bind(BundledLibraries.schemaModelContext()))) {
                     try {
-                        registry.resolve(StandardAtoms.VOCABULARY, read);
+                        registry.resolve(BundledLibraries.VOCABULARY, read);
                     } catch (IllegalStateException gap) {
                         gaps.add(id + " " + entry.getKey() + " (" + (registry.binding() == null ? "tree" : "bind")
                                 + "): " + gap.getMessage());
@@ -121,8 +119,8 @@ class ValueReaderFactoryRegistryTest {
         Top declared = new DeclaredType();
 
         for (ValueReaderFactoryRegistry registry : List.of(ValueReaderFactoryRegistry.tree(),
-                ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext()))) {
-            TsonTypeReader<?> reader = registry.resolve(StandardAtoms.VOCABULARY, declared)
+                ValueReaderFactoryRegistry.bind(BundledLibraries.schemaModelContext()))) {
+            TsonTypeReader<?> reader = registry.resolve(BundledLibraries.VOCABULARY, declared)
                     .create("declared", declared, CONTEXT);
             assertFalse(reader instanceof ErrorReader, () -> "declared_type errors: " + reader);
         }
@@ -133,10 +131,10 @@ class ValueReaderFactoryRegistryTest {
         Top booleanEntry = new EnumBody(List.of("true", "false"));
 
         TsonTypeReader<?> treeReader = ValueReaderFactoryRegistry.tree()
-                .resolve(StandardAtoms.VOCABULARY, booleanEntry)
+                .resolve(BundledLibraries.VOCABULARY, booleanEntry)
                 .create("boolean", booleanEntry, CONTEXT);
-        TsonTypeReader<?> bindReader = ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext())
-                .resolve(StandardAtoms.VOCABULARY, booleanEntry).create("boolean", booleanEntry, CONTEXT);
+        TsonTypeReader<?> bindReader = ValueReaderFactoryRegistry.bind(BundledLibraries.schemaModelContext())
+                .resolve(BundledLibraries.VOCABULARY, booleanEntry).create("boolean", booleanEntry, CONTEXT);
 
         // Both use the object-binding enum factory, so boolean reads as a real Boolean (tree wraps it in a TsonAtom).
         assertEquals(Boolean.TRUE, Dom.of((TsonValue) treeReader.read(TestDocuments.document("true"))));
@@ -148,10 +146,10 @@ class ValueReaderFactoryRegistryTest {
         Top statusEntry = new EnumBody(List.of("ACTIVE", "INACTIVE"));
 
         TsonTypeReader<?> treeReader = ValueReaderFactoryRegistry.tree()
-                .resolve(StandardAtoms.VOCABULARY, statusEntry)
+                .resolve(BundledLibraries.VOCABULARY, statusEntry)
                 .create("status", statusEntry, CONTEXT);
-        TsonTypeReader<?> bindReader = ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext())
-                .resolve(StandardAtoms.VOCABULARY, statusEntry).create("status", statusEntry, CONTEXT);
+        TsonTypeReader<?> bindReader = ValueReaderFactoryRegistry.bind(BundledLibraries.schemaModelContext())
+                .resolve(BundledLibraries.VOCABULARY, statusEntry).create("status", statusEntry, CONTEXT);
 
         assertEquals("ACTIVE", Dom.of((TsonValue) treeReader.read(TestDocuments.document("ACTIVE"))));
         assertEquals("ACTIVE", bindReader.read(TestDocuments.document("ACTIVE")));

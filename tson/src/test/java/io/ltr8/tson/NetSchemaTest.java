@@ -1,18 +1,18 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.internet.Host;
 import io.ltr8.internet.HostName;
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.internet.TsonInternet;
 import io.ltr8.tson.internet.schema.HostType;
 import io.ltr8.tson.internet.schema.HostnameType;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +42,7 @@ class NetSchemaTest {
             """.formatted(ID);
 
     private static Tson tson() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
         return tson;
     }
@@ -114,7 +114,7 @@ class NetSchemaTest {
 
     @Test
     void allowIdnIsWithdrawnButNeverGrantedBack() {
-        assertThrows(SchemaValidationException.class, () -> Tson.standard().resolve("""
+        assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                 !!id:"https://example.test/regrant.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
@@ -129,7 +129,7 @@ class NetSchemaTest {
     /** Core claims none of the network names, so a schema importing it alone may declare them. */
     @Test
     void aSchemaImportingTheOtherLibrariesMayDeclareTheNetworkNames() {
-        Tson tson = TemporalTson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve("""
                 !!id:"https://example.test/own-mac.tn"
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
@@ -147,7 +147,7 @@ class NetSchemaTest {
 
     @Test
     void aSchemaImportingTheOtherLibrariesDoesNotSeeTheNetworkTypes() {
-        assertThrows(SchemaValidationException.class, () -> TemporalTson.standard().resolve("""
+        assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                 !!id:"https://example.test/no-net.tn"
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
                 !!import:"https://tson.io/2027/41/m/temporal.tn"
@@ -161,18 +161,18 @@ class NetSchemaTest {
      */
     @Test
     void theSchemalessNamesAreNetTnsOwn() {
-        var net = Tson.standard().bindRegistry().core().resolveLinked(TsonInternet.ID).entries();
+        var net = BundledTson.of().bindRegistry().core().resolveLinked(TsonInternet.ID).entries();
         assertEquals(HostnameType.UNCONSTRAINED, net.get("hostname"));
         assertEquals(HostType.UNCONSTRAINED, net.get("host"));
-        assertTrue(StandardAtoms.VOCABULARY.forName("hostname").isPresent());
-        assertTrue(StandardAtoms.VOCABULARY.forName("host").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.forName("hostname").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.forName("host").isPresent());
     }
 
     @Test
     void aSchemalessHostNameIsChecked() {
-        assertEquals(List.of(), Tson.standard().validate("{ host: !hostname Api.Example.COM }"));
-        assertEquals(List.of(), Tson.standard().validate("{ host: !hostname \"" + BUCHER + "\" }"));
-        assertEquals(List.of(), Tson.standard().validate("{ host: !host \"[::1]\" }"));
-        assertEquals(1, Tson.standard().validate("{ host: !hostname \"-bad-.example\" }").size());
+        assertEquals(List.of(), BundledTson.of().validate("{ host: !hostname Api.Example.COM }"));
+        assertEquals(List.of(), BundledTson.of().validate("{ host: !hostname \"" + BUCHER + "\" }"));
+        assertEquals(List.of(), BundledTson.of().validate("{ host: !host \"[::1]\" }"));
+        assertEquals(1, BundledTson.of().validate("{ host: !hostname \"-bad-.example\" }").size());
     }
 }

@@ -2,7 +2,6 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.resolver.KindMembers;
@@ -11,6 +10,7 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -52,7 +52,7 @@ class KindMembersTest {
     }
 
     private static TsonSchema link(String schema, String imported) {
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), uri -> {
+        return BundledLibraries.registry(BundledLibraries.schemaModelContext(), uri -> {
             if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return schema;
             }
@@ -238,7 +238,7 @@ class KindMembersTest {
      */
     @Test
     void typeRefHoldsTheNamespaceTypesAndTheConstructors() {
-        TsonSchema kernel = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
+        TsonSchema kernel = BundledLibraries.registry(BundledLibraries.schemaModelContext(),
                 uri -> {
                     throw new IllegalStateException("unexpected fetch: " + uri);
                 }).resolveLinked(TsonBundledSchemas.META_ID);
@@ -497,7 +497,7 @@ class KindMembersTest {
      */
     @Test
     void theKernelsIdentifierRefHoldsItsIdentifierFamilies() {
-        TsonSchema meta = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
+        TsonSchema meta = BundledLibraries.registry(BundledLibraries.schemaModelContext(),
                 uri -> { throw new IllegalStateException("unexpected fetch: " + uri); })
                 .resolveLinked("https://tson.io/2027/41/m/meta.tn");
 

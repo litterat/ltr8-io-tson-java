@@ -11,6 +11,8 @@ import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.bundled.BundledTson;
+import io.ltr8.tson.numeric.TsonNumeric;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -53,7 +55,7 @@ class TsonBuilderTest {
 
     @Test
     void aSchemaImportingALibraryTheTsonWasNotBuiltOverIsRefused() {
-        Tson numericOnly = Tson.builder().library(StandardLibraries.NUMERIC).build();
+        Tson numericOnly = Tson.builder().library(TsonNumeric.LIBRARY).build();
 
         assertFalse(numericOnly.validateSchema(IMPORTS_TEMPORAL).isEmpty());
         assertTrue(numericOnly.schemaRegistry().get(TsonTemporal.ID).isEmpty());
@@ -61,7 +63,7 @@ class TsonBuilderTest {
 
     @Test
     void aSchemaImportingALibraryTheTsonWasBuiltOverLoads() {
-        Tson withTemporal = Tson.builder().library(StandardLibraries.NUMERIC).library(TsonTemporal.LIBRARY)
+        Tson withTemporal = Tson.builder().library(TsonNumeric.LIBRARY).library(TsonTemporal.LIBRARY)
                 .build();
 
         assertEquals(List.of(), withTemporal.validateSchema(IMPORTS_TEMPORAL));
@@ -104,7 +106,7 @@ class TsonBuilderTest {
     @Test
     void twoLibrariesOfOneIdentityAreRefused() {
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> Tson.builder().library(StandardLibraries.NUMERIC).library(StandardLibraries.NUMERIC).build());
+                () -> Tson.builder().library(TsonNumeric.LIBRARY).library(TsonNumeric.LIBRARY).build());
 
         assertTrue(refused.getMessage().contains("tson.io/2027/41/m/numeric.tn"), refused.getMessage());
     }
@@ -113,7 +115,7 @@ class TsonBuilderTest {
     void aListNotStartingWithTheKernelIsRefusedNamingTheFix() {
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
                 () -> TsonCompiledVocabularyRegistry.withLibraries(ProcessorConfig.defaults(),
-                        List.of(StandardLibraries.NUMERIC, TsonKernel.LIBRARY)));
+                        List.of(TsonNumeric.LIBRARY, TsonKernel.LIBRARY)));
 
         assertTrue(refused.getMessage().contains("TsonKernel.LIBRARY"), refused.getMessage());
     }
@@ -143,8 +145,8 @@ class TsonBuilderTest {
     void processorsOverOneListShareARootWhateverTheirConfigAndOneOverAnotherListDoesNot() {
         TsonLibrary shapes = library(SHAPES);
 
-        Tson first = Tson.builder().standard().library(shapes).build();
-        Tson second = Tson.builder().standard().library(shapes)
+        Tson first = BundledTson.builder().library(shapes).build();
+        Tson second = BundledTson.builder().library(shapes)
                 .config(ProcessorConfig.defaults().withTokenPolicy(TokenPolicy.highlyRestrictive())).build();
         Tson other = Tson.builder().library(shapes).build();
 
@@ -163,7 +165,7 @@ class TsonBuilderTest {
     @Test
     void aListRefusedOnceIsRefusedAgainTheSameWay() {
         Tson.Builder misstated = Tson.builder().library(TsonLibrary.of(SHAPES_ID, "0".repeat(64), () -> SHAPES).build());
-        Tson.Builder twice = Tson.builder().library(StandardLibraries.NUMERIC).library(StandardLibraries.NUMERIC);
+        Tson.Builder twice = Tson.builder().library(TsonNumeric.LIBRARY).library(TsonNumeric.LIBRARY);
 
         assertEquals(assertThrows(IllegalStateException.class, misstated::build).getMessage(),
                 assertThrows(IllegalStateException.class, misstated::build).getMessage());

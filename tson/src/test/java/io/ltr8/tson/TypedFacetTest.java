@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,7 +34,7 @@ class TypedFacetTest {
     }
 
     private static List<Diagnostic> loading(String declarations) {
-        return TemporalTson.standard().validateSchema(schemaDeclaring(declarations));
+        return BundledTson.of().validateSchema(schemaDeclaring(declarations));
     }
 
     // ── every family's bound binds ───────────────────────────────────────
@@ -55,13 +55,13 @@ class TypedFacetTest {
     void aBoundThatLoadsAlsoRefusesADocument() {
         // The half a resolution test cannot show: the bound reaches the compiled reader and decides a read.
         // `multiple_of` ignores sign, so the magnitude is what is tested.
-        Tson tson = TemporalTson.standard();
+        Tson tson = BundledTson.of();
         String schema = schemaDeclaring("""
                 slot => !duration ^ { min: PT30M  max: PT2H  multiple_of: PT15M }
                   box => { d: slot }""");
         // A fresh instance for the load check: validateSchema registers what it validated, and resolve
         // refuses a second registration under one identity.
-        assertEquals(List.of(), TemporalTson.standard().validateSchema(schema));
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema));
         tson.resolve(schema);
         String id = schema.split("\"")[1];
 
@@ -78,7 +78,7 @@ class TypedFacetTest {
     void oneValueWrittenTwoWaysIsOneBound() {
         // The bound compares the value and never the token (§5.5): PT1H30M and PT90M are the same duration and
         // the same ceiling.
-        Tson tson = TemporalTson.standard();
+        Tson tson = BundledTson.of();
         String schema = schemaDeclaring("""
                 slot => !duration ^ { max: PT1H30M }
                   box => { d: slot }""");
@@ -94,7 +94,7 @@ class TypedFacetTest {
     @Test
     void aFloatBoundJudgesTheValueAsWrittenBeforeRounding() {
         // numeric.tn's float_type: a bound is an exact number, orders the infinities and admits no NaN.
-        Tson tson = TemporalTson.standard();
+        Tson tson = BundledTson.of();
         String schema = schemaDeclaring("""
                 tenth32 => !float32 ^ { max: 0.1 }
                   tenth64 => !float64 ^ { max: 0.1 }

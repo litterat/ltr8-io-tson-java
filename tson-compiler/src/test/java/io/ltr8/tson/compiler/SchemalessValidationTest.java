@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.base.*;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -178,7 +179,7 @@ class SchemalessValidationTest {
     @Test
     void theExceptionItselfStillCarriesItsPositionIntoAStackTrace() {
         ReadException thrown = assertThrows(ReadException.class,
-                () -> new TsonTreeReader().read("{ a: 1  b: ] }"));
+                () -> BundledLibraries.treeReader().read("{ a: 1  b: ] }"));
 
         SourcePosition position = thrown.diagnostic().dataPosition().orElseThrow();
         assertFalse(thrown.getMessage().contains("at line"), thrown.getMessage());
@@ -195,7 +196,7 @@ class SchemalessValidationTest {
     void aCollectingReadDoesNotThrowForADocumentThatWillNotParse() {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
 
-        TsonValue tree = new TsonTreeReader().withDiagnostics(problems).read("{ a: 1  b: ] }");
+        TsonValue tree = BundledLibraries.treeReader().withDiagnostics(problems).read("{ a: 1  b: ] }");
 
         assertNull(tree, "no tree: nothing continues past a document that will not parse");
         assertEquals(1, problems.diagnostics().size(), problems.diagnostics().toString());
@@ -212,7 +213,7 @@ class SchemalessValidationTest {
     void aBaseSyntaxFailureJoinsWhatTheReadHadAlreadyReported() {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
 
-        new TsonTreeReader().withDiagnostics(problems).read("{ a: !nope 1  b: ,, }");
+        BundledLibraries.treeReader().withDiagnostics(problems).read("{ a: !nope 1  b: ,, }");
 
         assertEquals(List.of(Diagnostic.Code.UNKNOWN_TYPE_REF, Diagnostic.Code.VALIDATION_ERROR),
                 problems.diagnostics().stream().map(Diagnostic::code).toList(),

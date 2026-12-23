@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -21,6 +20,7 @@ import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.meta.VoidType;
 import io.ltr8.tson.uuid.schema.UuidType;
 import io.ltr8.tson.schema.meta.Type;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -59,7 +59,7 @@ class ChoiceDisjointnessTest {
     private boolean disjoint(TypeRef... variants) {
         return ChoiceDisjointness.derive(new ChoiceBody(List.of(variants)), namespace,
                 new ExternHops(namespace, name -> "",
-                        new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)));
+                        new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES)));
     }
 
     private static FloatType float64(boolean allowNan, boolean allowInfinity) {

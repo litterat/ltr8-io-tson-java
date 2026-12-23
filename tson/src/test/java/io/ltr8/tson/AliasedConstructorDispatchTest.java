@@ -2,11 +2,12 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AliasedConstructorDispatchTest {
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(BundledLibraries.schemaModelContext()));
     }
 
     /** An entry's value, written with {@code constructor}'s own name, read at a {@code meta.top} position. */

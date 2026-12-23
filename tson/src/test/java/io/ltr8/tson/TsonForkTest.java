@@ -4,11 +4,12 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.temporal.TsonTemporal;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.ValueRef;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -42,7 +43,7 @@ class TsonForkTest {
     /** The per-request validator: two requests sending different documents under one {@code !!id}. */
     @Test
     void twoForksEachLoadTheirOwnDocumentUnderOneIdentityAndTheBaseHoldsNeither() {
-        Tson base = Tson.standard();
+        Tson base = BundledTson.of();
         Tson one = base.fork();
         Tson two = base.fork();
 
@@ -59,7 +60,7 @@ class TsonForkTest {
 
     @Test
     void aForkHoldsACopyOfEachSchemaItsBaseHeldAndReadsThroughIt() {
-        Tson base = Tson.standard();
+        Tson base = BundledTson.of();
         TsonSchema resolved = base.resolve(schema("first => { a: text }"));
 
         Tson fork = base.fork();
@@ -126,7 +127,7 @@ class TsonForkTest {
     /** Going back through {@link Tson#of} would compose the kernel's names over an already composed context. */
     @Test
     void aForkHasItsBasesConfigAndBindContextAsTheyAre() {
-        Tson base = Tson.of(ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(40)));
+        Tson base = BundledTson.of(ProcessorConfig.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(40)));
         Tson fork = base.fork();
 
         assertSame(base.dataBindContext(), fork.dataBindContext());
@@ -138,13 +139,13 @@ class TsonForkTest {
 
     @Test
     void everyTsonsRegistryIsAForkOfTheStandardLibraryAndAForkIsNotForkedUnderAnotherConfig() {
-        TsonSchemaRegistry registry = Tson.standard().schemaRegistry();
+        TsonSchemaRegistry registry = BundledTson.of().schemaRegistry();
         TsonSchemaRegistry library = registry.base().orElseThrow();
 
         assertTrue(library.base().isEmpty());
         assertThrows(IllegalStateException.class, () -> registry.fork(ProcessorConfig.defaults()));
         TsonSchemaRegistry other = library.fork(ProcessorConfig.defaults());
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             assertSame(library.get(id).orElseThrow().entries(), other.get(id).orElseThrow().entries(), id);
             assertSame(library.get(id).orElseThrow().entries(), registry.get(id).orElseThrow().entries(), id);
         }
@@ -153,7 +154,7 @@ class TsonForkTest {
     /** The standard library is shared by the whole process, so nothing registers into it. */
     @Test
     void theStandardLibrarysRegistryIsLocked() {
-        TsonSchemaRegistry library = Tson.standard().schemaRegistry().base().orElseThrow();
+        TsonSchemaRegistry library = BundledTson.of().schemaRegistry().base().orElseThrow();
 
         assertTrue(library.isLocked());
         assertThrows(IllegalStateException.class,
@@ -163,8 +164,8 @@ class TsonForkTest {
 
     @Test
     void aSchemaLinkedInAnotherTsonIsNotRegistered() {
-        TsonSchema elsewhere = Tson.standard().resolve(schema("first => { a: text }"));
-        Tson tson = Tson.standard();
+        TsonSchema elsewhere = BundledTson.of().resolve(schema("first => { a: text }"));
+        Tson tson = BundledTson.of();
 
         assertThrows(IllegalArgumentException.class, () -> tson.schemaRegistry().register(elsewhere));
         assertTrue(tson.schemaRegistry().get(SUBJECT).isEmpty());

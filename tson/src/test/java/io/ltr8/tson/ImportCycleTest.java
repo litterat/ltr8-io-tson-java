@@ -6,6 +6,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,7 +56,7 @@ class ImportCycleTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     private String rejected(String uri) {

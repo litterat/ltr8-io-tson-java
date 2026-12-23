@@ -2,10 +2,10 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.RecordBody;
 
 import io.ltr8.tson.schema.meta.RecordField;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +44,7 @@ class ParametricRecordDiscriminatorTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledVocabularyRegistry core =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source);
         return TsonCompiledSchemaRegistry.tree(core).get(ID);
     }
 

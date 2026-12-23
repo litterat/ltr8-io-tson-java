@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
@@ -24,6 +23,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.compiler.AsLinked;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 import java.math.BigInteger;
 import java.util.LinkedHashMap;
@@ -49,7 +49,7 @@ class RecordBindReaderTest {
     private static TsonCompiledSchema compiled() {
         TsonResolvedSchema raw = KernelBootstrapResolver.kernelSchema();
         TsonSchema linked = TsonSchemaLinker.linkBootstrap(raw);
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
+        DataBindContext context = BundledLibraries.schemaModelContext();
         return TsonSchemaCompiler.compile(linked, ValueReaderFactoryRegistry.bind(context));
     }
 
@@ -80,7 +80,7 @@ class RecordBindReaderTest {
                         new Token("NONE", Token.Form.UNQUOTED))))));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries);
         TsonSchema linkedSchema = AsLinked.of(schema);
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
+        DataBindContext context = BundledLibraries.schemaModelContext();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.bind(context));
 
         Object result = compiled.get("unicode.text_type").read(TestDocuments.document("{ min_length: 3 max_length: 10 }"));
@@ -116,8 +116,8 @@ class RecordBindReaderTest {
                         new Token("NONE", Token.Form.UNQUOTED))))));
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(
                 new TsonSchema("https://example.test/s.tn",
-                        List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)),
-                ValueReaderFactoryRegistry.bind(SchemaModelNameBinder.defaultContext()));
+                        List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES)),
+                ValueReaderFactoryRegistry.bind(BundledLibraries.schemaModelContext()));
 
         // stating the fixed value is fine, and the bound field still gets the narrowed Integer
         TextType stated = assertInstanceOf(TextType.class,
@@ -200,7 +200,7 @@ class RecordBindReaderTest {
                 .withSupertypes(List.of("unicode.text_type")));
         TsonResolvedSchema schema = new TsonResolvedSchema("https://example.test/s.tn", List.of(), entries);
         TsonSchema linkedSchema = AsLinked.of(schema);
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
+        DataBindContext context = BundledLibraries.schemaModelContext();
         TsonCompiledSchema compiled = TsonSchemaCompiler.compile(linkedSchema, ValueReaderFactoryRegistry.bind(context));
 
         // No type-ref -- reads against text_type's own body, same as before the fix.

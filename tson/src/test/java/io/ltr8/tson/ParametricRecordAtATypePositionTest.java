@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,7 +27,7 @@ class ParametricRecordAtATypePositionTest {
             """.formatted("%s", TsonBundledSchemas.META_ID, TsonBundledSchemas.CORE_ID);
 
     private static List<Diagnostic> validate(String id, String declarations) {
-        return Tson.standard().validateSchema(HEADER.formatted(id) + "{\n" + declarations + "}");
+        return BundledTson.of().validateSchema(HEADER.formatted(id) + "{\n" + declarations + "}");
     }
 
     private static String refusal(String id, String declarations) {

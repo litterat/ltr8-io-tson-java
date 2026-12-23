@@ -13,6 +13,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -69,7 +70,7 @@ class JsonChoiceSubtypeTagTest {
             }
             """;
 
-    private static final Tson TSON = Tson.of(ProcessorConfig.defaults()
+    private static final Tson TSON = BundledTson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
 
     private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(TSON.resolve(SCHEMA));
@@ -288,7 +289,7 @@ class JsonChoiceSubtypeTagTest {
                 "round", Round.class, "disc", Disc.class, "circle", Circle.class, "square", Square.class,
                 "hb", Hb.class);
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(names)).build();
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(binding));
         tson.resolve(SCHEMA);
         return Json.of(tson.schemaRegistry()).objectReader().withSchema(ID).readAs(body, "hb", Hb.class);
     }

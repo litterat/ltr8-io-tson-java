@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,7 +28,7 @@ class UuidVersionCoherenceTest {
         for (String declaration : new String[] {"v => !uuid ^ { version: 16 }", "v => !uuid ^ { version: 99 }",
                 "v => !uuid_type { version: 16 }"}) {
             SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                    () -> Tson.standard().resolve(schema("uuid-version-past-field", declaration)), declaration);
+                    () -> BundledTson.of().resolve(schema("uuid-version-past-field", declaration)), declaration);
             assertTrue(thrown.getMessage().matches("(?s).*version (16|99) is outside the family range 0-15.*"),
                     thrown.getMessage());
         }
@@ -35,7 +36,7 @@ class UuidVersionCoherenceTest {
 
     @Test
     void bothEndsOfTheFieldLoadAndRead() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(schema("uuid-version-ends", """
                 v0 => !uuid ^ { version: 0 }  v15 => !uuid ^ { version: 15 }
                   holder => { a?: v0?  b?: v15? }"""));

@@ -9,8 +9,8 @@ import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -72,17 +72,17 @@ class SchemaDrivenBindAnnotationTest {
     private static TsonCompiledSchema compile(Class<?> widgetClass) {
         DataNameBinder binder = schemaTypeName -> "widget".equals(schemaTypeName)
                 ? widgetClass
-                : SchemaModelNameBinder.INSTANCE.resolve(schemaTypeName);
+                : BundledLibraries.MODEL_BINDER.resolve(schemaTypeName);
         DataBindContext context =
                 ResolverBindContext.registerAbsent(
-                        DataBindContext.builder().nameBinder(binder)).build();
+                        DataBindContext.builder().nameBinder(binder), BundledLibraries.LIBRARIES).build();
         SchemaSource source = uri -> {
             if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledSchemaRegistry.bind(TsonCompiledVocabularyRegistry.withStandardLibrary(context, source))
+        return TsonCompiledSchemaRegistry.bind(BundledLibraries.registry(context, source))
                 .get(ID);
     }
 
@@ -172,17 +172,17 @@ class SchemaDrivenBindAnnotationTest {
     private static TsonCompiledSchema compileCatalogue() {
         DataNameBinder binder = schemaTypeName -> "catalogue".equals(schemaTypeName)
                 ? Catalogue.class
-                : SchemaModelNameBinder.INSTANCE.resolve(schemaTypeName);
+                : BundledLibraries.MODEL_BINDER.resolve(schemaTypeName);
         DataBindContext context =
                 ResolverBindContext.registerAbsent(
-                        DataBindContext.builder().nameBinder(binder)).build();
+                        DataBindContext.builder().nameBinder(binder), BundledLibraries.LIBRARIES).build();
         SchemaSource source = uri -> {
             if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledSchemaRegistry.bind(TsonCompiledVocabularyRegistry.withStandardLibrary(context, source))
+        return TsonCompiledSchemaRegistry.bind(BundledLibraries.registry(context, source))
                 .get(ID);
     }
 
@@ -219,17 +219,17 @@ class SchemaDrivenBindAnnotationTest {
     private static TsonCompiledSchema compileAs(String schemaName, Class<?> bound) {
         DataNameBinder binder = schemaTypeName -> schemaName.equals(schemaTypeName)
                 ? bound
-                : SchemaModelNameBinder.INSTANCE.resolve(schemaTypeName);
+                : BundledLibraries.MODEL_BINDER.resolve(schemaTypeName);
         DataBindContext context =
                 ResolverBindContext.registerAbsent(
-                        DataBindContext.builder().nameBinder(binder)).build();
+                        DataBindContext.builder().nameBinder(binder), BundledLibraries.LIBRARIES).build();
         SchemaSource source = uri -> {
             if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledSchemaRegistry.bind(TsonCompiledVocabularyRegistry.withStandardLibrary(context, source))
+        return TsonCompiledSchemaRegistry.bind(BundledLibraries.registry(context, source))
                 .get(ID);
     }
 
@@ -284,7 +284,7 @@ class SchemaDrivenBindAnnotationTest {
     void aBoxedFieldRoundTrips() {
         BoxedWidget widget = readBoxed("{ name: @note:\"the label\" \"Widget\" }");
 
-        assertEquals("{ name: @note:\"the label\" \"Widget\" }", new TsonObjectWriter().toTson(widget));
+        assertEquals("{ name: @note:\"the label\" \"Widget\" }", BundledLibraries.objectWriter().toTson(widget));
     }
 
     // ── Round trip (write side) ──────────────────────────────────────────
@@ -298,7 +298,7 @@ class SchemaDrivenBindAnnotationTest {
     void annotationsSurviveARoundTrip() {
         Widget widget = read("@note:\"a widget\" @rank:7 { name: \"Widget\" }");
 
-        String written = new TsonObjectWriter().toTson(widget);
+        String written = BundledLibraries.objectWriter().toTson(widget);
 
         assertEquals("@note:\"a widget\" @rank:7 { name: \"Widget\" }", written);
     }
@@ -309,12 +309,12 @@ class SchemaDrivenBindAnnotationTest {
         // character after the name the whole boundary rule.
         Widget widget = read("@marker { name: \"Widget\" }");
 
-        assertEquals("@marker { name: \"Widget\" }", new TsonObjectWriter().toTson(widget));
+        assertEquals("@marker { name: \"Widget\" }", BundledLibraries.objectWriter().toTson(widget));
     }
 
     @Test
     void anUnannotatedValueWritesNoAnnotations() {
-        assertEquals("{ name: \"Widget\" }", new TsonObjectWriter().toTson(read("{ name: \"Widget\" }")));
+        assertEquals("{ name: \"Widget\" }", BundledLibraries.objectWriter().toTson(read("{ name: \"Widget\" }")));
     }
 
     /**

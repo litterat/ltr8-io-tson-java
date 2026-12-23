@@ -4,7 +4,8 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 import java.util.Map;
 
@@ -63,9 +64,9 @@ class BindMismatchClassificationTest {
             """;
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults()
+        return BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(META_X, META_SCHEMA))))
-                .withDataBindContext(SchemaModelNameBinder.defaultContext()));
+                .withDataBindContext(BundledLibraries.schemaModelContext()));
     }
 
     private static Diagnostic only(String document) {

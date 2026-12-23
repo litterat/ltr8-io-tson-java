@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.ArrayList;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.bind.DataBindContext;
@@ -54,10 +55,15 @@ public final class Json {
     /** The same schemas compiled in bind mode; null where {@link #schemas} is. */
     private final JsonCompiledSchemaRegistry objects;
 
-    private Json(ProcessorConfig config, JsonCompiledSchemaRegistry schemas, JsonCompiledSchemaRegistry objects) {
+    /** The atoms a class-directed read and write off this instance read and write. */
+    private final AtomVocabulary atoms;
+
+    private Json(ProcessorConfig config, JsonCompiledSchemaRegistry schemas, JsonCompiledSchemaRegistry objects,
+            AtomVocabulary atoms) {
         this.config = config;
         this.schemas = schemas;
         this.objects = objects;
+        this.atoms = atoms;
     }
 
     // ── The front door ───────────────────────────────────────────────────
@@ -93,7 +99,18 @@ public final class Json {
     public static Json of(ProcessorConfig config) {
         Objects.requireNonNull(config, "config");
         return new Json(config.withDataBindContext(TsonLibrary.withScalars(config.dataBindContext(),
-                StandardLibraries.ALL)), null, null);
+                StandardLibraries.ALL)), null, null, StandardAtoms.VOCABULARY);
+    }
+
+    /**
+     * {@link #of(ProcessorConfig)} over {@code libraries} rather than the standard libraries: it binds through {@code
+     * config}'s bind context with each of their scalars registered that the context registers no atom for, and reads
+     * and writes the atoms they declare.
+     */
+    public static Json of(ProcessorConfig config, List<TsonLibrary> libraries) {
+        Objects.requireNonNull(config, "config");
+        return new Json(config.withDataBindContext(TsonLibrary.withScalars(config.dataBindContext(), libraries)), null,
+                null, AtomVocabulary.of(libraries.stream().map(TsonLibrary::atoms).toList()));
     }
 
     /**
@@ -115,7 +132,7 @@ public final class Json {
     public static Json of(TsonSchemaRegistry schemas) {
         Objects.requireNonNull(schemas, "schemas");
         return new Json(schemas.config(), JsonCompiledSchemaRegistry.tree(schemas),
-                JsonCompiledSchemaRegistry.bind(schemas));
+                JsonCompiledSchemaRegistry.bind(schemas), schemas.atoms());
     }
 
     /**
@@ -202,7 +219,7 @@ public final class Json {
      */
     public JsonObjectReader objectReader() {
         return objects == null
-                ? JsonObjectReader.through(config.dataBindContext(), config.processorPolicy())
+                ? JsonObjectReader.through(config.dataBindContext(), config.processorPolicy(), atoms)
                 : JsonObjectReader.over(objects);
     }
 
@@ -213,8 +230,7 @@ public final class Json {
 
     /** A {@link JsonObjectWriter} over this instance's bindings -- the inverse of {@link #objectReader()}. */
     public JsonObjectWriter objectWriter() {
-        return JsonObjectWriter.using(config.dataBindContext(),
-                schemas == null ? StandardAtoms.VOCABULARY : schemas.schemaRegistry().atoms());
+        return JsonObjectWriter.using(config.dataBindContext(), atoms);
     }
 
     // ── JEP 540's entry points ───────────────────────────────────────────

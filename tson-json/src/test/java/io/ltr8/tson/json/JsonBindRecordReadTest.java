@@ -1,12 +1,9 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.tson.bundled.TemporalTson;
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.bind.annotation.Unbound;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -17,6 +14,8 @@ import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -93,7 +92,7 @@ class JsonBindRecordReadTest {
     public record Owner(Animal pet) {
     }
 
-    private static final TsonSchema LINKED = TemporalTson.standard().resolve(SCHEMA);
+    private static final TsonSchema LINKED = BundledTson.of().resolve(SCHEMA);
 
     private static final Map<String, Class<?>> BINDINGS = Map.of(
             "address", Address.class, "person", Person.class, "square", Square.class,
@@ -102,7 +101,7 @@ class JsonBindRecordReadTest {
 
     private static JsonCompiledSchema compile(Map<String, Class<?>> bindings) {
         DataBindContext binding = TsonLibrary.registerScalars(
-                DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)), WithTemporal.LIBRARIES).build();
+                DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)), BundledLibraries.LIBRARIES).build();
         return JsonSchemaCompiler.compile(LINKED, ValueReaderFactoryRegistry.bind(binding));
     }
 

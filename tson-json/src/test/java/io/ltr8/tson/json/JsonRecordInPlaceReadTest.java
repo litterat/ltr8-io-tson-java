@@ -2,7 +2,6 @@ package io.ltr8.tson.json;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -12,6 +11,7 @@ import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonObject;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -60,7 +60,7 @@ class JsonRecordInPlaceReadTest {
     public record Flat(String p, List<String> ps, Map<String, String> byName) {
     }
 
-    private static final TsonSchema LINKED = Tson.standard().resolve(SCHEMA);
+    private static final TsonSchema LINKED = BundledTson.of().resolve(SCHEMA);
 
     private static JsonCompiledSchema bound(Map<String, Class<?>> bindings) {
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)).build();
@@ -136,7 +136,7 @@ class JsonRecordInPlaceReadTest {
 
     // ── A record body written at a type slot (§5.2) ─────────────────────────────────────────────
 
-    private static final TsonSchema WRITTEN = Tson.standard().resolve("""
+    private static final TsonSchema WRITTEN = BundledTson.of().resolve("""
             !!id:"https://example.test/json-records-written-in-place.tn"
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/m/core.tn"

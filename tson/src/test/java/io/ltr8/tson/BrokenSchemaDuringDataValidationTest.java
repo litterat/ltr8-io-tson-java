@@ -5,6 +5,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -54,7 +55,7 @@ class BrokenSchemaDuringDataValidationTest {
             }
             throw new IllegalStateException("no schema for " + uri);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     /**
@@ -74,7 +75,7 @@ class BrokenSchemaDuringDataValidationTest {
                   second => { q: !int32 ^ { min: 1 } }
                 }
                 """;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> unparseable)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> unparseable)));
 
         List<Diagnostic> problems = tson.validate(DATA);
 
@@ -140,7 +141,7 @@ class BrokenSchemaDuringDataValidationTest {
     /** A schema that cannot be reached at all is still one problem -- there is nothing to enumerate. */
     @Test
     void anUnreachableSchemaIsStillASingleDiagnostic() {
-        List<Diagnostic> problems = Tson.of(ProcessorConfig.defaults()
+        List<Diagnostic> problems = BundledTson.of(ProcessorConfig.defaults()
                         .withSchemaAccess(SchemaAccess.of(uri -> {
                             throw new SchemaFetchException(uri, SchemaFetchException.Reason.TRANSPORT,
                                     "nothing here", null);
@@ -161,7 +162,7 @@ class BrokenSchemaDuringDataValidationTest {
     @Test
     void aSourceFailingAnyOtherWayIsAFaultAndNotAVerdict() {
         IllegalStateException fault = new IllegalStateException("the cache is in an impossible state");
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> {
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> {
             throw fault;
         })));
 

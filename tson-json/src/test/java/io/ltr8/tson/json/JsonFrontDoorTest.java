@@ -9,6 +9,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.policy.TokenPolicy;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.bundled.BundledJson;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ class JsonFrontDoorTest {
     @Test
     void both_readers_carry_the_configuration_the_front_door_holds() {
         DiagnosticsCollector problems = new DiagnosticsCollector();
-        Json json = Json.of(ProcessorConfig.defaults()
+        Json json = BundledJson.json(ProcessorConfig.defaults()
                 .withProcessorPolicy(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())));
 
         json.treeReader().withDiagnostics(problems).read("{\"note\": \"" + CYRILLIC_A + "\"}");
@@ -53,7 +54,7 @@ class JsonFrontDoorTest {
     @Test
     void a_front_door_built_from_one_configuration_is_untouched_by_another() {
         ProcessorConfig config = ProcessorConfig.defaults();
-        Json json = Json.of(config);
+        Json json = BundledJson.json(config);
 
         config.withProcessorPolicy(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly()));
 
@@ -62,7 +63,7 @@ class JsonFrontDoorTest {
 
     @Test
     void the_bound_is_stated_once_and_both_readers_carry_it() {
-        Json json = Json.of(ProcessorConfig.defaults().withProcessorPolicy(
+        Json json = BundledJson.json(ProcessorConfig.defaults().withProcessorPolicy(
                 ProcessorPolicy.defaults().withLimits(LimitsPolicy.defaults().withMaxDepth(3))));
 
         // Both readers report the one policy the front door holds, which is the point of it holding one.
@@ -82,13 +83,13 @@ class JsonFrontDoorTest {
         // One rule for both: a placeholder or a partial object cannot say which of its parts to trust, so the
         // diagnostics are the answer.
         DiagnosticsCollector treeProblems = new DiagnosticsCollector();
-        JsonValue tree = Json.standard().treeReader().withDiagnostics(treeProblems)
+        JsonValue tree = BundledJson.json().treeReader().withDiagnostics(treeProblems)
                 .read("{\"a\": 1, \"a\": 2}");
         assertFalse(treeProblems.isEmpty());
         assertNull(tree);
 
         DiagnosticsCollector boundProblems = new DiagnosticsCollector();
-        Person bound = Json.standard().objectReader().withDiagnostics(boundProblems)
+        Person bound = BundledJson.json().objectReader().withDiagnostics(boundProblems)
                 .read("{\"name\": \"Ada\", \"age\": \"x\"}", Person.class);
         assertFalse(boundProblems.isEmpty());
         assertNull(bound);
@@ -98,7 +99,8 @@ class JsonFrontDoorTest {
     void the_binding_the_front_door_holds_reaches_the_object_reader() {
         DataBindContext context = DataBindContext.builder().build();
         assertEquals(new Person("Ada", 36),
-                Json.of(ProcessorConfig.defaults().withDataBindContext(context)).objectReader().read("{\"name\": \"Ada\", \"age\": 36}", Person.class));
+                BundledJson.json(ProcessorConfig.defaults().withDataBindContext(context)).objectReader()
+                .read("{\"name\": \"Ada\", \"age\": 36}", Person.class));
     }
 
     @Test

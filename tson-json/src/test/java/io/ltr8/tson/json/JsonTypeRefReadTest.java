@@ -10,6 +10,7 @@ import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -41,7 +42,7 @@ class JsonTypeRefReadTest {
             }
             """;
 
-    private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(Tson.standard().resolve(SCHEMA));
+    private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(BundledTson.of().resolve(SCHEMA));
 
     private record Read(JsonValue value, List<Diagnostic> problems) {
 
@@ -106,7 +107,7 @@ class JsonTypeRefReadTest {
     void bindModeReadsTheNameIntoText() {
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(Map.of("ledger",
                 Ledger.class))).build();
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(binding));
         tson.resolve(SCHEMA);
         Json json = Json.of(tson.schemaRegistry());
 

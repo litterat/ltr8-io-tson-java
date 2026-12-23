@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.TestDocuments;
@@ -17,6 +16,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.schema.meta.Type;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -60,7 +60,7 @@ class VariantTreeReaderTest {
     }
 
     private static TsonCompiledSchema compiled() {
-        TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
+        TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
         TsonSchema registered = schemaRegistry.register(TsonSchemaLinker.link(compileableSchema(), schemaRegistry));
         return TsonSchemaCompiler.compile(registered, ValueReaderFactoryRegistry.tree());
     }

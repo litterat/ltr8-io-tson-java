@@ -13,6 +13,7 @@ import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.suite.SuiteBindings;
 import io.ltr8.tson.suite.data.Method;
 import io.ltr8.tson.suite.data.Route;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ class NamespaceEntryTest {
     };
 
     private static TsonCompiledVocabularyRegistry registry() {
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(SuiteBindings.context(), SOURCE);
+        return BundledLibraries.registry(SuiteBindings.context(), SOURCE);
     }
 
     /** A schema under the meta above declaring {@code order}, {@code order_list}, {@code myapi} and {@code more}. */
@@ -308,7 +309,7 @@ class NamespaceEntryTest {
         TsonCompiledVocabularyRegistry registry = registry();
         Object myapi = registry.resolveLinked(schema("written", "")).entries().get("myapi");
 
-        String written = new TsonObjectWriter(SuiteBindings.context()).toTson(myapi);
+        String written = BundledLibraries.objectWriter(SuiteBindings.context()).toTson(myapi);
         String flat = written.replaceAll("\\s+", " ");
         assertTrue(flat.startsWith("!api {"), written);
         assertTrue(flat.contains("get_orders => { response: order_list }"), written);

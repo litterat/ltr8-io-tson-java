@@ -10,8 +10,9 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -62,8 +63,8 @@ class DispatchedAnnotationTest {
 
     private static Tson tson() {
         Map<String, Class<?>> names = Map.of("shape", Shape.class, "circle", Circle.class, "holder", Holder.class);
-        DataNameBinder binder = n -> names.containsKey(n) ? names.get(n) : SchemaModelNameBinder.INSTANCE.resolve(n);
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
+        DataNameBinder binder = n -> names.containsKey(n) ? names.get(n) : BundledLibraries.MODEL_BINDER.resolve(n);
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
     }
 

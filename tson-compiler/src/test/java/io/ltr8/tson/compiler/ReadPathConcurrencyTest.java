@@ -1,9 +1,9 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
@@ -87,7 +87,7 @@ class ReadPathConcurrencyTest {
                 throw new IllegalStateException("unexpected fetch: " + uri);
             };
             TsonCompiledVocabularyRegistry core =
-                    TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                    BundledLibraries.registry(BundledLibraries.schemaModelContext(), source);
             TsonCompiledSchemaRegistry registry = TsonCompiledSchemaRegistry.tree(core);
 
             List<TsonCompiledSchema> compiled = inParallel(() -> registry.get(ID));
@@ -108,7 +108,7 @@ class ReadPathConcurrencyTest {
     @Test
     void concurrentFirstSchemalessBindOfOneClassYieldsOneDescriptor() throws Exception {
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
-            TsonObjectReader reader = new TsonObjectReader();
+            TsonObjectReader reader = BundledLibraries.objectReader();
 
             List<Person> people = inParallel(() -> reader.read("{ name: \"Ada\"  age: 36 }", Person.class));
 

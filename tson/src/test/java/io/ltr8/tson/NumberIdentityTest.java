@@ -4,6 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -40,7 +41,7 @@ class NumberIdentityTest {
             }
             """;
 
-    private static final Tson TSON = Tson.of(ProcessorConfig.defaults()
+    private static final Tson TSON = BundledTson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
 
     private static List<Diagnostic> validate(String rootType, String body) {

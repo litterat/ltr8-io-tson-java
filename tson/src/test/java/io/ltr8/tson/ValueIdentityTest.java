@@ -1,7 +1,7 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -48,7 +48,7 @@ class ValueIdentityTest {
             """;
 
     private static Tson tson() {
-        Tson tson = TemporalTson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
         return tson;
     }

@@ -7,6 +7,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -87,7 +88,7 @@ class CheckpointReadTest {
             String id = document.substring(document.indexOf('"') + 1, document.indexOf('"', document.indexOf('"') + 1));
             sources.put(id, document);
         }
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(HOST)
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(HOST)
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(sources))));
     }
 

@@ -11,6 +11,7 @@ import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonRecord;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ class ValueEntryTest {
     }
 
     private static Tson tson(DataBindContext context) {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(context)
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(context)
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(DOCUMENTS))));
     }
 

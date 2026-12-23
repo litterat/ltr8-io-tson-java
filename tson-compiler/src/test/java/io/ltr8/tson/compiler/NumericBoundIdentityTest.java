@@ -1,9 +1,9 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -41,8 +41,8 @@ class NumericBoundIdentityTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledSchemaRegistry.tree(TsonCompiledVocabularyRegistry
-                .withStandardLibrary(SchemaModelNameBinder.defaultContext(), source)).get(ID);
+        return TsonCompiledSchemaRegistry.tree(BundledLibraries.registry(BundledLibraries.schemaModelContext(), source))
+                .get(ID);
     }
 
     /**

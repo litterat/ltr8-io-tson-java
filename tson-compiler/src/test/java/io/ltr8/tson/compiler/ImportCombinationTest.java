@@ -4,10 +4,10 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -75,7 +75,7 @@ class ImportCombinationTest {
                 .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                 .map(Map.Entry::getValue).findFirst().orElseThrow();
         return TsonCompiledSchemaRegistry.tree(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source));
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source));
     }
 
     private static TsonCompiledSchema combination(TsonCompiledSchemaRegistry registry, List<String> imports) {
@@ -205,8 +205,8 @@ class ImportCombinationTest {
             SchemaSource source = uri -> served.entrySet().stream()
                     .filter(document -> SchemaReference.parse(uri).sameDocument(SchemaReference.parse(document.getKey())))
                     .map(Map.Entry::getValue).findFirst().orElseThrow();
-            TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
-                    SchemaModelNameBinder.contextExtendedWith(DataNameBinder.ofMap(Map.of("drawing", Drawing.class,
+            TsonCompiledVocabularyRegistry core = BundledLibraries.registry(
+                    BundledLibraries.contextExtendedWith(DataNameBinder.ofMap(Map.of("drawing", Drawing.class,
                             "shape", Shape.class, "circle", Circle.class, "square", Square.class,
                             "triangle", Triangle.class))), source);
             return new Modes(TsonCompiledSchemaRegistry.tree(core), TsonCompiledSchemaRegistry.bind(core));

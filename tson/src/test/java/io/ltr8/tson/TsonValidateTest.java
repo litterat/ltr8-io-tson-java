@@ -1,5 +1,4 @@
 package io.ltr8.tson;
-import io.ltr8.tson.bundled.TemporalTson;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -7,6 +6,7 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.compiler.TsonContentHash;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -39,7 +39,7 @@ class TsonValidateTest {
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND,
                     "this fixture serves only " + POINT_ID, null);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     @Test
@@ -174,7 +174,7 @@ class TsonValidateTest {
         // holds is hashed exactly as a fetched one is, so a later pinned reference has something to compare
         // against; without that the reference finds the registered schema and its wrong pin is never
         // noticed -- verification silently skipped for every schema that never went through a SchemaSource.
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(POINT_SCHEMA);
 
         List<Diagnostic> problems = tson.validate(
@@ -187,7 +187,7 @@ class TsonValidateTest {
     @Test
     void aMisPinnedReferenceToASchemaRegisteredByValidateSchemaIsRejected() {
         // validateSchema is the other in-process registration route and records the same hash.
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         assertEquals(List.of(), tson.validateSchema(POINT_SCHEMA));
 
         List<Diagnostic> problems = tson.validate(
@@ -200,7 +200,7 @@ class TsonValidateTest {
     @Test
     void aCorrectlyPinnedReferenceToAnInProcessRegisteredSchemaVerifies() {
         // The other half: recording a hash for the in-process route must not refuse the pin that matches.
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(POINT_SCHEMA);
         String hash = TsonContentHash.sha256(POINT_SCHEMA.getBytes(StandardCharsets.UTF_8));
 
@@ -214,7 +214,7 @@ class TsonValidateTest {
         // input, so there is no circularity). Registering from text verifies that self-pin against the
         // bytes -- and validateSchema reports it rather than throwing, the pin being an author error.
         String selfPinned = POINT_SCHEMA.replace(POINT_ID + "\"", POINT_ID + "?sha256=" + "a".repeat(64) + "\"");
-        List<Diagnostic> problems = Tson.standard().validateSchema(selfPinned);
+        List<Diagnostic> problems = BundledTson.of().validateSchema(selfPinned);
         assertEquals(1, problems.size(), problems.toString());
         assertEquals(Diagnostic.Code.SCHEMA_ERROR, problems.getFirst().code());
         assertTrue(problems.getFirst().message().contains("mismatch"), problems.toString());
@@ -228,7 +228,7 @@ class TsonValidateTest {
         String oneLine = "!!id:\"https://example.test/one-1.tn\" "
                 + "!!import:\"https://tson.io/2027/41/m/meta.tn\" "
                 + "!!import:\"https://tson.io/2027/41/m/core.tn\" !schema { point => { x: int32 } }";
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(oneLine);
 
         assertEquals(List.of(), tson.validate(
@@ -247,7 +247,7 @@ class TsonValidateTest {
         // file that references a different identity -- so the content doesn't own the identity it was
         // obtained under. Refuse it rather than resolve mismatched content.
         SchemaSource wrongIdSource = uri -> POINT_SCHEMA;   // ignores uri; always returns point-1.tn
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(wrongIdSource)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(wrongIdSource)));
 
         List<Diagnostic> problems = tson.validate(
                 "!!import:\"https://example.test/other-1.tn\"\n!point { x: 1  y: 2 }");
@@ -265,7 +265,7 @@ class TsonValidateTest {
         String tampered = POINT_SCHEMA.replace("int32", "int64");   // same !!id, different body -> different hash
         AtomicInteger calls = new AtomicInteger();
         SchemaSource flaky = uri -> calls.getAndIncrement() == 0 ? tampered : POINT_SCHEMA;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(flaky)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(flaky)));
 
         String pinnedData = "!!import:\"" + POINT_ID + "?sha256=" + correctHash + "\"\n!point { x: 1  y: 2 }";
 
@@ -338,7 +338,7 @@ class TsonValidateTest {
      */
     @Test
     void aNestedRecordsFieldExtendsThePointerAndReanchorsThePosition() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve("""
                 !!id:"https://example.test/nested-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
@@ -382,7 +382,7 @@ class TsonValidateTest {
      */
     @Test
     void aFormInPlaceIsLocatedByTheFieldThatWroteIt() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve("""
                 !!id:"https://example.test/tags-1.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
@@ -452,7 +452,7 @@ class TsonValidateTest {
                   reading => { pct: my_percentage }
                 }
                 """;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> {
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> {
             if (uri.equals(schemaId)) {
                 return schema;
             }
@@ -509,7 +509,7 @@ class TsonValidateTest {
                   order  => { status: status  label: label  when: date }
                 }
                 """;
-        Tson tson = TemporalTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> {
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> {
             if (uri.equals(schemaId)) {
                 return schema;
             }

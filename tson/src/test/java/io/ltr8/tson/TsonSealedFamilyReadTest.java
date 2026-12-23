@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -44,7 +45,7 @@ class TsonSealedFamilyReadTest {
             """;
 
     private static Tson tson() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
         return tson;
     }
@@ -212,7 +213,7 @@ class TsonSealedFamilyReadTest {
     /** And the schema itself loads: the base is a library declaration, not a defect. */
     @Test
     void aBaseWithNoSubtypesStillLoads() {
-        assertEquals(List.of(), Tson.standard().validateSchema(SCHEMA));
+        assertEquals(List.of(), BundledTson.of().validateSchema(SCHEMA));
     }
 
     // ── The value that comes back ────────────────────────────────────────

@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.numeric.TsonNumeric;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
 import io.ltr8.bind.DataBindContext;
@@ -9,7 +8,6 @@ import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonCompiledSchemaLoader;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
@@ -17,6 +15,7 @@ import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,9 +33,9 @@ class MetaTn1CompiledEndToEndTest {
      * then numeric.tn resolved over it and registered. The outer compile this test exercises stays tree mode.
      */
     private static TsonSchema registerMeta() {
-        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonCompiledVocabularyRegistry compiledRegistry = new TsonCompiledVocabularyRegistry(context);
+        TsonSchemaRegistry registry = new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
+        DataBindContext context = BundledLibraries.schemaModelContext();
+        TsonCompiledVocabularyRegistry compiledRegistry = BundledLibraries.emptyRegistry(context);
         TsonCompiledSchemaLoader loader = compiledRegistry;
 
         SchemaDocument kernelDocument = new TsonSchemaParser(TsonBundledSchemas.fetch(

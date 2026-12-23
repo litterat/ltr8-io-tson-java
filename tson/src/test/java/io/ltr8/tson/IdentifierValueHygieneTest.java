@@ -10,8 +10,9 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -73,11 +74,11 @@ class IdentifierValueHygieneTest {
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND,
                     "this fixture serves only " + ID, null);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withIdentifierPolicy(identifiers)
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("registry", Registry.class, "team", Team.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
+                                .orElse(BundledLibraries.MODEL_BINDER)).build()));
     }
 
     private static List<Diagnostic> validate(String body) {

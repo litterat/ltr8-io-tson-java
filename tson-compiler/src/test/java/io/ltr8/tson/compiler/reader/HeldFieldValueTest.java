@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaReference;
@@ -11,7 +10,6 @@ import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
 import io.ltr8.tson.compiler.TsonSchemaCompiler;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.numeric.schema.IntegerSize;
 import io.ltr8.tson.numeric.schema.IntegerType;
@@ -21,6 +19,7 @@ import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -60,7 +59,7 @@ class HeldFieldValueTest {
                 Map.entry("n", RecordField.defaulted(TypeRef.of("wrap"), new Token("1", Token.Form.UNQUOTED))),
                 Map.entry("m", RecordField.fixed(TypeRef.of("wrap"), new Token("2", Token.Form.UNQUOTED))))));
         return new TsonSchema("test-schema", List.of(), entries,
-                new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL));
+                new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES));
     }
 
     @Test
@@ -91,7 +90,7 @@ class HeldFieldValueTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledVocabularyRegistry metas =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source);
         return TsonCompiledSchemaRegistry.tree(metas).get(SCHEMA_ID);
     }
 

@@ -5,6 +5,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -32,9 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class TsonTreeReaderTest {
 
-    private static final TsonTreeReader READER = new TsonTreeReader().preservingUnknownTypeRefs();
+    private static final TsonTreeReader READER = BundledLibraries.treeReader().preservingUnknownTypeRefs();
 
-    private static final TsonTreeReader STRICT = new TsonTreeReader();
+    private static final TsonTreeReader STRICT = BundledLibraries.treeReader();
 
     /** Every problem from a strict schemaless read of {@code source}, rather than the first as an exception. */
     private static List<Diagnostic> problemsIn(String source) {

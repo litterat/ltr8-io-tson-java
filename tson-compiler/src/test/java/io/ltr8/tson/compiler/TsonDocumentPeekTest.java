@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.tree.TsonAtom;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -298,7 +299,7 @@ class TsonDocumentPeekTest {
         TsonDocumentPeek peeked = TsonDocumentPeek.of(oneShot("{ id: 1 }"));
 
         assertEquals(TsonDocumentHeader.NONE, peeked.header());
-        assertEquals(1, new TsonTreeReader().read(peeked).get("id").asInt().orElseThrow());
+        assertEquals(1, BundledLibraries.treeReader().read(peeked).get("id").asInt().orElseThrow());
     }
 
     @Test
@@ -313,7 +314,7 @@ class TsonDocumentPeekTest {
     /** The type a writer builds and the type a peek returns are the same one, so a round trip is expressible. */
     @Test
     void aWrittenHeaderPeeksBackAsItself() {
-        String document = new TsonTreeWriter()
+        String document = BundledLibraries.treeWriter()
                 .identifiedBy("https://example.com/orders/1")
                 .describing("https://example.com/order.tn")
                 .toTson(TsonAtom.of("hello", "text"));

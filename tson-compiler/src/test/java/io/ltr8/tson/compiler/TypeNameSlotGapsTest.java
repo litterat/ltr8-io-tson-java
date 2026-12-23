@@ -4,10 +4,10 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.consumer.GapOp;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -68,7 +68,7 @@ class TypeNameSlotGapsTest {
             new DataNameBinder.DefaultDataNameBinder(Set.of("io.ltr8.tson.compiler.consumer"), Map.of());
 
     private static TsonCompiledVocabularyRegistry registry() {
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.contextExtendedWith(HOSTS), SOURCE);
+        return BundledLibraries.registry(BundledLibraries.contextExtendedWith(HOSTS), SOURCE);
     }
 
     /** A schema under the meta above declaring {@code order}, the parametric record {@code box}, and {@code more}. */

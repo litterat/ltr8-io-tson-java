@@ -3,14 +3,13 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.compiler.TestDocuments;
-import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.SchemaReference;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -55,10 +54,10 @@ class MapBindReaderTest {
     private static Object read(Class<?> type, String entry, String document) {
         DataNameBinder binder = schemaTypeName -> type != null && entry.equals(schemaTypeName)
                 ? type
-                : SchemaModelNameBinder.INSTANCE.resolve(schemaTypeName);
+                : BundledLibraries.MODEL_BINDER.resolve(schemaTypeName);
         DataBindContext context =
                 ResolverBindContext.registerAbsent(
-                        DataBindContext.builder().nameBinder(binder)).build();
+                        DataBindContext.builder().nameBinder(binder), BundledLibraries.LIBRARIES).build();
         SchemaSource source = uri -> {
             if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(ID))) {
                 return SCHEMA;
@@ -66,7 +65,7 @@ class MapBindReaderTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledSchema compiled = TsonCompiledSchemaRegistry.bind(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(context, source)).get(ID);
+                BundledLibraries.registry(context, source)).get(ID);
         return compiled.get(entry).read(TestDocuments.document(document));
     }
 

@@ -6,15 +6,15 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonSchemaParser;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.ast.schema.SchemaMap;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.bundled.BundledTexts;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -83,7 +83,7 @@ class ResolutionOrderTest {
             """);
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext())
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(BundledLibraries.schemaModelContext())
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of()))));
     }
 
@@ -137,7 +137,7 @@ class ResolutionOrderTest {
     @Test
     void eachBundledSchemaResolvesTheSameInAnyOrder() {
         Tson tson = tson();
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             assertOrderIndependent(tson, id, BundledTexts.fetch(id));
         }
     }

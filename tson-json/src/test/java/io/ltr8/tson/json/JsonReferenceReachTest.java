@@ -5,6 +5,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,7 +40,7 @@ class JsonReferenceReachTest {
 
     private static List<Diagnostic> problems(String reference) {
         SchemaSource source = uri -> SCHEMA;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
         assertEquals(List.of(), tson.validateSchema(SCHEMA));
         return Json.of(tson.schemaRegistry())
                 .validate("{\"r\": \"" + reference + "\"}", ID, "holder");

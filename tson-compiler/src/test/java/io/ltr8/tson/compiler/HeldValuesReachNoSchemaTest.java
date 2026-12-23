@@ -2,7 +2,6 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -11,6 +10,7 @@ import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.ValueEntry;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -62,8 +62,8 @@ class HeldValuesReachNoSchemaTest {
             }
             """);
 
-    private final TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
-            SchemaModelNameBinder.defaultContext(), SchemaSource.ofMap(SOURCES));
+    private final TsonCompiledVocabularyRegistry core = BundledLibraries.registry(
+            BundledLibraries.schemaModelContext(), SchemaSource.ofMap(SOURCES));
 
     @Test
     void aNameUnderAReferenceOverAnExternIsJudgedByWhatTheEntriesHoldWhichReachesNoSchema() {

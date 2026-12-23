@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -81,7 +82,7 @@ class SharedInstanceConcurrencyTest {
      */
     @Test
     void concurrentReadsThroughOneInstanceAllSucceedAndAgree() throws Exception {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
 
         List<String> perThread = inParallel(() -> {
@@ -103,7 +104,7 @@ class SharedInstanceConcurrencyTest {
      */
     @Test
     void concurrentValidationThroughOneInstanceKeepsEachCallersDiagnosticsToItself() throws Exception {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
         String invalid = DOCUMENT.replace("age: 36", "age: \"thirty\"");
 
@@ -134,7 +135,7 @@ class SharedInstanceConcurrencyTest {
      */
     @Test
     void registeringOneIdentityTwiceIsAnErrorAndIsNotAWayToWarmACache() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
 
         SchemaValidationException thrown =

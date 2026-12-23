@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,7 +33,7 @@ class MediaTypeSuffixCoherenceTest {
         for (String suffix : List.of("json;", "json;a=b", "json ;", "", "-json", ".json", "_json")) {
             String declaration = "t => !http.media_type_type { suffixes: [\"" + suffix + "\"] }";
             SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                    () -> Tson.standard().resolve(schema("media-suffix-not-a-name", declaration)), suffix);
+                    () -> BundledTson.of().resolve(schema("media-suffix-not-a-name", declaration)), suffix);
             assertTrue(thrown.getMessage().contains("suffixes holds '" + suffix + "', which is not an RFC 6838 name"),
                     thrown.getMessage());
         }
@@ -40,7 +41,7 @@ class MediaTypeSuffixCoherenceTest {
 
     @Test
     void aRefinementIsHeldToTheSameRule() {
-        assertThrows(SchemaValidationException.class, () -> Tson.standard().resolve(schema("media-suffix-refined",
+        assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve(schema("media-suffix-refined",
                 "t => !media_type ^ { suffixes: [\"-json\"] }")));
     }
 
@@ -50,7 +51,7 @@ class MediaTypeSuffixCoherenceTest {
         for (int length : new int[] {126, 127}) {
             String suffix = "s".repeat(length);
             String id = "media-suffix-" + length;
-            Tson tson = Tson.standard();
+            Tson tson = BundledTson.of();
             tson.resolve(schema(id, "t => !http.media_type_type { suffixes: [\"" + suffix + "\"] }  holder => { mt: t }"));
             String header = "!!import:\"https://example.test/" + id + ".tn\"\n";
             assertEquals(List.of(), tson.validate(header + "!holder { mt: \"application/" + suffix + "\" }"));

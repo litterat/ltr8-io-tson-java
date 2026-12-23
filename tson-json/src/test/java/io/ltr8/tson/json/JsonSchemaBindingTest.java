@@ -5,6 +5,8 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.json.tree.JsonValue;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledJson;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -38,7 +40,7 @@ class JsonSchemaBindingTest {
      * job that is, and hand its registry over. Nothing here names a {@code tson-compiler} type.
      */
     private static Json json() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         TsonSchema linked = tson.resolve(SCHEMA);
         assertEquals(ID, linked.id());
         return Json.of(tson.schemaRegistry());
@@ -115,7 +117,7 @@ class JsonSchemaBindingTest {
 
     @Test
     void aFailedBindingHandsBackNoTree() {
-        assertNull(Json.of(Tson.standard().schemaRegistry())
+        assertNull(Json.of(BundledTson.of().schemaRegistry())
                 .treeReader().withDiagnostics(d -> { }).withSchema(ID).readAs("{}", "person"));
     }
 
@@ -166,7 +168,7 @@ class JsonSchemaBindingTest {
     /** A reader that can name no schema says so, rather than reading a document against nothing. */
     @Test
     void aSchemalessReaderRefusesToNameASchema() {
-        assertThrows(IllegalStateException.class, () -> Json.standard().treeReader().withSchema(ID));
+        assertThrows(IllegalStateException.class, () -> BundledJson.json().treeReader().withSchema(ID));
         assertThrows(IllegalStateException.class,
                 () -> json().treeReader().readAs("{}", "person"));
     }

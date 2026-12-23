@@ -14,6 +14,7 @@ import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.ValueRef;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -62,7 +63,7 @@ class ValueThroughFieldTest {
             Set.of("io.ltr8.tson.consumer"), Map.of());
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults()
+        return BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(META, META_TEXT))))
                 .withDataBindContext(io.ltr8.bind.DataBindContext.builder().nameBinder(CONSUMER).build()));
     }

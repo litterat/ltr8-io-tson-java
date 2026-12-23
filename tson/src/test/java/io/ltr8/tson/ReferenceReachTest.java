@@ -8,10 +8,11 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -57,7 +58,7 @@ class ReferenceReachTest {
 
     private static Tson tson() {
         SchemaSource source = uri -> SCHEMA;
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     private static List<Diagnostic> problems(String reference) {
@@ -169,11 +170,11 @@ class ReferenceReachTest {
 
     private static <T> T bind(Class<T> host, String data) {
         SchemaSource source = uri -> SCHEMA;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("holder", Holder.class, "typed", Typed.class,
                                         "site", Site.class, "header", Header.class))
-                                .orElse(SchemaModelNameBinder.INSTANCE)).build()));
+                                .orElse(BundledLibraries.MODEL_BINDER)).build()));
         return tson.objectReader().read("!!import:\"" + ID + "\"\n" + data, host);
     }
 
@@ -208,7 +209,7 @@ class ReferenceReachTest {
             }""";
 
     private static void loads(String id, String body) {
-        Tson.standard().resolve(HEADER.formatted(id, body));
+        BundledTson.of().resolve(HEADER.formatted(id, body));
     }
 
     private static String refusedSchema(String id, String body) {
@@ -220,7 +221,7 @@ class ReferenceReachTest {
     void aTypePositionOfTheSchemaGrammarRefusesAQuotedToken() {
         for (String body : List.of("r => { b: \"text\" }", "box => <T> { v: T }\nb => box<\"text\">",
                 "a => \"text\"", "base => { a: text }\nr => \"base\" & { b: text }")) {
-            assertFalse(Tson.standard().validateSchema(HEADER.formatted("grammar", body)).isEmpty(), body);
+            assertFalse(BundledTson.of().validateSchema(HEADER.formatted("grammar", body)).isEmpty(), body);
         }
     }
 

@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class RegexPatternLimitTest {
 
     private static List<Diagnostic> schemaWith(String pattern) {
-        return Tson.standard().validateSchema("""
+        return BundledTson.of().validateSchema("""
                 !!id:"https://example.test/regex-limit.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"

@@ -13,6 +13,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonValue;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -131,7 +132,7 @@ class JsonExternReadTest {
         return ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source));
     }
 
-    static final Tson TSON = Tson.of(config());
+    static final Tson TSON = BundledTson.of(config());
     static final Json JSON = Json.of(TSON.schemaRegistry());
 
     static {
@@ -454,7 +455,7 @@ class JsonExternReadTest {
     @Test
     void theLimitsRunAcrossTheBoundaryAsWithinOneDocument() {
         List<Diagnostic> problems = new ArrayList<>();
-        Tson shallow = Tson.of(config().withLimits(LimitsPolicy.defaults().withMaxDepth(3)));
+        Tson shallow = BundledTson.of(config().withLimits(LimitsPolicy.defaults().withMaxDepth(3)));
         shallow.resolve(DOCUMENTS.get(SHIPPING));
         Json.of(shallow.schemaRegistry()).treeReader().withSchema(SHIPPING)
                 .withDiagnostics(problems::add).readAs("""

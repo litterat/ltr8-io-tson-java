@@ -6,8 +6,9 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.TsonTreeWriter;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -59,7 +60,7 @@ class DeclaredReadTest {
     };
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE)));
     }
 
     private static TsonValue read(String data) {
@@ -147,7 +148,7 @@ class DeclaredReadTest {
     /** The tree keeps each value's tag, so a read round-trips through the writer. */
     @Test
     void aDeclaredValueIsWrittenBackWithItsTag() {
-        String written = new TsonTreeWriter().toTson(read("!envelope { local: !memo { body: b  urgent: true } }"));
+        String written = BundledLibraries.treeWriter().toTson(read("!envelope { local: !memo { body: b  urgent: true } }"));
 
         assertTrue(written.contains("!memo"), written);
         assertEquals(List.of(), tson().validate("!!import:\"" + HOST + "\"\n" + written), written);

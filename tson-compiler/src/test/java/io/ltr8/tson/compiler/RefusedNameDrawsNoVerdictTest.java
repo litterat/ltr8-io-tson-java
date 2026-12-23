@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class RefusedNameDrawsNoVerdictTest {
 
     private static List<Diagnostic.Code> codes(String document, Class<?> target) {
         DiagnosticsCollector collected = new DiagnosticsCollector();
-        new TsonObjectReader().withDiagnostics(collected).read(document, target);
+        BundledLibraries.objectReader().withDiagnostics(collected).read(document, target);
         return collected.diagnostics().stream().map(Diagnostic::code).toList();
     }
 
@@ -64,7 +65,7 @@ class RefusedNameDrawsNoVerdictTest {
         // That is exactly why a second, contradictory instruction beside it is worse than a redundant one --
         // both tell the sender what to do, and they disagree.
         DiagnosticsCollector collected = new DiagnosticsCollector();
-        new TsonObjectReader().withDiagnostics(collected).read("{ " + HOMOGLYPH + ": \"x\" }", Account.class);
+        BundledLibraries.objectReader().withDiagnostics(collected).read("{ " + HOMOGLYPH + ": \"x\" }", Account.class);
         assertEquals(1, collected.diagnostics().size(), collected.diagnostics()::toString);
         Diagnostic only = collected.diagnostics().getFirst();
         assertTrue(REFUSALS.contains(only.code()), only::toString);

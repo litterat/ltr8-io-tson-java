@@ -4,6 +4,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.List;
 import java.util.Map;
@@ -57,7 +58,7 @@ class ParametricRecordClosesByApplicationTest {
      */
     private static List<Diagnostic> vocabularyProblems(String extraDeclarations) {
         String source = vocabulary(extraDeclarations);
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(VOCABULARY, source)))));
         return tson.validateSchema(source);
     }
@@ -68,7 +69,7 @@ class ParametricRecordClosesByApplicationTest {
                 !!import:"https://example.test/m.tn"
                 !schema { %s }
                 """.formatted(body);
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(VOCABULARY, VOCABULARY_SOURCE, USER, user)))));
         return tson.validateSchema(user);
     }
@@ -76,7 +77,7 @@ class ParametricRecordClosesByApplicationTest {
     /** The vocabulary itself is fine: declaring a parametric record is not the mistake, applying one wrongly is. */
     @Test
     void theParametricRecordsThemselvesResolve() {
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(VOCABULARY, VOCABULARY_SOURCE)))));
 
         assertEquals(List.of(), tson.validateSchema(VOCABULARY_SOURCE));

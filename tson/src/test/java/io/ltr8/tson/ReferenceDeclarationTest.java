@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -45,7 +46,7 @@ class ReferenceDeclarationTest {
 
     @Test
     void anOrdinarySchemaDeclaresAReference() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("https://example.test/picks.tn", META, CORE,
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/picks.tn", META, CORE,
                 PICKS)));
     }
 
@@ -56,7 +57,7 @@ class ReferenceDeclarationTest {
         String vocabulary = schema(vocabularyId, KERNEL, META, """
                   picked => { m: meta.ref<picked> }""");
         String importing = schema("https://example.test/governed-picks.tn", vocabularyId, CORE, PICKS);
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(vocabularyId, vocabulary)))));
 
         assertEquals(List.of(), tson.validateSchema(vocabulary), "the vocabulary itself declares a reference");
@@ -65,7 +66,7 @@ class ReferenceDeclarationTest {
 
     @Test
     void anOrdinarySchemaAppliesTheReferenceConstructor() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("https://example.test/picks.tn", META, CORE,
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/picks.tn", META, CORE,
                 """
                   order => { id: text }
                   oref  => !meta.ref { of: order }
@@ -74,7 +75,7 @@ class ReferenceDeclarationTest {
 
     @Test
     void aSchemaImportingTheKernelAloneDeclaresAReference() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("https://example.test/meta-picks.tn", KERNEL,
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/meta-picks.tn", KERNEL,
                 META, KERNEL_PICKS)));
     }
 
@@ -84,7 +85,7 @@ class ReferenceDeclarationTest {
      */
     @Test
     void aReferenceToAConstructorNamesTypes() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("https://example.test/ref-to-constructor.tn",
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("https://example.test/ref-to-constructor.tn",
                 META, CORE, "  pick => { m: meta.ref<meta.record> }")));
     }
 }

@@ -9,8 +9,9 @@ import io.ltr8.tson.compiler.TsonObjectReader;
 import io.ltr8.tson.compiler.TsonTreeReader;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
@@ -45,7 +46,7 @@ class TsonReadTest {
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND,
                     "this fixture serves only " + POINT_ID, null);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     private static long asLong(TsonValue node) {
@@ -79,7 +80,7 @@ class TsonReadTest {
         for (String document : List.of("1e9007199254740993", "{ n: 1e2147483649 }", "[1.5e-2147483648]",
                 "!number 1e2147483649", "!number 1e6145", "!complex 1e2147483649+1i")) {
             List<Diagnostic> problems = new java.util.ArrayList<>();
-            Tson.standard().treeReader().withDiagnostics(problems::add).read(document);
+            BundledTson.of().treeReader().withDiagnostics(problems::add).read(document);
             assertEquals(List.of(Diagnostic.Code.LIMIT_EXCEEDED),
                     problems.stream().map(Diagnostic::code).toList(), document);
             assertEquals("an exponent from -6176 to 6144", problems.getFirst().expected(), problems::toString);
@@ -87,7 +88,7 @@ class TsonReadTest {
         }
         for (String document : List.of("!number 1e1024", "!number 1e6144", "!number 1e-6176", "1e6144")) {
             List<Diagnostic> problems = new java.util.ArrayList<>();
-            Tson.standard().treeReader().withDiagnostics(problems::add).read(document);
+            BundledTson.of().treeReader().withDiagnostics(problems::add).read(document);
             assertEquals(List.of(), problems, document);
         }
     }
@@ -184,7 +185,7 @@ class TsonReadTest {
             }
             throw new SchemaFetchException(uri, reason, "refused for the test", null);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     @Test
@@ -208,9 +209,10 @@ class TsonReadTest {
             }
             throw new IllegalStateException("no schema for " + uri);
         };
-        DataNameBinder binder = name -> "point".equals(name) ? Point.class : SchemaModelNameBinder.INSTANCE.resolve(name);
+        DataNameBinder binder = name -> "point".equals(name) ? Point.class : BundledLibraries.MODEL_BINDER.resolve(name);
         DataBindContext context = DataBindContext.builder().nameBinder(binder).build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)).withDataBindContext(context));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+                .withDataBindContext(context));
     }
 
     @Test
@@ -398,7 +400,7 @@ class TsonReadTest {
         assertThrows(RuntimeException.class, () -> tson.treeReader().read(trailing));
         assertThrows(RuntimeException.class, () -> tson.treeReader().readWithoutSchema(trailing));
         assertThrows(RuntimeException.class, () -> tson.treeReader().withSchema(POINT_ID).readAs(trailing, "point"));
-        assertThrows(RuntimeException.class, () -> new TsonTreeReader().read(trailing));
+        assertThrows(RuntimeException.class, () -> BundledLibraries.treeReader().read(trailing));
         assertThrows(RuntimeException.class, () -> tsonWithPointBinding().objectReader().read(trailing, Point.class));
     }
 

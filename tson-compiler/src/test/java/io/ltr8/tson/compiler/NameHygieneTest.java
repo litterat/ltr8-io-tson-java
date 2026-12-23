@@ -4,6 +4,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -35,12 +36,12 @@ class NameHygieneTest {
 
     private static List<Diagnostic> read(String source) {
         List<Diagnostic> reported = new ArrayList<>();
-        new TsonTreeReader().withDiagnostics(reported::add).read(source);
+        BundledLibraries.treeReader().withDiagnostics(reported::add).read(source);
         return reported;
     }
 
     private static TsonTreeReader under(IdentifierPolicy identifiers) {
-        return new TsonTreeReader(ProcessorPolicy.defaults().withIdentifierPolicy(identifiers));
+        return BundledLibraries.treeReader(ProcessorPolicy.defaults().withIdentifierPolicy(identifiers));
     }
 
     /** Either per-name rule: one code each, since the two want different fixes. */

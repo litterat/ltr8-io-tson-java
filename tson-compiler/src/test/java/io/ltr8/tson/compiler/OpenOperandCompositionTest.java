@@ -1,13 +1,13 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import java.util.List;
 
@@ -96,7 +96,7 @@ class OpenOperandCompositionTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         TsonCompiledVocabularyRegistry core =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                BundledLibraries.registry(BundledLibraries.schemaModelContext(), source);
         return TsonCompiledSchemaRegistry.tree(core).get(ID);
     }
 

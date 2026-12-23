@@ -1,9 +1,7 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.compiler.TsonObjectReader;
-import io.ltr8.tson.compiler.TsonObjectWriter;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.bind.annotation.Typename;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import org.junit.jupiter.api.Test;
 
@@ -66,10 +64,10 @@ class CollectionElementBridgeTest {
     void theBoundValueWritesBackOut() {
         Palette palette = read();
 
-        assertDoesNotThrow(() -> new TsonObjectWriter(SchemaModelNameBinder.defaultContext()).toTson(palette));
+        assertDoesNotThrow(() -> BundledLibraries.objectWriter(BundledLibraries.schemaModelContext()).toTson(palette));
     }
 
     private static Palette read() {
-        return new TsonObjectReader(SchemaModelNameBinder.defaultContext()).read(DOCUMENT, Palette.class);
+        return BundledLibraries.objectReader(BundledLibraries.schemaModelContext()).read(DOCUMENT, Palette.class);
     }
 }

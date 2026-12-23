@@ -2,14 +2,14 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.bind.annotation.Annotations;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.SchemaReference;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.docs.TsonDocs;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -42,8 +42,8 @@ class SchemaNameAnnotationTest {
     }
 
     private static TsonSchema linkedSchema(String id) {
-        TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
-                SchemaModelNameBinder.defaultContext(), uri -> {
+        TsonCompiledVocabularyRegistry core = BundledLibraries.registry(
+                BundledLibraries.schemaModelContext(), uri -> {
                     throw new IllegalStateException("unexpected fetch: " + uri);
                 });
         return core.resolveLinked(id);
@@ -52,7 +52,7 @@ class SchemaNameAnnotationTest {
     /** Bound through the type §6 says the name refers to -- {@code doc => @meta.annotation text}, a String. */
     @Test
     void aDeclarationsDocArrivesAsAString() {
-        Namespace<Top> docs = entriesOf(StandardLibraries.DOCS.id());
+        Namespace<Top> docs = entriesOf(TsonDocs.LIBRARY.id());
 
         assertEquals("A note for a schema's maintainers, which a documentation tool leaves out.",
                 docs.getAnnotations("comment").value("doc", String.class).orElseThrow());
@@ -74,7 +74,7 @@ class SchemaNameAnnotationTest {
      */
     @Test
     void everyDocsDeclarationKeepsItsDocumentationThroughLinking() {
-        String id = StandardLibraries.DOCS.id();
+        String id = TsonDocs.LIBRARY.id();
         TsonSchema linked = linkedSchema(id);
         Namespace<Top> docs = linked.entries();
         String own = SchemaReference.parse(id).identity();

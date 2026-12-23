@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
@@ -9,7 +8,6 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonCompiledSchemaRegistry;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.numeric.schema.IntegerSize;
@@ -19,6 +17,7 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.compiler.AsLinked;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -41,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class DuplicateFieldTest {
 
     private static TsonCompiledSchema compile(TsonSchema linkedSchema) {
-        TsonCompiledVocabularyRegistry core = new TsonCompiledVocabularyRegistry(SchemaModelNameBinder.defaultContext());
+        TsonCompiledVocabularyRegistry core = BundledLibraries.emptyRegistry(BundledLibraries.schemaModelContext());
         return TsonCompiledSchemaRegistry.tree(core).compile(linkedSchema);
     }
 
@@ -83,7 +82,7 @@ class DuplicateFieldTest {
                 Map.entry("value", RecordField.required(TypeRef.of("int8"))))));
         TsonCompiledSchema compiled = compile(new TsonSchema(
                 "https://example.test/dup-field.tn", List.of(), entries,
-                new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL)));
+                new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES)));
         DiagnosticsCollector problems = new DiagnosticsCollector();
 
         compiled.get("holder").read(TestDocuments.document("{ value: 1  value: 2  value: 3 }", problems));

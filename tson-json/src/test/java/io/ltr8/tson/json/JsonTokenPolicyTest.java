@@ -4,6 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.TokenPolicy;
+import io.ltr8.tson.bundled.BundledJson;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class JsonTokenPolicyTest {
 
     private static List<Diagnostic> under(TokenPolicy policy, String source, Class<?> type) {
         DiagnosticsCollector problems = new DiagnosticsCollector();
-        JsonObjectReader.standard(ProcessorPolicy.defaults().withTokenPolicy(policy))
+        BundledJson.objectReader(ProcessorPolicy.defaults().withTokenPolicy(policy))
                 .withDiagnostics(problems).read(source, type);
         return problems.diagnostics();
     }
@@ -57,7 +58,7 @@ class JsonTokenPolicyTest {
         assertEquals(List.of(), under(TokenPolicy.unrestricted(),
                 "{\"text\": \"p" + CYRILLIC_A + "ssword\"}", Note.class));
         assertEquals(new Note("p" + CYRILLIC_A + "ssword"),
-                JsonObjectReader.standard().read("{\"text\": \"p" + CYRILLIC_A + "ssword\"}", Note.class));
+                BundledJson.objectReader().read("{\"text\": \"p" + CYRILLIC_A + "ssword\"}", Note.class));
     }
 
     @Test

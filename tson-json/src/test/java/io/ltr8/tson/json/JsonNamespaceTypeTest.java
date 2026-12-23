@@ -1,6 +1,5 @@
 package io.ltr8.tson.json;
 
-import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
@@ -9,6 +8,7 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.json.stream.JsonStream;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -44,7 +44,7 @@ class JsonNamespaceTypeTest {
             }
             """;
 
-    private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(Tson.of(ProcessorConfig.defaults()
+    private static final JsonCompiledSchema COMPILED = JsonSchemaCompiler.compile(BundledTson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(META, META_TEXT))))).resolve(USER_TEXT));
 
     private static List<Diagnostic> read(String json) {
@@ -69,7 +69,7 @@ class JsonNamespaceTypeTest {
      */
     @Test
     void aNamespaceEntryCompilesAndTypesNothing() {
-        JsonCompiledSchema governed = JsonSchemaCompiler.compile(Tson.of(ProcessorConfig.defaults()
+        JsonCompiledSchema governed = JsonSchemaCompiler.compile(BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(META, META_TEXT))))).resolve("""
                 !!id:"https://example.test/defaults.tn"
                 !!import:"https://example.test/meta-headers.tn"
@@ -87,7 +87,7 @@ class JsonNamespaceTypeTest {
     /** A namespace type refined by {@code ^} bounds an object read at it as its source's values are bounded (§5.7). */
     @Test
     void anObjectAtARefinedNamespaceTypeMeetsItsBounds() {
-        JsonCompiledSchema refined = JsonSchemaCompiler.compile(Tson.of(ProcessorConfig.defaults()
+        JsonCompiledSchema refined = JsonSchemaCompiler.compile(BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(META, META_TEXT))))).resolve("""
                 !!id:"https://example.test/one-header.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"

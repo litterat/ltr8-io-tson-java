@@ -7,7 +7,8 @@ import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -82,9 +83,9 @@ class WrongShapedHostTest {
     private static BindMismatchException compileRefuses(Map<String, Class<?>> bound,
                                                         UnaryOperator<DataBindContext.Builder> more) {
         DataNameBinder binder = name -> bound.containsKey(name) ? bound.get(name)
-                : SchemaModelNameBinder.INSTANCE.resolve(name);
+                : BundledLibraries.MODEL_BINDER.resolve(name);
         DataBindContext context = more.apply(DataBindContext.builder().nameBinder(binder)).build();
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(context)
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(context)
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, SCHEMA)))));
         return assertThrows(BindMismatchException.class, () -> tson.bindRegistry().get(ID));
     }

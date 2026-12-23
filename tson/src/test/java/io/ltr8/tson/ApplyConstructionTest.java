@@ -1,6 +1,5 @@
 package io.ltr8.tson;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.bind.annotation.AnnotatedMap;
@@ -20,6 +19,8 @@ import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -56,13 +57,13 @@ class ApplyConstructionTest {
 
     private static Map<String, Top> entries(String declarations) {
         Map<String, Top> entries = new LinkedHashMap<>();
-        var resolved = Tson.standard().resolve(schema(declarations));
+        var resolved = BundledTson.of().resolve(schema(declarations));
         resolved.entries().keySet().forEach(name -> entries.put(name, resolved.entries().get(name)));
         return entries;
     }
 
     private static List<Diagnostic> problems(String declarations) {
-        return Tson.standard().validateSchema(schema(declarations));
+        return BundledTson.of().validateSchema(schema(declarations));
     }
 
     private static void refused(String declarations, String fragment) {
@@ -114,7 +115,7 @@ class ApplyConstructionTest {
     /** A declaration naming an application records it on its key as the record {@code meta.apply}, each argument a name. */
     @Test
     void theAnnotationIsTheApplicationAsARecord() {
-        TsonSchema resolved = Tson.standard().resolve(schema("  text_pair => pair<text int32>"));
+        TsonSchema resolved = BundledTson.of().resolve(schema("  text_pair => pair<text int32>"));
         assertEquals(Optional.of(ApplyBody.of("pair", "text", "int32")), resolved.applicationOf("text_pair"));
     }
 
@@ -158,7 +159,7 @@ class ApplyConstructionTest {
     }
 
     private static final TsonSchemaRegistry NO_IMPORTS =
-            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
+            new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
 
     /**
      * A resolved form is held to where an application may stand: outside a parametric record, or inside one over names

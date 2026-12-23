@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.DiagnosticsReceiver;
@@ -20,6 +19,7 @@ import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -46,7 +46,7 @@ class RecordTreeReaderTest {
         entries.put("integer", integerEntry);
         entries.put("point", RecordBody.of(RecordBody.fieldMap(valueField)));
         return new TsonSchema("test-schema", List.of(), entries,
-                new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL));
+                new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES));
     }
 
     private static Top atomEntry(IntegerType body) {

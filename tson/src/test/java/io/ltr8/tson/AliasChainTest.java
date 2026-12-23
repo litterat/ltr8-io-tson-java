@@ -2,12 +2,13 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.ProcessorConfig;
 
 import io.ltr8.tson.base.Diagnostic;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.Alias;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AliasChainTest {
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()));
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(BundledLibraries.schemaModelContext()));
     }
 
     private static TypeRef fieldType(Top definition, String field) {
@@ -66,12 +67,12 @@ class AliasChainTest {
               holder => { f: b }""";
 
     private static Top resolve(String body, String entry) {
-        return Tson.of(ProcessorConfig.defaults().withDataBindContext(SchemaModelNameBinder.defaultContext()))
+        return BundledTson.of(ProcessorConfig.defaults().withDataBindContext(BundledLibraries.schemaModelContext()))
                 .resolve(schema(body)).entries().get(entry);
     }
 
     private static List<Diagnostic> validate(String document) {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(schema(CHAIN));
         return tson.validate("!!import:\"https://example.test/chain.tn\"\n" + document);
     }

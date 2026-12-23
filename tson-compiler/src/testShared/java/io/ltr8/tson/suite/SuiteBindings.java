@@ -2,7 +2,7 @@ package io.ltr8.tson.suite;
 
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import java.util.Map;
 import java.util.Set;
@@ -32,6 +32,6 @@ public final class SuiteBindings {
 
     /** A fresh context: the schema model's binder, extended by the corpus's meta records. */
     public static DataBindContext context() {
-        return SchemaModelNameBinder.contextExtendedWith(CORPUS_RECORDS);
+        return BundledLibraries.contextExtendedWith(CORPUS_RECORDS);
     }
 }

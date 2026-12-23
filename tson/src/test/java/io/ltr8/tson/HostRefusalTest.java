@@ -9,6 +9,7 @@ import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonObjectReader;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -87,7 +88,7 @@ class HostRefusalTest {
             throw new SchemaFetchException(uri, SchemaFetchException.Reason.NOT_FOUND, "only " + ID, null);
         };
         DataBindContext context = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)).build();
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context)).objectReader().withSchema(ID).withDiagnostics(into::add);
     }
 
@@ -185,7 +186,7 @@ class HostRefusalTest {
     class WithNoSchema {
 
         private final List<Diagnostic> diagnostics = new ArrayList<>();
-        private final TsonObjectReader reader = Tson.standard().objectReader().withDiagnostics(diagnostics::add);
+        private final TsonObjectReader reader = BundledTson.of().objectReader().withDiagnostics(diagnostics::add);
 
         @Test
         void aVoidValueAMapCannotHoldIsATypeMismatch() {

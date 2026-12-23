@@ -4,10 +4,10 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.TsonTreeReader;
-import io.ltr8.tson.compiler.TsonTreeWriter;
 import io.ltr8.tson.tree.TsonDocument;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -40,7 +40,7 @@ class TsonDocumentRoundTripTest {
 
     private static Tson tson() {
         SchemaSource source = uri -> SCHEMA;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
         tson.resolve(SCHEMA);
         return tson;
     }
@@ -59,7 +59,7 @@ class TsonDocumentRoundTripTest {
         assertEquals(List.of(SCHEMA_URI), document.imports());
         assertEquals("ABC-1", document.root().get("sku").asString().orElseThrow());
 
-        String written = new TsonTreeWriter().toTson(document);
+        String written = BundledLibraries.treeWriter().toTson(document);
         assertTrue(written.contains("!!id:\"https://example.test/orders/1.tn\""), written);
         assertTrue(written.contains("!!import:\"" + SCHEMA_URI + "\""), written);
 
@@ -87,7 +87,7 @@ class TsonDocumentRoundTripTest {
     /** A bare value is an ordinary Class 1 document, and comes back with an empty header rather than a pretend one. */
     @Test
     void aDocumentWithNoDirectivesHasAnEmptyHeader() {
-        TsonDocument document = new TsonTreeReader().readDocument("{ sku: \"ABC-1\" }");
+        TsonDocument document = BundledLibraries.treeReader().readDocument("{ sku: \"ABC-1\" }");
 
         assertEquals(Optional.empty(), document.id());
         assertEquals(List.of(), document.imports());
@@ -97,7 +97,7 @@ class TsonDocumentRoundTripTest {
     /** Only one directive is just as ordinary -- neither implies the other. */
     @Test
     void eitherDirectiveMayStandAlone() {
-        TsonDocument identified = new TsonTreeReader().readDocument("""
+        TsonDocument identified = BundledLibraries.treeReader().readDocument("""
                 !!id:"https://example.test/orders/1.tn"
                 { sku: "ABC-1" }""");
         assertEquals(Optional.of("https://example.test/orders/1.tn"), identified.id());
@@ -121,7 +121,7 @@ class TsonDocumentRoundTripTest {
                 !!import:"%s"
                 !order { sku: "ABC-1"  quantity: 3 }""".formatted(SCHEMA_URI));
 
-        String written = new TsonTreeWriter()
+        String written = BundledLibraries.treeWriter()
                 .describing("https://example.test/ignored.tn")
                 .identifiedBy("https://example.test/orders/9.tn")
                 .toTson(governed);
@@ -147,7 +147,7 @@ class TsonDocumentRoundTripTest {
                 !!id:"https://example.test/orders/1.tn"
                 !!import:"%s"
                 !order { sku: "ABC-1"  quantity: 3 }""".formatted(SCHEMA_URI));
-        TsonValue other = new TsonTreeReader().read("{ sku: \"OTHER\" }");
+        TsonValue other = BundledLibraries.treeReader().read("{ sku: \"OTHER\" }");
 
         TsonDocument replaced = document.withRoot(other);
 

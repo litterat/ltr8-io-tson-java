@@ -4,6 +4,7 @@ import io.ltr8.tson.base.policy.*;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.identifier.RestrictionLevel;
 import io.ltr8.unicode.identifier.Unicode;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -70,7 +71,7 @@ class PolicyRefusalTest {
      */
     @Test
     void aConfusableFieldPairIsReportedAsConfusableNames() {
-        Diagnostic refusal = soleRefusal(new TsonTreeReader(), "{ pass: 1  " + CYRILLIC_PASS + ": 2 }");
+        Diagnostic refusal = soleRefusal(BundledLibraries.treeReader(), "{ pass: 1  " + CYRILLIC_PASS + ": 2 }");
 
         assertEquals(Diagnostic.Code.CONFUSABLE_NAMES, refusal.code());
     }
@@ -78,7 +79,7 @@ class PolicyRefusalTest {
     /** A character outside the identifier profile. The remedy is to change the character. */
     @Test
     void aRestrictedCharacterIsItsOwnCode() {
-        Diagnostic refusal = soleRefusal(new TsonTreeReader(), "@" + RESTRICTED_NAME + ":1 2");
+        Diagnostic refusal = soleRefusal(BundledLibraries.treeReader(), "@" + RESTRICTED_NAME + ":1 2");
 
         assertEquals(Diagnostic.Code.RESTRICTED_CHARACTER, refusal.code());
     }
@@ -90,7 +91,7 @@ class PolicyRefusalTest {
      */
     @Test
     void aMixedScriptNameIsRestrictedScript() {
-        Diagnostic refusal = soleRefusal(new TsonTreeReader(), "@p" + CYR_A + "y:1 2");
+        Diagnostic refusal = soleRefusal(BundledLibraries.treeReader(), "@p" + CYR_A + "y:1 2");
 
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, refusal.code());
     }
@@ -104,7 +105,7 @@ class PolicyRefusalTest {
     @Test
     void oneReadCanRefuseAtBothSurfaces() {
         List<Diagnostic> reported = read(
-                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
+                BundledLibraries.treeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "@p" + CYR_A + "y:1 2");
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT, Diagnostic.Code.RESTRICTED_SCRIPT),
@@ -121,7 +122,7 @@ class PolicyRefusalTest {
     @Test
     void aRefusedValueIsRestrictedScript() {
         Diagnostic refusal = soleRefusal(
-                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
+                BundledLibraries.treeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "{ note: \"p" + CYR_A + "y\" }");
 
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, refusal.code());
@@ -136,7 +137,7 @@ class PolicyRefusalTest {
     @Test
     void aSingleScriptValueIsRefusedWhereTheLevelAdmitsNoSuchScript() {
         Diagnostic refusal = soleRefusal(
-                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
+                BundledLibraries.treeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly())),
                 "{ note: \"" + CYR_A + "\" }");
 
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, refusal.code());
@@ -153,7 +154,7 @@ class PolicyRefusalTest {
     void aRefusedTokenIsNamedOnceAndReadsAsOneSentence() {
         String mixed = "p" + CYR_A + "y";
         Diagnostic refusal = soleRefusal(
-                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.singleScript())),
+                BundledLibraries.treeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.singleScript())),
                 "{ note: \"" + mixed + "\" }");
 
         assertEquals("the token '" + mixed + "' mixes the scripts [LATIN, CYRILLIC], which UTS #39 §5.2's "
@@ -171,7 +172,7 @@ class PolicyRefusalTest {
     @Test
     void aRefusedNameIsNamedOnceToo() {
         String mixed = "p" + CYR_A + "y";
-        Diagnostic refusal = soleRefusal(new TsonTreeReader(), "@" + mixed + ":1 2");
+        Diagnostic refusal = soleRefusal(BundledLibraries.treeReader(), "@" + mixed + ":1 2");
 
         assertTrue(refusal.message().startsWith("the name '" + mixed + "' mixes"), refusal::message);
         assertEquals(1, refusal.message().split("'" + mixed + "'", -1).length - 1,
@@ -187,9 +188,9 @@ class PolicyRefusalTest {
     @Test
     void aRefusalIsShapedLikeAnyOtherDiagnostic() {
         TsonTreeReader reader =
-                new TsonTreeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly()));
+                BundledLibraries.treeReader(ProcessorPolicy.defaults().withTokenPolicy(TokenPolicy.asciiOnly()));
         Diagnostic refusal = soleRefusal(reader, "{ note: \"" + CYR_A + "\" }");
-        Diagnostic verdict = read(new TsonTreeReader(), "{ a: 1  a: 2 }").getFirst();
+        Diagnostic verdict = read(BundledLibraries.treeReader(), "{ a: 1  a: 2 }").getFirst();
 
         assertEquals(Diagnostic.Code.RESTRICTED_SCRIPT, refusal.code());
         assertEquals(Diagnostic.Code.DUPLICATE_FIELD, verdict.code());
@@ -231,7 +232,7 @@ class PolicyRefusalTest {
      */
     @Test
     void theProcessorPolicyIsReachableWithoutARefusal() {
-        ProcessorPolicy policy = new TsonTreeReader(ProcessorPolicy.defaults()
+        ProcessorPolicy policy = BundledLibraries.treeReader(ProcessorPolicy.defaults()
                 .withTokenPolicy(TokenPolicy.asciiOnly())
                 .withIdentifierPolicy(IdentifierPolicy.of(RestrictionLevel.SINGLE_SCRIPT).perSegment()))
                 .processorPolicy();

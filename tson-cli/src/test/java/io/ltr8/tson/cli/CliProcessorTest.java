@@ -1,7 +1,6 @@
 package io.ltr8.tson.cli;
 
 import io.ltr8.tson.Tson;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
@@ -12,6 +11,13 @@ import io.ltr8.tson.compiler.TsonDocumentPeek;
 import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.temporal.TsonTemporal;
+import io.ltr8.tson.binary.TsonBinary;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.docs.TsonDocs;
+import io.ltr8.tson.http.TsonHttp;
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.numeric.TsonNumeric;
+import io.ltr8.tson.uuid.TsonUuid;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -24,9 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CliProcessorTest {
 
-    private static final List<TsonLibrary> CANDIDATES = List.of(TsonKernel.LIBRARY, StandardLibraries.NUMERIC,
-            StandardLibraries.BINARY, TsonTemporal.LIBRARY, StandardLibraries.NET, StandardLibraries.UUID,
-            StandardLibraries.HTTP, StandardLibraries.DOCS, StandardLibraries.CORE, TsonPolicy.LIBRARY);
+    private static final List<TsonLibrary> CANDIDATES = List.of(TsonKernel.LIBRARY, TsonNumeric.LIBRARY,
+            TsonBinary.LIBRARY, TsonTemporal.LIBRARY, TsonInternet.LIBRARY, TsonUuid.LIBRARY,
+            TsonHttp.LIBRARY, TsonDocs.LIBRARY, BundledLibraries.CORE, TsonPolicy.LIBRARY);
 
     private static final String TEMPORAL_IMPORT =
             "!!import:\"" + TsonTemporal.ID + "?sha256=" + TsonTemporal.SHA256 + "\"\n";

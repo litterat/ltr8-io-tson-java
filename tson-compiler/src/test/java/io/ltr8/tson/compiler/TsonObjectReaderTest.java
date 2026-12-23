@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.bind.annotation.Tuple;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
@@ -25,6 +24,7 @@ import io.ltr8.bind.annotation.Annotated;
 import io.ltr8.bind.annotation.Annotation;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.tree.TsonAtom;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -51,7 +51,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TsonObjectReaderTest {
 
-    private final TsonObjectReader mapper = new TsonObjectReader();
+    private final TsonObjectReader mapper = BundledLibraries.objectReader();
 
     /** The bound classes as the schema for tags -- what choosing a union member by name needs. */
     private final TsonObjectReader hosted = mapper.withHostTypes();
@@ -225,7 +225,7 @@ class TsonObjectReaderTest {
     void structurallyKeptAnnotationValuesRoundTrip() throws DataBindException {
         AnnotatedItem item = mapper.read("@doc:\"a widget\" @marker { name: Widget }", AnnotatedItem.class);
 
-        assertEquals("@doc:\"a widget\" @marker { name: \"Widget\" }", new TsonObjectWriter().toTson(item));
+        assertEquals("@doc:\"a widget\" @marker { name: \"Widget\" }", BundledLibraries.objectWriter().toTson(item));
     }
 
     /** A boxed field on the schemaless path: no schema, so the value is kept structurally. */
@@ -249,7 +249,7 @@ class TsonObjectReaderTest {
     void aBoxedFieldRoundTripsStructurally() throws DataBindException {
         BoxedItem item = mapper.read("{ name: @tag:\"hot\" \"Widget\" }", BoxedItem.class);
 
-        assertEquals("{ name: @tag:\"hot\" \"Widget\" }", new TsonObjectWriter().toTson(item));
+        assertEquals("{ name: @tag:\"hot\" \"Widget\" }", BundledLibraries.objectWriter().toTson(item));
     }
 
     /**
@@ -1106,7 +1106,7 @@ class TsonObjectReaderTest {
     // ── Temporal types (§5.4) ────────────────────────────────────────────
 
     /** temporal.tn's names are its library's, which a reader built with no registry is not composed with. */
-    private static final TsonObjectReader TEMPORAL = WithTemporal.objectReader(DataBindContext.builder().build());
+    private static final TsonObjectReader TEMPORAL = BundledLibraries.objectReader(DataBindContext.builder().build());
 
     public record DateHolder(LocalDate value) {
     }
@@ -1188,7 +1188,7 @@ class TsonObjectReaderTest {
     void durationBindsToAThirdPartyTypeViaRegisteredDataBridge() throws DataBindException {
         DataBindContext context = DataBindContext.builder()
                 .registerAtom(UserDuration.class, new UserDurationBridge()).build();
-        TsonObjectReader bridgedMapper = WithTemporal.objectReader(context);
+        TsonObjectReader bridgedMapper = BundledLibraries.objectReader(context);
 
         UserDurationHolder h = bridgedMapper.read("{ value: !duration PT4H5M6S }", UserDurationHolder.class);
         assertEquals(new UserDuration(4 * 3600L + 5 * 60L + 6L), h.value());
@@ -1207,7 +1207,7 @@ class TsonObjectReaderTest {
         DataBindContext bare = DataBindContext.builder().build();
         assertFalse(bare.getDescriptor(byte[].class) instanceof DataClassAtom);
 
-        BytesHolder h = new TsonObjectReader(bare).read("{ value: !bytes TWFu }", BytesHolder.class);
+        BytesHolder h = BundledLibraries.objectReader(bare).read("{ value: !bytes TWFu }", BytesHolder.class);
 
         assertArrayEquals("Man".getBytes(java.nio.charset.StandardCharsets.UTF_8), h.value());
     }
@@ -1239,7 +1239,8 @@ class TsonObjectReaderTest {
         // a token ("2/3"), not a record, so binding fails outright. This is exactly why the
         // recommended path is a DataBridge (below), not direct binding to tson-compiler's own minimal
         // Rational/Complex types.
-        assertThrows(ReadException.class, () -> mapper.read("{ value: !rational \"2/3\" }", RationalHolder.class));
+        assertThrows(ReadException.class,
+                () -> new TsonObjectReader().read("{ value: !rational \"2/3\" }", RationalHolder.class));
     }
 
     /** Stand-in for a richer third-party type an application might already use, e.g. Apache Commons Math's {@code BigFraction} -- structurally similar, but a different class the binder has never heard of. */
@@ -1265,7 +1266,7 @@ class TsonObjectReaderTest {
     void rationalBindsToAThirdPartyTypeViaRegisteredDataBridge() throws DataBindException {
         DataBindContext context = DataBindContext.builder()
                 .registerAtom(UserFraction.class, new UserFractionBridge()).build();
-        TsonObjectReader bridgedMapper = new TsonObjectReader(context);
+        TsonObjectReader bridgedMapper = BundledLibraries.objectReader(context);
 
         UserFractionHolder h = bridgedMapper.read("{ value: !rational \"2/3\" }", UserFractionHolder.class);
         assertEquals(new UserFraction(2, 3), h.value());
@@ -1303,7 +1304,7 @@ class TsonObjectReaderTest {
     @Test
     void complexBindsToAThirdPartyTypeViaRegisteredDataBridge() throws DataBindException {
         DataBindContext context = DataBindContext.builder().registerAtom(UserComplex.class, new UserComplexBridge()).build();
-        TsonObjectReader bridgedMapper = new TsonObjectReader(context);
+        TsonObjectReader bridgedMapper = BundledLibraries.objectReader(context);
 
         UserComplexHolder h = bridgedMapper.read("{ value: !complex 3+4i }", UserComplexHolder.class);
         assertEquals(new UserComplex(3.0, 4.0), h.value());
@@ -1414,7 +1415,7 @@ class TsonObjectReaderTest {
         assertEquals(0, ((DataClassUnion) fresh.getDescriptor(OpenShape.class)).memberTypes().length,
                 "nothing has registered a member yet, which is the case under test");
 
-        OpenShapeHolder read = new TsonObjectReader(fresh).withHostTypes()
+        OpenShapeHolder read = BundledLibraries.objectReader(fresh).withHostTypes()
                 .read("{ shape: !hexagon { sides: 6 } }", OpenShapeHolder.class);
 
         assertEquals(new Hexagon(6), read.shape());
@@ -1427,7 +1428,7 @@ class TsonObjectReaderTest {
                 .nameBinder(DataNameBinder.ofMap(Map.of("circle", Circle.class))).build();
         DiagnosticsCollector collected = new DiagnosticsCollector();
 
-        new TsonObjectReader(fresh).withHostTypes().withDiagnostics(collected)
+        BundledLibraries.objectReader(fresh).withHostTypes().withDiagnostics(collected)
                 .read("{ shape: !circle { radius: 5 } }", OpenShapeHolder.class);
 
         // `circle` names a real class; what fails is that this union does not admit it.
@@ -1461,7 +1462,7 @@ class TsonObjectReaderTest {
     }
 
     private static String openMarkOutcome(boolean sealedFirst) {
-        TsonObjectReader reader = new TsonObjectReader(DataBindContext.builder().build()).withHostTypes();
+        TsonObjectReader reader = BundledLibraries.objectReader(DataBindContext.builder().build()).withHostTypes();
         if (sealedFirst) {
             reader.read("{ mark: !tick { n: 1 } }", SealedMarkHolder.class);
         }

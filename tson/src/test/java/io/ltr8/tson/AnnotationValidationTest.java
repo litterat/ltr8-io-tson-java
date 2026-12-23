@@ -10,7 +10,8 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 import java.util.Map;
 
@@ -67,8 +68,8 @@ class AnnotationValidationTest {
     private static Tson tson() {
         Map<String, Class<?>> names = Map.of("plain", Plain.class, "carrier", Carrier.class,
                 "shape", Shape.class, "circle", Circle.class, "holder", Holder.class);
-        DataNameBinder binder = n -> names.containsKey(n) ? names.get(n) : SchemaModelNameBinder.INSTANCE.resolve(n);
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
+        DataNameBinder binder = n -> names.containsKey(n) ? names.get(n) : BundledLibraries.MODEL_BINDER.resolve(n);
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
     }
 
@@ -173,7 +174,7 @@ class AnnotationValidationTest {
     /** A standalone (schemaless) object reader over the same document, with no schema in scope at all. */
     private static final class TsonObjectReaderFixture {
         Plain read(DiagnosticsCollector problems) {
-            return new io.ltr8.tson.compiler.TsonObjectReader()
+            return BundledLibraries.objectReader()
                     .withDiagnostics(problems)
                     .read("@nosuchtype:\"x\" { id: \"1\" }", Plain.class);
         }

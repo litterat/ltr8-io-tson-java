@@ -7,6 +7,7 @@ import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.suite.SuiteBindings;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -49,7 +50,7 @@ class NamespaceEntryResolvedFormTest {
             }""";
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults()
+        return BundledTson.of(ProcessorConfig.defaults()
                 .withDataBindContext(SuiteBindings.context())
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(META, META_TEXT)))));
     }

@@ -4,6 +4,7 @@ import io.ltr8.tson.policy.schema.Processor;
 import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.lang.Character.UnicodeScript;
@@ -43,7 +44,7 @@ class PolicyOptionsTest {
      */
     @Test
     void theRestatedDefaultsMatchTheOnesTsonActuallyApplies() {
-        var tson = Tson.standard();
+        var tson = BundledTson.of();
         var applied = tson.processorPolicy();
 
         assertEquals(applied.identifierPolicy().level(),

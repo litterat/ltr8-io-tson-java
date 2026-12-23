@@ -6,8 +6,9 @@ import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -66,9 +67,9 @@ class AppliedOperandBindingTest {
     private static Tson bound(String schema, Map<String, Class<?>> names) {
         SchemaSource source = uri -> schema;
         DataBindContext context = DataBindContext.builder()
-                .nameBinder(DataNameBinder.ofMap(names).orElse(SchemaModelNameBinder.INSTANCE))
+                .nameBinder(DataNameBinder.ofMap(names).orElse(BundledLibraries.MODEL_BINDER))
                 .build();
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(source))
                 .withDataBindContext(context));
         tson.resolve(schema);

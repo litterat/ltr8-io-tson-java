@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,7 +31,7 @@ class SchemaWithoutIdTest {
 
     @Test
     void validateSchemaReportsTheMissingIdAsASchemaError() {
-        List<Diagnostic> problems = Tson.standard().validateSchema(NO_ID);
+        List<Diagnostic> problems = BundledTson.of().validateSchema(NO_ID);
         assertEquals(1, problems.size(), problems::toString);
         Diagnostic problem = problems.getFirst();
         assertEquals(Diagnostic.Code.SCHEMA_ERROR, problem.code(), problem::toString);
@@ -41,7 +42,7 @@ class SchemaWithoutIdTest {
     @Test
     void resolveRefusesTheMissingIdAsTheAuthorsError() {
         SchemaValidationException e = assertThrows(SchemaValidationException.class,
-                () -> Tson.standard().resolve(NO_ID));
+                () -> BundledTson.of().resolve(NO_ID));
         assertTrue(e.getMessage().contains("!!id is required"), e::getMessage);
     }
 }

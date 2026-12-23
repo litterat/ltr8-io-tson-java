@@ -4,6 +4,7 @@ import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.suite.SuiteBindings;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ class NamespaceFacetsTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         List<Diagnostic> problems = new ArrayList<>();
-        TsonCompiledVocabularyRegistry.withStandardLibrary(SuiteBindings.context(), source)
+        BundledLibraries.registry(SuiteBindings.context(), source)
                 .resolveLinked(META, problems::add);
         return problems;
     }

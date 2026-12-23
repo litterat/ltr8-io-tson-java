@@ -5,9 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,16 +28,16 @@ class FieldNameTypeTest {
      */
     @Test
     void aSchemalessFieldNameThatIsNoIdentifierIsAResolverError() {
-        Diagnostic problem = only(Tson.standard().validate("{ \"first name\": 1 }"));
+        Diagnostic problem = only(BundledTson.of().validate("{ \"first name\": 1 }"));
         assertEquals(Diagnostic.Code.ATOM_FORM_INVALID, problem.code());
         assertEquals("/first name", problem.path().orElseThrow());
         assertTrue(problem.message().contains("belongs in a map"), problem.message());
-        assertEquals(Diagnostic.Code.ATOM_FORM_INVALID, only(Tson.standard().validate("{ \"@id\": 1 }")).code());
+        assertEquals(Diagnostic.Code.ATOM_FORM_INVALID, only(BundledTson.of().validate("{ \"@id\": 1 }")).code());
     }
 
     @Test
     void aQuotedIdentifierIsStillAFieldName() {
-        assertEquals(List.of(), Tson.standard().validate("{ \"order-id\": 1  \"true\": 2 }"));
+        assertEquals(List.of(), BundledTson.of().validate("{ \"order-id\": 1  \"true\": 2 }"));
     }
 
     private static final String HEADER = """
@@ -65,12 +66,12 @@ class FieldNameTypeTest {
 
     @Test
     void aRecordMayStateARelaxedFieldNameType() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(JSON_LD);
     }
 
     private static List<Diagnostic> read(String schemaText, String id, String body) {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(schemaText);
         return tson.validate("!!import:\"https://example.test/" + id + ".tn\"\n" + body);
     }
@@ -145,9 +146,9 @@ class FieldNameTypeTest {
         io.ltr8.tson.base.source.SchemaSource source = uri -> JSON_LD;
         io.ltr8.bind.DataBindContext context = io.ltr8.bind.DataBindContext.builder()
                 .nameBinder(io.ltr8.bind.DataNameBinder.ofMap(java.util.Map.of("node", Node.class))
-                        .orElse(SchemaModelNameBinder.INSTANCE))
+                        .orElse(BundledLibraries.MODEL_BINDER))
                 .build();
-        Tson tson = Tson.of(io.ltr8.tson.base.ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(io.ltr8.tson.base.ProcessorConfig.defaults()
                 .withSchemaAccess(io.ltr8.tson.base.source.SchemaAccess.of(source))
                 .withDataBindContext(context));
         tson.resolve(JSON_LD);
@@ -196,7 +197,7 @@ class FieldNameTypeTest {
     @Test
     void aTextNameTypeIsRefused() {
         var thrown = org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                () -> Tson.standard().resolve(schema("texts", """
+                () -> BundledTson.of().resolve(schema("texts", """
                       row => !meta.record { name_type: text  fields: { "first name" => { type: text } } }
                     """)));
         assertTrue(thrown.getMessage().contains("its name_type 'text' is not an identifier family"),
@@ -219,11 +220,11 @@ class FieldNameTypeTest {
                         + "row => !meta.record { name_type: folded  fields: { a => { type: text } } }"}) {
             var thrown = org.junit.jupiter.api.Assertions.assertThrows(
                     io.ltr8.tson.base.SchemaValidationException.class,
-                    () -> Tson.standard().resolve(schema("forms", body)), body);
+                    () -> BundledTson.of().resolve(schema("forms", body)), body);
             assertTrue(thrown.getMessage().contains("cannot judge names") && thrown.getMessage().contains("NFC"),
                     thrown.getMessage());
         }
-        Tson.standard().resolve(schema("ascii", """
+        BundledTson.of().resolve(schema("ascii", """
               header => !unicode.identifier_type { start: NONE  continue: NONE  normalization: ASCII_CASEFOLD
                 start_add: "abcdefghijklmnopqrstuvwxyz"  continue_add: "abcdefghijklmnopqrstuvwxyz0123456789"
                 medial: "-" }
@@ -251,12 +252,12 @@ class FieldNameTypeTest {
     @Test
     void aNameOutsideTheRecordsTypeIsRefusedAtSchemaLoad() {
         var thrown = org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                () -> Tson.standard().resolve(schema("default", """
+                () -> BundledTson.of().resolve(schema("default", """
                       node => !meta.record { fields: { "@id" => { type: text } } }
                     """)));
         assertTrue(thrown.getMessage().contains("field name '@id' is not an identifier"), thrown.getMessage());
         org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                () -> Tson.standard().resolve(schema("number", """
+                () -> BundledTson.of().resolve(schema("number", """
                       node => !meta.record { name_type: int32  fields: { "1" => { type: text } } }
                     """)));
     }
@@ -264,7 +265,7 @@ class FieldNameTypeTest {
     /** A composition absorbs its supertypes' names, so it takes their name_type, whether it adds or restates. */
     @Test
     void aCompositionInheritsTheFieldNameType() {
-        var schema = Tson.standard().resolve(schema("inherit", """
+        var schema = BundledTson.of().resolve(schema("inherit", """
               json_name => !unicode.identifier_type { start_add: "@$" }
               node => !meta.record { name_type: json_name  fields: {
                 "@id" => { type: text }  "$ref" => { type: text  optional: true } } }
@@ -313,7 +314,7 @@ class FieldNameTypeTest {
         assertEquals(List.of(), read(records, "templates", "!p { \"@id\": \"x\" }"));
         assertEquals(List.of(), read(records, "templates", "!r { \"first name\": \"Ada\" }"));
         var thrown = org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                () -> Tson.standard().resolve(schema("plain-template", """
+                () -> BundledTson.of().resolve(schema("plain-template", """
                       box => <T> { "@id": T }
                       b => box<text>
                     """)));
@@ -335,7 +336,7 @@ class FieldNameTypeTest {
                 """);
         assertEquals(List.of(), read(explicit, "explicit", "!b { NAME: \"x\" }"));
         var thrown = org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                () -> Tson.standard().resolve(schema("written", """
+                () -> BundledTson.of().resolve(schema("written", """
                       json_name => !unicode.identifier_type { start_add: "@" }
                       json_record => !meta.record { name_type: json_name  extension: ABSTRACT  fields: {} }
                       n => !meta.record { chain: { supertypes: [json_record] }  fields: { "@id" => { type: text } } }
@@ -354,11 +355,11 @@ class FieldNameTypeTest {
                 "medial: \"\\u{202E}\"", "continue_add: \"\\u{7}\"", "medial: \"\\u{A0}\""}) {
             var thrown = org.junit.jupiter.api.Assertions.assertThrows(
                     io.ltr8.tson.base.SchemaValidationException.class,
-                    () -> Tson.standard().resolve(schema("invisible", "zw => !unicode.identifier_type { " + added + " }")),
+                    () -> BundledTson.of().resolve(schema("invisible", "zw => !unicode.identifier_type { " + added + " }")),
                     added);
             assertTrue(thrown.getMessage().contains("which a profile may not add"), thrown.getMessage());
         }
-        Tson.standard().resolve(schema("spaced", "words => !unicode.identifier_type { medial: \" \" }"));
+        BundledTson.of().resolve(schema("spaced", "words => !unicode.identifier_type { medial: \" \" }"));
     }
 
     /**
@@ -368,7 +369,7 @@ class FieldNameTypeTest {
      */
     @Test
     void nameTypesAreOneByTheEntryTheyResolveTo() {
-        Tson.standard().resolve(schema("aliases", """
+        BundledTson.of().resolve(schema("aliases", """
               json_name => !unicode.identifier_type { start_add: "@" }
               jn => json_name
               a => !meta.record { name_type: json_name  extension: ABSTRACT  fields: {} }
@@ -393,7 +394,7 @@ class FieldNameTypeTest {
     }
 
     private static List<String> messages(String body) {
-        return Tson.standard().validateSchema(schema("no-field-name", body)).stream().map(Diagnostic::message)
+        return BundledTson.of().validateSchema(schema("no-field-name", body)).stream().map(Diagnostic::message)
                 .toList();
     }
 
@@ -411,7 +412,7 @@ class FieldNameTypeTest {
                 "row => !meta.record { name_type: folded  fields: { name => { type: text } } }\n"
                         + "tight => row & { NAME: text }"}) {
             org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                    () -> Tson.standard().resolve(schema("exact",
+                    () -> BundledTson.of().resolve(schema("exact",
                             "folded => !unicode.identifier_type { normalization: NFKC_CASEFOLD }\n" + body)), body);
         }
     }
@@ -441,7 +442,7 @@ class FieldNameTypeTest {
             """);
         assertEquals(List.of(), read(local, "local-field-name", "!stated { \"@id\": \"x\" }"));
         org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                () -> Tson.standard().resolve(schema("absent", """
+                () -> BundledTson.of().resolve(schema("absent", """
                       at_name => !unicode.identifier_type { start_add: "@" }
                       absent => !meta.record { fields: { "@id" => { type: text } } }
                     """)));
@@ -451,7 +452,7 @@ class FieldNameTypeTest {
     @Test
     void supertypesOfTwoNameTypesDoNotCompose() {
         var thrown = org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                () -> Tson.standard().resolve(schema("disagree", """
+                () -> BundledTson.of().resolve(schema("disagree", """
                       json_name => !unicode.identifier_type { start_add: "@$" }
                       words => !unicode.identifier_type { medial: " " }
                       node => !meta.record { name_type: json_name  fields: { "@id" => { type: text } } }
@@ -469,7 +470,7 @@ class FieldNameTypeTest {
     @Test
     void aPlainSupertypeDoesNotComposeWithATranslationsRecord() {
         var thrown = org.junit.jupiter.api.Assertions.assertThrows(io.ltr8.tson.base.SchemaValidationException.class,
-                () -> Tson.standard().resolve(schema("mixed", """
+                () -> BundledTson.of().resolve(schema("mixed", """
                       json_name => !unicode.identifier_type { start_add: "@$" }
                       json_record => !meta.record { name_type: json_name  extension: ABSTRACT  fields: {} }
                       address => { city: text }
@@ -555,6 +556,6 @@ class FieldNameTypeTest {
 
     @Test
     void annotationNamesStayIdentifiersByTheGrammar() {
-        assertEquals(1, Tson.standard().validate("{ a: @\"x y\" 1 }").size());
+        assertEquals(1, BundledTson.of().validate("{ a: @\"x y\" 1 }").size());
     }
 }

@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -19,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class KindMembershipByDocumentTest {
 
     private static List<Diagnostic> validate(String document) {
-        return Tson.standard().validate(document);
+        return BundledTson.of().validate(document);
     }
 
     @Test
@@ -50,7 +51,7 @@ class KindMembershipByDocumentTest {
     @Test
     void aResolvedFormReadsItsOwnNamesByGrammar() {
         List<Diagnostic> problems = new ArrayList<>();
-        Tson.standard().treeReader().withImports(List.of(TsonBundledSchemas.META_ID)).withDiagnostics(problems::add)
+        BundledTson.of().treeReader().withImports(List.of(TsonBundledSchemas.META_ID)).withDiagnostics(problems::add)
                 .readAs("""
                         !schema {
                           point => !meta.record { fields: { x => !meta.record_field { type: coordinate } } }

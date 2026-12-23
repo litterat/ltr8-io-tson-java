@@ -1,6 +1,5 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.io.ByteSource;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.bind.DataBindContext;
@@ -9,6 +8,7 @@ import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.ParseException;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.json.stream.JsonStream;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Test;
@@ -34,7 +34,7 @@ class DataClassObjectReaderTest {
 
     private static final DataClassObjectReader ENGINE =
             new DataClassObjectReader(DataBindContext.builder().build(), false,
-                    IdentifierPolicy.none(), StandardAtoms.VOCABULARY);
+                    IdentifierPolicy.none(), BundledLibraries.VOCABULARY);
 
     @Test
     void it_binds_one_value_and_leaves_the_source_where_that_value_ended() {

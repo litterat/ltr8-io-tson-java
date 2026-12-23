@@ -5,10 +5,11 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.compiler.TsonContentHash;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -39,21 +40,21 @@ class SchemaContentHashTest {
 
     @Test
     void aSchemaRegisteredFromTextCarriesItsDocumentsHash() {
-        assertEquals(Optional.of(HASH), Tson.standard().resolve(SCHEMA).contentHash());
+        assertEquals(Optional.of(HASH), BundledTson.of().resolve(SCHEMA).contentHash());
     }
 
     @Test
     void aFetchedSchemaCarriesItsDocumentsHash() {
-        Tson tson = Tson.of(ProcessorConfig.defaults()
+        Tson tson = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
         assertEquals(Optional.of(HASH), tson.treeRegistry().get(ID).schema().contentHash());
     }
 
     @Test
     void aBundledSchemaCarriesTheDigestTheLibraryHolds() {
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
-            assertEquals(Tson.standard().schemaRegistry().library(id).map(TsonLibrary::sha256),
-                    Tson.standard().schemaRegistry().get(id).orElseThrow().contentHash(), id);
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
+            assertEquals(BundledTson.of().schemaRegistry().library(id).map(TsonLibrary::sha256),
+                    BundledTson.of().schemaRegistry().get(id).orElseThrow().contentHash(), id);
         }
     }
 
@@ -62,7 +63,7 @@ class SchemaContentHashTest {
         String oneLine = "!!id:\"https://example.test/one-line-1.tn\" "
                 + "!!import:\"https://tson.io/2027/41/m/meta.tn\" "
                 + "!!import:\"https://tson.io/2027/41/m/core.tn\" !schema { point => { x: int32 } }";
-        assertEquals(Optional.empty(), Tson.standard().resolve(oneLine).contentHash());
+        assertEquals(Optional.empty(), BundledTson.of().resolve(oneLine).contentHash());
     }
 
     /**
@@ -71,7 +72,7 @@ class SchemaContentHashTest {
      */
     @Test
     void aPinnedReferenceToASchemaReadFromNoDocumentIsRefused() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         TsonSchemaRegistry registry = tson.schemaRegistry();
         String byHand = "https://example.test/by-hand-1.tn";
         registry.register(new TsonSchema(byHand, List.of(), Map.of(), registry));
@@ -85,7 +86,7 @@ class SchemaContentHashTest {
     /** A schema loaded with no pin is the one a later pinned reference is checked against ([TSON-SCHEMA] §10.2). */
     @Test
     void aPinnedImportOfASchemaLoadedUnpinnedIsCheckedAgainstTheLoadedBytes() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         TsonSchema loaded = tson.resolve(SCHEMA);
 
         TsonSchema importer = tson.resolve(importing("right-1", ID + "?sha256=" + HASH));
@@ -96,7 +97,7 @@ class SchemaContentHashTest {
 
     @Test
     void aWronglyPinnedImportOfASchemaLoadedUnpinnedIsRefusedAndTheLoadedSchemaStands() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         TsonSchema loaded = tson.resolve(SCHEMA);
 
         assertThrows(ContentHashMismatchException.class,

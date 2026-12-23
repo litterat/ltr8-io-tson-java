@@ -1,10 +1,11 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.schema.TsonBundledSchemas;
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +22,7 @@ class SchemaLinkedInTest {
 
     @Test
     void aSchemaLinkedThroughATsonAnswersItsRegistry() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         TsonSchema resolved = tson.resolve("""
                 !!id:"%s"
                 !!import:"%s"
@@ -38,11 +39,11 @@ class SchemaLinkedInTest {
      */
     @Test
     void eachRegistryHoldsItsOwnCopyOfTheBundledSchemasLinkedOnce() {
-        TsonSchemaRegistry one = Tson.standard().schemaRegistry();
-        TsonSchemaRegistry two = Tson.standard().schemaRegistry();
+        TsonSchemaRegistry one = BundledTson.of().schemaRegistry();
+        TsonSchemaRegistry two = BundledTson.of().schemaRegistry();
         TsonSchemaRegistry library = one.base().orElseThrow();
 
-        for (String id : StandardLibraries.ALL.stream().map(TsonLibrary::id).toList()) {
+        for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             TsonSchema linked = library.get(id).orElseThrow();
             assertSame(library, linked.registry(), id);
             assertSame(one, one.get(id).orElseThrow().registry(), id);

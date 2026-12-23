@@ -1,16 +1,13 @@
 package io.ltr8.tson.encoding.plan;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
 import io.ltr8.bind.DataNameBinder;
-import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.BindMismatchException;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.schema.TsonSchema;
@@ -20,6 +17,8 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.VoidType;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -75,7 +74,7 @@ class BindingTableTest {
     public record Box<V>(V item) {
     }
 
-    private static final TsonSchema HOST_SCHEMA = Tson.of(ProcessorConfig.defaults()
+    private static final TsonSchema HOST_SCHEMA = BundledTson.of(ProcessorConfig.defaults()
             .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(SOURCES)))).resolve(SOURCES.get(HOST));
 
     private static DataBindContext context(DataNameBinder binder) {
@@ -221,8 +220,8 @@ class BindingTableTest {
      */
     @Test
     void aConstructorComposedOverItsParentIsBoundAsIt() {
-        DataBindContext context = SchemaModelNameBinder.defaultContext();
-        TsonSchema composed = Tson.of(ProcessorConfig.defaults().withDataBindContext(context)).resolve("""
+        DataBindContext context = BundledLibraries.schemaModelContext();
+        TsonSchema composed = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(context)).resolve("""
                 !!id:"https://example.test/composed.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
@@ -263,7 +262,7 @@ class BindingTableTest {
         entries.put("lost", new Alias(TypeRef.of("pending")));
         entries.put("v", new VoidType());
         TsonSchema building = new TsonSchema("https://example.test/building.tn", List.of(), entries,
-                new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL));
+                new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES));
         DataBindContext context = context(DataNameBinder.ofMap(Map.of()));
 
         assertTrue(BindingTable.checkpoint(building, context).get("lost").isEmpty());

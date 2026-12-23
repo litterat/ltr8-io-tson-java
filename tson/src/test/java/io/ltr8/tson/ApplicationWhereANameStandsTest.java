@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -35,7 +36,7 @@ class ApplicationWhereANameStandsTest {
             """;
 
     private static List<Diagnostic> problems(String declarations) {
-        return Tson.standard().validateSchema(HEADER.formatted(declarations));
+        return BundledTson.of().validateSchema(HEADER.formatted(declarations));
     }
 
     /** One schema error at {@code entry}, its message holding each fragment. */

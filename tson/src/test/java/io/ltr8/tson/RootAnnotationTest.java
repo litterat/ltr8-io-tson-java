@@ -7,8 +7,9 @@ import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,7 +44,7 @@ class RootAnnotationTest {
             """;
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA)));
     }
 
     private static TsonValue tree(String document) {
@@ -105,8 +106,8 @@ class RootAnnotationTest {
                 @doc:"why this document exists"
                 !api { name: "orders" }""";
 
-        DataNameBinder binder = name -> "api".equals(name) ? Api.class : SchemaModelNameBinder.INSTANCE.resolve(name);
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
+        DataNameBinder binder = name -> "api".equals(name) ? Api.class : BundledLibraries.MODEL_BINDER.resolve(name);
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of((SchemaSource) uri -> SCHEMA))
                 .withDataBindContext(DataBindContext.builder().nameBinder(binder).build()));
 
         Api api = tson.objectReader().read(document, Api.class);

@@ -4,6 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.policy.TokenPolicy;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,13 +35,13 @@ class TokenPolicyConfigTest {
      */
     @Test
     void theDefaultLeavesValuesAlone() {
-        assertEquals(List.of(), Tson.standard().validate(DOCUMENT));
+        assertEquals(List.of(), BundledTson.of().validate(DOCUMENT));
     }
 
     /** Raised through the builder, the same document is refused -- so the config really reaches the read. */
     @Test
     void aRaisedPolicyReachesTheTreeReader() {
-        List<Diagnostic> found = Tson.of(ProcessorConfig.defaults().withTokenPolicy(TokenPolicy.asciiOnly()))
+        List<Diagnostic> found = BundledTson.of(ProcessorConfig.defaults().withTokenPolicy(TokenPolicy.asciiOnly()))
                 .validate(DOCUMENT);
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT),
@@ -54,7 +55,7 @@ class TokenPolicyConfigTest {
     @Test
     void aRaisedPolicyReachesTheObjectReader() {
         DiagnosticsCollector collected = new DiagnosticsCollector();
-        Tson.of(ProcessorConfig.defaults().withTokenPolicy(TokenPolicy.asciiOnly()))
+        BundledTson.of(ProcessorConfig.defaults().withTokenPolicy(TokenPolicy.asciiOnly()))
                 .objectReader().withDiagnostics(collected).read("\"" + CYR_A + "dmin\"", String.class);
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT),
@@ -72,7 +73,7 @@ class TokenPolicyConfigTest {
      */
     @Test
     void aDataFieldNameIsSubjectToTheTokenPolicy() {
-        List<Diagnostic> found = Tson.of(ProcessorConfig.defaults().withTokenPolicy(TokenPolicy.asciiOnly()))
+        List<Diagnostic> found = BundledTson.of(ProcessorConfig.defaults().withTokenPolicy(TokenPolicy.asciiOnly()))
                 .validate("{ " + CYRILLIC_NAME + ": 1 }");
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT),
@@ -87,7 +88,7 @@ class TokenPolicyConfigTest {
      */
     @Test
     void aDataFieldNameIsAlsoJudgedAsAName() {
-        List<Diagnostic> found = Tson.standard().validate("{ " + CYR_A + "dmin: 1 }");
+        List<Diagnostic> found = BundledTson.of().validate("{ " + CYR_A + "dmin: 1 }");
 
         assertEquals(List.of(Diagnostic.Code.RESTRICTED_SCRIPT),
                 found.stream().map(Diagnostic::code).toList(), found.toString());

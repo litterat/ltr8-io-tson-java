@@ -5,8 +5,9 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.TsonTreeWriter;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -54,7 +55,7 @@ class VoidHasOneSpellingTest {
             }
             throw new IllegalStateException("no schema for " + uri);
         };
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
     }
 
     private static TsonValue readPerson(String fields) {
@@ -79,7 +80,7 @@ class VoidHasOneSpellingTest {
     void schemalessEachSpellingWritesBackAsWhatItIs() {
         TsonValue node = tson().treeReader().read("{ a: null  b: _ }");
 
-        assertEquals("{ a: \"null\" b: _ }", new TsonTreeWriter().toTson(node));
+        assertEquals("{ a: \"null\" b: _ }", BundledLibraries.treeWriter().toTson(node));
     }
 
     // ── Under a schema: a field written `_` is present, and one never written is not ──
@@ -115,10 +116,10 @@ class VoidHasOneSpellingTest {
     /** And it survives the round trip, which is what makes the distinction usable rather than merely read. */
     @Test
     void underASchemaAFieldWrittenVoidWritesBackAsTheSentinel() {
-        String rewritten = new TsonTreeWriter().toTson(readPerson("nickname: _"));
+        String rewritten = BundledLibraries.treeWriter().toTson(readPerson("nickname: _"));
 
         assertTrue(rewritten.contains("nickname: _"), rewritten);
-        assertFalse(new TsonTreeWriter().toTson(readPerson("")).contains("nickname"),
+        assertFalse(BundledLibraries.treeWriter().toTson(readPerson("")).contains("nickname"),
                 "and a field never written stays out of the output");
     }
 

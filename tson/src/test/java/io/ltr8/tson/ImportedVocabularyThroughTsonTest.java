@@ -15,6 +15,8 @@ import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.List;
 import java.util.Map;
@@ -92,7 +94,7 @@ class ImportedVocabularyThroughTsonTest {
             new DataNameBinder.DefaultDataNameBinder(Set.of("io.ltr8.tson.consumer"), Map.of());
 
     private static Tson tson() {
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE))
                 .withDataBindContext(io.ltr8.bind.DataBindContext.builder().nameBinder(CONSUMER_NAMES).build()));
     }
 
@@ -118,7 +120,7 @@ class ImportedVocabularyThroughTsonTest {
      */
     @Test
     void withoutTheBinderTheSameSchemaHasNoBoundClass() {
-        Tson unextended = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE)));
+        Tson unextended = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SOURCE)));
 
         unextended.resolve(API_SCHEMA); // held as a tree: the schema loads and validates without the class
         MissingBindingException thrown = assertThrows(MissingBindingException.class,
@@ -155,7 +157,8 @@ class ImportedVocabularyThroughTsonTest {
     @Test
     void anUnknownNameReportsTheConsumersOwnSearchPath() {
         DataBindException thrown = assertThrows(DataBindException.class,
-                () -> SchemaModelNameBinder.extendedWith(CONSUMER_NAMES).resolve("no_such_constructor"));
+                () -> SchemaModelNameBinder.extendedWith(CONSUMER_NAMES, BundledLibraries.LIBRARIES)
+                .resolve("no_such_constructor"));
 
         assertTrue(thrown.getMessage().contains("io.ltr8.tson.consumer.NoSuchConstructor"), thrown.getMessage());
     }
@@ -163,12 +166,12 @@ class ImportedVocabularyThroughTsonTest {
     /** The composed binder is a {@link DataNameBinder}, so a caller assembling a context themselves gets the same names. */
     @Test
     void theComposedBinderResolvesBothVocabularies() throws DataBindException {
-        DataNameBinder binder = SchemaModelNameBinder.extendedWith(CONSUMER_NAMES);
+        DataNameBinder binder = SchemaModelNameBinder.extendedWith(CONSUMER_NAMES, BundledLibraries.LIBRARIES);
 
         assertEquals(Operation.class, binder.resolve("operation"));
         assertEquals(io.ltr8.tson.schema.meta.RecordBody.class, binder.resolve("meta.record"));
 
-        DataBindContext context = SchemaModelNameBinder.contextExtendedWith(CONSUMER_NAMES);
+        DataBindContext context = BundledLibraries.contextExtendedWith(CONSUMER_NAMES);
         assertEquals(Operation.class, context.getDescriptor("operation").typeClass());
     }
 }

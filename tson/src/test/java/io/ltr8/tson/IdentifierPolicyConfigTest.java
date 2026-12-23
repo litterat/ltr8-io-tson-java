@@ -6,6 +6,7 @@ import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import static java.lang.Character.UnicodeScript.CYRILLIC;
@@ -43,14 +44,16 @@ class IdentifierPolicyConfigTest {
 
     private static void accepts(IdentifierPolicy policy, String schema) {
         SchemaSource source = uri -> schema;
-        Tson tson = Tson.of((policy == null ? ProcessorConfig.defaults() : ProcessorConfig.defaults().withIdentifierPolicy(policy))
+        Tson tson = BundledTson.of((policy == null ? ProcessorConfig.defaults() : ProcessorConfig.defaults()
+                .withIdentifierPolicy(policy))
                 .withSchemaAccess(SchemaAccess.of(source)));
         assertNotNull(tson.resolve(schema));
     }
 
     private static String refuses(IdentifierPolicy policy, String schema) {
         SchemaSource source = uri -> schema;
-        Tson tson = Tson.of((policy == null ? ProcessorConfig.defaults() : ProcessorConfig.defaults().withIdentifierPolicy(policy))
+        Tson tson = BundledTson.of((policy == null ? ProcessorConfig.defaults() : ProcessorConfig.defaults()
+                .withIdentifierPolicy(policy))
                 .withSchemaAccess(SchemaAccess.of(source)));
         return assertThrows(SchemaValidationException.class, () -> tson.resolve(schema)).getMessage();
     }

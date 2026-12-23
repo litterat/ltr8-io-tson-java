@@ -5,7 +5,6 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
@@ -16,6 +15,7 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.tree.TsonAtom;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -97,7 +97,7 @@ class RegistryVocabularyTest {
     @Test
     void anEnumsMembersAreOneIdentifierWhereTheVocabularyComparesThemAsOne() {
         String id = "https://example.test/colours.tn";
-        TsonSchema linked = TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(),
+        TsonSchema linked = BundledLibraries.registry(BundledLibraries.schemaModelContext(),
                 uri -> {
                     if (SchemaReference.parse(uri).sameDocument(SchemaReference.parse(id))) {
                         return """
@@ -151,7 +151,7 @@ class RegistryVocabularyTest {
     @Test
     void theStandardVocabularyNamesNoWord() {
         ReadException refused = assertThrows(ReadException.class,
-                () -> new TsonTreeReader().read("!word Hello"));
+                () -> BundledLibraries.treeReader().read("!word Hello"));
 
         assertEquals(Diagnostic.Code.UNKNOWN_TYPE_REF, refused.diagnostic().code());
     }

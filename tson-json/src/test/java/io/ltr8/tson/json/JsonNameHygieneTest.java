@@ -9,6 +9,8 @@ import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.json.tree.JsonValue;
 import io.ltr8.unicode.identifier.RestrictionLevel;
+import io.ltr8.tson.bundled.BundledJson;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -60,7 +62,7 @@ class JsonNameHygieneTest {
     private static final Json JSON = jsonUnder(ProcessorPolicy.defaults());
 
     private static Json jsonUnder(ProcessorPolicy policy) {
-        Tson tson = Tson.of(ProcessorConfig.defaults().withProcessorPolicy(policy));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withProcessorPolicy(policy));
         tson.resolve(SCHEMA);
         return Json.of(tson.schemaRegistry());
     }
@@ -176,6 +178,6 @@ class JsonNameHygieneTest {
     @Test
     void theSchemalessReadJudgesNoName() {
         String source = "{\"p" + CYRILLIC_A + "ssword\": 1}";
-        assertEquals(source.replace(": ", ":"), Json.standard().treeReader().read(source).toString());
+        assertEquals(source.replace(": ", ":"), BundledJson.json().treeReader().read(source).toString());
     }
 }

@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.compiler.TestDocuments;
@@ -20,6 +19,7 @@ import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.compiler.TsonSchemaLinker;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -77,16 +77,16 @@ class TinySchemaImportsCoreTn1Test {
      */
     private static final DataNameBinder MANUAL_BINDER = schemaTypeName -> "my_record".equals(schemaTypeName)
             ? MyRecord.class
-            : SchemaModelNameBinder.INSTANCE.resolve(schemaTypeName);
+            : BundledLibraries.MODEL_BINDER.resolve(schemaTypeName);
 
     @Test
     void aTinySchemaThatImportsCoreTn1RegistersAndCompilesCleanly() {
         // The schema model's own atom registrations (a reference's text form among them) beside the binder.
         DataBindContext context = ResolverBindContext.registerDefaults(DataBindContext.builder()
-                .nameBinder(MANUAL_BINDER)).build();
+                .nameBinder(MANUAL_BINDER), BundledLibraries.LIBRARIES).build();
         TsonSchemaRegistry schemaRegistry = new TsonSchemaRegistry(ProcessorConfig.defaults()
                 .withDataBindContext(context).withSchemaAccess(SchemaAccess.of(BundledTexts::fetch)),
-                StandardLibraries.ALL);
+                BundledLibraries.LIBRARIES);
         TsonCompiledVocabularyRegistry registry = new TsonCompiledVocabularyRegistry(schemaRegistry);
         TsonCompiledSchemaLoader loader = registry;
 

@@ -7,8 +7,8 @@ import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -39,11 +39,12 @@ class HeaderReferenceReadTest {
     private static final String NO_PIN = "https://example.test/header.tn?v=1";
 
     private static final DataBindContext POINT = ResolverBindContext.registerAbsent(DataBindContext.builder()
-            .nameBinder(name -> "point".equals(name) ? Point.class : SchemaModelNameBinder.INSTANCE.resolve(name)))
+            .nameBinder(name -> "point".equals(name) ? Point.class : BundledLibraries.MODEL_BINDER.resolve(name)),
+            BundledLibraries.LIBRARIES)
             .build();
 
     private static TsonCompiledVocabularyRegistry core() {
-        return core(SchemaModelNameBinder.defaultContext());
+        return core(BundledLibraries.schemaModelContext());
     }
 
     private static TsonCompiledVocabularyRegistry core(DataBindContext context) {
@@ -53,7 +54,7 @@ class HeaderReferenceReadTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(context, source);
+        return BundledLibraries.registry(context, source);
     }
 
     private static Diagnostic refusal(Diagnostic d, String reference, Position at) {
@@ -74,7 +75,7 @@ class HeaderReferenceReadTest {
     void aSchemalessTreeReadRefusesAnIdThatIsNoReference() {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
 
-        assertNull(new TsonTreeReader().withDiagnostics(problems).read("!!id:\"" + NO_IRI + "\"\n{ x: 1 }"));
+        assertNull(BundledLibraries.treeReader().withDiagnostics(problems).read("!!id:\"" + NO_IRI + "\"\n{ x: 1 }"));
         refusal(only(problems), NO_IRI, new Position(1, 6, 5));
     }
 
@@ -82,7 +83,8 @@ class HeaderReferenceReadTest {
     void aSchemalessTreeReadRefusesAnIdWithAQueryThatIsNoPin() {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
 
-        assertNull(new TsonTreeReader().withDiagnostics(problems).readDocument("!!id:\"" + NO_PIN + "\"\n{ x: 1 }"));
+        assertNull(BundledLibraries.treeReader().withDiagnostics(problems)
+                .readDocument("!!id:\"" + NO_PIN + "\"\n{ x: 1 }"));
         refusal(only(problems), NO_PIN, new Position(1, 6, 5));
     }
 
@@ -137,7 +139,7 @@ class HeaderReferenceReadTest {
     void aPeekedTreeReadRefusesAnIdThatIsNoReference() {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
 
-        assertNull(new TsonTreeReader().withDiagnostics(problems)
+        assertNull(BundledLibraries.treeReader().withDiagnostics(problems)
                 .read(TsonDocumentPeek.of("!!id:\"" + NO_IRI + "\"\n{ x: 1 }")));
         refusal(only(problems), NO_IRI, new Position(1, 6, 5));
     }
@@ -147,7 +149,7 @@ class HeaderReferenceReadTest {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
         String longest = "https://example.test/" + "a".repeat(8_192) + ".tn";
 
-        assertNull(new TsonTreeReader().withDiagnostics(problems).read("!!id:\"" + longest + "\"\n{ x: 1 }"));
+        assertNull(BundledLibraries.treeReader().withDiagnostics(problems).read("!!id:\"" + longest + "\"\n{ x: 1 }"));
         Diagnostic limit = only(problems);
         assertEquals(Diagnostic.Code.LIMIT_EXCEEDED, limit.code());
         assertEquals(Optional.of(new Position(1, 6, 5)), limit.dataPosition());
@@ -157,7 +159,8 @@ class HeaderReferenceReadTest {
     void aSchemalessObjectReadRefusesAnIdThatIsNoReference() {
         DiagnosticsCollector problems = DiagnosticsReceiver.collecting();
 
-        assertNull(new TsonObjectReader().withDiagnostics(problems).read("!!id:\"" + NO_IRI + "\"\n{ x: 1 }", Point.class));
+        assertNull(BundledLibraries.objectReader().withDiagnostics(problems)
+                .read("!!id:\"" + NO_IRI + "\"\n{ x: 1 }", Point.class));
         refusal(only(problems), NO_IRI, new Position(1, 6, 5));
     }
 
@@ -185,6 +188,6 @@ class HeaderReferenceReadTest {
     @Test
     void aSchemalessObjectReadOfAWellNamedDocumentReads() {
         assertEquals(new Point(1),
-                new TsonObjectReader().read("!!id:\"https://example.test/p.tn\"\n{ x: 1 }", Point.class));
+                BundledLibraries.objectReader().read("!!id:\"https://example.test/p.tn\"\n{ x: 1 }", Point.class));
     }
 }

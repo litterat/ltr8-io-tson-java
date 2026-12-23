@@ -31,7 +31,7 @@ class PolicySchemaTest {
 
     @Test
     void restrictionLevelMirrorsTokenPolicyLevel() {
-        EnumBody declared = assertInstanceOf(EnumBody.class, PolicyTson.standard().bindRegistry().core()
+        EnumBody declared = assertInstanceOf(EnumBody.class, PolicyTson.of().bindRegistry().core()
                 .resolveLinked(TsonPolicy.ID).entries().get("policy.restriction_level"));
 
         assertEquals(Arrays.stream(RestrictionLevel.values()).map(Enum::name).toList(), declared.members());
@@ -40,7 +40,7 @@ class PolicySchemaTest {
     /** [TSON-DATA] §8.2 names the token policy so that two reports agree on what it is called. */
     @Test
     void theTokenPolicyRecordCarriesThePolicysName() {
-        var entries = PolicyTson.standard().bindRegistry().core().resolveLinked(TsonPolicy.ID)
+        var entries = PolicyTson.of().bindRegistry().core().resolveLinked(TsonPolicy.ID)
                 .entries();
 
         assertTrue(entries.containsKey("policy.token_policy"), entries::toString);
@@ -53,7 +53,7 @@ class PolicySchemaTest {
      */
     @Test
     void theLimitsTableIsCompleteAndDefaultsToTheSpecsValues() {
-        var limits = (TsonRecord) PolicyTson.standard().treeReader().withSchema(TsonPolicy.ID)
+        var limits = (TsonRecord) PolicyTson.of().treeReader().withSchema(TsonPolicy.ID)
                 .readAs("{ max_document_size: 33554432 }", "policy.limits");
         Map<String, Long> expected = new LinkedHashMap<>();
         expected.put("max_depth", 64L);
@@ -85,7 +85,7 @@ class PolicySchemaTest {
      */
     @Test
     void limitsPolicyMirrorsTheLimitsRecord() throws ReflectiveOperationException {
-        var declared = (TsonRecord) PolicyTson.standard().treeReader().withSchema(TsonPolicy.ID)
+        var declared = (TsonRecord) PolicyTson.of().treeReader().withSchema(TsonPolicy.ID)
                 .readAs("{}", "policy.limits");
         Map<String, Long> schema = new LinkedHashMap<>();
         declared.fields().forEach((name, value) -> schema.put(name, ((Number) ((TsonAtom) value).value()).longValue()));
@@ -121,7 +121,7 @@ class PolicySchemaTest {
     }
 
     private static List<Diagnostic> limitProblems(String maxDepth) {
-        return PolicyTson.standard().validate("""
+        return PolicyTson.of().validate("""
                 !!import:"https://tson.io/2027/41/m/policy.tn"
                 !policy.processor {
                   identifier_policy: { level: HIGHLY_RESTRICTIVE  per_segment: false

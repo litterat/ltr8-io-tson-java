@@ -511,7 +511,7 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   are them because core.tn imports the three, so `tson-atom` depends on the modules and `Tson.standard()` serves
   their documents. Leaving takes core.tn's imports on a proposal branch, or core.tn with them; then `tson-atom` drops
   the dependencies, `tson-cli` composes the modules as it does the temporal one (`cli.tn`'s imports, which already
-  list them), and the tests and runners compose them as `WithTemporal` does. Awaiting the ruling on which libraries
+  list them), and the tests and runners compose them as `BundledLibraries` does. Awaiting the ruling on which libraries
   a `core.tn` or a standard document holds, and whether a schemaless read is read under it. What stays either way:
   the kernel's `meta.schema_reference`, whose `SchemaReference` is `tson-base`'s and reads hosts through
   `ltr8-internet` without net.tn.

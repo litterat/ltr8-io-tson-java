@@ -3,12 +3,12 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.source.SchemaSource;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
+import io.ltr8.tson.bundled.BundledLibraries;
 
 import java.util.Map;
 import java.util.Optional;
@@ -60,8 +60,8 @@ class ExternTargetResolutionTest {
             }
             """);
 
-    private final TsonCompiledVocabularyRegistry core = TsonCompiledVocabularyRegistry.withStandardLibrary(
-            SchemaModelNameBinder.defaultContext(), SchemaSource.ofMap(SOURCES));
+    private final TsonCompiledVocabularyRegistry core = BundledLibraries.registry(
+            BundledLibraries.schemaModelContext(), SchemaSource.ofMap(SOURCES));
 
     @Test
     void anOwnExternResolvesToTheForeignSchemaItsRegistryHolds() {

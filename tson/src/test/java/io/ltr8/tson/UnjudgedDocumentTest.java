@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +29,7 @@ class UnjudgedDocumentTest {
 
     @Test
     void aSchemaThatCannotBeObtainedLeavesTheDocumentUnjudged() {
-        List<Diagnostic> problems = Tson.standard().validate(DOCUMENT);
+        List<Diagnostic> problems = BundledTson.of().validate(DOCUMENT);
         assertEquals(1, problems.size(), problems::toString);
         assertTrue(problems.getFirst().code() != Diagnostic.Code.ATOM_FORM_INVALID, problems::toString);
     }
@@ -44,14 +45,14 @@ class UnjudgedDocumentTest {
                   node => !meta.record { name_type: json_name  fields: { "@id" => { type: nonesuch } } }
                 }
                 """;
-        Tson tson = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> broken)));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(uri -> broken)));
         List<Diagnostic> problems = tson.validate(DOCUMENT);
         assertEquals(List.of(Diagnostic.Code.SCHEMA_ERROR), codes(problems), problems::toString);
     }
 
     @Test
     void aRootTypeTheSchemaDoesNotDeclareLeavesTheDocumentUnjudged() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve("""
                 !!id:"https://example.test/unjudged.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
@@ -65,7 +66,7 @@ class UnjudgedDocumentTest {
     /** The skipped value is still parsed: unjudged is not unread, and malformed text is reported. */
     @Test
     void anUnjudgedDocumentsSyntaxIsStillChecked() {
-        List<Diagnostic> problems = Tson.standard().validate("""
+        List<Diagnostic> problems = BundledTson.of().validate("""
                 !!import:"https://example.test/unjudged.tn"
                 !node { "@id": "x"  ]""");
         assertEquals(2, problems.size(), problems::toString);

@@ -7,6 +7,8 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.ReadException;
+import io.ltr8.tson.bundled.BundledJson;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -50,7 +52,7 @@ class JsonObjectReaderSchemaTest {
 
     private static Json json(Map<String, Class<?>> bindings) {
         DataBindContext binding = DataBindContext.builder().nameBinder(DataNameBinder.ofMap(bindings)).build();
-        Tson tson = Tson.of(ProcessorConfig.defaults().withDataBindContext(binding));
+        Tson tson = BundledTson.of(ProcessorConfig.defaults().withDataBindContext(binding));
         tson.resolve(SCHEMA);
         return Json.of(tson.schemaRegistry());
     }
@@ -138,6 +140,6 @@ class JsonObjectReaderSchemaTest {
 
     @Test
     void aReaderWithoutSchemasCanNameNone() {
-        assertThrows(IllegalStateException.class, () -> Json.standard().objectReader().withSchema(ID));
+        assertThrows(IllegalStateException.class, () -> BundledJson.json().objectReader().withSchema(ID));
     }
 }

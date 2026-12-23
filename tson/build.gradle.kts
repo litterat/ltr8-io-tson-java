@@ -36,6 +36,8 @@ dependencies {
     // meta.tn's resolved form, read off the classpath by the tests that hold the resolver to it.
     testRuntimeOnly(project(":tson-schema", "testResources"))
 
+    // docs.tn's library, which a test about the documentation annotations names.
+    testImplementation(project(":ltr8-tson-docs"))
     testImplementation(platform("org.junit:junit-bom:6.0.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

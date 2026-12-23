@@ -7,6 +7,7 @@ import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.compiler.stream.TsonEvent;
 import io.ltr8.tson.compiler.stream.TsonEventSource;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -71,7 +72,7 @@ class TsonObjectReaderStreamingTest {
         CountingEventSource counting = new CountingEventSource(realStream);
         TsonReadContext ctx = TsonReadContext.throwing(counting, IdentifierPolicy.none());
 
-        assertThrows(ReadException.class, () -> new TsonObjectReader().read(ctx, Holder.class));
+        assertThrows(ReadException.class, () -> BundledLibraries.objectReader().read(ctx, Holder.class));
 
         assertTrue(counting.pulled < 100, "pulled " + counting.pulled + " events, expected well under 100");
     }
@@ -86,7 +87,7 @@ class TsonObjectReaderStreamingTest {
         DiagnosticsCollector problems = new DiagnosticsCollector();
         TsonReadContext ctx = TsonReadContext.of(stream, problems);
 
-        TwoFields result = new TsonObjectReader().read(ctx, TwoFields.class);
+        TwoFields result = BundledLibraries.objectReader().read(ctx, TwoFields.class);
 
         assertEquals(2, problems.diagnostics().size(), problems.diagnostics().toString());
         assertEquals(Optional.of("/first"), problems.diagnostics().get(0).path());

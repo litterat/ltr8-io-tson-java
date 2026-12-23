@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.ltr8.http.MediaType;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledTson;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class MediaTypeSchemaTest {
             """.formatted(ID);
 
     private static Tson tson() {
-        Tson tson = Tson.standard();
+        Tson tson = BundledTson.of();
         tson.resolve(SCHEMA);
         return tson;
     }
@@ -84,7 +85,7 @@ class MediaTypeSchemaTest {
 
     @Test
     void aRefinementOnlyNarrows() {
-        assertThrows(SchemaValidationException.class, () -> Tson.standard().resolve("""
+        assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                 !!id:"https://example.test/widen.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
@@ -94,7 +95,7 @@ class MediaTypeSchemaTest {
                   wider => !json_type ^ { suffixes: [json xml] }
                 }
                 """));
-        assertThrows(SchemaValidationException.class, () -> Tson.standard().resolve("""
+        assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                 !!id:"https://example.test/regrant.tn"
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/m/core.tn"
@@ -106,7 +107,7 @@ class MediaTypeSchemaTest {
     @Test
     void anEmptyOrMalformedListIsIncoherent() {
         for (String facet : List.of("types: []", "suffixes: [\"a+b\"]", "types: [\"*\"]")) {
-            assertThrows(SchemaValidationException.class, () -> Tson.standard().resolve("""
+            assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
                     !!id:"https://example.test/incoherent.tn"
                     !!import:"https://tson.io/2027/41/m/meta.tn"
                     !!import:"https://tson.io/2027/41/m/core.tn"
@@ -118,7 +119,7 @@ class MediaTypeSchemaTest {
 
     @Test
     void aSchemalessMediaTypeIsChecked() {
-        assertEquals(List.of(), Tson.standard().validate("{ type: !media_type \"application/ld+json\" }"));
-        assertTrue(Tson.standard().validate("{ type: !media_type \"text/*\" }").size() == 1);
+        assertEquals(List.of(), BundledTson.of().validate("{ type: !media_type \"application/ld+json\" }"));
+        assertTrue(BundledTson.of().validate("{ type: !media_type \"text/*\" }").size() == 1);
     }
 }

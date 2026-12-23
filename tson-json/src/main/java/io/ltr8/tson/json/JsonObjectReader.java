@@ -18,6 +18,7 @@ import io.ltr8.tson.json.stream.JsonEventSource;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import java.io.InputStream;
 import java.util.Objects;
 import java.util.Optional;
@@ -132,23 +133,27 @@ public final class JsonObjectReader {
     /** The schema {@link #readAs} reads against, or null until {@link #withSchema} names one. */
     private final String schemaUri;
 
+    /** The atoms a class-directed read binds a scalar's content by, kept by every derived reader. */
+    private final AtomVocabulary atoms;
+
     private JsonObjectReader(DataBindContext context, boolean ignoreUnknownMembers, DiagnosticsReceiver receiver,
-                             ProcessorPolicy policy, JsonCompiledSchemaRegistry schemas, String schemaUri) {
-        this(context, ignoreUnknownMembers, receiver, policy, schemas, schemaUri,
-                new DataClassObjectReader(context, ignoreUnknownMembers, policy.identifierPolicy(),
-                        schemas == null ? StandardAtoms.VOCABULARY : schemas.schemaRegistry().atoms()));
+                             ProcessorPolicy policy, JsonCompiledSchemaRegistry schemas, String schemaUri,
+                             AtomVocabulary atoms) {
+        this(context, ignoreUnknownMembers, receiver, policy, schemas, schemaUri, atoms,
+                new DataClassObjectReader(context, ignoreUnknownMembers, policy.identifierPolicy(), atoms));
     }
 
     /** Sharing {@code engine}, for a copy that differs from its original only in its receiver. */
     private JsonObjectReader(DataBindContext context, boolean ignoreUnknownMembers, DiagnosticsReceiver receiver,
                              ProcessorPolicy policy, JsonCompiledSchemaRegistry schemas, String schemaUri,
-                             DataClassObjectReader engine) {
+                             AtomVocabulary atoms, DataClassObjectReader engine) {
         this.context = context;
         this.ignoreUnknownMembers = ignoreUnknownMembers;
         this.receiver = receiver;
         this.policy = policy;
         this.schemas = schemas;
         this.schemaUri = schemaUri;
+        this.atoms = atoms;
         this.engine = engine;
     }
 
@@ -174,7 +179,7 @@ public final class JsonObjectReader {
      * that reported anything hands back {@code null} rather than a half-built object, as every read does.
      */
     public JsonObjectReader withDiagnostics(DiagnosticsReceiver receiver) {
-        return new JsonObjectReader(context, ignoreUnknownMembers, receiver, policy, schemas, schemaUri);
+        return new JsonObjectReader(context, ignoreUnknownMembers, receiver, policy, schemas, schemaUri, atoms);
     }
 
     /**
@@ -188,7 +193,8 @@ public final class JsonObjectReader {
                     + "(JsonCompiledSchemaRegistry.bind(schemaRegistry)) -- a tree-mode one reads to JsonValues");
         }
         return new JsonObjectReader(schemas.schemaRegistry().config().dataBindContext(), false,
-                DiagnosticsReceiver.throwing(), schemas.schemaRegistry().config().processorPolicy(), schemas, null);
+                DiagnosticsReceiver.throwing(), schemas.schemaRegistry().config().processorPolicy(), schemas, null,
+                schemas.schemaRegistry().atoms());
     }
 
     /**
@@ -205,7 +211,7 @@ public final class JsonObjectReader {
                     + ".objectReader() can, and a class-directed read is read(...) rather than readAs(...)");
         }
         return new JsonObjectReader(context, ignoreUnknownMembers, receiver, policy, schemas,
-                Objects.requireNonNull(uri, "uri"));
+                Objects.requireNonNull(uri, "uri"), atoms);
     }
 
     /**
@@ -221,13 +227,13 @@ public final class JsonObjectReader {
      * from, so this is where it is stated; a schema-directed reader's is its registry's.
      */
     public static JsonObjectReader using(DataBindContext context, ProcessorPolicy policy) {
-        return through(TsonLibrary.withScalars(context, StandardLibraries.ALL), policy);
+        return through(TsonLibrary.withScalars(context, StandardLibraries.ALL), policy, StandardAtoms.VOCABULARY);
     }
 
     /** Over {@code context} as it stands, which already registers the scalars: {@code Json}'s, composed once. */
-    static JsonObjectReader through(DataBindContext context, ProcessorPolicy policy) {
+    static JsonObjectReader through(DataBindContext context, ProcessorPolicy policy, AtomVocabulary atoms) {
         return new JsonObjectReader(context, false, DiagnosticsReceiver.throwing(),
-                Objects.requireNonNull(policy, "policy"), null, null);
+                Objects.requireNonNull(policy, "policy"), null, null, atoms);
     }
 
     /**
@@ -261,7 +267,7 @@ public final class JsonObjectReader {
      * §6.1.1), which a class binds as a {@code Map} component.
      */
     public JsonObjectReader ignoringUnknownFields() {
-        return new JsonObjectReader(context, true, receiver, policy, schemas, schemaUri);
+        return new JsonObjectReader(context, true, receiver, policy, schemas, schemaUri, atoms);
     }
 
     // ── Reading ──────────────────────────────────────────────────────────
@@ -315,7 +321,7 @@ public final class JsonObjectReader {
     private <T> T counted(Function<JsonObjectReader, T> read) {
         CountingReceiver counting = new CountingReceiver(receiver);
         T value = read.apply(new JsonObjectReader(context, ignoreUnknownMembers, counting, policy, schemas,
-                schemaUri, engine));
+                schemaUri, atoms, engine));
         return counting.reported() ? null : value;
     }
 

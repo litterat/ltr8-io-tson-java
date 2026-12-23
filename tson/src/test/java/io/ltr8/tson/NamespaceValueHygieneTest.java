@@ -8,6 +8,7 @@ import io.ltr8.tson.base.SchemaRefusalException;
 import io.ltr8.tson.base.policy.IdentifierPolicy;
 import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -69,7 +70,7 @@ class NamespaceValueHygieneTest {
 
     private static Tson tson(IdentifierPolicy identifiers) {
         SchemaSource source = SchemaSource.ofMap(Map.of(IFACE_VOCABULARY_ID, VOCABULARY, DATA_ID, DATA_SCHEMA));
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source))
                 .withIdentifierPolicy(identifiers)
                 .withDataBindContext(io.ltr8.bind.DataBindContext.builder()
                         .nameBinder(DataNameBinder.ofMap(Map.of("iface", Iface.class))).build()));

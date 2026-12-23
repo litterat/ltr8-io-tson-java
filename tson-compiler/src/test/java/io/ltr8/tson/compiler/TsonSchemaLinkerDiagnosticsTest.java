@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.atom.StandardLibraries;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.bind.annotation.AnnotatedMap;
@@ -16,6 +15,7 @@ import io.ltr8.tson.base.SourcePosition;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.Type;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -68,7 +68,7 @@ class TsonSchemaLinkerDiagnosticsTest {
     }
 
     private static final TsonSchemaRegistry NO_IMPORTS =
-            new TsonSchemaRegistry(ProcessorConfig.defaults(), StandardLibraries.ALL);
+            new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES);
 
     private static List<Diagnostic> linkCollecting(TsonResolvedSchema schema) {
         DiagnosticsCollector collector = new DiagnosticsCollector();

@@ -9,6 +9,7 @@ import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.suite.SuiteBindings;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -42,7 +43,7 @@ class ClosedBodyReferencesTest {
             }
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
-        return TsonCompiledVocabularyRegistry.withStandardLibrary(SuiteBindings.context(), source)
+        return BundledLibraries.registry(SuiteBindings.context(), source)
                 .resolveLinked(ID, problems::add);
     }
 
@@ -76,7 +77,7 @@ class ClosedBodyReferencesTest {
             throw new IllegalStateException("unexpected fetch: " + uri);
         };
         return TsonCompiledSchemaRegistry.tree(
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SuiteBindings.context(), source)).get(ID);
+                BundledLibraries.registry(SuiteBindings.context(), source)).get(ID);
     }
 
     /**

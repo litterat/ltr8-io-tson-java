@@ -6,6 +6,7 @@ import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonRecord;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
@@ -61,7 +62,7 @@ class ImportedHeadSelectionTest {
             String id = document.substring(document.indexOf('"') + 1, document.indexOf('"', document.indexOf('"') + 1));
             sources.put(id, document);
         }
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(sources))));
+        return BundledTson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(sources))));
     }
 
     private static List<Diagnostic> validateSchema(String document) {

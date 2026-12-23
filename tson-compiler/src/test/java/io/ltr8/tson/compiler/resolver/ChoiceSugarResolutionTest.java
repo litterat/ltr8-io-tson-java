@@ -1,13 +1,12 @@
 package io.ltr8.tson.compiler.resolver;
 
-import io.ltr8.tson.compiler.TsonCompiledVocabularyRegistry;
 import io.ltr8.tson.compiler.TsonSchemaParser;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,8 +35,8 @@ class ChoiceSugarResolutionTest {
                 %s
                 }
                 """.formatted(body);
-        SchemaResolver resolver = new SchemaResolver(new TsonCompiledVocabularyRegistry(
-                SchemaModelNameBinder.defaultContext(), TsonBundledSchemas::fetch));
+        SchemaResolver resolver = new SchemaResolver(BundledLibraries.emptyRegistry(
+                BundledLibraries.schemaModelContext(), TsonBundledSchemas::fetch));
         return resolver.resolveSchema(new TsonSchemaParser(document).parseSchemaDocument());
     }
 

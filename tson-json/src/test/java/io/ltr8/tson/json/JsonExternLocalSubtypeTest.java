@@ -16,6 +16,7 @@ import io.ltr8.tson.json.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.json.stream.JsonStream;
 import io.ltr8.tson.json.tree.JsonValue;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -93,7 +94,7 @@ class JsonExternLocalSubtypeTest {
         return ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)).withDataBindContext(BINDING);
     }
 
-    private static final Tson TSON = Tson.of(config());
+    private static final Tson TSON = BundledTson.of(config());
     private static final Json JSON = Json.of(TSON.schemaRegistry());
 
     static {

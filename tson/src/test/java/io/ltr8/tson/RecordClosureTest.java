@@ -2,6 +2,7 @@ package io.ltr8.tson;
 
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.schema.TsonBundledSchemas;
+import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -43,7 +44,7 @@ class RecordClosureTest {
      */
     @Test
     void theFlattenDirectiveNamesNoType() {
-        List<Diagnostic> diagnostics = Tson.standard().validateSchema(schema("retired", """
+        List<Diagnostic> diagnostics = BundledTson.of().validateSchema(schema("retired", """
                 {
                   config => {
                     name: text
@@ -58,7 +59,7 @@ class RecordClosureTest {
     /** The shape that carries open-ended data, and the whole of what the directive was for. */
     @Test
     void aMapTypedFieldCarriesTheOpenEndedData() {
-        assertEquals(List.of(), Tson.standard().validateSchema(schema("open", """
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("open", """
                 {
                   config => {
                     name: text

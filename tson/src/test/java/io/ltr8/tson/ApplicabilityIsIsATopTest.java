@@ -6,6 +6,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.Alias;
+import io.ltr8.tson.bundled.BundledTson;
 
 import java.util.List;
 import java.util.Map;
@@ -45,7 +46,8 @@ class ApplicabilityIsIsATopTest {
                 !schema {
                 %s }
                 """.formatted(declarations);
-        return Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, source)))))
+        return BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, source)))))
                 .validateSchema(source);
     }
 
@@ -81,7 +83,8 @@ class ApplicabilityIsIsATopTest {
                   closed  => !meta.alias { target: int32 }
                 }
                 """;
-        var entries = Tson.of(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, source)))))
+        var entries = BundledTson.of(ProcessorConfig.defaults()
+                .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, source)))))
                 .resolve(source).entries();
 
         for (String name : List.of("bare", "closed")) {
@@ -116,7 +119,7 @@ class ApplicabilityIsIsATopTest {
                     !!import:"https://tson.io/2027/41/m/core.tn"
                     !schema { tags => !%s { element_type: text } }
                     """.formatted(head);
-            List<Diagnostic> problems = Tson.of(ProcessorConfig.defaults()
+            List<Diagnostic> problems = BundledTson.of(ProcessorConfig.defaults()
                     .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(
                             "https://example.test/m.tn", meta, "https://example.test/u.tn", user))))).validateSchema(user);
 
@@ -197,7 +200,7 @@ class ApplicabilityIsIsATopTest {
                 !!import:"https://example.test/marker-meta.tn"
                 !schema { bad => !marker {} }
                 """;
-        List<Diagnostic> problems = Tson.of(ProcessorConfig.defaults()
+        List<Diagnostic> problems = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(
                         "https://example.test/marker-meta.tn", vocabulary, "https://example.test/marked.tn", user)))))
                 .validateSchema(user);
