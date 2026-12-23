@@ -239,7 +239,7 @@ class TsonDocumentPeekTest {
 
         assertEquals(List.of("https://example.com/order.tn"), peeked.header().imports());
         assertEquals(Optional.of("https://example.com/orders/1"), peeked.header().id());
-        TsonValue value = new TsonTreeReader().read(peeked);
+        TsonValue value = BundledLibraries.treeReader().readWithoutSchema(peeked);
         assertEquals(1, value.get("id").asInt().orElseThrow());
         assertEquals("hello", value.get("note").asString().orElseThrow());
     }
@@ -276,7 +276,7 @@ class TsonDocumentPeekTest {
         assertTrue(pulled.get() < 64_000, "the peek pulled " + pulled.get() + " bytes for a header of 41");
 
         // And the 500 KB it did not pull is still there to be read, on the same stream.
-        assertEquals(body, new TsonTreeReader().read(peeked).get("note").asString().orElseThrow());
+        assertEquals(body, BundledLibraries.treeReader().readWithoutSchema(peeked).get("note").asString().orElseThrow());
     }
 
     /**
@@ -288,7 +288,7 @@ class TsonDocumentPeekTest {
         String document = "!!import:\"https://example.com/order.tn\"\n{ id: 1 }";
         TsonDocumentPeek peeked = TsonDocumentPeek.of(oneShot(document));
 
-        TsonValue value = new TsonTreeReader().read(peeked);
+        TsonValue value = BundledLibraries.treeReader().readWithoutSchema(peeked);
 
         assertEquals(1, value.get("id").asInt().orElseThrow());
     }

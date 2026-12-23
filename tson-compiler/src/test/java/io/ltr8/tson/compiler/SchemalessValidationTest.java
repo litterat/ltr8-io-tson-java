@@ -21,13 +21,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * nothing built-in reported as unknown (no schema in scope to define it).
  *
  * <p>Validating is a {@link TsonTreeReader} read with a collecting receiver and the tree discarded -- {@link
- * #validate} below is {@code Tson.validate}'s whole body, minus the schema environment a Class 1 document
- * doesn't need. This test is that promise: the codes, paths and positions a caller renders come out of the
- * reader, not out of a second implementation kept in step by hand.
+ * #validate} below is {@code Tson.validate}'s whole body. This test is that promise: the codes, paths and
+ * positions a caller renders come out of the reader, not out of a second implementation kept in step by hand.
  */
 class SchemalessValidationTest {
 
-    private static final TsonTreeReader READER = new TsonTreeReader();
+    private static final TsonTreeReader READER = BundledLibraries.treeReader();
 
     /** {@code Tson.validate}'s body: collect, and convert the one class of failure that can't be collected. */
     private static List<Diagnostic> validate(String source) {
@@ -78,9 +77,11 @@ class SchemalessValidationTest {
      */
     @Test
     void aClass1ReadLeavesASchemaBoundDocumentsFieldNamesToTheSchema() {
-        assertEquals(List.of(), validate("""
+        DiagnosticsCollector bound = DiagnosticsReceiver.collecting();
+        READER.withDiagnostics(bound).readWithoutSchema("""
                 !!import:"https://example.test/names.tn"
-                { "@id": "x"  "first name": "y"  inner: { "$ref": "z" } }"""));
+                { "@id": "x"  "first name": "y"  inner: { "$ref": "z" } }""");
+        assertEquals(List.of(), bound.diagnostics());
         List<Diagnostic> schemaless = validate("{ \"@id\": \"x\" }");
         assertEquals(List.of(Diagnostic.Code.ATOM_FORM_INVALID), schemaless.stream().map(Diagnostic::code).toList());
         assertEquals("/@id", schemaless.getFirst().path().orElseThrow());
