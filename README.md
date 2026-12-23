@@ -59,9 +59,10 @@ including records, record groups, enums and some in-built types. The `2027/41` i
 URIs is the draft year/revision marker from the spec's release scheme.
 
 ```tson
-!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=0a2a79d01428f58ce48bf73edf72ae8cef9824794485c6eb1447af9198374408"
-!!import:"https://tson.io/2027/41/m/core.tn?sha256=3fab40deca2ddbaf7d853be79eef20946569e3566a590d49e5093709670bd654"
+!!id:"https://example.com/2027/41/getting-started/person.tn?sha256=57bca1a8d81461efdfdf232d2d4dca05778944d58c3f84c87088f1772ec6a1ff"
+!!import:"https://tson.io/2027/41/m/numeric.tn?sha256=db3068f600f52ac2f169adbd3df86e4ca34fa8eae906eeb9b45222b57379a1be"
 !!import:"https://tson.io/2027/41/m/temporal.tn?sha256=5e147103ce35a7debd0fc724fc09253e8f06634e94a306313c45444adeeb8b21"
+!!import:"https://tson.io/2027/41/m/uuid.tn?sha256=73bcf7a9e02fb2291b05b2d82dd925b8ab071fa95ebd6ce831f8a17c65ecdacc"
 @doc:"An example schema from `tson init-example` -- a short tour of TSON. Edit this file or person-data.tn, then re-run tson validate to see what changes."
 !schema {
   role => !enum [admin member guest]
@@ -87,12 +88,13 @@ URIs is the draft year/revision marker from the spec's release scheme.
 ```
 
 The root's `!schema` tag is what makes this a schema document; the `!!import`s bring in the bundled libraries
-it names types from: `core.tn`, with everything `core.tn` imports, and `temporal.tn` for `date`.
+it names types from: `numeric.tn` for `int32`, `temporal.tn` for `date` and `uuid.tn` for `uuid`, each importing the
+kernel, `meta.tn`, for `text` and `enum`.
 
 Every reference is *hash-pinned*. The `?sha256=…` on `!!id` is the schema's own content digest — its
 identity is the URL, but its integrity is the hash, so this file *is* content-addressed. The digest
 on each `!!import` pins the exact version of the library this schema was written against;
-if a fetched `core.tn` doesn't hash to it, `validate`/`compile` refuse it rather than
+if a fetched `numeric.tn` doesn't hash to it, `validate`/`compile` refuse it rather than
 resolve against something subtly different. Run `tson hash person.tn` any time to (re)compute the
 content digest and stamp it onto `!!id` — the id line itself is excluded from the hash, so re-stamping
 is stable. (Pinning is optional: drop the `?sha256=…` and a reference resolves by identity alone.)
@@ -201,7 +203,7 @@ A schemaless read still holds a `!type-ref` to account, since it is the only con
 name (`!uuid`, `!int32`, `!ipv4`) must sit on a scalar and satisfy that type, and any other name is
 reported, exactly as `tson validate` reports it. A name is built in when a library the processor is composed with
 declares it: `!date` is temporal.tn's, read by a `Tson` built with `TsonTemporal.LIBRARY` and by the `tson` command, and
-an unknown type to `Tson.of` and to a reader built with no `Tson` — so a typo like `!Uuid` doesn't quietly disable the check
+an unknown type to a `Tson` built without it — so a typo like `!Uuid` doesn't quietly disable the check
 you asked for. Add `withHostTypes()` to an object reader to make the classes you bind into the schema for
 tags: `!order` then links to an `Order`, and `!circle` chooses that member of a sealed `Shape`, which a
 schemaless bind into a sealed hierarchy needs. Add `preservingUnknownTypeRefs()` when you *want* names carried
@@ -214,32 +216,36 @@ and the `TsonTypeReader` they hand back for a named type are the layer underneat
 schema once and inspecting it, but `TsonTypeReader` is a strict single-method interface (`T
 read(TsonReadContext ctx)`) that reads *one value at a cursor* and polices nothing around it.
 
-**No `Tson`?** The reader and writer classes construct directly for lightweight, schemaless (Class 1) use
-with no standard-library bootstrap — `new TsonTreeReader()`, `new TsonObjectReader()`, `new
-TsonObjectWriter()`, `new TsonTreeWriter()` — where a directly-built reader ignores any `!!import` and
-binds to the wire, or your Java class, alone (Jackson-style). That's what the examples below do.
-`TsonDataParser` and `TsonDataStream` are always standalone and schemaless.
+**Every reader and writer comes from a `Tson`**, built over the libraries whose names it reads:
+`Tson.builder().build()` holds the kernel alone, and `.library(TsonUuid.LIBRARY)` adds uuid.tn and its `!uuid`. A
+document importing nothing is read schemalessly (Class 1), against the wire, or your Java class, alone
+(Jackson-style). That's what the examples below do. `TsonDataParser` and `TsonDataStream` are always standalone and
+schemaless.
 
 > **Try any of these without a project or build tool.** Each of the five numbered examples below is a
 > runnable single-file Java 25 program in [`examples/`](examples/) that loads the library over the
 > module system. Build the module path once — `./gradlew :tson:modules` — then run any of them with
-> `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/<File>.java`.
+> `java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/<File>.java`.
 
 ### 1. Bind to a Java class — `TsonObjectReader`
 
 Schemaless (Class 1). Records, `Map<K, V>`, `List<E>`, tuples, plain enums, sealed-interface unions (tagged,
-under `withHostTypes()`), and the standard libraries' built-in vocabulary (`!uuid`/`!ipv4`/`!email`/`!uint8`/…) all
-bind with no custom code — your Java class is the shape the data is checked against, no schema document involved:
+under `withHostTypes()`), and the built-in vocabulary of the libraries the `Tson` is built over (`!ipv4`/`!email`
+net.tn's, `!uuid` uuid.tn's, `!uint8` numeric.tn's, …) all bind with no custom code — your Java class is the shape the
+data is checked against, no schema document involved:
 
 ```java
-import io.ltr8.tson.compiler.TsonObjectReader;
+import io.ltr8.tson.Tson;
+import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.uuid.TsonUuid;
 
 import java.net.Inet4Address;
 import java.util.UUID;
 
 record Server(String hostname, Inet4Address address, UUID id, String contact) {}
 
-Server server = new TsonObjectReader().read("""
+Tson tson = Tson.builder().library(TsonInternet.LIBRARY).library(TsonUuid.LIBRARY).build();
+Server server = tson.objectReader().read("""
         {
             hostname: "web-01"
             address: !ipv4 192.0.2.10
@@ -249,13 +255,14 @@ Server server = new TsonObjectReader().read("""
 // Server[hostname=web-01, address=/192.0.2.10, id=9f1c8e2a-…, contact=ops@example.com]
 ```
 
-▶ Runnable: [`examples/ObjectBinding.java`](examples/ObjectBinding.java) — `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/ObjectBinding.java`
+▶ Runnable: [`examples/ObjectBinding.java`](examples/ObjectBinding.java) —
+`java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/ObjectBinding.java`
 
 `read` also takes an `InputStream`, streaming the file rather than buffering it whole:
 
 ```java
 try (var in = Files.newInputStream(Path.of("server.tn"))) {
-    Server server = new TsonObjectReader().read(in, Server.class);
+    Server server = tson.objectReader().read(in, Server.class);
 }
 ```
 
@@ -268,12 +275,12 @@ a path into the document you already hold, are the answer:
 ```java
 var problems = DiagnosticsReceiver.collecting();
 
-Server server = new TsonObjectReader()
+Server server = tson.objectReader()
         .withDiagnostics(problems)
         .read("{ hostname: 1  address: nope }", Server.class);   // null
 
 for (Diagnostic d : problems.diagnostics()) {
-    System.out.println(d.path().orElse("") + ": " + d.message());   // /hostname: …, /address: …
+    System.out.println(d.path().orElse("") + ": " + d.message());   // /address: …
 }
 ```
 
@@ -283,7 +290,7 @@ document. Only a fault in the library throws past it. (Fail-fast reads still thr
 for a base-syntax failure that is a `ReadException` carrying the diagnostic, position included.)
 
 `withDiagnostics` returns a *new* reader and leaves the original fail-fast; it works the same on
-`TsonTreeReader` and on the schema-aware readers from `tson.treeReader()`/`objectReader()`.
+`tson.treeReader()`, and on a read against a schema.
 
 The two built-ins are not the interesting part. `DiagnosticsReceiver` is a plain `void
 report(Diagnostic)` sink — one method — so a caller wanting neither behaviour implements it directly. It is
@@ -332,7 +339,8 @@ Document doc = new TsonDataParser("{ name: \"Ada\"  tags: [a b c] }").parseDocum
 CoreValue root = doc.root().coreValue();   // RecordValue | MapValue | ArrayValue | TokenValue | …
 ```
 
-▶ Runnable: [`examples/TreeWalk.java`](examples/TreeWalk.java) — `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/TreeWalk.java`
+▶ Runnable: [`examples/TreeWalk.java`](examples/TreeWalk.java) —
+`java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/TreeWalk.java`
 
 ### 3. Pull events lazily — `TsonDataStream`
 
@@ -350,7 +358,8 @@ while (stream.hasNext()) {
 }
 ```
 
-▶ Runnable: [`examples/EventStream.java`](examples/EventStream.java) — `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/EventStream.java`
+▶ Runnable: [`examples/EventStream.java`](examples/EventStream.java) —
+`java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/EventStream.java`
 
 ### 4. Validate against a schema you hold out of band — `withSchema`/`readAs`
 
@@ -361,12 +370,13 @@ registers the schema by its `!!id`; `withSchema` points a reader at it; `readAs`
 
 ```java
 import io.ltr8.tson.Tson;
+import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.tree.TsonValue;
-Tson tson = Tson.standard();
+Tson tson = Tson.builder().library(TsonNumeric.LIBRARY).build();   // the kernel, and numeric.tn for int32
 
 String schema = """
         !!id:"https://example.com/2027/41/app/server-1.tn"
-        !!import:"https://tson.io/2027/41/m/core.tn"
+        !!import:"https://tson.io/2027/41/m/numeric.tn"
         !schema {
             server => { hostname: text  port: int32 }
         }""";
@@ -386,29 +396,31 @@ identical either way; `withImports(List.of(…))` reads under several schemas at
 each would be read. `tson.objectReader().withSchema(…).readAs(source, "server", Server.class)` is the
 object-binding twin, and both compose with `withDiagnostics(…)` to collect instead of throwing.
 
-▶ Runnable: [`examples/SchemaValidation.java`](examples/SchemaValidation.java) — `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/SchemaValidation.java` (also shows collecting a diagnostic)
+▶ Runnable: [`examples/SchemaValidation.java`](examples/SchemaValidation.java) —
+`java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/SchemaValidation.java`
+(also shows collecting a diagnostic)
 
 **Bind mode** (`TsonSchemaCompiler.bind(dataBindContext)`) produces bound Java objects the same way
 `TsonObjectReader` does, but with the TSON schema — not your Java class — as the source of truth. The
 full multi-stage pipeline behind this (parse → resolve → link → register → compile → read), and how a
-schema importing core.tn is assembled, is described under [Schema pipeline](#schema-pipeline)
+schema importing a library is assembled, is described under [Schema pipeline](#schema-pipeline)
 below.
 
 ### 5. Read a self-describing document — `tson.treeReader()`
 
-Sections 1–4 make *you* choose the reader; this one lets the **document** choose. A schema-aware
-`TsonTreeReader` (or `TsonObjectReader`), obtained from a configured `Tson` facade rather than
-constructed directly, reads a document that names its schema with `!!import`, resolves that schema through
+Sections 1–4 make *you* choose the reader; this one lets the **document** choose. The
+`TsonTreeReader` (or `TsonObjectReader`) a configured `Tson` hands out reads a document that names its schema
+with `!!import`, resolves that schema through
 your `SchemaAccess`, and validates against it — falling back to a schemaless read when the document
 imports none. Several `!!import`s are read as one namespace over their closures, so the root's type may
 come from any of them. It's the value-returning peer of `tson.validate`:
 
 ```java
-Tson tson = Tson.of(ProcessorConfig.defaults()
+Tson tson = Tson.builder().library(TsonNumeric.LIBRARY).config(ProcessorConfig.defaults()
         // Schemas you already hold, keyed by identity. Not `schemas::get` -- a source says "I cannot
         // supply that" by throwing, where a map returns null, for whichever identity the document names.
         .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(   // the `server` schema from §4
-                Map.of("https://example.com/2027/41/app/server-1.tn", schema)))));
+                Map.of("https://example.com/2027/41/app/server-1.tn", schema))))).build();
 
 // Self-describing: it names its own schema and root type — no other arguments needed.
 TsonValue server = tson.treeReader().read("""
@@ -430,7 +442,8 @@ loaded: a document naming any other schema is refused with `SCHEMA_NOT_PERMITTED
 and `validateSchema` throw. `lock(receiver)` reports every compile failure instead of throwing the first, and
 `tson.fork()` is an unlocked instance holding the same schemas, for a schema that must not reach the shared one.
 
-▶ Runnable: [`examples/SchemaAwareRead.java`](examples/SchemaAwareRead.java) — `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/SchemaAwareRead.java`
+▶ Runnable: [`examples/SchemaAwareRead.java`](examples/SchemaAwareRead.java) —
+`java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/SchemaAwareRead.java`
 
 ### 6. Read the header first, then the body — `tson.begin`
 
@@ -468,7 +481,8 @@ the choice made after the header and before the body. The continuing reader must
 was read under — §8.2's token policy and §9.1's limits already governed those tokens — and is refused if it
 does not. Only the header is buffered, never the document; a 500 KB body still streams.
 
-▶ Runnable: [`examples/DocumentRouting.java`](examples/DocumentRouting.java) — `java --module-path tson/build/modules --add-modules io.ltr8.tson examples/DocumentRouting.java`
+▶ Runnable: [`examples/DocumentRouting.java`](examples/DocumentRouting.java) —
+`java --module-path tson/build/modules --add-modules ALL-MODULE-PATH examples/DocumentRouting.java`
 
 ### Writing TSON back out — `TsonObjectWriter` / `TsonTreeWriter`
 
@@ -479,7 +493,7 @@ lossy). It throws unchecked `WriteException` on failure, symmetric to the reader
 both encodings, since a value an encoding cannot take is the processor's fact rather than one format's:
 
 ```java
-String text = new TsonObjectWriter().toTson(server);
+String text = tson.objectWriter().toTson(server);
 // { hostname: "web-01" address: !ipv4 "192.0.2.10" id: !uuid "9f1c8e2a-…" contact: "ops@example.com" }
 ```
 
@@ -489,7 +503,7 @@ tree keeps each node's own type-ref, it's closer to lossless than the object wri
 trip (the object writer, holding only a bound `long`, has no way to recover it):
 
 ```java
-String text = new TsonTreeWriter().toTson(node);
+String text = tson.treeWriter().toTson(node);
 ```
 
 Both writers also take a sink, so a document never has to exist as a `String` — the write-direction mirror
@@ -497,9 +511,9 @@ of every reader taking an `InputStream`. The stream is written as UTF-8, flushed
 the caller's, which is what makes an HTTP response body the natural case.
 
 ```java
-new TsonObjectWriter().write(server, response.getOutputStream());   // or any OutputStream
-new TsonTreeWriter().write(node, ByteSink.of(buffer));              // or a ByteBuffer, channel, file
-new TsonTreeWriter().write(node, appendable);                       // or any Appendable
+tson.objectWriter().write(server, response.getOutputStream());   // or any OutputStream
+tson.treeWriter().write(node, ByteSink.of(buffer));              // or a ByteBuffer, channel, file
+tson.treeWriter().write(node, appendable);                       // or any Appendable
 ```
 
 `toTson` is that method over a `StringBuilder`, for when you do want the whole document in hand.
@@ -525,7 +539,7 @@ unchanged, and a writer that was not asked for a header still writes a bare valu
 A schema that types a position by an extern is described by the linked schema rather than its URI —
 `tson.objectWriter().describing(tson.loader().resolveLinked(schemaUri), "person")` — so a union member at the
 boundary is tagged with the name the read binds it by. That form needs the writer from the `Tson` holding the
-schema, whose bind registry it reads the bindings from; a directly-built `new TsonObjectWriter()` refuses it.
+schema, whose bind registry it reads the bindings from; a writer from another `Tson` refuses it.
 
 ---
 
@@ -581,10 +595,10 @@ vocabulary — parse → resolve → link → register → compile → read:
    a `TsonCompiledSchema`: real Java object references between per-type parsers rather than further
    name lookups, built once, reused for every document read against it.
 7. **Read** (`TsonTypeReader`) — the compiled schema validates and binds actual TSON *data* documents
-   against one of its own types — the schema-validating reader (Class 2) that the schemaless
-   `TsonObjectReader`/`TsonDataParser` don't attempt on their own.
+   against one of its own types — the schema-validating reader (Class 2) that a schemaless read and
+   `TsonDataParser` don't attempt on their own.
 
-`Tson.standard()` wires all of this together for the standard library and hands you a `Tson` whose `resolve`/`compile`
+`Tson.builder()` wires all of this together over the libraries you name and hands you a `Tson` whose `resolve`/`compile`
 run the pipeline for you (as shown in the [reader table](#reading-and-writing-tson-choosing-an-entry-point)'s schema
 example) — so you rarely touch the individual stages directly. Under the hood, resolving a schema reads each constructor
 it applies (`!enum`, `!numeric.integer_type`) through the compiled form of the schema in its import closure that
@@ -599,15 +613,13 @@ binary.tn, temporal.tn, net.tn, uuid.tn and http.tn each import it alone, with t
 `bytes`, `date`, `ipv4`, `uuid`, `media_type`) and their constructors under a map of their own (`numeric.decimal_type`,
 `binary.bytes_type`, `temporal.date_type`, `net.ipv4_type`, `http.media_type_type`), uuid.tn's `uuid_type` at its root
 beside `uuid`; docs.tn, importing it alone too, holds the documentation annotations at its root (`@title`,
-`@deprecated`, `@comment`, `@examples`); and core.tn imports numeric.tn, binary.tn, net.tn, uuid.tn, http.tn and
-docs.tn and declares nothing.
-Import core.tn for those, temporal.tn beside it for `date` and its kin, or only the libraries you want: a schema
-importing temporal.tn alone sees `date` and no `int32`. temporal.tn is a library a processor is composed with
-(`Tson.builder().standard().library(TsonTemporal.LIBRARY)`, as the `tson` command composes it), not one of the
-standard libraries `Tson.of` serves; so is policy.tn, the processor policy's vocabulary (`TsonPolicy.LIBRARY`), whose
-library binds a policy document to its records. A schema importing core reserves `meta`, `atom`, `numeric`,
-`unicode`, `net`, `http`, `binary` and every root name of those documents and of core, leaving `record`,
-`identifier`, `type_ref` and `kind` free. The kernel imports nothing and applies only its own constructors, a cycle
+`@deprecated`, `@comment`, `@examples`).
+A schema imports the libraries whose names it writes: one importing temporal.tn alone sees `date` and no `int32`. A
+processor serves a library's document when it is built with that library (`Tson.builder().library(TsonTemporal.LIBRARY)`;
+the `tson` command composes every one); so does policy.tn, the processor policy's vocabulary (`TsonPolicy.LIBRARY`),
+whose library binds a policy document to its records. A schema reserves the prefixes and root names of every document
+in its import closure (`meta`, `atom` and `unicode` with the kernel, `numeric` with numeric.tn, and so on), leaving
+`record`, `identifier`, `type_ref` and `kind` free. The kernel imports nothing and applies only its own constructors, a cycle
 closed by pre-loading a hand-written bootstrap (`KernelBootstrapResolver`) rather than resolving it from a document. See
 [design/resolver-vocabulary-and-bootstrap.md](design/resolver-vocabulary-and-bootstrap.md) for the invariants the
 bootstrap keeps.
@@ -741,7 +753,7 @@ pinned reference and a plain one still resolve to the same schema).
 
 **`tson strip`** prints a schema's reading form to standard output — the same declarations in as few tokens
 as the syntax allows, for a language model to read in a prompt. It drops the `!!id`, every header pin and the
-documentary annotation `@doc`, shortens the spec's own library to its revision and name (`!!import:"41/core"`), and
+documentary annotation `@doc`, shortens the spec's own library to its revision and name (`!!import:"41/numeric"`), and
 puts each directive and each declaration on one line with its whitespace collapsed; other annotations and other
 references stay. `--keep-docs` keeps `@doc`, for a model that should read the documentation too.
 The output is valid syntax but not loadable, so the file is never rewritten.
@@ -769,7 +781,7 @@ For a hand-written schema `person.tn` and a self-describing data file `ada.tn`:
 
 ```tson
 !!id:"https://example.com/2027/41/app/person-1.tn"
-!!import:"https://tson.io/2027/41/m/core.tn"
+!!import:"https://tson.io/2027/41/m/numeric.tn"
 !schema {
     person => { name: text  age: int32 }
 }
@@ -787,7 +799,7 @@ $ tson validate --output json person.tn bad.tn   # bad.tn = !!import:"…/person
   "schema_pointer":"/person/name","schema_id":"example.com/2027/41/app/person-1.tn",
   "code":"FIELD_REQUIRED","message":"missing required field 'name' for 'person'",
   "expected":"a value for 'name'","actual":"(missing)","data_position":"2:9:63",
-  "schema_position":"4:5:110"}]}],"errors":[]}
+  "schema_position":"4:17:125"}]}],"errors":[]}
 
 $ tson compile person.tn
 OK
@@ -882,16 +894,19 @@ repositories {
 
 dependencies {
     implementation("io.ltr8:tson:0.41.0-SNAPSHOT")
+    implementation("io.ltr8:ltr8-tson-numeric:0.41.0-SNAPSHOT")   // each library your processor is built over
 }
 ```
 
-`io.ltr8:tson` is the front door and pulls in the rest; depend on a single module directly
-(`io.ltr8:ltr8-internet`, say) if that is all you want. **The jars carry real `module-info.class`es**, so a
+`io.ltr8:tson` is the front door and pulls in the engine; each bundled library is a module of its own
+(`ltr8-tson-numeric`, `ltr8-tson-temporal`, …), taken beside it for the processors built over it. Depend on a single
+module directly (`io.ltr8:ltr8-internet`, say) if that is all you want. **The jars carry real `module-info.class`es**, so a
 consumer works either way — plain classpath, or a `module-info.java` of its own:
 
 ```java
 module my.app {
     requires io.ltr8.tson;            // Tson
+    requires io.ltr8.tson.numeric;    // TsonNumeric.LIBRARY, a library a processor is built over
     requires io.ltr8.tson.compiler;   // ProcessorConfig, Diagnostic, the readers and writers
     requires io.ltr8.tson.tree;       // TsonValue
 }

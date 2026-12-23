@@ -53,8 +53,8 @@ and `tson init-example`'s schema, which pins numeric, temporal and uuid and so h
 does not write Part 2 §13.2's artifact rows, which are edited by hand so the table names the bytes beside it; its Part 1
 and Guide rows stay at the revision those documents are. `tson hash <module>/src/main/resources/<name>.tn` is the check.
 `TsonBundledSchemas`, `TsonNumeric`, `TsonBinary`, `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp`, `TsonDocs`
-and `TsonPolicy` (each of those libraries being its own module's), `InitCommand` and the CLI's `cli.tn` carry the
-published values too, and `CliProcessor` holds cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn
+and `TsonPolicy` (each of those libraries being its own module's), `InitCommand`, `README.md` and the CLI's `cli.tn`
+carry the published values too, and `CliProcessor` holds cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn
 (`SPEC-FEEDBACK.md` #29).
 
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what

@@ -6,8 +6,8 @@
 # the !!import pins of numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn, docs.tn and policy.tn and their
 # own !!id pins (their bytes now differ), the held digest constants (TsonBundledSchemas' META_SHA256, and the SHA256
 # of each library that is a module of its own: TsonNumeric, TsonBinary, TsonTemporal, TsonInternet, TsonUuid,
-# TsonHttp, TsonDocs and TsonPolicy), the getting-started example's pins in InitCommand.java, and cli.tn's pins and
-# CliProcessor's digest of it.
+# TsonHttp, TsonDocs and TsonPolicy), the getting-started example's pins in README.md and InitCommand.java, and cli.tn's
+# pins and CliProcessor's digest of it.
 #
 #   scripts/restamp-bundled-schemas.sh            re-stamp in place
 #   scripts/restamp-bundled-schemas.sh --check    report what is stale, write nothing (exit 1 if any)
@@ -34,7 +34,7 @@ fi
 
 STALE=0
 
-CARRIERS=(tson-cli/src/main/java/io/ltr8/tson/cli/InitCommand.java)
+CARRIERS=(README.md tson-cli/src/main/java/io/ltr8/tson/cli/InitCommand.java)
 
 # The base URL a document identifies itself by: its own !!id with any query stripped. Read rather than
 # hardcoded, so a spec-revision bump moves the identities and this script follows them.
@@ -98,12 +98,19 @@ restamp_constant() {
     echo "restamped: $file -> $name = $want"
 }
 
-# The getting-started example schema, extracted from InitCommand.java's text block, bar its indent.
+# The getting-started example schema, extracted from the README's fenced block. README.md and
+# InitCommand.java carry copies identical bar the text block's indent and their pins, which this script writes, so
+# one is hashed and both are stamped; a divergence between them is caught here rather than shipping two examples.
 example_digest() {
-    local init
+    local readme init unpinned='s/\?sha256=[0-9a-f]{64}//g'
+    readme=$(awk '/^!!id:"https:\/\/example\.com\/.*person\.tn/,/^```$/' README.md | sed '$d')
     init=$(sed -n '/private static final String SCHEMA = """/,/^            """;$/p' \
         tson-cli/src/main/java/io/ltr8/tson/cli/InitCommand.java | sed '1d;$d' | sed 's/^            //')
-    printf '%s\n' "$init" | tail -n +2 | shasum -a 256 | cut -d' ' -f1
+    if [[ $(sed -E "$unpinned" <<< "$readme") != "$(sed -E "$unpinned" <<< "$init")" ]]; then
+        echo "README.md and InitCommand.java carry different example schemas -- reconcile them first" >&2
+        exit 2
+    fi
+    printf '%s\n' "$readme" | tail -n +2 | shasum -a 256 | cut -d' ' -f1
 }
 
 # --- bottom-up: each layer's digest is stamped into the layers above before they are hashed ---

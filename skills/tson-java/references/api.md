@@ -15,8 +15,6 @@ unreachable from another module.
 
 ```java
 public final class Tson {
-    public static Tson standard();                     // ProcessorConfig.defaults()
-    public static Tson of(ProcessorConfig config);     // builder().standard().config(config).build()
     public static Builder builder();                   // the kernel's library alone, ProcessorConfig.defaults()
     public Tson fork();             // a fork of this registry: same config and bind context, compiles afresh
 
@@ -42,8 +40,6 @@ public final class Tson {
     public TsonCompiledSchemaLoader loader();
 
     public static final class Builder {
-        public Builder standard();   // appends numeric.tn, binary.tn, net.tn, uuid.tn, http.tn, docs.tn and core.tn,
-                                     // the standard libraries after the kernel
         public Builder library(TsonLibrary library);         // appended: a library follows every one it imports
         public Builder libraries(List<TsonLibrary> libraries);
         public Builder config(ProcessorConfig config);
@@ -54,18 +50,17 @@ public final class Tson {
 }
 ```
 
-`Tson.standard()` and `Tson.of` return an immutable instance over a fork of the standard library: a locked registry
-holding the eight standard libraries' schemas — meta.tn (the kernel), numeric.tn, binary.tn, net.tn, uuid.tn, http.tn,
-docs.tn and core.tn —
-linked once and shared by every `Tson` over the same libraries in the same order, every registry holding a copy of each
-that shares its linked form. `tson.fork()` is the
+`Tson.builder().build()` returns an immutable instance over a fork of a root holding its libraries' documents: a locked
+registry holding meta.tn (the kernel) and each library it was given, linked once and shared by every `Tson` over the
+same libraries in the same order, every registry holding a copy of each that shares its linked form. `tson.fork()` is the
 per-request instance: it starts with a copy of every schema `tson` holds, and what it resolves afterwards stays its
 own, so two requests may send different documents under one `!!id`.
-`Tson.builder()` serves the libraries it is given and no others: `Tson.builder().library(StandardLibraries.NUMERIC)
-.build()` holds meta.tn and numeric.tn, and refuses a schema importing temporal.tn as `SCHEMA_NOT_PERMITTED`, as
-`Tson.of` does: temporal.tn is no standard library, and a `Tson` reads its types, a schemaless `!date` included, only
-when built with `TsonTemporal.LIBRARY`. A library of one's own is `TsonLibrary.of(id, sha256, () -> text).build()` (or
-`of(id, sha256, anchor, resource)`, a classpath resource; the builder also states the document's atoms as
+`Tson.builder()` serves the libraries it is given and no others: `Tson.builder().library(TsonNumeric.LIBRARY)
+.build()` holds meta.tn and numeric.tn, and refuses a schema importing temporal.tn as `SCHEMA_NOT_PERMITTED`; a `Tson`
+reads temporal.tn's types, a schemaless `!date` included, only when built with `TsonTemporal.LIBRARY`, and one built
+with no library has the kernel's names alone, so a schemaless `!uuid` is `UNKNOWN_TYPE_REF` there. A library of
+one's own is `TsonLibrary.of(id, sha256, () -> text).build()` (or `of(id, sha256, anchor, resource)`, a classpath
+resource; the builder also states the document's atoms as
 `AtomLibrary.Builder` does), and a schema importing it loads under the default source. A library states the classes its
 entries bind to, in any package: every `family` body and `binds(Class)` under the name its `@Typename` declares, and
 `binds("geo.waypoint", Waypoint.class)` under the stated entry of its own document, for a class you do not own. A name
@@ -74,8 +69,8 @@ library fixes those names and every name its document declares at a path:
 they bind there, and one no class binds is refused. A consumer's binder answering another class for a name the library
 binds fails `build()` with `IllegalArgumentException`, naming both classes: drop that binding, or build without the
 library; answering the library's own class is fine. A host class it reads from string content, or states with
-`scalar(Class)`, binds as one value in the `Tson`'s context. Only the standard list shares its root across the
-process; any other links its own at each `build()`.
+`scalar(Class)`, binds as one value in the `Tson`'s context. Builds over one list of libraries share one root, whatever their
+config, while that list is among those built over most recently; any other links its own at `build()`.
 `tson.lock()` closes the library ([TSON-SCHEMA] §10.1): it compiles every schema the instance holds in tree and bind
 mode, throwing the first failure (`lock(receiver)` reports each, at its schema's root), and from then on loads
 nothing. A document naming a schema it does not hold is `SCHEMA_NOT_PERMITTED`, with nothing fetched, the message
@@ -124,8 +119,8 @@ public final class ProcessorConfig {                 // io.ltr8.tson.base
 ```
 
 **It is a value, not a builder** — every setter returns a new instance and there is no `build()`.
-Construction belongs to whichever encoding is being built: `Tson.of(config)` for TSON text,
-`Json.of(config)` for JSON, from the same value. The three policy components each derive from what is
+Construction belongs to whichever encoding is being built: `Tson.builder().config(config)` for TSON text,
+`Json.of(config, libraries)` for JSON, from the same value. The three policy components each derive from what is
 already stated rather than replacing it, so a piecewise configuration and a composed one agree.
 
 Where schemas come from is one value: `withSchemaAccess(SchemaAccess.httpSchemas(hosts…))`,
@@ -326,8 +321,7 @@ public final class TokenPolicy {                           // §8.2's token poli
 Which tokens each atom family accepts and what host value results, over a `String`, shared by both
 encodings. The contract, `AtomType` and its exceptions, the `AtomVocabulary` a list of libraries' atoms make, and
 `AtomParsers` (a resolved body to its parser) are here; the kernel's parsers are in the unexported
-`io.ltr8.tson.schema.atom.parser`, and every other library's in its own module. `StandardAtoms.VOCABULARY`
-(`tson-atom`, `io.ltr8.tson.atom`) is the standard list's.
+`io.ltr8.tson.schema.atom.parser`, and every other library's in its own module.
 `!rational` and `!complex` read to `ltr8-number`'s `Rational` and `Complex` (below), the network atoms to
 `ltr8-internet`'s values and the JDK's `Inet4Address`/`Inet6Address`.
 
@@ -386,9 +380,8 @@ class.
 
 ```java
 public final class TsonTreeReader {
-    public TsonTreeReader();                                  // standalone = schemaless (Class 1), defaults
-    public TsonTreeReader(ProcessorPolicy policy);            // schemaless, under policy
-    public TsonTreeReader(TsonCompiledSchemaRegistry tree);   // under the registry's policy, and no other
+    public TsonTreeReader(TsonCompiledSchemaRegistry tree);   // under the registry's policy, and no other; what
+                                                              // tson.treeReader() builds
 
     public TsonTreeReader withSchema(String schemaUri);
     public TsonTreeReader withImports(List<String> imports);  // several, read as one namespace
@@ -407,9 +400,6 @@ public final class TsonTreeReader {
 }
 
 public final class TsonObjectReader {
-    public TsonObjectReader();
-    public TsonObjectReader(DataBindContext context);
-    public TsonObjectReader(DataBindContext context, ProcessorPolicy policy);
     public TsonObjectReader(TsonCompiledSchemaRegistry bind);  // the context and policy bind's schemas link under
     // the same derivations and policy accessors, plus:
     public TsonObjectReader ignoringUnknownFields();          // schemaless only: drop, don't report
@@ -424,8 +414,8 @@ public final class TsonObjectReader {
 
 Every derivation returns a **new** reader and leaves the original alone; derived readers share the
 original's compiled-schema registry, so a schema compiles once per `Tson`, not once per reader. No reader derives
-a policy: one over a registry reads under the registry's, the policy its schemas were linked under, and a
-schemaless one under the policy it was constructed with.
+a policy: every reader is over a registry and reads under the registry's, the policy its schemas were linked under.
+A document importing nothing is read schemalessly, with the built-in names of the libraries the registry holds.
 
 `readDocument` returns what the read *established* about the document, not just its value:
 
@@ -448,6 +438,7 @@ rejected. The facades do it; a caller driving the stream directly must.
 
 ```java
 public final class TsonTreeWriter {
+    public TsonTreeWriter(TsonCompiledSchemaRegistry registry);   // writes the atoms its libraries declare
     public TsonTreeWriter describing(String schemaUri);      // adds !!import
     public TsonTreeWriter identifiedBy(String documentId);   // adds !!id
     public String toTson(TsonValue|TsonDocument value);
@@ -457,8 +448,6 @@ public final class TsonTreeWriter {
 
 public final class TsonObjectWriter {
     public TsonObjectWriter(TsonCompiledSchemaRegistry bind);  // bind mode; its context, never a second
-    public TsonObjectWriter();                                  // schemaless
-    public TsonObjectWriter(DataBindContext context);           // schemaless
     public TsonObjectWriter describing(String schemaUri, String rootTypeName);   // both, always
     public TsonObjectWriter describing(TsonSchema schema, String rootTypeName); // + tags at an extern
     public TsonObjectWriter identifiedBy(String documentId);
@@ -575,14 +564,13 @@ everything, are fail-fast by design.
   `FieldName`, `TokenEvent`, `VoidEvent`,
   `EmptyBraceEvent`, `TypeRef`,
   `AnnotationStart`/`End`; `TsonEventSource`, `ListEventSource`.
-- `io.ltr8.tson.compiler.config` — `ResolverBindContext` (`defaultContext()`, `registerDefaults(builder[,
-  libraries])`, `registerAbsent(builder[, libraries])`: the schema pipeline's own bind context, the libraries'
-  scalars among it), `SchemaModelNameBinder` (`INSTANCE`, `of(libraries)`, `defaultContext()`,
-  `contextExtendedWith(binder)`, `extendedWith(binder[, libraries])`, `over(context[, libraries])`: every entry of
-  meta.tn bound to the schema model by its path (`unicode.text_type` to `io.ltr8.tson.schema.unicode.TextType`),
+- `io.ltr8.tson.compiler.config` — `ResolverBindContext` (`registerDefaults(builder, libraries)`,
+  `registerAbsent(builder, libraries)`: the schema pipeline's own bind context, the libraries' scalars among it),
+  `SchemaModelNameBinder` (`of(libraries)`, `extendedWith(binder, libraries)`, `over(context, libraries)`: every entry
+  of meta.tn bound to the schema model by its path (`unicode.text_type` to `io.ltr8.tson.schema.unicode.TextType`),
   each name a library binding classes fixes bound to its class (`numeric.integer_type` to `IntegerType`), every
-  other name to the consumer's; a form with no libraries takes `StandardLibraries.ALL` — `over` is what
-  `Tson.Builder.build()` builds its one context with), and `SourcePositionStringBridge`.
+  other name to the consumer's — `over` is what `Tson.Builder.build()` builds its one context with), and
+  `SourcePositionStringBridge`.
 
 ---
 
@@ -688,10 +676,10 @@ public final class TsonSchemaRegistry implements TsonSchemaLoader {
 }
 
 public final class TsonBundledSchemas {
-    public static final String META_ID / CORE_ID;                                  // META_ID: kernel
-    public static final String META_SHA256 / CORE_SHA256;
+    public static final String META_ID;                 // the kernel
+    public static final String META_SHA256;
     public static boolean isKernel(String identity);    // meta.tn, the one kernel document, pre-loaded
-    public static String fetch(String uri);             // the two above; the other bundled documents are their
+    public static String fetch(String uri);             // meta.tn's text; the other bundled documents are their
                                                         // libraries' (TsonNumeric, TsonTemporal, TsonInternet,
                                                         // TsonUuid, TsonHttp, TsonPolicy)
 }
@@ -720,17 +708,15 @@ public final class TsonLibrary {                        // one pre-loaded docume
 ```
 
 `TsonKernel.LIBRARY` (`tson-schema`, `io.ltr8.tson.schema`) is meta.tn's, the kernel's, which every list starts with.
-`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds `NUMERIC`, `BINARY`, `NET`, `UUID`, `HTTP`, `DOCS` and
-`CORE` as `TsonLibrary` values, and `ALL`, the eight in dependency order, the kernel's first. `NUMERIC` is
-`TsonNumeric.LIBRARY`, of the module `ltr8-tson-numeric` (`io.ltr8.tson.numeric`), which holds numeric.tn whole (`ID`,
-`SHA256`, `LIBRARY`, as `TsonTemporal` below); `NET` is `TsonInternet.LIBRARY`, of the module `ltr8-tson-internet`
-(`io.ltr8.tson.internet`), which holds net.tn whole on the same terms; `BINARY` is `TsonBinary.LIBRARY`
-(`ltr8-tson-binary`, `io.ltr8.tson.binary`, binary.tn), `UUID` `TsonUuid.LIBRARY` (`ltr8-tson-uuid`,
-`io.ltr8.tson.uuid`, uuid.tn) and `HTTP` `TsonHttp.LIBRARY` (`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn), on the
-same terms. `tson-atom` requires the five transitively, core.tn importing their documents. `DOCS` is `TsonDocs.LIBRARY`
-(`ltr8-tson-docs`, `io.ltr8.tson.docs`, docs.tn), the documentation annotations and no atom or record, which core.tn
-imports too. temporal.tn is no standard library: its `TsonLibrary` is `TsonTemporal.LIBRARY`, of the module
-`ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and which the `tson` command composes:
+Every other bundled document is a library of its own module, which a processor holds only when built with it and the
+`tson` command composes. `TsonNumeric.LIBRARY`, of the module `ltr8-tson-numeric` (`io.ltr8.tson.numeric`), holds
+numeric.tn whole (`ID`, `SHA256`, `LIBRARY`, as `TsonTemporal` below); `TsonInternet.LIBRARY`, of the module
+`ltr8-tson-internet` (`io.ltr8.tson.internet`), holds net.tn whole on the same terms; `TsonBinary.LIBRARY`
+(`ltr8-tson-binary`, `io.ltr8.tson.binary`, binary.tn), `TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`,
+uuid.tn) and `TsonHttp.LIBRARY` (`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn) are on the same terms, and
+`TsonDocs.LIBRARY` (`ltr8-tson-docs`, `io.ltr8.tson.docs`, docs.tn) holds the documentation annotations and no atom or
+record. temporal.tn's `TsonLibrary` is `TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal`
+(`io.ltr8.tson.temporal`), which holds temporal.tn whole:
 
 ```java
 public final class TsonTemporal {
@@ -744,7 +730,7 @@ public final class TsonTemporal {
 `policy.token_policy`, `policy.identifier_policy` (`level`, `per_segment`, `skeleton_distinctness`, `permitting`),
 `policy.limit` (a positive `int64`), `policy.limits` and `policy.processor` — so a policy is stated in one shape; the
 CLI's `diagnostics.tn` imports it for its report's `policy` field. No document selects the policy it is judged under.
-Nor is it a standard library: its `TsonLibrary` is `TsonPolicy.LIBRARY`, of the module `ltr8-tson-policy`
+Its `TsonLibrary` is `TsonPolicy.LIBRARY`, of the module `ltr8-tson-policy`
 (`io.ltr8.tson.policy`), which the `tson` command composes, and it binds each entry to a class, so a `Tson` built with
 it reads a policy document into them with no binding of yours, and refuses at `build()` a binder of yours answering
 another class for one:
@@ -1465,8 +1451,8 @@ dependency on `tson-compiler`**. Exports `io.ltr8.tson.json`, `io.ltr8.tson.json
 
 ```java
 public final class Json {
-    public static Json standard();                      // a bare bind context, default policy; schemaless
-    public static Json of(ProcessorConfig config);      // the same value Tson.of takes; schemaless
+    public static Json of(ProcessorConfig config, List<TsonLibrary> libraries);   // the value Tson.builder() takes,
+                                                        // and the atoms of the libraries named; schemaless
     public static Json of(TsonSchemaRegistry schemas);  // tson.schemaRegistry(): its schemas, under its config
 
     public JsonTreeReader   treeReader();
@@ -1486,15 +1472,14 @@ public final class JsonTreeReader {         // standard(), standard(policy); wit
     public JsonValue read(String|InputStream|ByteSource source);
     public JsonValue readAs(String|InputStream|ByteSource source, String rootType);   // schema-directed
 }
-public final class JsonObjectReader {       // standard([policy]), using(context[, policy]); withDiagnostics,
-                                            // ignoringUnknownFields,
+public final class JsonObjectReader {       // json.objectReader(); withDiagnostics, ignoringUnknownFields,
                                             // withSchema(uri) -- from Json.of(schemaRegistry).objectReader()
     public <T> T read(String|InputStream|ByteSource source, Class<T> type);                  // the class is the schema
     public <T> T readAs(String|InputStream|ByteSource source, String typeName, Class<T> type);  // schema-directed
 }
 public final class JsonTreeWriter {          // indented(), indented(indent)
     public String toJson(JsonValue v);  public void write(JsonValue v, OutputStream|Appendable|ByteSink out); }
-public final class JsonObjectWriter {        // standard(), using(context), indented(…), strippingAnnotations()
+public final class JsonObjectWriter {        // json.objectWriter(); indented(…), strippingAnnotations()
     public String toJson(Object v);     public void write(Object v, OutputStream|Appendable|ByteSink out); }
 
 public sealed interface JsonValue           // io.ltr8.tson.json.tree
