@@ -4,8 +4,8 @@ Module by module. Javadoc on the source is the authority where this and the code
 build` runs javadoc**, so a dangling `{@link}` fails the build.
 
 Only the packages listed here are exported. JPMS enforcement is real, not convention — `tson-compiler`'s
-`lexer`, `atom`, `base`, `reader`, `resolver` and `writer`, and `tson-atom`'s `parser`, are genuinely unreachable
-from another module.
+`lexer`, `atom`, `base`, `reader`, `resolver` and `writer`, and `tson-schema`'s `schema.atom.parser`, are genuinely
+unreachable from another module.
 
 ---
 
@@ -321,18 +321,22 @@ public final class TokenPolicy {                           // §8.2's token poli
 
 ---
 
-## `io.ltr8.tson.atom` (module `tson-atom`) — the built-in atom vocabulary
+## `io.ltr8.tson.schema.atom` (module `tson-schema`) — the built-in atom vocabulary
 
 Which tokens each atom family accepts and what host value results, over a `String`, shared by both
-encodings. Exports `io.ltr8.tson.atom`; the per-family parsers are in the unexported `parser` package. The contract
-they implement, `AtomType` and its exceptions, is `tson-schema`'s `io.ltr8.tson.schema.atom`.
+encodings. The contract, `AtomType` and its exceptions, the `AtomVocabulary` a list of libraries' atoms make, and
+`AtomParsers` (a resolved body to its parser) are here; the kernel's parsers are in the unexported
+`io.ltr8.tson.schema.atom.parser`, and every other library's in its own module. `StandardAtoms.VOCABULARY`
+(`tson-atom`, `io.ltr8.tson.atom`) is the standard list's.
 `!rational` and `!complex` read to `ltr8-number`'s `Rational` and `Complex` (below), the network atoms to
 `ltr8-internet`'s values and the JDK's `Inet4Address`/`Inet6Address`.
 
 ```java
 public interface AtomType<T> { … }                 // an atom's parsing contract over text (§5.2)
-public final class VocabularyAtoms {                // the atom host classes, and how each binds
-    public static Map<Class<?>, WrittenAtom> defaults(); … }
+public final class AtomVocabulary {                 // the atoms of a list of libraries, each key stated once
+    public Optional<AtomType<?>> forName(String name);  // also forStringContent, forNumberContent and
+                                                        // forTypedPosition(Class<?> host)
+    public Map<Class<?>, WrittenAtom> writes(); … }     // how each host class is written
 public sealed abstract class AtomTypeException extends RuntimeException
         permits AtomParseException, AtomValidationException { public String expected(); }
 ```
@@ -692,6 +696,10 @@ public final class TsonBundledSchemas {
                                                         // TsonUuid, TsonHttp, TsonPolicy)
 }
 
+public final class TsonKernel {
+    public static final TsonLibrary LIBRARY;            // meta.tn's and its atoms; every list of libraries starts with it
+}
+
 public final class TsonLibrary {                        // one pre-loaded document; no equals
     public static Builder of(String id, String sha256, Supplier<String> text);
     public static Builder of(String id, String sha256, Class<?> anchor, String resource);
@@ -711,17 +719,17 @@ public final class TsonLibrary {                        // one pre-loaded docume
 }
 ```
 
-`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds the seven as `TsonLibrary` values, `META`, `NUMERIC`,
-`BINARY`, `NET`, `UUID`, `HTTP`, `CORE`, and `ALL` in dependency order. `NUMERIC` is `TsonNumeric.LIBRARY`, of the
-module `ltr8-tson-numeric` (`io.ltr8.tson.numeric`), which holds numeric.tn whole (`ID`, `SHA256`, `LIBRARY`, as
+`TsonKernel.LIBRARY` (`tson-schema`, `io.ltr8.tson.schema`) is meta.tn's, the kernel's, which every list starts with.
+`StandardLibraries` (`tson-atom`, `io.ltr8.tson.atom`) holds `NUMERIC`, `BINARY`, `NET`, `UUID`, `HTTP` and `CORE` as
+`TsonLibrary` values, and `ALL`, the seven in dependency order, the kernel's first. `NUMERIC` is `TsonNumeric.LIBRARY`,
+of the module `ltr8-tson-numeric` (`io.ltr8.tson.numeric`), which holds numeric.tn whole (`ID`, `SHA256`, `LIBRARY`, as
 `TsonTemporal` below); `NET` is `TsonInternet.LIBRARY`, of the module `ltr8-tson-internet` (`io.ltr8.tson.internet`),
-which holds net.tn whole on the same terms; `BINARY` is `TsonBinary.LIBRARY` (`ltr8-tson-binary`,
-`io.ltr8.tson.binary`, binary.tn), `UUID` `TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`, uuid.tn) and
-`HTTP` `TsonHttp.LIBRARY` (`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn), on the same terms. `tson-atom` requires
-the five transitively,
-core.tn importing their documents. temporal.tn is no standard library: its `TsonLibrary` is
-`TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and
-which the `tson` command composes:
+which holds net.tn whole on the same terms; `BINARY` is `TsonBinary.LIBRARY` (`ltr8-tson-binary`, `io.ltr8.tson.binary`,
+binary.tn), `UUID` `TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`, uuid.tn) and `HTTP` `TsonHttp.LIBRARY`
+(`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn), on the same terms. `tson-atom` requires the five transitively, core.tn
+importing their documents. temporal.tn is no standard library: its `TsonLibrary` is `TsonTemporal.LIBRARY`, of the
+module `ltr8-tson-temporal` (`io.ltr8.tson.temporal`), which holds temporal.tn whole and which the `tson` command
+composes:
 
 ```java
 public final class TsonTemporal {

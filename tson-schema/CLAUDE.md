@@ -5,11 +5,22 @@ are declared in (`schema.meta`, `unicode`; `schema.atom` holds the atom contract
 mechanics; numeric.tn's, binary.tn's, temporal.tn's, net.tn's, uuid.tn's and http.tn's records are each their library
 module's),
 `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`, `TsonBundledSchemas`, and `schema.resolved`, exported to
-`tson-compiler` alone. Read
+`tson-compiler` alone. And the kernel's library, `TsonKernel`: its parsers in the unexported `schema.atom.parser`, and
+in `schema.atom` `AtomParsers`, `AtomRefusal`, §7.7's name grammar (`IdentifierGrammar`) and a reference's
+(`ReferenceGrammar`). Read `design/base-types-and-atom-vocabulary.md` for the atoms,
 `design/linking-and-compilation.md` for the registry and identity, `design/namespace-types-and-value-entries.md` for
 `NamespaceBody`, `Namespace` and `ValueEntry`, `design/parametric-records.md` for a parametric record (`RecordBody`
 with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 
+- Knows no standard list and no library but the kernel: nothing here names `tson-atom` or an `ltr8-tson-*` module, and a
+  kernel constant reads in the kernel's own atoms (`AtomParsers.forType(Top)`). A test of a kernel parser composes
+  `TsonKernel.LIBRARY`; one needing another library's atoms belongs in `tson-atom`.
+- `AtomType` takes text only. Anything depending on *how* a token was written (`value`, `Token`) stays in the encoding.
+- `AtomParsers` is the one answer to "which parser reads this body"; the compiled readers and the linker both ask it.
+- Pattern facets are `String`, matched through `ltr8-iregex` (I-Regexp) — never `java.util.regex`.
+- `IdentifierGrammar.PROFILE` is built from `IdentifierType.IDENTIFIER`, never restated; `validate`/`hygiene` report
+  and never throw.
+- `expected` on a refusal is the constraint that failed, from `AtomTypeException`'s six shapes — never the type's name.
 - Names no `tson-compiler` type — the engine depends on this module, not the reverse. Where a compiler type is needed
   structurally, declare a stand-in (`schema.meta.Token`, `tson-base`'s `SourcePosition`).
 - A class lives in the package of the namespace its entry is declared in, so the binder reaches a kernel class by

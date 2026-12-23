@@ -15,7 +15,7 @@ import io.ltr8.tson.schema.meta.Top;
  * <p><b>§5.1 is why this is so small.</b> "Where a family's rules admit a string, the string's content is
  * handed to the atom's own parser exactly as a TSON quoted token's text would be" -- so this encoding adds no
  * atom grammar of its own, and every family's acceptance set, error split and constraint checking are the
- * shared vocabulary's ({@code tson-atom}). What is genuinely this encoding's is only which of JSON's kinds
+ * shared vocabulary's ({@code AtomVocabulary}). What is genuinely this encoding's is only which of JSON's kinds
  * reach the parser at all, which is what these five members say.
  *
  * <p>A number reaches the parser as its <b>literal</b>, never through a host numeric type: §3.1 requires a

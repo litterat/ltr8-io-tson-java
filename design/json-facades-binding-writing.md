@@ -17,8 +17,8 @@ Design notes for `tson-json`'s front door — `Json` and its two readers — the
 - A facade owns the document (entry points, framing, configuration); an engine binds or writes one value and stops.
   The pull past the root value is what rejects trailing content, and only a facade makes it.
 - A member the class does not declare refuses the document; `ignoringUnknownFields()` is the derived opt-out.
-- The target picks the parser and the JSON kind decides only whether the content is admitted; `HostAtoms`' number-content
-  and string-content indices are disjoint (`HostAtomsTest.no_host_type_is_in_both_indices`).
+- The target picks the parser and the JSON kind decides only whether the content is admitted; the vocabulary's
+  number-content and string-content indices are disjoint (`StandardAtomsByHostClassTest.no_host_type_is_in_both_indices`).
 - Numbers convert exactly or error, each by its family's own contract; `float`/`double` round by theirs.
 - A union target is refused on read and a choice on write, because nothing in a Java class states §8.2's condition.
 - `JsonDataEmitter` owns every separator; every byte sink is UTF-8, each `write` to one flushes, and none is closed here.
@@ -170,7 +170,7 @@ an `AtomType` about JSON kinds.
 The vocabulary's host-class indices supply both halves: `forNumberContent` for §5.3's exact tier and §5.4's
 approximate one, `forStringContent` for §5.6's string-content families. The two indices are disjoint so that `"123"`
 cannot become a `BigInteger` because a field is declared one. The number index maps a Java type to the family of that
-width (`int` → `int32`, `BigDecimal` → `number`, every primitive beside its box); `HostAtoms`' Javadoc states the
+width (`int` → `int32`, `BigDecimal` → `number`, every primitive beside its box); `TsonNumeric`'s Javadoc states the
 mapping and why it is an interpretation. **The text encoding does not consult it and must not**: [TSON-DATA] §4
 classifies an untyped token first there, and the target is a narrowing question afterwards (`AtomBinder`).
 

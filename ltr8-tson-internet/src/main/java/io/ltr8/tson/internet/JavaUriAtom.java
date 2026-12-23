@@ -11,8 +11,9 @@ import java.util.Optional;
 /**
  * A URI or IRI family read into {@code java.net.URI}: the family judges the text, and the value it reads to is then
  * held as a {@code URI} by {@link Iri#toJavaUri}, or refused as a binding failure ({@link IllegalArgumentException})
- * where RFC 2396 cannot hold it. A host type's entry in its own right ({@code HostAtoms}), so it answers {@link
- * #boundTo} as a family does: {@code URI} itself, the {@link Iri} the family reads, and the text as written.
+ * where RFC 2396 cannot hold it. A host type's entry in its own right ({@link TsonInternet#LIBRARY} reads {@code URI}
+ * through it), so it answers {@link #boundTo} as a family does: {@code URI} itself, the {@link Iri} the family reads,
+ * and the text as written.
  *
  * <p>A {@code URI} is written as {@link Iri#fromJavaUri} reads it under the family's grammar, which is the text that
  * reads back to an equal {@code URI}, and one the grammar does not admit is a {@link

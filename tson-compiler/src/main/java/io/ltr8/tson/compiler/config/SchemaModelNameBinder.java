@@ -9,6 +9,7 @@ import io.ltr8.tson.compiler.ast.schema.SchemaMapDef;
 import io.ltr8.tson.compiler.library.LibraryMemo;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.schema.SchemaPaths;
 import io.ltr8.tson.schema.TsonBundledSchemas;
@@ -246,7 +247,7 @@ public final class SchemaModelNameBinder {
 
         private static Set<String> kernel() {
             Set<String> names = new LinkedHashSet<>();
-            declarations(StandardLibraries.META).forEach((name, declaration) -> {
+            declarations(TsonKernel.LIBRARY).forEach((name, declaration) -> {
                 if (!(declaration.typeDef() instanceof SchemaMapDef)) {
                     names.add(name);
                 }

@@ -1,7 +1,7 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.bind.DataClassBridge;
-import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.Diagnostic;

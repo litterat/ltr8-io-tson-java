@@ -7,9 +7,8 @@ sourceSets["test"].java.srcDir("src/testShared/java")
 dependencies {
     implementation(project(":tson-base"))
     implementation(project(":tson-schema"))
-    // The built-in atom vocabulary -- which tokens each family accepts and what host value results. A
-    // module of its own rather than a package here because [TSON-JSON] §5.1 makes it the type system's
-    // rather than this encoding's, so tson-json reads the same families without depending on this engine.
+    // The standard list: the libraries a registry over no list of its own and the schemaless front doors compose,
+    // and the vocabulary they make.
     implementation(project(":tson-atom"))
     // Which host class each schema entry binds to, loaded once per bind compile: the answer this engine's bind
     // readers are built from, shared with tson-json so the two encodings bind by one implementation. Public

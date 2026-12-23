@@ -56,7 +56,7 @@ checking, not shared code (`CrossEncodingParityTest`'s Javadoc); a local test, b
 about two encodings.
 
 - **Scope is what is written twice**: closure, duplicate members, §5.2's field states, injection, the FIXED check,
-  group multiplicity, container size and arity. Not the atom vocabulary — `tson-atom` is one implementation both call,
+  group multiplicity, container size and arity. Not the atom vocabulary — it is one implementation both call,
   and asserting it here would test shared code twice.
 - **The codes most easily given differently** are what it pins: a size facet is a constraint code, never
   `TYPE_MISMATCH`; an absent element or tuple slot is `FIELD_REQUIRED`. Where the two disagree the JSON reader moves:
@@ -80,7 +80,7 @@ Both front doors register the standard libraries' scalars on the context they ar
 string's content to the atom's own parser as a TSON quoted token's text would be: which families a reader binds is
 the type system's property, not the encoding's, and a `UUID` component must not be a scalar at one door and taken
 apart at the other. The conversion is the family's,
-through `HostAtoms` (`design/json-facades-binding-writing.md`).
+through the vocabulary's host-class indices (`design/json-facades-binding-writing.md`).
 
 ## The on-ramp, and what it constrains
 

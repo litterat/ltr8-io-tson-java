@@ -26,7 +26,7 @@ import io.ltr8.bind.DataClassTuple;
 import io.ltr8.bind.DataClassUnion;
 import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.ast.TokenValue;
-import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.compiler.base.AtomBinder;

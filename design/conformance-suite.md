@@ -22,17 +22,17 @@ Separate from the fine-grained unit tests, these run every vector in the sibling
 tests — a conformance/integration check against an external, language-agnostic, spec-derived fixture set,
 to catch drift against the spec.
 
-**Two runners, split by conformance class and therefore by module.** `ConformanceSuiteTest`
-(`tson-compiler`) runs `class1/` against the real `Lexer`/`TsonDataParser`/`BaseTypeResolver`/
-`BuiltinTypeVocabulary`. `Class2ConformanceSuiteTest` (`tson`) runs `class2/` against the `Tson` front
-door, because a Class 2 vector is about a phase boundary — did this schema resolve, did it link, does this
-document validate against it — and those boundaries are `Tson.validateSchema`/`Tson.validate`'s to own,
-not a test's to reassemble. What the two share lives in `tson-compiler/src/testShared`, added to both test
-source sets: `SuiteCheckout` (finding the corpus), `Sidecar` (reading a sidecar and its subject's bytes) and
-`Vectors` (walking the tree). A subject is a complete document, importing what it needs: the runner splices nothing
-into it (`Sidecar.subjectBytes`/`subjectSource`), and no sidecar carries a `meta`, `import` or `schema` field.
-One statement of the corpus's contract rather than two, which is what `RUNNER.md` exists to keep from drifting — the
-first two runners written against its prose had already disagreed about what a subject even is.
+**Two runners, split by conformance class and therefore by module.** `ConformanceSuiteTest` (`tson-compiler`) runs
+`class1/` against the real `Lexer`/`TsonDataParser`/`BaseTypeResolver` and the standard libraries' and temporal.tn's
+atom vocabulary (`WithTemporal.VOCABULARY`). `Class2ConformanceSuiteTest` (`tson`) runs `class2/` against the `Tson`
+front door, because a Class 2 vector is about a phase boundary — did this schema resolve, did it link, does this
+document validate against it — and those boundaries are `Tson.validateSchema`/`Tson.validate`'s to own, not a test's to
+reassemble. What the two share lives in `tson-compiler/src/testShared`, added to both test source sets: `SuiteCheckout`
+(finding the corpus), `Sidecar` (reading a sidecar and its subject's bytes) and `Vectors` (walking the tree). A subject
+is a complete document, importing what it needs: the runner splices nothing into it
+(`Sidecar.subjectBytes`/`subjectSource`), and no sidecar carries a `meta`, `import` or `schema` field. One statement of
+the corpus's contract rather than two, which is what `RUNNER.md` exists to keep from drifting — the first two runners
+written against its prose had already disagreed about what a subject even is.
 
 **The corpus states its own contract, and this runner obeys it rather than inferring it.**
 `schemas/<layer>-sidecar.tn` gives each layer's sidecar shape and every sidecar names one with

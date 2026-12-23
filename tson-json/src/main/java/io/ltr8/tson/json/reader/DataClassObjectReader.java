@@ -2,7 +2,7 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
-import io.ltr8.tson.atom.IdentifierGrammar;
+import io.ltr8.tson.schema.atom.IdentifierGrammar;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataBindContext;

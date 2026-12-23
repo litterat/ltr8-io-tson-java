@@ -17,7 +17,7 @@ import io.ltr8.unicode.units.Quote;
  * fully unconstrained.
  *
  * <p><b>Host type is {@link String}</b>, not a byte array. Java has no MAC-address type to map onto, and
- * {@code byte[]} is already spoken for: {@code VocabularyAtoms} maps it to {@code binary}/{@code !base64},
+ * {@code byte[]} is already spoken for: binary.tn's library writes it as {@code !bytes},
  * so a six-byte MAC would write back as base64 and stop round-tripping. Plain {@code String} also binds
  * generically with no {@code DataBridge}, the same reasoning {@code RegexParser} records for its own host
  * type.

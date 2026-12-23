@@ -1,13 +1,14 @@
 package io.ltr8.tson.atom;
 
-import io.ltr8.tson.atom.parser.EnumParser;
-import io.ltr8.tson.atom.parser.TextParser;
+import io.ltr8.tson.schema.atom.parser.EnumParser;
+import io.ltr8.tson.schema.atom.parser.TextParser;
 import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.numeric.schema.DecimalType;
 import io.ltr8.tson.numeric.schema.FloatType;
 import io.ltr8.tson.numeric.schema.IntegerSize;
 import io.ltr8.tson.numeric.schema.IntegerType;
+import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -43,7 +44,7 @@ class AtomTypeExceptionTest {
     }
 
     private static AtomType<?> numeric(Top body) {
-        return AtomParsers.forType(body).orElseThrow();
+        return AtomParsers.forType(StandardAtoms.VOCABULARY, body).orElseThrow();
     }
 
     private static AtomTypeException rejecting(AtomType<?> type, String text) {
@@ -137,9 +138,9 @@ class AtomTypeExceptionTest {
         assertEquals("an RFC 3339 full-date",
                 rejecting(TEMPORAL.forName("date").orElseThrow(), "not-a-date").expected());
         assertEquals("an integer or based-integer form", rejecting(numeric(IntegerType.UNCONSTRAINED), "twelve").expected());
-        assertEquals("a UUID", rejecting(BuiltinTypeVocabulary.lookup("uuid").orElseThrow(), "nope").expected());
+        assertEquals("a UUID", rejecting(StandardAtoms.VOCABULARY.forName("uuid").orElseThrow(), "nope").expected());
         assertEquals("an EUI-48 MAC address",
-                rejecting(BuiltinTypeVocabulary.lookup("mac").orElseThrow(), "nope").expected());
+                rejecting(StandardAtoms.VOCABULARY.forName("mac").orElseThrow(), "nope").expected());
     }
 
     // ── A prohibition ────────────────────────────────────────────────────

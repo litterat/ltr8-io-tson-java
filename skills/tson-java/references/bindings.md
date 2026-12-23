@@ -50,7 +50,7 @@ component still resolves eagerly.
 
 ## The built-in atom vocabulary → Java
 
-What each atom's parser hands back (`tson-atom`'s `io.ltr8.tson.atom.parser`, and `ltr8-tson-numeric`'s,
+What each atom's parser hands back (`tson-schema`'s `io.ltr8.tson.schema.atom.parser`, and `ltr8-tson-numeric`'s,
 `ltr8-tson-binary`'s,
 `ltr8-tson-temporal`'s, `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, one parser per family) —
 the host type a tree read holds (`as(Class)`) and a bound component declares.

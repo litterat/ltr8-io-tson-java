@@ -11,6 +11,7 @@ import io.ltr8.tson.base.policy.LimitsPolicy;
 import io.ltr8.tson.base.policy.ProcessorPolicy;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.compiler.*;
 import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
@@ -142,7 +143,7 @@ public final class Tson {
 
     /**
      * A builder of a {@code Tson} over the libraries it is given, starting with the kernel's ({@link
-     * StandardLibraries#META}) alone and the defaults: {@code Tson.builder().library(StandardLibraries.NUMERIC)
+     * TsonKernel#LIBRARY}) alone and the defaults: {@code Tson.builder().library(StandardLibraries.NUMERIC)
      * .build()} serves meta.tn and numeric.tn and nothing else.
      */
     public static Builder builder() {
@@ -152,7 +153,7 @@ public final class Tson {
     /** Builds a {@code Tson}: each library is loaded after those before it, so it follows every one it imports. */
     public static final class Builder {
 
-        private final List<TsonLibrary> libraries = new ArrayList<>(List.of(StandardLibraries.META));
+        private final List<TsonLibrary> libraries = new ArrayList<>(List.of(TsonKernel.LIBRARY));
         private ProcessorConfig config = ProcessorConfig.defaults();
 
         private Builder() {
@@ -166,7 +167,7 @@ public final class Tson {
 
         /**
          * Appends the standard libraries after the kernel, in their order: numeric.tn, binary.tn, net.tn, uuid.tn,
-         * http.tn and core.tn ({@link StandardLibraries#ALL} past {@link StandardLibraries#META}). A library of the
+         * http.tn and core.tn ({@link StandardLibraries#ALL} past {@link TsonKernel#LIBRARY}). A library of the
          * caller's own that imports any of them is appended after this.
          */
         public Builder standard() {

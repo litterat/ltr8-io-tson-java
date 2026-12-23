@@ -9,7 +9,7 @@ import io.ltr8.tson.base.Diagnostic;
  *
  * <p>That split is why this exists as a value rather than as a {@code Diagnostic} factory: a rule can be
  * stated once, in one place, for every encoding, while each read supplies where it happened.
- * {@code tson-atom}'s {@code AtomRefusal} is the same shape reached from the other direction -- it
+ * {@code tson-schema}'s {@code AtomRefusal} is the same shape reached from the other direction -- it
  * classifies a family's own exception -- and the two agreeing is not a coincidence.
  *
  * <p><b>A distinct type rather than a half-built {@link Diagnostic}, and the difference is what the compiler

@@ -1,6 +1,7 @@
 package io.ltr8.tson;
 
 import io.ltr8.tson.atom.StandardLibraries;
+import io.ltr8.tson.schema.TsonKernel;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.SchemaFetchException;
 import io.ltr8.tson.base.policy.TokenPolicy;
@@ -112,9 +113,9 @@ class TsonBuilderTest {
     void aListNotStartingWithTheKernelIsRefusedNamingTheFix() {
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
                 () -> TsonCompiledVocabularyRegistry.withLibraries(ProcessorConfig.defaults(),
-                        List.of(StandardLibraries.NUMERIC, StandardLibraries.META)));
+                        List.of(StandardLibraries.NUMERIC, TsonKernel.LIBRARY)));
 
-        assertTrue(refused.getMessage().contains("StandardLibraries.META"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("TsonKernel.LIBRARY"), refused.getMessage());
     }
 
     @Test

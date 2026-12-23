@@ -30,7 +30,7 @@ The JPMS modules, all published together as `io.ltr8:<module>`:
 | `tson`           | `io.ltr8.tson`            | the front door: `Tson`                                          |
 | `tson-compiler`  | `io.ltr8.tson.compiler`   | the engine: lexer, both grammars, readers, writers, registries  |
 | `tson-base`      | `io.ltr8.tson.base`       | what every encoding shares: `Diagnostic`, `ProcessorConfig`, the policies, schema sources |
-| `tson-atom`      | `io.ltr8.tson.atom`       | the built-in atom vocabulary: which tokens each atom accepts, what Java value results |
+| `tson-atom`      | `io.ltr8.tson.atom`       | the standard list: `StandardLibraries`, the documents a processor links by default, and the `StandardAtoms` vocabulary they make |
 | `ltr8-tson-numeric` | `io.ltr8.tson.numeric` | numeric.tn's library, `TsonNumeric`: the document and its numeric atoms' parsers, a standard library (`StandardLibraries.NUMERIC`); its constraint records (`IntegerType`, `IntegerSize`, `DecimalType`, `FloatType`, `RationalType`, `ComplexType`) in `io.ltr8.tson.numeric.schema` |
 | `ltr8-tson-binary` | `io.ltr8.tson.binary` | binary.tn's library, `TsonBinary`: the document and the `bytes` parser, a standard library (`StandardLibraries.BINARY`); its constraint record `BytesType` in `io.ltr8.tson.binary.schema` |
 | `ltr8-tson-temporal` | `io.ltr8.tson.temporal` | temporal.tn's library, `TsonTemporal`: the document and its five atoms' parsers; its constraint records (`DateType`, `DurationType`, …) in `io.ltr8.tson.temporal.schema` |
@@ -40,7 +40,7 @@ The JPMS modules, all published together as `io.ltr8:<module>`:
 | `ltr8-tson-policy` | `io.ltr8.tson.policy` | policy.tn's library, `TsonPolicy`: the document, and the records a policy document binds to (`Processor`, `IdentifierPolicy`, `TokenPolicy`, `Limits`) in `io.ltr8.tson.policy.schema` |
 | `tson-encoding`  | `io.ltr8.tson.encoding`   | `TsonTypeBinding`: which Java class a schema type binds to, as a compiled schema's `binding(…)` answers it |
 | `tson-tree`      | `io.ltr8.tson.tree`       | `TsonValue` and its node types — the read output of tree mode   |
-| `tson-schema`    | `io.ltr8.tson.schema`     | the resolved-schema value model and the registry                |
+| `tson-schema`    | `io.ltr8.tson.schema`     | the resolved-schema value model, the registry, the atom vocabulary and the kernel's library (`TsonKernel`) |
 | `ltr8-bind`      | `io.ltr8.bind`            | the generic `DataValue`↔Java-object binding engine; `io.ltr8.bind.annotation` holds `@Typename`/`@Field`/`@Record`/… and the `Annotations` carrier |
 | `ltr8-iregex`    | `io.ltr8.iregex`          | the RFC 9485 I-Regexp engine: a library of its own, `io.ltr8:ltr8-iregex` from Maven Central, not built here |
 | `ltr8-internet`  | `io.ltr8.internet`        | network text formats to their RFCs — `Iri` (RFC 3986/3987), IP addresses, CIDR, EUI-48/64, IDNA2008 host names and `Idna` (RFC 5892, RFC 5893, Punycode), `Mailbox` (RFC 5322 `dot-atom-text "@" dot-atom-text`) (no TSON dependency) |

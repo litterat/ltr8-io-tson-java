@@ -1051,7 +1051,7 @@ class CrossEncodingParityTest {
      *
      * <p>That difference is confined to <em>which kinds reach a family's parser</em>, which is each
      * encoding's own by §5.1. It is not a difference about the parser, the acceptance set, or the constraint
-     * vocabulary -- those are one implementation ({@code tson-atom}) and cannot drift. So the parity this
+     * vocabulary -- those are one implementation (each family's parser) and cannot drift. So the parity this
      * class guards is over the rules that <em>are</em> written twice: closure, duplicates, the field facts,
      * void values, group multiplicity, and container size and arity.
      */

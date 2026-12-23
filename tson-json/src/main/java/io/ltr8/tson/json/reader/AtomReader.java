@@ -1,7 +1,7 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.atom.AtomParsers;
-import io.ltr8.tson.atom.AtomRefusal;
+import io.ltr8.tson.schema.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.Diagnostic;
@@ -20,7 +20,7 @@ import java.util.Optional;
 
 /**
  * Reads one atom-typed position: [TSON-JSON] §5, which is one rule and a per-family table of admitted JSON
- * kinds. The kind is checked, its content handed to the family's own {@link AtomType} from {@code tson-atom},
+ * kinds. The kind is checked, its content handed to the family's own {@link AtomType} from the vocabulary,
  * and a refusal reported with the code the shared vocabulary picked.
  *
  * <p><b>The split of labour is §5.1's and is the whole of the design.</b> This encoding adds no atom grammar:

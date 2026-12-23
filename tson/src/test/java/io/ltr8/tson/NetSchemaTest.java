@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.internet.Host;
 import io.ltr8.internet.HostName;
-import io.ltr8.tson.atom.BuiltinTypeVocabulary;
+import io.ltr8.tson.atom.StandardAtoms;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.internet.TsonInternet;
@@ -164,8 +164,8 @@ class NetSchemaTest {
         var net = Tson.standard().bindRegistry().core().resolveLinked(TsonInternet.ID).entries();
         assertEquals(HostnameType.UNCONSTRAINED, net.get("hostname"));
         assertEquals(HostType.UNCONSTRAINED, net.get("host"));
-        assertTrue(BuiltinTypeVocabulary.lookup("hostname").isPresent());
-        assertTrue(BuiltinTypeVocabulary.lookup("host").isPresent());
+        assertTrue(StandardAtoms.VOCABULARY.forName("hostname").isPresent());
+        assertTrue(StandardAtoms.VOCABULARY.forName("host").isPresent());
     }
 
     @Test

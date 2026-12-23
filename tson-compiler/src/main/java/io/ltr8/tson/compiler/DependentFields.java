@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.atom.ReferenceGrammar;
+import io.ltr8.tson.schema.atom.ReferenceGrammar;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.compiler.resolver.KindMembers;
