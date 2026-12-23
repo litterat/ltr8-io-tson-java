@@ -2,6 +2,7 @@ package io.ltr8.tson.internet.schema;
 
 import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.tson.schema.meta.Atom;
+import io.ltr8.unicode.identifier.Normalization;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -12,8 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * [TSON-SCHEMA] §5.7 over net.tn's facets that resist the ordinary rules: the {@code within}/{@code excluding} pair,
- * ordinary set facets that narrow in opposite directions ({@code within} shrinks, {@code excluding} grows).
+ * [TSON-SCHEMA] §5.7 over net.tn's facets: the {@code within}/{@code excluding} pair, ordinary set facets that narrow
+ * in opposite directions ({@code within} shrinks, {@code excluding} grows), and a {@code uri_type}'s schemes and
+ * permissions.
  */
 class NetFacetNarrowingTest {
 
@@ -52,6 +54,25 @@ class NetFacetNarrowingTest {
                 Optional.empty(), v4("10.0.0.0/8"));
         Cidr4Type dropped = new Cidr4Type("", Optional.empty(), Optional.empty(), Optional.empty(), List.of());
         assertFalse(refine(source, dropped).isEmpty());
+    }
+
+    private static UriType uri(List<String> schemes, boolean allowRelative, boolean allowFragment) {
+        return new UriType(UriType.SPEC, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), schemes.isEmpty() ? Optional.empty() : Optional.of(schemes), allowRelative,
+                allowFragment, Normalization.NONE);
+    }
+
+    /**
+     * {@code schemes} only shrinks, compared without case, and {@code allow_relative} and {@code allow_fragment} are
+     * withdrawn, never granted back.
+     */
+    @Test
+    void aUriTypesSchemesOnlyShrinkAndItsPermissionsAreOnlyWithdrawn() {
+        UriType web = uri(List.of("https", "http"), true, true);
+        assertEquals(List.of(), refine(web, uri(List.of("HTTPS"), false, false)));
+        assertFalse(refine(web, uri(List.of("https", "ftp"), true, true)).isEmpty());
+        assertFalse(refine(uri(List.of(), false, true), uri(List.of(), true, true)).isEmpty());
+        assertFalse(refine(uri(List.of(), true, false), uri(List.of(), true, true)).isEmpty());
     }
 
     /** IPv4 networks from their CIDR text, as {@code cidr4}'s reader produces them. */

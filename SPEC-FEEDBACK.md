@@ -370,8 +370,9 @@ least one" makes it admit nothing. `uri`'s `schemes` has no such gap: `net.schem
 **What is running.** An empty `within`, `types` or `suffixes` is a resolver error at schema load
 (`!ipv4 ^ { within: [] }`, `!http.media_type_type { types: [] }`), as an empty `schemes` already is. An empty
 `excluding` excludes nothing, and a list never written leaves its option unrestricted. The `ltr8-*` libraries
-behind these atoms refuse an empty admitting list when a parser is built. Vectors:
-`class2/schema/invalid/an-empty-*`, `class2/schema/valid/an-empty-excluding-list-excludes-nothing`.
+behind these atoms refuse an empty admitting list when a parser is built. Tests: `NetCoherenceTest`
+(`anEmptyWithinAdmitsNothingAndAnEmptyExcludingExcludesNothing`) and `MediaTypeCoherenceTest`
+(`anEmptyListAdmitsNothing`).
 
 **The interpretation chosen.** Ruled by the spec's author: a list that admits is the set it holds, so an empty one
 admits no value, and a type that admits none is no type an author means to write.
