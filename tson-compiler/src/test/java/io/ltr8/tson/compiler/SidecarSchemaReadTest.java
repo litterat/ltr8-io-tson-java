@@ -270,43 +270,27 @@ class SidecarSchemaReadTest {
     }
 
     @Test
-    void aVocabularyVectorNamesTheFormItsValueIsWrittenIn() {
+    void aVocabularyVectorStatesItsValuesText() {
         SuiteCheckout.assumeAvailable();
         accepts("vocabulary", """
                 {
-                  spec: "§5.6"
-                  description: "An int32"
-                  type-ref: "int32"
-                  valid: { value: { decimal: "42" } }
+                  spec: "§5.5"
+                  description: "A text"
+                  type-ref: "text"
+                  valid: { value: { text: "42" } }
                 }""");
     }
 
-    /** The two families the flat `value: text?` could not express at all, though sidecars always wrote them. */
+    /** A kernel atom's value is text, so the layer states no other form. */
     @Test
-    void aVocabularyValueMayBeANestedComplexRecordOrAScalarCount() {
+    void aVocabularyValueInAnotherFormIsRefused() {
         SuiteCheckout.assumeAvailable();
-        accepts("vocabulary", """
-                {
-                  spec: "§5.6"
-                  description: "A complex number"
-                  type-ref: "complex"
-                  valid: { value: { complex: { real: "1"  imaginary: "-2" } } }
-                }""");
-        // duration and period state the value -- seconds and months -- rather than a spelling, so both
-        // ride `decimal` and neither needs a member of its own.
-        accepts("vocabulary", """
+        refuses("vocabulary", """
                 {
                   spec: "§5.5"
-                  description: "A duration, as seconds"
-                  type-ref: "duration"
-                  valid: { value: { decimal: "7200" } }
-                }""");
-        accepts("vocabulary", """
-                {
-                  spec: "§5.5"
-                  description: "A period, as months"
-                  type-ref: "period"
-                  valid: { value: { decimal: "12" } }
+                  description: "A text, as a decimal"
+                  type-ref: "text"
+                  valid: { value: { decimal: "42" } }
                 }""");
     }
 
@@ -316,14 +300,14 @@ class SidecarSchemaReadTest {
         SuiteCheckout.assumeAvailable();
         accepts("vocabulary", """
                 {
-                  spec: "§5.6"
-                  description: "Out of range for int32"
-                  type-ref: "int32"
+                  spec: "§5.5"
+                  description: "Neither member of boolean"
+                  type-ref: "boolean"
                   error: { category: validation }
                 }""");
         String message = refuses("vocabulary", """
                 {
-                  spec: "§5.6"
+                  spec: "§5.5"
                   description: "Names no atom"
                   error: { category: validation }
                 }""");

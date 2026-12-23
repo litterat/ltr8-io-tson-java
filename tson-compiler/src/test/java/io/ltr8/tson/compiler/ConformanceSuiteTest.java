@@ -2,7 +2,6 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.SchemaReference;
-import io.ltr8.internet.Iri;
 import io.ltr8.tson.base.io.ByteSource;
 
 import io.ltr8.tson.base.ParseException;
@@ -21,12 +20,7 @@ import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.bundled.WithTemporal;
-import io.ltr8.internet.CidrInet4Network;
-import io.ltr8.internet.CidrInet6Network;
-import io.ltr8.internet.CidrNetwork;
-import io.ltr8.number.Complex;
 import io.ltr8.tson.suite.Vectors;
-import io.ltr8.number.Rational;
 import io.ltr8.tson.tree.*;
 import io.ltr8.tson.tree.TsonVoid;
 import org.junit.jupiter.api.Assumptions;
@@ -36,22 +30,11 @@ import org.junit.jupiter.api.TestFactory;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.BigInteger;
-import java.net.Inet4Address;
-import java.net.Inet6Address;
-import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.OffsetTime;
-import java.time.Period;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Stream;
 import static io.ltr8.tson.suite.Sidecar.fieldCore;
 import static io.ltr8.tson.suite.Sidecar.fieldText;
@@ -63,7 +46,6 @@ import static io.ltr8.tson.suite.Sidecar.outcomeOf;
 import static io.ltr8.tson.suite.Sidecar.outcomePayload;
 import static io.ltr8.tson.suite.Sidecar.soleField;
 import static io.ltr8.tson.suite.Sidecar.subjectBytes;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -74,8 +56,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 /**
  * Runs every vector in the shared {@code ltr8-io-tson-test-suite} corpus (see its own README for
  * the vector/sidecar format) against this implementation's real {@link Lexer}, {@link TsonDataParser},
- * {@link BaseTypeResolver}, and the atoms of every bundled library ({@link WithTemporal}): a schemaless vector names
- * the built-in names of all three data-format libraries, so the reader is composed with each.
+ * {@link BaseTypeResolver}, and the atoms of every bundled library ({@link WithTemporal}), the processor
+ * {@code RUNNER.md} composes a runner with.
  *
  * <p><b>{@code RUNNER.md} in that repo is normative for this class.</b> It is what feeds a subject as
  * raw bytes rather than a re-encoded string, checks an {@code error} vector's §8.1 category at every
@@ -604,20 +586,12 @@ class ConformanceSuiteTest {
     /**
      * The .tn is a {@code !type-ref token} data-value: at every other layer a bare token is a
      * complete data-value, and here the type-ref is what selects a built-in atom's parsing contract
-     * (§5).
-     *
-     * <p><b>The expected value names the textual family it is written in</b>, rather than being one
-     * {@code text} field every atom has to fit -- {@code decimal}, {@code hex}, {@code rational},
-     * {@code text}, {@code complex}, {@code duration}. All six are host-representation-neutral, §5.2
-     * leaving the concrete bound type implementation-defined, which is the same reasoning the
-     * resolver layer's {@code base-value} follows. Which family an atom uses is
-     * {@code vocabulary-sidecar.tn}'s to state; this switches on the type-ref only to pick the
-     * <em>target</em> type to read into, since {@code ipv6} and the binary family share the
-     * {@code hex} spelling but not a host type.
+     * (§5). The layer states the kernel's names, whose value is text, so the expected value is the
+     * text a {@code String} target receives.
      *
      * <p>On an {@code error} vector the §8.1 category picks the exception, like every other layer --
-     * a token the atom's grammar rejects is a resolver error, a parsed value violating its range a
-     * validation error. The suite's README flags the first half as not yet settled by the spec.
+     * a token the atom's grammar rejects is a resolver error, a parsed value outside its value space a
+     * validation error.
      */
     private static void checkVocabularyVector(String bucket, Path subject, RecordValue sidecar) throws IOException {
         Document doc = new TsonDataParser(new ByteArrayInputStream(subjectBytes(subject))).parseDocument();
@@ -632,129 +606,18 @@ class ConformanceSuiteTest {
         assertEquals(fieldText(sidecar, "type-ref"), typeRef,
                 "the sidecar's type-ref must name the atom the subject's own type-ref does");
         switch (outcomeOf(sidecar)) {
-            case "valid" -> checkValidVocabularyVector(typeRef, atomType, token.text(), outcomePayload(sidecar));
+            case "valid" -> assertEquals(fieldText((RecordValue) fieldCore(outcomePayload(sidecar), "value"), "text"),
+                    atomType.boundTo(String.class).orElseThrow().read(token.text()), "vocabulary value");
             case "error" -> assertThrows(errorClassFor(sidecar), () -> atomType.read(token.text()));
             default -> fail("unknown vocabulary-layer outcome: " + outcomeOf(sidecar));
         }
-    }
-
-    private static void checkValidVocabularyVector(String typeRef, AtomType<?> atomType, String token, RecordValue valid) {
-        RecordValue.Field family = soleField((RecordValue) fieldCore(valid, "value"), "vocabulary value");
-        CoreValue payload = family.value().coreValue();
-        switch (typeRef) {
-            case "rational" -> {
-                Rational actual = (Rational) atomType.boundTo(Rational.class).orElseThrow().read(token);
-                assertEquals(parseRational(((TokenValue) payload).text()), actual, "vocabulary value");
-            }
-            case "complex" -> {
-                Complex actual = (Complex) atomType.boundTo(Complex.class).orElseThrow().read(token);
-                RecordValue expected = (RecordValue) payload;
-                assertEquals(0, new BigDecimal(fieldText(expected, "real")).compareTo(actual.real()), "complex real part");
-                assertEquals(0, new BigDecimal(fieldText(expected, "imaginary")).compareTo(actual.imaginary()), "complex imaginary part");
-            }
-            case "uuid" -> {
-                UUID actual = (UUID) atomType.boundTo(UUID.class).orElseThrow().read(token);
-                assertEquals(UUID.fromString(((TokenValue) payload).text()), actual, "vocabulary value");
-            }
-            // One name, not four: Part 1 fixes base64, a schemaless document having no type to carry
-            // bytes_type's encoding selector.
-            case "bytes" -> {
-                byte[] actual = (byte[]) atomType.boundTo(byte[].class).orElseThrow().read(token);
-                assertArrayEquals(HexFormat.of().parseHex(((TokenValue) payload).text()), actual, "vocabulary value");
-            }
-            case "date" -> {
-                LocalDate actual = (LocalDate) atomType.boundTo(LocalDate.class).orElseThrow().read(token);
-                assertEquals(LocalDate.parse(((TokenValue) payload).text()), actual, "vocabulary value");
-            }
-            case "time" -> {
-                OffsetTime actual = (OffsetTime) atomType.boundTo(OffsetTime.class).orElseThrow().read(token);
-                assertEquals(OffsetTime.parse(((TokenValue) payload).text()), actual, "vocabulary value");
-            }
-            case "datetime" -> {
-                OffsetDateTime actual = (OffsetDateTime) atomType.boundTo(OffsetDateTime.class).orElseThrow().read(token);
-                assertEquals(OffsetDateTime.parse(((TokenValue) payload).text()), actual, "vocabulary value");
-            }
-            // duration and period state the *value* -- seconds and months -- rather than a canonical
-            // spelling, P3W and PT504H being one duration and P1Y and P12M one period.
-            case "duration" -> {
-                Duration actual = (Duration) atomType.boundTo(Duration.class).orElseThrow().read(token);
-                java.math.BigDecimal seconds = new java.math.BigDecimal(actual.getSeconds())
-                        .add(new java.math.BigDecimal(actual.getNano()).movePointLeft(9));
-                // compareTo, not equals: a BigDecimal carries its scale, and 5400 and 5.4E+3 are the same
-                // number written two ways -- the vector states the value, not a scale.
-                assertEquals(0, new java.math.BigDecimal(((TokenValue) payload).text()).compareTo(seconds),
-                        "duration seconds: expected " + ((TokenValue) payload).text() + " but was " + seconds);
-            }
-            case "period" -> {
-                Period actual = (Period) atomType.boundTo(Period.class).orElseThrow().read(token);
-                assertEquals(Long.parseLong(((TokenValue) payload).text()), actual.toTotalMonths(),
-                        "period months");
-            }
-            // A URI or IRI is its text as written ([TSON-DATA] §2.2.1 compares identities so), so the oracle is
-            // the text: java.net.URI implements RFC 2396 and cannot hold every reference RFC 3986 admits.
-            case "uri", "uri_reference", "iri", "iri_reference" -> {
-                Iri actual = (Iri) atomType.boundTo(Iri.class).orElseThrow().read(token);
-                assertEquals(((TokenValue) payload).text(), actual.text(), "vocabulary value");
-            }
-            case "ipv4" -> {
-                Inet4Address actual = (Inet4Address) atomType.boundTo(Inet4Address.class).orElseThrow().read(token);
-                assertEquals(InetAddress.ofLiteral(((TokenValue) payload).text()), actual, "vocabulary value");
-            }
-            case "ipv6" -> {
-                // Unlike ipv4, value is the plain hex string of the 16 raw address bytes (the same
-                // convention as the binary family), not a textual IPv6 literal -- InetAddress
-                // itself silently collapses an IPv4-mapped 16-byte pattern to an Inet4Address, so
-                // there's no single JDK parse this suite could trust as a neutral oracle here.
-                Inet6Address actual = (Inet6Address) atomType.boundTo(Inet6Address.class).orElseThrow().read(token);
-                assertArrayEquals(HexFormat.of().parseHex(((TokenValue) payload).text()), actual.getAddress(),
-                        "vocabulary value");
-            }
-            // A network is a value here (prefix octets plus prefix length), so the oracle is the sidecar's
-            // canonical text parsed into one and compared as a value -- which is what the `text` family
-            // means for cidr4/cidr6: the *canonical* form, never whichever spelling the subject used.
-            // A vector must therefore author its subject canonically, or a text-preserving implementation
-            // and a value-parsing one cannot both satisfy it (§5.2 leaves the host type open).
-            case "cidr4", "cidr6" -> {
-                CidrNetwork actual = (CidrNetwork) atomType.boundTo(CidrNetwork.class).orElseThrow().read(token);
-                String expected = ((TokenValue) payload).text();
-                assertEquals(typeRef.equals("cidr4") ? CidrInet4Network.parse(expected)
-                        : CidrInet6Network.parse(expected), actual, "vocabulary value");
-            }
-            case "text", "mac", "email" -> {
-                // The atoms whose host value is text, so the oracle is a plain string compare with no parse
-                // in between. Deliberately not folded into the numeric default arm below. `text` is text by
-                // definition (§5.5, "the host value is the token's text"), `mac` keeps its text because Java
-                // has no type to map onto (see MacParser), and `email` because the address shape is the contract.
-                String actual = (String) atomType.boundTo(String.class).orElseThrow().read(token);
-                assertEquals(((TokenValue) payload).text(), actual, "vocabulary value");
-            }
-            case "hostname", "host", "media_type" -> {
-                // A name or an address, one value per name however it was spelled: the vector states its
-                // canonical text -- lowercase U-labels, a dotted-quad, unbracketed RFC 5952 -- which a String
-                // target receives.
-                String actual = (String) atomType.boundTo(String.class).orElseThrow().read(token);
-                assertEquals(((TokenValue) payload).text(), actual, "vocabulary value");
-            }
-            default -> {
-                BigDecimal actual = (BigDecimal) atomType.boundTo(BigDecimal.class).orElseThrow().read(token);
-                BigDecimal expected = new BigDecimal(((TokenValue) payload).text());
-                assertEquals(0, expected.compareTo(actual),
-                        "vocabulary value: expected " + expected + ", got " + actual);
-            }
-        }
-    }
-
-    private static Rational parseRational(String text) {
-        String[] parts = text.split("/", 2);
-        return new Rational(new BigInteger(parts[0]), new BigInteger(parts[1]));
     }
 
     /**
      * The exception an {@code error} vector's §8.1 category demands. Checked at <b>every</b> layer,
      * not only the vocabulary one: asserting merely that something was thrown passes a lexer that
      * rejects a document for the wrong reason, and the category is not derivable from the layer --
-     * the vocabulary layer raises {@code resolver} and {@code validation} errors and never a
-     * "vocabulary" one.
+     * the reader layer raises {@code resolver} errors and never a "reader" one.
      */
     private static Class<? extends Throwable> errorClassFor(RecordValue sidecar) {
         String category = fieldText(outcomePayload(sidecar), "category");
