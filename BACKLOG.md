@@ -363,6 +363,12 @@ it — and no schema declares one, so nothing in this stack reads a schema-side 
 written. A record is closed under its type and open-ended data is a declared map-typed field, identically in both
 encodings ([TSON-JSON] §6.1.1).
 
+- [ ] **A `Json` over the kernel alone cannot bind a number into `long`, where a `Tson` over the kernel alone can.**
+  `Json.of(config, List.of(TsonKernel.LIBRARY))` refuses a schemaless bind of `{"age": 36}` into `long` or `int` ("a
+  number cannot be read into long") and binds it once `TsonNumeric.LIBRARY` is in the list;
+  `Tson.builder().build()` binds TSON `age: 36` into `long`. Find which side is right for a processor holding no
+  numeric library and make the two agree. `Json.of` also takes the kernel from its caller's list where
+  `Tson.builder()` adds it: settle that with it.
 - [ ] **No JSON writer writes a `$type`, so a value only its tag places has no JSON encoder** ([TSON-JSON] §9.2).
   `JsonObjectWriter` is directed by the class, which states no tag, and refuses a union; a schema-directed tree read
   drops every tag, so `JsonTreeWriter` writes the value back untagged. A value at an abstract position, a

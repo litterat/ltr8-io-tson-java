@@ -100,7 +100,7 @@ atom's grammar admits it, and is otherwise a `WriteException`: under `!uri` one 
 of the four a zone identifier (`http://[fe80::1%eth0]/`). An `Iri` is written where the atom's grammar admits its
 text, and is a `WriteException` otherwise.
 
-**`bytes` is one type with a spelling.** binary.tn's `bytes`, which core.tn imports, is base64 (RFC 4648 §4);
+**`bytes` is one type with a spelling.** binary.tn's `bytes` (`TsonBinary.LIBRARY`) is base64 (RFC 4648 §4);
 another alphabet is another type, declared as its own instance — `hexdigest => !binary.bytes_type { encoding: HEX }`,
 with `BASE64`, `BASE64URL`, `BASE32` and `HEX` to choose from — and every one binds to `byte[]`.
 
@@ -108,21 +108,21 @@ with `BASE64`, `BASE64URL`, `BASE32` and `HEX` to choose from — and every one 
 type this schema declares or imports, and is read in full as that type; an untagged value there is refused. A
 tree read hands back the value as that type reads it, and a bind the bound object of that type's class.
 
-**The host types are registered for you.** `Tson.of`, `Json.of(config)`, `TsonObjectReader`, `TsonObjectWriter`,
-`JsonObjectReader.using` and `JsonObjectWriter.using` each register every scalar the standard libraries state
-(`TsonLibrary.scalars()`) that your context does not, and leave a class you registered yourself, bridge and all, as
-you registered it. A context nothing composes — one handed to a compiler directly — takes them through
-`TsonLibrary.registerScalars(builder, StandardLibraries.ALL)`. A facade given a context lacking one binds through a
-copy of it, with a descriptor cache of its own; build many readers over `TsonLibrary.withScalars(context,
-StandardLibraries.ALL)`, or a `Tson`'s `dataBindContext()`, and they share one.
+**The host types are registered for you.** `Tson.builder().build()` and `Json.of(config, libraries)` each register
+every scalar the libraries they are built over state (`TsonLibrary.scalars()`) that your context does not, and leave a
+class you registered yourself, bridge and all, as you registered it; every reader and writer they hand out binds
+through that context. A context nothing composes — one handed to a compiler directly — takes them through
+`TsonLibrary.registerScalars(builder, libraries)`. `Json.of` given a context lacking one binds through a copy of it,
+with a descriptor cache of its own; build each over `TsonLibrary.withScalars(context, libraries)`, or a `Tson`'s
+`dataBindContext()`, and they share one.
 
 ## Naming the classes for a schema's types
 
 ```java
-Tson tson = Tson.of(ProcessorConfig.defaults()
+Tson tson = Tson.builder().config(ProcessorConfig.defaults()
         .withDataBindContext(DataBindContext.builder()
                 .nameBinder(DataNameBinder.ofMap(Map.of("order", Order.class, "customer", Customer.class)))
-                .build()));
+                .build())).build();
 ```
 
 **The vocabulary for building a context is `ltr8-bind`'s**, so the steps are written out — and one is the
@@ -135,7 +135,7 @@ the one that authors the failure, because a name neither knows is a missing line
 entries** alike: a schema declaring an `operation` record and a namespace type of it (`operations => !meta.namespace {
 key_type: meta.identifier  value_type: operation }`), and a schema importing it that holds a value, `api => !operations {
 search => { … } }`, binds `operation` to the class this context names, exactly as a data document's `!operation { … }`
-would. `Tson.of` composes the library's own binder with yours: every entry of meta.tn (`text`, `enum`,
+would. `Tson.builder().build()` composes the libraries' own binder with yours: every entry of meta.tn (`text`, `enum`,
 `meta.record`, `unicode.text_type`, …) and each library's members under its map (`numeric.decimal_type`,
 `temporal.date_type`, `net.ipv4_type`) always bind to the schema model and
 yours cannot shadow them, and every other name is yours, a member your schema contributes to an open map included;
@@ -244,8 +244,8 @@ public record Order(String sku, int quantity, String currency) {
     public Order(String sku, int quantity) { this(sku, quantity, "AUD"); }
 }
 
-Tson v3 = Tson.of(ProcessorConfig.defaults().withDataBindContext(
-        DataBindContext.builder().nameBinder(…).profile("api-3").build()));
+Tson v3 = Tson.builder().config(ProcessorConfig.defaults().withDataBindContext(
+        DataBindContext.builder().nameBinder(…).profile("api-3").build())).build();
 ```
 
 A `Tson` is one profile: a server speaking two schema versions with one class per type builds one instance
