@@ -4,11 +4,11 @@ import io.ltr8.tson.compiler.ast.schema.SchemaDocument;
 import io.ltr8.tson.compiler.resolver.SchemaResolver;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
-import io.ltr8.tson.bundled.WithTemporal;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.suite.SuiteBindings;
 import io.ltr8.tson.suite.SuiteCheckout;
+import io.ltr8.tson.suite.SuiteProcessor;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Loads and resolves every {@code schemas/*.tn} file in the shared {@code ltr8-io-tson-test-suite}
- * checkout against the real bundled bundled chain -- those are the real TSON schemas that
+ * checkout against the kernel, the processor {@code RUNNER.md} asks for -- those are the real TSON schemas that
  * repo's own README uses to formally describe its sidecar format (replacing ad hoc BNF), so this is
  * exactly the kind of drift this whole exercise exists to catch: if a spec revision bump or a
  * resolver change ever breaks one of them, this fails loudly instead of the schema silently going
@@ -77,12 +77,10 @@ class SidecarSchemasTest {
         String source = read(schemasRoot.resolve(fileName));
         SchemaDocument document = new TsonSchemaParser(source).parseSchemaDocument();
 
-        // The bundled schemas loaded first, temporal.tn's among them: a schema importing core.tn alone reaches
-        // meta.tn through core's pinned import, which only a registry already holding it serves. A fresh registry per
-        // schema file, deliberately, so one file's own failure doesn't leave a shared registry in a half-registered
-        // state for the next. Bound as the class2 runner binds, since a fixture's namespace values read only into
-        // classes.
-        TsonCompiledSchemaLoader loader = WithTemporal.registry(ProcessorConfig.defaults()
+        // A fresh registry per schema file, deliberately, so one file's own failure doesn't leave a shared registry in a
+        // half-registered state for the next. Bound as the class2 runner binds, since a fixture's namespace values read
+        // only into classes.
+        TsonCompiledSchemaLoader loader = SuiteProcessor.registry(ProcessorConfig.defaults()
                 .withDataBindContext(SuiteBindings.context())
                 .withSchemaAccess(SchemaAccess.of(id -> fetch(schemasRoot, id))));
 

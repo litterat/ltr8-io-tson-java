@@ -1,9 +1,11 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.base.source.SchemaAccess;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.ReadException;
-import io.ltr8.tson.compiler.config.SchemaModelNameBinder;
 import io.ltr8.tson.suite.SuiteCheckout;
+import io.ltr8.tson.suite.SuiteProcessor;
 import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -55,7 +57,7 @@ class SidecarSchemaReadTest {
             return read(schemas.resolve(canonical.substring(prefix.length())));
         };
         TsonCompiledVocabularyRegistry core =
-                TsonCompiledVocabularyRegistry.withStandardLibrary(SchemaModelNameBinder.defaultContext(), source);
+                SuiteProcessor.registry(ProcessorConfig.defaults().withSchemaAccess(SchemaAccess.of(source)));
         return TsonCompiledSchemaRegistry.tree(core)
                 .get(SUITE_SCHEMA_PREFIX + layer + "-sidecar.tn")
                 .get(layer + "_sidecar");

@@ -19,7 +19,7 @@ import io.ltr8.number.NumberForm;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomValidationException;
-import io.ltr8.tson.bundled.WithTemporal;
+import io.ltr8.tson.suite.SuiteProcessor;
 import io.ltr8.tson.suite.Vectors;
 import io.ltr8.tson.tree.*;
 import io.ltr8.tson.tree.TsonVoid;
@@ -56,8 +56,8 @@ import static org.junit.jupiter.api.Assertions.fail;
 /**
  * Runs every vector in the shared {@code ltr8-io-tson-test-suite} corpus (see its own README for
  * the vector/sidecar format) against this implementation's real {@link Lexer}, {@link TsonDataParser},
- * {@link BaseTypeResolver}, and the atoms of every bundled library ({@link WithTemporal}), the processor
- * {@code RUNNER.md} composes a runner with.
+ * {@link BaseTypeResolver}, and the kernel's atoms ({@link SuiteProcessor}), the processor {@code RUNNER.md} asks a
+ * runner for.
  *
  * <p><b>{@code RUNNER.md} in that repo is normative for this class.</b> It is what feeds a subject as
  * raw bytes rather than a re-encoded string, checks an {@code error} vector's §8.1 category at every
@@ -83,7 +83,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class ConformanceSuiteTest {
 
-    private static final TsonTreeReader SCHEMALESS = WithTemporal.treeReader();
+    private static final TsonTreeReader SCHEMALESS = SuiteProcessor.treeReader();
 
     @TestFactory
     Stream<DynamicTest> lexerVectors() {
@@ -600,7 +600,7 @@ class ConformanceSuiteTest {
                 () -> new AssertionError("vocabulary vector .tn must carry a type-ref"));
         TokenValue token = assertInstanceOf(TokenValue.class, root.coreValue(),
                 "vocabulary vector .tn must be a type-ref'd token");
-        AtomType<?> atomType = WithTemporal.VOCABULARY.forName(typeRef)
+        AtomType<?> atomType = SuiteProcessor.VOCABULARY.forName(typeRef)
                 .orElseThrow(() -> new AssertionError("unrecognized type-ref in vocabulary vector: " + typeRef));
 
         assertEquals(fieldText(sidecar, "type-ref"), typeRef,
