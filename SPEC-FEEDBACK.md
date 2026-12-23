@@ -385,8 +385,8 @@ admits no value, and a type that admits none is no type an author means to write
 `!cidr6 "2001:0DB8:0000:0000:0000:0000:0000:0000/32"` is written back as read or in RFC 5952's form is not said.
 
 **What is running.** A network is written with its address in canonical form, a dotted quad or RFC 5952's form,
-and its prefix in decimal, whatever spelling was read: the text above is written `2001:db8::/32`. Vector:
-`class1/vocabulary/valid/cidr6-uncompressed-written-in-rfc-5952-form`.
+and its prefix in decimal, whatever spelling was read: the text above is written `2001:db8::/32`
+(`InternetValueFormsTest`).
 
 **The interpretation chosen.** Ruled by the spec's author: the network's address is an address, so it is written as
 an address is.

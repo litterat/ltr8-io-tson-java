@@ -669,8 +669,8 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 - [ ] **Schemaless `!integer` and `!regex` are refused** ([TSON-DATA] §5.5, §5.6). `{ a: !integer 5 }` and
   `{ a: !regex "^a+$" }` with no `!!import` report `UNKNOWN_TYPE_REF` ("not a built-in type"); both are rows of the
   built-in vocabulary (numeric.tn's `integer` and the kernel's `regex`), and `!int64`, numeric.tn's row beside it,
-  is accepted. Add the two rows to the schemaless vocabulary, check the rest of §5.3–§5.6's table against it, and add
-  `class1` vectors for each.
+  is accepted. Add the two rows to the schemaless vocabulary, check the rest of §5.3–§5.6's table against it, and pin
+  each: `!regex`, the kernel's, with `class1/vocabulary` vectors, and `!integer` with rows in `NumericValueFormsTest`.
 - [ ] **A float format this library does not implement crashes as a schema error.** `!numeric.float_type { format:
   BINARY16 }` reports `SCHEMA_ERROR` wrapping `IllegalArgumentException: No enum constant …FloatType.Format.BINARY16`:
   `numeric.ieee_format` declares `BINARY16`, `BINARY128` and `BINARY256`, and `FloatType.Format` holds only
