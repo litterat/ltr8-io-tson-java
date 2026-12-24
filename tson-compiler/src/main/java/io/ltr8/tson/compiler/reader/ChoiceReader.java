@@ -120,10 +120,10 @@ final class ChoiceReader {
         for (TypeExpr variant : body.variants()) {
             // An extern variant is classified at the entry it lands on, in the namespace that holds it (§5.13).
             Optional<DiscriminationClass> variantClass = variant instanceof TypeRef reference
-                    ? linked.landing(reference.name()).map(end -> DiscriminationClass.of(end.in().registry().atoms(),
+                    ? linked.landing(reference.name()).map(end -> DiscriminationClass.of(end.in().compiledAtoms(),
                             end.name(), end.in().entries()::get)).orElseGet(() -> DiscriminationClass.of(
-                            linked.registry().atoms(), variant, linked.entries()::get))
-                    : DiscriminationClass.of(linked.registry().atoms(), variant, linked.entries()::get);
+                            linked.compiledAtoms(), variant, linked.entries()::get))
+                    : DiscriminationClass.of(linked.compiledAtoms(), variant, linked.entries()::get);
             if (variantClass.isEmpty() || byClass.putIfAbsent(variantClass.get(), variant) != null) {
                 return Map.of(); // a classless variant, or two variants sharing a class -> keep the tag
             }

@@ -1,8 +1,8 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.json.tree.JsonBoolean;
 import io.ltr8.tson.json.tree.JsonNumber;
 import io.ltr8.tson.json.tree.JsonString;
@@ -51,31 +51,32 @@ record FieldValue(AtomType<?> parser, AtomForm form, Object pinned, JsonValue no
             body = definition;
             break;
         }
-        return of(linked.registry().atoms(), fieldTypeName, name, body, linked.enumForm(name), token);
+        return of(linked.compiledAtoms(), fieldTypeName, name, body, linked.enumForm(name), token);
     }
 
     /**
      * The same for a field whose type is written in place: only a reference among the forms that may be is an atom,
      * and it has no entry an enum's form is recorded under.
      */
-    static FieldValue of(AtomVocabulary atoms, io.ltr8.tson.schema.meta.TypeInline fieldType, Token token) {
+    static FieldValue of(CompiledAtoms atoms, io.ltr8.tson.schema.meta.TypeInline fieldType, Token token) {
         return of(atoms, fieldType.text(), null, fieldType.of(), Normalization.NONE, token);
     }
 
     /**
-     * Read by the parser the field's own reader takes for {@code entry} ({@link AtomParsers#forEntry}), so the stated
+     * Read by the parser the field's own reader takes for {@code entry} ({@link CompiledAtoms#forEntry}), so the stated
      * value binds to whatever a document's value there binds to; {@code entry} is null for a type written in place.
      */
-    private static FieldValue of(AtomVocabulary atoms, String fieldTypeName, String entry, Top body,
+    private static FieldValue of(CompiledAtoms atoms, String fieldTypeName, String entry, Top body,
                                  Normalization enumForm, Token token) {
         if (!(body instanceof Atom atom)) {
             throw new IllegalStateException("'" + fieldTypeName + "' carries a schema-stated value but is not an "
                     + "atom -- [TSON-SCHEMA] §5.2 admits one only on an atom- or enum-typed field");
         }
-        AtomType<?> parser = (entry == null ? AtomParsers.forRead(atoms, atom, enumForm)
-                : AtomParsers.forEntry(atoms, entry, atom, enumForm)).orElseThrow(() -> new IllegalStateException(
+        CompiledAtom compiled = (entry == null ? atoms.forRead(atom, enumForm)
+                : atoms.forEntry(entry, atom, enumForm)).orElseThrow(() -> new IllegalStateException(
                 "'" + fieldTypeName + "' carries a schema-stated value but has no parser to read it with"));
-        AtomForm form = AtomForm.of(atoms, atom);
+        AtomType<?> parser = compiled.parser();
+        AtomForm form = AtomForm.of(compiled);
         Object pinned = parser.read(token.text());
         JsonValue node = node(form, pinned, token.text());
         return new FieldValue(parser, form, pinned, node, token.text());

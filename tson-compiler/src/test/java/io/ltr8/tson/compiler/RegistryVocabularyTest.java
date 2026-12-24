@@ -11,6 +11,7 @@ import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.atom.AtomLibrary;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.tree.TsonAtom;
@@ -115,8 +116,8 @@ class RegistryVocabularyTest {
                 .build()));
         Map<String, Top> merged = linked.entries().entries();
 
-        List<EnumLabels.Violation> violations = EnumLabels.check(caseless, merged, Map.of(), Set.of("colour"),
-                merged::get);
+        List<EnumLabels.Violation> violations = EnumLabels.check(new CompiledAtoms(caseless), merged, Map.of(),
+                Set.of("colour"), merged::get);
 
         assertEquals(1, violations.size(), violations.toString());
         assertTrue(violations.getFirst().message().contains("members 'red' and 'Red' are one identifier"),

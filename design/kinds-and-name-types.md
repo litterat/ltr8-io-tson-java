@@ -113,7 +113,7 @@ that names values gets `namesTypes` false and no members.
   a schema's pin of its own `text_identifier` is a member at that schema's link, and a pin of a text family is refused
   where it is written. A field an incomplete entry writes there (`enum`'s `name_type: meta.identifier`) is judged the
   same way, through `TsonSchemaLinker.validateHeld`.
-- **Readers judge membership where the names resolve.** A kind compiles as an atom (`AtomParsers.forRead`'s
+- **Readers judge membership where the names resolve.** A kind compiles as an atom (`CompiledAtoms.forRead`'s
   `TypeRefParser`, an `AtomTypeParser<TypeRef>`): a name token, or a JSON string holding one, read into the
   `TypeRef` it is and naming a member of the linked index. In a data document a reference is a name, so a reference
   with arguments, unquoted in text or in a JSON string, is refused whether or not the closure closes it
@@ -150,7 +150,7 @@ which equality, which profile) lives in a namespace the body cannot see.
 
 ## What an enum's `name_type` obliges (`EnumLabels`, §7.4)
 
-`name_type` names an identifier family, every member parses as a value of it (`AtomParsers`), and no two members are
+`name_type` names an identifier family, every member parses as a value of it (`CompiledAtoms`), and no two members are
 one value (`ValueIdentity`). A closed set of text that is no name is `unicode.text_type`'s `members` facet, an ordinary text
 atom, string-class like any other (`design/choice-disjointness.md`).
 
@@ -160,7 +160,7 @@ atom, string-class like any other (`design/choice-disjointness.md`).
 - **The form is recorded, because no reader can recompute it.** An enum matches its members in its name type's
   `normalization` ([TSON-SCHEMA] §5.5). No reader resolves a name type, so the linker records each enum whose form is
   not `NONE` in `TsonSchema.enumForms` (`EnumLabels.labelForm`), each judged in the schema that declares it. Every
-  site that builds an enum parser passes the form to `AtomParsers.forType(atoms, body, form)`; the linker's own field-value
+  site that builds an enum parser passes the form to `CompiledAtoms.forType(body, form)`; the linker's own field-value
   check asks `labelForm`, and `RecordExtension`'s pin check reads the map.
 
 ## What a record's `name_type` obliges (`FieldNames`, §5.2)

@@ -320,7 +320,7 @@ public final class TokenPolicy {                           // §8.2's token poli
 
 Which tokens each atom family accepts and what host value results, over a `String`, shared by both
 encodings. The contract, `AtomType` and its exceptions, the `AtomVocabulary` a list of libraries' atoms make, and
-`AtomParsers` (a resolved body to its parser) are here; the kernel's parsers are in the unexported
+`CompiledAtoms` (a resolved body to its parser) are here; the kernel's parsers are in the unexported
 `io.ltr8.tson.schema.atom.parser`, and every other library's in its own module.
 `!rational` and `!complex` read to `ltr8-number`'s `Rational` and `Complex` (below), the network atoms to
 `ltr8-internet`'s values and the JDK's `Inet4Address`/`Inet6Address`.

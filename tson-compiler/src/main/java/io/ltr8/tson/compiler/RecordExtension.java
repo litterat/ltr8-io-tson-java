@@ -3,7 +3,8 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
@@ -81,7 +82,7 @@ final class RecordExtension {
      * schema's, reported against the schema itself ({@code ""}) and naming where each member came from. A
      * collision inside one import cannot reach here, since that import was refused when it linked.
      */
-    static List<Violation> check(AtomVocabulary atoms, Map<String, Top> merged, Map<String, EntryFacts> facts,
+    static List<Violation> check(CompiledAtoms atoms, Map<String, Top> merged, Map<String, EntryFacts> facts,
                                  Map<String, ApplyBody> applications, Set<String> localNames,
                                  Map<String, String> origins, Map<String, Normalization> enumForms) {
         List<Violation> violations = new ArrayList<>();
@@ -104,7 +105,7 @@ final class RecordExtension {
 
     // ── The declaration's own obligations ────────────────────────────────
 
-    private static void checkDeclaration(AtomVocabulary atoms, String name, Top def, RecordBody record,
+    private static void checkDeclaration(CompiledAtoms atoms, String name, Top def, RecordBody record,
                                           Map<String, Top> merged, Map<String, EntryFacts> facts,
                                           boolean appliesParametric, List<Violation> violations) {
         checkNothingComposesOntoFinal(name, def, merged, facts, violations);
@@ -162,7 +163,7 @@ final class RecordExtension {
      * each pin differently -- so nothing else asks whether its type could hold a pin at all, and a family whose
      * selector is a record would be discovered only by the subtypes failing one at a time.
      */
-    private static void checkDiscriminatorField(AtomVocabulary atoms, String name, String fieldName, RecordField field,
+    private static void checkDiscriminatorField(CompiledAtoms atoms, String name, String fieldName, RecordField field,
             List<FieldGroup> groups, Map<String, Top> merged, Map<String, EntryFacts> facts,
                     List<Violation> violations) {
         // Group membership is checked first and alone: §5.11 forces a member optional, so the state rule
@@ -189,7 +190,7 @@ final class RecordExtension {
 
     // ── The family's obligations, over the closure ───────────────────────
 
-    private static void checkFamily(AtomVocabulary atoms, String base, Top def, Map<String, Top> merged,
+    private static void checkFamily(CompiledAtoms atoms, String base, Top def, Map<String, Top> merged,
             Map<String, EntryFacts> facts,
             Map<String, ApplyBody> applications, Set<String> localNames, Map<String, String> origins,
             Map<String, Normalization> enumForms, List<Violation> violations) {
@@ -252,7 +253,7 @@ final class RecordExtension {
      * types are the one set known before a subtype is selected, so distinctness has to be judged in the same
      * terms a decoder will compare in. A subtype narrowing the field narrows a subset of that type.
      */
-    private static List<Object> pinsOf(AtomVocabulary atoms, String base, String subtype,
+    private static List<Object> pinsOf(CompiledAtoms atoms, String base, String subtype,
                                        SequencedMap<String, RecordField> selectors,
                                        RecordBody record, Map<String, Top> merged,
                                        Map<String, EntryFacts> facts, Set<String> localNames,
@@ -277,12 +278,12 @@ final class RecordExtension {
             if (value == null) {
                 return null; // the pin is not a value of the declared type -- checkFieldValue's verdict
             }
-            pins.add(ValueIdentity.of(atoms, value));
+            pins.add(ValueIdentity.of(atoms.vocabulary(), value));
         }
         return pins;
     }
 
-    private static Object decode(AtomVocabulary atoms, RecordField selector, Token pin, Map<String, Top> merged,
+    private static Object decode(CompiledAtoms atoms, RecordField selector, Token pin, Map<String, Top> merged,
                                  Map<String, EntryFacts> facts, Map<String, Normalization> enumForms) {
         Optional<AtomType<?>> parser = parserFor(atoms, selector, merged, facts, enumForms);
         try {
@@ -293,13 +294,13 @@ final class RecordExtension {
     }
 
     /** The parser for a field's type at the end of its alias chain, empty where nothing reads a token. */
-    private static Optional<AtomType<?>> parserFor(AtomVocabulary atoms, RecordField field, Map<String, Top> merged,
+    private static Optional<AtomType<?>> parserFor(CompiledAtoms atoms, RecordField field, Map<String, Top> merged,
             Map<String, EntryFacts> facts) {
         return parserFor(atoms, field, merged, facts, Map.of());
     }
 
-    /** {@link #parserFor(AtomVocabulary, RecordField, Map, Map)}, an enum selector matching in its name type's form. */
-    private static Optional<AtomType<?>> parserFor(AtomVocabulary atoms, RecordField field, Map<String, Top> merged,
+    /** {@link #parserFor(CompiledAtoms, RecordField, Map, Map)}, an enum selector matching in its name type's form. */
+    private static Optional<AtomType<?>> parserFor(CompiledAtoms atoms, RecordField field, Map<String, Top> merged,
             Map<String, EntryFacts> facts, Map<String, Normalization> enumForms) {
         String terminal;
         Top target;
@@ -324,7 +325,7 @@ final class RecordExtension {
             // A value's name: the pins compare by the name, and what each reaches is checkFieldValue's to judge.
             return AtomParsers.inSchemaDocument(reference);
         }
-        return AtomParsers.forType(atoms, target, enumForms.getOrDefault(terminal, Normalization.NONE));
+        return atoms.forType(target, enumForms.getOrDefault(terminal, Normalization.NONE)).map(CompiledAtom::parser);
     }
 
     /** The colliding pin, named the way an author reads it: one value, or the tuple the selectors form. */

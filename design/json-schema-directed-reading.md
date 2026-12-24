@@ -9,7 +9,7 @@ Section numbers are [TSON-JSON]'s unless prefixed.
 
 - A JSON document binds out of band to a schema the registry `Json.of(TsonSchemaRegistry)` holds, and failing to reach
   it is a diagnostic and never a verdict.
-- A stated value is read by the parser the field's own reader takes (`AtomParsers.forEntry`), so `boolean`, an enum,
+- A stated value is read by the parser the field's own reader takes (`CompiledAtoms.forEntry`), so `boolean`, an enum,
   binds where a document's value there does. A `Token` component, a value's TSON spelling, is a gap in bind mode.
 - A `$type` is matched after alias flattening at every position that compares a written name against a set, through
   the one index `AliasChain.namesMeaning`.
@@ -24,7 +24,7 @@ Section numbers are [TSON-JSON]'s unless prefixed.
 - A choice value may omit its tag only when the choice is disjoint; no member-shape matching, no trying variants in
   order. A missing required tag is `TYPE_MISMATCH`.
 - A kind, and a reference over a type that is no constructor, is an atom read by `AtomReader` through
-  `AtomParsers.forRead`, and never a discrimination case (§5.6). `AtomParsers.forType` is the pre-link callers' and
+  `CompiledAtoms.forRead`, and never a discrimination case (§5.6). `CompiledAtoms.forType` is the pre-link callers' and
   refuses a value reference as a gap, so no JSON atom position asks it. A tree read keeps the `JsonString` as written.
 - A dependent field is read by `DependentReader` through its record, with TSON's rules
   (`design/readers-and-diagnostics.md`). The record keeps the sibling's written string, and the state, only where it has

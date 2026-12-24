@@ -10,7 +10,6 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
-import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.compiler.ast.TokenForm;
@@ -473,9 +472,9 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
                 throw new IllegalStateException("'" + name + "': name_type '" + body.nameTypeName() + "' reached a "
                         + "reader as no identifier family; the linker admits only one");
             }
-            return new TsonReadContext.FieldNameRule(body.nameTypeName(), AtomParsers.forType(context.atoms(), identifiers)
-                    .orElseThrow(() -> new IllegalStateException("'" + name + "': name_type '" + body.nameTypeName()
-                            + "' has no reader of its own")), identifiers.profile(),
+            return new TsonReadContext.FieldNameRule(body.nameTypeName(), context.linked().compiledAtoms()
+                    .forType(identifiers).orElseThrow(() -> new IllegalStateException("'" + name + "': name_type '"
+                            + body.nameTypeName() + "' has no reader of its own")).parser(), identifiers.profile(),
                     context.linked().nameForm(name, body));
         }).orElse(TsonReadContext.FieldNameRule.DEFAULT_NAME_TYPE);
     }

@@ -4,6 +4,7 @@ import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.base.SourcePosition;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.Completion;
@@ -101,6 +102,7 @@ public final class TsonSchema {
     private final Map<String, Top> nameTypes;
     private final TsonSchemaRegistry registry;
     private final Optional<String> contentHash;
+    private final CompiledAtoms atoms;
 
     public TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
                       Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
@@ -124,14 +126,14 @@ public final class TsonSchema {
         restatements.forEach((name, fields) -> restated.put(name, List.copyOf(fields)));
         this(registry, id, List.copyOf(imports), SchemaPaths.synced(entries), bootstrap,
                 Collections.unmodifiableMap(kept), Collections.unmodifiableMap(restated), Map.copyOf(entryOrigins),
-                Map.copyOf(enumForms), Map.copyOf(nameTypes), contentHash);
+                Map.copyOf(enumForms), Map.copyOf(nameTypes), contentHash, new CompiledAtoms(registry.atoms()));
     }
 
     /** Takes each value as the public constructor normalises it, and checks nothing. */
     private TsonSchema(TsonSchemaRegistry registry, String id, List<String> imports, Namespace<Top> entries,
                        boolean bootstrap, Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
                        Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                       Map<String, Top> nameTypes, Optional<String> contentHash) {
+                       Map<String, Top> nameTypes, Optional<String> contentHash, CompiledAtoms atoms) {
         this.id = id;
         this.imports = imports;
         this.entries = entries;
@@ -143,12 +145,16 @@ public final class TsonSchema {
         this.nameTypes = nameTypes;
         this.registry = registry;
         this.contentHash = contentHash;
+        this.atoms = atoms;
     }
 
-    /** This schema as {@code fork} holds it: every field shared, its {@code registry} the fork. */
+    /**
+     * This schema as {@code fork} holds it: every field shared, its {@code registry} the fork. The compiled atoms are
+     * among them, since a fork reads in its base's vocabulary.
+     */
     TsonSchema heldBy(TsonSchemaRegistry fork) {
         return new TsonSchema(fork, id, imports, entries, bootstrap, facts, restatements, entryOrigins, enumForms,
-                nameTypes, contentHash);
+                nameTypes, contentHash, atoms);
     }
 
     /**
@@ -198,6 +204,14 @@ public final class TsonSchema {
 
     public TsonSchemaRegistry registry() {
         return registry;
+    }
+
+    /**
+     * The atom each of this schema's bodies is, compiled in its registry's vocabulary on the first ask and held for as
+     * long as the schema is.
+     */
+    public CompiledAtoms compiledAtoms() {
+        return atoms;
     }
 
     public Optional<String> contentHash() {

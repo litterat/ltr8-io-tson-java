@@ -24,7 +24,8 @@ import io.ltr8.tson.schema.*;
 import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -987,7 +988,7 @@ public final class TsonSchemaLinker {
     private static Set<String> checkEnumTypes(TsonResolvedSchema schema, Map<String, Top> merged,
                                               Map<String, EntryFacts> facts,
                                               Set<String> localNames, Function<String, Top> structure,
-                                              AtomVocabulary atoms, DiagnosticsReceiver receiver) {
+                                              CompiledAtoms atoms, DiagnosticsReceiver receiver) {
         Set<String> refused = new LinkedHashSet<>();
         for (EnumLabels.Violation violation : EnumLabels.check(atoms, merged, facts, localNames, structure)) {
             report(receiver, schema, violation.entry(), at(facts, violation.entry()), violation.message());
@@ -1005,7 +1006,7 @@ public final class TsonSchemaLinker {
     private static Set<String> checkFieldNameTypes(TsonResolvedSchema schema, Map<String, Top> merged,
                                                    Map<String, EntryFacts> facts,
                                                    Set<String> localNames, Function<String, Top> structure,
-                                                   AtomVocabulary atoms, DiagnosticsReceiver receiver) {
+                                                   CompiledAtoms atoms, DiagnosticsReceiver receiver) {
         Set<String> refused = new LinkedHashSet<>();
         for (EnumLabels.Violation violation : FieldNames.check(atoms, merged, localNames, structure)) {
             report(receiver, schema, violation.entry(), at(facts, violation.entry()), violation.message());
@@ -1031,7 +1032,7 @@ public final class TsonSchemaLinker {
                                              Map<String, EntryFacts> facts,
                                              Map<String, ApplyBody> applications,
                                              Set<String> localNames, Map<String, String> origins,
-                                             Map<String, Normalization> enumForms, AtomVocabulary atoms,
+                                             Map<String, Normalization> enumForms, CompiledAtoms atoms,
                                              DiagnosticsReceiver receiver) {
         for (RecordExtension.Violation violation
                 : RecordExtension.check(atoms, merged, facts, applications, localNames, origins, enumForms)) {
@@ -2135,8 +2136,8 @@ public final class TsonSchemaLinker {
                 return Optional.empty();
             }
             try {
-                if (ValueIdentity.of(hops.atoms(), parser.get().read(pin.text()))
-                        .equals(ValueIdentity.of(hops.atoms(), parser.get().read(restatedPin.text())))) {
+                if (ValueIdentity.of(hops.atoms().vocabulary(), parser.get().read(pin.text()))
+                        .equals(ValueIdentity.of(hops.atoms().vocabulary(), parser.get().read(restatedPin.text())))) {
                     return Optional.empty();
                 }
             } catch (AtomTypeException notAValue) {
@@ -2166,7 +2167,7 @@ public final class TsonSchemaLinker {
      * The parser a field's {@code ~}/{@code =} value is read by, an enum in its label form; empty where no token is a
      * value of the type. A type written in place has no entry a label form is recorded under.
      */
-    private static Optional<AtomType<?>> valueParser(AtomVocabulary atoms, TypeExpr type, Map<String, Top> namespace,
+    private static Optional<AtomType<?>> valueParser(CompiledAtoms atoms, TypeExpr type, Map<String, Top> namespace,
                                                      Function<String, Optional<String>> constructors) {
         Optional<Top> target = valueBody(type, namespace);
         if (target.isEmpty()) {
@@ -2177,8 +2178,8 @@ public final class TsonSchemaLinker {
         }
         Optional<String> constructor = type instanceof TypeRef reference
                 ? constructors.apply(AliasChain.terminal(reference.name(), namespace)) : Optional.empty();
-        return AtomParsers.forType(atoms, target.get(), EnumLabels.labelForm(target.get(), constructor, namespace,
-                namespace::get));
+        return atoms.forType(target.get(), EnumLabels.labelForm(target.get(), constructor, namespace, namespace::get))
+                .map(CompiledAtom::parser);
     }
 
     /** What a slot holds as a message names it: a name as {@code shown} renders it, an inline type as written. */
