@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 import org.junit.jupiter.api.Test;
 
@@ -22,15 +22,15 @@ import java.math.BigInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class ScalarOfferBuilderTest {
+class AtomOfferBuilderTest {
 
-	private static ScalarOffer.Builder<String> offer() {
-		return ScalarOffer.builder(String.class);
+	private static AtomOffer.Builder<String> offer() {
+		return AtomOffer.builder(String.class);
 	}
 
 	@Test
 	void aSecondPrimitiveReaderOfOneTypeIsRefused() {
-		ScalarOffer.Builder<String> builder = offer().readsInt(Integer::parseInt);
+		AtomOffer.Builder<String> builder = offer().readsInt(Integer::parseInt);
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
 				() -> builder.readsInt(s -> 0));
@@ -40,7 +40,7 @@ class ScalarOfferBuilderTest {
 
 	@Test
 	void aSecondReferenceReaderOfOneTypeIsRefused() {
-		ScalarOffer.Builder<String> builder = offer().reads(BigInteger.class, BigInteger::new);
+		AtomOffer.Builder<String> builder = offer().reads(BigInteger.class, BigInteger::new);
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
 				() -> builder.reads(BigInteger.class, s -> BigInteger.ZERO));
@@ -50,7 +50,7 @@ class ScalarOfferBuilderTest {
 
 	@Test
 	void aSecondWriterOfOneTypeIsRefused() {
-		ScalarOffer.Builder<String> builder = offer().writesLong(Long::toString);
+		AtomOffer.Builder<String> builder = offer().writesLong(Long::toString);
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
 				() -> builder.writesLong(v -> ""));
@@ -60,7 +60,7 @@ class ScalarOfferBuilderTest {
 
 	@Test
 	void aReaderAndAWriterOfOneTypeAreBothOffered() throws Throwable {
-		ScalarOffer<String> offer = offer().readsInt(Integer::parseInt).writesInt(Integer::toString).build();
+		AtomOffer<String> offer = offer().readsInt(Integer::parseInt).writesInt(Integer::toString).build();
 
 		assertEquals("12", (String) offer.writer(int.class).invokeExact((int) offer.reader(int.class).invokeExact("12")));
 	}
@@ -77,16 +77,16 @@ class ScalarOfferBuilderTest {
 
 	@Test
 	void aPrimitiveSourceIsRefused() {
-		assertThrows(IllegalArgumentException.class, () -> ScalarOffer.builder(int.class));
+		assertThrows(IllegalArgumentException.class, () -> AtomOffer.builder(int.class));
 	}
 
 	@Test
 	void aBuiltOfferIsUnchangedByItsBuilder() {
-		ScalarOffer.Builder<String> builder = offer();
-		ScalarOffer<String> offer = builder.build();
+		AtomOffer.Builder<String> builder = offer();
+		AtomOffer<String> offer = builder.build();
 
 		builder.readsInt(Integer::parseInt);
 
-		assertThrows(ScalarBindException.class, () -> offer.reader(int.class));
+		assertThrows(AtomBindException.class, () -> offer.reader(int.class));
 	}
 }

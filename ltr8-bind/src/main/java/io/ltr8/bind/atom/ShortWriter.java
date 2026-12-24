@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
  * A write of a {@code short} as a source.
@@ -21,7 +21,7 @@ package io.ltr8.bind.scalar;
  * @param <S> the source
  */
 @FunctionalInterface
-public non-sealed interface ShortWriter<S> extends ScalarWriter<S> {
+public non-sealed interface ShortWriter<S> extends AtomWriter<S> {
 
 	S write(short value);
 }

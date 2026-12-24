@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
  * A read of a source as a {@code byte}.
@@ -21,7 +21,7 @@ package io.ltr8.bind.scalar;
  * @param <S> the source
  */
 @FunctionalInterface
-public non-sealed interface ByteReader<S> extends ScalarReader<S> {
+public non-sealed interface ByteReader<S> extends AtomReader<S> {
 
 	byte read(S source);
 }

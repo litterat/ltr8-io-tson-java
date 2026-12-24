@@ -13,16 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
 
 /**
- * A read of a source as a reference type, which the offer names by its {@code Class}.
+ * Typed reads and writes of one source, as a format offers them, bound to the exact type a target needs. A format
+ * offers its reads and writes to a {@link AtomOffer}, and a caller holding a field of some type asks it for a
+ * {@code java.lang.invoke.MethodHandle} of exactly that type, unboxed on a primitive path.
  *
- * @param <S> the source
- * @param <T> the type read
+ * <p>Knows nothing of any data format: the source is whatever the format reads from and writes to. It uses the JDK
+ * alone and no other package of this module, and none of them uses it, so it can become a module of its own.
  */
-@FunctionalInterface
-public non-sealed interface ObjectReader<S, T> extends ScalarReader<S> {
-
-	T read(S source);
-}
+package io.ltr8.bind.atom;

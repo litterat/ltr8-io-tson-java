@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A read of a source as a {@code boolean}.
+ * A write of a {@code char} as a source.
  *
  * @param <S> the source
  */
 @FunctionalInterface
-public non-sealed interface BooleanReader<S> extends ScalarReader<S> {
+public non-sealed interface CharWriter<S> extends AtomWriter<S> {
 
-	boolean read(S source);
+	S write(char value);
 }

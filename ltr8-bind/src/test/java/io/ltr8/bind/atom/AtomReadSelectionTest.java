@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,10 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ScalarReadSelectionTest {
+class AtomReadSelectionTest {
 
 	/** Every kind offered, each answering a value of its own, so a widened pick would show in the value. */
-	private static final ScalarOffer<String> ALL = ScalarOffer.builder(String.class)
+	private static final AtomOffer<String> ALL = AtomOffer.builder(String.class)
 			.readsBoolean(s -> true)
 			.readsByte(s -> (byte) 1)
 			.readsChar(s -> 'c')
@@ -40,12 +40,12 @@ class ScalarReadSelectionTest {
 			.reads(BigInteger.class, s -> BigInteger.TEN)
 			.build();
 
-	private static ScalarOffer.Builder<String> offer() {
-		return ScalarOffer.builder(String.class);
+	private static AtomOffer.Builder<String> offer() {
+		return AtomOffer.builder(String.class);
 	}
 
-	private static String refusal(ScalarOffer<String> offer, Class<?> target) {
-		return assertThrows(ScalarBindException.class, () -> offer.reader(target)).getMessage();
+	private static String refusal(AtomOffer<String> offer, Class<?> target) {
+		return assertThrows(AtomBindException.class, () -> offer.reader(target)).getMessage();
 	}
 
 	@Test
@@ -298,8 +298,8 @@ class ScalarReadSelectionTest {
 	}
 
 	@Test
-	void theHandleTypeIsExactlySourceToTarget() throws ScalarBindException {
-		ScalarOffer<String> offer = offer().readsByte(Byte::parseByte).reads(BigInteger.class, BigInteger::new)
+	void theHandleTypeIsExactlySourceToTarget() throws AtomBindException {
+		AtomOffer<String> offer = offer().readsByte(Byte::parseByte).reads(BigInteger.class, BigInteger::new)
 				.build();
 
 		assertEquals(MethodType.methodType(byte.class, String.class), offer.reader(byte.class).type());
@@ -310,7 +310,7 @@ class ScalarReadSelectionTest {
 
 	@Test
 	void theWriterSideIsNotConsulted() {
-		ScalarOffer<String> offer = offer().writesInt(Integer::toString).build();
+		AtomOffer<String> offer = offer().writesInt(Integer::toString).build();
 
 		assertTrue(refusal(offer, int.class).startsWith("No reader reaches int"));
 	}

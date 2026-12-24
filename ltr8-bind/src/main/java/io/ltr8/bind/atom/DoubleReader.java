@@ -13,13 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package io.ltr8.bind.atom;
 
 /**
- * Typed reads and writes of one source, as a format offers them, bound to the exact type a target needs. A format
- * offers its reads and writes to a {@link ScalarOffer}, and a caller holding a field of some type asks it for a
- * {@code java.lang.invoke.MethodHandle} of exactly that type, unboxed on a primitive path.
+ * A read of a source as a {@code double}.
  *
- * <p>Knows nothing of any data format: the source is whatever the format reads from and writes to. It uses the JDK
- * alone and no other package of this module, and none of them uses it, so it can become a module of its own.
+ * @param <S> the source
  */
-package io.ltr8.bind.scalar;
+@FunctionalInterface
+public non-sealed interface DoubleReader<S> extends AtomReader<S> {
+
+	double read(S source);
+}

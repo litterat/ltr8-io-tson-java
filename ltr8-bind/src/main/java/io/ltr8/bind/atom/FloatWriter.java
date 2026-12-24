@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A binding {@link ScalarOffer} refuses: nothing it offers reaches the type asked for, or two or more of its types
- * are equally near. The message names the type asked for, the candidates where they tie, and every type offered.
+ * A write of a {@code float} as a source.
+ *
+ * @param <S> the source
  */
-public class ScalarBindException extends Exception {
+@FunctionalInterface
+public non-sealed interface FloatWriter<S> extends AtomWriter<S> {
 
-	public ScalarBindException(String message) {
-		super(message);
-	}
+	S write(float value);
 }

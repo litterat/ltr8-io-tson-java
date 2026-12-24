@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
  * one before. Nothing narrows, nothing unboxes, and two equally near candidates are a refusal, never a pick.
  *
  * <pre>{@code
- * ScalarOffer<String> offer = ScalarOffer.builder(String.class)
+ * AtomOffer<String> offer = AtomOffer.builder(String.class)
  *         .readsInt(Integer::parseInt)
  *         .readsLong(Long::parseLong)
  *         .reads(BigInteger.class, BigInteger::new)
@@ -50,7 +50,7 @@ import java.util.stream.Collectors;
  *
  * @param <S> the source the format reads from and writes to
  */
-public final class ScalarOffer<S> {
+public final class AtomOffer<S> {
 
 	private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
 
@@ -58,7 +58,7 @@ public final class ScalarOffer<S> {
 	private final Map<Class<?>, MethodHandle> readers;
 	private final Map<Class<?>, MethodHandle> writers;
 
-	private ScalarOffer(Class<S> source, Map<Class<?>, MethodHandle> readers, Map<Class<?>, MethodHandle> writers) {
+	private AtomOffer(Class<S> source, Map<Class<?>, MethodHandle> readers, Map<Class<?>, MethodHandle> writers) {
 		this.source = source;
 		this.readers = Collections.unmodifiableMap(new LinkedHashMap<>(readers));
 		this.writers = Collections.unmodifiableMap(new LinkedHashMap<>(writers));
@@ -88,9 +88,9 @@ public final class ScalarOffer<S> {
 	 *
 	 * @param target the type the caller needs, primitive or reference
 	 * @return a handle of type exactly {@code (S)target}
-	 * @throws ScalarBindException where no offered reader reaches {@code target}, or two or more nearest ones tie
+	 * @throws AtomBindException where no offered reader reaches {@code target}, or two or more nearest ones tie
 	 */
-	public MethodHandle reader(Class<?> target) throws ScalarBindException {
+	public MethodHandle reader(Class<?> target) throws AtomBindException {
 		Objects.requireNonNull(target, "target");
 		Class<?> chosen = nearest(readers, target, "reader", "reaches", "reads", Widening::reaches);
 		return Widening.returning(readers.get(chosen), target);
@@ -102,9 +102,9 @@ public final class ScalarOffer<S> {
 	 *
 	 * @param type the type the caller holds, primitive or reference
 	 * @return a handle of type exactly {@code (type)S}
-	 * @throws ScalarBindException where no offered writer takes {@code type}, or two or more nearest ones tie
+	 * @throws AtomBindException where no offered writer takes {@code type}, or two or more nearest ones tie
 	 */
-	public MethodHandle writer(Class<?> type) throws ScalarBindException {
+	public MethodHandle writer(Class<?> type) throws AtomBindException {
 		Objects.requireNonNull(type, "type");
 		Class<?> chosen = nearest(writers, type, "writer", "takes", "writes", (offered, from) ->
 				Widening.reaches(from, offered));
@@ -117,7 +117,7 @@ public final class ScalarOffer<S> {
 	 * {@code wanted} is always that one, since the order is antisymmetric, so exact needs no case of its own.
 	 */
 	private static Class<?> nearest(Map<Class<?>, MethodHandle> offered, Class<?> wanted, String kind, String verb,
-			String offers, BiPredicate<Class<?>, Class<?>> covers) throws ScalarBindException {
+			String offers, BiPredicate<Class<?>, Class<?>> covers) throws AtomBindException {
 		List<Class<?>> candidates = offered.keySet().stream().filter(type -> covers.test(type, wanted)).toList();
 		List<Class<?>> nearest = candidates.stream()
 				.filter(type -> candidates.stream().noneMatch(other -> other != type && covers.test(type, other)))
@@ -127,10 +127,10 @@ public final class ScalarOffer<S> {
 		}
 		String offeredTypes = offered.isEmpty() ? "nothing" : names(List.copyOf(offered.keySet()));
 		if (nearest.isEmpty()) {
-			throw new ScalarBindException(String.format("No %s %s %s: the format %s %s", kind, verb,
+			throw new AtomBindException(String.format("No %s %s %s: the format %s %s", kind, verb,
 					wanted.getTypeName(), offers, offeredTypes));
 		}
-		throw new ScalarBindException(String.format("The %ss of %s tie for %s: the format %s %s", kind,
+		throw new AtomBindException(String.format("The %ss of %s tie for %s: the format %s %s", kind,
 				names(nearest), wanted.getTypeName(), offers, offeredTypes));
 	}
 
@@ -243,8 +243,8 @@ public final class ScalarOffer<S> {
 			return write(reference(type), Object.class, ObjectWriter.class, writer);
 		}
 
-		public ScalarOffer<S> build() {
-			return new ScalarOffer<>(source, readers, writers);
+		public AtomOffer<S> build() {
+			return new AtomOffer<>(source, readers, writers);
 		}
 
 		/** Each primitive type has its own reader and writer, so a reference offer of one would be a second. */
@@ -258,12 +258,12 @@ public final class ScalarOffer<S> {
 		}
 
 		/** {@code erased} is the type the interface method returns once erased, which {@code type} is cast from. */
-		private Builder<S> read(Class<?> type, Class<?> erased, Class<?> face, ScalarReader<S> reader) {
+		private Builder<S> read(Class<?> type, Class<?> erased, Class<?> face, AtomReader<S> reader) {
 			MethodHandle method = virtual(face, "read", MethodType.methodType(erased, Object.class));
 			return offer(readers, "reader", type, bind(method, reader).asType(MethodType.methodType(type, source)));
 		}
 
-		private Builder<S> write(Class<?> type, Class<?> erased, Class<?> face, ScalarWriter<S> writer) {
+		private Builder<S> write(Class<?> type, Class<?> erased, Class<?> face, AtomWriter<S> writer) {
 			MethodHandle method = virtual(face, "write", MethodType.methodType(Object.class, erased));
 			return offer(writers, "writer", type, bind(method, writer).asType(MethodType.methodType(source, type)));
 		}

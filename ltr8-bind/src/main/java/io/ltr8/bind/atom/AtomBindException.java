@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A write of a {@code long} as a source.
- *
- * @param <S> the source
+ * A binding {@link AtomOffer} refuses: nothing it offers reaches the type asked for, or two or more of its types
+ * are equally near. The message names the type asked for, the candidates where they tie, and every type offered.
  */
-@FunctionalInterface
-public non-sealed interface LongWriter<S> extends ScalarWriter<S> {
+public class AtomBindException extends Exception {
 
-	S write(long value);
+	public AtomBindException(String message) {
+		super(message);
+	}
 }

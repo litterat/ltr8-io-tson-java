@@ -13,14 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A write of one type as a source: one of the eight primitive types, each its own interface so a write takes its
- * value unboxed, or a reference type.
+ * A write of a {@code long} as a source.
  *
  * @param <S> the source
  */
-public sealed interface ScalarWriter<S> permits BooleanWriter, ByteWriter, CharWriter, ShortWriter, IntWriter,
-		LongWriter, FloatWriter, DoubleWriter, ObjectWriter {
+@FunctionalInterface
+public non-sealed interface LongWriter<S> extends AtomWriter<S> {
+
+	S write(long value);
 }

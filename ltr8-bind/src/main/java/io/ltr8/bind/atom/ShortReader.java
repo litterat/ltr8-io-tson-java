@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A read of a source as a {@code char}.
+ * A read of a source as a {@code short}.
  *
  * @param <S> the source
  */
 @FunctionalInterface
-public non-sealed interface CharReader<S> extends ScalarReader<S> {
+public non-sealed interface ShortReader<S> extends AtomReader<S> {
 
-	char read(S source);
+	short read(S source);
 }

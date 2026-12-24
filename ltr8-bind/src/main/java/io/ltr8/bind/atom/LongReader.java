@@ -13,16 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A write of a reference type as a source, which the offer names by its {@code Class}.
+ * A read of a source as a {@code long}.
  *
  * @param <S> the source
- * @param <T> the type written
  */
 @FunctionalInterface
-public non-sealed interface ObjectWriter<S, T> extends ScalarWriter<S> {
+public non-sealed interface LongReader<S> extends AtomReader<S> {
 
-	S write(T value);
+	long read(S source);
 }

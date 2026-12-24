@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,10 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ScalarWriteSelectionTest {
+class AtomWriteSelectionTest {
 
 	/** Every kind offered, each naming itself in what it writes, so a widened pick would show in the text. */
-	private static final ScalarOffer<String> ALL = ScalarOffer.builder(String.class)
+	private static final AtomOffer<String> ALL = AtomOffer.builder(String.class)
 			.writesBoolean(v -> "boolean " + v)
 			.writesByte(v -> "byte " + v)
 			.writesChar(v -> "char " + v)
@@ -40,12 +40,12 @@ class ScalarWriteSelectionTest {
 			.writes(BigInteger.class, v -> "BigInteger " + v)
 			.build();
 
-	private static ScalarOffer.Builder<String> offer() {
-		return ScalarOffer.builder(String.class);
+	private static AtomOffer.Builder<String> offer() {
+		return AtomOffer.builder(String.class);
 	}
 
-	private static String refusal(ScalarOffer<String> offer, Class<?> type) {
-		return assertThrows(ScalarBindException.class, () -> offer.writer(type)).getMessage();
+	private static String refusal(AtomOffer<String> offer, Class<?> type) {
+		return assertThrows(AtomBindException.class, () -> offer.writer(type)).getMessage();
 	}
 
 	@Test
@@ -271,8 +271,8 @@ class ScalarWriteSelectionTest {
 	}
 
 	@Test
-	void theHandleTypeIsExactlyTypeToSource() throws ScalarBindException {
-		ScalarOffer<String> offer = offer().writesLong(Long::toString).writes(Number.class, Object::toString)
+	void theHandleTypeIsExactlyTypeToSource() throws AtomBindException {
+		AtomOffer<String> offer = offer().writesLong(Long::toString).writes(Number.class, Object::toString)
 				.build();
 
 		assertEquals(MethodType.methodType(String.class, long.class), offer.writer(long.class).type());
@@ -283,7 +283,7 @@ class ScalarWriteSelectionTest {
 
 	@Test
 	void theReaderSideIsNotConsulted() {
-		ScalarOffer<String> offer = offer().readsInt(Integer::parseInt).build();
+		AtomOffer<String> offer = offer().readsInt(Integer::parseInt).build();
 
 		assertTrue(refusal(offer, int.class).startsWith("No writer takes int"));
 	}

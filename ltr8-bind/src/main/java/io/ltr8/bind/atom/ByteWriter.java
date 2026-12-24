@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A read of a source as a {@code double}.
+ * A write of a {@code byte} as a source.
  *
  * @param <S> the source
  */
 @FunctionalInterface
-public non-sealed interface DoubleReader<S> extends ScalarReader<S> {
+public non-sealed interface ByteWriter<S> extends AtomWriter<S> {
 
-	double read(S source);
+	S write(byte value);
 }

@@ -13,14 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A read of a source as one type: one of the eight primitive types, each its own interface so a read answers its
- * value unboxed, or a reference type.
+ * A read of a source as a reference type, which the offer names by its {@code Class}.
  *
  * @param <S> the source
+ * @param <T> the type read
  */
-public sealed interface ScalarReader<S> permits BooleanReader, ByteReader, CharReader, ShortReader, IntReader,
-		LongReader, FloatReader, DoubleReader, ObjectReader {
+@FunctionalInterface
+public non-sealed interface ObjectReader<S, T> extends AtomReader<S> {
+
+	T read(S source);
 }

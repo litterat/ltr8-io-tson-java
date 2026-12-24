@@ -13,15 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.ltr8.bind.scalar;
+package io.ltr8.bind.atom;
 
 /**
- * A write of a {@code float} as a source.
+ * A write of a {@code double} as a source.
  *
  * @param <S> the source
  */
 @FunctionalInterface
-public non-sealed interface FloatWriter<S> extends ScalarWriter<S> {
+public non-sealed interface DoubleWriter<S> extends AtomWriter<S> {
 
-	S write(float value);
+	S write(double value);
 }
