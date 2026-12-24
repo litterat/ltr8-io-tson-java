@@ -15,4 +15,5 @@ module io.ltr8.bind {
 	exports io.ltr8.bind;
     exports io.ltr8.bind.bridge;
 	exports io.ltr8.bind.annotation;
+	exports io.ltr8.bind.scalar;
 }
