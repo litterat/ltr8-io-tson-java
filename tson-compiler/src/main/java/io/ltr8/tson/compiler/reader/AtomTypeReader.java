@@ -11,6 +11,7 @@ import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.schema.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.meta.ValueRef;
@@ -33,24 +34,24 @@ import io.ltr8.tson.schema.meta.Top;
  * <p>Every atom-family {@link ValueReaderFactory} lives here too, as a {@code static final}
  * constant, one per constructor name -- see {@link ValueReaderFactoryRegistry} for where they
  * actually get registered. None of these resolves a child through {@code context} (an atom has none): the atom
- * factory finds its parser in {@link ValueReaderContext#atoms}, keyed on {@code name} for the one entry whose parser
- * is ({@link AtomParsers#forEntry}).
+ * factory finds its parser in the schema's {@link CompiledAtoms}, keyed on {@code name} for the one entry whose parser
+ * is ({@link CompiledAtoms#forEntry}).
  */
 final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
 
     /**
      * <b>One factory for every atom family</b>, because the mapping from a resolved body to the parser that
-     * reads it is {@link AtomParsers}' and there is no second opinion to have about it. A constant per family doing
-     * {@code new XParser((XType) definition)} would be a table restating {@code AtomParsers.forType}
+     * reads it is {@link CompiledAtoms}' and there is no second opinion to have about it. A constant per family doing
+     * {@code new XParser((XType) definition)} would be a table restating {@code CompiledAtoms.forType}
      * entry for entry, and two tables are what lets a family be present in one and missing from the other.
      *
      * <p>{@link ValueReaderFactoryRegistry} registers it under each constructor name: what is shared is the
      * mapping, not the registration, and a name that reaches here with a body no atom parses is a
      * fault rather than an author error -- the registry only routes here for names that are atoms.
      */
-    static final ValueReaderFactory ATOM = (name, definition, context) -> AtomParsers
-            .forEntry(context.atoms(), name, definition, context.linked().enumForm(name))
-            .<TsonTypeReader<?>>map(parser -> new AtomTypeReader<>(context.authoredName(name, definition), parser,
+    static final ValueReaderFactory ATOM = (name, definition, context) -> context.linked().compiledAtoms()
+            .forEntry(name, definition, context.linked().enumForm(name))
+            .<TsonTypeReader<?>>map(atom -> new AtomTypeReader<>(context.authoredName(name, definition), atom.parser(),
                     context.locationOf(name), namesProfile(definition),
                     definition instanceof RefBody kind && kind.namesTypes() ? kind.of().name() : null,
                     definition instanceof RefBody reference && !reference.namesTypes() ? reference.of().name() : null,

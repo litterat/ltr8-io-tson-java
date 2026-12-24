@@ -1,12 +1,10 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.schema.atom.AtomFamily;
-import io.ltr8.tson.schema.atom.AtomType;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.json.stream.JsonEvent;
-import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.meta.Top;
 
 /**
  * Which JSON value kinds an atom family admits, and how the admitted kind becomes the text its parser reads
@@ -54,28 +52,23 @@ enum AtomForm {
     /**
      * §5's table, read off the <em>resolved body</em> rather than off a name -- so a schema's own refinement
      * of a family ({@code price => !decimal ^ { min: 0 }}) takes its parent's form without being listed
-     * anywhere, and a family added to {@code atoms} takes the form its {@link AtomFamily} states. An atom no
-     * family declares ({@code void}) is a string.
+     * anywhere, and a family added to the vocabulary takes the form its {@link AtomFamily} states.
      */
-    static AtomForm of(AtomVocabulary atoms, Top body) {
-        return switch (body) {
-            case EnumBody ignored -> ENUM;
-            case Atom atom -> atoms.familyOf(atom).map(family -> switch (family.form()) {
-                case NUMBER -> NUMBER;
-                case NUMBER_OR_STRING -> NUMBER_OR_STRING;
-                case STRING -> STRING;
-            }).orElse(STRING);
-            default -> throw new IllegalStateException(
-                    "an atom form was asked of a non-atom body: " + body.getClass().getSimpleName());
-        };
+    static AtomForm of(CompiledAtom atom) {
+        return atom.form().map(form -> switch (form) {
+            case NUMBER -> NUMBER;
+            case NUMBER_OR_STRING -> NUMBER_OR_STRING;
+            case STRING -> STRING;
+        }).orElse(ENUM);
     }
 
     /**
-     * {@link #of(AtomVocabulary, Top)} for a body read by {@code parser}: an enum whose members stand for a {@code
-     * Boolean}, as {@code boolean}'s do ({@code AtomParsers.forEntry}), is written as a JSON boolean.
+     * {@link #of(CompiledAtom)} for an entry's atom: an enum whose members stand for a {@code Boolean}, as {@code
+     * boolean}'s do ({@link CompiledAtoms#forEntry}), is written as a JSON boolean.
      */
-    static AtomForm of(AtomVocabulary atoms, Top body, AtomType<?> parser) {
-        return body instanceof EnumBody && parser.boundTo(Boolean.class).isPresent() ? BOOLEAN : of(atoms, body);
+    static AtomForm ofEntry(CompiledAtom atom) {
+        return atom.definition() instanceof EnumBody && atom.parser().boundTo(Boolean.class).isPresent() ? BOOLEAN
+                : of(atom);
     }
 
     /**

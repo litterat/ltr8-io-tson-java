@@ -6,7 +6,7 @@ mechanics; numeric.tn's, binary.tn's, temporal.tn's, net.tn's, uuid.tn's and htt
 module's),
 `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`, `TsonBundledSchemas`, and `schema.resolved`, exported to
 `tson-compiler` alone. And the kernel's library, `TsonKernel`: its parsers in the unexported `schema.atom.parser`, and
-in `schema.atom` `AtomParsers`, `AtomRefusal`, §7.7's name grammar (`IdentifierGrammar`) and a reference's
+in `schema.atom` `CompiledAtoms`, `AtomParsers`, `AtomRefusal`, §7.7's name grammar (`IdentifierGrammar`) and a reference's
 (`ReferenceGrammar`). Read `design/base-types-and-atom-vocabulary.md` for the atoms,
 `design/linking-and-compilation.md` for the registry and identity, `design/namespace-types-and-value-entries.md` for
 `NamespaceBody`, `Namespace` and `ValueEntry`, `design/parametric-records.md` for a parametric record (`RecordBody`
@@ -17,7 +17,7 @@ with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
   needing another library's atoms belongs in that library's module, or in `tson-compiler`'s `atom` tests where it
   composes several.
 - `AtomType` takes text only. Anything depending on *how* a token was written (`value`, `Token`) stays in the encoding.
-- `AtomParsers` is the one answer to "which parser reads this body"; the compiled readers and the linker both ask it.
+- `CompiledAtoms` is the one answer to "which parser reads this body"; the compiled readers and the linker both ask it.
 - Pattern facets are `String`, matched through `ltr8-iregex` (I-Regexp) — never `java.util.regex`.
 - `IdentifierGrammar.PROFILE` is built from `IdentifierType.IDENTIFIER`, never restated; `validate`/`hygiene` report
   and never throw.

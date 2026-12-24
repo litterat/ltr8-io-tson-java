@@ -1,9 +1,9 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.compiler.reader.ValueIdentity;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.TsonSchema;
@@ -65,7 +65,7 @@ final class FieldNames {
     }
 
     /** Every violation among the records in {@code localNames}, in their order. */
-    static List<EnumLabels.Violation> check(AtomVocabulary atoms, Map<String, Top> merged, Set<String> localNames,
+    static List<EnumLabels.Violation> check(CompiledAtoms atoms, Map<String, Top> merged, Set<String> localNames,
                                             Function<String, Top> structure) {
         List<EnumLabels.Violation> violations = new ArrayList<>();
         for (String name : localNames) {
@@ -122,7 +122,7 @@ final class FieldNames {
     }
 
     /** {@code body}'s violation, reported against {@code name} and named in its message as {@code who}. */
-    private static Optional<EnumLabels.Violation> check(AtomVocabulary atoms, String name, String who, Top definition,
+    private static Optional<EnumLabels.Violation> check(CompiledAtoms atoms, String name, String who, Top definition,
                                                         RecordBody body,
                                                         Map<String, Top> merged,
                                                         Function<String, Top> structure) {
@@ -163,7 +163,7 @@ final class FieldNames {
                         + "keyed by text ([TSON-SCHEMA] §5.2)"));
             }
         }
-        Optional<AtomType<?>> parser = AtomParsers.forType(atoms, type.definition());
+        Optional<AtomType<?>> parser = atoms.forType(type.definition()).map(CompiledAtom::parser);
         if (parser.isEmpty()) {
             return Optional.empty();
         }
@@ -177,7 +177,7 @@ final class FieldNames {
             if (problem.isPresent()) {
                 return problem;
             }
-            String earlier = seen.putIfAbsent(ValueIdentity.of(atoms, parser.get().read(field)), field);
+            String earlier = seen.putIfAbsent(ValueIdentity.of(atoms.vocabulary(), parser.get().read(field)), field);
             if (earlier != null) {
                 return Optional.of(new EnumLabels.Violation(name, who + ": fields '" + earlier + "' and '"
                         + field + "' are one " + (identifier ? "field name"

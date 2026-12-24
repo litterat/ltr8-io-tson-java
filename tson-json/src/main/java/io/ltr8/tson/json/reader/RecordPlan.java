@@ -1,6 +1,5 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.IdentifierGrammar;
@@ -134,8 +133,9 @@ final class RecordPlan {
         IdentifierType identifiers = context.linked().nameType(name, body)
                 .map(type -> type instanceof IdentifierType family ? family : null)
                 .orElse(null);
-        this.nameReader = identifiers == null ? null : AtomParsers.forType(context.atoms(), identifiers).orElseThrow(() ->
-                new IllegalStateException("'" + name + "': name_type '" + nameType + "' has no reader of its own"));
+        this.nameReader = identifiers == null ? null : context.linked().compiledAtoms().forType(identifiers)
+                .orElseThrow(() -> new IllegalStateException("'" + name + "': name_type '" + nameType
+                        + "' has no reader of its own")).parser();
         this.nameProfile = identifiers == null ? IdentifierGrammar.PROFILE : identifiers.profile();
         for (int i = 0; i < count; i++) {
             RecordField field = fields[i];
@@ -167,7 +167,7 @@ final class RecordPlan {
                 case io.ltr8.tson.schema.meta.TypeInline inline -> {
                     schemaReaders[i] = context.readers().resolve(inline);
                     if (field.value().isPresent()) {
-                        stated[i] = FieldValue.of(context.atoms(), inline, field.value().get());
+                        stated[i] = FieldValue.of(context.linked().compiledAtoms(), inline, field.value().get());
                     }
                 }
             }

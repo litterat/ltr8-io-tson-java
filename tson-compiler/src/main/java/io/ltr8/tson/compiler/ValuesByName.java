@@ -8,7 +8,8 @@ import io.ltr8.bind.DataClassRecord;
 import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.schema.atom.ReferenceGrammar;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -116,7 +117,7 @@ final class ValuesByName {
     private final Map<String, EntryFacts> facts;
     private final Space space;
     private final DataBindContext values;
-    private final AtomVocabulary atoms;
+    private final CompiledAtoms atoms;
 
     /**
      * @param values the bind context the schema's namespace values were bound under, which a field step reads a
@@ -124,7 +125,7 @@ final class ValuesByName {
      */
     ValuesByName(TsonResolvedSchema schema, Map<String, Top> merged, Map<String, EntryFacts> facts,
                  Map<String, String> origins, DataBindContext values, ExternIdentities externs,
-                 AtomVocabulary atoms) {
+                 CompiledAtoms atoms) {
         this.merged = merged;
         this.atoms = atoms;
         this.facts = facts;
@@ -259,7 +260,7 @@ final class ValuesByName {
     /** The family {@code typeName} states, or {@code fallback} where it reaches no identifier family. */
     private Family family(String typeName, Family fallback) {
         if (AliasChain.terminalDefinition(typeName, merged).orElse(null) instanceof IdentifierType identifiers) {
-            Optional<AtomType<?>> reader = AtomParsers.forType(atoms, identifiers);
+            Optional<AtomType<?>> reader = atoms.forType(identifiers).map(CompiledAtom::parser);
             if (reader.isPresent()) {
                 return new Family(typeName, reader.get(), identifiers.normalization());
             }

@@ -1,6 +1,6 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.CompiledAtom;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.base.diagnostics.MapDiagnostics;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
@@ -102,7 +102,8 @@ record MapPlan(String displayName, JsonSchemaLocation schemaLocation, boolean vo
         AliasChain.Landed terminal = AliasChain.landed(linked, keyTypeName).orElseThrow(() ->
                 new IllegalStateException("'" + keyTypeName + "' does not resolve -- linking should have refused it"));
         return terminal.definition() instanceof Atom atom
-                ? AtomParsers.forRead(terminal.in().registry().atoms(), atom, terminal.in().enumForm(terminal.name()))
+                ? terminal.in().compiledAtoms().forRead(atom, terminal.in().enumForm(terminal.name()))
+                        .map(CompiledAtom::parser)
                 : Optional.empty();
     }
 }

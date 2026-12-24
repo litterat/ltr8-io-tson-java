@@ -1,6 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.CompiledAtom;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
@@ -132,16 +132,16 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
                                        TsonSchema linked) {
         // A selector is an atom or an enum the linker judged; one written in place (a reference) is read by its body,
         // and has no entry an enum's form is recorded under.
-        AtomType<?> parser = (switch (field.typeExpr()) {
+        CompiledAtom selector = (switch (field.typeExpr()) {
             case io.ltr8.tson.schema.meta.TypeRef reference -> {
                 String terminal = AliasChain.terminal(reference.name(), entries::get);
-                yield AtomParsers.forRead(linked.registry().atoms(), entries.get(terminal), linked.enumForm(terminal));
+                yield linked.compiledAtoms().forRead(entries.get(terminal), linked.enumForm(terminal));
             }
             case io.ltr8.tson.schema.meta.TypeInline inline ->
-                    AtomParsers.forRead(linked.registry().atoms(), inline.of(), Normalization.NONE);
+                    linked.compiledAtoms().forRead(inline.of(), Normalization.NONE);
         }).orElseThrow(() -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
                 + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
-        return new Selector(Unicode.nfc(name), parser);
+        return new Selector(Unicode.nfc(name), selector.parser());
     }
 
     /** One member's pins in the base's declaration order, or null where it does not pin them all. */

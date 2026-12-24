@@ -9,10 +9,10 @@ import io.ltr8.tson.numeric.schema.DecimalType;
 import io.ltr8.tson.numeric.schema.FloatType;
 import io.ltr8.tson.numeric.schema.IntegerSize;
 import io.ltr8.tson.numeric.schema.IntegerType;
-import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.temporal.TsonTemporal;
@@ -45,7 +45,7 @@ class AtomTypeExceptionTest {
     }
 
     private static AtomType<?> numeric(Top body) {
-        return AtomParsers.forType(BundledLibraries.VOCABULARY, body).orElseThrow();
+        return new CompiledAtoms(BundledLibraries.VOCABULARY).forType(body).orElseThrow().parser();
     }
 
     private static AtomTypeException rejecting(AtomType<?> type, String text) {

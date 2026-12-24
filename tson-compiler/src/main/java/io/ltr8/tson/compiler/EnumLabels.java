@@ -1,9 +1,9 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.compiler.reader.ValueIdentity;
 import io.ltr8.tson.compiler.resolver.NameType;
@@ -60,7 +60,7 @@ final class EnumLabels {
     }
 
     /** Every violation among {@code localNames}, in their order. */
-    static List<Violation> check(AtomVocabulary atoms, Map<String, Top> merged, Map<String, EntryFacts> facts,
+    static List<Violation> check(CompiledAtoms atoms, Map<String, Top> merged, Map<String, EntryFacts> facts,
                                  Set<String> localNames, Function<String, Top> structure) {
         List<Violation> violations = new ArrayList<>();
         for (String name : localNames) {
@@ -72,7 +72,7 @@ final class EnumLabels {
         return List.copyOf(violations);
     }
 
-    private static Optional<Violation> check(AtomVocabulary atoms, String name, EnumBody body,
+    private static Optional<Violation> check(CompiledAtoms atoms, String name, EnumBody body,
                                              Optional<String> constructor,
                                              Map<String, Top> merged,
                                              Function<String, Top> structure) {
@@ -96,7 +96,7 @@ final class EnumLabels {
                         + "cannot judge names -- " + form.get()));
             }
         }
-        Optional<AtomType<?>> parser = AtomParsers.forType(atoms, label.definition());
+        Optional<AtomType<?>> parser = atoms.forType(label.definition()).map(CompiledAtom::parser);
         if (parser.isEmpty()) {
             return Optional.empty(); // a text family this library has no parser for: nothing to judge members by
         }
@@ -114,7 +114,7 @@ final class EnumLabels {
                         + ": " + refused.getMessage()
                         + (identifier ? " -- a closed set of text that is no name is '!text ^ { members: [...] }'" : "")));
             }
-            String earlier = seen.putIfAbsent(ValueIdentity.of(atoms, value), member);
+            String earlier = seen.putIfAbsent(ValueIdentity.of(atoms.vocabulary(), value), member);
             if (earlier != null) {
                 return Optional.of(new Violation(name, "'" + name + "': members '" + earlier + "' and '" + member
                         + "' are one " + (identifier ? "identifier" : "value of its name_type '" + body.nameType() + "'")

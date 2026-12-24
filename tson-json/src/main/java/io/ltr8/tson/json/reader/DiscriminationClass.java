@@ -1,6 +1,7 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.schema.atom.AtomFamily;
+import io.ltr8.tson.schema.atom.CompiledAtom;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -10,6 +11,8 @@ import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.TupleBody;
 import io.ltr8.tson.schema.meta.Top;
+
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.Optional;
 
@@ -77,9 +80,10 @@ enum DiscriminationClass {
      * has none.
      */
     private static Optional<DiscriminationClass> ofAtom(TsonSchema linked, Atom atom) {
-        return linked.registry().atoms().familyOf(atom)
-                .filter(family -> family.classStableFor(atom))
-                .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
+        return linked.compiledAtoms().forRead(atom, Normalization.NONE)
+                .filter(CompiledAtom::classStable)
+                .flatMap(CompiledAtom::form)
+                .map(form -> form == AtomFamily.Form.STRING ? STRING : NUMBER);
     }
 
     /**

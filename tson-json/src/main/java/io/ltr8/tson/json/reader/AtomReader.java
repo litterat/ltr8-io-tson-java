@@ -1,6 +1,6 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.CompiledAtom;
 import io.ltr8.tson.schema.atom.AtomRefusal;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
@@ -38,7 +38,7 @@ final class AtomReader<T> implements JsonTypeReader<T> {
 
     /**
      * Every atom constructor but {@code void_type}. The family's parser comes from the
-     * resolved body -- {@code AtomParsers} is the one index both encodings ask, so there is never a
+     * resolved body -- {@code CompiledAtoms} is the one index both encodings ask, so there is never a
      * second opinion about which parser reads which body.
      */
     static final ValueReaderFactory ATOM = AtomReader::of;
@@ -85,11 +85,11 @@ final class AtomReader<T> implements JsonTypeReader<T> {
     }
 
     private static JsonTypeReader<?> of(String name, Top definition, ValueReaderContext context) {
-        AtomType<?> parser = AtomParsers.forEntry(context.atoms(), name, definition, context.linked().enumForm(name))
+        CompiledAtom atom = context.linked().compiledAtoms().forEntry(name, definition, context.linked().enumForm(name))
                 .orElseThrow(() -> new IllegalStateException(
                         "'" + name + "' is registered as an atom but its body has no parser: " + definition));
         IdentifierProfile names = definition instanceof IdentifierType identifier ? identifier.profile() : null;
-        return new AtomReader<>(name, parser, AtomForm.of(context.atoms(), definition, parser),
+        return new AtomReader<>(name, atom.parser(), AtomForm.ofEntry(atom),
                 context.locationOf(name), names, definition instanceof RefBody);
     }
 

@@ -13,9 +13,9 @@ import java.util.function.UnaryOperator;
 /**
  * The {@link ValueReaderFactory} for each resolved body, one table per mode -- {@link #tree}/{@link
  * #bind(DataBindContext)} are the two instances a caller actually wants. A body of an atom family the compiled
- * schema's vocabulary declares reaches the one atom factory, {@link AtomTypeReader#ATOM}, which asks {@code
- * AtomParsers} which parser the body wants; every other body reaches the factory registered under its constructor
- * name.
+ * schema's vocabulary declares reaches the one atom factory, {@link AtomTypeReader#ATOM}, which asks the schema's
+ * {@code CompiledAtoms} which parser the body wants; every other body reaches the factory registered under its
+ * constructor name.
  *
  * <p><b>Fully self-contained within this package</b> -- every entry is either this package's own
  * composite factory ({@code record}/{@code array}/{@code map}/{@code tuple}) or one of {@link

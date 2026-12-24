@@ -67,7 +67,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `TextRefusal`, so a library's parsers need no module but this one; the number token, `DataNumbers` (§7.6's grammar)
   and `NumberNarrowing`, held below `ltr8-tson-numeric` for the reason its entry gives; and the facet-comparison
   mechanics, `AtomNarrowing` and `AtomCoherence`). **And the kernel's library, shaped like every other**: `TsonKernel`
-  (`LIBRARY`), meta.tn's parsers in the unexported `schema.atom.parser`, and in `schema.atom` `AtomParsers` (a
+  (`LIBRARY`), meta.tn's parsers in the unexported `schema.atom.parser`, and in `schema.atom` `CompiledAtoms` (a
   resolved body to its parser), `AtomRefusal`, `IdentifierGrammar` (§7.7's name grammar, built from the kernel's
   `meta.identifier`) and `ReferenceGrammar`. The vocabulary is the type system's and not an encoding's, because
   [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser exactly as a TSON quoted token's text would

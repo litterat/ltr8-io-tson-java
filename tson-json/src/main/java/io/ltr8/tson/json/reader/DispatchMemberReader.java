@@ -1,6 +1,6 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
+import io.ltr8.tson.schema.atom.CompiledAtom;
 import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.Diagnostic;
@@ -158,10 +158,10 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
                 form = Normalization.NONE;
             }
         }
-        AtomType<?> parser = AtomParsers.forRead(linked.registry().atoms(), definition, form).orElseThrow(
+        CompiledAtom atom = linked.compiledAtoms().forRead(definition, form).orElseThrow(
                 () -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
                         + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
-        return new Selector(Unicode.nfc(name), parser, AtomForm.of(linked.registry().atoms(), definition));
+        return new Selector(Unicode.nfc(name), atom.parser(), AtomForm.of(atom));
     }
 
     /** One member's pins in the base's declaration order, or null where it does not pin them all. */

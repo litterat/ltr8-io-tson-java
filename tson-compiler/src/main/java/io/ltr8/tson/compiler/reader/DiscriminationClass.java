@@ -1,7 +1,8 @@
 package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.schema.atom.AtomFamily;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
@@ -25,6 +26,8 @@ import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.VoidType;
+
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.Optional;
 import java.util.function.Function;
@@ -69,7 +72,7 @@ public enum DiscriminationClass {
      * the enclosing choice non-disjoint and blocks untagged recovery -- the conservative side, the tag
      * stays required.
      */
-    public static Optional<DiscriminationClass> of(AtomVocabulary atoms, String name,
+    public static Optional<DiscriminationClass> of(CompiledAtoms atoms, String name,
             Function<String, ? extends Top> namespace) {
         // A chain is followed to the type at its end, and an unresolved name or a cycle reaches none -- so
         // neither has a class, which is what the empty result means to every caller.
@@ -77,11 +80,11 @@ public enum DiscriminationClass {
     }
 
     /**
-     * The class of what a type slot holds: a name's, as {@link #of(AtomVocabulary, String, Function)} gives it, or a
+     * The class of what a type slot holds: a name's, as {@link #of(CompiledAtoms, String, Function)} gives it, or a
      * type written in place classified by its own body -- an array or a tuple bracket-class, a map brace-class where
      * its keys are scalar, a reference string-class, and a nested choice none.
      */
-    public static Optional<DiscriminationClass> of(AtomVocabulary atoms, TypeExpr type,
+    public static Optional<DiscriminationClass> of(CompiledAtoms atoms, TypeExpr type,
             Function<String, ? extends Top> namespace) {
         return switch (type) {
             case TypeRef reference -> of(atoms, reference.name(), namespace);
@@ -89,7 +92,7 @@ public enum DiscriminationClass {
         };
     }
 
-    private static Optional<DiscriminationClass> classify(AtomVocabulary atoms, Top def,
+    private static Optional<DiscriminationClass> classify(CompiledAtoms atoms, Top def,
             Function<String, ? extends Top> namespace) {
         return switch (def) {
             case EnumBody members -> ofEnum(members);
@@ -115,10 +118,11 @@ public enum DiscriminationClass {
      * family's is NUMBER and a string-carried one's STRING. A body no family declares, {@code void} among them, has
      * none.
      */
-    private static Optional<DiscriminationClass> ofAtom(AtomVocabulary atoms, Atom atom) {
-        return atoms.familyOf(atom)
-                .filter(family -> family.classStableFor(atom))
-                .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
+    private static Optional<DiscriminationClass> ofAtom(CompiledAtoms atoms, Atom atom) {
+        return atoms.forRead(atom, Normalization.NONE)
+                .filter(CompiledAtom::classStable)
+                .flatMap(CompiledAtom::form)
+                .map(form -> form == AtomFamily.Form.STRING ? STRING : NUMBER);
     }
 
     /**

@@ -4,7 +4,7 @@ import io.ltr8.tson.compiler.reader.DiscriminationClass;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.schema.meta.Extern;
 import io.ltr8.tson.schema.meta.Top;
 
@@ -26,7 +26,7 @@ final class ExternHops {
     /** Each extern of the namespace that lands, by its name. */
     private final Map<String, ExternTarget.Landing> landings;
     private final ExternIdentities identities;
-    private final AtomVocabulary atoms;
+    private final CompiledAtoms atoms;
     private final boolean any;
 
     /** The namespace {@code entries}, whose externs' schemas are found in {@code registry}, the one it is linked in. */
@@ -41,7 +41,7 @@ final class ExternHops {
         });
         this.landings = landings;
         this.identities = new ExternIdentities(entries, originOf, landings);
-        this.atoms = registry.atoms();
+        this.atoms = new CompiledAtoms(registry.atoms());
         this.any = entries.values().stream().anyMatch(Extern.class::isInstance);
     }
 
@@ -50,8 +50,11 @@ final class ExternHops {
         return any;
     }
 
-    /** The atoms of the registry the namespace is linked in, which every value it writes is read with. */
-    AtomVocabulary atoms() {
+    /**
+     * The atoms of the registry the namespace is linked in, which every value it writes is read with, each compiled
+     * once for the link.
+     */
+    CompiledAtoms atoms() {
         return atoms;
     }
 
@@ -81,7 +84,7 @@ final class ExternHops {
      * outer optional where {@code name} lands through no extern.
      */
     Optional<Optional<DiscriminationClass>> discrimination(String name) {
-        return landing(name).map(end -> DiscriminationClass.of(end.in().registry().atoms(), end.name(),
+        return landing(name).map(end -> DiscriminationClass.of(end.in().compiledAtoms(), end.name(),
                 end.in().entries()::get));
     }
 }

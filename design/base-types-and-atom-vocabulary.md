@@ -12,7 +12,7 @@ ones. Current form only; history lives in git.
 - There is no `null`: absence is `_` and is lexical, never a `TokenValue`; the unquoted token `null` is the string
   `null`.
 - `NumberGrammar` identifies and extracts a `NumberForm`; it does not convert to a host numeric type — binding does.
-- Three questions — name (`forName`), resolved body (`AtomParsers`), host class (`forTypedPosition` and the two content
+- Three questions — name (`forName`), resolved body (`CompiledAtoms`), host class (`forTypedPosition` and the two content
   indices) — answered by an `AtomVocabulary` built from each document's `AtomLibrary`, so a family is stated once; a
   second table drifts. No engine reads a static vocabulary: each is given one, and a reader or writer made for a schema,
   a registry, a `Tson` or a `Json` is given the registry's (`TsonSchemaRegistry.atoms()`), so a schemaless read through
@@ -22,6 +22,11 @@ ones. Current form only; history lives in git.
   no others. The resolver's refinement writer asks: it registers every string-content host of its registry's vocabulary,
   or a temporal refinement would fail to re-serialise its source. A family also states its [TSON-JSON] §5 form and its
   class stability, and a host class's identity is its library's: the engines ask the vocabulary and enumerate no family.
+- A resolved atom body is compiled once into the `CompiledAtom` everything asks of it, and held by the linked schema
+  whose body it is (`TsonSchema.compiledAtoms()`, shared with the schema's copies in forks), or by the link checking it.
+  Keyed by the body object, never its value: a `RefBody`'s equality leaves out the index its parser judges with,
+  computed over each schema's own closure. Not held by the registry, which outlives every schema linked in it and
+  never registered (a failed link, an evicted combination): a body held there keeps that schema's closure alive.
 - `Atom` is not sealed, so a library's bodies can live in its own module, and no switch tells one family from another
   by its class. Its `@Union` is what binding describes `meta.atom` by in the seal's place.
 - Pattern facets are `String`, validated and matched through `ltr8-iregex` (I-Regexp), never `java.util.regex`.
@@ -50,13 +55,13 @@ whose §4.4 rule is that a quoted token is a string (`ValueParser`, what an unty
 `TokenValue`/`TokenForm` and `BaseTypeResolver` stay in `tson-compiler`, JSON having no token forms.
 
 **Three questions, one vocabulary.** `AtomVocabulary.forName` maps a built-in *name* to a parser carrying the
-constraints §5 fixes; `AtomParsers` maps a resolved *body* to one carrying whatever the schema resolved, which is what a
+constraints §5 fixes; `CompiledAtoms` maps a resolved *body* to one carrying whatever the schema resolved, which is what a
 user's own `!integer ^ { max: 100 }` needs; the host-class indices map a *host class* back to the family that produces
 it, and `writes()` is the write direction. All answer from an `AtomVocabulary`, built from the `AtomLibrary` each
 document declares (its families, names, and the host classes it reads and writes) and refusing a key stated twice, so
 a family is stated once, by its document. The compiled readers (`AtomTypeReader.ATOM`) and the linker both ask
-`AtomParsers`, so there is no second opinion about which parser reads which body.
-`meta.void_type` is the *encoding's*: `AtomParsers` declines it, its reading depending on a sentinel no token is.
+`CompiledAtoms`, so there is no second opinion about which parser reads which body.
+`meta.void_type` is the *encoding's*: `CompiledAtoms` declines it, its reading depending on a sentinel no token is.
 
 The host-class indices answer by **what may reach the position**. `forStringContent` and `forNumberContent` are
 [TSON-JSON] §5's per-family *kinds*, since JSON's grammar tells a string from a number and §5's table admits one or
@@ -127,7 +132,7 @@ value being one.
 **`boolean` is in that table** ([TSON-DATA] §5.5): the tokens `true` and `false`, case-sensitive, over the kernel's
 `!enum [true false]`. A typed position does not consult the form, so `!boolean "true"` and `!boolean true` are one
 value — §4.2's special status for the two tokens is a base-resolution rule a typed position never reaches.
-`BooleanParser` is the one statement of what `boolean` reads; `AtomParsers.forEntry` hands it out for the entry of
+`BooleanParser` is the one statement of what `boolean` reads; `CompiledAtoms.forEntry` hands it out for the entry of
 that name, which is the name-keyed read the invariant allows, and both encodings' atom factories ask it rather
 than keeping a second. A token that is neither member is the enum miss it is —
 `ATOM_CONSTRAINT_VIOLATION`, matching every other enum. It has no `writes()` entry, on `text`'s own terms: base
@@ -140,7 +145,7 @@ linker asks (`EnumLabels`). The one fact a reader needs from it is the name type
 member are compared in that form, so under a case-folding name type `Content-Type` is the member written
 `content-type`. The type may be an imported entry, which only linking resolves, so the linker records each
 enum's form (`EnumLabels.labelForm`, `TsonSchema.enumForms`) and every site that builds an enum parser passes it
-to `AtomParsers.forType(atoms, body, form)` — both encodings' atom readers, map keys, pins and selectors, and the
+to `CompiledAtoms.forType(body, form)` — both encodings' atom readers, map keys, pins and selectors, and the
 linker's own default and pin checks. `unicode.text_type.members` is an ordinary facet on the shared parser, which
 `TextParser` checks last, as the numeric tiers do: a member set names the whole value space, so the other facets hold
 vacuously where it is present.
