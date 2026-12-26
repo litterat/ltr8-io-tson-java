@@ -1480,3 +1480,42 @@ and §5.5 name the libraries alone.
 
 **Open with it.** Whether the series should publish a recommended list, as a non-normative note, for deployments that
 want one; this implementation publishes none.
+
+## 35. §5.7, §5.5, §9, [TSON-DATA] §5.5: a permission facet's name does not say which way it moves the type
+
+**The problem.** §5.7 names eight *permission* facets, each a boolean spelled `allow_…`. Seven default to granted and
+exist only to be withdrawn; one defaults to withheld and exists only to be granted. So one prefix names both
+directions: a reader cannot tell from `allow_relative` and `allow_parameters` which of them tightens a type when
+written, and the only useful spelling of the seven is the negative one, `allow_nan: false`.
+
+The `ltr8-*` libraries these atoms are read by hold a rule that says it: a format's standard is what is admitted
+with no option set, an `allow…` option admits more than the standard, and a `refuse…` option admits less. Under it
+`ltr8-number`'s float format has `refuseSubnormal` and `refuseNegativeZero`, and each TSON facet reaches its option
+inverted (`refuseSubnormal(!allow_subnormal)`).
+
+**What is running.** The names as the libraries' documents write them; this entry proposes and changes nothing.
+
+| Constructor | Facet | Default |
+|---|---|---|
+| `numeric.float_type` | `allow_nan`, `allow_infinity`, `allow_subnormal`, `allow_negative_zero` | `true` |
+| `net.uri_type`, `net.iri_type` | `allow_relative`, `allow_fragment` | `true` |
+| `net.hostname_type` | `allow_idn` | `true` |
+| `http.media_type_type` | `allow_parameters` | `false` |
+
+**Suggested resolution.** A permission facet is named for the direction it moves the type from what the constructor
+admits with no facet written, and its default is `false`: `allow_x` admits more, `refuse_x` admits less. The seven
+become `refuse_nan`, `refuse_infinity`, `refuse_subnormal`, `refuse_negative_zero`, `refuse_relative`,
+`refuse_fragment` and `refuse_idn`, each `~ false`; `allow_parameters` stands. net.tn's
+`uri => !uri_reference ^ { allow_relative: false }` is then `^ { refuse_relative: true }`. §5.7's rule for the kind
+is stated by prefix: an `allow_x` may go from `true` to `false` and a `refuse_x` from `false` to `true`, never the
+reverse. §5.4's, §5.5's and [TSON-DATA] §5.5's uses of the names follow.
+
+**What it costs.** Every schema writing one of the seven changes, and each library's document with it, so it lands
+with a revision that moves their identities. No vector in the pinned corpus names any of the eight.
+
+**Open with it.**
+- Whether the rule reaches the booleans §5.7 also calls permissions and that carry no prefix: `unique_items` and
+  `voidable`, each `~ false`.
+- A name is relative to its own layer's standard. A number's text has no special value, so `ltr8-number` says
+  `allowNan`; a float type admits NaN until told otherwise, so TSON would say `refuse_nan`. The two disagree in
+  spelling and agree in rule, and the mapping between them stays an inversion for NaN and infinity.
