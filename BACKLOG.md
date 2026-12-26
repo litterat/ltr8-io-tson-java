@@ -528,6 +528,10 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   `publishToMavenLocal`, and show it in the README's and the `tson-java` skill's dependency snippets. Publishing to a
   remote repository is a separate decision (`design/build.md`).
 
+- [ ] **`tson-compiler` declares `ltr8-iregex` and uses nothing of it.** Its `build.gradle.kts` has the dependency,
+  with a comment naming parsers that live in `tson-schema` and `ltr8-tson-internet`, and its `module-info.java`
+  the `requires`; no source in the module names the library. Remove both.
+
 ## The `ltr8` libraries
 
 Each library implements a published standard, says what it covers and refuses the rest, and behaves the same in
@@ -794,7 +798,15 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   decimal128's exponents (`SPEC-FEEDBACK.md` #17), and a writer takes the caller's `BigDecimal` as it is:
   `JsonDataEmitter`, `JsonNumber.of` and `ComplexParser.write` call `toPlainString()`, which writes `1e80000000` as
   eighty million digits and runs out of memory at `1e2147483647`. Refuse a value outside the range a read takes, or
-  write it with its exponent.
+  write it with its exponent. `ComplexParser.write` fails well inside that range too: a part of `1E+2000` is written
+  as 2,001 digits, a text past the number length limit that its own read refuses.
+
+- [ ] **Two spellings of one complex value are two values.** A value is read to `ltr8-number`'s `Complex`, a record
+  whose equality is `BigDecimal.equals` on each part and so by scale, and `TsonNumeric` registers an identity for
+  `BigDecimal` and none for `Complex`. `ValueIdentity` then compares the record itself: `1.0+2i` and `1.00+2.0i` are
+  two elements of a unique array, two map keys, and a FIXED `= 1.0+2i` refuses `1.00+2.0i` ([TSON-SCHEMA] §5.5).
+  Register an identity that strips each part's trailing zeros, with a test per place a value is compared, in both
+  encodings.
 
 - [ ] **The schema parser reads at the default limits, and an argument list's depth is unbounded** ([TSON-DATA] §9.1;
   [TSON-SCHEMA] §11.5, §5.2). §9.1 wants a refusal naming the limit and its threshold "rather than … a stack
