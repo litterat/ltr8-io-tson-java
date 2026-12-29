@@ -599,12 +599,18 @@ made.
   first, since the HTTP working group publishes a corpus for it, then the RFC 9110 primitives with the media type, which is
   the part `ltr8-tson-http`'s media type atom needs.
 
+- [ ] **`members` on `iri`, `uri` and `email` is not judged.** `!iri ^ { members: [...] }` and `!email ^ { members:
+  [...] }` read and write a value outside the list: each constructor hands `TextFacets` its lengths and `pattern` and
+  never its `members`. `uri_template` judges its own, a template being its text. Judge `members` in
+  `IriTypeConstructor`, `UriTypeConstructor` and `EmailTypeConstructor`, a member being one by the type's value and
+  not its spelling, with a test per type in `ltr8-tson-internet`.
+
 - [ ] **Types the libraries read that no bundled schema declares.** Each is a format of a released library with no
   type in the `ltr8-tson-*` module over it. Adding one is a type in that module's schema document (so a re-stamp and
   Part 2 §13.2's row), a constructor beside the module's others, and a `SPEC-FEEDBACK.md` entry for the Part 2 text.
   - `ltr8-datetime`: `EpochSecondsFormat`, a count of seconds from the epoch, for temporal.tn.
-  - `ltr8-internet`: `HostPortFormat` (RFC 3986's host with an optional port) and `UriTemplateFormat` (RFC 6570), for
-    net.tn; and `EuiFormat`'s EUI-64 width, where net.tn's `mac` is EUI-48 alone and has no facet to say otherwise.
+  - `ltr8-internet`: `EuiFormat`'s EUI-64 width, where net.tn's `mac` is EUI-48 alone and has no facet to say
+    otherwise.
   - `ltr8-http`: `AcceptFormat`, an `Accept` field's value and one media range of it (RFC 9110 §12.5.1), for http.tn.
   - `ltr8-jsonpointer`: `JsonPointerFormat` (RFC 6901, the text form and the URI fragment form). No module holds a
     schema for it: which one does is undecided.

@@ -45,6 +45,37 @@ class NetCoherenceTest {
         assertCoherent(Ipv4Type.UNCONSTRAINED);
         assertCoherent(Ipv6Type.UNCONSTRAINED);
         assertCoherent(MacType.UNCONSTRAINED);
+        assertCoherent(HostPortType.UNCONSTRAINED);
+        assertCoherent(UriTemplateType.UNCONSTRAINED);
+    }
+
+    /** A port bound lies among the ports there are, and the lower is not above the upper: the format's own rule. */
+    @Test
+    void aHostPortsBoundsLieInThePortRangeAndInOrder() {
+        assertCoherent(new HostPortType(HostPortType.SPEC, false, false, some(0), some(65535)));
+        assertCoherent(new HostPortType(HostPortType.SPEC, false, true, some(443), some(443)));
+        assertViolation(new HostPortType(HostPortType.SPEC, false, false, NONE, some(70000)),
+                "max_port 70000 is outside the family range 0-65535");
+        assertViolation(new HostPortType(HostPortType.SPEC, false, false, some(65536), NONE),
+                "min_port 65536 is outside the family range 0-65535");
+        assertViolation(new HostPortType(HostPortType.SPEC, false, false, some(8080), some(80)),
+                "min_port 8080 is above max_port 80");
+    }
+
+    @Test
+    void aUriTemplatesLevelIsOneOfRfc6570sAndItsLengthsAreATexts() {
+        for (long level = 1; level <= 4; level++) {
+            assertCoherent(template(NONE, NONE, some(level)));
+        }
+        assertViolation(template(NONE, NONE, some(0)), "max_level 0 is outside the family range 1-4");
+        assertViolation(template(NONE, NONE, some(5)), "max_level 5 is outside the family range 1-4");
+        assertViolation(template(some(10), some(3), NONE), "min_length 10 is above max_length 3");
+    }
+
+    private static UriTemplateType template(Optional<Long> minLength, Optional<Long> maxLength,
+            Optional<Long> maxLevel) {
+        return new UriTemplateType(UriTemplateType.SPEC, minLength, maxLength, NONE, Optional.empty(),
+                Optional.empty(), maxLevel, Normalization.NONE);
     }
 
     /** One end alone is a half-open range, which is the normal way to write a floor or a ceiling. */

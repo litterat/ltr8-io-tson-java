@@ -88,8 +88,8 @@ class KernelUnderMetaTest {
                 "uint8", "uint16", "uint32", "uint64", "uint128", "uint256", "float32", "float64"),
                 rootNames(TsonNumeric.ID));
         assertEquals(Set.of("date", "time", "datetime", "duration", "period"), rootNames(TsonTemporal.ID));
-        assertEquals(Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host",
-                "uri_reference", "uri", "iri_reference", "iri"), rootNames(TsonInternet.ID));
+        assertEquals(Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host", "host_port",
+                "uri_reference", "uri", "iri_reference", "iri", "uri_template"), rootNames(TsonInternet.ID));
         assertEquals(Set.of("uuid_variant", "uuid_variant_set", "uuid_version_set", "uuid_form", "uuid_type", "uuid"),
                 rootNames(TsonUuid.ID));
         assertEquals(Set.of("media_type"), rootNames(TsonHttp.ID));

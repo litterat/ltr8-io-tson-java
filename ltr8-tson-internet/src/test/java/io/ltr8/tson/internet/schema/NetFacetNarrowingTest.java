@@ -82,6 +82,40 @@ class NetFacetNarrowingTest {
                 refine(ascii, HostnameType.UNCONSTRAINED));
     }
 
+    private static HostPortType hostPort(boolean refuseIdn, boolean refuseNoPort, Long minPort, Long maxPort) {
+        return new HostPortType(HostPortType.SPEC, refuseIdn, refuseNoPort, Optional.ofNullable(minPort),
+                Optional.ofNullable(maxPort));
+    }
+
+    @Test
+    void aHostPortsRefusalsAreOnlySetAndItsPortRangeOnlyNarrows() {
+        assertEquals(List.of(), refine(HostPortType.UNCONSTRAINED, hostPort(true, true, 1024L, 49151L)));
+        assertEquals(List.of("refuse_idn re-enables what the source forbids"),
+                refine(hostPort(true, false, null, null), HostPortType.UNCONSTRAINED));
+        assertEquals(List.of("refuse_no_port re-enables what the source forbids"),
+                refine(hostPort(false, true, null, null), HostPortType.UNCONSTRAINED));
+        HostPortType registered = hostPort(false, false, 1024L, 49151L);
+        assertEquals(List.of(), refine(registered, hostPort(false, false, 8000L, 8999L)));
+        assertEquals(List.of("min_port 80 is below the source's own 1024"),
+                refine(registered, hostPort(false, false, 80L, 49151L)));
+        assertEquals(List.of("max_port 65535 is above the source's own 49151"),
+                refine(registered, hostPort(false, false, 1024L, 65535L)));
+    }
+
+    private static UriTemplateType template(Long maxLength, Long maxLevel) {
+        return new UriTemplateType(UriTemplateType.SPEC, Optional.empty(), Optional.ofNullable(maxLength),
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.ofNullable(maxLevel),
+                Normalization.NONE);
+    }
+
+    @Test
+    void aUriTemplatesLevelOnlyFallsAndItsLengthsNarrowAsTexts() {
+        assertEquals(List.of(), refine(UriTemplateType.UNCONSTRAINED, template(100L, 2L)));
+        assertEquals(List.of(), refine(template(null, 3L), template(null, 1L)));
+        assertEquals(List.of("max_level 4 is above the source's own 2"), refine(template(null, 2L), template(null, 4L)));
+        assertFalse(refine(template(100L, null), template(200L, null)).isEmpty());
+    }
+
     /** IPv4 networks from their CIDR text, as {@code cidr4}'s reader produces them. */
     private static List<CidrInet4Network> v4(String... networks) {
         return java.util.Arrays.stream(networks).map(CidrInet4Network::parse).toList();

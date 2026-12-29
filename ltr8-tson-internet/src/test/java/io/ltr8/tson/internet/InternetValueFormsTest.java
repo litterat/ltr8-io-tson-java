@@ -72,7 +72,13 @@ class InternetValueFormsTest {
                 accepts("uri", "http://[v7.abc]/", "http://[v7.abc]/"),
                 accepts("uri", "urn:isbn:0451450523", "urn:isbn:0451450523"),
                 accepts("uri_reference", "urn:isbn:0451450523", "urn:isbn:0451450523"),
-                accepts("uri_reference", "foo/bar?x=1", "foo/bar?x=1"));
+                accepts("uri_reference", "foo/bar?x=1", "foo/bar?x=1"),
+                accepts("host_port", "Example.COM:080", "Example.COM:080"),
+                accepts("host_port", "[2001:DB8::1]:443", "[2001:DB8::1]:443"),
+                accepts("host_port", "192.0.2.1", "192.0.2.1"),
+                accepts("host_port", "b\u00FCcher.example:", "b\u00FCcher.example:"),
+                accepts("uri_template", "https://example.com/{/path*}{?q,lang}", "https://example.com/{/path*}{?q,lang}"),
+                accepts("uri_template", "/caf\u00E9/{x}", "/caf\u00E9/{x}"));
     }
 
     static Stream<Arguments> refused() {
@@ -109,7 +115,12 @@ class InternetValueFormsTest {
                 refuses("uri", "https://example.com/caf\u00E9", FORM),
                 refuses("uri", "http://a:b/", FORM),
                 refuses("uri", "foo/bar?x=1", CONSTRAINT),
-                refuses("uri", "http://example.com/a b", FORM));
+                refuses("uri", "http://example.com/a b", FORM),
+                refuses("host_port", "2001:db8::1", FORM),
+                refuses("host_port", "example.com:http", FORM),
+                refuses("host_port", "[fe80::1%25eth0]:80", FORM),
+                refuses("uri_template", "/{a", FORM),
+                refuses("uri_template", "/{|a}", FORM));
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -124,7 +135,7 @@ class InternetValueFormsTest {
             case "uri", "uri_reference", "iri", "iri_reference" ->
                     assertEquals(value, ((Iri) read(atom, Iri.class, token)).text());
             // A String target receives the text as written, once judged.
-            case "host", "hostname" -> assertEquals(value, read(atom, String.class, token));
+            case "host", "hostname", "host_port", "uri_template" -> assertEquals(value, read(atom, String.class, token));
             default -> assertEquals(value, read(atom, value.getClass(), token));
         }
     }

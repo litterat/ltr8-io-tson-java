@@ -43,7 +43,7 @@ number under the group it belongs to.
 | `numeric.tn` | #36, #43 |
 | `binary.tn` | #42 |
 | `temporal.tn` | #8, #10, #11 |
-| `net.tn` | #9, #12, #15 |
+| `net.tn` | #9, #12, #15, #45 |
 | `uuid.tn` | #4, #5, #6, #44 |
 | `http.tn` | #7 |
 | `policy.tn` | #28 |
@@ -1661,6 +1661,24 @@ an address is.
 
 **Suggested resolution.** §5.5 states that a `cidr4` or `cidr6` is written with its address as an `ipv4` or `ipv6`
 is, and its prefix length in decimal with no leading zero.
+
+### 45. §5.5, [TSON-DATA] §5.5: `net.tn` declares a host with a port and a URI Template, which neither Part names
+
+**The problem.** [TSON-DATA] §5.5's table and [TSON-SCHEMA] §5.5 list net.tn's types, and two values a schema of an
+interface needs are not among them: a host with an optional port (RFC 3986 §3.2.2, §3.2.3), which a listener or an
+allowlist names, and a URI Template (RFC 6570), which a route is written as. Each is written today as `text` with a
+`pattern`, which states neither grammar.
+
+**What is running.** `net.tn` declares both. `host_port`, of `net.host_port_type`, is a host as `host` has it, an IPv6
+address always bracketed, and a port of 0 to 65535; an empty port is no port. Its value is the host and the port's
+number, so `example.com:080` and `EXAMPLE.com:80` are one value. `refuse_no_port` requires a port, `refuse_idn`
+refuses an internationalized label, and `min_port` and `max_port` bound a port where there is one. `uri_template`, of
+`net.uri_template_type` over `unicode.text_type`, is its text as written, two templates being one value only where
+their texts are, and `max_level` admits RFC 6570 §1.2's levels up to it, 1 to 4. Both are JSON strings. They read
+through `ltr8-internet`'s formats, which its released version does not yet hold.
+
+**Suggested resolution.** `net.tn`'s document states the two types; Part 1's table of net.tn's forms, where it stays,
+gains their rows.
 
 ## `uuid.tn`
 

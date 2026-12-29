@@ -1,9 +1,10 @@
-!!id:"https://tson.io/2027/41/m/net.tn?sha256=b8714620f713ac5f2343348b466cdf682e08cd91675d25bf4bc47ad6817cae38"
+!!id:"https://tson.io/2027/41/m/net.tn?sha256=05c3194d753e18115f6faecbf513019a53527a436bfa51db4ec2baa189c0f879"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON network library: `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`,
-  `hostname`, `host`, `uri`, `uri_reference`, `iri` and `iri_reference`. A
-  schema imports it to write them ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
+  `hostname`, `host`, `host_port`, `uri`, `uri_reference`, `iri`,
+  `iri_reference` and `uri_template`. A schema imports it to write them
+  ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
   """
 !schema {
   @doc:"The network constructors, each named by its path, `net.ipv4_type`."
@@ -107,6 +108,27 @@
       spec?: = "https://www.rfc-editor.org/rfc/rfc3987"
     }
 
+    @doc:"""
+      The constructor of `host_port`: RFC 3986's `host [":" port]`, a host as
+      `host_type` has it with an IPv6 address always in brackets, and a port of
+      ASCII digits from 0 to 65535, leading zeros admitted. An empty port is no
+      port. `refuse_no_port` requires a port and `refuse_idn` refuses a host
+      name with an internationalized label. `min_port` and `max_port` are
+      inclusive, lie in 0-65535, and bound a port where there is one.
+
+      The value is the host, compared as `host_type` compares one, and the
+      port's number: `bücher.example:080` and `XN--BCHER-KVA.example:80` are one
+      value. The canonical text is the host's, an IPv6 address bracketed, then
+      `:` and the port in its fewest digits.
+      """
+    host_port_type => meta.atom & atom.specification & {
+      spec?:           = "https://www.rfc-editor.org/rfc/rfc3986"
+      refuse_idn?:     boolean ~ false
+      refuse_no_port?: boolean ~ false
+      min_port?:       meta.count
+      max_port?:       meta.count
+    }
+
     @doc:"The schemes an iri_type or uri_type admits."
     scheme_set => !meta.set_type { element_type: net.scheme_name  min_items: 1 }
 
@@ -140,6 +162,18 @@
       refuse_relative?: boolean ~ false
       refuse_fragment?: boolean ~ false
       normalization?:   = NONE
+    }
+
+    @doc:"""
+      The constructor of `uri_template` (RFC 6570). A template is its text as
+      written, and two templates are one value only where their texts are.
+      `max_level` admits the templates of RFC 6570 §1.2's levels up to it, 1 to
+      4: `simple => !uri_template ^ { max_level: 1 }`.
+      """
+    uri_template_type => unicode.text_type & atom.specification & {
+      spec?:          = "https://www.rfc-editor.org/rfc/rfc6570"
+      max_level?:     meta.count
+      normalization?: = NONE
     }
   }
 
@@ -178,6 +212,10 @@
   @atom.ordering:NONE @atom.bounded:false
   host => !net.host_type {}
 
+  @doc:"A host and an optional port, `example.com:8080` or `[2001:db8::1]:443`."
+  @atom.ordering:NONE @atom.bounded:false
+  host_port => !net.host_port_type {}
+
   @doc:"A URI-reference (RFC 3986 §4.1): a URI or a relative reference."
   @atom.ordering:NONE @atom.bounded:false
   uri_reference => !net.uri_type {}
@@ -193,4 +231,8 @@
   @doc:"An IRI (RFC 3987 §2.2): the scheme is required."
   @atom.ordering:NONE @atom.bounded:false
   iri => !iri_reference ^ { refuse_relative: true }
+
+  @doc:"A URI Template (RFC 6570), `https://example.com/users/{id}{?fields}`."
+  @atom.ordering:NONE @atom.bounded:false
+  uri_template => !net.uri_template_type {}
 }

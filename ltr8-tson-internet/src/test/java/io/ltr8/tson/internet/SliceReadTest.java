@@ -22,13 +22,17 @@ class SliceReadTest {
     private static final String BEFORE = "<a=";
     private static final String AFTER = ">,";
 
+    /** Five of these pass 253 octets, a refusal of the whole host and of no character in it. */
+    private static final String LABEL_OF_60 = "a".repeat(60);
+
     static Stream<Arguments> accepted() {
         return Stream.of(Arguments.of("cidr4", "10.0.0.0/8"), Arguments.of("cidr6", "2001:DB8::/32"),
                 Arguments.of("email", "A@b.c"), Arguments.of("host", "[::1]"), Arguments.of("hostname", "Example.COM"),
                 Arguments.of("ipv4", "192.0.2.1"), Arguments.of("ipv6", "2001:DB8::1"),
                 Arguments.of("iri", "https://b\u00FCcher.example/\u00E9"), Arguments.of("iri_reference", "../\u00E4"),
                 Arguments.of("mac", "aa:BB:cc:DD:ee:FF"), Arguments.of("uri", "HTTPS://example.com/%7e"),
-                Arguments.of("uri_reference", "a/b?c"));
+                Arguments.of("uri_reference", "a/b?c"), Arguments.of("host_port", "Example.COM:080"),
+                Arguments.of("uri_template", "/b\u00FCcher/{id}{?q}"));
     }
 
     static Stream<Arguments> refused() {
@@ -37,7 +41,10 @@ class SliceReadTest {
                 Arguments.of("hostname", "a..example"), Arguments.of("ipv4", "192.0.2.01"),
                 Arguments.of("ipv6", "fe80::1%eth0"), Arguments.of("iri", "http://a b/"),
                 Arguments.of("iri_reference", "http://a b/"), Arguments.of("mac", "AA-BB:CC-DD:EE-FF"),
-                Arguments.of("uri", "http://example.com/\u00E9"), Arguments.of("uri_reference", "http://a b/"));
+                Arguments.of("uri", "http://example.com/\u00E9"), Arguments.of("uri_reference", "http://a b/"),
+                Arguments.of("host_port", "::1:80"), Arguments.of("host_port", "a.example:65536"),
+                Arguments.of("host_port", (LABEL_OF_60 + ".").repeat(5) + "example:80"),
+                Arguments.of("uri_template", "/{a"), Arguments.of("uri_template", "/a b{x}"));
     }
 
     private static RuntimeAtom<?, ?> atom(String name) {
