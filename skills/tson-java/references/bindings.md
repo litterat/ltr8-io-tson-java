@@ -78,6 +78,8 @@ the host type a tree read holds (`as(Class)`) and a bound component declares.
 | `cidr4` / `cidr6`                               | `io.ltr8.internet.CidrInet4Network` / `CidrInet6Network` |
 | `hostname`                                      | `io.ltr8.internet.HostName`, or `String` (lowercase U-labels) |
 | `host`                                          | `io.ltr8.internet.Host`, or `String` (the member's canonical text) |
+| `host_port`                                     | `io.ltr8.internet.HostPort`, or `String` (the text as written) |
+| `uri_template`                                  | `io.ltr8.internet.UriTemplate`, or `String` (the text as written) |
 | `media_type`                                    | `io.ltr8.http.MediaType`, or `String` (lowercase, parameters sorted) |
 | `bytes` (and any `!binary.bytes_type { encoding: … }` instance) | `byte[]`                               |
 | an untyped token (§4 base resolution)           | `Boolean`, `BigInteger`, `BigDecimal`, `String` |

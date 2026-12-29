@@ -88,6 +88,14 @@ otherwise a `WriteException`: under `!uri` one holding a character beyond US-ASC
 character and its percent-encoding apart, and under every URI atom a zone identifier (`http://[fe80::1%eth0]/`), a
 port that is not digits and a bracket in the query, which RFC 2396 admits and RFC 3986 does not.
 
+**`!host_port` and `!uri_template` are net.tn's, and in neither §5.5 table.** `!host_port` is RFC 3986's
+`host [":" port]` through `ltr8-internet`'s `HostPort`: an IPv6 host only in brackets (`::1:80` is a parse error), a
+port of 0 to 65535 with leading zeros admitted, and an empty port no port, so `example.com:` and `example.com` are one
+value, as are `bücher.example:080` and `XN--BCHER-KVA.example:80`. `min_port` and `max_port` judge a port that is
+there; a value with none meets them, and `refuse_no_port` is what requires one. `!uri_template` is RFC 6570's grammar
+through `UriTemplate`, and a template is its text: `/~{a}` and `/%7e{a}` are two values, and nothing expands one.
+`max_level` refuses a template of a higher level as a validation error, never a parse error.
+
 **The vocabulary is the published one.** §5.6 lists the full `int8`..`int256`/`uint8`..`uint256` ladder plus
 the four bound-only refinements, and §5.5 carries `!email` beside its "Network Types" siblings, so what is
 seeded here matches both the tables and numeric.tn, binary.tn, net.tn, uuid.tn and http.tn — the two read paths agree by

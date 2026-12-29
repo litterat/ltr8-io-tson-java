@@ -28,7 +28,8 @@ class SliceReadTest {
                 Arguments.of("ipv4", "192.0.2.1"), Arguments.of("ipv6", "2001:DB8::1"),
                 Arguments.of("iri", "https://b\u00FCcher.example/\u00E9"), Arguments.of("iri_reference", "../\u00E4"),
                 Arguments.of("mac", "aa:BB:cc:DD:ee:FF"), Arguments.of("uri", "HTTPS://example.com/%7e"),
-                Arguments.of("uri_reference", "a/b?c"));
+                Arguments.of("uri_reference", "a/b?c"), Arguments.of("host_port", "Example.COM:080"),
+                Arguments.of("uri_template", "/b\u00FCcher/{id}{?q}"));
     }
 
     static Stream<Arguments> refused() {
@@ -37,7 +38,9 @@ class SliceReadTest {
                 Arguments.of("hostname", "a..example"), Arguments.of("ipv4", "192.0.2.01"),
                 Arguments.of("ipv6", "fe80::1%eth0"), Arguments.of("iri", "http://a b/"),
                 Arguments.of("iri_reference", "http://a b/"), Arguments.of("mac", "AA-BB:CC-DD:EE-FF"),
-                Arguments.of("uri", "http://example.com/\u00E9"), Arguments.of("uri_reference", "http://a b/"));
+                Arguments.of("uri", "http://example.com/\u00E9"), Arguments.of("uri_reference", "http://a b/"),
+                Arguments.of("host_port", "::1:80"), Arguments.of("host_port", "a.example:65536"),
+                Arguments.of("uri_template", "/{a"), Arguments.of("uri_template", "/a b{x}"));
     }
 
     private static RuntimeAtom<?, ?> atom(String name) {

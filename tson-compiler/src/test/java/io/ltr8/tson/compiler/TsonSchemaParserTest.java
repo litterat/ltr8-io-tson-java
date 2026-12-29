@@ -1077,8 +1077,8 @@ class TsonSchemaParserTest {
         assertEquals(11, temporal.body().declarations().size());
         assertTrue(temporal.body().declarations().containsKey("temporal.date_type"));
         SchemaDocument net = parse(BundledTexts.text("net.tn"));
-        // The map `net` and its 12 members, and the 12 instances at the root.
-        assertEquals(25, net.body().declarations().size());
+        // The map `net` and its 14 members, and the 14 instances at the root.
+        assertEquals(29, net.body().declarations().size());
         assertTrue(net.body().declarations().containsKey("net.uri_type"));
         SchemaDocument uuid = parse(BundledTexts.text("uuid.tn"));
         // The constructor, its instance and the four types its facets are typed by, all at the root.

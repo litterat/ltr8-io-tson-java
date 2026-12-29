@@ -363,10 +363,10 @@ The families:
 | `text` and refinements; identifier families | string | §5.6 |
 | kinds (`meta.ref<uuid_type>`, the kernel's `meta.identifier_ref`) | string: a member's type name | §5.6 |
 | references naming values (`meta.ref<order>`, `of` no constructor) | string: a value's qualified name | §5.6 |
-| `uri`, `uri_reference`, `iri`, `iri_reference`, `regex`, `email`, `uuid`, `mac` | string | §5.6 |
+| `uri`, `uri_reference`, `iri`, `iri_reference`, `uri_template`, `regex`, `email`, `uuid`, `mac` | string | §5.6 |
 | `meta.schema_reference` (an extern's `schema`) | string: a schema reference | §5.6 |
 | `date`, `time`, `datetime`, `duration`, `period` | string | §5.6 |
-| `ipv4`, `ipv6`, `cidr4`, `cidr6`, `hostname`, `host`, `media_type` | string | §5.6 |
+| `ipv4`, `ipv6`, `cidr4`, `cidr6`, `hostname`, `host`, `host_port`, `media_type` | string | §5.6 |
 | `bytes` and its instances | string, in the type's `encoding` alphabet | §5.6 |
 | `void` | null (the void sentinel — its sole value) | §5.7 |
 | declared positions (`meta.declared`) | an annotation object naming the type | §5.7, §8.5 |

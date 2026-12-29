@@ -3,18 +3,22 @@ package io.ltr8.tson.internet;
 import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.internet.Host;
+import io.ltr8.internet.HostPort;
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.HostName;
+import io.ltr8.internet.UriTemplate;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.internet.schema.Cidr4Type;
 import io.ltr8.tson.internet.schema.Cidr6Type;
 import io.ltr8.tson.internet.schema.EmailType;
+import io.ltr8.tson.internet.schema.HostPortType;
 import io.ltr8.tson.internet.schema.HostType;
 import io.ltr8.tson.internet.schema.HostnameType;
 import io.ltr8.tson.internet.schema.IriType;
 import io.ltr8.tson.internet.schema.Ipv4Type;
 import io.ltr8.tson.internet.schema.Ipv6Type;
 import io.ltr8.tson.internet.schema.MacType;
+import io.ltr8.tson.internet.schema.UriTemplateType;
 import io.ltr8.tson.internet.schema.UriType;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -30,9 +34,9 @@ public final class TsonInternet {
      * net.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2), which
      * the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "b8714620f713ac5f2343348b466cdf682e08cd91675d25bf4bc47ad6817cae38";
+    public static final String SHA256 = "05c3194d753e18115f6faecbf513019a53527a436bfa51db4ec2baa189c0f879";
 
-    /** net.tn's ten families and their instances, over its packaged text. */
+    /** net.tn's twelve families and their instances, over its packaged text. */
     public static final TsonLibrary LIBRARY = builder().build();
 
     private TsonInternet() {
@@ -54,6 +58,8 @@ public final class TsonInternet {
                 .binds(Cidr6Type.class)
                 .binds(HostnameType.class)
                 .binds(HostType.class)
+                .binds(HostPortType.class)
+                .binds(UriTemplateType.class)
                 .scalar(URI.class)
                 .scalar(Iri.class)
                 // uri, uri_reference, iri and iri_reference each read and write both classes, and the last admits
@@ -72,6 +78,8 @@ public final class TsonInternet {
                 // An address is one kind of the Host the host atom holds, so no atom has it as its natural type.
                 .defaultFor(Host.Address.class, "host")
                 .scalar(Host.Address.class)
+                .scalar(HostPort.class)
+                .scalar(UriTemplate.class)
                 .constructor(Ipv4TypeConstructor.builder())
                 .instance("ipv4", Ipv4Type.UNCONSTRAINED)
                 .constructor(Ipv6TypeConstructor.builder())
@@ -93,6 +101,10 @@ public final class TsonInternet {
                 .instance("uri_reference", UriType.REFERENCE)
                 .constructor(IriTypeConstructor.builder())
                 .instance("iri", IriType.IRI)
-                .instance("iri_reference", IriType.REFERENCE);
+                .instance("iri_reference", IriType.REFERENCE)
+                .constructor(HostPortTypeConstructor.builder())
+                .instance("host_port", HostPortType.UNCONSTRAINED)
+                .constructor(UriTemplateTypeConstructor.builder())
+                .instance("uri_template", UriTemplateType.UNCONSTRAINED);
     }
 }
