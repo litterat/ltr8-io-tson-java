@@ -45,7 +45,7 @@ number under the group it belongs to.
 | `temporal.tn` | #8, #10, #11 |
 | `net.tn` | #9, #12, #15, #45, #46 |
 | `uuid.tn` | #4, #5, #6, #44 |
-| `http.tn` | #7 |
+| `http.tn` | #7, #47 |
 | `policy.tn` | #28 |
 
 **Cite the spec, not the argument that got it there:** `design/` and the Javadoc name the section that requires a
@@ -1816,6 +1816,23 @@ admits entries for which that clause names no subtype.
 
 **Suggested resolution.** `http.media_type_type`'s `@doc` and §5.5 say that an entry of `types` and of `suffixes`
 is an RFC 6838 `restricted-name`, that a suffix holds no `+`, and that any other entry is a resolver error.
+
+### 47. §5.5, [TSON-DATA] §5.5: `http.tn` has no type for a media range
+
+**The problem.** `media_type` refuses a range by design: `text/*` is a pattern over media types and not one. A schema
+of an interface states what an operation consumes or accepts in ranges, an `Accept` field's elements (RFC 9110
+§12.5.1), and has only `text` with a `pattern` to write them in.
+
+**What is running.** `http.tn` declares `media_range`, of `http.media_range_type`: `*/*`, `type/*` or `type/subtype`,
+with parameters as a media type has them and a weight, the parameter `q` wherever it stands, 1 where it is absent. Its
+value is the type, the subtype, the parameter map and the weight, so `text/html;q=0.5` and `TEXT/HTML; Q=0.500` are
+one value, and `text/html` and `text/html;q=1` are. The weight is part of the value, as it is of the library's
+`MediaRange`, so one range under two weights is two values and `unique_items` admits both. The type has no facet: a
+range always admits parameters and a weight, which is what an element of `Accept` is. It is a JSON string. The field's
+list is `[media_range]`; there is no type for the field's whole comma-joined value.
+
+**Suggested resolution.** `http.tn`'s document states the type; Part 1's table of the libraries' forms, where it
+stays, gains its row.
 
 ## `policy.tn`
 

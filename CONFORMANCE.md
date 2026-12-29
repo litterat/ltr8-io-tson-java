@@ -102,6 +102,15 @@ spellings of one address are one value, so `AA-BB-CC-DD-EE-FF` and `aa:bb:cc:dd:
 `unique_items` and one key of a map; a `String` still holds the text as written. An EUI-48 address is never an EUI-64
 one, its RFC 9542 mapping included, and `width` picks the instance: `!mac ^ { width: EUI_64 }` is refused.
 
+**`!media_range` is http.tn's, in neither §5.5 table.** It is one element of RFC 9110 §12.5.1's `Accept`, through
+`ltr8-http`'s `AcceptFormat.readMediaRange`: `*/*`, `type/*` or `type/subtype`, with parameters as `!media_type` reads
+them and a weight. A `q` parameter in any case is the weight, a `qvalue` unquoted, and 1 where absent, so
+`text/html;q=0.5` and `TEXT/HTML; Q=0.500` are one value and duplicates under `unique_items`, and `text/html` and
+`text/html;q=1` are one value too. A comma is refused: `[media_range]` is the list. A plain media type is a range;
+`!media_type` refuses a wildcard (`*/*`, `type/*`), and to it `q` is a parameter like any other. One range under two
+weights is two values, so `unique_items` admits `text/html;q=0.5` beside `text/html;q=0.4`. The type has no facet, and
+a range is at most 1,024 code points, the format's default bound.
+
 **The vocabulary is the published one.** §5.6 lists the full `int8`..`int256`/`uint8`..`uint256` ladder plus
 the four bound-only refinements, and §5.5 carries `!email` beside its "Network Types" siblings, so what is
 seeded here matches both the tables and numeric.tn, binary.tn, net.tn, uuid.tn and http.tn — the two read paths agree by

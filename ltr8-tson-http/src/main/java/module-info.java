@@ -1,6 +1,6 @@
 /**
- * http.tn's library: the document and its atom's type constructor ({@link io.ltr8.tson.http.TsonHttp}), and
- * in a package of its own the constraint record that constructor binds to.
+ * http.tn's library: the document and its atoms' type constructors ({@link io.ltr8.tson.http.TsonHttp}), and
+ * in a package of its own the constraint records those constructors bind to.
  */
 module io.ltr8.tson.http {
     exports io.ltr8.tson.http;

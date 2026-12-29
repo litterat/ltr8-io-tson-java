@@ -1,6 +1,8 @@
 package io.ltr8.tson.http;
 
+import io.ltr8.http.MediaRange;
 import io.ltr8.http.MediaType;
+import io.ltr8.tson.http.schema.MediaRangeType;
 import io.ltr8.tson.http.schema.MediaTypeType;
 import io.ltr8.tson.schema.TsonLibrary;
 
@@ -14,9 +16,9 @@ public final class TsonHttp {
      * http.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2), which
      * the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "b2403a0532f2def289bf31d727b27ddfde4eb2af3693111a7cd5cba7ef530c80";
+    public static final String SHA256 = "5e09f377088280276bb026df9ba091934fb14f45aa6144295affd9b26415e331";
 
-    /** http.tn's one family and its instance, over its packaged text. */
+    /** http.tn's two families and their instances, over its packaged text. */
     public static final TsonLibrary LIBRARY = builder().build();
 
     private TsonHttp() {
@@ -29,8 +31,12 @@ public final class TsonHttp {
     public static TsonLibrary.Builder builder() {
         return TsonLibrary.of(ID, SHA256, TsonHttp.class, "/http.tn")
                 .binds(MediaTypeType.class)
+                .binds(MediaRangeType.class)
                 .scalar(MediaType.class)
+                .scalar(MediaRange.class)
                 .constructor(MediaTypeTypeConstructor.builder())
-                .instance("media_type", MediaTypeType.UNCONSTRAINED);
+                .instance("media_type", MediaTypeType.UNCONSTRAINED)
+                .constructor(MediaRangeTypeConstructor.builder())
+                .instance("media_range", MediaRangeType.UNCONSTRAINED);
     }
 }

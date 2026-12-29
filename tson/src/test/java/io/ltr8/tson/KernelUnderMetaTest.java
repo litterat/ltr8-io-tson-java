@@ -92,7 +92,7 @@ class KernelUnderMetaTest {
                 "host_port", "uri_reference", "uri", "iri_reference", "iri", "uri_template"), rootNames(TsonInternet.ID));
         assertEquals(Set.of("uuid_variant", "uuid_variant_set", "uuid_version_set", "uuid_form", "uuid_type", "uuid"),
                 rootNames(TsonUuid.ID));
-        assertEquals(Set.of("media_type"), rootNames(TsonHttp.ID));
+        assertEquals(Set.of("media_type", "media_range"), rootNames(TsonHttp.ID));
         assertEquals(Set.of("deprecated", "title", "comment", "examples"), rootNames(DOCS));
         assertEquals(Set.of(), mapNames(DOCS));
 
