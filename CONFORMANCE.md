@@ -94,16 +94,16 @@ seeded here matches both the tables and numeric.tn, binary.tn, net.tn, uuid.tn a
 construction rather than by this implementation choosing the libraries over a shorter table.
 
 **`!email` implements a subset of RFC 5322, not the whole grammar.** `email_type`'s `spec` is
-fixed to RFC 5322, but `EmailParser` accepts only the `dot-atom "@" dot-atom` core; quoted local
+fixed to RFC 5322, but the `email` atom accepts only the `dot-atom "@" dot-atom` core; quoted local
 parts (`"a b"@example.com`), domain literals (`user@[192.0.2.1]`) and embedded comments are rejected though
 the RFC admits them. Accepting them would admit spaces, brackets and parentheses into a scalar consumers
 treat as a token — and §5.5 scopes the pin to exactly that core, so this is the contract rather than a
-narrowing of it. Pinned by `EmailParserTest`.
+narrowing of it. Pinned by `EmailTypeConstructorTest`.
 
-**`RegexParser` is a real RFC 9485 (I-Regexp) validator, not `java.util.regex`.** The `ltr8-iregex` library
+**The `regex` atom is a real RFC 9485 (I-Regexp) validator, not `java.util.regex`.** The `ltr8-iregex` library
 parses I-Regexp to its own AST and matches with a Thompson-NFA/Pike-VM — linear-time, so ReDoS-safe — which
 means this implementation defines I-Regexp behaviour rather than inheriting the JVM's Perl-derived superset.
-`TextParser`/`UriParser` match their `pattern` constraint through the same engine. [TSON-SCHEMA] §9 makes
+The `text` and `uri` atoms match their `pattern` constraint through the same engine. [TSON-SCHEMA] §9 makes
 the pin a strict gate and requires an implementation to document any divergence it cannot avoid; that
 statement is `io.ltr8.iregex`'s own `package-info`. The short version: the grammar admits exactly RFC
 9485 §3's, matching is whole-string, and the one divergence is not a departure from the RFC but a limit of

@@ -62,16 +62,16 @@ module has a real `module-info.java`; module names mirror each module's root exp
   kernel name binds by its path (`unicode.text_type` to `schema.unicode.TextType`): `schema.meta` (`Top`, the
   constructor bodies, `TypeRef`, `Namespace`, the resolver's own model), `schema.unicode` (the atom families), and
   `schema.atom` (what every family
-  shares: the contract a library states, `AtomType`, `AtomFamily`, `AtomLibrary` and `AtomVocabulary`, held below the
-  parsers so a registry can carry a vocabulary; what a parser is written with, `AtomTypeParser`, `LengthRefusal` and
-  `TextRefusal`, so a library's parsers need no module but this one; the number token, `DataNumbers` (§7.6's grammar)
+  shares: the contract a library states, `AtomTypeConstructor`, `RuntimeAtom`, `AtomLibrary` and `AtomVocabulary`, held
+  below the libraries so a registry can carry a vocabulary; what a constructor is written with, `LengthRefusal` and
+  `TextRefusal`, so a library's constructors need no module but this one; the number token, `DataNumbers` (§7.6's grammar)
   and `NumberNarrowing`, held below `ltr8-tson-numeric` for the reason its entry gives; and the facet-comparison
   mechanics, `AtomNarrowing` and `AtomCoherence`). **And the kernel's library, shaped like every other**: `TsonKernel`
-  (`LIBRARY`), meta.tn's parsers in the unexported `schema.atom.parser`, and in `schema.atom` `AtomParsers` (a
+  (`LIBRARY`), meta.tn's constructors in `schema.atom.constructor`, and in `schema.atom` `CompiledAtoms` (a
   resolved body to its parser), `AtomRefusal`, `IdentifierGrammar` (§7.7's name grammar, built from the kernel's
   `meta.identifier`) and `ReferenceGrammar`. The vocabulary is the type system's and not an encoding's, because
   [TSON-JSON] §5.1 hands a JSON string's content to the atom's own parser exactly as a TSON quoted token's text would
-  be; **what stays out is everything that depends on *how* a token was written**: `AtomType` takes a `String`, and §4
+  be; **what stays out is everything that depends on *how* a token was written**: an atom reads text alone, and §4
   base type resolution and `Token` stay in `tson-compiler` with `TokenValue`, JSON having no token forms. **The host
   value types are not here**: `Rational` and `Complex` are `ltr8-number`'s and the `CidrNetwork` pair `ltr8-internet`'s,
   because *what do I get back from `!rational`?* is a question about the type system rather than about §8's model, and
@@ -210,14 +210,14 @@ module has a real `module-info.java`; module names mirror each module's root exp
   White_Space, `NFKC_Casefold`). IDNA is a protocol over those properties, not a Unicode standard, so it sits with its
   one consumer, and no public signature here names an `ltr8-unicode-identifier` type, so the dependency is `implementation`.
   `tson-base` requires it transitively (`SchemaReference`), and so does `ltr8-tson-internet`, whose records'
-  coherence checks judge facet entries with it and whose parsers wrap each format in an `AtomTypeParser` that maps
-  its facets onto the library's options and adds the rest, a text's lengths and pattern.
+  coherence checks judge facet entries with it and whose constructors build each format from their facets, mapping
+  them onto the library's options and judging the rest, a text's lengths and pattern.
 - **`ltr8-http`** — not a module of this build: the library `io.ltr8:ltr8-http`, of its own
   repository. **Only** `io.ltr8.http`: the values an HTTP field carries, of which it holds one, `MediaType` (RFC
   6838, RFC 9110 parameters), equal by type, subtype and parameter map, and `MediaTypeParser`, which admits only the
   types and RFC 6839 suffixes given and, where told, no parameters. `ltr8-tson-http`'s `MediaTypeType` judges a
-  facet entry with its `MediaType.isRestrictedName`, the rule `build()` refuses by, and its parser maps the facets onto
-  the parser's options. It depends on nothing. It is a module of its own so that `ltr8-internet` holds only the names
+  facet entry with its `MediaType.isRestrictedName`, the rule `build()` refuses by, and its constructor maps the facets
+  onto the parser's options. It depends on nothing. It is a module of its own so that `ltr8-internet` holds only the names
   and addresses of an internet endpoint when it leaves this build; `ltr8-tson-http` requires it transitively, for
   the host type.
 - **`ltr8-uuid`** — not a module of this build: the library `io.ltr8:ltr8-uuid`, of its own repository. **Only**

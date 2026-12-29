@@ -91,13 +91,13 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 |---|---|
 | `tson-base` | Shared by every encoding: `Diagnostic`, policies, schema sources, byte I/O |
 | `ltr8-bind` | Generic `DataValue`↔object binding engine, its binding annotations and the `Annotations` carrier; knows nothing of schemas |
-| `tson-schema` | Resolved-schema value model (`schema.meta`, a package per kernel namespace), registry, bundled text; the kernel's library (`TsonKernel`: its atoms' parsers, §7.7's name grammar) |
-| `ltr8-tson-numeric` | numeric.tn's library: the document, its records and its numeric atoms' parsers |
-| `ltr8-tson-binary` | binary.tn's library: the document, its record and the `bytes` parser |
-| `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' parsers |
-| `ltr8-tson-internet` | net.tn's library: the document, its records and its network atoms' parsers |
-| `ltr8-tson-uuid` | uuid.tn's library: the document, its record and the `uuid` parser |
-| `ltr8-tson-http` | http.tn's library: the document, its record and the `media_type` parser |
+| `tson-schema` | Resolved-schema value model (`schema.meta`, a package per kernel namespace), registry, bundled text; the kernel's library (`TsonKernel`: its atoms' type constructors, §7.7's name grammar) |
+| `ltr8-tson-numeric` | numeric.tn's library: the document, its records and its numeric atoms' type constructors |
+| `ltr8-tson-binary` | binary.tn's library: the document, its record and the `bytes` type constructor |
+| `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' type constructors |
+| `ltr8-tson-internet` | net.tn's library: the document, its records and its network atoms' type constructors |
+| `ltr8-tson-uuid` | uuid.tn's library: the document, its record and the `uuid` type constructor |
+| `ltr8-tson-http` | http.tn's library: the document, its record and the `media_type` type constructor |
 | `ltr8-tson-docs` | docs.tn's library: the document alone, the documentation annotations |
 | `ltr8-tson-policy` | policy.tn's library: the document and the records a policy is stated in |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |

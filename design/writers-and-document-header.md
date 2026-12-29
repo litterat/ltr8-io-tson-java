@@ -40,6 +40,16 @@ keeps the rest of the document. Current form only; history lives in git.
   tag is the class's own, and a writer derived from strings writes none of the schema's. Only a writer over a bind
   registry describes a schema, one that registry holds, binding under the registry's context and reading the tags off
   its compiled schemas: a writer under a context of its own could tag by a binding the read does not invert.
+- **A value no schema types is written by its class, in four steps**, each asked only where the one before gives no
+  answer, in both encodings: (1) a bridge the binder holds converts the value, and its result goes through the steps
+  below; (2) a base type ([TSON-DATA] §4: boolean, number, string) is written bare, no library asked; (3) the atom a
+  loaded library has for the class (`AtomVocabulary.atomWriting`: the one named atom whose natural type it is, else
+  the library's declared default) writes the text, tagged with its name, or untagged where it has none, since a tag is
+  of use only where a reader resolves it; (4) a class nothing claims is refused. The tag is the class's and never the
+  value's, the name a read with no schema type and no tag asks for the class (`atomReading`): a `URI` is always
+  `!iri_reference`, whichever narrower atom one value's text would satisfy, and a `SchemaReference`, whose atom the
+  kernel declares the default against a definition with no name, is written untagged. `AtomWrites` is the statement
+  in code.
 
 Related: `design/facades-and-tree.md` (the read facades, annotation capture), `design/tree-model.md`
 (`TsonValue`, `TsonDocument`, `TsonObjectDocument`), `design/front-door-and-config.md` (`Tson`),

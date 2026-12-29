@@ -12,35 +12,40 @@ the continuation policy and binding. The rules themselves are [TSON-SCHEMA] §5.
 - `of(...)` is not a whole-document read; in `requireDocumentEnd` the pull past the root value, not the assertion after
   it, is the point: a lazy `TsonDataStream` rejects trailing content only when pulled, and nothing fails when a read
   simply stops.
-- A stated FIXED value is checked, not obeyed, with the **pre-rebind** parser (`FixedCheck`): bind mode decodes
-  `precomputedValue` through the rebound one, and comparing across that narrowing would flag every conforming
-  document. What an omitted field yields is `RecordField.omitted`, derived once per field and shared by both
-  encodings' readers.
+- A position typed by an atom reads through its `RuntimeAtom` (`AtomTypeReader.atomOf`): `Entry.runtime` only where
+  its `definition()` is the very body read. An imported reference's members are computed over the importer's closure,
+  so the declaring schema's atom would judge it against the wrong one; `Entry` refuses an atom of another value.
+- A bound position, in both bind modes, binds the atom's read once, where the reader is built (`AtomReads.bound`):
+  the atom's natural class, one it offers, or a lossless widening. A class narrower than the type's range is refused
+  there, naming the fixes (`AtomRangeException`), and never stood in for by a check on each value: an `int32` binds a
+  `long`, an unconstrained `integer` binds neither a `long` nor an `int`.
+- A stated FIXED value is checked, not obeyed, with the **pre-rebind** reader (`FixedCheck`): comparing across the
+  class bind mode reads into would flag every conforming document. What an omitted field yields is `RecordField.omitted`,
+  derived once per field and shared by both encodings' readers.
 - A record reader's constructor reads through no field's reader: a field's type may be an entry still on the build
   stack, a `DeferredTypeReader`. Defaults and pins are decoded by `settleHeldValues`, which runs once every reader of
   the compilation exists (`CompiledReaders.settle`), at load. It judges nothing — the linker's `checkFieldValue` is the
-  one place a pin is judged — so a refusal through the built parser is an `IllegalStateException` (linker and reader
-  disagree) and one through a rebound parser a `BindMismatchException`, both failing the compile.
+  one place a pin is judged — so a refusal through the built reader is an `IllegalStateException` (linker and reader
+  disagree) and one through a rebound reader a `BindMismatchException`, both failing the compile.
 - Collecting mode always keeps reading, so every problem surfaces; the value is all-or-nothing in both modes
   (`ConstructionGuard` per value, `CountingReceiver` at each facade) — a read that reported anything returns `null`.
-- Reporting instead of throwing obliges a reader to skip (`EventSkip`). The fail-fast receiver never returns, so a
-  reader that reports and consumes nothing passes every throwing test; under a collecting receiver the declined value
-  is still pending, the enclosing frame's next pull sees it, and at the root `requireDocumentEnd`'s
-  `IllegalStateException` fires on ordinary input with the diagnostics lost inside it.
+- Reporting instead of throwing obliges a reader to skip (`EventSkip`). A reader that reports and consumes nothing
+  passes every fail-fast test; under a collecting receiver the declined value is still pending, and at the root
+  `requireDocumentEnd`'s `IllegalStateException` fires on ordinary input with the diagnostics lost inside it.
 - Every rule that compares two decoded values asks `ValueIdentity`, never Java `equals`: a `byte[]` without it inverts
-  the verdict, a FIXED `bytes` field rejecting the only document it can accept. Its Javadoc has each host type's rule.
+  the verdict, a FIXED `bytes` field rejecting the only document it can accept. At an atom's position it is the
+  atom's `identity`.
 - A map's count is validated in `MapAbstractReader.expectMapShape`, not in `readInto` — an empty brace never enters the
   entry loop, so a check there misses `min_items` while `max_items` reports correctly.
 - Records are closed under their type, and a repeated field or map key is an error, on the schemaless path too
   (`SchemalessTreeReader`, `DataClassObjectReader`): they are Part 1 rules, and a verdict that turned on whether a
   schema was in scope is the interoperability failure [TSON-DATA] §2.5's MUST NOT exists to prevent.
-- `_` as a map key is refused by `SchemalessTreeReader` as well, and left out of its duplicate set: the map-entry
-  production admits any data-value as a key, so no tier below the reader can refuse it, and a second `_` is the same
-  problem again rather than a repeat of a key the document stated.
-- A field name is NFC-normalised where `TsonDataStream` emits a `FieldName`, not in the lexer: [TSON-DATA] §7.2.1's
-  axis is the position, not the quoting, and the lexer cannot know a quoted token's position. That is one chokepoint
-  for every record reader, and the name is stored in the form its identity is defined by, so `record.get("café")`
-  finds a decomposed one. A map key is a value and keeps its written content; only its comparison normalises.
+- `_` as a map key is refused by `SchemalessTreeReader` as well, and left out of its duplicate set: the grammar admits
+  any data-value as a key, so no tier below the reader can refuse it, and a second `_` is no repeat of a stated key.
+- A field name is NFC-normalised where `TsonDataStream` emits a `FieldName`, not in the lexer: [TSON-DATA] §7.2.1's axis
+  is the position, which the lexer cannot know of a quoted token. The name is stored in the form its identity is defined
+  by, so `record.get("café")` finds a decomposed one. A map key is a value and keeps its written content; only its
+  comparison normalises.
 - A dependent field is read through its record (`DependentFieldReader.readAgainst`), never on its own: the record
   knows the sibling's value in this instance. A record with none keeps no per-read state for it.
 - A reader deciding by a tag reads it through `EventSkip.typeRefAhead`, an annotation's name is resolved in
@@ -66,18 +71,17 @@ Related: `design/reader-naming-and-schema-location.md` (data path, schema locati
   `ValueReaderFactoryResolver`, which a consumer never calls (`design/modules.md`). The exported surface stays narrow
   because it carries no policy: whether a read fails fast and where its diagnostics go are the receiver's, and the
   context offers no accessor for either.
-- **Aligning the tree down to bind mode's `_`.** A written `_` at a voidable field is present with a void value
-  (§2.9), and the tree keeps that: `{ x: _ }` reads with `x` a `TsonVoid` where `{ }` reads with no `x`, and
-  `TsonTreeWriter` writes the first back as `_`. Bind mode cannot — a Java component has no third state between "set
-  to nothing" and "never set", so both arrive as `null` — which is a limit of the target, not a reading of §2.9. Each
-  mode answers through its own `statedVoidValue`; an array element and a tuple slot keep the same distinction.
+- **Aligning the tree down to bind mode's `_`.** A written `_` at a voidable field is present with a void value (§2.9),
+  and the tree keeps that: `{ x: _ }` reads with `x` a `TsonVoid`, `{ }` with no `x`. Bind mode cannot — a Java
+  component has no third state between "set to nothing" and "never set", so both arrive as `null` — which is a limit of
+  the target, not a reading of §2.9. Each mode answers through its own `statedVoidValue`; an array element and a tuple
+  slot keep the same distinction.
 - **Buffering a dependent field written before its free sibling.** No stream can say yet whether the sibling comes,
   so the value is skipped unjudged and refused when the sibling arrives, pinned where the field stood
   (`RecordDiagnostics.writtenBeforeItsSibling`). No lookahead and no held value is added. In a schema document the
   value is held as written and judged at link instead (`DependentFieldReader`, `design/linking-and-compilation.md`).
-- **A refusal helper taking a lambda.** Each binding refusal is caught inline at its site: `put` runs per element and
-  the constructor per record, a closure per call is bytes on the success path, and the `Refusal` is built only in the
-  `catch`.
+- **A refusal helper taking a lambda.** A closure per `put` or constructor call is bytes on the success path, so each
+  binding refusal is caught inline and its `Refusal` built only in the `catch`.
 - **Binding through `ltr8-bind`'s binder under a schema.** A schema-driven read builds its constructor arguments
   itself, so the target is bound where the reader is built (`BindTargets`) and its bridge applied there
   (`ElementBridging`): a consumer's registered atom or `@Transparent` wrapper binds the same under a schema as without

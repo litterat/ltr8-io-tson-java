@@ -27,10 +27,11 @@ may be a parameter (`ParamRef`, `design/parametric-records.md`).
   schema grammar reads (a field's type, a parent, a bound, an argument) refuse a quoted token. *Lost:* a quoted token
   as text at a reference, which kept a second spelling rule and left a spaced key unreachable; and exact-spelling
   matching under a folding family, which makes `get` and `GET` one key to the document and two to a reference.
-- **In a data document a reference is a name** (§4.2, [TSON-DATA] §7.2.5). `TypeRefParser` refuses an application
-  (`ATOM_CONSTRAINT_VIOLATION`) even where the closure closes it; the index holds no application map and no alias map,
-  so nothing in data resolves against a schema's applications. Which mode a read is in is the reader's, never the
-  document's: a schema document and a resolved form read through `AtomParsers.inSchemaDocument` (`readsSchemaNames`).
+- **In a data document a reference is a name** (§4.2, [TSON-DATA] §7.2.5). The reference's atom (`RefTypeConstructor`)
+  refuses an application (`ATOM_CONSTRAINT_VIOLATION`) even where the closure closes it; the index holds no application map
+  and no alias map, so nothing in data resolves against a schema's applications. Which mode a read is in is the reader's,
+  never the document's: a schema document and a resolved form read through `KernelAtoms.inSchemaDocument`
+  (`readsSchemaNames`).
 - **An application is `meta.apply` written in place** (`ApplyBody`), the model no wider than the kernel types it. A
   wider one is a shape the kernel's reader cannot produce, and carrying it means two opinions of what an application
   holds. It stays in resolved output only where still open, and the linker refuses one anywhere else

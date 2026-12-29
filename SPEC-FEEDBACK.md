@@ -320,10 +320,10 @@ names, so text no mail system can deliver to is an error worth reporting; #9 ask
 and this entry answers it.
 
 **What is running.** `!email` reads `dot-atom-text "@" dot-atom-text`, in US-ASCII, with no length limit beyond
-`email_type`'s own facets, as #9 states: `EmailParser` (`ltr8-tson-internet`) reads through `ltr8-internet`'s mailbox parser
-with its `allowDotAtomDomain` option set. That option is not the library's default. `ltr8-internet`'s `Mailbox` and
-`MailboxParser.SMTP` read RFC 5321's mailbox: a `dot-atom-text` local part of at most 64 octets, and a domain that is
-a host name as `HostName` reads one (letters, digits and hyphens, no hyphen at a label's ends, a label of at most 63
+`email_type`'s own facets, as #9 states: `EmailTypeConstructor` (`ltr8-tson-internet`) reads through `ltr8-internet`'s
+mailbox parser with its `allowDotAtomDomain` option set. That option is not the library's default. `ltr8-internet`'s
+`Mailbox` and `MailboxParser.SMTP` read RFC 5321's mailbox: a `dot-atom-text` local part of at most 64 octets, and a domain
+that is a host name as `HostName` reads one (letters, digits and hyphens, no hyphen at a label's ends, a label of at most 63
 octets, a last label that begins with no digit, at most 253 octets), its labels in ASCII. Under the default the five
 texts above are refused as `DOMAIN`, and a domain over 253 octets as `DOMAIN_TOO_LONG`.
 
@@ -331,7 +331,7 @@ texts above are refused as `DOMAIN`, and a domain over 253 octets as `DOMAIN_TOO
 `dot-atom-text` until the spec says otherwise.
 
 **Suggested resolution.** §5.5 requires an `!email`'s domain to be a host name, RFC 1123 §2.1's with RFC 5321
-§4.1.2's `Domain`, and its local part at most 64 octets (RFC 5321 §4.5.3.1.1); `EmailParser` then reads through the
+§4.1.2's `Domain`, and its local part at most 64 octets (RFC 5321 §4.5.3.1.1); the `email` atom then reads through the
 library's default, and the five texts above become errors. Whether an internationalised address (RFC 6531) is an
 `!email` is a separate question, and `ltr8-internet`'s `allowInternationalized` option would answer it.
 
@@ -680,11 +680,11 @@ alone: 200,000 of U+FF9E, all of one class, take 19 ms in NFKC, and 200,000 of U
 → the lexer (nesting depth, token bytes, marks in a row) → escapes decoded → the type's form → the facets and the
 libraries (code points) → the schema's own rules.
 
-**What is running.** Facets count code points, after the form (`TextParser`, `TextType`), as here. Messages say "characters".
-`max_token_length` and `max_text_length` are configured and reported, and counted by neither encoding (`BACKLOG.md`). The
-marks in a row are counted at an `identifier_type` value alone (#22). The `ltr8-*` libraries published since #17 count their
-lengths in UTF-8 bytes, ruled there, and would change before more of them are published. `ltr8-unicode-units`, on a branch,
-counts both units over `CharSequence`, `byte[]` and `ByteBuffer`.
+**What is running.** Facets count code points, after the form (`TextTypeConstructor`, `TextType`), as here. Messages say
+"characters". `max_token_length` and `max_text_length` are configured and reported, and counted by neither encoding
+(`BACKLOG.md`). The marks in a row are counted at an `identifier_type` value alone (#22). The `ltr8-*` libraries published
+since #17 count their lengths in UTF-8 bytes, ruled there, and would change before more of them are published.
+`ltr8-unicode-units`, on a branch, counts both units over `CharSequence`, `byte[]` and `ByteBuffer`.
 
 ## 19. [TSON-DATA] §8.1, §9.1: the number of errors a report holds has no limit
 
@@ -1519,6 +1519,39 @@ with a revision that moves their identities. No vector in the pinned corpus name
 - A name is relative to its own layer's standard. A number's text has no special value, so `ltr8-number` says
   `allowNan`; a float type admits NaN until told otherwise, so TSON would say `refuse_nan`. The two disagree in
   spelling and agree in rule, and the mapping between them stays an inversion for NaN and infinity.
+
+## 36. §5.5, §5.7, `numeric.tn`: a float's bound is rounded onto the grid, and the text says it is exact
+
+**The problem.** §5.5's value-space clause has "A float's bounds are exact. `numeric.float_type`'s bounds are
+`number`s, validated against the value as written, before rounding". Judging a text as written needs the exact value of
+every text, which a reader that rounds once onto the grid does not keep, and it parts texts the type holds as one
+value: under `!float64 ^ { max: 0.1 }`, `0.10000000000000000001` is refused, though it reads as the float `0.1` reads
+as, which the bound admits. A reader that rounds the value and holds the bound exactly refuses `0.1` itself under
+`!float32 ^ { max: 0.1 }`, since the float nearest 0.1 is above 0.1. `ltr8-number`'s `FloatFormat`, which reads the
+floats here, rounds each bound once onto the grid and judges the value rounded there, and the owner ruled that reading
+the right one for every language (ltr8-io/ltr8-number#93). The clause also says nothing of a bound the grid cannot
+hold, `!float32 ^ { max: 1e40 }`, nor of bounds that leave no value of the grid between them once rounded,
+`!float32 ^ { min: 0.1  exclusive_max: 0.10000000001 }`, though as written they leave some.
+
+**What is running.** A bound is rounded once onto the grid `format` names, to nearest, ties to even, a binary32 bound
+never through binary64, and a value is judged against it there, rounded the same way. `0.1` is within
+`!float32 ^ { max: 0.1 }` and `0.10000000000000000001` within `!float64 ^ { max: 0.1 }`; `0.09999999999999999999` is not
+below `!float64 ^ { exclusive_max: 0.1 }`; each rounds onto the bound. A bound orders the infinities and admits no NaN,
+as the clause has it. A bound that rounds to an infinity, and bounds leaving no value of the grid between them once
+rounded, are a schema-load coherence error. A refusal names the bound as the schema wrote it. numeric.tn's
+`float_type` `@doc` states the rule. §5.7's tightening still compares a refinement's bounds as written, so a refinement
+whose bound rounds onto its source's but is written past it is refused.
+
+**Suggested resolution.** §5.5's bullet reads: "**A float's bounds are rounded as its values are.**
+`numeric.float_type`'s bounds are `number`s, each rounded once onto the grid `format` names, to nearest, ties to even,
+and a value is judged against the bound so rounded, so a text that rounds onto a bound meets it: `0.1` is within
+`!float32 ^ { max: 0.1 }`, and `0.10000000000000000001` within `!float64 ^ { max: 0.1 }`. They are typed by `number`
+and not by the grid, so a `float32` bound is rounded once, from the value written. A bound that rounds to an infinity,
+or bounds that leave no value of the grid between them once rounded, are a schema-load coherence error." The
+rest of the bullet, from "A bound admits a value inside its interval", is unchanged.
+
+**Open with it.** Whether §5.7's tightening compares a float's bounds rounded too, so that two bounds rounding to one
+value are one bound; this implementation compares them as written.
 
 ## 37. §5.7, §5.11: a refinement cannot move a bound from one option of its group to the other
 

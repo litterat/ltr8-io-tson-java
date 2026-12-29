@@ -95,7 +95,8 @@ documents on the wire:
 - **Annotations on data values** — no JSON carrier (§4.3); `JsonObjectWriter` refuses them unless
   `strippingAnnotations()`.
 - **Approximate atoms admitting the specials** — no JSON document carries `.nan`; a converted `type: number` narrows
-  `allow_nan`/`allow_infinity`, keeping the number class so a choice listing it can stay disjoint (§8.3).
+  `allow_nan`/`allow_infinity`. A float has no class whatever its facets (§8.3), so a choice listing one carries its
+  tag.
 - **Declared positions** — `declared` needs an annotation object (§8.5); `additionalProperties: true` converts to §5.7's
   tag-free `json` choice.
 - **In-band root binding** — existing JSON has no `$import`/`$type`; the root binds out of band (§3.4), through
