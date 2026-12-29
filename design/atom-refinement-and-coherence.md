@@ -11,6 +11,9 @@ refinement narrows (`Atom.constraintsCheck`) and that a body's own facets admit 
 - The merge copies no field the constructor fixes: its reader supplies it, and re-reading the copy would wait on the
   field's type, which may not be ready where the refinement is read (in the kernel's wait cycle, or the refinement
   itself).
+- A refinement naming one option of a field group drops its source's other options from the merge, and the family's
+  check is the one judge of the move, as of any facet: a family with such a group compares the pair as one bound, or
+  the replacement widens unseen.
 - `DefinitionResolver` holds the engine (`DataClassObjectWriter`), never the `TsonObjectWriter` facade.
 - `checkNarrows` compares the **merged** result against the source's **effective** range; the refinement side is
   deliberately not folded first, or every widening compares vacuously equal.

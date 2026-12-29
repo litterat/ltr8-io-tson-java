@@ -1565,14 +1565,21 @@ final class DefinitionResolver {
      * would report {@code FIELD_REQUIRED} with nothing to fall back on. Merging first means the record
      * that reaches the reader is always complete.
      *
-     * <p>Widening is caught after binding, by {@link #checkNarrows}, rather than here: this merge is
-     * deliberately blind, and the two bound constraint objects are what a family's own narrowing rule
+     * <p>Widening is caught after binding, by {@link #checkNarrows}, rather than here: this merge
+     * judges nothing, and the two bound constraint objects are what a family's own narrowing rule
      * can actually compare.
+     *
+     * <p>A refinement naming one option of a field group replaces the option its source chose: laying
+     * {@code exclusive_min} over a source's {@code min} would leave two options, §5.11's error, for what is a
+     * narrowing §5.7 allows. Whether the move narrows is the family's to judge, as for any facet.
      */
     private DataValue mergeWithSource(String name, Top sourceBody, DataValue newBindings, String constructorName) {
         Map<String, RecordValue.Field> merged = new LinkedHashMap<>();
         RecordBody constructor = namespaceDefinitions.definition(constructorName) instanceof RecordBody record
                 ? record : null;
+        Set<String> replaced = constructor != null && sourceBody instanceof Atom
+                && newBindings.coreValue() instanceof RecordValue refinement
+                ? replacedOptions(constructor.groups(), refinement) : Set.of();
         if (sourceSerializedFields(name, sourceBody) instanceof RecordValue sourceRecord) {
             for (RecordValue.Field field : sourceRecord.fields()) {
                 // The source's chain is where the source sits, not a facet the refinement inherits: the
@@ -1580,7 +1587,8 @@ final class DefinitionResolver {
                 // constructor's, supplied by its reader: copying it would read its value again, against a
                 // type that may be this very entry.
                 RecordField declared = constructor == null ? null : constructor.fields().get(field.name());
-                if (!CHAIN.equals(field.name()) && (declared == null || declared.role() != FieldRole.FIXED)) {
+                if (!CHAIN.equals(field.name()) && !replaced.contains(field.name())
+                        && (declared == null || declared.role() != FieldRole.FIXED)) {
                     merged.put(field.name(), field);
                 }
             }
@@ -1598,6 +1606,26 @@ final class DefinitionResolver {
                     + "bindings (§5.5), found " + newBindings.coreValue());
         }
         return new DataValue(newBindings.annotations(), Optional.of(constructorName), new RecordValue(List.copyOf(merged.values())));
+    }
+
+    /**
+     * The members of each group in {@code groups} that the one option {@code refinement} names leaves out. A
+     * refinement naming two options of one group replaces nothing there, so its body keeps both and is §5.11's error.
+     */
+    private static Set<String> replacedOptions(List<FieldGroup> groups, RecordValue refinement) {
+        Set<String> written = new HashSet<>();
+        for (RecordValue.Field field : refinement.fields()) {
+            written.add(field.name());
+        }
+        Set<String> replaced = new HashSet<>();
+        for (FieldGroup group : groups) {
+            List<List<String>> named = group.members().stream()
+                    .filter(option -> option.stream().anyMatch(written::contains)).toList();
+            if (named.size() == 1) {
+                group.memberNames().stream().filter(member -> !named.getFirst().contains(member)).forEach(replaced::add);
+            }
+        }
+        return replaced;
     }
 
     /**

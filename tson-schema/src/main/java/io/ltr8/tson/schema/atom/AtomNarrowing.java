@@ -29,7 +29,8 @@ import java.util.function.BiPredicate;
  *
  * <p>A facet absent from the <em>refinement</em> is likewise not a violation, because a refinement
  * has no way to express one: {@code DefinitionResolver}'s merge gives an unmentioned facet the
- * source's own value, so an absent refined facet means the source never carried it either. The
+ * source's own value, so an absent refined facet means the source never carried it either, or the
+ * refinement chose the other option of its field group, which {@link #bound} compares as the same end. The
  * exception is a bound a family <em>derives</em> rather than stores -- an integer's own {@code
  * size} implies a range with no {@code min}/{@code max} facet behind it -- where absent is the
  * normal, correct state and complaining would reject every valid refinement of a sized integer.

@@ -38,6 +38,23 @@ happens to fit a narrow shape this pipeline already handles — declared in depe
 callers hand-sequencing registration themselves. What follows is what's missing for the *general*,
 spec-required case:
 
+- [ ] **A refinement is its family's to apply, read alone** ([TSON-SCHEMA] §5.7; `SPEC-FEEDBACK.md` #37, #41).
+  `DefinitionResolver.mergeWithSource` lays a refinement's fields over its source's serialized ones and reads the
+  result, and each case where two fields state one thing is patched into the merge: a field group's options
+  (`replacedOptions`), an enum's `name_type`, a collection's facets, a field the constructor fixes. Read the
+  refinement body alone, as the facets it states, and hand it to the family, `source.refine(stated)` giving the
+  refined atom or the reasons it is not one, so the merge, the choice between a group's options, narrowing and the
+  result's coherence are one family-owned step and `replacedOptions`, `checkNarrows` and the serialize-and-re-read go.
+  Two things stand in the way of reading it as the family's record: a facet required with no default
+  (`float_type.format`), and a defaulted facet (`allow_nan ~ true`), whose absence a record read cannot tell from its
+  default. Decide the carrier first: the family's record with every facet optional and defaults applied by accessors,
+  or the stated fields as read values.
+- [ ] **A family's coherence and refinement sit beside its type constructor, not on its record.** The meaning of a
+  family's facets is in two places: the schema record (`coherenceCheck`, `constraintsCheck`) and the type constructor
+  that builds the format from it, whose builder refuses an incoherent configuration again. Move both questions to the
+  constructor (coherence is whether it constructs), so a record is data alone. The resolver then needs the processor's
+  constructors, the kernel's during bootstrap included, one stage earlier than the linker builds each entry's atom; an
+  atom no constructor builds (`void`) keeps the admit-everything default. Follows the entry above.
 - [ ] **A tree read does not read a dependent value against a sibling written in place** ([TSON-SCHEMA] §5.2).
   `setting => { kind: meta.type_expr  v?: kind! }` with `kind: { of: !meta.array { element_type: int32 } }` reads `v`
   against the array in bind mode, where the sibling binds to its `TypeInline`; a tree read holds the sibling as the
@@ -253,6 +270,13 @@ spec-required case:
   typed `meta.count` or an alias of it, where the value is written (`!c { max_length: 9 }`), and where there is no
   default, so it is the injected value that is read without the field's `Long` binding. `SPEC-FEEDBACK.md` #17's
   upper bounds are written this way, so the kernel cannot state them until it is fixed.
+
+- [ ] **No vector pins a refinement moving a bound between its group's options** ([TSON-SCHEMA] §5.7, §5.11;
+  `SPEC-FEEDBACK.md` #37). Add `class2/schema/valid` vectors for `a => !integer ^ { min: 0 }` refined by
+  `exclusive_min: 1` and by `exclusive_min: 0`, each resolving to the exclusive bound alone, and the `max` mirror;
+  `class2/schema/invalid` vectors for `exclusive_min: -1` over `min: 0` and `min: 0` over `exclusive_min: 0`; a
+  `class2/validate` vector reading the boundary value through each valid one; and one family each of decimal, float,
+  rational and a temporal type.
 
 ## Schema registry
 
