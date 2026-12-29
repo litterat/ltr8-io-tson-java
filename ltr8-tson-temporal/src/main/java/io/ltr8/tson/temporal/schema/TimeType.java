@@ -35,6 +35,12 @@ public record TimeType(TypeChain chain,
                      Optional<OffsetTime> max, @Field("exclusive_max") Optional<OffsetTime> exclusiveMax,
                      @Field("fraction_digits") Optional<Long> fractionDigits) implements Atom {
 
+    /** Each bound pair is folded to one bound and compared across its kinds ({@link AtomNarrowing#bound}). */
+    @Override
+    public boolean judgesMovesBetweenGroupOptions() {
+        return true;
+    }
+
     /**
      * Carries {@code @Record} because a second constructor exists below, and {@code ltr8-bind}'s own
      * constructor selection fails outright without it.

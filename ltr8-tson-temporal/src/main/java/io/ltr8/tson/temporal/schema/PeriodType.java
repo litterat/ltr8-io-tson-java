@@ -39,6 +39,12 @@ public record PeriodType(TypeChain chain,
         @Field("exclusive_max") Optional<Period> exclusiveMax,
         @Field("multiple_of") Optional<Period> multipleOf) implements Atom {
 
+    /** Each bound pair is folded to one bound and compared across its kinds ({@link AtomNarrowing#bound}). */
+    @Override
+    public boolean judgesMovesBetweenGroupOptions() {
+        return true;
+    }
+
     /** {@code period => !temporal.period_type {}} -- the unconstrained period. */
     public static final PeriodType UNCONSTRAINED = new PeriodType(Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty());

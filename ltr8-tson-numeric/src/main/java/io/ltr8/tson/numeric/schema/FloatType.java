@@ -35,6 +35,12 @@ public record FloatType(TypeChain chain,
         @Field("allow_subnormal") boolean allowSubnormal,
         @Field("allow_negative_zero") boolean allowNegativeZero) implements Atom {
 
+    /** Each bound pair is folded to one bound and compared across its kinds ({@link AtomNarrowing#bound}). */
+    @Override
+    public boolean judgesMovesBetweenGroupOptions() {
+        return true;
+    }
+
     /**
      * {@code numeric.ieee_format}'s two members §5.6 actually promotes to built-in annotations; numeric.tn also defines
      * BINARY16/128/256 and the decimal128-family formats, unused until a schema (Part 2) refines float_type with one

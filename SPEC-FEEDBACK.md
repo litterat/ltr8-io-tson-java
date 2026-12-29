@@ -1519,3 +1519,28 @@ with a revision that moves their identities. No vector in the pinned corpus name
 - A name is relative to its own layer's standard. A number's text has no special value, so `ltr8-number` says
   `allowNan`; a float type admits NaN until told otherwise, so TSON would say `refuse_nan`. The two disagree in
   spelling and agree in rule, and the mapping between them stays an inversion for NaN and infinity.
+
+## 37. §5.7, §5.11: a refinement cannot move a bound from one option of its group to the other
+
+**The problem.** §5.7 lets an ordered bound move only inward, "exclusive bounds, and kin" among them, and does not
+say what a refinement does that names the other bound of a pair its source set: `a => !integer ^ { min: 0 }` then
+`t => !a ^ { exclusive_min: 1 }`. Every numeric constructor declares the pair as a field group of two options
+(`( min: number | exclusive_min: number )?`, §5.11), of which conforming data chooses at most one. The move is
+inward, so §5.7 reads as allowing it; the refinement's constraints are its source's with its own laid over them, so
+the body holds both members, which §5.11 refuses. The text settles neither whether the refinement's member replaces
+its source's other option nor that the pair is an error.
+
+**What is running.** The suggested resolution below, ruled a narrowing to allow. Where a refinement names one option
+of a field group and its source chose another, the refinement's option replaces the source's in the merged body, and
+the family's tightening check judges the move: `min: 0` then `exclusive_min: 1` or `exclusive_min: 0` resolves to
+the exclusive bound alone, `exclusive_min: -1` is refused as below the source's floor, and `exclusive_min: 0` then
+`min: 0` as widening. Every field group a bundled constructor declares is such a pair, `min`/`exclusive_min` and
+`max`/`exclusive_max` on numeric.tn's four constructors and temporal.tn's five, and each family's check compares the
+pair as one bound across its kinds. A family whose check cannot judge the move keeps the refusal of a body holding
+two options; a single body stating both options is that refusal still. An integer compares bounds by value alone, so
+`exclusive_min: -1` over `min: 0` is refused though it admits the same integers.
+
+**Suggested resolution.** §5.7 gains: "Where a refinement names a member of a field group whose other option its
+source chose, the refinement's option replaces the source's, and the facet's own rule judges the move: an exclusive
+bound over an inclusive one, or the reverse, is the lower or upper bound moving, and moves only inward." That keeps
+§5.11's rule on the resolved body, which then holds one option.

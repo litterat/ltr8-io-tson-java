@@ -30,6 +30,12 @@ public record RationalType(TypeChain chain,
         @Field("exclusive_max") Optional<Rational> exclusiveMax,
         @Field("multiple_of") Optional<Rational> multipleOf) implements Atom {
 
+    /** Each bound pair is folded to one bound and compared across its kinds ({@link AtomNarrowing#bound}). */
+    @Override
+    public boolean judgesMovesBetweenGroupOptions() {
+        return true;
+    }
+
     /** {@code rational => !numeric.rational_type {}} -- the unconstrained rational, §5.6's {@code !rational}. */
     public static final RationalType UNCONSTRAINED = new RationalType(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());

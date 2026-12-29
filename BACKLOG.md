@@ -254,6 +254,13 @@ spec-required case:
   default, so it is the injected value that is read without the field's `Long` binding. `SPEC-FEEDBACK.md` #17's
   upper bounds are written this way, so the kernel cannot state them until it is fixed.
 
+- [ ] **No vector pins a refinement moving a bound between its group's options** ([TSON-SCHEMA] §5.7, §5.11;
+  `SPEC-FEEDBACK.md` #37). Add `class2/schema/valid` vectors for `a => !integer ^ { min: 0 }` refined by
+  `exclusive_min: 1` and by `exclusive_min: 0`, each resolving to the exclusive bound alone, and the `max` mirror;
+  `class2/schema/invalid` vectors for `exclusive_min: -1` over `min: 0` and `min: 0` over `exclusive_min: 0`; a
+  `class2/validate` vector reading the boundary value through each valid one; and one family each of decimal, float,
+  rational and a temporal type.
+
 ## Schema registry
 
 A `TsonSchemaRegistry` holds whole schemas, each read from a document and linked: nothing empty, nothing half
