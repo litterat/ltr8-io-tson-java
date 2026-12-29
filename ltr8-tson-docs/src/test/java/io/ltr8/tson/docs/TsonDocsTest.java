@@ -2,18 +2,20 @@ package io.ltr8.tson.docs;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class TsonDocsTest {
 
     @Test
     void theLibraryDeclaresNoAtomAndBindsNoClass() {
-        assertEquals(List.of(), TsonDocs.LIBRARY.atoms().families());
+        assertEquals(Map.of(), AtomVocabulary.of(List.of(TsonDocs.LIBRARY.atoms())).instances());
         assertEquals(List.of(), List.copyOf(TsonDocs.LIBRARY.bound().values()));
     }
 

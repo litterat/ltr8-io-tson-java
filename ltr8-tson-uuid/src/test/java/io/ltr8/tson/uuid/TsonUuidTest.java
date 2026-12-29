@@ -21,8 +21,8 @@ class TsonUuidTest {
     @Test
     void theLibraryAloneReadsItsAtomByNameAndByHostClass() {
         UUID expected = UUID.fromString(TEXT);
-        assertEquals(expected, ALONE.forName("uuid").orElseThrow().read(TEXT));
-        assertEquals(expected, ALONE.forTypedPosition(UUID.class).orElseThrow().read(TEXT));
+        assertEquals(expected, ALONE.instance("uuid").orElseThrow().read(TEXT));
+        assertEquals(expected, ALONE.atomReading(UUID.class).orElseThrow().atom().read(TEXT));
     }
 
     /** The one class the library binds is its constructor's record, and it binds nothing else. */

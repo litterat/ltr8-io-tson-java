@@ -1,7 +1,5 @@
 package io.ltr8.tson.http;
 
-import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
-
 import io.ltr8.http.MediaType;
 import io.ltr8.tson.http.schema.MediaTypeType;
 import io.ltr8.tson.schema.TsonLibrary;
@@ -19,11 +17,20 @@ public final class TsonHttp {
     public static final String SHA256 = "b2403a0532f2def289bf31d727b27ddfde4eb2af3693111a7cd5cba7ef530c80";
 
     /** http.tn's one family and its instance, over its packaged text. */
-    public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonHttp.class, "/http.tn")
-            .family(MediaTypeType.class, MediaTypeParser::new)
-            .atom(MediaTypeParser.TYPENAME, MediaType.class, STRING, MediaTypeParser.UNCONSTRAINED)
-            .build();
+    public static final TsonLibrary LIBRARY = builder().build();
 
     private TsonHttp() {
+    }
+
+    /**
+     * A builder of {@link #LIBRARY}, each call a new one, for a caller to register its own reads and writes on before
+     * it builds.
+     */
+    public static TsonLibrary.Builder builder() {
+        return TsonLibrary.of(ID, SHA256, TsonHttp.class, "/http.tn")
+                .binds(MediaTypeType.class)
+                .scalar(MediaType.class)
+                .constructor(MediaTypeTypeConstructor.builder())
+                .instance("media_type", MediaTypeType.UNCONSTRAINED);
     }
 }

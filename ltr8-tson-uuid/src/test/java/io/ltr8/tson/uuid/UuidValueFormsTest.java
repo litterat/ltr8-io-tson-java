@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -43,7 +43,7 @@ class UuidValueFormsTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("accepted")
-    void readsTheValue(String name, String token, Object value) {
+    void readsTheValue(String name, String token, Object value) throws Throwable {
         assertEquals(value, read(atom(name), UUID.class, token));
     }
 
@@ -61,11 +61,11 @@ class UuidValueFormsTest {
         return Arguments.of(name, token, refusal);
     }
 
-    private static AtomType<?> atom(String name) {
-        return ALONE.forName(name).orElseThrow(() -> new AssertionError("the library names no atom '" + name + "'"));
+    private static RuntimeAtom<?, ?> atom(String name) {
+        return ALONE.instance(name).orElseThrow(() -> new AssertionError("the library names no atom '" + name + "'"));
     }
 
-    private static Object read(AtomType<?> atom, Class<?> target, String token) {
-        return atom.boundTo(target).orElseThrow().read(token);
+    private static Object read(RuntimeAtom<?, ?> atom, Class<?> target, String token) throws Throwable {
+        return TextReads.bind(atom, target).invoke((CharSequence) token);
     }
 }

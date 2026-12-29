@@ -18,10 +18,10 @@ class TsonHttpTest {
 
     @Test
     void theLibraryAloneReadsItsAtomByNameAndByHostClass() {
-        Object byName = ALONE.forName("media_type").orElseThrow().read("Text/HTML");
+        Object byName = ALONE.instance("media_type").orElseThrow().read("Text/HTML");
         assertEquals(MediaType.class, byName.getClass());
         assertEquals("text/html", byName.toString());
-        assertEquals(byName, ALONE.forTypedPosition(MediaType.class).orElseThrow().read("text/html"));
+        assertEquals(byName, ALONE.atomReading(MediaType.class).orElseThrow().atom().read("text/html"));
     }
 
     /** The one class the library binds is its constructor's record, and it binds nothing else. */

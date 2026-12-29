@@ -1,7 +1,5 @@
 package io.ltr8.tson.uuid;
 
-import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
-
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.uuid.schema.UuidType;
 import java.util.UUID;
@@ -19,11 +17,20 @@ public final class TsonUuid {
     public static final String SHA256 = "73bcf7a9e02fb2291b05b2d82dd925b8ab071fa95ebd6ce831f8a17c65ecdacc";
 
     /** uuid.tn's one family and its instance, over its packaged text. */
-    public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonUuid.class, "/uuid.tn")
-            .family(UuidType.class, UuidParser::new)
-            .atom(UuidParser.TYPENAME, UUID.class, STRING, UuidParser.UNCONSTRAINED)
-            .build();
+    public static final TsonLibrary LIBRARY = builder().build();
 
     private TsonUuid() {
+    }
+
+    /**
+     * A builder of {@link #LIBRARY}, each call a new one, for a caller to register its own reads and writes on before
+     * it builds.
+     */
+    public static TsonLibrary.Builder builder() {
+        return TsonLibrary.of(ID, SHA256, TsonUuid.class, "/uuid.tn")
+                .binds(UuidType.class)
+                .scalar(UUID.class)
+                .constructor(UuidTypeConstructor.builder())
+                .instance("uuid", UuidType.UNCONSTRAINED);
     }
 }

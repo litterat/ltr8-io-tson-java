@@ -11,7 +11,7 @@ import java.util.Optional;
 
 /**
  * uuid.tn's constructor (§5.5's {@code uuid} atom, RFC 9562). Pure
- * constraint values, no parsing/validation behavior -- {@code UuidParser}
+ * constraint values, no parsing/validation behavior -- {@code UuidTypeConstructor}'s atom
  * holds one of these and does the actual reading/writing.
  *
  * <p>Also an {@link Atom} variant: uuid.tn's {@code uuid} is a constructor-application

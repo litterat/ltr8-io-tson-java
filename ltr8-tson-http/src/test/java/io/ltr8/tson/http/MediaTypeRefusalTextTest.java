@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.ltr8.tson.http.MediaTypeTypeConstructor.MediaTypeAtom;
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.http.schema.MediaTypeType;
@@ -20,17 +20,21 @@ import org.junit.jupiter.api.Test;
  */
 class MediaTypeRefusalTextTest {
 
-    private static final AtomType<?> ANY = MediaTypeParser.UNCONSTRAINED;
-    private static final AtomType<?> TYPES = parser(true, List.of("Application", "text"), null);
-    private static final AtomType<?> SUFFIXES = parser(true, null, List.of("JSON", "xml"));
-    private static final AtomType<?> ALL = parser(false, List.of("application"), List.of("json"));
+    private static final MediaTypeAtom ANY = atom(MediaTypeType.UNCONSTRAINED);
+    private static final MediaTypeAtom TYPES = atom(true, List.of("Application", "text"), null);
+    private static final MediaTypeAtom SUFFIXES = atom(true, null, List.of("JSON", "xml"));
+    private static final MediaTypeAtom ALL = atom(false, List.of("application"), List.of("json"));
 
-    private static AtomType<?> parser(boolean allowParameters, List<String> types, List<String> suffixes) {
-        return new MediaTypeParser(new MediaTypeType(MediaTypeType.SPEC, allowParameters, Optional.ofNullable(types),
+    private static MediaTypeAtom atom(boolean allowParameters, List<String> types, List<String> suffixes) {
+        return atom(new MediaTypeType(MediaTypeType.SPEC, allowParameters, Optional.ofNullable(types),
                 Optional.ofNullable(suffixes)));
     }
 
-    private record Refusal(AtomType<?> type, String text, Class<? extends AtomTypeException> kind, String message,
+    private static MediaTypeAtom atom(MediaTypeType definition) {
+        return MediaTypeTypeConstructor.builder().build().construct(definition);
+    }
+
+    private record Refusal(MediaTypeAtom type, String text, Class<? extends AtomTypeException> kind, String message,
             String expected) {
     }
 

@@ -3,9 +3,11 @@ package io.ltr8.tson.binary;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -18,20 +20,25 @@ class TsonBinaryTest {
     private static final AtomVocabulary ALONE = AtomVocabulary.of(List.of(TsonBinary.LIBRARY.atoms()));
 
     @Test
+    @SuppressWarnings("unchecked") // bytes is the atom byte[] is written as.
     void theLibraryAloneReadsItsAtomByNameAndByHostClass() {
         byte[] expected = {1, 2, 3};
-        assertArrayEquals(expected, (byte[]) ALONE.forName("bytes").orElseThrow().read("AQID"));
-        assertArrayEquals(expected, (byte[]) ALONE.forTypedPosition(byte[].class).orElseThrow().read("AQID"));
-        assertEquals("AQID", ALONE.writes().get(byte[].class).write(expected));
+        assertArrayEquals(expected, (byte[]) ALONE.instance("bytes").orElseThrow().read("AQID"));
+        RuntimeAtom<?, ?> bytes = ALONE.atomReading(byte[].class).orElseThrow().atom();
+        assertArrayEquals(expected, (byte[]) bytes.read("AQID"));
+        assertSame(bytes, ALONE.atomWriting(byte[].class).orElseThrow().atom());
+        StringBuilder written = new StringBuilder();
+        ((RuntimeAtom<?, byte[]>) bytes).write(written, expected);
+        assertEquals("AQID", written.toString());
     }
 
     /** A byte[] has Java's identity equality, so the library states what two decoded values compare as. */
     @Test
     void twoReadsOfOneOctetStringAreOneValue() {
-        Object first = ALONE.identity(ALONE.forName("bytes").orElseThrow().read("AQID"));
-        Object second = ALONE.identity(ALONE.forName("bytes").orElseThrow().read("AQID"));
+        Object first = ALONE.identity(ALONE.instance("bytes").orElseThrow().read("AQID"));
+        Object second = ALONE.identity(ALONE.instance("bytes").orElseThrow().read("AQID"));
         assertEquals(first, second);
-        assertNotEquals(first, ALONE.identity(ALONE.forName("bytes").orElseThrow().read("AQIE")));
+        assertNotEquals(first, ALONE.identity(ALONE.instance("bytes").orElseThrow().read("AQIE")));
     }
 
     /** The one class the library binds is its constructor's record, and it binds nothing else. */
