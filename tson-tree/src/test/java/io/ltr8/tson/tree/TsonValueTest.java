@@ -192,10 +192,12 @@ class TsonValueTest {
         assertEquals(OptionalInt.empty(), big.asInt());
         assertEquals(Long.MAX_VALUE, big.asLong().orElseThrow());
         assertEquals(OptionalLong.empty(), TsonAtom.of(BigInteger.TWO.pow(80)).asLong());
-        // these convert where asBigInteger only casts: an int32 field holds an Integer
+        // the holder's class is no part of the contract: an int32 field holds an Integer
         TsonAtom narrowed = TsonAtom.of(7, "int32");
         assertEquals(7, narrowed.asInt().orElseThrow());
-        assertEquals(Optional.empty(), narrowed.asBigInteger());
+        assertEquals(Optional.of(BigInteger.valueOf(7)), narrowed.asBigInteger());
+        assertEquals(Optional.of(BigInteger.valueOf(123)), TsonAtom.of(new BigDecimal("123.0")).asBigInteger());
+        assertEquals(Optional.empty(), TsonAtom.of(new BigDecimal("345.6")).asBigInteger());
     }
 
     @Test

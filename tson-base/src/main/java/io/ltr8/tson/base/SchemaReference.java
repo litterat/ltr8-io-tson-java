@@ -1,10 +1,12 @@
 package io.ltr8.tson.base;
 
 import io.ltr8.internet.Host;
+import io.ltr8.internet.HostFormat;
 import io.ltr8.internet.HostName;
 import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.IriConstraintException;
+import io.ltr8.internet.IriFormat;
 import io.ltr8.internet.IriReferenceParserException;
 import io.ltr8.internet.IriSyntaxException;
 import io.ltr8.tson.base.diagnostics.HostDiagnostics;
@@ -71,7 +73,7 @@ public final class SchemaReference {
         Objects.requireNonNull(text, "text");
         Iri iri;
         try {
-            iri = Iri.parse(text, Iri.Grammar.IRI);
+            iri = IriFormat.STANDARD.readIri(text);
         } catch (IriReferenceParserException e) {
             throw switch (e) {
                 case IriSyntaxException syntax -> refused(text, "is not a valid IRI-reference (RFC 3987): it "
@@ -276,7 +278,7 @@ public final class SchemaReference {
         }
         String host = written.kind() == Iri.Host.Kind.IPV6 ? "[" + written.text() + "]" : written.text();
         try {
-            return Host.parse(host);
+            return HostFormat.STANDARD.readHost(host);
         } catch (HostSyntaxException e) {
             throw refused(text, "has the host '" + host + "', which "
                     + HostDiagnostics.detail(host, 0, host.length(), e.reason(), e.index()));
