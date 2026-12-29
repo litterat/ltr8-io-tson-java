@@ -12,15 +12,16 @@ import io.ltr8.unicode.units.Quote;
 
 /**
  * net.tn's {@code mac_type} as the atom held in a definition's place: its natural type {@link String}, the text as
- * written. Neither net.tn nor RFC 9542 makes one separator canonical, so a value is never respelled, and two spellings
- * of one address are two values. The format's typed reads and writes, the octets and their number, are not offered: a
- * write of one is spelled in the format's hyphens and uppercase, and makes spellings one value, which the type does
- * not say. The type has no facet, so every atom holds the one format.
+ * written. Neither net.tn nor RFC 9542 makes one separator canonical, so a text is never respelled; the value is the
+ * octets, so two spellings of one address are one value ({@link MacAtom#key}). The octets are not offered as a class:
+ * a write chooses its atom by the value's class, and {@code byte[]} is {@code bytes}' natural type, so a write of one
+ * would never reach this atom. {@code width} picks the format.
  */
 public final class MacTypeConstructor extends AtomTypeConstructor<MacType, MacTypeConstructor.MacAtom> {
 
-    private static final EuiFormat EUI_48 = EuiFormat.builder().readRefusal(Refusal.INSTANCE)
-            .writeRefusal(Refusal.INSTANCE).build();
+    private static final EuiFormat EUI_48 = format(EuiFormat.Width.EUI_48);
+
+    private static final EuiFormat EUI_64 = format(EuiFormat.Width.EUI_64);
 
     private static final AtomMethods<MacAtom> METHODS = AtomMethods.stated(MacAtom.class)
             .atom(MacAtom.class, String.class);
@@ -34,9 +35,16 @@ public final class MacTypeConstructor extends AtomTypeConstructor<MacType, MacTy
         return builder(METHODS, MacTypeConstructor::new);
     }
 
+    private static EuiFormat format(EuiFormat.Width width) {
+        return EuiFormat.builder().width(width).readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE).build();
+    }
+
     @Override
     public MacAtom construct(MacType definition) {
-        return new MacAtom(definition, EUI_48, methods());
+        return new MacAtom(definition, switch (definition.width()) {
+            case EUI_48 -> EUI_48;
+            case EUI_64 -> EUI_64;
+        }, methods());
     }
 
     /** A MAC address's atom: its own read and write, and those registered for its constructor beside them. */
@@ -63,6 +71,15 @@ public final class MacTypeConstructor extends AtomTypeConstructor<MacType, MacTy
         public void write(StringBuilder sink, String value) {
             format.write(sink, value);
         }
+
+        /** The octets, with the width: an EUI-48 and an EUI-64 are never one value, whatever their numbers. */
+        @Override
+        protected Object key(String value) {
+            return new Address(format.width(), format.readLong(value));
+        }
+    }
+
+    private record Address(EuiFormat.Width width, long octets) {
     }
 
     /** The format's refusals as this family's diagnostics, the one exception a refused text builds. */
@@ -72,9 +89,10 @@ public final class MacTypeConstructor extends AtomTypeConstructor<MacType, MacTy
         @Override
         public RuntimeException syntax(CharSequence text, int from, int to, EuiFormat format, Reason reason,
                 int index) {
+            String width = "EUI-" + format.width().bits();
             return new AtomParseException(Quote.of(text, from, to) + " is not a valid MAC address -- expected RFC "
-                    + "9542's EUI-48 form, six hex octets separated consistently by ':' or by '-' (§5.5)",
-                    "an EUI-48 MAC address");
+                    + "9542's " + width + " form, " + (format.width() == EuiFormat.Width.EUI_48 ? "six" : "eight")
+                    + " hex octets separated consistently by ':' or by '-' (§5.5)", "an " + width + " MAC address");
         }
 
         @Override

@@ -18,8 +18,8 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
 - [x] Integer types — `int8`–`int256`, `uint8`–`uint256`, and `integer` with its bounds
 - [x] Decimal/float types — `number`, `float32`, `float64`, `rational`, `complex`
 - [x] Identifier/network/text types — `uuid`, `uri`, `uri_reference`, `iri`, `iri_reference`, `uri_template`
-      (RFC 6570), `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `hostname`, `host`, `host_port`, `media_type`, `email`,
-      `text`, `regex` (RFC 9485 I-Regexp); `text` and
+      (RFC 6570), `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `eui64`, `hostname`, `host`, `host_port`, `media_type`,
+      `email`, `text`, `regex` (RFC 9485 I-Regexp); `text` and
       `regex` are the kernel's, `uuid` uuid.tn's, `media_type` http.tn's and the rest net.tn's, each a library a processor is
       built with (Part 1 §5.5, §5.6; Part 2 §9; SPEC-FEEDBACK.md #29), `hostname` is IDNA2008's, in either label form,
       and `media_type` is RFC 6838's, with RFC 9110 parameters

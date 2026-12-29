@@ -1,8 +1,8 @@
-!!id:"https://tson.io/2027/41/m/net.tn?sha256=05c3194d753e18115f6faecbf513019a53527a436bfa51db4ec2baa189c0f879"
+!!id:"https://tson.io/2027/41/m/net.tn?sha256=3dc8c08475df6809288a3beb0de7275e56d0d5cd2e34d7e208f646d101de5c3f"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON network library: `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`,
-  `hostname`, `host`, `host_port`, `uri`, `uri_reference`, `iri`,
+  `eui64`, `hostname`, `host`, `host_port`, `uri`, `uri_reference`, `iri`,
   `iri_reference` and `uri_template`. A schema imports it to write them
   ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
   """
@@ -65,12 +65,24 @@
       excluding?:  [cidr6]
     }
 
+    @doc:"The widths a mac_type reads: EUI_48 is six octets, EUI_64 eight."
+    mac_width => !enum [EUI_48 EUI_64]
+
     @doc:"""
-      The constructor of `mac`. EUI-48: six hex octets, colon- or
-      hyphen-separated.
+      The constructor of `mac` and `eui64` (RFC 9542). An address is its
+      octets as hex pairs, of either case, separated by `:` or by `-`, one
+      separator throughout: six octets where `width` is EUI_48, eight where it
+      is EUI_64.
+
+      The value is the octets: every spelling of one address is one value, so
+      `AA-BB-CC-DD-EE-FF` and `aa:bb:cc:dd:ee:ff` are one. `width` picks the
+      type and is no narrowing; another width is another instance,
+      `!net.mac_type { width: EUI_64 }`, and an EUI-48 address never equals an
+      EUI-64 one, whatever its mapping.
       """
     mac_type => meta.atom & atom.specification & {
-      spec?: = "https://www.rfc-editor.org/rfc/rfc9542"
+      spec?:  = "https://www.rfc-editor.org/rfc/rfc9542"
+      width?: net.mac_width ~ EUI_48
     }
 
     @doc:"""
@@ -200,6 +212,10 @@
   @doc:"A MAC address (EUI-48)."
   @atom.ordering:NONE @atom.bounded:false
   mac => !net.mac_type {}
+
+  @doc:"An EUI-64 address, `00-00-5E-EF-10-00-00-01`."
+  @atom.ordering:NONE @atom.bounded:false
+  eui64 => !net.mac_type { width: EUI_64 }
 
   @doc:"""
     An Internet host name. `Example.COM` and `example.com` are one value, and so

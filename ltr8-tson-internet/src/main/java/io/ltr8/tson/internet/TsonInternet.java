@@ -34,7 +34,7 @@ public final class TsonInternet {
      * net.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2), which
      * the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "05c3194d753e18115f6faecbf513019a53527a436bfa51db4ec2baa189c0f879";
+    public static final String SHA256 = "3dc8c08475df6809288a3beb0de7275e56d0d5cd2e34d7e208f646d101de5c3f";
 
     /** net.tn's twelve families and their instances, over its packaged text. */
     public static final TsonLibrary LIBRARY = builder().build();
@@ -90,6 +90,7 @@ public final class TsonInternet {
                 .instance("cidr6", Cidr6Type.UNCONSTRAINED)
                 .constructor(MacTypeConstructor.builder())
                 .instance("mac", MacType.UNCONSTRAINED)
+                .instance("eui64", MacType.EUI_64)
                 .constructor(HostTypeConstructor.builder())
                 .instance("host", HostType.UNCONSTRAINED)
                 .constructor(HostnameTypeConstructor.builder())

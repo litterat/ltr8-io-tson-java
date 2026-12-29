@@ -78,7 +78,10 @@ class InternetValueFormsTest {
                 accepts("host_port", "192.0.2.1", "192.0.2.1"),
                 accepts("host_port", "b\u00FCcher.example:", "b\u00FCcher.example:"),
                 accepts("uri_template", "https://example.com/{/path*}{?q,lang}", "https://example.com/{/path*}{?q,lang}"),
-                accepts("uri_template", "/caf\u00E9/{x}", "/caf\u00E9/{x}"));
+                accepts("uri_template", "/caf\u00E9/{x}", "/caf\u00E9/{x}"),
+                accepts("mac", "00:1b:63:84:45:E6", "00:1b:63:84:45:E6"),
+                accepts("eui64", "00-1B-63-FF-FE-84-45-E6", "00-1B-63-FF-FE-84-45-E6"),
+                accepts("eui64", "00:1b:63:ff:fe:84:45:e6", "00:1b:63:ff:fe:84:45:e6"));
     }
 
     static Stream<Arguments> refused() {
@@ -120,7 +123,10 @@ class InternetValueFormsTest {
                 refuses("host_port", "example.com:http", FORM),
                 refuses("host_port", "[fe80::1%25eth0]:80", FORM),
                 refuses("uri_template", "/{a", FORM),
-                refuses("uri_template", "/{|a}", FORM));
+                refuses("uri_template", "/{|a}", FORM),
+                refuses("mac", "00-1B-63-FF-FE-84-45-E6", FORM),
+                refuses("eui64", "00-1B-63-84-45-E6", FORM),
+                refuses("eui64", "00-1B-63-FF-FE-84-45:E6", FORM));
     }
 
     @ParameterizedTest(name = "{0} {1}")

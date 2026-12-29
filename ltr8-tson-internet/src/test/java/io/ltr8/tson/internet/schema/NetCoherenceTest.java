@@ -98,7 +98,7 @@ class NetCoherenceTest {
     /** A family with no orderable facet, and a {@code within} that admits values, have nothing to contradict. */
     @Test
     void familiesWithNothingOrderableHaveNothingToContradict() {
-        assertCoherent(new MacType("s"));
+        assertCoherent(new MacType("s", MacType.Width.EUI_48));
         assertCoherent(new Ipv4Type("s", Optional.of(v4("10.0.0.0/8")), v4("10.1.0.0/16")));
     }
 

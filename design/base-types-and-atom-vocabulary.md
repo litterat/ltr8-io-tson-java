@@ -264,10 +264,11 @@ does narrow, such as a media type that must parse, is a type of its own.
   a host type is how a component names a family**: the host-class index inverts the vocabulary by class, so a class two
   families produce answers nothing — the reason `Inet4Address` and `Inet6Address` are separate too. They share the
   sealed `CidrNetwork` supertype and, through `CidrBits`, one implementation of the prefix arithmetic; a component
-  naming the supertype binds as a union, which is what it is. `mac` and `email` keep `String`: nothing about their
-  text decomposes into a value a schema compares. Both networks are Java records registered as **atoms**
-  (`TsonLibrary.scalars()`), or `ltr8-bind`'s record auto-detection would expect `{ prefix: … prefixLength: … }`
-  on the wire where one token stands.
+  naming the supertype binds as a union, which is what it is. `email` keeps `String`: nothing about its text
+  decomposes into a value a schema compares. `mac` and `eui64` keep `String` too, and compare by their octets through
+  the atom's key: the octets' class, `byte[]`, is `bytes`', so offering it would hand a write to `bytes`. Both
+  networks are Java records registered as **atoms** (`TsonLibrary.scalars()`), or `ltr8-bind`'s record
+  auto-detection would expect `{ prefix: … prefixLength: … }` on the wire where one token stands.
 - **The exact tiers' sparse `members` set is a facet, and its identity is [TSON-DATA] §4.3's.** `integer` and `number`
   carry a member set (§5.6) for a value set that is neither a contiguous range nor an arithmetic progression;
   `IntegerTypeConstructor`/`DecimalTypeConstructor` apply it beside the bounds and `multiple_of`. Membership is the value

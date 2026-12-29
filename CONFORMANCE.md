@@ -96,6 +96,12 @@ there; a value with none meets them, and `refuse_no_port` is what requires one. 
 through `UriTemplate`, and a template is its text: `/~{a}` and `/%7e{a}` are two values, and nothing expands one.
 `max_level` refuses a template of a higher level as a validation error, never a parse error.
 
+**A MAC address is its octets, and `!eui64` is net.tn's, in neither §5.5 table.** `!mac` reads six octets and `!eui64`
+eight, through `ltr8-internet`'s `EuiFormat` of that width: hex pairs of either case, `:` or `-` throughout. Two
+spellings of one address are one value, so `AA-BB-CC-DD-EE-FF` and `aa:bb:cc:dd:ee:ff` are duplicates under
+`unique_items` and one key of a map; a `String` still holds the text as written. An EUI-48 address is never an EUI-64
+one, its RFC 9542 mapping included, and `width` picks the instance: `!mac ^ { width: EUI_64 }` is refused.
+
 **The vocabulary is the published one.** §5.6 lists the full `int8`..`int256`/`uint8`..`uint256` ladder plus
 the four bound-only refinements, and §5.5 carries `!email` beside its "Network Types" siblings, so what is
 seeded here matches both the tables and numeric.tn, binary.tn, net.tn, uuid.tn and http.tn — the two read paths agree by

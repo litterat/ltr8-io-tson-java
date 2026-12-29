@@ -32,7 +32,7 @@ class SliceReadTest {
                 Arguments.of("iri", "https://b\u00FCcher.example/\u00E9"), Arguments.of("iri_reference", "../\u00E4"),
                 Arguments.of("mac", "aa:BB:cc:DD:ee:FF"), Arguments.of("uri", "HTTPS://example.com/%7e"),
                 Arguments.of("uri_reference", "a/b?c"), Arguments.of("host_port", "Example.COM:080"),
-                Arguments.of("uri_template", "/b\u00FCcher/{id}{?q}"));
+                Arguments.of("uri_template", "/b\u00FCcher/{id}{?q}"), Arguments.of("eui64", "00:1b:63:FF:FE:84:45:e6"));
     }
 
     static Stream<Arguments> refused() {
@@ -44,7 +44,8 @@ class SliceReadTest {
                 Arguments.of("uri", "http://example.com/\u00E9"), Arguments.of("uri_reference", "http://a b/"),
                 Arguments.of("host_port", "::1:80"), Arguments.of("host_port", "a.example:65536"),
                 Arguments.of("host_port", (LABEL_OF_60 + ".").repeat(5) + "example:80"),
-                Arguments.of("uri_template", "/{a"), Arguments.of("uri_template", "/a b{x}"));
+                Arguments.of("uri_template", "/{a"), Arguments.of("uri_template", "/a b{x}"),
+                Arguments.of("eui64", "00-1B-63-84-45-E6"), Arguments.of("eui64", "00-1B-63-FF:FE-84-45-E6"));
     }
 
     private static RuntimeAtom<?, ?> atom(String name) {
