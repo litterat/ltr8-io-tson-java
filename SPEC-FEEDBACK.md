@@ -1662,7 +1662,7 @@ an address is.
 **Suggested resolution.** §5.5 states that a `cidr4` or `cidr6` is written with its address as an `ipv4` or `ipv6`
 is, and its prefix length in decimal with no leading zero.
 
-### 45. [TSON-DATA] §5.5, §5.5: `net.tn` declares a host with a port and a URI Template, which neither Part names
+### 45. §5.5, [TSON-DATA] §5.5: `net.tn` declares a host with a port and a URI Template, which neither Part names
 
 **The problem.** [TSON-DATA] §5.5's table and [TSON-SCHEMA] §5.5 list net.tn's types, and two values a schema of an
 interface needs are not among them: a host with an optional port (RFC 3986 §3.2.2, §3.2.3), which a listener or an

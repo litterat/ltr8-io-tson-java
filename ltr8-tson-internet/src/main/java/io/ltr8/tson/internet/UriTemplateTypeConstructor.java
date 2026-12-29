@@ -8,10 +8,14 @@ import io.ltr8.tson.internet.schema.UriTemplateType;
 import io.ltr8.tson.schema.atom.AtomMethods;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomTypeConstructor;
+import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.atom.LengthRefusal;
 import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.unicode.identifier.Normalization;
+import io.ltr8.unicode.units.Quote;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * net.tn's {@code uri_template_type} as the atom held in a definition's place: its natural type {@link UriTemplate}
@@ -62,7 +66,7 @@ public final class UriTemplateTypeConstructor
     private static void writeText(UriTemplateAtom atom, StringBuilder sink, String text) {
         int at = sink.length();
         atom.format.write(sink, text);
-        atom.facets.judgeWritten(sink, at, text);
+        atom.judgeWritten(sink, at, text);
     }
 
     /** A URI Template's atom: its family's reads and writes, and those registered for its constructor beside them. */
@@ -95,6 +99,7 @@ public final class UriTemplateTypeConstructor
             String value = form.apply(written);
             UriTemplate read = format.readUriTemplate(WrittenText.of(written, value, form));
             facets.judge(value, written, form);
+            judgeMember(value);
             return read;
         }
 
@@ -102,7 +107,26 @@ public final class UriTemplateTypeConstructor
         public void write(StringBuilder sink, UriTemplate value) {
             int at = sink.length();
             format.write(sink, value);
-            facets.judgeWritten(sink, at, value.text());
+            judgeWritten(sink, at, value.text());
+        }
+
+        private void judgeWritten(StringBuilder sink, int at, String text) {
+            facets.judgeWritten(sink, at, text);
+            try {
+                judgeMember(text);
+            } catch (AtomTypeException refused) {
+                sink.setLength(at);
+                throw refused;
+            }
+        }
+
+        /** A template is its text as written, so a member is one by its text. */
+        private void judgeMember(String text) {
+            Optional<List<String>> members = definition().members();
+            if (members.isPresent() && !members.get().contains(text)) {
+                throw new AtomValidationException(Quote.of(text) + " is not a member of this type -- expected one of "
+                        + members.get(), "one of (" + String.join(", ", members.get()) + ")");
+            }
         }
     }
 
@@ -117,7 +141,7 @@ public final class UriTemplateTypeConstructor
         public RuntimeException syntax(CharSequence text, int from, int to, UriTemplateFormat format, Reason reason,
                 int index) {
             return new AtomParseException(WrittenText.subject(text, from, to) + " is not a URI Template (RFC 6570): it "
-                    + detail(text, from, reason, index), EXPECTED);
+                    + detail(text, from, to, reason, index), EXPECTED);
         }
 
         @Override
@@ -154,7 +178,7 @@ public final class UriTemplateTypeConstructor
          * What {@code reason} says of the character at {@code index}, which the library names and does not word, its
          * index counted from {@code from}.
          */
-        private static String detail(CharSequence text, int from, Reason reason, int index) {
+        private static String detail(CharSequence text, int from, int to, Reason reason, int index) {
             String at = "at index " + (index - from);
             return switch (reason) {
                 case LITERAL -> "has " + character(text, index) + " " + at + ", which no literal holds: write it "
@@ -164,9 +188,16 @@ public final class UriTemplateTypeConstructor
                 case UNCLOSED_EXPRESSION -> "has '{' " + at + " and no '}' to close it";
                 case RESERVED_OPERATOR -> "has the operator " + character(text, index) + " " + at
                         + ", which RFC 6570 reserves for future extension";
-                case VARIABLE_NAME -> "has no variable name where one is expected, " + at;
-                case MODIFIER -> "has a modifier that is neither a prefix length of 1 to 9999 nor '*', " + at;
+                case VARIABLE_NAME -> "has " + found(text, to, index) + " " + at
+                        + ", where a variable name or what may follow one is due";
+                case MODIFIER -> "has " + found(text, to, index) + " " + at + ", which cannot continue a modifier: a "
+                        + "prefix length is 1 to 9999 with no leading zero, and ',' or '}' follows a modifier";
             };
+        }
+
+        /** What stands at {@code index}: a character, or the end of a text that stops where more was due. */
+        private static String found(CharSequence text, int to, int index) {
+            return index < to ? character(text, index) : "its end";
         }
 
         /** The character at {@code index}, by its code point where it is no printable ASCII. */

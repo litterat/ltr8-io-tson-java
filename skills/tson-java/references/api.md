@@ -1122,10 +1122,11 @@ their `within`/`excluding` facets the options of an `InternetAddressParser`, and
 reads through a `MacAddressReader`, `!hostname`'s `refuse_idn` that of a `HostNameParser`, and the URI and IRI atoms'
 `schemes`, `refuse_relative` and `refuse_fragment` those of an `IriReferenceParser`, each read through a bound reader
 too, `!host` through a `HostReader`, and `!host_port` and `!uri_template` through a `HostPortFormat` and a
-`UriTemplateFormat`, their facets that format's options. `!email` keeps [TSON-DATA] §5.5's `dot-atom "@" dot-atom` through a
-`MailboxParser` with `allowDotAtomDomain`, so its domain is not judged as a host name. `Idna` is the mechanisms
-`HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a
-label already in NFC.
+`UriTemplateFormat`: `!host_port`'s facets are its format's options, and of `!uri_template`'s only `max_level` is, its
+`text_type` facets judged beside the format as the IRI atoms' are. `!email` keeps [TSON-DATA] §5.5's `dot-atom "@"
+dot-atom` through a `MailboxParser` with `allowDotAtomDomain`, so its domain is not judged as a host name. `Idna` is
+the mechanisms `HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are `HostName`'s, and its
+checks take a label already in NFC.
 
 ---
 

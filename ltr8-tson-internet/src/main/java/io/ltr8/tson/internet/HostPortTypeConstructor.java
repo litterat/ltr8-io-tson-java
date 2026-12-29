@@ -93,9 +93,11 @@ public final class HostPortTypeConstructor
         @Override
         public RuntimeException syntax(CharSequence text, int from, int to, HostPortFormat format, Reason reason,
                 int index) {
-            // The library's words count the index from the sequence's start, and a token's from its own.
+            // The library's words count an index from the sequence's start, and a token's from its own. A refusal
+            // of the whole host has no character, and its index is negative wherever the token lies.
+            int within = index < 0 ? index : index - from;
             return new AtomParseException(Quote.of(text, from, to) + " is not a host and port: it "
-                    + HostPortSyntaxException.detail(text.subSequence(from, to), 0, to - from, reason, index - from),
+                    + HostPortSyntaxException.detail(text.subSequence(from, to), 0, to - from, reason, within),
                     EXPECTED);
         }
 

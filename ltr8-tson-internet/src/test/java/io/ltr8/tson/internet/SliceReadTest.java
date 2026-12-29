@@ -22,6 +22,9 @@ class SliceReadTest {
     private static final String BEFORE = "<a=";
     private static final String AFTER = ">,";
 
+    /** Five of these pass 253 octets, a refusal of the whole host and of no character in it. */
+    private static final String LABEL_OF_60 = "a".repeat(60);
+
     static Stream<Arguments> accepted() {
         return Stream.of(Arguments.of("cidr4", "10.0.0.0/8"), Arguments.of("cidr6", "2001:DB8::/32"),
                 Arguments.of("email", "A@b.c"), Arguments.of("host", "[::1]"), Arguments.of("hostname", "Example.COM"),
@@ -40,6 +43,7 @@ class SliceReadTest {
                 Arguments.of("iri_reference", "http://a b/"), Arguments.of("mac", "AA-BB:CC-DD:EE-FF"),
                 Arguments.of("uri", "http://example.com/\u00E9"), Arguments.of("uri_reference", "http://a b/"),
                 Arguments.of("host_port", "::1:80"), Arguments.of("host_port", "a.example:65536"),
+                Arguments.of("host_port", (LABEL_OF_60 + ".").repeat(5) + "example:80"),
                 Arguments.of("uri_template", "/{a"), Arguments.of("uri_template", "/a b{x}"));
     }
 

@@ -58,6 +58,9 @@ class UriTemplateTypeConstructorTest {
         return assertThrows(type, () -> atom(definition).read(text), text);
     }
 
+    private static final String NO_MODIFIER = "which cannot continue a modifier: a prefix length is 1 to 9999 with "
+            + "no leading zero, and ',' or '}' follows a modifier";
+
     private static void assertSameRefusal(AtomTypeException expected, AtomTypeException actual) {
         assertSame(expected.getClass(), actual.getClass());
         assertEquals(expected.getMessage(), actual.getMessage());
@@ -136,8 +139,13 @@ class UriTemplateTypeConstructorTest {
                 Map.entry("/%zz", "has '%' at index 1 without two hexadecimal digits after it"),
                 Map.entry("/{a", "has '{' at index 1 and no '}' to close it"),
                 Map.entry("/{=a}", "has the operator '=' at index 2, which RFC 6570 reserves for future extension"),
-                Map.entry("/{}", "has no variable name where one is expected, at index 2"),
-                Map.entry("/{a:0}", "has a modifier that is neither a prefix length of 1 to 9999 nor '*', at index 4"));
+                Map.entry("/{}", "has '}' at index 2, where a variable name or what may follow one is due"),
+                Map.entry("/{a-b}", "has '-' at index 3, where a variable name or what may follow one is due"),
+                Map.entry("/{a.}", "has '.' at index 3, where a variable name or what may follow one is due"),
+                Map.entry("/{a:0}", "has '0' at index 4, " + NO_MODIFIER),
+                Map.entry("/{a:03}", "has '0' at index 4, " + NO_MODIFIER),
+                Map.entry("/{a:3*}", "has '*' at index 5, " + NO_MODIFIER),
+                Map.entry("/{a:}", "has '}' at index 4, " + NO_MODIFIER));
         MethodHandle write = UNCONSTRAINED.bindWriterTo(String.class);
         refused.forEach((text, detail) -> {
             AtomParseException read = readRefusal(AtomParseException.class, UriTemplateType.UNCONSTRAINED, text);

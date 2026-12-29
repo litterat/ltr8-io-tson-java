@@ -108,6 +108,7 @@ class UriTemplateFacetTest {
         admits("rooted", "/{a}");
         refuses("rooted", LEVEL_1, Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, "does not match the required pattern");
         admits("listed", "/a/{x}");
+        refuses("listed", "/c/{z}", Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, "is not a member of this type");
     }
 
     @Test

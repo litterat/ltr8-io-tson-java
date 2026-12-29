@@ -599,11 +599,11 @@ made.
   first, since the HTTP working group publishes a corpus for it, then the RFC 9110 primitives with the media type, which is
   the part `ltr8-tson-http`'s media type atom needs.
 
-- [ ] **A text-derived net type's `members` is not judged on read.** `!iri ^ { members: [...] }` and `!email ^ {
-  members: [...] }` read a value outside the list, and `uri_template` follows them: each constructor hands
-  `TextFacets` its lengths and `pattern` and never its `members`. Judge `members` in `IriTypeConstructor`,
-  `UriTypeConstructor`, `EmailTypeConstructor` and `UriTemplateTypeConstructor`, with a test per type in
-  `ltr8-tson-internet`.
+- [ ] **`members` on `iri`, `uri` and `email` is not judged.** `!iri ^ { members: [...] }` and `!email ^ { members:
+  [...] }` read and write a value outside the list: each constructor hands `TextFacets` its lengths and `pattern` and
+  never its `members`. `uri_template` judges its own, a template being its text. Judge `members` in
+  `IriTypeConstructor`, `UriTypeConstructor` and `EmailTypeConstructor`, a member being one by the type's value and
+  not its spelling, with a test per type in `ltr8-tson-internet`.
 
 - [ ] **Types the libraries read that no bundled schema declares.** Each is a format of a released library with no
   type in the `ltr8-tson-*` module over it. Adding one is a type in that module's schema document (so a re-stamp and
