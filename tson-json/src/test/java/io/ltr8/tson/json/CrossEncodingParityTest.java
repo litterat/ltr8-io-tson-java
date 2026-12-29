@@ -1658,6 +1658,7 @@ class CrossEncodingParityTest {
               fragment => { ( include: text | name?: text  type?: text ) }
               small    => { n: int32 }
               pct      => small
+              stamp_set => { s: set<datetime> }
               duo      => [text, int32]
               duo_box  => { d: duo }
             }
@@ -1720,6 +1721,28 @@ class CrossEncodingParityTest {
     /** {@code type} read in JSON as {@code root} under {@code context}, from {@code body}. */
     private static Object jsonRead(DataBindContext context, String root, String body, Class<?> type) {
         return bindJson(context).objectReader().withSchema(BIND_ID).readAs(body, root, type);
+    }
+
+    public record Stamps(List<String> s) {
+    }
+
+    /**
+     * Two spellings of one instant are one element of a set of datetimes bound as text, as they are in the tree: the
+     * schema's type says which values are one ([TSON-SCHEMA] §7.5), never the class a field binds.
+     */
+    @Test
+    void twoSpellingsOfOneInstantBoundAsTextAreOneElementInBoth() {
+        DataBindContext context = binding("stamp_set", Stamps.class);
+        List<Diagnostic> text = new ArrayList<>();
+        List<Diagnostic> object = new ArrayList<>();
+        BundledTson.of(bindConfig().withDataBindContext(context)).objectReader().withDiagnostics(text::add).read(
+                "!!import:\"%s\"\n!stamp_set { s: [ \"2026-01-01T00:00:30Z\" \"2026-01-01T01:00:30+01:00\" ] }"
+                        .formatted(BIND_ID), Stamps.class);
+        bindJson(context).objectReader().withDiagnostics(object::add).withSchema(BIND_ID).readAs(
+                "{\"s\": [\"2026-01-01T00:00:30Z\", \"2026-01-01T01:00:30+01:00\"]}", "stamp_set", Stamps.class);
+        assertEquals(List.of(Diagnostic.Code.TYPE_MISMATCH), text.stream().map(Diagnostic::code).toList(), text::toString);
+        assertEquals(text.stream().map(d -> d.code() + " " + d.path()).toList(),
+                object.stream().map(d -> d.code() + " " + d.path()).toList());
     }
 
     @Tuple

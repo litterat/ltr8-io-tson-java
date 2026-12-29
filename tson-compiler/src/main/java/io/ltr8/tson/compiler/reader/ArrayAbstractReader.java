@@ -59,6 +59,12 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
     final AtomVocabulary atoms;
     final TsonTypeReader<?> elementParser;
 
+    /** {@link #elementParser} as a set reads it ({@link AtomTypeReader#identifying}). */
+    private final TsonTypeReader<?> elementRead;
+
+    /** Whether {@link #elementRead} hands back values beside their identity, which {@link ValueIdentity#value} strips. */
+    private final boolean identified;
+
     /** The atom of the elements, which compares them; null where they are no atom. */
     private final RuntimeAtom<?, ?> elementAtom;
     final SchemaLocation schemaLocation;
@@ -90,6 +96,8 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
         this.body = body;
         this.atoms = atoms;
         this.elementParser = elementParser;
+        this.elementRead = body.uniqueItems() ? AtomTypeReader.identifying(elementParser) : elementParser;
+        this.identified = elementRead != elementParser;
         this.elementAtom = AtomTypeReader.atomAt(elementParser);
         this.schemaLocation = schemaLocation;
         this.rules = new ArrayDiagnostics(displayName);
@@ -150,9 +158,13 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
         int index = 0;
         while (!(ctx.peek() instanceof ArrayEnd)) {
             Object decoded = ctx.peek() instanceof VoidEvent ? defaultOrRequire(index, ctx)
-                    : elementParser.read(ctx.index(index));
+                    : elementRead.read(ctx.index(index));
             if (seen != null && decoded != null) {
-                if (!seen.add(ValueIdentity.of(elementAtom, atoms, decoded))) {
+                Object identity = ValueIdentity.of(elementAtom, atoms, decoded);
+                if (identified) {
+                    decoded = ValueIdentity.value(decoded);
+                }
+                if (!seen.add(identity)) {
                     ctx.index(index).report(rules.repeatedElement(Rendered.value(decoded)));
                 } else if (names != null && ValueIdentity.nameOf(decoded) instanceof String name) {
                     Optional<ConfusableScope.Collision> collision = names.add(name);

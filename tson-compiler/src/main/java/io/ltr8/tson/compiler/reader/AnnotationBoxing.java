@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.bind.DataClass;
 import io.ltr8.bind.DataClassAnnotated;
+import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 
 /**
@@ -26,18 +27,30 @@ final class AnnotationBoxing {
         if (!(target instanceof DataClassAnnotated box)) {
             return value;
         }
-        return ctx -> {
+        return new Boxed(value, box, annotationTypes, false);
+    }
+
+    /**
+     * {@code wire} read and boxed with its annotations. Where {@code identifies}, the box is handed on beside what was
+     * read ({@link ValueIdentity.Carried}): annotations are no part of a value's identity.
+     */
+    record Boxed(TsonTypeReader<?> wire, DataClassAnnotated box, AnnotationTypes annotationTypes, boolean identifies)
+            implements TsonTypeReader<Object> {
+
+        @Override
+        public Object read(TsonReadContext ctx) {
             Annotations annotations = AnnotationCapture.bound(ctx, annotationTypes);
-            Object read = value.read(ctx);
+            Object read = wire.read(ctx);
             try {
                 // Built through the descriptor's own handle, never by naming the carrier class: ltr8-bind is
                 // the only thing that constructs a bound object.
-                return box.constructor().invoke(read, annotations);
+                Object boxed = box.constructor().invoke(ValueIdentity.value(read), annotations);
+                return identifies && read != null ? new ValueIdentity.Carried(boxed, read) : boxed;
             } catch (RuntimeException e) {
                 throw e;
             } catch (Throwable t) {
                 throw new IllegalStateException("failed to box an annotated value of " + box.typeClass(), t);
             }
-        };
+        }
     }
 }

@@ -228,6 +228,10 @@ declares.** `RecordBindReader` refuses four disagreements; `BindTargets` carries
   class, a record checked against it. Without it a `List<Long>` would hold the `Integer`s an `int32` element reads to,
   which erasure lets through until a consumer unboxes one. A container with no component above it is built from what
   its schema type binds and is never checked against that guess.
+- **A key or a set's element typed by a choice keeps its variant** ([TSON-SCHEMA] §7.5), and the choice reads each
+  variant to that variant's own host value: where two read to one class, a map or a `Set` would hold two values the
+  schema counts apart as one, and no read can tell, so the class is refused (`BindTargets.keepsVariants`, both
+  stacks). A list keeps every element and is not.
 - **A position that can deliver no value cannot bind to a primitive.** A voidable field, tuple position or array
   element may be void, and a field that yields nothing when left out (optional with no default, or a field group's
   member — `RecordField.omitted`) may be missing; either reaches the constructor or array as `null`. A defaulted field

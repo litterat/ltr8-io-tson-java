@@ -1577,6 +1577,42 @@ group whose other option its source chose, the refinement's option replaces the 
 one option and §5.11 is kept. Whether the result narrows its source is the family's to judge and no rule of Part 2
 (#41). numeric.tn's and temporal.tn's documents state theirs: a bound moves only inward, whichever option states it.
 
+## 38. §7.5, §7.7, [TSON-DATA] §2.6: a set element's annotations and tag have no stated place in its identity
+
+**The problem.** §7.5 makes two elements duplicates "if the element type's equality contract considers them equal",
+an atom's being its value space, and every other element type's, a choice's among them, the processor's host
+representation. It says nothing of an element's annotations or type annotation. [TSON-DATA] §2.6 says both for a
+key, "at any layer": `!text a` and `a` are one key. So `[@a 1 @b 1]` under `set<int32>` has no stated verdict, nor
+does `[!int32 1 1]`, and under `set<(cm | inch)>` the text does not say whether `[!cm 5 !inch 5]` holds one element
+or two: §7.5 hands a choice to host equality, which sees two values of one number, and §2.6's rule for a key, read
+over to the set, drops the tags that are the only difference. A key typed by that choice meets §2.6 head on: by its
+letter `!cm 5 => a` and `!inch 5 => b` are one key, though the tags chose two types.
+
+**What is running.** The owner's ruling: an annotation never takes part in the interpretation of data, and a type
+annotation counts only where it selected a variant. So annotations are no part of any identity — a set's elements, a
+map's keys, a FIXED field's pin, a sealed family's selector — in tree and bound output and in both encodings. A tag is
+part of an identity only where it chose the type that read the value: a choice's variant, a record family's member
+under §7.2's subsumption. There the identity is the type selected, not the spelling, so an alias of `cm` is `cm`,
+beside the value as that type compares it. A tag restating the position's own type selects nothing: `[!int32 1 1]` is
+one element twice. A subtype's value at a supertype's position compares as the subtype's atom compares it, which
+lands where the supertype's would because every width of an atom family is one value space (§5.5): `[!int8 1 !int16 1
+1]` under `set<integer>` is one element. With no schema a key's tag and annotations stay outside it, as §2.6 says,
+and `!int32 1` and `1` are one key. A key under a choice keeps its variant, against §2.6's letter.
+
+**Suggested resolution.** §7.5 gains, after its first sentence of the equality contract: "An element's annotations
+are no part of its identity. Its type annotation is part of it only where it selected the type that read the value —
+a choice's variant, or a member of a record family at the family's position — and then as the type it selected,
+not as written; one that names the position's own type, or a type the value would have been read by untagged,
+selects nothing. The value is then compared as the selected type compares it." [TSON-DATA] §2.6's last sentence
+becomes "A key's annotations do not participate in identity at any layer, and its type annotation participates only
+where a declared key type lets it select the type that reads the key ([TSON-SCHEMA] §7.5): with no schema `!text a`
+and `a` are the same key." §7.7's key rule then cites §7.5 for both.
+
+**The owner's direction (2026-12-29), for after the libraries land.** A map's key type is one whose uniqueness is
+calculated: at first an atom alone, and possibly then a tuple or a record holding atoms only, one level deep. §7.7's
+"Typed key equality" changes with it: a key's identity is its type's, as an element's is by §7.5, and "the processor's
+host equality over what it built" goes.
+
 ## 41. §5.5, §5.7: Part 2 states for every family what coheres and what narrows, which is each family's own
 
 **The problem.** §5.7 declares a tightening rule per facet kind "once here for every family" (an ordered bound moves

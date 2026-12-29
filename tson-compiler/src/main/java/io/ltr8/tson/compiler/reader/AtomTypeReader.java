@@ -25,6 +25,7 @@ import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
 
 /**
  * A position typed by an atom, read through the {@link RuntimeAtom} the position's type is ({@link #atomOf}). Tree
@@ -49,7 +50,7 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
             namesProfile(definition),
             definition instanceof RefBody kind && kind.namesTypes() ? kind.of().name() : null,
             definition instanceof RefBody reference && !reference.namesTypes() ? reference.of().name() : null,
-            KernelAtoms.inSchemaDocument(definition).orElse(null), null, false);
+            KernelAtoms.inSchemaDocument(definition).orElse(null), null, false, false, false);
 
     /**
      * {@link AtomReads#atomOf}, asked once, when the reader is built.
@@ -97,6 +98,15 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
 
     /** The read of {@link #atom} as the target a bound position declares, {@code (CharSequence)Object}, or null. */
     private final MethodHandle bound;
+
+    /** Whether {@link #bound} reads a class other than the atom's natural type, which compares as the atom does not. */
+    private final boolean another;
+
+    /**
+     * Whether a read hands back the value beside its identity ({@link ValueIdentity.Identified}): a position judging
+     * identity that binds {@link #another} class, whose value cannot say what the schema's type compares it as.
+     */
+    private final boolean identifies;
 
     /**
      * The profile of an identifier family, whose values are names ([TSON-DATA] §8.2), or {@code null} for every
@@ -155,14 +165,15 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
     }
 
     /**
-     * The atom {@code reader} reads through, past a subsumption guard and a tree's node, or null where it reads none --
-     * a structure, a token, or a bound position whose value the target's bridge or box carries, which compares as
-     * its class does.
+     * The atom {@code reader} reads through, past a subsumption guard, a tree's node, a bridge and a box, or null where
+     * it reads none -- a structure or a token.
      */
     static RuntimeAtom<?, ?> atomAt(TsonTypeReader<?> reader) {
         return switch (RecordAbstractReader.unwrapped(reader)) {
             case AtomTypeReader<?> atom -> atom.atom;
             case AtomTreeReader node -> atomAt(node.delegate());
+            case ElementBridging.Bridged bridged -> atomAt(bridged.wire());
+            case AnnotationBoxing.Boxed boxed -> atomAt(boxed.wire());
             case null, default -> null;
         };
     }
@@ -185,7 +196,8 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
 
     /** A reader of the token itself, as written, at a slot whose bound component is a {@link Token}. */
     static AtomTypeReader<Token> token(String name, SchemaLocation schemaLocation) {
-        return new AtomTypeReader<>(name, null, null, schemaLocation, null, null, null, null, null, true);
+        return new AtomTypeReader<>(name, null, null, schemaLocation, null, null, null, null, null, true, false,
+                false);
     }
 
     /**
@@ -195,7 +207,30 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
     @Override
     public TsonTypeReader<?> renamed(String displayName) {
         return new AtomTypeReader<>(displayName, atom, bound, schemaLocation, names, kindOf, refOf,
-                inSchemaDocument, inSchemaBound, token);
+                inSchemaDocument, inSchemaBound, token, another, identifies);
+    }
+
+    /**
+     * {@code reader} as a position that judges identity reads it ([TSON-SCHEMA] §7.5, [TSON-DATA] §2.6): an atom bound
+     * to another class than its natural type hands back each value beside the identity the atom's natural read of the
+     * same text has, a bridge or a box beside what it was made of, and a reader that chooses a type by the tag beside
+     * what it chose, so the schema's type, not the bound class or a tag's spelling, says which two values are one.
+     * Every other reader is returned as it is, and its values compare as {@link ValueIdentity#of} says.
+     */
+    static TsonTypeReader<?> identifying(TsonTypeReader<?> reader) {
+        return switch (reader) {
+            case VariantSchemaReader guard -> guard.identifying();
+            case NamedDispatchReader choice -> choice.identifying();
+            case RecordTagDispatchReader dispatch -> dispatch.identifying();
+            case ElementBridging.Bridged bridged -> new ElementBridging.Bridged(identifying(bridged.wire()),
+                    bridged.target(), true);
+            case AnnotationBoxing.Boxed boxed -> new AnnotationBoxing.Boxed(identifying(boxed.wire()), boxed.box(),
+                    boxed.annotationTypes(), true);
+            case AtomTypeReader<?> atom when atom.another -> new AtomTypeReader<>(atom.name, atom.atom, atom.bound,
+                    atom.schemaLocation, atom.names, atom.kindOf, atom.refOf, atom.inSchemaDocument,
+                    atom.inSchemaBound, false, true, true);
+            default -> reader;
+        };
     }
 
     /**
@@ -234,16 +269,21 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
                 // A target the grammar alone cannot fill reads a schema document's name as a data document's is read.
             }
         }
+        boolean another = !MethodType.methodType(wire).wrap().returnType()
+                .isAssignableFrom(MethodType.methodType(atom.naturalType()).wrap().returnType());
         return new AtomTypeReader<>(name, atom, read, schemaLocation, names, kindOf, refOf,
-                schemaNames == null ? null : inSchemaDocument, schemaNames, false);
+                schemaNames == null ? null : inSchemaDocument, schemaNames, false, another, false);
     }
 
     private AtomTypeReader(String name, RuntimeAtom<?, ?> atom, MethodHandle bound,
                            SchemaLocation schemaLocation, IdentifierProfile names, String kindOf, String refOf,
-                           RuntimeAtom<?, ?> inSchemaDocument, MethodHandle inSchemaBound, boolean token) {
+                           RuntimeAtom<?, ?> inSchemaDocument, MethodHandle inSchemaBound, boolean token,
+                           boolean another, boolean identifies) {
         this.name = name;
         this.atom = atom;
         this.bound = bound;
+        this.another = another;
+        this.identifies = identifies;
         this.schemaLocation = schemaLocation;
         this.names = names;
         this.kindOf = kindOf;
@@ -287,16 +327,16 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
             }
             Object value = decode(atom, bound, text);
             // Hygiene judges the name the value is, in its type's normalization form, not the spelling.
-            if (names == null) {
-                return (T) value;
+            if (names != null && ctx.refusesName(switch (value) {
+                case io.ltr8.tson.schema.meta.TypeRef reference -> reference.name();
+                case ValueRef<?> reference -> reference.name();
+                case String named -> named;
+                default -> text;
+            }, names)) {
+                return null;
             }
-            if (value instanceof io.ltr8.tson.schema.meta.TypeRef reference) {
-                return ctx.refusesName(reference.name(), names) ? null : (T) value;
-            }
-            if (value instanceof ValueRef<?> reference) {
-                return ctx.refusesName(reference.name(), names) ? null : (T) value;
-            }
-            return ctx.refusesName(value instanceof String named ? named : text, names) ? null : (T) value;
+            // The one second read: the atom's own value, which the bound one cannot stand in for.
+            return identifies ? (T) new ValueIdentity.Identified(value, atom.identity(atom.read(text))) : (T) value;
         } catch (UnsupportedOperationException gap) {
             // A value this library cannot judge yet, such as a value named through a FIXED field.
             ctx.report(Diagnostic.Code.NOT_IMPLEMENTED, gap.getMessage(), "a value this library can judge", text);

@@ -3,11 +3,19 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.bind.annotation.Annotated;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.atom.RuntimeAtom;
-import io.ltr8.tson.tree.TsonAnnotation;
+import io.ltr8.tson.tree.TsonArray;
 import io.ltr8.tson.tree.TsonAtom;
+import io.ltr8.tson.tree.TsonMap;
+import io.ltr8.tson.tree.TsonRecord;
+import io.ltr8.tson.tree.TsonTuple;
+import io.ltr8.tson.tree.TsonValue;
+import io.ltr8.tson.tree.TsonVoid;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -26,12 +34,12 @@ import java.util.Optional;
  * text under NFC, octets by content, an instant as an instant and an exact number by value, each a spelling §5.5
  * puts outside the value space. A reader hands back the value as written; this is an identity and never a value.
  *
- * <p><b>A type-ref and its annotations stay part of an atom's identity, and that is deliberate.</b> §2.6
- * strips them for a *key*, where the schema fixes the key type and a tag can only restate it, and the tree
- * readers do that at the key sites. Stripping them here would reach set elements too, where a choice's
- * variants are told apart by exactly that tag: {@code !cm 5} and {@code !inch 5} are two values, and merging
- * them would report a duplicate in a document that has none. So an atom is identified by its normalised
- * value beside whatever it was tagged with.
+ * <p><b>Annotations are never part of an identity, and a type annotation is only where it selected a
+ * variant.</b> {@code @a 1} and {@code @b 1} are one value, and so are {@code !int32 1} and {@code 1} where the
+ * position declares {@code int32}: the tag restates the type. Under a choice the tag says which variant the
+ * value is, so {@code !cm 5} and {@code !inch 5} are two, and the reader that chose says so ({@link Selected}),
+ * naming the variant rather than the tag's spelling, so an alias of a variant is that variant. A tree node is
+ * judged without its own tag and annotations; a node it holds loses its annotations and keeps the rest.
  */
 public final class ValueIdentity {
 
@@ -43,25 +51,75 @@ public final class ValueIdentity {
      * is already its value equality.
      */
     public static Object of(AtomVocabulary atoms, Object decoded) {
-        return switch (decoded) {
-            case TsonAtom atom -> new Atom(of(atoms, atom.value()), atom.typeRef(), atom.annotations());
-            default -> atoms.identity(decoded);
-        };
+        return of(null, atoms, decoded);
     }
 
     /**
      * {@code decoded}, read at a position whose type is {@code atom}, as what it compares as: the atom's own identity
-     * ([TSON-SCHEMA] §5.5) for a value of its natural type, a tree's atom node keeping its tag and annotations as
-     * {@link #of(AtomVocabulary, Object)} keeps them. A value a bound position reads as another class, and a value at
-     * a position of no atom ({@code atom} null), compares as {@code atoms} compares its class: the atom's identity is
-     * stated over its natural type alone, and a {@code BigDecimal} read from a float is still scaled.
+     * ([TSON-SCHEMA] §5.5) of the atom's own value, whatever class the position binds -- carried beside a value bound
+     * as another class ({@link Identified}), a bridged or boxed one ({@link Carried}) or one a variant was chosen for
+     * ({@link Selected}). A value at a position of no atom ({@code atom} null) compares as {@code atoms} compares its
+     * class.
      */
     public static Object of(RuntimeAtom<?, ?> atom, AtomVocabulary atoms, Object decoded) {
         return switch (decoded) {
-            case TsonAtom node -> new Atom(of(atom, atoms, node.value()), node.typeRef(), node.annotations());
+            case Identified identified -> identified.identity();
+            case Carried carried -> of(atom, atoms, carried.wire());
+            case Selected selected -> selected.variant() == null ? of(selected.atom(), atoms, selected.value())
+                    : new Variant(selected.variant(), of(selected.atom(), atoms, selected.value()));
+            case TsonValue node -> node(atom, atoms, node, true);
+            case Annotated<?> annotated -> of(atom, atoms, annotated.value());
+            case null -> null;
             default -> atom != null && atom.naturalType().isInstance(decoded) ? atom.identity(decoded)
                     : atoms.identity(decoded);
         };
+    }
+
+    /** The value {@code decoded} hands on, without the identity a judging read carries beside it. */
+    static Object value(Object decoded) {
+        return switch (decoded) {
+            case Identified identified -> identified.value();
+            case Carried carried -> carried.value();
+            case Selected selected -> value(selected.value());
+            case null, default -> decoded;
+        };
+    }
+
+    /**
+     * A tree node without its annotations, at any depth. A node's tag names the type that read it: at the top it is
+     * dropped, a reader that chose the type saying so beside the node ({@link Selected}); below, it is kept with the
+     * value as read, no reader at that depth having judged either.
+     */
+    private static Object node(RuntimeAtom<?, ?> atom, AtomVocabulary atoms, TsonValue node, boolean top) {
+        Optional<String> tag = top ? Optional.empty() : node.typeRef();
+        return switch (node) {
+            case TsonAtom leaf when top -> of(atom, atoms, leaf.value());
+            case TsonAtom leaf -> new Compound(TsonAtom.class, tag, leaf.value());
+            case TsonRecord record -> {
+                Map<String, Object> fields = new LinkedHashMap<>();
+                record.fields().forEach((name, value) -> fields.put(name, node(null, atoms, value, false)));
+                yield new Compound(TsonRecord.class, tag, fields);
+            }
+            case TsonArray array -> new Compound(TsonArray.class, tag, nodes(atoms, array.elements()));
+            case TsonTuple tuple -> new Compound(TsonTuple.class, tag, nodes(atoms, tuple.elements()));
+            case TsonMap map -> {
+                List<Object> entries = new ArrayList<>();
+                for (TsonMap.Entry entry : map.entries()) {
+                    entries.add(List.of(node(null, atoms, entry.key(), false), node(null, atoms, entry.value(), false)));
+                }
+                yield new Compound(TsonMap.class, tag, entries);
+            }
+            case TsonVoid ignored -> new Compound(TsonVoid.class, tag, List.of());
+            default -> node;
+        };
+    }
+
+    private static List<Object> nodes(AtomVocabulary atoms, List<TsonValue> elements) {
+        List<Object> identities = new ArrayList<>(elements.size());
+        for (TsonValue element : elements) {
+            identities.add(node(null, atoms, element, false));
+        }
+        return identities;
     }
 
     /**
@@ -79,11 +137,37 @@ public final class ValueIdentity {
     }
 
     /**
-     * A tree atom's identity: {@link TsonAtom}'s own three components with the value replaced by what it
-     * compares as. A record rather than a rebuilt {@code TsonAtom}, because the normalised value is not a
-     * value the tree model should ever be able to hand back -- a {@link ByteBuffer} is an identity, not a
-     * host type any reader produces.
+     * A value read as another class than its atom's natural type, beside what the atom's natural read of the same text
+     * compares as ({@link AtomTypeReader#identifying}). The reader judging identity unwraps it; nothing past that
+     * reader ever sees one.
      */
-    private record Atom(Object value, Optional<String> typeRef, List<TsonAnnotation> annotations) {
+    record Identified(Object value, Object identity) {
+    }
+
+    /**
+     * A value a bridge or an {@code Annotated} box made of what the position read, beside that read, which is what
+     * compares: the class a bridge reaches and the annotations a box holds say nothing of the value's identity.
+     */
+    record Carried(Object value, Object wire) {
+    }
+
+    /**
+     * A value a tag chose the type of, beside what was chosen and the chosen type's atom, null where it is none.
+     * {@code variant} is null where the tag chose no variant, a subtype of an atom position ([TSON-SCHEMA] §7.2):
+     * the value compares as that subtype's atom compares it, and its tag makes no second value.
+     */
+    record Selected(Object value, Object variant, RuntimeAtom<?, ?> atom) {
+    }
+
+    /** A value of one variant: two variants' values are two values, whatever each compares as within its own. */
+    private record Variant(Object variant, Object identity) {
+    }
+
+    /**
+     * A tree node's identity: its kind, a nested node's tag, and its content's identities. A record rather than a
+     * rebuilt node, because a normalised value is not a value the tree model should ever be able to hand back -- a
+     * {@link ByteBuffer} is an identity, not a host type any reader produces.
+     */
+    private record Compound(Class<?> kind, Optional<String> tag, Object content) {
     }
 }

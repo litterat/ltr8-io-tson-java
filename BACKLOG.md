@@ -278,6 +278,18 @@ spec-required case:
   `class2/validate` vector reading the boundary value through each valid one; and one family each of decimal, float,
   rational and a temporal type.
 
+- [ ] **No vector pins what a value's annotations and tag do to its identity** ([TSON-SCHEMA] §7.5, §7.7;
+  `SPEC-FEEDBACK.md` #38). Add `class2/validate` vectors under `set<int32>` refusing `[@a 1 @b 1]` and `[!int32 1 1]`;
+  under a `set<(cm | inch)>` accepting `[!cm 5 !inch 5]` and refusing `[!cm 5 !cm 5]`, `[@x !cm 5 @y !cm 5]` and an
+  alias of `cm` beside `cm`; under `set<integer>` refusing `[!int8 1 !int16 1 1]`; a FIXED `int32` field stated `@a 5`;
+  a `{int32 => text}` map refusing keys `@a 1` and `@b 1`, and a `{(cm | inch) => text}` map accepting `!cm 5` and
+  `!inch 5`; and the JSON forms where they exist. A `class1` vector for the schemaless map `{ !int32 1 => a  1 => b }`,
+  refused as one key.
+- [ ] **A JSON tree does not keep a record family's member in a set element's identity.** `JsonValue` holds no tag,
+  and `DispatchTagReader` and `DispatchMemberReader` supply no `ValueIdentity.Selected`, so under `set<shape>` two
+  subtypes of `shape` with equal fields are one element in a JSON tree and two in a TSON tree and in bind mode
+  ([TSON-JSON] §6.2). Each needs the written tag's member, an alias resolved, beside its route.
+
 ## Schema registry
 
 A `TsonSchemaRegistry` holds whole schemas, each read from a document and linked: nothing empty, nothing half
@@ -691,7 +703,15 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   `Color.RED`, and the `size` variant binds. Both stacks' `BindTargets` wrap a field's reader in the target's bridge
   and read a choice as it is, so the enum variant arrives as its label. Bind each variant to its class through its
   bridge when the reader is built, refusing at compile a variant whose class the component cannot hold, with a
-  bind-mode test per encoding.
+  bind-mode test per encoding. A key or an element is the same position: `{(cm | inch) => text}` bound to
+  `Map<String, String>` holds `BigDecimal` keys with no diagnostic. Once a variant binds its own class, an atom
+  variant's class joins a record variant's in `BindTargets.keepsVariants` (both stacks), so a union key class keeps
+  `!cm 5` and `!inch 5` apart, and `BindingDiagnostics.variantsShareAClass` drops its atom clause.
+- [ ] **A map's key type is one whose uniqueness is calculated** (`SPEC-FEEDBACK.md` #38; the owner's direction, to
+  start once the `ltr8` libraries have landed). At first an atom alone; a tuple or a record holding atoms only, one
+  level deep, may follow. A key type outside that is refused at link, [TSON-SCHEMA] §7.7's host-equality rule goes,
+  and the bundled schemas' maps, the corpus and both stacks' key readers follow. The entries below on a record-typed
+  key and a variant bound through a bridge are judged against it first.
 - [ ] **A map keyed by a record type admits a token key** ([TSON-SCHEMA] §4.2, §5.3; [TSON-DATA] §2.5). §4.2 says
   "a map's keys may be records, tuples or arrays, each declared and named", and a key is a data value read at the
   key type. Under `order => { id: text }` and `r => { keyed: {order => int32} }`, `!r { keyed: { o => 1 } }` reads

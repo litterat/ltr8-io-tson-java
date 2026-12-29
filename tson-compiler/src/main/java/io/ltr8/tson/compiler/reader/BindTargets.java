@@ -7,6 +7,7 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
+import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.schema.atom.AtomBindException;
 import io.ltr8.tson.schema.atom.AtomRangeException;
 import io.ltr8.tson.compiler.TsonTypeReader;
@@ -20,10 +21,14 @@ import io.ltr8.tson.schema.meta.TypeInline;
 import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.schema.meta.TupleElement;
 
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 
 /**
@@ -260,6 +265,50 @@ final class BindTargets {
     }
 
     /**
+     * A key or a set's element typed by a choice keeps the variant its tag selected ([TSON-SCHEMA] §7.5), and the
+     * choice reads each variant to that variant's own host value, never to {@code target}: so where two variants
+     * read to one class -- or {@code target}'s bridge carries every variant into its own -- the bound collection
+     * holds two values the schema counts apart as one, and the binding is refused.
+     */
+    private static void keepsVariants(TsonTypeReader<?> reader, DataClass target, String what, String where,
+                                      String counted, Site site) {
+        if (!(RecordAbstractReader.unwrapped(reader) instanceof NamedDispatchReader choice)) {
+            return;
+        }
+        DataClass payload = target instanceof DataClassAnnotated boxed ? boxed.valueClass() : target;
+        Map<Class<?>, Set<String>> byClass = new LinkedHashMap<>();
+        readsTo(choice, payload, site, byClass);
+        byClass.forEach((held, variants) -> {
+            if (variants.size() > 1) {
+                site.mismatches().add(BindingDiagnostics.variantsShareAClass(what, where, choice.positionName(),
+                        List.copyOf(variants), held, counted));
+            }
+        });
+    }
+
+    /** Each variant of {@code choice}, a nested choice's own included, by the class its value reaches the host as. */
+    private static void readsTo(NamedDispatchReader choice, DataClass payload, Site site,
+                                Map<Class<?>, Set<String>> byClass) {
+        for (TypeExpr variant : choice.variants()) {
+            TsonTypeReader<?> read = RecordAbstractReader.unwrapped(site.resolver().resolve(variant));
+            if (read instanceof NamedDispatchReader nested) {
+                readsTo(nested, payload, site, byClass);
+                continue;
+            }
+            Class<?> held = payload.bridge().isPresent() ? payload.typeClass() : switch (read) {
+                case AtomTypeReader<?> atom when atom.atom() != null ->
+                        MethodType.methodType(atom.atom().naturalType()).wrap().returnType();
+                case RecordBindReader record -> record.boundClass();
+                // A dispatcher, a structure or a cycle's edge: what it builds is no one class to compare.
+                case null, default -> null;
+            };
+            if (held != null) {
+                byClass.computeIfAbsent(held, ignored -> new LinkedHashSet<>()).add(variant.text());
+            }
+        }
+    }
+
+    /**
      * A position that reads the token itself is already specialised and stays as it is. Every other atom is bound to
      * the target's wire class -- never the declared one, since a bridged class is reached by whatever its bridge takes.
      */
@@ -299,8 +348,14 @@ final class BindTargets {
                     + collection.typeClass().getSimpleName() + ", which has no null to hold one");
         }
         String targetName = collection.typeClass().getSimpleName();
-        TsonTypeReader<?> element = to(site.resolver().resolve(array.body.elementType()),
-                collection.arrayDataClass(), what + "'s element", targetName + "'s element", site, false);
+        TsonTypeReader<?> schemaElement = site.resolver().resolve(array.body.elementType());
+        if (Set.class.isAssignableFrom(collection.typeClass())) {
+            // A list keeps every element, so two that differ only in their variant lose nothing there.
+            keepsVariants(schemaElement, collection.arrayDataClass(), what + "'s element", targetName + "'s element",
+                    "elements", site);
+        }
+        TsonTypeReader<?> element = to(schemaElement, collection.arrayDataClass(), what + "'s element",
+                targetName + "'s element", site, false);
         return new ArrayBindReader(top ? site.field() : array.name, top ? site.field() : array.displayName,
                 array.body, array.atoms, collection, element, array.schemaLocation, array.elementsAreNames);
     }
@@ -319,8 +374,10 @@ final class BindTargets {
                     + keyed.typeClass().getName() + ", which does not keep insertion order -- declare a SequencedMap");
         }
         String targetName = keyed.typeClass().getSimpleName();
-        TsonTypeReader<?> key = to(site.resolver().resolve(map.body.keyType().name()), keyed.keyDataClass(),
-                what + "'s key", targetName + "'s key", site, false);
+        TsonTypeReader<?> schemaKey = site.resolver().resolve(map.body.keyType().name());
+        keepsVariants(schemaKey, keyed.keyDataClass(), what + "'s key", targetName + "'s key", "keys", site);
+        TsonTypeReader<?> key = to(schemaKey, keyed.keyDataClass(), what + "'s key", targetName + "'s key", site,
+                false);
         TsonTypeReader<?> value = to(site.resolver().resolve(map.body.valueType()), keyed.valueDataClass(),
                 what + "'s value", targetName + "'s value", site, false);
         return new MapBindReader(top ? site.field() : map.name, top ? site.field() : map.displayName, map.body,

@@ -7,6 +7,7 @@ import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.compiler.stream.EventSkip;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -42,23 +43,42 @@ final class RecordTagDispatchReader implements TsonTypeReader<Object>, Subsumpti
      */
     private final Set<String> selfNames;
 
-    /** The same for each subtype: what a tag may spell to select it, the entry's own name among them. */
-    private final Set<String> subtypes;
+    /** The same for each subtype: what a tag may spell to select it, the entry's own name among them, to it. */
+    private final Map<String, String> subtypes;
 
     private final TsonTypeReaderResolver readerFor;
     private final RecordExtensionDiagnostics extension;
 
+    /** Whether a value is handed on beside the subtype that read it ({@link ValueIdentity.Selected}). */
+    private final boolean identifies;
+
     /**
-     * @param subtypes   every name a tag may spell to select a member, aliases included
+     * @param subtypes   every name a tag may spell to select a member, aliases included, to the member it means
      * @param named      what a refusal names as satisfying the position: the subtypes that have instances of their
      *                   own, an abstract one being no answer
      */
-    RecordTagDispatchReader(Set<String> selfNames, String displayName, Set<String> subtypes, List<String> named,
-                             TsonTypeReaderResolver readerFor) {
-        this.selfNames = Set.copyOf(selfNames);
+    RecordTagDispatchReader(Set<String> selfNames, String displayName, Map<String, String> subtypes,
+                            List<String> named, TsonTypeReaderResolver readerFor) {
+        this(Set.copyOf(selfNames), subtypes, readerFor,
+                new RecordExtensionDiagnostics(displayName, String.join(" | ", named)), false);
+    }
+
+    private RecordTagDispatchReader(Set<String> selfNames, Map<String, String> subtypes,
+                                    TsonTypeReaderResolver readerFor, RecordExtensionDiagnostics extension,
+                                    boolean identifies) {
+        this.selfNames = selfNames;
         this.subtypes = subtypes;
         this.readerFor = readerFor;
-        this.extension = new RecordExtensionDiagnostics(displayName, String.join(" | ", named));
+        this.extension = extension;
+        this.identifies = identifies;
+    }
+
+    /**
+     * This dispatch at a position judging identity ([TSON-SCHEMA] §7.5): each value beside the member its tag
+     * selected, so two members' values are two values whatever their fields hold.
+     */
+    RecordTagDispatchReader identifying() {
+        return new RecordTagDispatchReader(selfNames, subtypes, readerFor, extension, true);
     }
 
     @Override
@@ -69,7 +89,8 @@ final class RecordTagDispatchReader implements TsonTypeReader<Object>, Subsumpti
             EventSkip.dataValue(ctx);
             return null;
         }
-        if (!subtypes.contains(tag.get())) {
+        String member = subtypes.get(tag.get());
+        if (member == null) {
             // The base itself is not admissible, which is the whole of what ABSTRACT means -- so a tag naming
             // it is refused here where a concrete position takes one as a redundant restatement (§8.1). It
             // gets its own wording because the remedy differs: the tag is not wrong about the position.
@@ -78,6 +99,7 @@ final class RecordTagDispatchReader implements TsonTypeReader<Object>, Subsumpti
             EventSkip.dataValue(ctx);
             return null;
         }
-        return readerFor.resolve(tag.get()).read(ctx);
+        Object value = readerFor.resolve(tag.get()).read(ctx);
+        return identifies && value != null ? new ValueIdentity.Selected(value, member, null) : value;
     }
 }

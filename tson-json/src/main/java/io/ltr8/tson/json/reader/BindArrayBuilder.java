@@ -9,6 +9,7 @@ import io.ltr8.tson.json.JsonTypeReader;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Bind mode's array or set: a {@code List} of the elements' host values, or -- where a component declares one --
@@ -39,6 +40,11 @@ final class BindArrayBuilder implements ArrayBuilder {
                 && target.arrayDataClass().typeClass().isPrimitive()) {
             mismatches.add(what + " admits void elements, and " + target.typeClass().getSimpleName()
                     + " has no null to hold one");
+        }
+        if (Set.class.isAssignableFrom(target.typeClass())) {
+            // A list keeps every element, so two that differ only in their variant lose nothing there.
+            BindTargets.keepsVariants(array.element(), target.arrayDataClass(), what + "'s element",
+                    target.typeClass().getSimpleName() + "'s element", "elements", mismatches);
         }
         JsonTypeReader<?> element = BindTargets.to(array.element(), target.arrayDataClass(),
                 what + "'s element", target.typeClass().getSimpleName() + "'s element", mismatches);

@@ -74,6 +74,8 @@ annotation-aware, every node carrying its own `typeRef()` and `annotations()`.
   (`RecordAbstractReader.verifyFixed`, `ArrayAbstractReader`'s `unique_items`). The type-ref and annotations
   stay reachable through the accessors. Composites keep the record default: rendering one as TSON text is
   `TsonTreeWriter`'s job, encoding and lossy spots and all.
+- **A node's `equals` is no value identity.** It holds the tag and annotations, which are no part of one; a rule that
+  compares nodes asks the reader's `ValueIdentity` (`design/readers-and-diagnostics.md`).
 - **The names are chosen against Jackson, not in a vacuum.** No node carries a `Node` suffix, because
   Jackson ships `ArrayNode`, `NullNode` and `MissingNode` — a consumer using both libraries in one file
   would otherwise fully qualify every one. The sealed shape independently matches JEP 540's

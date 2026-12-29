@@ -250,30 +250,35 @@ class AtomTargetAdmissionTest {
     }
 
     /**
-     * A value bound as another class than its atom's natural type compares as the vocabulary compares that class: a
-     * float read into a {@code BigDecimal} is still one value however many trailing zeros it was written with.
+     * A value bound as another class than its atom's natural type compares as its atom compares its own value: a
+     * float read into a {@code BigDecimal} is the float it reads to, so two spellings of one {@code float64} are one
+     * element however their decimals differ.
      */
     @Test
-    void aFloatBoundToBigDecimalIsUniqueByValueNotScale() {
+    void aFloatBoundToBigDecimalIsUniqueAsTheFloatItReadsTo() {
         Tson tson = tson("  prices => !meta.array { element_type: float64  unique_items: true }\n  t => { n: prices }",
                 FloatsAsDecimals.class);
         assertEquals(2, tson.objectReader().read(doc("!t { n: [ 1.0 2.0 ] }"), FloatsAsDecimals.class).n().size());
         assertThrows(ReadException.class,
                 () -> tson.objectReader().read(doc("!t { n: [ 1.0 1.00 ] }"), FloatsAsDecimals.class));
+        assertThrows(ReadException.class, () -> tson.objectReader()
+                .read(doc("!t { n: [ 0.1 0.10000000000000001 ] }"), FloatsAsDecimals.class));
     }
 
     public record IrisAsText(java.util.List<String> n) {
     }
 
     /**
-     * And a text read from an {@code iri} compares as text does, under NFC ([TSON-DATA] §2.6): a composed and a
-     * decomposed spelling of one IRI are one element, though the strings differ.
+     * And a text read from an {@code iri} compares as the {@code iri} atom compares an IRI, by its characters as
+     * written (RFC 3987 §5.3.1): a composed and a decomposed spelling of one IRI are two elements, as in the tree,
+     * though text would fold them under NFC.
      */
     @Test
-    void anIriBoundToTextIsUniqueUnderNfc() {
+    void anIriBoundToTextIsUniqueAsTheIriAtomComparesIt() {
         Tson tson = tson("  links => !meta.array { element_type: iri  unique_items: true }\n  t => { n: links }",
                 IrisAsText.class);
-        assertThrows(ReadException.class, () -> tson.objectReader().read(
-                doc("!t { n: [ \"https://x.test/caf\u00e9\" \"https://x.test/cafe\u0301\" ] }"), IrisAsText.class));
+        String both = doc("!t { n: [ \"https://x.test/caf\u00e9\" \"https://x.test/cafe\u0301\" ] }");
+        assertEquals(2, tson.objectReader().read(both, IrisAsText.class).n().size());
+        assertTrue(tson.validate(both).isEmpty(), "the tree reads two elements as well");
     }
 }

@@ -88,6 +88,11 @@ public final class TsonNumeric {
                 // refusing a conforming document rather than admitting a malformed one. stripTrailingZeros
                 // normalises both directions, including 100 and 1E+2.
                 .identity(BigDecimal.class, BigDecimal::stripTrailingZeros)
+                .identity(Byte.class, IntegerTypeConstructor::identity)
+                .identity(Short.class, IntegerTypeConstructor::identity)
+                .identity(Integer.class, IntegerTypeConstructor::identity)
+                .identity(Long.class, IntegerTypeConstructor::identity)
+                .identity(BigInteger.class, IntegerTypeConstructor::identity)
                 // The rational atom holds a TsonRational, and reads and writes the library's Rational beside it.
                 .defaultFor(Rational.class, "rational");
     }

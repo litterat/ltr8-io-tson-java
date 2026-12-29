@@ -6,9 +6,15 @@ import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.compiler.stream.EventSkip;
 
+import io.ltr8.tson.schema.atom.RuntimeAtom;
+
 import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Record-subtype dispatcher bounded by the schema's own {@code Top.subtypes()} (a plain
@@ -46,9 +52,20 @@ final class VariantSchemaReader implements TsonTypeReader<Object>, UseSite.Renam
     private final String name;
     private final TsonTypeReader<?> ownParser;
     private final Set<String> selfNames;
-    private final Set<String> subtypeNames;
+
+    /** Every name a tag may spell to select a subtype, to the subtype it means. */
+    private final Map<String, String> subtypeNames;
     private final TsonTypeReaderResolver resolver;
     private final SubsumptionDiagnostics rules;
+
+    /**
+     * Whether a value is handed on beside the subtype its tag selected ({@link ValueIdentity.Selected}), for a
+     * position judging identity: {@link #identifying}.
+     */
+    private final boolean identifies;
+
+    /** Each subtype's reader as an identity-judging position reads it, built on the first value it reads. */
+    private final Map<String, TsonTypeReader<?>> identifyingReaders;
 
     /**
      * {@code selfNames} are the written names that mean <em>this</em> type and so read through
@@ -57,13 +74,31 @@ final class VariantSchemaReader implements TsonTypeReader<Object>, UseSite.Renam
      * dispatched to -- resolving it would arrive back here and recurse.
      */
     VariantSchemaReader(String name, Collection<String> selfNames, TsonTypeReader<?> ownParser,
-                        Collection<String> subtypeNames, TsonTypeReaderResolver resolver) {
+                        Map<String, String> subtypeNames, TsonTypeReaderResolver resolver) {
+        this(name, selfNames, ownParser, subtypeNames, resolver, false);
+    }
+
+    private VariantSchemaReader(String name, Collection<String> selfNames, TsonTypeReader<?> ownParser,
+                                Map<String, String> subtypeNames, TsonTypeReaderResolver resolver,
+                                boolean identifies) {
         this.name = name;
         this.selfNames = Set.copyOf(selfNames);
         this.ownParser = ownParser;
-        this.subtypeNames = Set.copyOf(subtypeNames);
+        this.subtypeNames = Collections.unmodifiableMap(new LinkedHashMap<>(subtypeNames));
         this.resolver = resolver;
         this.rules = new SubsumptionDiagnostics(name);
+        this.identifies = identifies;
+        this.identifyingReaders = identifies ? new ConcurrentHashMap<>() : Map.of();
+    }
+
+    /**
+     * This guard at a position judging identity ([TSON-SCHEMA] §7.5): its own type read as such a position reads it,
+     * and a value a subtype reads handed on beside that subtype. A subtype of an atom compares as its own atom
+     * compares the value, the tag making no second value; one of a record is a value of that subtype.
+     */
+    VariantSchemaReader identifying() {
+        return new VariantSchemaReader(name, selfNames, AtomTypeReader.identifying(ownParser), subtypeNames, resolver,
+                true);
     }
 
     /**
@@ -77,7 +112,7 @@ final class VariantSchemaReader implements TsonTypeReader<Object>, UseSite.Renam
     }
 
     VariantSchemaReader rewrap(TsonTypeReader<?> replacement) {
-        return new VariantSchemaReader(name, selfNames, replacement, subtypeNames, resolver);
+        return new VariantSchemaReader(name, selfNames, replacement, subtypeNames, resolver, identifies);
     }
 
     /**
@@ -92,12 +127,13 @@ final class VariantSchemaReader implements TsonTypeReader<Object>, UseSite.Renam
         if (!(ownParser instanceof UseSite.Renamed renameable)) {
             return this;
         }
-        return new VariantSchemaReader(name, selfNames, renameable.renamed(displayName), subtypeNames, resolver);
+        return new VariantSchemaReader(name, selfNames, renameable.renamed(displayName), subtypeNames, resolver,
+                identifies);
     }
 
     /** Every name a tag may carry here: the position's own type, then its subtypes -- §9.4's shared spelling. */
     private String admissible() {
-        return name + " | " + String.join(" | ", subtypeNames);
+        return name + " | " + String.join(" | ", subtypeNames.keySet());
     }
 
     @Override
@@ -107,12 +143,20 @@ final class VariantSchemaReader implements TsonTypeReader<Object>, UseSite.Renam
             return ownParser.read(ctx);
         }
         String ref = typeRef.get();
-        if (!subtypeNames.contains(ref)) {
+        String subtype = subtypeNames.get(ref);
+        if (subtype == null) {
             ctx.report(subtypeNames.isEmpty() ? rules.noSubtypeToName(ref)
                     : rules.notAdmissible(ref, admissible()));
             EventSkip.dataValue(ctx); // framing included: nothing consumed it, this value being unreadable
             return null;
         }
-        return resolver.resolve(ref).read(ctx);
+        TsonTypeReader<?> reader = resolver.resolve(ref);
+        if (!identifies) {
+            return reader.read(ctx);
+        }
+        Object value = identifyingReaders.computeIfAbsent(subtype, ignored -> AtomTypeReader.identifying(reader))
+                .read(ctx);
+        RuntimeAtom<?, ?> atom = AtomTypeReader.atomAt(reader);
+        return value == null ? null : new ValueIdentity.Selected(value, atom == null ? subtype : null, atom);
     }
 }

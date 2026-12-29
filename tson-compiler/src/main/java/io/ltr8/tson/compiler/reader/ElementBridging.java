@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics.Handed;
 import io.ltr8.bind.DataClass;
+import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 
 /**
@@ -34,18 +35,29 @@ final class ElementBridging {
         if (target == null || target.bridge().isEmpty()) {
             return reader;
         }
-        var bridge = target.bridge().get();
-        return ctx -> {
-            Object read = reader.read(ctx);
+        return new Bridged(reader, target, false);
+    }
+
+    /**
+     * {@code wire} read and bridged to {@code target}'s object form. Where {@code identifies}, the object is handed on
+     * beside what was read ({@link ValueIdentity.Carried}), so a set judges the atom's value and not the class the
+     * bridge reaches.
+     */
+    record Bridged(TsonTypeReader<?> wire, DataClass target, boolean identifies) implements TsonTypeReader<Object> {
+
+        @Override
+        public Object read(TsonReadContext ctx) {
+            Object read = wire.read(ctx);
             if (read == null) {
                 return null;
             }
             try {
-                return bridge.toObject().invoke(read);
+                Object bridged = target.bridge().orElseThrow().toObject().invoke(ValueIdentity.value(read));
+                return identifies ? new ValueIdentity.Carried(bridged, read) : bridged;
             } catch (Throwable t) {
                 ctx.report(BindingDiagnostics.rejectedUnderSchema(target.typeClass(), Handed.VALUE, t));
                 return null;
             }
-        };
+        }
     }
 }

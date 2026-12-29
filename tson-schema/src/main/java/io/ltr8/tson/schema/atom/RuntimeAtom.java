@@ -163,8 +163,8 @@ public abstract class RuntimeAtom<B extends Atom, T> {
 
     /**
      * What {@code value} compares as: a key whose {@code equals} and {@code hashCode} are the value space's equality
-     * ([TSON-SCHEMA] §5.5), so two spellings of one value are one key. A value of another class than the natural type
-     * is returned as it is.
+     * ([TSON-SCHEMA] §5.5), so two spellings of one value are one key. A value is judged as the atom's own, its
+     * natural read of the text, whatever class a position binds; anything else is returned as it is.
      */
     public final Object identity(Object value) {
         return naturalType.isInstance(value) ? key(naturalType.cast(value)) : value;
