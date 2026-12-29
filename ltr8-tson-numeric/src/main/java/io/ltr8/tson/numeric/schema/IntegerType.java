@@ -36,12 +36,6 @@ public record IntegerType(TypeChain chain,
         @Field("multiple_of") Optional<BigInteger> multipleOf,
         Optional<List<BigInteger>> members) implements Atom {
 
-    /** Each bound pair is folded to one bound and compared across its kinds ({@link AtomNarrowing#bound}). */
-    @Override
-    public boolean judgesMovesBetweenGroupOptions() {
-        return true;
-    }
-
     /** numeric.tn's unconstrained, arbitrary-precision {@code integer}. */
     public static final IntegerType UNCONSTRAINED = new IntegerType(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),

@@ -1536,9 +1536,8 @@ the family's tightening check judges the move: `min: 0` then `exclusive_min: 1` 
 the exclusive bound alone, `exclusive_min: -1` is refused as below the source's floor, and `exclusive_min: 0` then
 `min: 0` as widening. Every field group a bundled constructor declares is such a pair, `min`/`exclusive_min` and
 `max`/`exclusive_max` on numeric.tn's four constructors and temporal.tn's five, and each family's check compares the
-pair as one bound across its kinds. A family whose check cannot judge the move keeps the refusal of a body holding
-two options; a single body stating both options is that refusal still. An integer compares bounds by value alone, so
-`exclusive_min: -1` over `min: 0` is refused though it admits the same integers.
+pair as one bound across its kinds. A single body stating both options is still refused as holding two. An integer
+compares bounds by value alone, so `exclusive_min: -1` over `min: 0` is refused though it admits the same integers.
 
 **Suggested resolution.** §5.7 gains: "Where a refinement names a member of a field group whose other option its
 source chose, the refinement's option replaces the source's, and the facet's own rule judges the move: an exclusive

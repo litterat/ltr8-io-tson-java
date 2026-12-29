@@ -1569,16 +1569,16 @@ final class DefinitionResolver {
      * judges nothing, and the two bound constraint objects are what a family's own narrowing rule
      * can actually compare.
      *
-     * <p>A refinement naming one option of a field group replaces the option its source chose, where the family's
-     * check judges that move ({@link Atom#judgesMovesBetweenGroupOptions}): laying {@code exclusive_min} over a source's
-     * {@code min} would leave two options, §5.11's error, for what is a narrowing §5.7 allows.
+     * <p>A refinement naming one option of a field group replaces the option its source chose: laying
+     * {@code exclusive_min} over a source's {@code min} would leave two options, §5.11's error, for what is a
+     * narrowing §5.7 allows. Whether the move narrows is the family's to judge, as for any facet.
      */
     private DataValue mergeWithSource(String name, Top sourceBody, DataValue newBindings, String constructorName) {
         Map<String, RecordValue.Field> merged = new LinkedHashMap<>();
         RecordBody constructor = namespaceDefinitions.definition(constructorName) instanceof RecordBody record
                 ? record : null;
-        Set<String> replaced = constructor != null && sourceBody instanceof Atom atom
-                && atom.judgesMovesBetweenGroupOptions() && newBindings.coreValue() instanceof RecordValue refinement
+        Set<String> replaced = constructor != null && sourceBody instanceof Atom
+                && newBindings.coreValue() instanceof RecordValue refinement
                 ? replacedOptions(constructor.groups(), refinement) : Set.of();
         if (sourceSerializedFields(name, sourceBody) instanceof RecordValue sourceRecord) {
             for (RecordValue.Field field : sourceRecord.fields()) {
