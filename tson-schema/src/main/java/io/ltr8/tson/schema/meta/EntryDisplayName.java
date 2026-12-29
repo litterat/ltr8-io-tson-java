@@ -1,6 +1,7 @@
 package io.ltr8.tson.schema.meta;
 
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.schema.EntryFacts;
 
 import java.util.HashSet;
@@ -39,9 +40,10 @@ public final class EntryDisplayName {
      * another entry with no position renders whole.
      */
     public static String of(String name, TsonSchema schema) {
-        Top value = schema.entries().get(name);
-        return value == null ? name : of(name, value, schema.factsOf(name), schema.applicationOf(name),
-                schema.entries()::get, schema::factsOf, schema::applicationOf);
+        Function<String, EntryFacts> facts = other -> schema.entry(other).map(Entry::facts).orElse(EntryFacts.NONE);
+        Top value = schema.value(name);
+        return value == null ? name : of(name, value, facts.apply(name), schema.applicationOf(name),
+                schema::value, facts, schema::applicationOf);
     }
 
     /**

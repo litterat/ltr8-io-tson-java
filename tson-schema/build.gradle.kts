@@ -10,7 +10,7 @@ dependencies {
     // A client of the binder: the model classes are bind targets, each bound to its schema version.
     api(project(":ltr8-bind"))
 
-    // TSON pins its `regex` atom to I-Regexp (RFC 9485), so RegexParser validates through the native engine rather
+    // TSON pins its `regex` atom to I-Regexp (RFC 9485), so the atom validates through the native engine rather
     // than through java.util.regex, which is a laxer superset. And `text_type.members` must answer to a `pattern` on
     // the same body, which is a regex match: the check belongs beside the length checks that share its method, so
     // the constraint model carries the dependency rather than splitting one coherence rule across two modules.

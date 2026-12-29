@@ -1,11 +1,14 @@
 package io.ltr8.tson.schema.atom;
 
+import io.ltr8.number.DecimalFormat;
+import io.ltr8.number.NumberConstraintException.Constraint;
 import io.ltr8.number.NumberForm;
 import io.ltr8.number.NumberForms;
 import io.ltr8.number.NumberLimitException;
-import io.ltr8.number.NumberParser;
-import io.ltr8.number.NumberRefusal;
+import io.ltr8.number.NumberLimitException.Limit;
+import io.ltr8.number.NumberSyntaxException.Reason;
 import io.ltr8.tson.base.LimitExceededException;
+import io.ltr8.tson.base.policy.LimitsPolicy;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -33,30 +36,46 @@ public final class NumberNarrowing {
     private static final int GREATEST_EXPONENT = 6_144;
 
     /** A literal reaches {@link #exact(String)} lexed, its length counted, so its exponent is all that is refused. */
-    private static final NumberParser EXACT = NumberParser.builder(DataNumbers.GRAMMAR).bigDecimalRefusal(NumberRefusal.of(
-            (text, begin, end, reason, index) -> {
-                throw new IllegalStateException("a lexed number refused as " + reason + " at index " + index);
-            },
-            (text, begin, end, constraint, bound) -> {
-                throw new IllegalStateException(constraint + " refused a number read with no option set");
-            },
-            (text, begin, end, limit, bound, index) -> {
-                throw switch (limit) {
-                    case EXPONENT -> exponent(bound);
-                    case RANGE -> new IllegalStateException("a BigDecimal read refused past a long's range");
-                };
-            })).build();
+    private static final DecimalFormat EXACT = DecimalFormat.builder().allowPlusSign(true).allowLeadingPoint(true)
+            .allowSeparators(true).maxLength(LimitsPolicy.MOST_NUMERIC_LITERAL_LENGTH)
+            .readRefusal(new DecimalFormat.ReadRefusal() {
+                @Override
+                public RuntimeException syntax(CharSequence text, int from, int to, DecimalFormat format,
+                        Reason reason, int index) {
+                    return new IllegalStateException("a lexed number refused as " + reason + " at index " + index);
+                }
+
+                @Override
+                public RuntimeException length(CharSequence text, int from, int to, DecimalFormat format,
+                        Constraint constraint, long count, long bound) {
+                    return new IllegalStateException("a lexed number refused by " + constraint);
+                }
+
+                @Override
+                public RuntimeException bound(CharSequence text, int from, int to, DecimalFormat format,
+                        Constraint constraint, BigDecimal bound) {
+                    return new IllegalStateException(constraint + " refused a number read with no option set");
+                }
+
+                @Override
+                public RuntimeException limit(CharSequence text, int from, int to, DecimalFormat format, Limit limit,
+                        long bound, int index) {
+                    return limit == Limit.EXPONENT ? exponent(bound)
+                            : new IllegalStateException("a BigDecimal read refused past " + limit);
+                }
+            }).build();
 
     private NumberNarrowing() {
     }
 
     /**
-     * The exact value of {@code literal}, a number of [TSON-DATA] §7.6's grammar, such as RFC 8259's.
+     * The exact value of {@code literal}, an {@code integer} or {@code float} of [TSON-DATA] §7.6's grammar, such as
+     * RFC 8259's {@code number}.
      *
      * @throws LimitExceededException where its exponent is outside decimal128's ({@link #exponent(long)})
      */
     public static BigDecimal exact(String literal) {
-        return EXACT.parseBigDecimal(literal);
+        return EXACT.readBigDecimal(literal);
     }
 
     /**
@@ -70,7 +89,7 @@ public final class NumberNarrowing {
         } catch (NumberLimitException e) {
             throw switch (e.limit()) {
                 case EXPONENT -> exponent(e.bound());
-                case RANGE -> new IllegalStateException("a BigDecimal conversion refused past a long's range", e);
+                case RANGE, WIDTH -> new IllegalStateException("a BigDecimal conversion refused past " + e.limit(), e);
             };
         }
     }

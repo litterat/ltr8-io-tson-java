@@ -12,6 +12,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * A schema map nested as an entry, {@code geo => !schema { address => { … } }}, and the paths that address its
@@ -71,19 +73,29 @@ public final class SchemaPaths {
      * Returns {@code entries} itself where it holds no nested map.
      */
     public static Namespace<Top> synced(Namespace<Top> entries) {
-        if (entries.values().stream().noneMatch(SchemaPaths::isNestedMap)) {
+        return synced(entries, value -> value, (entry, value) -> value, value -> value);
+    }
+
+    /** {@link #synced(Namespace)} over a linked schema's entries, a member no path keys added as {@link Entry#of}. */
+    public static Namespace<Entry> syncedEntries(Namespace<Entry> entries) {
+        return synced(entries, Entry::value, Entry::withValue, Entry::of);
+    }
+
+    private static <E> Namespace<E> synced(Namespace<E> entries, Function<E, Top> valueOf,
+                                           BiFunction<E, Top, E> withValue, Function<Top, E> wrap) {
+        if (entries.values().stream().noneMatch(entry -> isNestedMap(valueOf.apply(entry)))) {
             return entries;
         }
         // Every keyed entry first, so a member keyed under its path is the one held, whichever comes first: the
         // nested map's own copy may predate it (a schema rebuilt from a linked or partly ready namespace).
-        AnnotatedMap<String, Object> flat = new AnnotatedMap<>();
+        AnnotatedMap<String, E> flat = new AnnotatedMap<>();
         entries.annotatedEntrySet().forEach(entry ->
                 flat.put(entry.getKey().value(), entry.getValue(), entry.getKey().annotations()));
-        entries.annotatedEntrySet().forEach(entry ->
-                addWithMembers(flat, entry.getKey().value(), entry.getValue(), entry.getKey().annotations()));
+        entries.annotatedEntrySet().forEach(entry -> addWithMembers(flat, entry.getKey().value(),
+                valueOf.apply(entry.getValue()), entry.getKey().annotations(), held -> wrap.apply((Top) held)));
         List<String> maps = new ArrayList<>();
         flat.forEach((name, value) -> {
-            if (isNestedMap(value)) {
+            if (isNestedMap(valueOf.apply(value))) {
                 maps.add(name);
             }
         });
@@ -92,16 +104,14 @@ public final class SchemaPaths {
             AnnotatedMap<String, Top> members = new AnnotatedMap<>();
             flat.forEach((name, value) -> {
                 if (isPath(name) && parent(name).equals(map)) {
-                    members.put(member(name), (Top) value, flat.getAnnotations(name));
+                    members.put(member(name), valueOf.apply(value), flat.getAnnotations(name));
                 }
             });
-            flat.put(map, new ValueEntry(KernelNames.SCHEMA, new Namespace<>(KernelNames.SCHEMA, members)),
+            flat.put(map, withValue.apply(flat.get(map),
+                    new ValueEntry(KernelNames.SCHEMA, new Namespace<>(KernelNames.SCHEMA, members))),
                     flat.getAnnotations(map));
         }
-        AnnotatedMap<String, Top> synced = new AnnotatedMap<>();
-        flat.annotatedEntrySet().forEach(entry ->
-                synced.put(entry.getKey().value(), (Top) entry.getValue(), entry.getKey().annotations()));
-        return new Namespace<>(entries.type(), synced);
+        return new Namespace<>(entries.type(), flat);
     }
 
     /**
@@ -111,22 +121,25 @@ public final class SchemaPaths {
      */
     public static Map<String, Object> withPaths(Map<String, ?> read) {
         AnnotatedMap<String, Object> flat = new AnnotatedMap<>();
-        read.forEach((name, value) -> addWithMembers(flat, name, value, Annotations.empty()));
+        read.forEach((name, value) -> addWithMembers(flat, name, value, Annotations.empty(), held -> held));
         return new LinkedHashMap<>(flat);
     }
 
-    /** {@code name} and, where it is a nested map, each member it holds that no path already keys, recursively. */
-    private static void addWithMembers(AnnotatedMap<String, Object> flat, String name, Object value,
-                                       Annotations annotations) {
+    /**
+     * {@code name} and, where it is a nested map, each member it holds that no path already keys, recursively, each
+     * held as {@code wrap} makes it.
+     */
+    private static <E> void addWithMembers(AnnotatedMap<String, E> flat, String name, Object value,
+                                           Annotations annotations, Function<Object, E> wrap) {
         Namespace<?> members = members(value);
         if (!flat.containsKey(name)) {
-            flat.put(name, members == null || value instanceof ValueEntry ? value
-                    : new ValueEntry(KernelNames.SCHEMA, members), annotations);
+            flat.put(name, wrap.apply(members == null || value instanceof ValueEntry ? value
+                    : new ValueEntry(KernelNames.SCHEMA, members)), annotations);
         }
         if (members != null) {
             for (Map.Entry<Annotated<String>, ?> member : members.annotatedEntrySet()) {
                 addWithMembers(flat, name + "." + member.getKey().value(), member.getValue(),
-                        member.getKey().annotations());
+                        member.getKey().annotations(), wrap);
             }
         }
     }

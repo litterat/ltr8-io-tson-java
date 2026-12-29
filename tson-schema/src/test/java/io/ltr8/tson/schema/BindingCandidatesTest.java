@@ -51,8 +51,15 @@ class BindingCandidatesTest {
         return new Alias(TypeRef.of(target));
     }
 
-    private static Namespace<Top> namespace(Map<String, Top> entries) {
-        return new Namespace<>(KernelNames.SCHEMA, AnnotatedMap.of(entries));
+    /** {@code entries}, each with the facts {@code facts} gives it and the origin {@code origins} records. */
+    private static Namespace<Entry> namespace(Map<String, Top> entries, Map<String, EntryFacts> facts,
+                                              Map<String, String> origins) {
+        AnnotatedMap<String, Entry> held = new AnnotatedMap<>();
+        entries.forEach((name, value) -> {
+            Entry entry = Entry.of(value).withFacts(facts.getOrDefault(name, EntryFacts.NONE));
+            held.put(name, origins.containsKey(name) ? entry.withOrigin(origins.get(name)) : entry);
+        });
+        return new Namespace<>(KernelNames.SCHEMA, held);
     }
 
     /** {@code entries} in declaration order, those named in {@code declared} carrying a source position. */
@@ -60,8 +67,7 @@ class BindingCandidatesTest {
         Map<String, EntryFacts> facts = new LinkedHashMap<>();
         declared.forEach(name -> facts.put(name, new EntryFacts(Optional.of(new At(facts.size() + 1)),
                 Annotations.empty(), Optional.empty())));
-        return new TsonSchema(ID, List.of(), namespace(entries), false, facts, Map.of(), Map.of(), Map.of(),
-                Map.of(), REGISTRY, Optional.empty());
+        return new TsonSchema(ID, List.of(), namespace(entries, facts, Map.of()), false, REGISTRY, Optional.empty());
     }
 
     private static Map<String, Top> chain() {
@@ -105,8 +111,8 @@ class BindingCandidatesTest {
     @Test
     void anImportedEntryIsAskedInTheIdentityOfTheSchemaDeclaringIt() {
         Map<String, Top> entries = new LinkedHashMap<>(chain());
-        TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), REGISTRY, Optional.empty());
+        TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries, Map.of(), Map.of("u", "example.test/lib.tn")),
+                false, REGISTRY, Optional.empty());
 
         assertEquals(List.of(new EntryKey("example.test/lib.tn", "u")), linked.bindingCandidates("u"));
     }
@@ -131,8 +137,8 @@ class BindingCandidatesTest {
         entries.put("y", new Extern(SchemaReference.parse("https://example.test/foreign.tn"), "x"));
         entries.put("z", aliasOf("y"));
         entries.put("lost", aliasOf("nowhere"));
-        TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries), false, Map.of(), Map.of(),
-                Map.of("u", "example.test/lib.tn"), Map.of(), Map.of(), registry, Optional.empty());
+        TsonSchema linked = new TsonSchema(ID, List.of(), namespace(entries, Map.of(), Map.of("u", "example.test/lib.tn")),
+                false, registry, Optional.empty());
 
         assertEquals(Optional.of(new EntryKey(IDENTITY, "t")), linked.entryKey("far"));
         assertEquals(Optional.of(new EntryKey("example.test/lib.tn", "u")), linked.entryKey("u"));

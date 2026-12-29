@@ -3,10 +3,10 @@ package io.ltr8.tson.schema;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.base.SchemaReference;
-import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.schema.atom.AtomLibrary;
-import io.ltr8.tson.schema.atom.AtomType;
-import io.ltr8.tson.schema.atom.WrittenAtom;
+import io.ltr8.tson.schema.atom.AtomConstructors;
+import io.ltr8.tson.schema.atom.AtomTypeConstructor;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.schema.meta.Atom;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -34,10 +33,10 @@ import java.util.function.Supplier;
  *
  * <p>The builder states the atoms as {@link AtomLibrary.Builder} does, so a document with none is
  * {@code TsonLibrary.of(id, sha256, text).build()}. A class is bound under the name it declares for itself, its
- * {@link Typename}, or under the name the library states for it: every family's body is the first, {@link
- * Builder#binds(Class)} adds a model class that is no family's, and {@link Builder#binds(String, Class)} binds a class
- * that declares no name, so a library binds a class it does not own. A host class read from a string's content is a
- * scalar, so a component of it binds as one value; {@link Builder#scalar} adds one no read states.
+ * {@link Typename}, or under the name the library states for it: {@link Builder#binds(Class)} is the first, and
+ * {@link Builder#binds(String, Class)} binds a class that declares no name, so a library binds a class it does not
+ * own. {@link Builder#scalar} states a host class a
+ * component of binds as one value.
  */
 public final class TsonLibrary {
 
@@ -253,20 +252,23 @@ public final class TsonLibrary {
             this.atoms = AtomLibrary.declaredBy(id);
         }
 
-        public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser) {
-            atoms.family(body, parser);
-            bound.add(new Binding(null, body));
+        public Builder constructor(AtomTypeConstructor.Builder<?, ?> builder) {
+            atoms.constructors().constructor(builder);
             return this;
         }
 
-        public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser,
-                AtomFamily.Form form, Predicate<? super B> classStable) {
-            atoms.family(body, parser, form, classStable);
-            bound.add(new Binding(null, body));
+        /** As {@link AtomConstructors.Builder#constructor(Class)}. */
+        public <B extends Atom, A extends RuntimeAtom<B, ?>, C extends AtomTypeConstructor<B, A>>
+                AtomTypeConstructor.Builder<B, A> constructor(Class<C> type) {
+            return atoms.constructors().constructor(type);
+        }
+
+        public Builder instance(String name, Atom definition) {
+            atoms.constructors().instance(name, definition);
             return this;
         }
 
-        /** A model class an entry binds to that is no family's body, bound under the name it declares. */
+        /** A model class an entry binds to, bound under the name it declares. */
         public Builder binds(Class<?> model) {
             bound.add(new Binding(null, Objects.requireNonNull(model, "model")));
             return this;
@@ -286,30 +288,12 @@ public final class TsonLibrary {
             return this;
         }
 
-        /** A host class bound as one value, that no read from a string's content states. */
+        /**
+         * A host class bound as one value: opaque to the binder, which would otherwise take a record apart (a CIDR
+         * network) or refuse a class it cannot ({@code LocalDate}).
+         */
         public Builder scalar(Class<?> host) {
             scalars.add(Objects.requireNonNull(host, "host"));
-            return this;
-        }
-
-        public Builder name(String name, AtomType<?> parser) {
-            atoms.name(name, parser);
-            return this;
-        }
-
-        public Builder reads(Class<?> host, AtomLibrary.Content content, AtomType<?> parser) {
-            atoms.reads(host, content, parser);
-            readFrom(host, content);
-            return this;
-        }
-
-        public Builder writes(Class<?> host, String typeRef, AtomType<?> parser) {
-            atoms.writes(host, typeRef, parser);
-            return this;
-        }
-
-        public Builder writes(Class<?> host, WrittenAtom entry) {
-            atoms.writes(host, entry);
             return this;
         }
 
@@ -318,21 +302,16 @@ public final class TsonLibrary {
             return this;
         }
 
-        public Builder atom(String name, Class<?> host, AtomLibrary.Content content, AtomType<?> parser) {
-            atoms.atom(name, host, content, parser);
-            readFrom(host, content);
+        /** As {@link AtomLibrary.Builder#defaultFor(Class, String)}. */
+        public Builder defaultFor(Class<?> host, String atom) {
+            atoms.defaultFor(host, atom);
             return this;
         }
 
-        /**
-         * A class read from a string's content is opaque to the binder, which would otherwise take a record apart
-         * (a CIDR network) or refuse a class it cannot ({@code LocalDate}); one read from a number or from typed
-         * content is a scalar the binder registers itself.
-         */
-        private void readFrom(Class<?> host, AtomLibrary.Content content) {
-            if (content == AtomLibrary.Content.STRING) {
-                scalars.add(host);
-            }
+        /** As {@link AtomLibrary.Builder#defaultFor(Class, Atom)}. */
+        public Builder defaultFor(Class<?> host, Atom definition) {
+            atoms.defaultFor(host, definition);
+            return this;
         }
 
         public TsonLibrary build() {

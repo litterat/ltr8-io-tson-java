@@ -128,7 +128,7 @@ public final class AtomCoherence {
 
     /**
      * A step facet must be a usable divisor. Zero is the case that matters and it is not merely
-     * vacuous: {@code IntegerParser}/{@code DecimalParser} validate with {@code value.remainder(m)},
+     * vacuous: the integer and decimal atoms validate with {@code value.remainder(m)},
      * which throws {@link ArithmeticException} on a zero divisor, so an unchecked {@code multiple_of:
      * 0} turns every read of an otherwise valid document into a library-fault report against the
      * <em>data</em>. Catching it at the declaration puts the verdict on the schema that is actually

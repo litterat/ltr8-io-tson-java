@@ -40,8 +40,8 @@ import java.util.Optional;
  * <p><b>It is not a parser.</b> Nothing here turns a token into a host value: it answers <em>is this a legal
  * name</em> over text a caller already holds. The callers of {@link #validate} are both encodings' readers, the
  * schema parser, the resolver and the linker -- none of them reading a value. Reading a value of the kernel's
- * {@code meta.identifier} is {@link io.ltr8.tson.schema.atom.parser.IdentifierParser#IDENTIFIER}'s, which puts the text into
- * NFC first where this refuses text not in it.
+ * {@code meta.identifier} is its atom's ({@code IdentifierTypeConstructor}), which puts the text into NFC first where
+ * this refuses text not in it.
  *
  * <p><b>§8.2 and the profile's own characters.</b> A character a profile adds -- this one's {@code -}, another's
  * {@code $} -- carries no {@code Identifier_Status} and participates in no name-hygiene rule, as §8.2 says, which

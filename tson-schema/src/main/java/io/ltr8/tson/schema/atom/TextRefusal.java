@@ -27,6 +27,24 @@ public final class TextRefusal {
     }
 
     /**
+     * {@link #checkLengths(String, String, Optional, Optional, Optional)} over {@code value}, read from {@code written}
+     * under {@code form}, its {@link #subject} built only where a facet refuses it: a read that passes quotes nothing.
+     *
+     * @throws AtomValidationException if {@code value} breaks one
+     */
+    public static void checkLengths(String value, String written, Normalization form, Optional<Long> length,
+                                    Optional<Long> minLength, Optional<Long> maxLength) {
+        if (length.isEmpty() && minLength.isEmpty() && maxLength.isEmpty()) {
+            return;
+        }
+        int count = CodePoints.length(value);
+        if (length.isPresent() && count != length.get() || minLength.isPresent() && count < minLength.get()
+                || maxLength.isPresent() && count > maxLength.get()) {
+            checkLengths(value, subject(written, value, form), length, minLength, maxLength);
+        }
+    }
+
+    /**
      * {@code text_type}'s three length facets over {@code text}, a refusal naming it as {@code subject}. A length
      * counts code points, as {@code text_type} says, so a character outside the Basic Multilingual Plane is one
      * character and not the two UTF-16 units {@link String#length} would count.
