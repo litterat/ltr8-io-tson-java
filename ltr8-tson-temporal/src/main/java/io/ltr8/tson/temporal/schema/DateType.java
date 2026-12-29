@@ -15,8 +15,8 @@ import java.util.Optional;
 
 /**
  * temporal.tn's {@code temporal.date_type} constructor (§5.4's {@code date} atom, RFC 3339 {@code
- * full-date}). Pure constraint values, no parsing/validation behavior -- {@code DateParser}
- * holds one of these and does the actual reading/writing.
+ * full-date}). Pure constraint values, no parsing/validation behavior -- {@code DateTypeConstructor}
+ * builds the atom that does the actual reading/writing.
  *
  * <p>Also an {@link Atom} variant: {@code date => !temporal.date_type {}} is a constructor-application
  * instance (§5.5) whose resolved body is exactly {@link #UNCONSTRAINED}.

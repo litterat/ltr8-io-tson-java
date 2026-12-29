@@ -10,9 +10,8 @@ dependencies {
     implementation(project(":ltr8-bind"))
 
     // The five atoms are RFC 3339's forms, which java.time's parsers are laxer than and refuse in words of their own,
-    // so the parsers read through ltr8-datetime. `implementation`: the values are java.time's, and no public
-    // signature names the library.
-    implementation("io.ltr8:ltr8-datetime:1.0.0")
+    // so the parsers read through ltr8-datetime. `api`: a caller's registered read or write is handed its format.
+    api("io.ltr8:ltr8-datetime:1.0.0")
     // A refused text is quoted by the rule every ltr8 library quotes by.
     implementation("io.ltr8:ltr8-unicode-units:1.0.0")
 

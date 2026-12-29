@@ -17,8 +17,8 @@ import java.util.Optional;
 
 /**
  * temporal.tn's {@code temporal.time_type} constructor (§5.4's {@code time} atom, RFC 3339 {@code
- * full-time}). Pure constraint values, no parsing/validation behavior -- {@code TimeParser}
- * holds one of these and does the actual reading/writing.
+ * full-time}). Pure constraint values, no parsing/validation behavior -- {@code TimeTypeConstructor}
+ * builds the atom that does the actual reading/writing.
  *
  * <p>{@code fraction_digits} is a constraint on the value, not on its spelling (§5.5): {@code fraction_digits: N} admits a
  * value that is a whole number of 10<sup>-N</sup> seconds, so {@code 12:00:00.500} passes at {@code fraction_digits: 1}
