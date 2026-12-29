@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * net.tn's {@code net.ipv4_type} constructor (IPv4 address constraint vocabulary, RFC 3986's {@code
  * IPv4address} production): network allow/deny lists, each entry a {@code cidr4}. Pure constraint values, no
- * parsing/validation behavior -- {@code Ipv4Parser} does the actual reading/writing.
+ * parsing/validation behavior -- {@code Ipv4TypeConstructor}'s atom does the actual reading/writing.
  *
  * <p>Same shape as {@link Cidr4Type} minus {@code min_prefix}/{@code max_prefix} (an address, not a
  * network, has no prefix length) -- see {@link Cidr4Type}'s own Javadoc for why {@code spec} is a

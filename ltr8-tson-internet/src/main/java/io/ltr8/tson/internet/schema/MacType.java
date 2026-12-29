@@ -9,7 +9,7 @@ import io.ltr8.tson.schema.meta.TypeChain;
  * net.tn's {@code net.mac_type} constructor (EUI-48 MAC address, RFC 9542) -- deliberately bare
  * beyond the RFC pin (I/G-/U/L-bit predicates and OUI vendor prefixes were considered and rejected
  * as niche, per net.tn's own doc comment). Pure constraint value, no parsing/validation behavior
- * -- {@code MacParser} holds one of these and does the actual
+ * -- {@code MacTypeConstructor}'s atom does the actual
  * reading/writing.
  *
  * <p>{@code spec} is flat and a bare {@link String}, never a {@link java.net.URI} -- see {@link

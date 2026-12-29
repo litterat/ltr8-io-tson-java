@@ -4,10 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.ltr8.tson.schema.atom.AtomConstructors;
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.internet.schema.HostnameType;
 import io.ltr8.tson.internet.schema.IriType;
 import io.ltr8.tson.internet.schema.UriType;
@@ -23,23 +24,24 @@ import org.junit.jupiter.api.function.Executable;
  */
 class HostUriMacRefusalTextTest {
 
-    private static final AtomType<?> HOSTNAME = HostnameParser.UNCONSTRAINED;
-    private static final AtomType<?> ASCII_HOSTNAME = new HostnameParser(new HostnameType(HostnameType.SPEC, false));
-    private static final AtomType<?> HOST = HostParser.UNCONSTRAINED;
-    private static final AtomType<?> URI = UriParser.UNCONSTRAINED;
-    private static final AtomType<?> URI_REFERENCE = UriParser.REFERENCE;
-    private static final AtomType<?> IRI = IriParser.UNCONSTRAINED;
-    private static final AtomType<?> IRI_REFERENCE = IriParser.REFERENCE;
-    private static final AtomType<?> MAC = MacParser.UNCONSTRAINED;
+    private static final AtomConstructors ATOMS = TsonInternet.LIBRARY.atoms().constructors();
+    private static final RuntimeAtom<?, ?> HOSTNAME = ATOMS.instance("hostname");
+    private static final RuntimeAtom<?, ?> ASCII_HOSTNAME = ATOMS.construct(new HostnameType(HostnameType.SPEC, false));
+    private static final RuntimeAtom<?, ?> HOST = ATOMS.instance("host");
+    private static final RuntimeAtom<?, ?> URI = ATOMS.instance("uri");
+    private static final RuntimeAtom<?, ?> URI_REFERENCE = ATOMS.instance("uri_reference");
+    private static final RuntimeAtom<?, ?> IRI = ATOMS.instance("iri");
+    private static final RuntimeAtom<?, ?> IRI_REFERENCE = ATOMS.instance("iri_reference");
+    private static final RuntimeAtom<?, ?> MAC = ATOMS.instance("mac");
 
     private static final String LONG_LABEL = "a".repeat(64);
     private static final String LONG_NAME = ("a".repeat(63) + ".").repeat(3) + "a".repeat(62);
 
-    private record Refusal(AtomType<?> type, String text, Class<? extends AtomTypeException> kind, String message,
+    private record Refusal(RuntimeAtom<?, ?> type, String text, Class<? extends AtomTypeException> kind, String message,
             String expected) {
     }
 
-    private static Refusal refusal(AtomType<?> type, String text, Class<? extends AtomTypeException> kind,
+    private static Refusal refusal(RuntimeAtom<?, ?> type, String text, Class<? extends AtomTypeException> kind,
             String message, String expected) {
         return new Refusal(type, text, kind, message, expected);
     }
@@ -326,14 +328,15 @@ class HostUriMacRefusalTextTest {
                 () -> refusal.type().read(refusal.text()))));
     }
 
-    private static UriParser uri(Optional<Long> minLength, Optional<Long> maxLength, Optional<Long> length,
+    private static RuntimeAtom<?, ?> uri(Optional<Long> minLength, Optional<Long> maxLength, Optional<Long> length,
             Optional<String> pattern, Optional<List<String>> schemes, boolean allowRelative, boolean allowFragment) {
-        return new UriParser(minLength, maxLength, length, pattern, schemes, allowRelative, allowFragment);
+        return ATOMS.construct(new UriType(UriType.SPEC, minLength, maxLength, length, pattern, Optional.empty(),
+                schemes, allowRelative, allowFragment, Normalization.NONE));
     }
 
-    private static IriParser iri(Optional<List<String>> schemes, boolean allowRelative, boolean allowFragment,
+    private static RuntimeAtom<?, ?> iri(Optional<List<String>> schemes, boolean allowRelative, boolean allowFragment,
             Normalization normalization) {
-        return new IriParser(new IriType(IriType.SPEC, Optional.of(2L), Optional.of(40L), Optional.empty(),
+        return ATOMS.construct(new IriType(IriType.SPEC, Optional.of(2L), Optional.of(40L), Optional.empty(),
                 Optional.of("[^z]*"), Optional.empty(), schemes, allowRelative, allowFragment, normalization));
     }
 
@@ -353,7 +356,7 @@ class HostUriMacRefusalTextTest {
                 "\"http://example.com/\" does not match the required pattern https://.*", "matching https://.*",
                 () -> uri(none, none, none, Optional.of("https://.*"), Optional.empty(), true, true)
                         .read("http://example.com/"));
-        UriParser web = uri(none, none, none, Optional.empty(), Optional.of(List.of("http", "https")), true, true);
+        RuntimeAtom<?, ?> web = uri(none, none, none, Optional.empty(), Optional.of(List.of("http", "https")), true, true);
         refuses(AtomValidationException.class,
                 "\"ftp://example.com/\" has scheme \"ftp\", and the type admits scheme one of (http, https)",
                 "scheme one of (http, https)", () -> web.read("ftp://example.com/"));
@@ -370,7 +373,7 @@ class HostUriMacRefusalTextTest {
 
     @Test
     void eachIriFacetNamesTheTextAsRead() {
-        IriParser web = iri(Optional.of(List.of("https")), false, false, Normalization.NFC);
+        RuntimeAtom<?, ?> web = iri(Optional.of(List.of("https")), false, false, Normalization.NFC);
         String decomposed = "https://a.example/bü";
         refuses(AtomValidationException.class, "\"b\" is 1 characters, less than the minimum 2", "at least 2 characters",
                 () -> iri(Optional.empty(), true, true, Normalization.NONE).read("b"));
@@ -385,13 +388,13 @@ class HostUriMacRefusalTextTest {
     }
 
     /**
-     * {@code schemes}, {@code allow_relative} and {@code allow_fragment} are the library parser's options, judged
-     * before the {@code text_type} facets, which stay here.
+     * {@code schemes}, {@code allow_relative} and {@code allow_fragment} are the library format's options, judged
+     * before the {@code text_type} facets, which the atom judges itself.
      */
     @Test
     void theReferenceFacetsAreJudgedBeforeTheTextFacets() {
         Optional<Long> none = Optional.empty();
-        UriParser shortWeb = uri(none, Optional.of(10L), none, Optional.of("x.*"), Optional.of(List.of("https")),
+        RuntimeAtom<?, ?> shortWeb = uri(none, Optional.of(10L), none, Optional.of("x.*"), Optional.of(List.of("https")),
                 true, false);
         refuses(AtomValidationException.class, "\"ftp://example.com/\" has scheme \"ftp\", and the type admits scheme "
                 + "one of (https)", "scheme one of (https)", () -> shortWeb.read("ftp://example.com/"));

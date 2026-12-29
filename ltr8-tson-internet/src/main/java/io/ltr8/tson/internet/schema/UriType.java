@@ -19,7 +19,7 @@ import java.util.Optional;
  * net.tn's {@code net.uri_type} constructor (§5.5's {@code uri} and {@code uri_reference} atoms):
  * {@code text_type}'s length and pattern facets, {@code atom.specification}'s {@code spec} pinned to RFC
  * 3986, and its own {@code schemes}, {@code allow_relative} and {@code allow_fragment} fields. Pure constraint values, no
- * parsing/validation behavior -- {@code UriParser} holds one of these and does the
+ * parsing/validation behavior -- {@code UriTypeConstructor}'s atom does the
  * actual reading/writing.
  *
  * <p>{@code allow_relative} is RFC 3986's own split: left at its default the value space is a

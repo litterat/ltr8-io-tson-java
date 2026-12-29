@@ -1,0 +1,91 @@
+package io.ltr8.tson.internet;
+
+import io.ltr8.internet.InternetTextException;
+import io.ltr8.internet.EuiFormat;
+import io.ltr8.internet.MacAddressSyntaxException.Reason;
+import io.ltr8.tson.internet.schema.MacType;
+import io.ltr8.tson.schema.atom.AtomMethods;
+import io.ltr8.tson.schema.atom.AtomParseException;
+import io.ltr8.tson.schema.atom.AtomTypeConstructor;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
+import io.ltr8.unicode.units.Quote;
+
+/**
+ * net.tn's {@code mac_type} as the atom held in a definition's place: its natural type {@link String}, the text as
+ * written. Neither net.tn nor RFC 9542 makes one separator canonical, so a value is never respelled, and two spellings
+ * of one address are two values. The format's typed reads and writes, the octets and their number, are not offered: a
+ * write of one is spelled in the format's hyphens and uppercase, and makes spellings one value, which the type does
+ * not say. The type has no facet, so every atom holds the one format.
+ */
+public final class MacTypeConstructor extends AtomTypeConstructor<MacType, MacTypeConstructor.MacAtom> {
+
+    private static final EuiFormat EUI_48 = EuiFormat.builder().readRefusal(Refusal.INSTANCE)
+            .writeRefusal(Refusal.INSTANCE).build();
+
+    private static final AtomMethods<MacAtom> METHODS = AtomMethods.stated(MacAtom.class)
+            .atom(MacAtom.class, String.class);
+
+    private MacTypeConstructor(AtomMethods<MacAtom> methods) {
+        super(MacType.class, methods);
+    }
+
+    /** A builder of this family's constructor, for a caller's reads and writes; {@code build()} gives it. */
+    public static Builder<MacType, MacAtom> builder() {
+        return builder(METHODS, MacTypeConstructor::new);
+    }
+
+    @Override
+    public MacAtom construct(MacType definition) {
+        return new MacAtom(definition, EUI_48, methods());
+    }
+
+    /** A MAC address's atom: its own read and write, and those registered for its constructor beside them. */
+    public static final class MacAtom extends RuntimeAtom<MacType, String> {
+
+        private final EuiFormat format;
+
+        private MacAtom(MacType definition, EuiFormat format, AtomMethods<MacAtom> methods) {
+            this.format = format;
+            super(definition, methods);
+        }
+
+        /** The format this atom reads and writes through, its refusals installed, for a registered read or write. */
+        public EuiFormat format() {
+            return format;
+        }
+
+        @Override
+        public String read(CharSequence text, int begin, int end) {
+            return format.readString(text, begin, end);
+        }
+
+        @Override
+        public void write(StringBuilder sink, String value) {
+            format.write(sink, value);
+        }
+    }
+
+    /** The format's refusals as this family's diagnostics, the one exception a refused text builds. */
+    private enum Refusal implements EuiFormat.ReadRefusal, EuiFormat.WriteRefusal {
+        INSTANCE;
+
+        @Override
+        public RuntimeException syntax(CharSequence text, int from, int to, EuiFormat format, Reason reason,
+                int index) {
+            return new AtomParseException(Quote.of(text, from, to) + " is not a valid MAC address -- expected RFC "
+                    + "9542's EUI-48 form, six hex octets separated consistently by ':' or by '-' (§5.5)",
+                    "an EUI-48 MAC address");
+        }
+
+        @Override
+        public RuntimeException syntax(CharSequence text, EuiFormat format, Reason reason, int index) {
+            return syntax(text, 0, text.length(), format, reason, index);
+        }
+
+        /** Only a text is offered, and every text has one: octets of the wrong width are no write of this atom. */
+        @Override
+        public RuntimeException unwritable(EuiFormat format, InternetTextException.Reason reason) {
+            return new IllegalStateException("a MAC address of no text reached a write of a text: " + reason);
+        }
+    }
+}

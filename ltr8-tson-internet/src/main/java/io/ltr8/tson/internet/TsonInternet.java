@@ -1,14 +1,11 @@
 package io.ltr8.tson.internet;
 
-import static io.ltr8.tson.schema.atom.AtomLibrary.Content.STRING;
-
 import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.internet.Host;
 import io.ltr8.internet.Iri;
 import io.ltr8.internet.HostName;
 import io.ltr8.tson.schema.TsonLibrary;
-import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.internet.schema.Cidr4Type;
 import io.ltr8.tson.internet.schema.Cidr6Type;
 import io.ltr8.tson.internet.schema.EmailType;
@@ -36,64 +33,66 @@ public final class TsonInternet {
     public static final String SHA256 = "67d38b85d058b32c7d7283bdd802515282bd0f2afda2cd062301e4f21effbc80";
 
     /** net.tn's ten families and their instances, over its packaged text. */
-    public static final TsonLibrary LIBRARY = TsonLibrary.of(ID, SHA256, TsonInternet.class, "/net.tn")
-            .family(UriType.class, UriParser::new)
-            .family(IriType.class, IriParser::new)
-            .family(EmailType.class, EmailParser::new)
-            .family(MacType.class, MacParser::new)
-            .family(Ipv4Type.class, Ipv4Parser::of)
-            .family(Ipv6Type.class, Ipv6Parser::of)
-            .family(Cidr4Type.class, Cidr4Parser::new)
-            .family(Cidr6Type.class, Cidr6Parser::new)
-            .family(HostnameType.class, HostnameParser::new)
-            .family(HostType.class, HostParser::new)
-
-            .name(UriParser.TYPENAME, UriParser.UNCONSTRAINED)
-            .name(UriParser.REFERENCE_TYPENAME, UriParser.REFERENCE)
-            .name(IriParser.TYPENAME, IriParser.UNCONSTRAINED)
-            .name(IriParser.REFERENCE_TYPENAME, IriParser.REFERENCE)
-            // A URI reads as iri_reference, the widest of the four atoms the class holds: every URI, URI-reference
-            // and IRI is an IRI-reference, so the class alone names no narrower contract.
-            .reads(URI.class, STRING, IriParser.REFERENCE_AS_JAVA_URI)
-            .writes(URI.class, new WrittenAtom(TsonInternet::uriTypeRef, IriParser.REFERENCE_AS_JAVA_URI))
-            .reads(Iri.class, STRING, IriParser.REFERENCE)
-            .writes(Iri.class, new WrittenAtom(TsonInternet::iriTypeRef, IriParser.REFERENCE))
-            .name(MacParser.TYPENAME, MacParser.UNCONSTRAINED)
-            .name(EmailParser.TYPENAME, EmailParser.UNCONSTRAINED)
-            .atom(Ipv4Parser.TYPENAME, Inet4Address.class, STRING, Ipv4Parser.UNCONSTRAINED)
-            .atom(Ipv6Parser.TYPENAME, Inet6Address.class, STRING, Ipv6Parser.UNCONSTRAINED)
-            // Nothing recommends cidr4 over cidr6, so each has a host type of its own, as the address families do;
-            // a component naming the sealed CidrNetwork supertype is ambiguous, and binds as the union it is.
-            .name(Cidr4Parser.TYPENAME, Cidr4Parser.UNCONSTRAINED)
-            .reads(CidrInet4Network.class, STRING, Cidr4Parser.UNCONSTRAINED)
-            .name(Cidr6Parser.TYPENAME, Cidr6Parser.UNCONSTRAINED)
-            .reads(CidrInet6Network.class, STRING, Cidr6Parser.UNCONSTRAINED)
-            .atom(HostnameParser.TYPENAME, HostName.class, STRING, HostnameParser.UNCONSTRAINED)
-            .name(HostParser.TYPENAME, HostParser.UNCONSTRAINED)
-            .reads(Host.class, STRING, HostParser.UNCONSTRAINED)
-            .writes(Host.Address.class, HostParser.TYPENAME, HostParser.UNCONSTRAINED)
-            // Read as the Host it is a case of, so no read states it, and a component of it is still one value.
-            .scalar(Host.Address.class)
-            .build();
+    public static final TsonLibrary LIBRARY = builder().build();
 
     private TsonInternet() {
     }
 
-    private static String uriTypeRef(Object value) {
-        URI uri = (URI) value;
-        return typeRef(uri.toString(), uri.isAbsolute());
-    }
-
-    private static String iriTypeRef(Object value) {
-        Iri iri = (Iri) value;
-        return typeRef(iri.text(), !iri.isRelative());
-    }
-
-    private static String typeRef(String text, boolean absolute) {
-        boolean ascii = text.chars().allMatch(c -> c <= 0x7F);
-        if (ascii) {
-            return absolute ? UriParser.TYPENAME : UriParser.REFERENCE_TYPENAME;
-        }
-        return absolute ? IriParser.TYPENAME : IriParser.REFERENCE_TYPENAME;
+    /**
+     * A builder of {@link #LIBRARY}, each call a new one, for a caller to register its own reads and writes on before
+     * it builds.
+     */
+    public static TsonLibrary.Builder builder() {
+        return TsonLibrary.of(ID, SHA256, TsonInternet.class, "/net.tn")
+                .binds(UriType.class)
+                .binds(IriType.class)
+                .binds(EmailType.class)
+                .binds(MacType.class)
+                .binds(Ipv4Type.class)
+                .binds(Ipv6Type.class)
+                .binds(Cidr4Type.class)
+                .binds(Cidr6Type.class)
+                .binds(HostnameType.class)
+                .binds(HostType.class)
+                .scalar(URI.class)
+                .scalar(Iri.class)
+                // uri, uri_reference, iri and iri_reference each read and write both classes, and the last admits
+                // every value the others do: the class alone names no narrower contract, so it is read and written
+                // as iri_reference, whatever one value's text would admit.
+                .defaultFor(URI.class, "iri_reference")
+                .defaultFor(Iri.class, "iri_reference")
+                .scalar(Inet4Address.class)
+                .scalar(Inet6Address.class)
+                // Nothing recommends cidr4 over cidr6, so each has a host type of its own, as the address families do;
+                // a component naming the sealed CidrNetwork supertype is ambiguous, and binds as the union it is.
+                .scalar(CidrInet4Network.class)
+                .scalar(CidrInet6Network.class)
+                .scalar(HostName.class)
+                .scalar(Host.class)
+                // An address is one kind of the Host the host atom holds, so no atom has it as its natural type.
+                .defaultFor(Host.Address.class, "host")
+                .scalar(Host.Address.class)
+                .constructor(Ipv4TypeConstructor.builder())
+                .instance("ipv4", Ipv4Type.UNCONSTRAINED)
+                .constructor(Ipv6TypeConstructor.builder())
+                .instance("ipv6", Ipv6Type.UNCONSTRAINED)
+                .constructor(Cidr4TypeConstructor.builder())
+                .instance("cidr4", Cidr4Type.UNCONSTRAINED)
+                .constructor(Cidr6TypeConstructor.builder())
+                .instance("cidr6", Cidr6Type.UNCONSTRAINED)
+                .constructor(MacTypeConstructor.builder())
+                .instance("mac", MacType.UNCONSTRAINED)
+                .constructor(HostTypeConstructor.builder())
+                .instance("host", HostType.UNCONSTRAINED)
+                .constructor(HostnameTypeConstructor.builder())
+                .instance("hostname", HostnameType.UNCONSTRAINED)
+                .constructor(EmailTypeConstructor.builder())
+                .instance("email", EmailType.UNCONSTRAINED)
+                .constructor(UriTypeConstructor.builder())
+                .instance("uri", UriType.URI)
+                .instance("uri_reference", UriType.REFERENCE)
+                .constructor(IriTypeConstructor.builder())
+                .instance("iri", IriType.IRI)
+                .instance("iri_reference", IriType.REFERENCE);
     }
 }
