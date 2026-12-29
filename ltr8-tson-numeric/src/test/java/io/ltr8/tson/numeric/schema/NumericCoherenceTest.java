@@ -107,9 +107,8 @@ class NumericCoherenceTest {
 
     /**
      * {@code multiple_of: 0} is the one incoherence here that is actively unsound rather than merely
-     * undiagnosed: {@code IntegerParser}/{@code DecimalParser} validate with {@code
-     * value.remainder(m)}, which throws on a zero divisor, so leaving it unchecked turns a read of a
-     * perfectly valid document into a library-fault report.
+     * undiagnosed: a step is judged by the remainder of a division by it, which throws on a zero divisor, so
+     * leaving it unchecked turns a read of a perfectly valid document into a library-fault report.
      */
     @Test
     void aStepMustBeAUsableDivisor() {
@@ -132,7 +131,7 @@ class NumericCoherenceTest {
 
     /**
      * {@code integer_size.bits} is an {@code integer}, not a count, so its type admits zero and below; a width that
-     * is no width is refused here, where {@code IntegerParser} would otherwise derive a range from it.
+     * is no width is refused here, where the integer atom would otherwise derive a range from it.
      */
     @Test
     void aWidthMustBeAboveZero() {
@@ -177,6 +176,38 @@ class NumericCoherenceTest {
     void floatRejectsAnEmptyRange() {
         assertViolation(new FloatType(FloatType.Format.BINARY64, Optional.of(BigDecimal.TEN), Optional.empty(),
                 Optional.of(BigDecimal.ONE), Optional.empty(), true, true, true, true), "min 10 is above max 1");
+    }
+
+    private static FloatType floatBounded(FloatType.Format format, String min, String exclusiveMin, String max,
+            String exclusiveMax) {
+        return new FloatType(format, decimal(min), decimal(exclusiveMin), decimal(max), decimal(exclusiveMax), true,
+                true, true, true);
+    }
+
+    private static Optional<BigDecimal> decimal(String text) {
+        return Optional.ofNullable(text).map(BigDecimal::new);
+    }
+
+    @Test
+    void floatRejectsABoundThatRoundsToAnInfinity() {
+        assertEquals(List.of("max 1E+40 rounds to an infinity, past the greatest finite float32"),
+                floatBounded(FloatType.Format.BINARY32, null, null, "1e40", null).coherenceCheck());
+        assertEquals(List.of("min -1E+40 rounds to an infinity, past the greatest finite float32"),
+                floatBounded(FloatType.Format.BINARY32, "-1e40", null, null, null).coherenceCheck());
+        assertEquals(List.of("exclusive_max 1E+999 rounds to an infinity, past the greatest finite float64"),
+                floatBounded(FloatType.Format.BINARY64, null, null, null, "1e999").coherenceCheck());
+        assertCoherent(floatBounded(FloatType.Format.BINARY64, null, null, "1e40", null));
+        // Above the greatest float, short of the midpoint past it, so it rounds to that float.
+        assertCoherent(floatBounded(FloatType.Format.BINARY32, null, null, "340282356779733661637539395458142568447",
+                null));
+    }
+
+    @Test
+    void floatRejectsBoundsLeavingNoValueOfTheGridOnceRounded() {
+        assertEquals(List.of("min 0.1 and exclusive_max 0.10000000001 leave no float32 between them, once rounded to it"),
+                floatBounded(FloatType.Format.BINARY32, "0.1", null, null, "0.10000000001").coherenceCheck());
+        assertCoherent(floatBounded(FloatType.Format.BINARY64, "0.1", null, null, "0.10000000001"));
+        assertCoherent(floatBounded(FloatType.Format.BINARY32, "0.1", null, "0.10000000001", null));
     }
 
     /**

@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -18,8 +18,8 @@ class RefusedTextQuotingTest {
 
     private static final String QUOTED = "\"1\\u0007\\u200B\\u2028\\u2029\\uD800\"";
 
-    private static final AtomType<?> INT32 =
-            AtomVocabulary.of(List.of(TsonNumeric.LIBRARY.atoms())).forName("int32").orElseThrow();
+    private static final RuntimeAtom<?, ?> INT32 =
+            AtomVocabulary.of(List.of(TsonNumeric.LIBRARY.atoms())).instance("int32").orElseThrow();
 
     @Test
     void aRefusedAtomIsQuotedWithEachControlFormatSeparatorAndSurrogateEscaped() {

@@ -11,7 +11,7 @@ import java.util.List;
  * numeric.tn's {@code numeric.complex_type} constructor ({@code complex_type => ~atom & { component:
  * numeric.complex_component ~ NUMBER } }): {@code component} narrows the numeric family used for the
  * real/imaginary parts, defaulting to {@code NUMBER} (the exact-decimal tier). Pure constraint
- * value, no parsing/validation behavior -- the library's {@code ComplexParser} does the
+ * value, no parsing/validation behavior -- the library's {@code ComplexTypeConstructor} does the
  * actual reading/writing (it takes no configuration from here: {@code component} is fixed, not
  * modeled -- see that class's own Javadoc).
  *

@@ -8,8 +8,12 @@ import io.ltr8.number.Rational;
 import io.ltr8.tson.numeric.schema.FloatType;
 import io.ltr8.tson.numeric.schema.IntegerSize;
 import io.ltr8.tson.numeric.schema.IntegerType;
-import io.ltr8.tson.schema.atom.AtomFamily;
+import io.ltr8.tson.schema.atom.AtomCarriage;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.unicode.identifier.Normalization;
+import io.ltr8.tson.schema.meta.Atom;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
@@ -25,39 +29,40 @@ class TsonNumericTest {
     private static final AtomVocabulary ALONE = AtomVocabulary.of(List.of(TsonNumeric.LIBRARY.atoms()));
 
     @Test
-    void theLibraryAloneReadsItsAtomsByNameAndByHostClass() {
-        assertEquals(42, ALONE.forName("int32").orElseThrow().read("42"));
-        assertEquals(42L, ALONE.forTypedPosition(long.class).orElseThrow().read("42"));
+    void theLibraryAloneReadsItsAtomsByNameAndByHostClass() throws Throwable {
+        assertEquals(42, ALONE.instance("int32").orElseThrow().read("42"));
+        assertEquals(42L, ALONE.atomReading(long.class).orElseThrow().atom().read("42"));
         assertEquals(new BigInteger("123456789012345678901234567890"),
-                ALONE.forBody(IntegerType.UNCONSTRAINED).orElseThrow().read("123456789012345678901234567890"));
-        assertEquals(1.5, ALONE.forTypedPosition(double.class).orElseThrow().read("1.5"));
-        assertEquals(new Rational(BigInteger.ONE, BigInteger.TWO), ALONE.forName("rational").orElseThrow().read("1/2"));
+                atom(IntegerType.UNCONSTRAINED).read("123456789012345678901234567890"));
+        assertEquals(1.5, ALONE.atomReading(double.class).orElseThrow().atom().read("1.5"));
+        assertEquals(new Rational(BigInteger.ONE, BigInteger.TWO), (Rational) TextReads.bind(ALONE.instance("rational")
+                .orElseThrow(), Rational.class).invokeExact((CharSequence) "1/2"));
     }
 
-    /**
-     * An integer is carried as a number and every body holds to the number class, the kernel's {@code count}'s, so a
-     * choice of the two is not disjoint ([TSON-SCHEMA] §5.4).
-     */
+    /** Every integer body is carried as a number, the kernel's {@code count} too, so a choice of the two is not disjoint. */
     @Test
-    void anIntegerIsNumberClassWhateverItsBody() {
-        AtomFamily<?> integers = ALONE.family(IntegerType.class).orElseThrow();
-        assertEquals(AtomFamily.Form.NUMBER, integers.form());
-        assertTrue(integers.classStableFor(IntegerType.UNCONSTRAINED));
-        assertTrue(integers.classStableFor(new IntegerType(new IntegerSize(BigInteger.valueOf(3_000_000_000L), false))));
+    void anIntegerIsCarriedAsANumberWhateverItsBody() {
+        assertEquals(AtomCarriage.NUMBER, atom(IntegerType.UNCONSTRAINED).carriage());
+        assertEquals(AtomCarriage.NUMBER,
+                atom(new IntegerType(new IntegerSize(BigInteger.valueOf(3_000_000_000L), false))).carriage());
     }
 
-    /**
-     * A NaN or an infinity is a number token in TSON text and a string in JSON, so an approximate body admitting either
-     * holds to no class, and one withdrawing both holds to the number class ([TSON-SCHEMA] §5.4).
-     */
     @Test
-    void anApproximateBodyHoldsToAClassOnlyWithoutNanAndTheInfinities() {
-        AtomFamily<?> floats = ALONE.family(FloatType.class).orElseThrow();
-        assertEquals(AtomFamily.Form.NUMBER_OR_STRING, floats.form());
-        assertFalse(floats.classStableFor(FloatType.FLOAT64));
-        assertFalse(floats.classStableFor(float64(true, false)));
-        assertFalse(floats.classStableFor(float64(false, true)));
-        assertTrue(floats.classStableFor(float64(false, false)));
+    void anApproximateBodyIsCarriedAsANumberOrAStringWhateverItsFacets() {
+        assertEquals(AtomCarriage.NUMBER_OR_STRING, atom(FloatType.FLOAT64).carriage());
+        assertEquals(AtomCarriage.NUMBER_OR_STRING, atom(float64(true, false)).carriage());
+        assertEquals(AtomCarriage.NUMBER_OR_STRING, atom(float64(false, true)).carriage());
+        assertEquals(AtomCarriage.NUMBER_OR_STRING, atom(float64(false, false)).carriage());
+    }
+
+    @Test
+    void aRationalAndAComplexAreCarriedAsStrings() {
+        assertEquals(AtomCarriage.STRING, ALONE.instance("rational").orElseThrow().carriage());
+        assertEquals(AtomCarriage.STRING, ALONE.instance("complex").orElseThrow().carriage());
+    }
+
+    private static RuntimeAtom<?, ?> atom(Atom body) {
+        return CompiledAtoms.construct(ALONE, body, Normalization.NONE).orElseThrow();
     }
 
     private static FloatType float64(boolean allowNan, boolean allowInfinity) {
