@@ -120,15 +120,15 @@ A `RuntimeAtom` is a built-in atom (§5.2), over text: it reads and writes its n
 
 **Each name denotes the type its library declares under it** — the kernel's (meta.tn), numeric.tn's, temporal.tn's,
 net.tn's (`uri`, `email` and the network types `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`, `hostname`, `host`), uuid.tn's
-(`uuid`) or http.tn's (`media_type`) — so a document keeps its meaning when it moves under a schema importing that
-library ([TSON-DATA] §5.6).
-`HostnameTypeConstructor` reads a domain name in either label form to an `io.ltr8.internet.HostName`, `HostTypeConstructor` a
-host name or an address to an `io.ltr8.internet.Host`, and `MediaTypeTypeConstructor` a media type with its parameters to an
-`io.ltr8.http.MediaType` ([TSON-DATA] §5.5). All three are string-class, and each states its `String` read, the text as
-written once the atom judged it: reading a string returns the text given, never a canonical spelling, so a
-`List<String>` of names compares by spelling, and a component that compares by name declares the value's class. A
-token outside the grammar is a parse failure; one outside a facet (`refuse_idn`, `allow_parameters`, `types`,
-`suffixes`) is a constraint violation, the value being one.
+(`uuid`) or http.tn's (`media_type`, `media_range`) — so a document keeps its meaning when it moves under a schema
+importing that library ([TSON-DATA] §5.6). `HostnameTypeConstructor` reads a domain name in either label form to an
+`io.ltr8.internet.HostName`, `HostTypeConstructor` a host name or an address to an `io.ltr8.internet.Host`, and
+`MediaTypeTypeConstructor` a media type with its parameters to an `io.ltr8.http.MediaType` ([TSON-DATA] §5.5). All
+three are string-class, and each states its `String` read, the text as written once the atom judged it: reading a
+string returns the text given, never a canonical spelling, so a `List<String>` of names compares by spelling, and a
+component that compares by name declares the value's class. A token outside the grammar is a parse failure; one
+outside a facet (`refuse_idn`, `allow_parameters`, `types`, `suffixes`) is a constraint violation, the value being
+one.
 
 **`boolean` is in that table** ([TSON-DATA] §5.5): the tokens `true` and `false`, case-sensitive, over the kernel's
 `!enum [true false]`. A typed position does not consult the form, so `!boolean "true"` and `!boolean true` are one

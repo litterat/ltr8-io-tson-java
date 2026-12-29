@@ -130,11 +130,11 @@ module has a real `module-info.java`; module names mirror each module's root exp
   `tson-schema`, `ltr8-internet` (`requires transitive`: its values are host types the library binds, and the records'
   network facets are the `CidrNetwork` pair), `ltr8-bind`, `ltr8-iregex` and `ltr8-unicode-units`. Its text is net.tn,
   a resource as temporal's is.
-- **`ltr8-tson-uuid`** and **`ltr8-tson-http`** — `io.ltr8.tson.uuid` and `io.ltr8.tson.http`: uuid.tn's and
-  http.tn's libraries, `TsonUuid` and `TsonHttp`, each one family, its parser package-private and its record in
-  `uuid.schema` or `http.schema`, on temporal's terms. **One document and one module per `ltr8` library a family reads
-  through**: a family's text, record and parser change with the library beneath it, so `uuid` is `ltr8-uuid`'s and
-  `media_type` `ltr8-http`'s, and neither is net.tn's, which needs neither library. The media type's refusal words
+- **`ltr8-tson-uuid`** and **`ltr8-tson-http`** — `io.ltr8.tson.uuid` and `io.ltr8.tson.http`: uuid.tn's and http.tn's
+  libraries, `TsonUuid` and `TsonHttp`, uuid's one family and http's two, each parser package-private and each record
+  in `uuid.schema` or `http.schema`, on temporal's terms. **One document and one module per `ltr8` library a family
+  reads through**: a family's text, record and parser change with the library beneath it, so `uuid` is `ltr8-uuid`'s
+  and `media_type` `ltr8-http`'s, and neither is net.tn's, which needs neither library. The media type's refusal words
   (`MediaTypeDiagnostics`) are `ltr8-tson-http`'s. `ltr8-tson-uuid` requires `ltr8-uuid` not transitively, the value
   being the JDK's; `ltr8-tson-http` requires `ltr8-http` transitively, for the host type. Neither depends on the
   other.

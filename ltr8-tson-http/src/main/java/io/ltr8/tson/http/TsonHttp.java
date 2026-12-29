@@ -16,7 +16,7 @@ public final class TsonHttp {
      * http.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2), which
      * the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "4f7b17ff08b9477fbec36dc705317dff23ad0f657a1c402a45fda0cb94edb58f";
+    public static final String SHA256 = "5e09f377088280276bb026df9ba091934fb14f45aa6144295affd9b26415e331";
 
     /** http.tn's two families and their instances, over its packaged text. */
     public static final TsonLibrary LIBRARY = builder().build();
