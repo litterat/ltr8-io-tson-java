@@ -12,7 +12,8 @@ Section numbers are [TSON-JSON]'s unless prefixed.
 - An atom position reads through its own atom (`AtomReads.atomOf`, as the TSON reader does), a stated value too, so
   each binds where a document's value there does. The JSON kind is checked against the atom's carriage and never
   chooses it; an enum's carriage admits every scalar (§5.2). A `Token` component, a value's TSON spelling, is a gap in
-  bind mode.
+  bind mode. A `String` bound at a number-carried atom holds the event's lexeme once the atom has read it, never a
+  re-rendering: §1.5's spelling latitude, and the identity is still the atom's.
 - A `$type` is matched after alias flattening at every position that compares a written name against a set, through
   the one index `AliasChain.namesMeaning`.
 - Selectors lead their object (§3.3, §6.1.5, §6.1.6): every decision is a peek at the leading members

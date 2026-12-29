@@ -218,17 +218,39 @@ class JsonBindContainerReadTest {
                                Set<UUID> ids, List<Address> addresses) {
     }
 
-    /**
-     * Held until the owner rules: a JSON number's text as given is its literal, where text binds the token's own
-     * spelling, so a number-carried atom binds no {@code String} here ([TSON-JSON] §1.5).
-     */
+    /** A number bound to text holds the number's literal as the document writes it, once the atom has read it. */
     @Test
-    void aNumberCarriedElementBindsNoTextTarget() {
+    void aNumberCarriedElementBindsItsLiteralAsText() {
         Map<String, Class<?>> bindings = new HashMap<>(BINDINGS);
         bindings.put("bag", CountsAsText.class);
-        BindMismatchException e = assertThrows(BindMismatchException.class, () -> compile(bindings));
-        assertTrue(e.getMessage().contains("field 'counts''s element cannot produce java.lang.String"),
-                e.getMessage());
+        JsonCompiledSchema compiled = compile(bindings);
+        String json = BAG.replace("\"counts\": [3, 4]", "\"counts\": [3, -0, 40]");
+        List<Diagnostic> problems = new ArrayList<>();
+        try (ByteSource bytes = ByteSource.of(json)) {
+            JsonReadContext ctx = JsonReadContext.of(new JsonStream(bytes, ProcessorPolicy.defaults(), problems::add),
+                    problems::add);
+            CountsAsText bag = (CountsAsText) compiled.get("bag").read(ctx);
+            assertEquals(List.of(), problems);
+            assertEquals(List.of("3", "-0", "40"), bag.counts());
+        }
+    }
+
+    /** The atom judges the value before its text is bound: a fraction is no {@code int32}, as text or not. */
+    @Test
+    void aNumberBoundToTextIsJudgedByItsAtomFirst() {
+        Map<String, Class<?>> bindings = new HashMap<>(BINDINGS);
+        bindings.put("bag", CountsAsText.class);
+        JsonCompiledSchema compiled = compile(bindings);
+        for (String element : List.of("1.5", "2147483648")) {
+            String json = BAG.replace("\"counts\": [3, 4]", "\"counts\": [3, " + element + "]");
+            List<Diagnostic> problems = new ArrayList<>();
+            try (ByteSource bytes = ByteSource.of(json)) {
+                JsonReadContext ctx = JsonReadContext.of(new JsonStream(bytes, ProcessorPolicy.defaults(),
+                        problems::add), problems::add);
+                assertNull(compiled.get("bag").read(ctx), element);
+                assertEquals("/counts/1", problems.getFirst().path().orElseThrow(), element);
+            }
+        }
     }
 
     /** {@code [int32?]} admits a void element, which an {@code int[]} has nowhere to hold. */

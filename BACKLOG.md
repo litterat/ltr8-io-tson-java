@@ -396,6 +396,12 @@ encodings ([TSON-JSON] §6.1.1).
   `TsonObjectWriter.describing(linked, root)`, writing each `$type` in the scope it is read in, the boundary's by
   the enclosing scope's name (`tson-schema`'s `ExternAdmission` says which), and one per value, a subtype by its
   own name and never inside a wrapper's `$value` ([TSON-JSON] §3.3).
+- [ ] **A number held as text writes JSON that does not read back** ([TSON-JSON] §1.5, §9.2). A `String` component
+  bound at an `int32` or a `number` reads the JSON number's lexeme, and `JsonObjectWriter` writes it back as a JSON
+  string, since the class states no type: `{"n": "80"}` is then refused at the position (`TYPE_MISMATCH`), where the
+  text encoding reads its `n: "80"` back. The same schema-directed writer as the entry above would write the text as
+  the number token it spells, refusing one JSON's grammar cannot hold (`0x50`, `+80`, `1_000`) by name.
+  `CrossEncodingParityTest.aNumberHeldAsTextIsWrittenAsText` pins today's output.
 - [ ] **Relax [TSON-JSON] §3.3's leading-member rule, for Revision 41.** §3.3 requires `$type` (after any `$import`)
   to lead its object; with `meta.record.name_type` admitting `$ref`, `$id` and `$defs` as field names, those sort
   first, so RFC 8785 canonical output of a tagged value — `{"$ref": "#/a", "$type": "sub", …}` — is refused as a
