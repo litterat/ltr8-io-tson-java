@@ -45,12 +45,6 @@ public record DurationType(TypeChain chain,
         @Field("fraction_digits") Optional<Long> fractionDigits,
         @Field("multiple_of") Optional<Duration> multipleOf) implements Atom {
 
-    /** Each bound pair is folded to one bound and compared across its kinds ({@link AtomNarrowing#bound}). */
-    @Override
-    public boolean judgesMovesBetweenGroupOptions() {
-        return true;
-    }
-
     /** {@code duration => !temporal.duration_type {}} -- the unconstrained duration. */
     public static final DurationType UNCONSTRAINED = new DurationType(Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());

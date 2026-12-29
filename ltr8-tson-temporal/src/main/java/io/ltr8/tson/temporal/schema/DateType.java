@@ -27,12 +27,6 @@ public record DateType(TypeChain chain,
                        Optional<LocalDate> max, @Field("exclusive_max") Optional<LocalDate> exclusiveMax)
         implements Atom {
 
-    /** Each bound pair is folded to one bound and compared across its kinds ({@link AtomNarrowing#bound}). */
-    @Override
-    public boolean judgesMovesBetweenGroupOptions() {
-        return true;
-    }
-
     /**
      * Carries {@code @Record} because the inclusive-bounds convenience constructor below is a second
      * public one, and {@code ltr8-bind}'s constructor selection fails outright without it. Mutual exclusion

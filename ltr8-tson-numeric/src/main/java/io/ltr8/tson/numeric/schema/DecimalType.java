@@ -34,12 +34,6 @@ public record DecimalType(TypeChain chain,
         @Field("fraction_digits") Optional<Long> fractionDigits,
         Optional<List<BigDecimal>> members) implements Atom {
 
-    /** Each bound pair is folded to one bound and compared across its kinds ({@link AtomNarrowing#bound}). */
-    @Override
-    public boolean judgesMovesBetweenGroupOptions() {
-        return true;
-    }
-
     /** {@code number => !numeric.decimal_type {}} -- the unconstrained exact number, §5.6's {@code !number}. */
     public static final DecimalType UNCONSTRAINED = new DecimalType(
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
