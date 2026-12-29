@@ -1,12 +1,13 @@
-!!id:"https://tson.io/2027/41/m/http.tn?sha256=b2403a0532f2def289bf31d727b27ddfde4eb2af3693111a7cd5cba7ef530c80"
+!!id:"https://tson.io/2027/41/m/http.tn?sha256=4f7b17ff08b9477fbec36dc705317dff23ad0f657a1c402a45fda0cb94edb58f"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
-  The TSON HTTP library: `media_type`. A schema imports it to write it
-  ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
+  The TSON HTTP library: `media_type` and `media_range`. A schema imports it to
+  write them ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
   """
 !schema {
   @doc:"""
-    The HTTP constructors, each named by its path, `http.media_type_type`.
+    The HTTP constructors, each named by its path, `http.media_type_type` and
+    `http.media_range_type`.
     """
   http => !schema {
     @doc:"""
@@ -14,7 +15,8 @@
       parameters (RFC 9110 §8.3.1): the type and subtype are RFC 6838 §4.2's
       `restricted-name`, and each parameter is a token name, `=` and a token or
       quoted-string value, after a `;` with optional whitespace around it.
-      Nothing beyond US-ASCII. A media range (`text/*`) is not a media type.
+      Nothing beyond US-ASCII. A media range (`text/*`) is not a media type:
+      `media_range` is.
 
       The value is the type, the subtype and a map of parameters: the type,
       subtype and parameter names compare without ASCII case, a quoted value
@@ -36,9 +38,33 @@
       types?:            [text]
       suffixes?:         [text]
     }
+
+    @doc:"""
+      The constructor of `media_range`. One element of an `Accept` field (RFC
+      9110 §12.5.1): `*/*`, `type/*` or `type/subtype`, with parameters as
+      `media_type_type` has them and a weight. The type and subtype are RFC
+      6838 §4.2's `restricted-name` or `*`, and `*` is the type only before a
+      `*` subtype. A parameter named `q`, in any case and wherever it stands, is
+      the weight and no parameter of the range: RFC 9110 §12.4.2's `qvalue`, 0
+      to 1 with up to three decimal places, unquoted, and 1 where it is absent.
+      Nothing beyond US-ASCII, and no `,`: `[media_range]` is an `Accept` list.
+
+      The value is the type, the subtype, a map of parameters and the weight:
+      the parameters compare as a media type's do and the weight as a number,
+      so `text/html;q=0.5` and `TEXT/HTML; Q=0.500` are one value. The
+      canonical text is the range as a media type's canonical text is written,
+      then `;q=` and the weight in the fewest digits where it is not 1.
+      """
+    media_range_type => meta.atom & atom.specification & {
+      spec?: = "https://www.rfc-editor.org/rfc/rfc9110"
+    }
   }
 
   @doc:"A media type without parameters: `text/html`, `application/ld+json`."
   @atom.ordering:NONE @atom.bounded:false
   media_type => !http.media_type_type {}
+
+  @doc:"An element of `Accept`: `*/*`, `text/*;q=0.5`, `text/html;level=1`."
+  @atom.ordering:NONE @atom.bounded:false
+  media_range => !http.media_range_type {}
 }

@@ -788,7 +788,7 @@ binary.tn's `BytesType` in `ltr8-tson-binary`'s `io.ltr8.tson.binary.schema`, te
 `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in `ltr8-tson-temporal`'s
 `io.ltr8.tson.temporal.schema`, net.tn's (`IriType`, `UriType`, `EmailType`, `Cidr4Type`, …) in
 `ltr8-tson-internet`'s `io.ltr8.tson.internet.schema`, uuid.tn's `UuidType` in `io.ltr8.tson.uuid.schema` and
-http.tn's `MediaTypeType` in `io.ltr8.tson.http.schema`. A schema
+http.tn's `MediaTypeType` and `MediaRangeType` in `io.ltr8.tson.http.schema`. A schema
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key
@@ -1177,6 +1177,21 @@ public final class MediaTypeSyntaxException { Reason reason(); int index(); Stri
 // NO_SLASH, MEDIA_RANGE, TYPE_LENGTH, TYPE_CHARACTER, SUBTYPE_LENGTH, SUBTYPE_CHARACTER, TRAILING_WHITESPACE,
 // SEPARATOR, PARAMETER_NAME, UNCLOSED_QUOTE, QUOTED_PAIR, QUOTED_CHARACTER, NO_VALUE, DUPLICATE_PARAMETER
 public final class MediaTypeConstraintException { Constraint constraint(); MediaType mediaType(); }
+
+public final class MediaRange {                      // what !media_range reads to: one element of Accept
+    public String type();  public String subtype();  // lowercase, or "*"
+    public Map<String, String> parameters();         // as a media type's, without the weight
+    public int weight();                             // q in thousandths, 0 to 1000; 1000 where absent
+    public boolean matches(MediaType mediaType);     // the weight plays no part
+}                                                    // equal by value, weight included; toString() is canonical
+public final class AcceptFormat {                    // immutable; from builder(), STANDARD
+    public MediaRange readMediaRange(CharSequence text, int from, int to);  // one element, no ',' outside quotes
+    public Accept readAccept(CharSequence text, int from, int to);          // a whole field's value
+    public void write(StringBuilder sink, MediaRange range);                // the canonical text
+    // Builder: minLength, maxLength (1,024 by default, 8,192 at most), readRefusal, writeRefusal
+}
+public final class AcceptSyntaxException { Reason reason(); int index(); String detail(); }
+// a media type's reasons but MEDIA_RANGE, and WEIGHT: a q value that is no RFC 9110 §12.4.2 qvalue
 ```
 
 `!media_type` reads through a `MediaTypeReader` bound to `HeldMediaTypes.COMMON` and the refusal of
@@ -1184,6 +1199,10 @@ public final class MediaTypeConstraintException { Constraint constraint(); Media
 `MediaTypeParser`; a schema's facet entries are judged at load by the rules `build()` refuses by. With functions that
 capture nothing and return values they hold, `HeldMediaTypes` among them, a parse allocates nothing on success or
 refusal, short of a second parameter.
+
+`!media_range` reads through an `AcceptFormat`'s `readMediaRange` and has no facet: a range always admits parameters
+and a weight, and is held to the format's default 1,024 code points. A `String` component holds the range's text as
+written, judged by the same read; the format's own `readString` judges a whole field and is not used.
 
 ## `io.ltr8.uuid` (module `ltr8-uuid`)
 

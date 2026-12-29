@@ -1,13 +1,14 @@
 package io.ltr8.tson.http;
 
+import io.ltr8.http.AcceptSyntaxException;
 import io.ltr8.http.MediaTypeSyntaxException;
 import io.ltr8.unicode.units.Quote;
 import java.util.Locale;
 
 /**
- * A text {@code ltr8-http} refuses as a media type, in TSON's words: the character by its code point, and the part
- * or the parameter it stands in. The library's refusal holds a reason and an index and nothing of the text, so a
- * length and a parameter's name are read back from the text at the index.
+ * A text {@code ltr8-http} refuses as a media type or a media range, in TSON's words: the character by its code
+ * point, and the part or the parameter it stands in. The library's refusal holds a reason and an index and nothing of
+ * the text, so a length, a parameter's name and a weight are read back from the text at the index.
  */
 final class MediaTypeDiagnostics {
 
@@ -41,6 +42,64 @@ final class MediaTypeDiagnostics {
             case DUPLICATE_PARAMETER -> "has the parameter " + Quote.of(fold(text, index, tokenEnd(text, index, to)))
                     + " twice, and parameters are a map";
         };
+    }
+
+    /**
+     * What is wrong with {@code text} over {@code [from, to)}, refused as a media range with {@code reason} at
+     * {@code index}, in the words of a media type's refusal where the two share a reason.
+     */
+    public static String detail(CharSequence text, int from, int to, AcceptSyntaxException.Reason reason,
+                                int index) {
+        // The library has no reason for a comma: it is refused as the character of a name or a separator, by where it
+        // stands, and wherever it stands it is what ends an element of Accept.
+        if ((reason == AcceptSyntaxException.Reason.TYPE_CHARACTER
+                || reason == AcceptSyntaxException.Reason.SUBTYPE_CHARACTER
+                || reason == AcceptSyntaxException.Reason.SEPARATOR) && index < to && text.charAt(index) == ',') {
+            return "has ',', and a media range is one element of an Accept list, not the list";
+        }
+        return switch (reason) {
+            case NO_SLASH -> "has no '/', and a media range is */*, type/* or type/subtype";
+            case TYPE_LENGTH -> detail(text, from, to, MediaTypeSyntaxException.Reason.TYPE_LENGTH, index);
+            case TYPE_CHARACTER -> index == from && slash(text, from, to) == from + 1 && text.charAt(from) == '*'
+                    ? "has the type '*' before a subtype that is not '*', and only */* has a wildcard type"
+                    : detail(text, from, to, MediaTypeSyntaxException.Reason.TYPE_CHARACTER, index);
+            case SUBTYPE_LENGTH -> detail(text, from, to, MediaTypeSyntaxException.Reason.SUBTYPE_LENGTH, index);
+            case SUBTYPE_CHARACTER -> detail(text, from, to, MediaTypeSyntaxException.Reason.SUBTYPE_CHARACTER, index);
+            case TRAILING_WHITESPACE -> detail(text, from, to, MediaTypeSyntaxException.Reason.TRAILING_WHITESPACE,
+                    index);
+            case SEPARATOR -> detail(text, from, to, MediaTypeSyntaxException.Reason.SEPARATOR, index);
+            case PARAMETER_NAME -> detail(text, from, to, MediaTypeSyntaxException.Reason.PARAMETER_NAME, index);
+            case UNCLOSED_QUOTE -> detail(text, from, to, MediaTypeSyntaxException.Reason.UNCLOSED_QUOTE, index);
+            case QUOTED_PAIR -> detail(text, from, to, MediaTypeSyntaxException.Reason.QUOTED_PAIR, index);
+            case QUOTED_CHARACTER -> detail(text, from, to, MediaTypeSyntaxException.Reason.QUOTED_CHARACTER, index);
+            case NO_VALUE -> detail(text, from, to, MediaTypeSyntaxException.Reason.NO_VALUE, index);
+            case DUPLICATE_PARAMETER -> fold(text, index, tokenEnd(text, index, to)).equals("q")
+                    ? "has two weights, and 'q' is a media range's weight, not one of its parameters"
+                    : detail(text, from, to, MediaTypeSyntaxException.Reason.DUPLICATE_PARAMETER, index);
+            case WEIGHT -> "has the weight " + weight(text, from, to, index) + ", and a weight is 0 to 1 with up to "
+                    + "three decimal places, unquoted (RFC 9110 §12.4.2)";
+        };
+    }
+
+    /** The {@code q} parameter's value, quotes and all, about {@code index}, a character within it. */
+    private static String weight(CharSequence text, int from, int to, int index) {
+        int start = index;
+        while (start > from && text.charAt(start - 1) != '=') {
+            start--;
+        }
+        int end = text.charAt(start) == '"' ? quotedEnd(text, start, to) : tokenEnd(text, start, to);
+        return Quote.of(text, start, end);
+    }
+
+    private static int quotedEnd(CharSequence text, int quote, int to) {
+        for (int i = quote + 1; i < to; i++) {
+            if (text.charAt(i) == '\\') {
+                i++;
+            } else if (text.charAt(i) == '"') {
+                return i + 1;
+            }
+        }
+        return to;
     }
 
     private static String length(String part, int length) {

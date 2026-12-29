@@ -609,9 +609,10 @@ made.
   type in the `ltr8-tson-*` module over it. Adding one is a type in that module's schema document (so a re-stamp and
   Part 2 §13.2's row), a constructor beside the module's others, and a `SPEC-FEEDBACK.md` entry for the Part 2 text.
   - `ltr8-datetime`: `EpochSecondsFormat`, a count of seconds from the epoch, for temporal.tn.
-  - `ltr8-http`: `AcceptFormat`, an `Accept` field's value and one media range of it (RFC 9110 §12.5.1), for http.tn.
-  - `ltr8-jsonpointer`: `JsonPointerFormat` (RFC 6901, the text form and the URI fragment form). No module holds a
-    schema for it: which one does is undecided.
+  - `ltr8-http`: `AcceptFormat`'s whole `Accept` field value (RFC 9110 §12.5.1), for http.tn, where a schema carries
+    the field as one text and not as `[media_range]`.
+  - `ltr8-jsonpointer`: `JsonPointerFormat` (RFC 6901, the text form and the URI fragment form), in a library of
+    its own, `ltr8-tson-jsonpointer`, over `jsonpointer.tn`.
   - `ltr8-http-structuredfields`: RFC 9651's items, lists and dictionaries. The library has no format yet, and its
     values are structured, so what TSON type each becomes is to design.
 
