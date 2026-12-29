@@ -1564,3 +1564,11 @@ the atom's implementation, and each library's document states its own.
 body merges with its source's (#37), that the result IS-A the source, and that a processor refuses a body its family
 holds incoherent and a refinement its family does not hold a narrowing. §5.7's rules per facet kind and §5.5's
 per-family coherence leave Part 2 for each library's document; the kernel's own families keep theirs in Part 2.
+
+**An alternative under consideration, not decided.** That an atom is not refined at all: each named atom is a
+construction of its constructor, stating its own facets (`age => !numeric.integer_type { min: 0  max: 150 }`), and one
+atom is never a subtype of another. Narrowing then has no meaning to state anywhere, and #37 has no case. What goes
+with it is IS-A between atoms, which a subtype record narrowing an atom-typed field (§5.8), a bound on a parameter
+(§5.10) and a tag naming a subtype of a variant (§5.4) each rest on, and the inheritance of a source's facets, which
+an author restates. The kernel's own `enum` and `identifier_ref`, written as refinements of an incomplete instance,
+need another spelling.
