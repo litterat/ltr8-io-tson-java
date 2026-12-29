@@ -1,4 +1,4 @@
-!!id:"https://tson.io/2027/41/m/net.tn?sha256=67d38b85d058b32c7d7283bdd802515282bd0f2afda2cd062301e4f21effbc80"
+!!id:"https://tson.io/2027/41/m/net.tn?sha256=b8714620f713ac5f2343348b466cdf682e08cd91675d25bf4bc47ad6817cae38"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON network library: `email`, `ipv4`, `ipv6`, `cidr4`, `cidr6`, `mac`,
@@ -84,12 +84,12 @@
 
       The value is the name: every spelling of one name is one value, and its
       canonical text has each internationalized label as its U-label.
-      `allow_idn` false admits only names with no internationalized label, in
-      either spelling.
+      `refuse_idn` admits only names with no internationalized label, in either
+      spelling.
       """
     hostname_type => meta.atom & atom.specification & {
-      spec?:      = "https://www.rfc-editor.org/rfc/rfc5890"
-      allow_idn?: boolean ~ true
+      spec?:       = "https://www.rfc-editor.org/rfc/rfc5890"
+      refuse_idn?: boolean ~ false
     }
 
     @doc:"""
@@ -117,29 +117,29 @@
     @doc:"""
       The constructor of `iri` and `iri_reference` (RFC 3987). `schemes` lists
       the admitted schemes, `web => !iri ^ { schemes: [https] }`, and a value
-      with no scheme is outside every list. `allow_relative` admits a relative
-      reference and `allow_fragment` a fragment. An IRI is judged through the
+      with no scheme is outside every list. `refuse_relative` refuses a relative
+      reference and `refuse_fragment` a fragment. An IRI is judged through the
       URI it maps to (RFC 3987 §3.1).
       """
     iri_type => unicode.text_type & atom.specification & {
-      spec?:           = "https://www.rfc-editor.org/rfc/rfc3987"
-      schemes?:        net.scheme_set
-      allow_relative?: boolean ~ true
-      allow_fragment?: boolean ~ true
-      normalization?:  = NONE
+      spec?:            = "https://www.rfc-editor.org/rfc/rfc3987"
+      schemes?:         net.scheme_set
+      refuse_relative?: boolean ~ false
+      refuse_fragment?: boolean ~ false
+      normalization?:   = NONE
     }
 
     @doc:"""
       The constructor of `uri` and `uri_reference`: RFC 3986's grammar,
-      US-ASCII, with `net.iri_type`'s facets. Withdrawing `allow_fragment`
-      beside `allow_relative` leaves an absolute-URI (§4.3).
+      US-ASCII, with `net.iri_type`'s facets. `refuse_fragment` beside
+      `refuse_relative` leaves an absolute-URI (§4.3).
       """
     uri_type => unicode.text_type & atom.specification & {
-      spec?:           = "https://www.rfc-editor.org/rfc/rfc3986"
-      schemes?:        net.scheme_set
-      allow_relative?: boolean ~ true
-      allow_fragment?: boolean ~ true
-      normalization?:  = NONE
+      spec?:            = "https://www.rfc-editor.org/rfc/rfc3986"
+      schemes?:         net.scheme_set
+      refuse_relative?: boolean ~ false
+      refuse_fragment?: boolean ~ false
+      normalization?:   = NONE
     }
   }
 
@@ -184,7 +184,7 @@
 
   @doc:"A URI (RFC 3986 §3): the scheme is required."
   @atom.ordering:NONE @atom.bounded:false
-  uri => !uri_reference ^ { allow_relative: false }
+  uri => !uri_reference ^ { refuse_relative: true }
 
   @doc:"An IRI-reference (RFC 3987 §2.2): an IRI or a relative reference."
   @atom.ordering:NONE @atom.bounded:false
@@ -192,5 +192,5 @@
 
   @doc:"An IRI (RFC 3987 §2.2): the scheme is required."
   @atom.ordering:NONE @atom.bounded:false
-  iri => !iri_reference ^ { allow_relative: false }
+  iri => !iri_reference ^ { refuse_relative: true }
 }

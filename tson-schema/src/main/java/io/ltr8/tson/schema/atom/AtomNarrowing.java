@@ -15,7 +15,7 @@ import java.util.function.BiPredicate;
  * is compared.
  *
  * <p>There is deliberately no helper for a <em>selector</em> facet ({@code complex_type.component},
- * {@code float_type.format}, {@code uuid_type.version}): a selector picks among unordered
+ * {@code float_type.format}): a selector picks among unordered
  * alternatives, so no comparison decides whether swapping one narrows. numeric.tn's {@code ComplexType}
  * records why those are left unchecked rather than pinned.
  *
@@ -162,10 +162,26 @@ public final class AtomNarrowing {
         }
     }
 
-    /** A permission flag ({@code allow_nan} and friends) may be withdrawn but never granted back. */
+    /** A permission ({@code voidable}) may be withdrawn but never granted back. */
     public static void checkOnlyWithdraws(List<String> out, String facet, boolean source, boolean refined) {
         if (refined && !source) {
             out.add(facet + " re-enables what the source forbids");
+        }
+    }
+
+    /**
+     * A flag facet narrows one way, and its name says which: an {@code allow_} flag ({@code allow_parameters}) only
+     * from true to false, a {@code refuse_} flag ({@code refuse_nan}) only from false to true.
+     *
+     * @throws IllegalArgumentException if {@code facet} is neither an {@code allow_} nor a {@code refuse_} flag
+     */
+    public static void checkFlag(List<String> out, String facet, boolean source, boolean refined) {
+        if (facet.startsWith("allow_")) {
+            checkOnlyWithdraws(out, facet, source, refined);
+        } else if (facet.startsWith("refuse_")) {
+            checkOnlyWithdraws(out, facet, !source, !refined);
+        } else {
+            throw new IllegalArgumentException(facet + " is neither an allow_ nor a refuse_ flag");
         }
     }
 

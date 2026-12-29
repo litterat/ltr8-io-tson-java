@@ -37,18 +37,21 @@ public final class BytesTypeConstructor extends AtomTypeConstructor<BytesType, B
                 .writes(String.class, (atom, sink, text) -> atom.format().write(sink, text));
     }
 
-    /** @throws IllegalStateException if the length facets admit no octets, which coherence refuses */
+    /**
+     * @throws IllegalStateException if the length facets admit no octets, or {@code allow_missing_padding} is set
+     *         beside an alphabet that does not take it, which coherence refuses
+     */
     @Override
     public BytesAtom construct(BytesType definition) {
         BytesEncoding encoding = switch (definition.encoding()) {
             case BASE64 -> BytesEncoding.BASE64;
             case BASE64URL -> BytesEncoding.BASE64URL;
             case BASE32 -> BytesEncoding.BASE32;
-            case HEX -> BytesEncoding.BASE16;
+            case BASE16 -> BytesEncoding.BASE16;
         };
         Refusal refusal = new Refusal(definition.maxLength().isPresent() || definition.length().isPresent());
-        BytesFormat.Builder builder = BytesFormat.builder().encoding(encoding).readRefusal(refusal)
-                .writeRefusal(refusal);
+        BytesFormat.Builder builder = BytesFormat.builder().encoding(encoding)
+                .allowMissingPadding(definition.allowMissingPadding()).readRefusal(refusal).writeRefusal(refusal);
         definition.length().ifPresent(builder::length);
         definition.minLength().ifPresent(builder::minLength);
         definition.maxLength().ifPresent(builder::maxLength);
@@ -56,7 +59,7 @@ public final class BytesTypeConstructor extends AtomTypeConstructor<BytesType, B
         try {
             format = builder.build();
         } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("a length facet reached a reader without its coherence check", e);
+            throw new IllegalStateException("a bytes facet reached a reader without its coherence check", e);
         }
         return new BytesAtom(definition, format, methods());
     }

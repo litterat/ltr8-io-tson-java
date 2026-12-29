@@ -975,10 +975,9 @@ class DefinitionResolverTest {
 
     @Test
     void resolvesFloat32AndFloat64FromTheRealCoreTypeLibraryFixture() {
-        // float32 => !float_type { format: BINARY32 } -- never mentions allow_nan/allow_infinity/
-        // allow_subnormal/allow_negative_zero (all `boolean ~ true` in numeric.tn's real float_type),
-        // so this only resolves at all because the compiled RecordBindReader fills in REQUIRED_DEFAULT
-        // fields from the schema itself; previously failed with "missing required field 'allow_nan'".
+        // float32 => !float_type { format: BINARY32 } -- never mentions a refuse_ facet (each
+        // `boolean ~ false` in numeric.tn's real float_type), so this resolves only because the
+        // compiled RecordBindReader fills in REQUIRED_DEFAULT fields from the schema itself.
         SchemaMap schemaMap = schemaMapFromCoreFixture();
         TsonCompiledVocabulary bundledVocabulary = compiledBundled();
         DefinitionResolver instanceResolver = definitionResolverFor(bundledVocabulary, EMPTY_NAMESPACE);
@@ -1030,9 +1029,9 @@ class DefinitionResolverTest {
                 !schema { plain_regex   => !unicode.regex_type {}
                   bounded_regex => !unicode.regex_type { max_length: 40 }
                   plain_uri     => !net.iri_type {}
-                  schemed_uri   => !net.iri_type { allow_relative: false }
+                  schemed_uri   => !net.iri_type { refuse_relative: true }
                   https_uri     => !net.iri_type {
-                    schemes: [https] allow_fragment: false length: 19 } }""").parseSchemaDocument().body();
+                    schemes: [https] refuse_fragment: true length: 19 } }""").parseSchemaDocument().body();
         DefinitionResolver resolver = definitionResolverFor(netCompiled(), EMPTY_NAMESPACE);
 
         assertEquals(RegexType.UNCONSTRAINED, resolver.resolve(schemaMap.declarations().get("plain_regex")));
@@ -1047,7 +1046,7 @@ class DefinitionResolverTest {
         IriType https = (IriType) resolver.resolve(schemaMap.declarations().get("https_uri"));
         assertEquals("https://www.rfc-editor.org/rfc/rfc3987", https.spec());
         assertEquals(Optional.of(List.of("https")), https.schemes());
-        assertFalse(https.allowFragment());
+        assertTrue(https.refuseFragment());
         assertEquals(Optional.of(19L), https.length());
     }
 
@@ -1215,8 +1214,8 @@ class DefinitionResolverTest {
     }
 
     /**
-     * {@code allow_relative} is a permission: a URI-reference may withdraw it and become a URI, and a URI
-     * may not grant it back, which would admit the relative references its source refuses.
+     * {@code refuse_relative} is set but never cleared: a URI-reference may set it and become a URI, and a URI
+     * may not clear it, which would admit the relative references its source refuses.
      */
     @Test
     void iriRefinementMayWithdrawRelativeReferencesButNotRestoreThem() {
@@ -1227,21 +1226,21 @@ class DefinitionResolverTest {
                 !!import:"https://tson.io/2027/41/m/net.tn"
                 !schema {
                   reference => !net.iri_type {}
-                  schemed   => !reference ^ { allow_relative: false }
-                  relaxed   => !iri ^ { allow_relative: true }
+                  schemed   => !reference ^ { refuse_relative: true }
+                  relaxed   => !iri ^ { refuse_relative: false }
                 }""").parseSchemaDocument().body();
         chainNamespace.put("reference", instanceResolver.resolve(schemaMap.declarations().get("reference")));
 
         assertEquals(IriType.IRI, TypeChain.withoutChain(instanceResolver.resolve(schemaMap.declarations().get("schemed"))));
         SchemaValidationException relaxed = assertThrows(SchemaValidationException.class,
                 () -> instanceResolver.resolve(schemaMap.declarations().get("relaxed")));
-        assertTrue(relaxed.getMessage().contains("allow_relative re-enables what the source forbids"),
+        assertTrue(relaxed.getMessage().contains("refuse_relative re-enables what the source forbids"),
                 relaxed.getMessage());
     }
 
     /**
      * {@code schemes} is a member set and may only shrink, compared case-insensitively as RFC 3986 §3.1
-     * compares a scheme; {@code allow_fragment} is a permission, withdrawn and never granted back.
+     * compares a scheme; {@code refuse_fragment} is set and never cleared.
      */
     @Test
     void iriRefinementNarrowsSchemesAndMayWithdrawFragmentsButNotRestoreThem() {
@@ -1254,8 +1253,8 @@ class DefinitionResolverTest {
                   web      => !iri ^ { schemes: [http https] }
                   secure   => !web ^ { schemes: [HTTPS] }
                   ftp      => !web ^ { schemes: [https ftp] }
-                  whole    => !iri ^ { allow_fragment: false }
-                  pointing => !whole ^ { allow_fragment: true }
+                  whole    => !iri ^ { refuse_fragment: true }
+                  pointing => !whole ^ { refuse_fragment: false }
                 }""").parseSchemaDocument().body();
         chainNamespace.put("web", instanceResolver.resolve(schemaMap.declarations().get("web")));
         chainNamespace.put("whole", instanceResolver.resolve(schemaMap.declarations().get("whole")));
@@ -1268,7 +1267,7 @@ class DefinitionResolverTest {
         assertTrue(ftp.getMessage().contains("schemes adds [ftp], which the source does not admit"), ftp.getMessage());
         SchemaValidationException pointing = assertThrows(SchemaValidationException.class,
                 () -> instanceResolver.resolve(schemaMap.declarations().get("pointing")));
-        assertTrue(pointing.getMessage().contains("allow_fragment re-enables what the source forbids"),
+        assertTrue(pointing.getMessage().contains("refuse_fragment re-enables what the source forbids"),
                 pointing.getMessage());
     }
 
@@ -1385,7 +1384,7 @@ class DefinitionResolverTest {
 
         assertEquals(new FloatType(FloatType.Format.BINARY32,
                 Optional.of(new java.math.BigDecimal("0.0")), Optional.empty(),
-                Optional.of(new java.math.BigDecimal("1.0")), Optional.empty(), true, true, true, true),
+                Optional.of(new java.math.BigDecimal("1.0")), Optional.empty(), false, false, false, false, false),
                 TypeChain.withoutChain(probability));
     }
 

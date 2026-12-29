@@ -28,7 +28,7 @@ import java.util.Optional;
  * encoding writes it in. It is a **selector** facet ([TSON-SCHEMA] §5.7): a refinement may neither set nor
  * change it, since an alphabet narrows nothing and an IS-A carrying no narrowing would claim a subtype at
  * positions no base64 reader could honour. Another alphabet is another **instance** --
- * {@code hexdigest => !binary.bytes_type { encoding: HEX  length: 4 }} -- and refining for length inherits the
+ * {@code hexdigest => !binary.bytes_type { encoding: BASE16  length: 4 }} -- and refining for length inherits the
  * alphabet. An encoding whose values are octets ignores the selector entirely and writes them raw.
  *
  * <p><b>Why the type rather than an annotation</b> ([TSON-SCHEMA] §5.5): a container element has no
@@ -43,7 +43,8 @@ import java.util.Optional;
 public record BytesType(TypeChain chain,
         Encoding encoding, Optional<Long> length,
                          @Field("min_length") Optional<Long> minLength,
-                         @Field("max_length") Optional<Long> maxLength) implements Atom {
+                         @Field("max_length") Optional<Long> maxLength,
+                         @Field("allow_missing_padding") boolean allowMissingPadding) implements Atom {
     /** The chain normalised: absent and empty are one list. */
     @Record
     public BytesType {
@@ -51,13 +52,19 @@ public record BytesType(TypeChain chain,
     }
 
     /** This body with an empty IS-A chain -- a value no resolver has placed in one. */
+    public BytesType(Encoding encoding, Optional<Long> length, Optional<Long> minLength, Optional<Long> maxLength,
+            boolean allowMissingPadding) {
+        this(TypeChain.EMPTY, encoding, length, minLength, maxLength, allowMissingPadding);
+    }
+
+    /** This body padded on every read, with an empty IS-A chain. */
     public BytesType(Encoding encoding, Optional<Long> length, Optional<Long> minLength, Optional<Long> maxLength) {
-        this(TypeChain.EMPTY, encoding, length, minLength, maxLength);
+        this(encoding, length, minLength, maxLength, false);
     }
 
     @Override
     public BytesType withChain(TypeChain chain) {
-        return new BytesType(chain, encoding, length, minLength, maxLength);
+        return new BytesType(chain, encoding, length, minLength, maxLength, allowMissingPadding);
     }
 
     /**
@@ -72,7 +79,7 @@ public record BytesType(TypeChain chain,
      * element having no annotation position of its own.
      */
     public enum Encoding {
-        BASE64, BASE64URL, BASE32, HEX
+        BASE64, BASE64URL, BASE32, BASE16
     }
 
     /** The unconstrained octet sequence -- {@code bytes => !binary.bytes_type {}}, base64 by the selector's default. */
@@ -98,7 +105,7 @@ public record BytesType(TypeChain chain,
      * refinement would let an author rebuild it by hand.
      *
      * <p>The remedy names itself in the message: a different alphabet is a different type, declared as a
-     * fresh instance of this constructor ({@code hexbytes => !binary.bytes_type { encoding: HEX }}) rather than as a
+     * fresh instance of this constructor ({@code hexbytes => !binary.bytes_type { encoding: BASE16 }}) rather than as a
      * refinement of one.
      */
     @Override
@@ -118,6 +125,7 @@ public record BytesType(TypeChain chain,
             violations.add("length " + other.length.map(String::valueOf).orElse("(unset)")
                     + " replaces the source's own " + length.get() + "; an exact length is not re-settable");
         }
+        AtomNarrowing.checkFlag(violations, "allow_missing_padding", allowMissingPadding, other.allowMissingPadding);
         return List.copyOf(violations);
     }
 
@@ -127,11 +135,16 @@ public record BytesType(TypeChain chain,
      * <p>The same two length facets, on the same terms as {@link TextType#coherenceCheck} -- minus
      * its {@code length}, which this family does not carry. Lengths count decoded bytes rather than
      * code points, which changes what the numbers mean but not whether a floor above a ceiling admits
-     * anything.
+     * anything. {@code allow_missing_padding} is base64's and base64url's, as {@code ltr8-bytes}'
+     * {@code BytesFormat} takes it, and beside another alphabet it states a form no text of the type has.
      */
     @Override
     public List<String> coherenceCheck() {
         List<String> violations = new ArrayList<>();
+        if (allowMissingPadding && encoding != Encoding.BASE64 && encoding != Encoding.BASE64URL) {
+            violations.add("allow_missing_padding is an option of BASE64 and BASE64URL, and encoding " + encoding
+                    + " does not take it");
+        }
         AtomCoherence.checkNonNegative(violations, "min_length", minLength);
         AtomCoherence.checkNonNegative(violations, "max_length", maxLength);
         AtomCoherence.checkOrdered(violations, "min_length", minLength, "max_length", maxLength);

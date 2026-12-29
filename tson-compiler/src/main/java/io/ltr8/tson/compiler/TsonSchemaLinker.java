@@ -80,6 +80,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.function.Predicate;
@@ -829,8 +830,16 @@ public final class TsonSchemaLinker {
         closure.set(annotated);
         reached.set(new ValuesByName(schema, annotated, declared, values, hops.identities(), hops.atoms()));
 
+        Consumer<Map.Entry<String, UnsupportedOperationException>> unbuilt = gap -> {
+            if (receiver == null) {
+                throw gap.getValue();
+            }
+            receiver.report(TsonDiagnostics.ofSchemaGap(localIdentity(schema), gap.getKey(),
+                    gap.getValue().getMessage(), at(declared, gap.getKey())));
+        };
         TsonSchema linked = new TsonSchema(schema.id(), schema.imports(),
-                entries(annotated, declared, localNames, registry), schema.bootstrap(), registry, schema.contentHash());
+                entries(annotated, declared, localNames, registry, unbuilt), schema.bootstrap(), registry,
+                schema.contentHash());
         if (pending.isEmpty() && (counted == null || !counted.reported()) && HeldValues.anyHeld(schema, localNames)) {
             checkHeldValues(schema, linked, merged, declared, localNames, identifiers, values, hops, receiver);
         }
@@ -840,10 +849,12 @@ public final class TsonSchemaLinker {
     /**
      * The linked schema's entries: each name's final value, with the key annotations {@code annotated} carries, in
      * the entry the merge recorded for it. An atom whose record class a library constructs holds that atom, an
-     * imported one the atom its own schema's link gave it where the value is the same.
+     * imported one the atom its own schema's link gave it where the value is the same. A local atom its library
+     * cannot build yet is handed to {@code unbuilt}, and holds none.
      */
     private static Namespace<Entry> entries(AnnotatedMap<String, Top> annotated, Map<String, Entry> declared,
-                                            Set<String> localNames, TsonSchemaRegistry registry) {
+                                            Set<String> localNames, TsonSchemaRegistry registry,
+                                            Consumer<Map.Entry<String, UnsupportedOperationException>> unbuilt) {
         AnnotatedMap<String, Entry> entries = new AnnotatedMap<>(annotated.size());
         annotated.annotatedEntrySet().forEach(held -> {
             String name = held.getKey().value();
@@ -851,7 +862,14 @@ public final class TsonSchemaLinker {
             // An imported entry keeps its schema's atom where its value is that atom's; a reference whose members this
             // link computed again is a body of this schema's, judged over this closure, and is built here.
             if (held.getValue() instanceof Atom atom && entry.runtime().isEmpty()) {
-                entry = entry.withRuntime(runtime(atom, entry.enumForm(), registry.atoms()));
+                try {
+                    entry = entry.withRuntime(runtime(atom, entry.enumForm(), registry.atoms()));
+                } catch (UnsupportedOperationException gap) {
+                    // An imported one was reported where its own schema linked.
+                    if (localNames.contains(name)) {
+                        unbuilt.accept(Map.entry(name, gap));
+                    }
+                }
             }
             entries.put(name, entry, held.getKey().annotations());
         });

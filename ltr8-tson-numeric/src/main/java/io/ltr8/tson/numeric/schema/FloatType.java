@@ -31,10 +31,11 @@ public record FloatType(TypeChain chain,
         @Field("exclusive_min") Optional<BigDecimal> exclusiveMin,
         Optional<BigDecimal> max,
         @Field("exclusive_max") Optional<BigDecimal> exclusiveMax,
-        @Field("allow_nan") boolean allowNan,
-        @Field("allow_infinity") boolean allowInfinity,
-        @Field("allow_subnormal") boolean allowSubnormal,
-        @Field("allow_negative_zero") boolean allowNegativeZero) implements Atom {
+        @Field("refuse_nan") boolean refuseNan,
+        @Field("refuse_infinity") boolean refuseInfinity,
+        @Field("refuse_overflow") boolean refuseOverflow,
+        @Field("refuse_subnormal") boolean refuseSubnormal,
+        @Field("refuse_negative_zero") boolean refuseNegativeZero) implements Atom {
 
     /**
      * {@code numeric.ieee_format}'s two members §5.6 actually promotes to built-in annotations; numeric.tn also defines
@@ -58,14 +59,14 @@ public record FloatType(TypeChain chain,
 
     /**
      * {@code float32 => !numeric.float_type { format: BINARY32 } }; {@code float64} is the BINARY64 twin -- every other
-     * field left at its default ({@code ~ true} / absent).
+     * field left at its default ({@code ~ false} / absent).
      */
     public static final FloatType FLOAT32 = unconstrained(Format.BINARY32);
     public static final FloatType FLOAT64 = unconstrained(Format.BINARY64);
 
     private static FloatType unconstrained(Format format) {
         return new FloatType(format, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                true, true, true, true);
+                false, false, false, false, false);
     }
 
     /** §5.6's built-in annotation name for this instance's {@link #format}, e.g. {@code !float32}. */
@@ -76,9 +77,7 @@ public record FloatType(TypeChain chain,
     /**
      * {@inheritDoc}
      *
-     * <p>The four {@code allow_*} flags are permissions: a refinement may withdraw one (turning a
-     * value the source admitted into a rejected one) but never grant one back, so {@code true} under
-     * a {@code false} source is the violation and every other combination narrows.
+     * <p>Each {@code refuse_} flag may be set but never cleared ({@link AtomNarrowing#checkFlag}).
      *
      * <p>{@link #format} is left unchecked, as a selector rather than an ordered facet -- see {@link
      * ComplexType} for the reasoning and the spec citation. It is also the one facet a refinement is
@@ -95,10 +94,11 @@ public record FloatType(TypeChain chain,
                 AtomNarrowing.bound(other.min, other.exclusiveMin, "min", "exclusive_min"));
         AtomNarrowing.checkUpper(violations, AtomNarrowing.bound(max, exclusiveMax, "max", "exclusive_max"),
                 AtomNarrowing.bound(other.max, other.exclusiveMax, "max", "exclusive_max"));
-        AtomNarrowing.checkOnlyWithdraws(violations, "allow_nan", allowNan, other.allowNan);
-        AtomNarrowing.checkOnlyWithdraws(violations, "allow_infinity", allowInfinity, other.allowInfinity);
-        AtomNarrowing.checkOnlyWithdraws(violations, "allow_subnormal", allowSubnormal, other.allowSubnormal);
-        AtomNarrowing.checkOnlyWithdraws(violations, "allow_negative_zero", allowNegativeZero, other.allowNegativeZero);
+        AtomNarrowing.checkFlag(violations, "refuse_nan", refuseNan, other.refuseNan);
+        AtomNarrowing.checkFlag(violations, "refuse_infinity", refuseInfinity, other.refuseInfinity);
+        AtomNarrowing.checkFlag(violations, "refuse_overflow", refuseOverflow, other.refuseOverflow);
+        AtomNarrowing.checkFlag(violations, "refuse_subnormal", refuseSubnormal, other.refuseSubnormal);
+        AtomNarrowing.checkFlag(violations, "refuse_negative_zero", refuseNegativeZero, other.refuseNegativeZero);
         return List.copyOf(violations);
     }
 
@@ -116,23 +116,23 @@ public record FloatType(TypeChain chain,
 
     /** This body with an empty IS-A chain -- a value no resolver has placed in one. */
     public FloatType(Format format, Optional<BigDecimal> min, Optional<BigDecimal> exclusiveMin, Optional<BigDecimal> max,
-            Optional<BigDecimal> exclusiveMax, boolean allowNan, boolean allowInfinity, boolean allowSubnormal,
-            boolean allowNegativeZero) {
-        this(TypeChain.EMPTY, format, min, exclusiveMin, max, exclusiveMax, allowNan, allowInfinity, allowSubnormal,
-                allowNegativeZero);
+            Optional<BigDecimal> exclusiveMax, boolean refuseNan, boolean refuseInfinity, boolean refuseOverflow,
+            boolean refuseSubnormal, boolean refuseNegativeZero) {
+        this(TypeChain.EMPTY, format, min, exclusiveMin, max, exclusiveMax, refuseNan, refuseInfinity, refuseOverflow,
+                refuseSubnormal, refuseNegativeZero);
     }
 
     @Override
     public FloatType withChain(TypeChain chain) {
-        return new FloatType(chain, format, min, exclusiveMin, max, exclusiveMax, allowNan, allowInfinity,
-                allowSubnormal, allowNegativeZero);
+        return new FloatType(chain, format, min, exclusiveMin, max, exclusiveMax, refuseNan, refuseInfinity,
+                refuseOverflow, refuseSubnormal, refuseNegativeZero);
     }
 
     /**
      * {@inheritDoc}
      *
-     * <p>Only the bounds. The four {@code allow_*} flags are independent permissions rather than a
-     * range -- withdrawing all of them still leaves every ordinary finite value -- and {@link #format}
+     * <p>Only the bounds. The {@code refuse_} flags are independent rather than a range -- setting all of
+     * them still leaves every ordinary finite value -- and {@link #format}
      * is a selector. A value is judged against each bound rounded once onto the format's grid
      * (numeric.tn's {@code @doc}), so a bound that rounds to an infinity is refused, and so are bounds
      * that leave no value of the grid between them once rounded, though as written they leave some.

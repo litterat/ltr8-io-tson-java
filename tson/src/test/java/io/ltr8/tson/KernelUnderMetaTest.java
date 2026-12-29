@@ -90,7 +90,8 @@ class KernelUnderMetaTest {
         assertEquals(Set.of("date", "time", "datetime", "duration", "period"), rootNames(TsonTemporal.ID));
         assertEquals(Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host",
                 "uri_reference", "uri", "iri_reference", "iri"), rootNames(TsonInternet.ID));
-        assertEquals(Set.of("uuid_type", "uuid"), rootNames(TsonUuid.ID));
+        assertEquals(Set.of("uuid_variant", "uuid_variant_set", "uuid_version_set", "uuid_form", "uuid_type", "uuid"),
+                rootNames(TsonUuid.ID));
         assertEquals(Set.of("media_type"), rootNames(TsonHttp.ID));
         assertEquals(Set.of("deprecated", "title", "comment", "examples"), rootNames(DOCS));
         assertEquals(Set.of(), mapNames(DOCS));
@@ -138,7 +139,7 @@ class KernelUnderMetaTest {
                 """), "a net.tn-only schema may declare the names itself");
         assertEquals(List.of(), problems(TsonUuid.ID, """
                 who => { id: uuid }
-                v4  => !uuid ^ { version: 4 }
+                v4  => !uuid ^ { versions: [4] }
                 """));
         assertEquals(List.of(), problems(TsonHttp.ID, """
                 page => { type: media_type }
@@ -342,7 +343,7 @@ class KernelUnderMetaTest {
     void theBytesFamilyIsBinaryTnsAndNotTheKernels() {
         String kernel = TsonBundledSchemas.META_ID;
         assertFalse(problems(kernel, "blob => { data: bytes }").isEmpty(), "a kernel-only schema has no bytes");
-        assertFalse(problems(kernel, "hex => !binary.bytes_type { encoding: HEX }").isEmpty());
+        assertFalse(problems(kernel, "hex => !binary.bytes_type { encoding: BASE16 }").isEmpty());
         assertEquals(List.of(), problems(kernel, """
                 bytes  => !text ^ { max_length: 64 }
                 binary => !schema { bytes_type => { octets: [meta.count] } }
@@ -351,7 +352,7 @@ class KernelUnderMetaTest {
         for (String imported : List.of(TsonBinary.ID, BundledLibraries.TEST_ID)) {
             assertEquals(List.of(), problems(imported, """
                     digest => !bytes ^ { length: 32 }
-                    hex    => !binary.bytes_type { encoding: HEX  max_length: 16 }
+                    hex    => !binary.bytes_type { encoding: BASE16  max_length: 16 }
                     blob   => { data: bytes  sum: digest  tag: hex }
                     """), imported);
             assertFalse(problems(imported, "bytes => { n: meta.count }").isEmpty(), imported);

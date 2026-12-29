@@ -46,11 +46,11 @@ class FloatTypeConstructorTest {
 
     private static final FloatType BOUNDED32 = new FloatType(FloatType.Format.BINARY32,
             Optional.of(new BigDecimal("-1")), Optional.empty(), Optional.empty(), Optional.of(new BigDecimal("2.5")),
-            true, true, true, true);
+            false, false, false, false, false);
 
     private static FloatType strict(FloatType.Format format) {
-        return new FloatType(format, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false,
-                false, false, false);
+        return new FloatType(format, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), true,
+                true, false, true, true);
     }
 
     private static String written(MethodHandle write, float value) throws Throwable {
@@ -201,7 +201,7 @@ class FloatTypeConstructorTest {
                         () -> { BigDecimal read = (BigDecimal) read32.invokeExact((CharSequence) "1e39"); })
                         .getMessage());
         MethodHandle strict = TextReads.bind(ATOMS.construct(strict(FloatType.Format.BINARY64)), BigDecimal.class);
-        assertEquals("\".nan\" is NaN, not permitted (allow_nan: false)", assertThrows(AtomValidationException.class,
+        assertEquals("\".nan\" is NaN, not permitted (refuse_nan: true)", assertThrows(AtomValidationException.class,
                 () -> { BigDecimal read = (BigDecimal) strict.invokeExact((CharSequence) ".nan"); }).getMessage());
     }
 
@@ -210,13 +210,13 @@ class FloatTypeConstructorTest {
         RuntimeAtom<FloatType, ?> strict = ATOMS.construct(strict(FloatType.Format.BINARY64));
         assertEquals("not NaN", assertThrows(AtomValidationException.class, () -> strict.read(".nan")).expected());
         for (String text : List.of(".inf", "-.inf", "+.infinity")) {
-            assertEquals("\"" + text + "\" is infinite, not permitted (allow_infinity: false)",
+            assertEquals("\"" + text + "\" is infinite, not permitted (refuse_infinity: true)",
                     assertThrows(AtomValidationException.class, () -> strict.read(text)).getMessage());
         }
         MethodHandle write = strict.bindWriterTo(double.class);
-        assertEquals("\".nan\" is NaN, not permitted (allow_nan: false)", assertThrows(AtomValidationException.class,
+        assertEquals("\".nan\" is NaN, not permitted (refuse_nan: true)", assertThrows(AtomValidationException.class,
                 () -> { write.invokeExact(new StringBuilder(), Double.NaN); }).getMessage());
-        assertEquals("\"-.inf\" is infinite, not permitted (allow_infinity: false)",
+        assertEquals("\"-.inf\" is infinite, not permitted (refuse_infinity: true)",
                 assertThrows(AtomValidationException.class,
                         () -> { write.invokeExact(new StringBuilder(), Double.NEGATIVE_INFINITY); }).getMessage());
         for (String text : List.of("0xFF", "0b101", "-0o17")) {
@@ -235,7 +235,7 @@ class FloatTypeConstructorTest {
             RuntimeAtom<FloatType, ?> strict = ATOMS.construct(strict(format));
             for (String text : List.of("1e999", "-1e999", "0x1p99999")) {
                 AtomValidationException refused = assertThrows(AtomValidationException.class, () -> strict.read(text));
-                assertEquals("\"" + text + "\" rounds to an infinity, not permitted (allow_infinity: false)",
+                assertEquals("\"" + text + "\" rounds to an infinity, not permitted (refuse_infinity: true)",
                         refused.getMessage());
                 assertEquals("a finite value", refused.expected());
             }
@@ -309,7 +309,7 @@ class FloatTypeConstructorTest {
                 assertThrows(AtomValidationException.class, () -> strict32.read("1e-40")).expected());
         assertEquals("1e-40", textRead(ATOMS.construct(strict(FloatType.Format.BINARY64))).read("1e-40"));
         FloatType atMostTenth = new FloatType(FloatType.Format.BINARY32, Optional.empty(), Optional.empty(),
-                Optional.of(new BigDecimal("0.1")), Optional.empty(), true, true, true, true);
+                Optional.of(new BigDecimal("0.1")), Optional.empty(), false, false, false, false, false);
         @SuppressWarnings("unchecked")
         RuntimeAtom<FloatType, Float> tenth = (RuntimeAtom<FloatType, Float>) ATOMS.construct(atMostTenth);
         assertEquals("0.1", textRead(tenth).read("0.1"));
@@ -324,7 +324,7 @@ class FloatTypeConstructorTest {
         StringBuilder sink = new StringBuilder("v=");
         AtomValidationException zero = assertThrows(AtomValidationException.class,
                 () -> { write.invokeExact(sink, "-0.0"); });
-        assertEquals("\"-0.0\" is negative zero, not permitted (allow_negative_zero: false)", zero.getMessage());
+        assertEquals("\"-0.0\" is negative zero, not permitted (refuse_negative_zero: true)", zero.getMessage());
         AtomValidationException bound = assertThrows(AtomValidationException.class,
                 () -> { ATOMS.construct(BOUNDED32).bindWriterTo(String.class).invokeExact(sink, "2.5"); });
         assertEquals("\"2.5\" must be strictly less than 2.5", bound.getMessage());
@@ -407,9 +407,9 @@ class FloatTypeConstructorTest {
     @Test
     void anUpperBoundOfZeroAdmitsNegativeZeroAndAnExclusiveOneRefusesBoth() {
         FloatType atMostZero = new FloatType(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(),
-                Optional.of(BigDecimal.ZERO), Optional.empty(), true, true, true, true);
+                Optional.of(BigDecimal.ZERO), Optional.empty(), false, false, false, false, false);
         FloatType belowZero = new FloatType(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.of(BigDecimal.ZERO), true, true, true, true);
+                Optional.empty(), Optional.of(BigDecimal.ZERO), false, false, false, false, false);
         @SuppressWarnings("unchecked")
         RuntimeAtom<FloatType, Double> atMost = (RuntimeAtom<FloatType, Double>) ATOMS.construct(atMostZero);
         @SuppressWarnings("unchecked")
@@ -578,7 +578,7 @@ class FloatTypeConstructorTest {
     private static RuntimeAtom<FloatType, ?> bounded(FloatType.Format format, String min, String exclusiveMin,
             String max, String exclusiveMax) {
         return ATOMS.construct(new FloatType(format, decimal(min), decimal(exclusiveMin), decimal(max),
-                decimal(exclusiveMax), true, true, true, true));
+                decimal(exclusiveMax), false, false, false, false, false));
     }
 
     private static Optional<BigDecimal> decimal(String text) {
@@ -655,10 +655,10 @@ class FloatTypeConstructorTest {
 
     // ── the forms a float reads, its special values, its flags and its bounds ──
 
-    private static FloatType flags(FloatType.Format format, Optional<BigDecimal> min, boolean allowNan,
-            boolean allowInfinity, boolean allowSubnormal, boolean allowNegativeZero) {
-        return new FloatType(format, min, Optional.empty(), Optional.empty(), Optional.empty(), allowNan,
-                allowInfinity, allowSubnormal, allowNegativeZero);
+    private static FloatType flags(FloatType.Format format, Optional<BigDecimal> min, boolean refuseNan,
+            boolean refuseInfinity, boolean refuseOverflow, boolean refuseSubnormal, boolean refuseNegativeZero) {
+        return new FloatType(format, min, Optional.empty(), Optional.empty(), Optional.empty(), refuseNan,
+                refuseInfinity, refuseOverflow, refuseSubnormal, refuseNegativeZero);
     }
 
     private static double readDouble(RuntimeAtom<FloatType, ?> atom, String text) throws Throwable {
@@ -692,19 +692,19 @@ class FloatTypeConstructorTest {
     @Test
     void eachFlagRefusesItsValueAlone() throws Throwable {
         Optional<BigDecimal> none = Optional.empty();
-        RuntimeAtom<FloatType, ?> noNan = ATOMS.construct(flags(FloatType.Format.BINARY64, none, false, true, true,
-                true));
-        assertEquals("\".nan\" is NaN, not permitted (allow_nan: false)",
+        RuntimeAtom<FloatType, ?> noNan = ATOMS.construct(flags(FloatType.Format.BINARY64, none, true, false, false,
+                false, false));
+        assertEquals("\".nan\" is NaN, not permitted (refuse_nan: true)",
                 assertThrows(AtomValidationException.class, () -> noNan.read(".nan")).getMessage());
-        RuntimeAtom<FloatType, ?> noInfinity = ATOMS.construct(flags(FloatType.Format.BINARY64, none, true, false,
-                true, true));
+        RuntimeAtom<FloatType, ?> noInfinity = ATOMS.construct(flags(FloatType.Format.BINARY64, none, false, true,
+                false, false, false));
         assertThrows(AtomValidationException.class, () -> noInfinity.read(".inf"));
-        assertEquals("\"+.inf\" is infinite, not permitted (allow_infinity: false)",
+        assertEquals("\"+.inf\" is infinite, not permitted (refuse_infinity: true)",
                 assertThrows(AtomValidationException.class, () -> noInfinity.read("+.inf")).getMessage());
-        assertThrows(AtomValidationException.class, () -> ATOMS.construct(flags(FloatType.Format.BINARY64, none, true,
-                true, false, true)).read("4.9e-324"));
-        RuntimeAtom<FloatType, ?> noNegativeZero = ATOMS.construct(flags(FloatType.Format.BINARY64, none, true, true,
-                true, false));
+        assertThrows(AtomValidationException.class, () -> ATOMS.construct(flags(FloatType.Format.BINARY64, none,
+                false, false, false, true, false)).read("4.9e-324"));
+        RuntimeAtom<FloatType, ?> noNegativeZero = ATOMS.construct(flags(FloatType.Format.BINARY64, none, false,
+                false, false, false, true));
         assertThrows(AtomValidationException.class, () -> noNegativeZero.read("-0.0"));
         assertEquals(0.0, readDouble(noNegativeZero, "0.0"));
     }
@@ -712,23 +712,41 @@ class FloatTypeConstructorTest {
     @Test
     void aFiniteTextRoundingToAnInfinityIsRefusedWhereOnlyTheInfinitiesAre() {
         for (FloatType.Format format : FloatType.Format.values()) {
-            RuntimeAtom<FloatType, ?> refusing = ATOMS.construct(flags(format, Optional.empty(), true, false, true,
-                    true));
+            RuntimeAtom<FloatType, ?> refusing = ATOMS.construct(flags(format, Optional.empty(), false, true, false,
+                    false, false));
             for (String text : List.of("1e999", "-1e999", "0x1p99999")) {
-                assertEquals("\"" + text + "\" rounds to an infinity, not permitted (allow_infinity: false)",
+                assertEquals("\"" + text + "\" rounds to an infinity, not permitted (refuse_infinity: true)",
                         assertThrows(AtomValidationException.class, () -> refusing.read(text)).getMessage());
             }
         }
     }
 
     @Test
-    void allowInfinityStillRefusesAnInfinityTheBoundAdmits() {
-        assertThrows(AtomValidationException.class, () -> ATOMS.construct(flags(FloatType.Format.BINARY64,
-                Optional.of(BigDecimal.ZERO), true, false, true, true)).read(".inf"));
+    void refuseOverflowRefusesAFiniteTextRoundingToAnInfinityAndReadsTheInfinities() throws Throwable {
+        for (FloatType.Format format : FloatType.Format.values()) {
+            RuntimeAtom<FloatType, ?> refusing = ATOMS.construct(flags(format, Optional.empty(), false, false, true,
+                    false, false));
+            for (String text : List.of("1e999", "-1e999", "0x1p99999")) {
+                AtomValidationException refused = assertThrows(AtomValidationException.class,
+                        () -> refusing.read(text));
+                assertEquals("\"" + text + "\" rounds to an infinity, not permitted (refuse_overflow: true)",
+                        refused.getMessage());
+                assertEquals("a finite value", refused.expected());
+            }
+            assertEquals(Double.POSITIVE_INFINITY, readDouble(refusing, ".inf"));
+            assertEquals(Double.NEGATIVE_INFINITY, readDouble(refusing, "-.inf"));
+        }
+        assertEquals(Double.POSITIVE_INFINITY, readDouble(FLOAT64, "1e999"));
     }
 
     @Test
-    void nanIsOutsideEveryBoundWhateverAllowNanSays() {
+    void refuseInfinityStillRefusesAnInfinityTheBoundAdmits() {
+        assertThrows(AtomValidationException.class, () -> ATOMS.construct(flags(FloatType.Format.BINARY64,
+                Optional.of(BigDecimal.ZERO), false, true, false, false, false)).read(".inf"));
+    }
+
+    @Test
+    void nanIsOutsideEveryBoundWhateverRefuseNanSays() {
         assertEquals(">= 0", assertThrows(AtomValidationException.class,
                 () -> bounded(FloatType.Format.BINARY64, "0", null, null, null).read(".nan")).expected());
         assertThrows(AtomValidationException.class,

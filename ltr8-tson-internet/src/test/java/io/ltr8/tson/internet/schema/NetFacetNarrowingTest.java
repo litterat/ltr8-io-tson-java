@@ -56,23 +56,30 @@ class NetFacetNarrowingTest {
         assertFalse(refine(source, dropped).isEmpty());
     }
 
-    private static UriType uri(List<String> schemes, boolean allowRelative, boolean allowFragment) {
+    private static UriType uri(List<String> schemes, boolean refuseRelative, boolean refuseFragment) {
         return new UriType(UriType.SPEC, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), schemes.isEmpty() ? Optional.empty() : Optional.of(schemes), allowRelative,
-                allowFragment, Normalization.NONE);
+                Optional.empty(), schemes.isEmpty() ? Optional.empty() : Optional.of(schemes), refuseRelative,
+                refuseFragment, Normalization.NONE);
     }
 
-    /**
-     * {@code schemes} only shrinks, compared without case, and {@code allow_relative} and {@code allow_fragment} are
-     * withdrawn, never granted back.
-     */
+    /** {@code schemes} only shrinks, compared without case, and each {@code refuse_} flag is set, never cleared. */
     @Test
-    void aUriTypesSchemesOnlyShrinkAndItsPermissionsAreOnlyWithdrawn() {
-        UriType web = uri(List.of("https", "http"), true, true);
-        assertEquals(List.of(), refine(web, uri(List.of("HTTPS"), false, false)));
-        assertFalse(refine(web, uri(List.of("https", "ftp"), true, true)).isEmpty());
-        assertFalse(refine(uri(List.of(), false, true), uri(List.of(), true, true)).isEmpty());
-        assertFalse(refine(uri(List.of(), true, false), uri(List.of(), true, true)).isEmpty());
+    void aUriTypesSchemesOnlyShrinkAndItsRefusalsAreOnlySet() {
+        UriType web = uri(List.of("https", "http"), false, false);
+        assertEquals(List.of(), refine(web, uri(List.of("HTTPS"), true, true)));
+        assertFalse(refine(web, uri(List.of("https", "ftp"), false, false)).isEmpty());
+        assertEquals(List.of("refuse_relative re-enables what the source forbids"),
+                refine(uri(List.of(), true, false), uri(List.of(), false, false)));
+        assertEquals(List.of("refuse_fragment re-enables what the source forbids"),
+                refine(uri(List.of(), false, true), uri(List.of(), false, false)));
+    }
+
+    @Test
+    void aHostnameRefusesIdnOnceAndNeverAgainAdmitsIt() {
+        HostnameType ascii = new HostnameType(HostnameType.SPEC, true);
+        assertEquals(List.of(), refine(HostnameType.UNCONSTRAINED, ascii));
+        assertEquals(List.of("refuse_idn re-enables what the source forbids"),
+                refine(ascii, HostnameType.UNCONSTRAINED));
     }
 
     /** IPv4 networks from their CIDR text, as {@code cidr4}'s reader produces them. */

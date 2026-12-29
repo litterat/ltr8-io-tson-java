@@ -23,7 +23,7 @@ class BytesDiagnosticTest {
     private static final BytesAtom BASE64 = atom(BytesType.UNCONSTRAINED);
     private static final BytesAtom BASE64URL = atom(BytesType.in(Encoding.BASE64URL));
     private static final BytesAtom BASE32 = atom(BytesType.in(Encoding.BASE32));
-    private static final BytesAtom HEX = atom(BytesType.in(Encoding.HEX));
+    private static final BytesAtom HEX = atom(BytesType.in(Encoding.BASE16));
 
     private static BytesAtom atom(BytesType definition) {
         return BytesTypeConstructor.builder().build().construct(definition);
@@ -132,7 +132,7 @@ class BytesDiagnosticTest {
 
     @Test
     void eachLengthFacetIsWordedInOctets() {
-        BytesAtom min = atom(new BytesType(Encoding.HEX, Optional.empty(), Optional.of(4L),
+        BytesAtom min = atom(new BytesType(Encoding.BASE16, Optional.empty(), Optional.of(4L),
                 Optional.empty()));
         validation(min, "aabb", "\"aabb\" decodes to 2 bytes, less than the minimum 4", "at least 4 bytes");
         BytesAtom max = atom(new BytesType(Encoding.BASE64, Optional.empty(), Optional.empty(),
@@ -146,7 +146,7 @@ class BytesDiagnosticTest {
     /** The bounds are judged before the exact length, so a value outside both is refused by the bound. */
     @Test
     void aBoundIsJudgedBeforeTheExactLength() {
-        BytesAtom all = atom(new BytesType(Encoding.HEX, Optional.of(3L), Optional.of(2L),
+        BytesAtom all = atom(new BytesType(Encoding.BASE16, Optional.of(3L), Optional.of(2L),
                 Optional.of(4L)));
         validation(all, "aa", "\"aa\" decodes to 1 bytes, less than the minimum 2", "at least 2 bytes");
         validation(all, "aabbccddee", "\"aabbccddee\" decodes to 5 bytes, more than the maximum 4", "at most 4 bytes");
@@ -156,7 +156,7 @@ class BytesDiagnosticTest {
     /** A text a length facet refuses is refused for that, whatever else is wrong with it. */
     @Test
     void theLengthIsJudgedBeforeTheAlphabet() {
-        BytesAtom min = atom(new BytesType(Encoding.HEX, Optional.empty(), Optional.of(4L),
+        BytesAtom min = atom(new BytesType(Encoding.BASE16, Optional.empty(), Optional.of(4L),
                 Optional.empty()));
         validation(min, "zz", "\"zz\" decodes to 1 bytes, less than the minimum 4", "at least 4 bytes");
     }

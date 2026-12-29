@@ -1,4 +1,4 @@
-!!id:"https://tson.io/2027/41/m/binary.tn?sha256=9f0ff753a0290b6d7a05782ba810425c596670044d153a2acd30af60197bf7d3"
+!!id:"https://tson.io/2027/41/m/binary.tn?sha256=108bfc9e27c50ff6a9a4d176d4e5354ecc6107aaaa938154f675ceac37b89412"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON binary library: `bytes`, an octet sequence, and its constructor. A
@@ -9,22 +9,24 @@
     The binary constructors, each named by its path, `binary.bytes_type`.
     """
   binary => !schema {
-    @doc:"RFC 4648's base encodings; HEX is its base16."
-    bytes_encoding => !enum [BASE64 BASE64URL BASE32 HEX]
+    @doc:"RFC 4648's base encodings; BASE16 is hex."
+    bytes_encoding => !enum [BASE64 BASE64URL BASE32 BASE16]
 
     @doc:"""
       The constructor of `bytes`. The value is the octets: equality and the
       length facets are over octets, never a spelling, so
       `sha256 => !bytes ^ { length: 32 }` is 32 octets. `encoding` picks the
       alphabet a text encoding spells them in and changes no value; another
-      alphabet is another instance, `!binary.bytes_type { encoding: HEX }`
-      ([TSON-SCHEMA] §5.5).
+      alphabet is another instance, `!binary.bytes_type { encoding: BASE16 }`.
+      `allow_missing_padding` reads a base64 or base64url text whose last
+      quantum is short of its `=`; a write pads always ([TSON-SCHEMA] §5.5).
       """
     bytes_type => meta.atom & {
-      encoding?:   binary.bytes_encoding ~ BASE64
-      length?:     meta.count
-      min_length?: meta.count
-      max_length?: meta.count
+      encoding?:              binary.bytes_encoding ~ BASE64
+      length?:                meta.count
+      min_length?:            meta.count
+      max_length?:            meta.count
+      allow_missing_padding?: boolean ~ false
     }
   }
 

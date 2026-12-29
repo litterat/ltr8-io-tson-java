@@ -133,8 +133,6 @@ class AtomCoherenceTest {
 
     /** The IPv6 twin, over the 128 bits its own {@code @doc} names -- where a /40 is perfectly ordinary. */
 
-    /** RFC 9562's version field is four bits, so a version past them admits no UUID. */
-
     // ── Families with nothing orderable to contradict ─────────────────────────
 
     /**

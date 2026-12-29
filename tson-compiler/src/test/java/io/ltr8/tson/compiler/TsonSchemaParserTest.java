@@ -1081,8 +1081,8 @@ class TsonSchemaParserTest {
         assertEquals(25, net.body().declarations().size());
         assertTrue(net.body().declarations().containsKey("net.uri_type"));
         SchemaDocument uuid = parse(BundledTexts.text("uuid.tn"));
-        // The constructor and its instance, both at the root.
-        assertEquals(2, uuid.body().declarations().size());
+        // The constructor, its instance and the four types its facets are typed by, all at the root.
+        assertEquals(6, uuid.body().declarations().size());
         SchemaDocument http = parse(BundledTexts.text("http.tn"));
         // The map `http` and its one member, and the instance at the root.
         assertEquals(3, http.body().declarations().size());

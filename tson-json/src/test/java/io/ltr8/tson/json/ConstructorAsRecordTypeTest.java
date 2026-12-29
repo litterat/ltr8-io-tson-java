@@ -56,10 +56,10 @@ class ConstructorAsRecordTypeTest {
     @Test
     void aConstructorTypedFieldHoldsADeclarationInTheTree() {
         Tson tson = tson();
-        assertEquals(List.of(), tson.validate(HEAD + "!holder { spec: { version: 4 } }"));
-        assertEquals(List.of(), tson.validate(HEAD + "!holder { spec: !uuid_type { version: 4 } }"));
-        assertEquals(List.of(), tson.validate(HEAD + "!specs [{ version: 4 } {}]"));
-        assertEquals(List.of(), tson.validate(HEAD + "!box_spec { v: { version: 4 } }"));
+        assertEquals(List.of(), tson.validate(HEAD + "!holder { spec: { versions: [4] } }"));
+        assertEquals(List.of(), tson.validate(HEAD + "!holder { spec: !uuid_type { versions: [4] } }"));
+        assertEquals(List.of(), tson.validate(HEAD + "!specs [{ versions: [4] } {}]"));
+        assertEquals(List.of(), tson.validate(HEAD + "!box_spec { v: { versions: [4] } }"));
 
         List<Diagnostic> problems = tson.validate(HEAD + "!holder { spec: { nope: 4 } }");
         assertEquals(1, problems.size(), problems::toString);
@@ -69,9 +69,9 @@ class ConstructorAsRecordTypeTest {
     @Test
     void aConstructorTypedFieldBindsTheConstructorsModelClass() {
         ConstructorHolder held = assertInstanceOf(ConstructorHolder.class, tson().objectReader().withSchema(ID)
-                .readAs("{ spec: { version: 4 } }", "holder", Object.class));
+                .readAs("{ spec: { versions: [4] } }", "holder", Object.class));
 
-        assertEquals(Optional.of(4L), held.spec().version());
+        assertEquals(Optional.of(List.of(4L)), held.spec().versions());
         assertInstanceOf(UuidType.class, held.spec());
     }
 
@@ -92,7 +92,7 @@ class ConstructorAsRecordTypeTest {
         Tson tson = tson();
         Json json = Json.of(tson.schemaRegistry());
 
-        assertEquals(List.of(), json.validate("{\"spec\": {\"version\": 4}}", ID, "holder"));
+        assertEquals(List.of(), json.validate("{\"spec\": {\"versions\": [4]}}", ID, "holder"));
         assertEquals(List.of(), json.validate("{\"t\": \"uuid_type\"}", ID, "pick"));
         List<Diagnostic> problems = json.validate("{\"spec\": {\"nope\": 4}}", ID, "holder");
         assertEquals(Diagnostic.Code.UNRECOGNIZED_FIELD, problems.getFirst().code(), problems::toString);

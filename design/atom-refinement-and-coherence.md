@@ -30,7 +30,11 @@ refinement narrows (`Atom.constraintsCheck`) and that a body's own facets admit 
 - A network family's `within`/`excluding` pair is judged for emptiness by the family's own `coherenceCheck`
   (`NetworkCoherence.checkAdmitsAValue`, `ltr8-tson-internet`'s), never by the linker or the resolver; its prefix
   bounds fold in.
-- Unchecked by design: `pattern` against `pattern` (and `pattern` emptiness), selector facets.
+- Unchecked by design: `pattern` against `pattern` (and `pattern` emptiness), selector facets. A selector of a
+  spelling (`bytes_type.encoding`, `uuid_type.form`) is no narrowing and never moves.
+- A flag facet's direction is its prefix, judged in one place (`AtomNarrowing.checkFlag`): an `allow_` flag only
+  falls to false, a `refuse_` flag only rises to true. A flag of neither prefix is refused there, so a new facet
+  cannot get a direction by accident.
 - `!T ^ { … }` over a type built by a constructor that is or IS-A `meta.array` or `meta.map` is judged by
   `CollectionFacets` over the two **bound** bodies, a namespace type's as the map `NamespaceBody.read()` states, so a
   facet neither wrote compares at its default: bounds move inward, a type slot and `ordered` are restated only,
@@ -103,9 +107,12 @@ Related: `design/schema-resolution.md` (the resolution phase and its exception b
   answers disjointness and exposes no complement to build containment from, so having the engine is not having
   the oracle — which is also why `unicode.text_type.members` takes the identity-only rule rather than the subset rule
   the numeric tiers use: one rule for a position whose other half cannot be narrowed) and **selector** facets
-  (`component`/`format`/`encoding`/`version`) — numeric.tn's own prose calls a selector swap a narrowing, so
+  (`component`/`format`) — numeric.tn's own prose calls a selector swap a narrowing, so
   rejecting one would reject a documented construct — §5.7 states the rule per facet kind, and a selector is
-  settable where the source leaves it at the constructor's default, identity-only once bound. An
+  settable where the source leaves it at the constructor's default, identity-only once bound. A selector that picks
+  a spelling (`binary.bytes_type.encoding`, `uuid_type.form`) is identity-only outright: it narrows nothing, so
+  another spelling is another instance. `uuid_type`'s `variants` and `versions` are member sets, and the
+  `allow_`/`refuse_` flags narrow by their prefix (`AtomNarrowing.checkFlag`). An
   `unicode.identifier_type`'s **profile** facets are identity-only outright, default or not: setting an addition set the
   source left unset widens the profile, so no set-once form of the rule is sound (`IdentifierType`). Every text
   family's `normalization` is identity-only on the same terms (`TextType`): turning folding on would make

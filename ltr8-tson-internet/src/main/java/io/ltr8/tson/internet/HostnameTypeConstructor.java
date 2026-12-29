@@ -15,8 +15,8 @@ import io.ltr8.unicode.units.Quote;
 
 /**
  * net.tn's {@code hostname_type} as the atom held in a definition's place: its natural type {@link HostName}, written
- * as its canonical text, the U-labels, and the text as written. {@code allow_idn} is the format's option under its
- * own name, and both default to true.
+ * as its canonical text, the U-labels, and the text as written. {@code refuse_idn} is the format's {@code allowIdn}
+ * negated.
  */
 public final class HostnameTypeConstructor
         extends AtomTypeConstructor<HostnameType, HostnameTypeConstructor.HostnameAtom> {
@@ -37,8 +37,8 @@ public final class HostnameTypeConstructor
 
     @Override
     public HostnameAtom construct(HostnameType definition) {
-        HostNameFormat format = HostNameFormat.builder().allowIdn(definition.allowIdn()).readRefusal(Refusal.INSTANCE)
-                .writeRefusal(Refusal.INSTANCE).build();
+        HostNameFormat format = HostNameFormat.builder().allowIdn(!definition.refuseIdn())
+                .readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE).build();
         return new HostnameAtom(definition, format, methods());
     }
 
@@ -88,7 +88,7 @@ public final class HostnameTypeConstructor
             return switch (constraint) {
                 case ALLOW_IDN -> new AtomValidationException(Quote.of(text, from, to)
                         + " is an internationalized host name, and this type admits only names of ASCII labels "
-                        + "(allow_idn: false)", "a host name with no internationalized label");
+                        + "(refuse_idn: true)", "a host name with no internationalized label");
             };
         }
 

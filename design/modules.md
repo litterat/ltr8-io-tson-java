@@ -225,8 +225,8 @@ module has a real `module-info.java`; module names mirror each module's root exp
   one text form, and `UuidParser`, which admits only the variants and versions given) and functions over that value
   (variant, version, timestamp, octets, octet order), never generation. It depends on nothing. It exists because
   `UUID.fromString` is another grammar (it takes `1-2-3-4-5`), so uuid.tn's `uuid` family judges the text and its
-  `version` facet through a `UuidParser`. `ltr8-tson-uuid` requires it, not transitively: the family's value is the
-  JDK's, so no public signature names the library.
+  `variants` and `versions` facets through a `UuidParser`. `ltr8-tson-uuid` requires it, not transitively: the
+  family's value is the JDK's, so no public signature names the library.
 - **`ltr8-datetime`** — not a module of this build: the library `io.ltr8:ltr8-datetime`, of its own
   repository. **Only** `io.ltr8.datetime`: RFC 3339's `full-date`, `full-time` and `date-time`, and its
   Appendix A `duration` cut as XML Schema cuts it, `dayTimeDuration` and `yearMonthDuration`, which is the line

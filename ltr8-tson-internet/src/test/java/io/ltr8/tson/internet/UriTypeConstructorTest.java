@@ -43,16 +43,16 @@ class UriTypeConstructorTest {
 
     private static final IriFormat URI_GRAMMAR = IriFormat.builder().grammar(Iri.Grammar.URI).build();
 
-    private static final UriType HTTPS = facets(null, null, null, null, List.of("HTTPS"), false, true);
-    private static final UriType NO_FRAGMENT = facets(null, null, null, null, null, true, false);
-    private static final UriType SHORT = facets(null, 20L, null, null, null, true, true);
-    private static final UriType PATHS = facets(null, null, null, "/.*", null, true, true);
+    private static final UriType HTTPS = facets(null, null, null, null, List.of("HTTPS"), true, false);
+    private static final UriType NO_FRAGMENT = facets(null, null, null, null, null, false, true);
+    private static final UriType SHORT = facets(null, 20L, null, null, null, false, false);
+    private static final UriType PATHS = facets(null, null, null, "/.*", null, false, false);
 
     private static UriType facets(Long minLength, Long maxLength, Long length, String pattern, List<String> schemes,
-            boolean allowRelative, boolean allowFragment) {
+            boolean refuseRelative, boolean refuseFragment) {
         return new UriType(UriType.SPEC, Optional.ofNullable(minLength), Optional.ofNullable(maxLength),
                 Optional.ofNullable(length), Optional.ofNullable(pattern), Optional.empty(),
-                Optional.ofNullable(schemes), allowRelative, allowFragment, Normalization.NONE);
+                Optional.ofNullable(schemes), refuseRelative, refuseFragment, Normalization.NONE);
     }
 
     private static UriAtom atom(UriType definition) {
@@ -156,32 +156,32 @@ class UriTypeConstructorTest {
     @Test
     void eachFacetAdmitsWhatItDoesNotRefuse() {
         assertEquals(reference("https://example.com/"),
-                atom(facets(20L, null, null, null, null, true, true)).read("https://example.com/"));
-        assertEquals(reference("urn:x"), atom(facets(null, 6L, null, null, null, true, true)).read("urn:x"));
+                atom(facets(20L, null, null, null, null, false, false)).read("https://example.com/"));
+        assertEquals(reference("urn:x"), atom(facets(null, 6L, null, null, null, false, false)).read("urn:x"));
         assertEquals(reference("https://example.com/"),
-                atom(facets(null, null, null, "https://.*", null, true, true)).read("https://example.com/"));
+                atom(facets(null, null, null, "https://.*", null, false, false)).read("https://example.com/"));
         assertEquals(reference("https://example.com"),
-                atom(facets(null, null, 19L, null, null, true, true)).read("https://example.com"));
+                atom(facets(null, null, 19L, null, null, false, false)).read("https://example.com"));
     }
 
     @Test
     void schemesAdmitAnyMemberWhateverItsCaseAndRefuseTheRest() {
-        UriType https = facets(null, null, null, null, List.of("https"), true, true);
+        UriType https = facets(null, null, null, null, List.of("https"), false, false);
         assertEquals(reference("https://example.com/"), atom(https).read("https://example.com/"));
         readRefusal(AtomValidationException.class, https, "http://example.com/");
         readRefusal(AtomValidationException.class, https, "foo/bar");
         // RFC 3986 §3.1: a scheme is compared case-insensitively.
-        UriType web = facets(null, null, null, null, List.of("http", "https"), false, true);
+        UriType web = facets(null, null, null, null, List.of("http", "https"), true, false);
         assertEquals(reference("HTTPS://example.com/"), atom(web).read("HTTPS://example.com/"));
         assertEquals(reference("http://example.com/"), atom(web).read("http://example.com/"));
         assertEquals("scheme one of (http, https)",
                 readRefusal(AtomValidationException.class, web, "ftp://example.com/").expected());
     }
 
-    /** {@code allow_fragment} withdrawn refuses a fragment, an empty one included. */
+    /** {@code refuse_fragment} refuses a fragment, an empty one included. */
     @Test
-    void allowFragmentWithdrawnRefusesAFragment() {
-        UriType none = facets(null, null, null, null, null, false, false);
+    void refuseFragmentRefusesAFragment() {
+        UriType none = facets(null, null, null, null, null, true, true);
         assertEquals(reference("https://example.com/a?x=1"), atom(none).read("https://example.com/a?x=1"));
         assertEquals("no fragment",
                 readRefusal(AtomValidationException.class, none, "https://example.com/a#top").expected());
@@ -295,7 +295,7 @@ class UriTypeConstructorTest {
 
     @Test
     void anEmptySchemeListIsAnInvariantBroken() {
-        assertThrows(IllegalStateException.class, () -> atom(facets(null, null, null, null, List.of(), true, true)));
+        assertThrows(IllegalStateException.class, () -> atom(facets(null, null, null, null, List.of(), false, false)));
     }
 
     @Test

@@ -68,8 +68,9 @@ public final class FloatTypeConstructor
         FloatFormat.Builder builder = FloatFormat.builder()
                 .width(binary32 ? FloatFormat.Width.BINARY32 : FloatFormat.Width.BINARY64).allowPlusSign(true)
                 .allowLeadingPoint(true).allowSeparators(true).allowHexFloats(true)
-                .allowNan(definition.allowNan()).allowInfinity(definition.allowInfinity())
-                .refuseSubnormal(!definition.allowSubnormal()).refuseNegativeZero(!definition.allowNegativeZero())
+                .allowNan(!definition.refuseNan()).allowInfinity(!definition.refuseInfinity())
+                .refuseOverflow(definition.refuseOverflow()).refuseSubnormal(definition.refuseSubnormal())
+                .refuseNegativeZero(definition.refuseNegativeZero())
                 .maxLength(LimitsPolicy.MOST_NUMERIC_LITERAL_LENGTH)
                 .readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE);
         definition.min().ifPresent(builder::min);
@@ -113,7 +114,7 @@ public final class FloatTypeConstructor
 
         /**
          * The family's, whatever the facets: a NaN or an infinity has no number spelling in JSON, and a definition
-         * withdrawing both still reads a hex-float from a string ([TSON-JSON] §5.4), so no float has a class.
+         * refusing both still reads a hex-float from a string ([TSON-JSON] §5.4), so no float has a class.
          */
         @Override
         public AtomCarriage carriage() {
@@ -203,8 +204,8 @@ public final class FloatTypeConstructor
         }
 
         private static RuntimeException special(String quoted, boolean nan) {
-            return nan ? new AtomValidationException(quoted + " is NaN, not permitted (allow_nan: false)", "not NaN")
-                    : new AtomValidationException(quoted + " is infinite, not permitted (allow_infinity: false)",
+            return nan ? new AtomValidationException(quoted + " is NaN, not permitted (refuse_nan: true)", "not NaN")
+                    : new AtomValidationException(quoted + " is infinite, not permitted (refuse_infinity: true)",
                             "a finite value");
         }
 
@@ -226,17 +227,18 @@ public final class FloatTypeConstructor
             String quoted = Quote.of(text, begin, end);
             return switch (constraint) {
                 case REFUSE_NEGATIVE_ZERO -> new AtomValidationException(quoted
-                        + " is negative zero, not permitted (allow_negative_zero: false)", "not negative zero");
+                        + " is negative zero, not permitted (refuse_negative_zero: true)", "not negative zero");
                 case REFUSE_SUBNORMAL -> new AtomValidationException(quoted
-                        + " is a subnormal value, not permitted (allow_subnormal: false)", "not a subnormal value");
-                case REFUSE_OVERFLOW -> overflow(quoted);
+                        + " is a subnormal value, not permitted (refuse_subnormal: true)", "not a subnormal value");
+                case REFUSE_OVERFLOW -> overflow(quoted, format);
                 default -> new IllegalStateException(constraint + " refused a float with no such option");
             };
         }
 
-        private static RuntimeException overflow(String quoted) {
-            return new AtomValidationException(quoted + " rounds to an infinity, not permitted (allow_infinity: false)",
-                    "a finite value");
+        /** The format refuses an overflow where it reads no infinity, whatever {@code refuse_overflow} is. */
+        private static RuntimeException overflow(String quoted, FloatFormat format) {
+            return new AtomValidationException(quoted + " rounds to an infinity, not permitted ("
+                    + (format.allowInfinity() ? "refuse_overflow" : "refuse_infinity") + ": true)", "a finite value");
         }
 
         @Override

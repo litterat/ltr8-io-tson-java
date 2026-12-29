@@ -33,19 +33,38 @@ class BytesTypeTest {
 
     @Test
     void anExactLengthOutsideTheRangeAdmitsNothing() {
-        assertViolation(new BytesType(Encoding.HEX, some(8), NONE, some(4)).coherenceCheck(),
+        assertViolation(new BytesType(Encoding.BASE16, some(8), NONE, some(4)).coherenceCheck(),
                 "length 8 is above max_length 4");
-        assertViolation(new BytesType(Encoding.HEX, some(2), some(4), NONE).coherenceCheck(),
+        assertViolation(new BytesType(Encoding.BASE16, some(2), some(4), NONE).coherenceCheck(),
                 "length 2 is below min_length 4");
-        assertEquals(List.of(), new BytesType(Encoding.HEX, some(4), some(4), some(4)).coherenceCheck());
+        assertEquals(List.of(), new BytesType(Encoding.BASE16, some(4), some(4), some(4)).coherenceCheck());
     }
 
     /** An alphabet narrows nothing, so a refinement that changes it claims an IS-A with no narrowing. */
     @Test
     void anEncodingIsNoRefinement() {
-        assertViolation(BytesType.UNCONSTRAINED.constraintsCheck(BytesType.in(Encoding.HEX)),
-                "encoding HEX replaces the source's own BASE64");
+        assertViolation(BytesType.UNCONSTRAINED.constraintsCheck(BytesType.in(Encoding.BASE16)),
+                "encoding BASE16 replaces the source's own BASE64");
         assertEquals(List.of(), BytesType.UNCONSTRAINED.constraintsCheck(
                 new BytesType(Encoding.BASE64, some(32), NONE, NONE)));
+    }
+
+    @Test
+    void missingPaddingIsAdmittedOnlyBesideABase64Alphabet() {
+        for (Encoding encoding : List.of(Encoding.BASE64, Encoding.BASE64URL)) {
+            assertEquals(List.of(), new BytesType(encoding, NONE, NONE, NONE, true).coherenceCheck());
+        }
+        for (Encoding encoding : List.of(Encoding.BASE32, Encoding.BASE16)) {
+            assertEquals(List.of("allow_missing_padding is an option of BASE64 and BASE64URL, and encoding "
+                    + encoding + " does not take it"), new BytesType(encoding, NONE, NONE, NONE, true).coherenceCheck());
+        }
+    }
+
+    @Test
+    void missingPaddingIsWithdrawnButNeverGrantedBack() {
+        BytesType lenient = new BytesType(Encoding.BASE64, NONE, NONE, NONE, true);
+        assertEquals(List.of(), lenient.constraintsCheck(BytesType.UNCONSTRAINED));
+        assertEquals(List.of("allow_missing_padding re-enables what the source forbids"),
+                BytesType.UNCONSTRAINED.constraintsCheck(lenient));
     }
 }

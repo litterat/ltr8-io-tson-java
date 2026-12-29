@@ -63,9 +63,9 @@ class ChoiceDisjointnessTest {
                         new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES)));
     }
 
-    private static FloatType float64(boolean allowNan, boolean allowInfinity) {
+    private static FloatType float64(boolean refuseNan, boolean refuseInfinity) {
         return new FloatType(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), allowNan, allowInfinity, true, true);
+                Optional.empty(), refuseNan, refuseInfinity, false, false, false);
     }
 
     private TypeRef mapKeyedBy(String name, TypeRef key) {
@@ -116,7 +116,7 @@ class ChoiceDisjointnessTest {
     void oneSameClassPairMakesTheWholeChoiceNotDisjoint() {
         TypeRef i = atom("integer", IntegerType.UNCONSTRAINED);
         TypeRef t = atom("text", TextType.UNCONSTRAINED);
-        TypeRef u = atom("id", new UuidType(Optional.empty()));
+        TypeRef u = atom("id", UuidType.UNCONSTRAINED);
         // integer vs text: distinct; but uuid and text are both string-class -> whole choice false.
         assertFalse(disjoint(i, t, u));
     }
@@ -155,7 +155,7 @@ class ChoiceDisjointnessTest {
 
     @Test
     void stringFormAtomFamiliesShareTheStringClass() {
-        TypeRef u = atom("id", new UuidType(Optional.empty()));
+        TypeRef u = atom("id", UuidType.UNCONSTRAINED);
         TypeRef t = atom("text", TextType.UNCONSTRAINED);
         assertFalse(disjoint(u, t));
     }
@@ -231,11 +231,11 @@ class ChoiceDisjointnessTest {
     void anApproximateAtomHasNoClassWhateverItsFacets() {
         TypeRef t = atom("text", TextType.UNCONSTRAINED);
         TypeRef i = atom("integer", IntegerType.UNCONSTRAINED);
-        assertFalse(disjoint(atom("float64", float64(true, true)), t));
-        assertFalse(disjoint(atom("strict", float64(false, false)), t));
-        assertFalse(disjoint(atom("strict", float64(false, false)), i));
-        assertFalse(disjoint(atom("nan_only", float64(true, false)), t));
-        assertFalse(disjoint(atom("inf_only", float64(false, true)), t));
+        assertFalse(disjoint(atom("float64", float64(false, false)), t));
+        assertFalse(disjoint(atom("strict", float64(true, true)), t));
+        assertFalse(disjoint(atom("strict", float64(true, true)), i));
+        assertFalse(disjoint(atom("nan_only", float64(false, true)), t));
+        assertFalse(disjoint(atom("inf_only", float64(true, false)), t));
     }
 
     /**

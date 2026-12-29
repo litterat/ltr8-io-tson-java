@@ -175,13 +175,14 @@ class NumericCoherenceTest {
     @Test
     void floatRejectsAnEmptyRange() {
         assertViolation(new FloatType(FloatType.Format.BINARY64, Optional.of(BigDecimal.TEN), Optional.empty(),
-                Optional.of(BigDecimal.ONE), Optional.empty(), true, true, true, true), "min 10 is above max 1");
+                Optional.of(BigDecimal.ONE), Optional.empty(), false, false, false, false, false),
+                "min 10 is above max 1");
     }
 
     private static FloatType floatBounded(FloatType.Format format, String min, String exclusiveMin, String max,
             String exclusiveMax) {
-        return new FloatType(format, decimal(min), decimal(exclusiveMin), decimal(max), decimal(exclusiveMax), true,
-                true, true, true);
+        return new FloatType(format, decimal(min), decimal(exclusiveMin), decimal(max), decimal(exclusiveMax), false,
+                false, false, false, false);
     }
 
     private static Optional<BigDecimal> decimal(String text) {
@@ -210,14 +211,11 @@ class NumericCoherenceTest {
         assertCoherent(floatBounded(FloatType.Format.BINARY32, "0.1", null, "0.10000000001", null));
     }
 
-    /**
-     * The {@code allow_*} flags are independent permissions, not a range: withdrawing all four still
-     * leaves every ordinary finite value.
-     */
+    /** Setting every {@code refuse_} flag still leaves every ordinary finite value. */
     @Test
-    void floatWithdrawingEveryPermissionIsCoherent() {
+    void floatRefusingEverythingItCanIsCoherent() {
         assertCoherent(new FloatType(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty(), false, false, false, false));
+                Optional.empty(), Optional.empty(), true, true, true, true, true));
     }
 
     /** A selector picks among unordered alternatives, so no two selections contradict. */

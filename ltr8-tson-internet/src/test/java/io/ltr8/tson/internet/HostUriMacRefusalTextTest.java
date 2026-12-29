@@ -26,7 +26,7 @@ class HostUriMacRefusalTextTest {
 
     private static final AtomConstructors ATOMS = TsonInternet.LIBRARY.atoms().constructors();
     private static final RuntimeAtom<?, ?> HOSTNAME = ATOMS.instance("hostname");
-    private static final RuntimeAtom<?, ?> ASCII_HOSTNAME = ATOMS.construct(new HostnameType(HostnameType.SPEC, false));
+    private static final RuntimeAtom<?, ?> ASCII_HOSTNAME = ATOMS.construct(new HostnameType(HostnameType.SPEC, true));
     private static final RuntimeAtom<?, ?> HOST = ATOMS.instance("host");
     private static final RuntimeAtom<?, ?> URI = ATOMS.instance("uri");
     private static final RuntimeAtom<?, ?> URI_REFERENCE = ATOMS.instance("uri_reference");
@@ -156,11 +156,11 @@ class HostUriMacRefusalTextTest {
                     "a host name"),
             refusal(ASCII_HOSTNAME, "b\u00FCcher.example", AtomValidationException.class,
                     "\"b\u00FCcher.example\" is an internationalized host name, and this type admits only names of ASCII "
-                    + "labels (allow_idn: false)",
+                    + "labels (refuse_idn: true)",
                     "a host name with no internationalized label"),
             refusal(ASCII_HOSTNAME, "xn--bcher-kva.example", AtomValidationException.class,
                     "\"xn--bcher-kva.example\" is an internationalized host name, and this type admits only names of ASCII "
-                    + "labels (allow_idn: false)",
+                    + "labels (refuse_idn: true)",
                     "a host name with no internationalized label"),
             refusal(HOST, "fe80::1%eth0", AtomParseException.class,
                     "\"fe80::1%eth0\" is not a host: it carries a zone identifier, which is local to one machine and not "
@@ -329,15 +329,15 @@ class HostUriMacRefusalTextTest {
     }
 
     private static RuntimeAtom<?, ?> uri(Optional<Long> minLength, Optional<Long> maxLength, Optional<Long> length,
-            Optional<String> pattern, Optional<List<String>> schemes, boolean allowRelative, boolean allowFragment) {
+            Optional<String> pattern, Optional<List<String>> schemes, boolean refuseRelative, boolean refuseFragment) {
         return ATOMS.construct(new UriType(UriType.SPEC, minLength, maxLength, length, pattern, Optional.empty(),
-                schemes, allowRelative, allowFragment, Normalization.NONE));
+                schemes, refuseRelative, refuseFragment, Normalization.NONE));
     }
 
-    private static RuntimeAtom<?, ?> iri(Optional<List<String>> schemes, boolean allowRelative, boolean allowFragment,
+    private static RuntimeAtom<?, ?> iri(Optional<List<String>> schemes, boolean refuseRelative, boolean refuseFragment,
             Normalization normalization) {
         return ATOMS.construct(new IriType(IriType.SPEC, Optional.of(2L), Optional.of(40L), Optional.empty(),
-                Optional.of("[^z]*"), Optional.empty(), schemes, allowRelative, allowFragment, normalization));
+                Optional.of("[^z]*"), Optional.empty(), schemes, refuseRelative, refuseFragment, normalization));
     }
 
     @Test
@@ -345,18 +345,19 @@ class HostUriMacRefusalTextTest {
         Optional<Long> none = Optional.empty();
         refuses(AtomValidationException.class, "\"urn:x\" is 5 characters, less than the minimum 20",
                 "at least 20 characters", () -> uri(Optional.of(20L), none, none, Optional.empty(), Optional.empty(),
-                        true, true).read("urn:x"));
+                        false, false).read("urn:x"));
         refuses(AtomValidationException.class, "\"https://example.com/\" is 20 characters, more than the maximum 6",
                 "at most 6 characters", () -> uri(none, Optional.of(6L), none, Optional.empty(), Optional.empty(),
-                        true, true).read("https://example.com/"));
+                        false, false).read("https://example.com/"));
         refuses(AtomValidationException.class, "\"https://example.com/a\" is 21 characters, expected exactly 19",
                 "exactly 19 characters", () -> uri(none, none, Optional.of(19L), Optional.empty(), Optional.empty(),
-                        true, true).read("https://example.com/a"));
+                        false, false).read("https://example.com/a"));
         refuses(AtomValidationException.class,
                 "\"http://example.com/\" does not match the required pattern https://.*", "matching https://.*",
-                () -> uri(none, none, none, Optional.of("https://.*"), Optional.empty(), true, true)
+                () -> uri(none, none, none, Optional.of("https://.*"), Optional.empty(), false, false)
                         .read("http://example.com/"));
-        RuntimeAtom<?, ?> web = uri(none, none, none, Optional.empty(), Optional.of(List.of("http", "https")), true, true);
+        RuntimeAtom<?, ?> web = uri(none, none, none, Optional.empty(), Optional.of(List.of("http", "https")), false,
+                false);
         refuses(AtomValidationException.class,
                 "\"ftp://example.com/\" has scheme \"ftp\", and the type admits scheme one of (http, https)",
                 "scheme one of (http, https)", () -> web.read("ftp://example.com/"));
@@ -364,19 +365,19 @@ class HostUriMacRefusalTextTest {
                 "\"foo/bar\" has no scheme, and the type admits scheme one of (http, https)",
                 "scheme one of (http, https)", () -> web.read("foo/bar"));
         refuses(AtomValidationException.class, "\"https://example.com/a#top\" has a fragment, which the type refuses",
-                "no fragment", () -> uri(none, none, none, Optional.empty(), Optional.empty(), true, false)
+                "no fragment", () -> uri(none, none, none, Optional.empty(), Optional.empty(), false, true)
                         .read("https://example.com/a#top"));
         refuses(AtomValidationException.class, "\"foo/bar\" is a relative reference, and the type requires a scheme",
-                "an RFC 3986 URI", () -> uri(none, none, none, Optional.empty(), Optional.empty(), false, true)
+                "an RFC 3986 URI", () -> uri(none, none, none, Optional.empty(), Optional.empty(), true, false)
                         .read("foo/bar"));
     }
 
     @Test
     void eachIriFacetNamesTheTextAsRead() {
-        RuntimeAtom<?, ?> web = iri(Optional.of(List.of("https")), false, false, Normalization.NFC);
+        RuntimeAtom<?, ?> web = iri(Optional.of(List.of("https")), true, true, Normalization.NFC);
         String decomposed = "https://a.example/bü";
         refuses(AtomValidationException.class, "\"b\" is 1 characters, less than the minimum 2", "at least 2 characters",
-                () -> iri(Optional.empty(), true, true, Normalization.NONE).read("b"));
+                () -> iri(Optional.empty(), false, false, Normalization.NONE).read("b"));
         refuses(AtomValidationException.class, "\"https://a.example/z\" does not match the required pattern [^z]*",
                 "matching [^z]*", () -> web.read("https://a.example/z"));
         refuses(AtomValidationException.class, "\"" + decomposed + "#x\" (read as \"https://a.example/bü#x\" under "
@@ -388,14 +389,14 @@ class HostUriMacRefusalTextTest {
     }
 
     /**
-     * {@code schemes}, {@code allow_relative} and {@code allow_fragment} are the library format's options, judged
+     * {@code schemes}, {@code refuse_relative} and {@code refuse_fragment} are the library format's options, judged
      * before the {@code text_type} facets, which the atom judges itself.
      */
     @Test
     void theReferenceFacetsAreJudgedBeforeTheTextFacets() {
         Optional<Long> none = Optional.empty();
         RuntimeAtom<?, ?> shortWeb = uri(none, Optional.of(10L), none, Optional.of("x.*"), Optional.of(List.of("https")),
-                true, false);
+                false, true);
         refuses(AtomValidationException.class, "\"ftp://example.com/\" has scheme \"ftp\", and the type admits scheme "
                 + "one of (https)", "scheme one of (https)", () -> shortWeb.read("ftp://example.com/"));
         refuses(AtomValidationException.class, "\"https://example.com/#a\" has a fragment, which the type refuses",

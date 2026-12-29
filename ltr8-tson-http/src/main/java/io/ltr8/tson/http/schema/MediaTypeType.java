@@ -65,7 +65,7 @@ public record MediaTypeType(TypeChain chain,
             return List.of("refines a media_type with " + refined.getClass().getSimpleName());
         }
         List<String> violations = new ArrayList<>();
-        AtomNarrowing.checkOnlyWithdraws(violations, "allow_parameters", allowParameters, other.allowParameters);
+        AtomNarrowing.checkFlag(violations, "allow_parameters", allowParameters, other.allowParameters);
         AtomNarrowing.checkSubset(violations, "types", types.orElse(List.of()), other.types.orElse(List.of()),
                 String::equalsIgnoreCase);
         AtomNarrowing.checkSubset(violations, "suffixes", suffixes.orElse(List.of()),
