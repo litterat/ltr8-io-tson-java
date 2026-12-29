@@ -107,8 +107,9 @@ one, its RFC 9542 mapping included, and `width` picks the instance: `!mac ^ { wi
 them and a weight. A `q` parameter in any case is the weight, a `qvalue` unquoted, and 1 where absent, so
 `text/html;q=0.5` and `TEXT/HTML; Q=0.500` are one value and duplicates under `unique_items`, and `text/html` and
 `text/html;q=1` are one value too. A comma is refused: `[media_range]` is the list. A plain media type is a range;
-`!media_type` refuses every range. The type has no facet, and a range is at most 1,024 code points, the format's
-default bound.
+`!media_type` refuses a wildcard (`*/*`, `type/*`), and to it `q` is a parameter like any other. One range under two
+weights is two values, so `unique_items` admits `text/html;q=0.5` beside `text/html;q=0.4`. The type has no facet, and
+a range is at most 1,024 code points, the format's default bound.
 
 **The vocabulary is the published one.** §5.6 lists the full `int8`..`int256`/`uint8`..`uint256` ladder plus
 the four bound-only refinements, and §5.5 carries `!email` beside its "Network Types" siblings, so what is

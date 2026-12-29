@@ -1826,9 +1826,10 @@ of an interface states what an operation consumes or accepts in ranges, an `Acce
 **What is running.** `http.tn` declares `media_range`, of `http.media_range_type`: `*/*`, `type/*` or `type/subtype`,
 with parameters as a media type has them and a weight, the parameter `q` wherever it stands, 1 where it is absent. Its
 value is the type, the subtype, the parameter map and the weight, so `text/html;q=0.5` and `TEXT/HTML; Q=0.500` are
-one value, and `text/html` and `text/html;q=1` are. The type has no facet: a range always admits parameters and a
-weight, which is what an element of `Accept` is. It is a JSON string. The field's list is `[media_range]`; there is no
-type for the field's whole comma-joined value.
+one value, and `text/html` and `text/html;q=1` are. The weight is part of the value, as it is of the library's
+`MediaRange`, so one range under two weights is two values and `unique_items` admits both. The type has no facet: a
+range always admits parameters and a weight, which is what an element of `Accept` is. It is a JSON string. The field's
+list is `[media_range]`; there is no type for the field's whole comma-joined value.
 
 **Suggested resolution.** `http.tn`'s document states the type; Part 1's table of the libraries' forms, where it
 stays, gains its row.

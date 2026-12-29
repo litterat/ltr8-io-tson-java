@@ -75,10 +75,10 @@ of a *published* schema `!!id`.
 read in tree and bind mode; the `tson` CLI drives it. The JSON encoding has its own full stack, in tree and bind
 mode. What is left is in `BACKLOG.md`.
 
-**Hard constraints:** Java 25 only. The external runtime dependencies in main code are the `io.ltr8` libraries, each
-of its own repository and none depending on TSON: `ltr8-iregex` (RFC 9485 I-Regexp), `ltr8-unicode-identifier` (XID,
-normalization, UAX #31 profiles, UTS #39), `ltr8-unicode-units` (lengths in code points, strict UTF-8, quoting),
-`ltr8-internet` (URIs/IRIs, IP addresses, host names, mailboxes), `ltr8-http` (the media type), `ltr8-uuid`,
+**Hard constraints:** Java 25 only. The external runtime dependencies in main code are the `io.ltr8` libraries, each of its
+own repository and none depending on TSON: `ltr8-iregex` (RFC 9485 I-Regexp), `ltr8-unicode-identifier` (XID, normalization,
+UAX #31 profiles, UTS #39), `ltr8-unicode-units` (lengths in code points, strict UTF-8, quoting), `ltr8-internet`
+(URIs/IRIs, IP addresses, host names, mailboxes), `ltr8-http` (the media type and the media range), `ltr8-uuid`,
 `ltr8-datetime`, `ltr8-bytes`, `ltr8-number` and `ltr8-jsonpointer`. No other. JUnit (Jupiter) for tests only.
 
 ## Pipeline and modules
@@ -97,7 +97,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `ltr8-tson-temporal` | temporal.tn's library: the document, its records and its five atoms' type constructors |
 | `ltr8-tson-internet` | net.tn's library: the document, its records and its network atoms' type constructors |
 | `ltr8-tson-uuid` | uuid.tn's library: the document, its record and the `uuid` type constructor |
-| `ltr8-tson-http` | http.tn's library: the document, its record and the `media_type` type constructor |
+| `ltr8-tson-http` | http.tn's library: the document, its records and its two atoms' type constructors |
 | `ltr8-tson-docs` | docs.tn's library: the document alone, the documentation annotations |
 | `ltr8-tson-policy` | policy.tn's library: the document and the records a policy is stated in |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |

@@ -50,11 +50,9 @@ final class MediaTypeDiagnostics {
      */
     public static String detail(CharSequence text, int from, int to, AcceptSyntaxException.Reason reason,
                                 int index) {
-        // The library has no reason for a comma: it is refused as the character of a name or a separator, by where it
-        // stands, and wherever it stands it is what ends an element of Accept.
-        if ((reason == AcceptSyntaxException.Reason.TYPE_CHARACTER
-                || reason == AcceptSyntaxException.Reason.SUBTYPE_CHARACTER
-                || reason == AcceptSyntaxException.Reason.SEPARATOR) && index < to && text.charAt(index) == ',') {
+        // The library has no reason for a comma: it is refused for whatever a comma cannot be where it stands, or
+        // for the length of the name it runs into, and wherever it stands it is what ends an element of Accept.
+        if (endsAnElement(text, to, reason, index)) {
             return "has ',', and a media range is one element of an Accept list, not the list";
         }
         return switch (reason) {
@@ -78,7 +76,29 @@ final class MediaTypeDiagnostics {
                     : detail(text, from, to, MediaTypeSyntaxException.Reason.DUPLICATE_PARAMETER, index);
             case WEIGHT -> "has the weight " + weight(text, from, to, index) + ", and a weight is 0 to 1 with up to "
                     + "three decimal places, unquoted (RFC 9110 §12.4.2)";
+            // A minor version of the library may add a reason, and a consumer may resolve one newer than this.
+            default -> "is refused as " + reason + " at index " + (index - from);
         };
+    }
+
+    /** Whether a {@code ,} is what {@code reason} refused: the character at {@code index}, or in the name it measures. */
+    private static boolean endsAnElement(CharSequence text, int to, AcceptSyntaxException.Reason reason, int index) {
+        return switch (reason) {
+            case TYPE_CHARACTER, SUBTYPE_CHARACTER, SEPARATOR, PARAMETER_NAME, NO_VALUE, WEIGHT ->
+                    index >= 0 && index < to && text.charAt(index) == ',';
+            case TYPE_LENGTH -> holdsComma(text, index, slash(text, index, to));
+            case SUBTYPE_LENGTH -> holdsComma(text, index, subtypeEnd(text, index, to));
+            default -> false;
+        };
+    }
+
+    private static boolean holdsComma(CharSequence text, int from, int to) {
+        for (int i = Math.max(from, 0); i < to; i++) {
+            if (text.charAt(i) == ',') {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The {@code q} parameter's value, quotes and all, about {@code index}, a character within it. */

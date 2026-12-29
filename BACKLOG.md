@@ -605,6 +605,15 @@ made.
   `IriTypeConstructor`, `UriTypeConstructor` and `EmailTypeConstructor`, a member being one by the type's value and
   not its spelling, with a test per type in `ltr8-tson-internet`.
 
+- [ ] **A switch over a library's reason has no default arm.** Every `ltr8` library's reason and constraint enum says
+  a minor version may add a constant and that a caller matching every one keeps a default arm, and each library is an
+  `api` dependency a consumer may resolve newer. A refusal for a new reason then throws `MatchException` inside the
+  read's refusal, an internal error where a form error was due. The media range's switch has the arm; these do not:
+  `BytesTypeConstructor`, `MediaTypeDiagnostics` (the media type's), `MediaTypeTypeConstructor`,
+  `HostnameTypeConstructor`, `IriTypeConstructor`, `UriTypeConstructor`, `UriTemplateTypeConstructor`,
+  `NumberRefusals`, `TemporalRefusal` (two of seven), the kernel's `IdentifierTypeConstructor`. Give each an arm
+  wording the refusal by its reason and index.
+
 - [ ] **Types the libraries read that no bundled schema declares.** Each is a format of a released library with no
   type in the `ltr8-tson-*` module over it. Adding one is a type in that module's schema document (so a re-stamp and
   Part 2 §13.2's row), a constructor beside the module's others, and a `SPEC-FEEDBACK.md` entry for the Part 2 text.
