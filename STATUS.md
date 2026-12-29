@@ -24,6 +24,9 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       library a processor is built with (Part 1 §5.5, §5.6; Part 2 §9; SPEC-FEEDBACK.md #29), `hostname` is IDNA2008's,
       in either label form, `media_type` is RFC 6838's, with RFC 9110 parameters, and `media_range` one element of RFC
       9110's `Accept`, with its weight
+- [x] JSON Pointer — `json_pointer` (RFC 6901), its reference tokens, in the pointer's own text or, by the type's
+      `form`, its URI fragment: jsonpointer.tn, a library of its own (`TsonJsonPointer.LIBRARY`, which the `tson`
+      command composes)
 - [x] Binary type — `bytes`, with its encoding (`base64`, `base64url`, `base32`, `hex`) chosen by the type: binary.tn,
       a library of its own (`TsonBinary.LIBRARY`), and not the kernel's (SPEC-FEEDBACK.md #31)
 - [x] Temporal types — `date`, `time`, `datetime`, `duration`, `period`: temporal.tn, a library a processor is
@@ -86,10 +89,10 @@ recorded in [SPEC-FEEDBACK.md](SPEC-FEEDBACK.md); Revision 40 answered every ent
       `meta.type_ref`, `meta.ref<meta.record>`,
       `@atom.ordering:TOTAL`, `@meta.application`, `@meta.completion`); its one number is the count,
       `meta.count`, and a schema importing it alone has no `integer` and no `bytes`.
-      The data-format libraries numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn and http.tn each import the kernel
-      alone, hold their instances at their root (`integer`, `int32`, `bytes`, `date`, `uuid`) and their constructors
-      under a map of their own (`numeric.decimal_type`, `binary.bytes_type`, `temporal.date_type`,
-      `http.media_type_type`), uuid.tn's `uuid_type` at its root.
+      The data-format libraries numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and jsonpointer.tn each
+      import the kernel alone, hold their instances at their root (`integer`, `int32`, `bytes`, `date`, `uuid`,
+      `json_pointer`) and their constructors under a map of their own (`numeric.decimal_type`, `binary.bytes_type`,
+      `temporal.date_type`, `http.media_type_type`, `jsonpointer.json_pointer_type`), uuid.tn's `uuid_type` at its root.
       docs.tn imports the kernel alone and holds the documentation annotations at its root (`@title`, `@deprecated`,
       `@comment`, `@examples`). A schema imports the libraries whose names it writes and reserves the prefixes
       and root names of its import closure (`meta`, `atom` and `unicode` with the kernel, `numeric` with numeric.tn),

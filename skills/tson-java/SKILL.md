@@ -36,6 +36,7 @@ The JPMS modules, all published together as `io.ltr8:<module>`:
 | `ltr8-tson-internet` | `io.ltr8.tson.internet` | net.tn's library, `TsonInternet`: the document and its network atoms' parsers; its constraint records (`UriType`, `IriType`, `EmailType`, `Cidr4Type`, …) in `io.ltr8.tson.internet.schema` |
 | `ltr8-tson-uuid` | `io.ltr8.tson.uuid` | uuid.tn's library, `TsonUuid`: the document and the `uuid` parser; its constraint record `UuidType` in `io.ltr8.tson.uuid.schema` |
 | `ltr8-tson-http` | `io.ltr8.tson.http` | http.tn's library, `TsonHttp`: the document and the `media_type` and `media_range` parsers; their constraint records `MediaTypeType` and `MediaRangeType` in `io.ltr8.tson.http.schema` |
+| `ltr8-tson-jsonpointer` | `io.ltr8.tson.jsonpointer` | jsonpointer.tn's library, `TsonJsonPointer`: the document and the `json_pointer` parser; its constraint record `JsonPointerType` in `io.ltr8.tson.jsonpointer.schema` |
 | `ltr8-tson-docs` | `io.ltr8.tson.docs` | docs.tn's library, `TsonDocs`: the document alone, the documentation annotations `@title`, `@deprecated`, `@comment` and `@examples` |
 | `ltr8-tson-policy` | `io.ltr8.tson.policy` | policy.tn's library, `TsonPolicy`: the document, and the records a policy document binds to (`Processor`, `IdentifierPolicy`, `TokenPolicy`, `Limits`) in `io.ltr8.tson.policy.schema` |
 | `tson-encoding`  | `io.ltr8.tson.encoding`   | `TsonTypeBinding`: which Java class a schema type binds to, as a compiled schema's `binding(…)` answers it |

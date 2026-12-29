@@ -712,7 +712,8 @@ Every other bundled document is a library of its own module, which a processor h
 numeric.tn whole (`ID`, `SHA256`, `LIBRARY`, as `TsonTemporal` below); `TsonInternet.LIBRARY`, of the module
 `ltr8-tson-internet` (`io.ltr8.tson.internet`), holds net.tn whole on the same terms; `TsonBinary.LIBRARY`
 (`ltr8-tson-binary`, `io.ltr8.tson.binary`, binary.tn), `TsonUuid.LIBRARY` (`ltr8-tson-uuid`, `io.ltr8.tson.uuid`,
-uuid.tn) and `TsonHttp.LIBRARY` (`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn) are on the same terms, and
+uuid.tn), `TsonHttp.LIBRARY` (`ltr8-tson-http`, `io.ltr8.tson.http`, http.tn) and `TsonJsonPointer.LIBRARY`
+(`ltr8-tson-jsonpointer`, `io.ltr8.tson.jsonpointer`, jsonpointer.tn) are on the same terms, and
 `TsonDocs.LIBRARY` (`ltr8-tson-docs`, `io.ltr8.tson.docs`, docs.tn) holds the documentation annotations and no atom or
 record. temporal.tn's `TsonLibrary` is `TsonTemporal.LIBRARY`, of the module `ltr8-tson-temporal`
 (`io.ltr8.tson.temporal`), which holds temporal.tn whole:
@@ -788,7 +789,8 @@ binary.tn's `BytesType` in `ltr8-tson-binary`'s `io.ltr8.tson.binary.schema`, te
 `DateTimeType`, `TimeType`, `DurationType`, `PeriodType`) are in `ltr8-tson-temporal`'s
 `io.ltr8.tson.temporal.schema`, net.tn's (`IriType`, `UriType`, `EmailType`, `Cidr4Type`, …) in
 `ltr8-tson-internet`'s `io.ltr8.tson.internet.schema`, uuid.tn's `UuidType` in `io.ltr8.tson.uuid.schema` and
-http.tn's `MediaTypeType` and `MediaRangeType` in `io.ltr8.tson.http.schema`. A schema
+http.tn's `MediaTypeType` and `MediaRangeType` in `io.ltr8.tson.http.schema`, jsonpointer.tn's `JsonPointerType` in
+`io.ltr8.tson.jsonpointer.schema`. A schema
 map's entry is its value: a `Type` carries its own chain (`Type.chain()`, a `TypeChain` of `parents`, `supertypes` and
 `subtypes`, with accessors for each on `Type`, and `TypeChain.supertypesOf(top)` and its siblings for any value); the
 application an entry is the instantiation of is the derived `@meta.application` on its key
@@ -1429,38 +1431,44 @@ compares by its fields. `!rational` and `!complex` read to these two.
 public final class JsonPointer {                     // immutable, equal by its tokens; README: what it refuses
     public static final JsonPointer EMPTY;           // no tokens: the whole document
     public static JsonPointer of(String... tokens);  // also of(List<String>); a lone surrogate refused
-    public static JsonPointer parse(CharSequence text);           // §3's text, or JsonPointerSyntaxException
-    public static JsonPointer parseFragment(CharSequence text);   // §6's URI fragment, without the '#'
-    // each has tryParse…/isValid… twins, a ranged (text, from, to) form, and a (byte[], from, to) form read in place
-    public static <T> T parse(CharSequence text, T start, JsonPointerValue<T> value, JsonPointerRefusal<T> refusal);
-                                                     // a fold over the decoded tokens; also parseFragment's, ranged,
-                                                     // over byte[], and bound once: reader(…), fragmentReader(…)
     public static boolean isArrayIndex(CharSequence token);  // §4: "0", or digits not led by "0"; also ranged
     public static long arrayIndex(CharSequence token);       // 0 to 2^53 - 1, else -1; also ranged
     public static boolean isAfterLast(CharSequence token);   // "-"; also ranged
     public int size();  public String token(int index);  public List<String> tokens();
     public JsonPointer parent();  public JsonPointer child(String token);
     public String text();  public String fragment();          // the fragment with the fewest %-encodings, upper case
-    public int writeText(byte[] destination, int offset);     // UTF-8; textOctets() says how many
-    public int writeFragment(byte[] destination, int offset); // ASCII; fragmentOctets() says how many
-    public void writeText(StringBuilder destination);
+    public int textOctets();  public int fragmentOctets();
 }
-@FunctionalInterface public interface JsonPointerValue<T> {
-    T token(T value, CharSequence token, int from, int to);  // in the caller's text where written as it reads
+public final class JsonPointerFormat {               // immutable; from builder(), STANDARD (TEXT), FRAGMENT
+    public enum Form { TEXT, FRAGMENT }              // §3's text, §6's URI fragment without the '#'
+    public JsonPointer readJsonPointer(CharSequence text, int from, int to);   // also whole, and (byte[], from, to)
+    public String readString(CharSequence text, int from, int to);             // the text as given, once judged
+    public <T> T readValue(CharSequence text, int from, int to, JsonPointerValue<T> value);  // a fold over tokens
+    // each has tryRead… twins, and isValid
+    public void write(StringBuilder sink, JsonPointer pointer);  // the form's canonical text
+    public void write(StringBuilder sink, String text);          // as given, where a read of it succeeds
+    public int write(byte[] destination, int offset, JsonPointer pointer);
+    public long minLength();  public long maxLength();   // in code points of the text as written
+    // Builder: form, minLength, maxLength (1,024 text / 8,192 fragment by default, eight times that at most),
+    // readRefusal, writeRefusal
 }
-@FunctionalInterface public interface JsonPointerRefusal<T> {
-    T syntax(CharSequence text, int from, int to, JsonPointerSyntaxException.Reason reason, int index);
-    static <T> JsonPointerRefusal<T> throwing();
+public interface JsonPointerValue<T> {               // JsonPointerValue.of(start, token), pointer()
+    T start();  T token(T value, CharSequence token, int from, int to);
 }
-public final class JsonPointerSyntaxException extends IllegalArgumentException {   // reason(), index()
+public final class JsonPointerSyntaxException extends JsonPointerParserException {   // reason(), index()
     public enum Reason { CHARACTER, PERCENT, ENCODING, START, ESCAPE }   // the fragment's, UTF-8's, the pointer's
+}
+public final class JsonPointerConstraintException extends JsonPointerParserException {  // constraint(), bound(), count()
+    public enum Constraint { MIN_LENGTH, MAX_LENGTH }
 }
 ```
 
 A pointer is text and tokens: nothing evaluates one against a document. Escapes are read left to right, so `~01` is
 `~1`. The fragment percent-decodes to UTF-8 first, so `%2F` separates tokens and `%7E30` is `~0`. A refusal is the
 first in text order of the lowest layer that refuses, its index a `char` over a `CharSequence` and an octet over a
-`byte[]`. Relative JSON Pointer and JSON Patch are not implemented, and no TSON module uses the library.
+`byte[]`, counted from the buffer's start. Relative JSON Pointer and JSON Patch are not implemented. `tson-tree` reads
+`TsonValue.at`'s pointer through it, and jsonpointer.tn's `json_pointer` (`ltr8-tson-jsonpointer`) reads through a
+`JsonPointerFormat` of the type's `form` and length facets.
 
 ## `io.ltr8.tson.json` (module `tson-json`) — the JSON encoding
 

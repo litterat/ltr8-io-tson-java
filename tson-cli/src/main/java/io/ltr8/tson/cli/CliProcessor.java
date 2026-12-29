@@ -10,6 +10,7 @@ import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.docs.TsonDocs;
 import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.jsonpointer.TsonJsonPointer;
 import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.policy.TsonPolicy;
 import io.ltr8.tson.schema.TsonLibrary;
@@ -39,14 +40,14 @@ import java.util.stream.Collectors;
 final class CliProcessor {
 
     /** cli.tn's content hash ([TSON-DATA] §2.2.1), stamped by {@code scripts/restamp-bundled-schemas.sh}. */
-    static final String SHA256 = "930ae2123426bf5a17720f9c4894f66ea4d2b0af01004e56b9fdf7a14fec5c91";
+    static final String SHA256 = "95b49f71ca18175ccb1d10ecced03ea2a49ea6a6c00d5319d6af4445616f2e16";
 
     private static final String RESTAMP = "run scripts/restamp-bundled-schemas.sh";
 
     /** Every library this module has on hand; cli.tn names which of them the command is built over. */
     private static final List<TsonLibrary> CANDIDATES = List.of(TsonNumeric.LIBRARY, TsonBinary.LIBRARY,
             TsonTemporal.LIBRARY, TsonInternet.LIBRARY, TsonUuid.LIBRARY, TsonHttp.LIBRARY, TsonDocs.LIBRARY,
-            TsonPolicy.LIBRARY);
+            TsonJsonPointer.LIBRARY, TsonPolicy.LIBRARY);
 
     /**
      * Composed on first use rather than in a static initializer: a broken invariant then reaches the command's

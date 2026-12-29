@@ -111,6 +111,16 @@ them and a weight. A `q` parameter in any case is the weight, a `qvalue` unquote
 weights is two values, so `unique_items` admits `text/html;q=0.5` beside `text/html;q=0.4`. The type has no facet, and
 a range is at most 1,024 code points, the format's default bound.
 
+**`!json_pointer` is jsonpointer.tn's, in neither §5.5 table.** It reads RFC 6901 through `ltr8-jsonpointer`'s
+`JsonPointerFormat`, and its value is the reference tokens. `form` picks the text: `TEXT`, the pointer's own (§3), in
+which a pointer has one text, or `FRAGMENT`, its URI fragment without the `#` (§6), percent-decoded to UTF-8, in which
+`/%61` and `/a` are one value, and so are `/~0`, `/%7E0` and `/%7e%30`, duplicates under `unique_items`. The two forms
+are two languages (`/a b` is a text and no fragment, `%2Fa` a fragment and no text), so `form` is no refinement:
+`!json_pointer ^ { form: FRAGMENT }` is refused, `!jsonpointer.json_pointer_type { form: FRAGMENT }` declared.
+`min_length` and `max_length` count the code points of the text as written; unset, a text is at most 1,024 code points
+in the text form and 8,192 in the fragment form, a §9.1 refusal and no verdict. A fragment's write spells the fewest
+percent-encodings, so a pointer read under a `min_length` may be written shorter than it and is then refused.
+
 **The vocabulary is the published one.** §5.6 lists the full `int8`..`int256`/`uint8`..`uint256` ladder plus
 the four bound-only refinements, and §5.5 carries `!email` beside its "Network Types" siblings, so what is
 seeded here matches both the tables and numeric.tn, binary.tn, net.tn, uuid.tn and http.tn — the two read paths agree by

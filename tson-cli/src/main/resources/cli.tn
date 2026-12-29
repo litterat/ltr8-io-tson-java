@@ -6,6 +6,7 @@
 !!import:"https://tson.io/2027/41/m/uuid.tn?sha256=55f8f337a5591b5bbebe1b2a2111e6f5023742895fbb4214f57c7455b4880f2b"
 !!import:"https://tson.io/2027/41/m/http.tn?sha256=5e09f377088280276bb026df9ba091934fb14f45aa6144295affd9b26415e331"
 !!import:"https://tson.io/2027/41/m/docs.tn?sha256=d74f95647677765d9bd03792755a6aa84074defee37b0f5825022f705efb7264"
+!!import:"https://tson.io/2027/41/m/jsonpointer.tn?sha256=6d87e81cdffcc85367b3b8602dd7c65c9684756844ac6fd697f3f20fa9b94f10"
 !!import:"https://tson.io/2027/41/m/policy.tn?sha256=c1078648f2f015ef01020814cb284d300ce6d3d108e212ab6fb26daf85d81557"
 @doc:"""
   The libraries the tson command's processor is built over, in the order it

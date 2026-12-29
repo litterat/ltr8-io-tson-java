@@ -143,6 +143,10 @@ module has a real `module-info.java`; module names mirror each module's root exp
   nothing a type admits and need nothing but the kernel, and a schema importing a data-format library alone may
   declare their names for itself. No atom, no record, no `.schema` package: an annotation is a type read as any type
   is. Depends on `tson-schema` alone.
+- **`ltr8-tson-jsonpointer`** — `io.ltr8.tson.jsonpointer`: jsonpointer.tn's library, `TsonJsonPointer`, the
+  `json_pointer` family, its record `JsonPointerType` in `jsonpointer.schema`, on uuid's terms. **An addition**: no
+  engine module depends on it, in main or test code, and only `tson-cli` composes it. Depends on `tson-schema`,
+  `ltr8-bind`, `ltr8-jsonpointer` (`requires transitive`, for the host type) and `ltr8-unicode-units`.
 - **`ltr8-tson-binary`** — `io.ltr8.tson.binary`: binary.tn's library, `TsonBinary`, the `bytes` family, its
   parser package-private and its record `BytesType` in `binary.schema`, on temporal's terms. **The kernel reads
   nothing through the family**: no kernel declaration names `bytes` or a `binary.*` entry, so neither the kernel's
@@ -271,7 +275,7 @@ module has a real `module-info.java`; module names mirror each module's root exp
   read and written in the pointer's own form and as a URI fragment, with §4's array-index rule over a token. It
   evaluates nothing and holds no document, so it names no tree of any encoding, `tson-tree` and `tson-json`'s
   included; a caller evaluating a pointer folds its tokens over its own tree. It depends on nothing. `tson-tree` requires it
-  transitively for `TsonValue.at`.
+  transitively for `TsonValue.at`, and `ltr8-tson-jsonpointer` for the `json_pointer` family's value.
 - **`ltr8-unicode-units`** — not a module of this build: the library `io.ltr8:ltr8-unicode-units`, of its own
   repository. **Only** `io.ltr8.unicode.units`, a class per unit counted: `CodePoints`, `Utf8` and `Utf16`, a text's
   length in each, bounds judged without reading what the length in units settles; `Quote`, the one rule by which an

@@ -620,8 +620,6 @@ made.
   - `ltr8-datetime`: `EpochSecondsFormat`, a count of seconds from the epoch, for temporal.tn.
   - `ltr8-http`: `AcceptFormat`'s whole `Accept` field value (RFC 9110 §12.5.1), for http.tn, where a schema carries
     the field as one text and not as `[media_range]`.
-  - `ltr8-jsonpointer`: `JsonPointerFormat` (RFC 6901, the text form and the URI fragment form), in a library of
-    its own, `ltr8-tson-jsonpointer`, over `jsonpointer.tn`.
   - `ltr8-http-structuredfields`: RFC 9651's items, lists and dictionaries. The library has no format yet, and its
     values are structured, so what TSON type each becomes is to design.
 
@@ -674,6 +672,15 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   test read those keys like anything else, which is the whole of the payoff — `ResolvedFixtureTest` is the only
   consumer, and the emit side behind it has none. §8.1 settles the shape: `@meta.application` read as stated,
   author-written key annotations preserved as data.
+
+- [ ] **An object write picks its atom by the value's class, so a second instance of a constructor is written as the
+  first.** With `fragment => !jsonpointer.json_pointer_type { form: FRAGMENT }` and `patch => { anchor: fragment }`,
+  `objectWriter().describing(id, "patch")` writes a `JsonPointer` field as `!json_pointer "/a b"`: the class's named
+  atom, its form and its tag, whatever the field's type. The same schema then refuses the document (`'json_pointer' is
+  not admissible at a 'fragment' position`). It holds for every constructor with an instance beside its default and
+  one natural class, `binary.bytes_type { encoding: BASE16 }` at a `byte[]` among them, and it is why `mac` offers no
+  `byte[]`. The write of a described field is its position's atom, as the read is; `ltr8-tson-jsonpointer`'s bind
+  round trip covers the text form alone until then.
 
 - [ ] **No schema-aware (Class 2) writer — `TsonValueWriter`.** Only the schemaless `TsonObjectWriter`
   (object → TSON) and `TsonTreeWriter` (`TsonValue` → TSON) exist, both with documented lossy spots

@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":ltr8-tson-uuid"))
     implementation(project(":ltr8-tson-http"))
     implementation(project(":ltr8-tson-docs"))
+    implementation(project(":ltr8-tson-jsonpointer"))
     implementation(project(":ltr8-tson-policy"))
 
     implementation(project(":ltr8-bind"))

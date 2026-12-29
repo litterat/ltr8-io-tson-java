@@ -48,14 +48,14 @@ root, outside every package, so `TsonLibrary` reads it without the package being
 served by `TsonBundledSchemas`.
 
 **§13.2 is the pin that silently drifts.** `scripts/restamp-bundled-schemas.sh` writes every pin in the repo, in
-dependency order (meta.tn; numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and docs.tn; policy.tn),
-and `tson init-example`'s schema, which pins numeric, temporal and uuid and so has a digest that moves with them. It
-does not write Part 2 §13.2's artifact rows, which are edited by hand so the table names the bytes beside it; its Part 1
-and Guide rows stay at the revision those documents are. `tson hash <module>/src/main/resources/<name>.tn` is the check.
-`TsonBundledSchemas`, `TsonNumeric`, `TsonBinary`, `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp`, `TsonDocs`
-and `TsonPolicy` (each of those libraries being its own module's), `InitCommand`, `README.md` and the CLI's `cli.tn`
-carry the published values too, and `CliProcessor` holds cli.tn's own digest. §13.2 has no row for uuid.tn or http.tn
-(`SPEC-FEEDBACK.md` #29).
+dependency order (meta.tn; numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn, docs.tn and jsonpointer.tn;
+policy.tn), and `tson init-example`'s schema, which pins numeric, temporal and uuid and so has a digest that moves with
+them. It does not write Part 2 §13.2's artifact rows, which are edited by hand so the table names the bytes beside it;
+its Part 1 and Guide rows stay at the revision those documents are. `tson hash <module>/src/main/resources/<name>.tn` is
+the check. `TsonBundledSchemas`, `TsonNumeric`, `TsonBinary`, `TsonTemporal`, `TsonInternet`, `TsonUuid`, `TsonHttp`,
+`TsonDocs`, `TsonJsonPointer` and `TsonPolicy` (each of those libraries being its own module's), `InitCommand`,
+`README.md` and the CLI's `cli.tn` carry the published values too, and `CliProcessor` holds cli.tn's own digest. §13.2
+has no row for uuid.tn or http.tn (`SPEC-FEEDBACK.md` #29), nor for jsonpointer.tn (#48).
 
 **Restamp after each edit, not at the end.** The digests are verified on every load, so restamping per edit is what
 lets a schema change land across several commits with the integrity checks left on.

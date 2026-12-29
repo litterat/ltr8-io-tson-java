@@ -15,6 +15,7 @@ import io.ltr8.tson.binary.TsonBinary;
 import io.ltr8.tson.docs.TsonDocs;
 import io.ltr8.tson.http.TsonHttp;
 import io.ltr8.tson.internet.TsonInternet;
+import io.ltr8.tson.jsonpointer.TsonJsonPointer;
 import io.ltr8.tson.numeric.TsonNumeric;
 import io.ltr8.tson.uuid.TsonUuid;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class CliProcessorTest {
 
     private static final List<TsonLibrary> CANDIDATES = List.of(TsonKernel.LIBRARY, TsonNumeric.LIBRARY,
             TsonBinary.LIBRARY, TsonTemporal.LIBRARY, TsonInternet.LIBRARY, TsonUuid.LIBRARY,
-            TsonHttp.LIBRARY, TsonDocs.LIBRARY, TsonPolicy.LIBRARY);
+            TsonHttp.LIBRARY, TsonDocs.LIBRARY, TsonJsonPointer.LIBRARY, TsonPolicy.LIBRARY);
 
     private static final String TEMPORAL_IMPORT =
             "!!import:\"" + TsonTemporal.ID + "?sha256=" + TsonTemporal.SHA256 + "\"\n";
