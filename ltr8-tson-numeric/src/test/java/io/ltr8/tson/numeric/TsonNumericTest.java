@@ -65,9 +65,10 @@ class TsonNumericTest {
         return CompiledAtoms.construct(ALONE, body, Normalization.NONE).orElseThrow();
     }
 
-    private static FloatType float64(boolean allowNan, boolean allowInfinity) {
+    private static FloatType float64(boolean refuseNan, boolean refuseInfinity) {
         Optional<BigDecimal> none = Optional.empty();
-        return new FloatType(FloatType.Format.BINARY64, none, none, none, none, allowNan, allowInfinity, true, true);
+        return new FloatType(FloatType.Format.BINARY64, none, none, none, none, refuseNan, refuseInfinity, false,
+                false, false);
     }
 
     @Test

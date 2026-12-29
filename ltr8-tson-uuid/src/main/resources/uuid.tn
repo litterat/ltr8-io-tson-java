@@ -1,17 +1,40 @@
-!!id:"https://tson.io/2027/41/m/uuid.tn?sha256=73bcf7a9e02fb2291b05b2d82dd925b8ab071fa95ebd6ce831f8a17c65ecdacc"
+!!id:"https://tson.io/2027/41/m/uuid.tn?sha256=55f8f337a5591b5bbebe1b2a2111e6f5023742895fbb4214f57c7455b4880f2b"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON UUID library: `uuid` (RFC 9562). A schema imports it to write it
   ([TSON-DATA] §5.5, [TSON-SCHEMA] §5.5).
   """
 !schema {
+  @doc:"RFC 9562 §4.1's variants."
+  uuid_variant => !enum [NCS_COMPATIBLE IETF MICROSOFT_COMPATIBLE RESERVED_FUTURE]
+
+  @doc:"The variants a uuid_type admits."
+  uuid_variant_set => !meta.set_type { element_type: uuid_variant  min_items: 1 }
+
+  @doc:"The versions a uuid_type admits."
+  uuid_version_set => !meta.set_type { element_type: meta.count  min_items: 1 }
+
   @doc:"""
-    The constructor of `uuid` (RFC 9562). `version` admits one UUID version:
-    `!uuid ^ { version: 4 }`.
+    The text a UUID is read from and written to. HYPHENATED is RFC 9562's 36
+    characters, COMPACT its 32 digits with no hyphen, and BRACED the 36
+    characters inside `{` and `}`.
+    """
+  uuid_form => !enum [HYPHENATED COMPACT BRACED]
+
+  @doc:"""
+    The constructor of `uuid` (RFC 9562). `variants` admits a UUID whose variant
+    is a member. `versions` admits a UUID of the IETF variant whose version is a
+    member, each 0 to 15: `!uuid ^ { versions: [4 7] }`.
+
+    The value is the UUID: equality is over its 128 bits, never a spelling.
+    `form` picks the one text read and written and changes no value; another
+    form is another instance, `!uuid_type { form: COMPACT }`.
     """
   uuid_type => meta.atom & atom.specification & {
-    spec?:    = "https://www.rfc-editor.org/rfc/rfc9562"
-    version?: meta.count
+    spec?:     = "https://www.rfc-editor.org/rfc/rfc9562"
+    variants?: uuid_variant_set
+    versions?: uuid_version_set
+    form?:     uuid_form ~ HYPHENATED
   }
 
   @doc:"A UUID (RFC 9562)."

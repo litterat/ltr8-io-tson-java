@@ -101,8 +101,8 @@ of the four a zone identifier (`http://[fe80::1%eth0]/`). An `Iri` is written wh
 text, and is a `WriteException` otherwise.
 
 **`bytes` is one type with a spelling.** binary.tn's `bytes` (`TsonBinary.LIBRARY`) is base64 (RFC 4648 §4);
-another alphabet is another type, declared as its own instance — `hexdigest => !binary.bytes_type { encoding: HEX }`,
-with `BASE64`, `BASE64URL`, `BASE32` and `HEX` to choose from — and every one binds to `byte[]`.
+another alphabet is another type, declared as its own instance — `hexdigest => !binary.bytes_type { encoding: BASE16 }`,
+with `BASE64`, `BASE64URL`, `BASE32` and `BASE16` to choose from — and every one binds to `byte[]`.
 
 **`declared` chooses its type from the data** (§7.8): the value names, by its `!type` (`$type` in JSON), a
 type this schema declares or imports, and is read in full as that type; an untagged value there is refused. A

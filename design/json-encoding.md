@@ -94,8 +94,8 @@ documents on the wire:
 - **Non-text map keys** — JSON Schema keys are strings, so §6.4's pairs form is unreachable.
 - **Annotations on data values** — no JSON carrier (§4.3); `JsonObjectWriter` refuses them unless
   `strippingAnnotations()`.
-- **Approximate atoms admitting the specials** — no JSON document carries `.nan`; a converted `type: number` narrows
-  `allow_nan`/`allow_infinity`. A float has no class whatever its facets (§8.3), so a choice listing one carries its
+- **Approximate atoms admitting the specials** — no JSON document carries `.nan`; a converted `type: number` sets
+  `refuse_nan`/`refuse_infinity`. A float has no class whatever its facets (§8.3), so a choice listing one carries its
   tag.
 - **Declared positions** — `declared` needs an annotation object (§8.5); `additionalProperties: true` converts to §5.7's
   tag-free `json` choice.

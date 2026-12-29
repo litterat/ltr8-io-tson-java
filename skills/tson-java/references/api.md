@@ -1119,8 +1119,8 @@ public final class Idna {                            // IDNA2008's mechanisms ov
 `0177.0.0.1`, no BSD short forms) and builds the JDK's value from the octets it read; `!ipv4`/`!ipv6` read through it,
 their `within`/`excluding` facets the options of an `InternetAddressParser`, and `!cidr4`/`!cidr6`'s facets those of a
 `CidrNetworkParser`, each through a reader bound to the refusal of `ltr8-tson-internet`'s own exceptions, as `!mac`
-reads through a `MacAddressReader`, `!hostname`'s `allow_idn` that of a `HostNameParser`, and the URI and IRI atoms'
-`schemes`, `allow_relative` and `allow_fragment` those of an `IriReferenceParser`, each read through a bound reader
+reads through a `MacAddressReader`, `!hostname`'s `refuse_idn` that of a `HostNameParser`, and the URI and IRI atoms'
+`schemes`, `refuse_relative` and `refuse_fragment` those of an `IriReferenceParser`, each read through a bound reader
 too, and `!host` through a `HostReader`. `!email` keeps [TSON-DATA] §5.5's `dot-atom "@" dot-atom` through a
 `MailboxParser` with `allowDotAtomDomain`, so its domain is not judged as a host name. `Idna` is the mechanisms
 `HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are `HostName`'s, and its checks take a
@@ -1231,8 +1231,8 @@ public interface UuidOptionRefusal {        // Option VARIANTS, VERSIONS; Violat
 
 A parser built with `reading(value, refusal)` holds the two functions; with functions that capture nothing and return
 values they hold, a parse allocates nothing on success or refusal; `tryParse`, `isValid` and `violation` call neither.
-`!uuid` reads through a `UuidParser` built once, its `version` facet an option and its refusal one that throws
-`ltr8-tson-uuid`'s own exceptions.
+`!uuid` reads through a `UuidParser` built once, its `variants` and `versions` facets options and its refusal one that
+throws `ltr8-tson-uuid`'s own exceptions.
 
 ## `io.ltr8.datetime` (module `ltr8-datetime`)
 

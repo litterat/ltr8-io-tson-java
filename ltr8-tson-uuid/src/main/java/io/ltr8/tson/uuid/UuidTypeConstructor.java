@@ -11,12 +11,14 @@ import io.ltr8.uuid.UuidConstraintException.Constraint;
 import io.ltr8.uuid.UuidFormat;
 import io.ltr8.uuid.UuidSyntaxException.Reason;
 import io.ltr8.uuid.UuidVariant;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * uuid.tn's {@code uuid_type} as the atom held in a definition's place: its natural type {@link UUID}, and the text as
- * written. The {@code version} facet is the format's {@code versions}, which admits only the variant in which a UUID
- * has a version ({@code SPEC-FEEDBACK.md} #4).
+ * written. The {@code variants} and {@code versions} facets are the format's options of those names; {@code versions}
+ * admits only the variant in which a UUID has a version.
  */
 public final class UuidTypeConstructor extends AtomTypeConstructor<UuidType, UuidTypeConstructor.UuidAtom> {
 
@@ -34,17 +36,26 @@ public final class UuidTypeConstructor extends AtomTypeConstructor<UuidType, Uui
                 .writes(String.class, (atom, sink, text) -> atom.format().write(sink, text));
     }
 
-    /** @throws IllegalStateException if {@code version} lies outside 0-15, which coherence refuses */
+    /**
+     * @throws UnsupportedOperationException for a {@code COMPACT} or {@code BRACED} form
+     * @throws IllegalStateException if {@code variants} and {@code versions} admit no UUID, which coherence refuses
+     */
     @Override
     public UuidAtom construct(UuidType definition) {
+        if (definition.form() != UuidType.Form.HYPHENATED) {
+            throw new UnsupportedOperationException("a uuid_type of form " + definition.form() + " is not "
+                    + "implemented: ltr8-uuid reads and writes RFC 9562's 36-character form only");
+        }
         UuidFormat.Builder builder = UuidFormat.builder().readRefusal(Refusal.INSTANCE)
                 .writeRefusal(Refusal.INSTANCE);
-        definition.version().ifPresent(builder::versions);
+        definition.variants().ifPresent(variants -> builder.variants(
+                variants.stream().map(UuidType.Variant::variant).toList()));
+        definition.versions().ifPresent(builder::versions);
         UuidFormat format;
         try {
             format = builder.build();
         } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("a version reached a reader without its coherence check", e);
+            throw new IllegalStateException("a variant or version reached a reader without its coherence check", e);
         }
         return new UuidAtom(definition, format, methods());
     }
@@ -75,14 +86,29 @@ public final class UuidTypeConstructor extends AtomTypeConstructor<UuidType, Uui
         }
     }
 
-    /** A UUID the {@code version} facet refuses: one of another variant has no version at all. */
-    private static AtomValidationException version(CharSequence text, int from, int to, UuidFormat format,
-            UuidVariant variant, long version) {
+    /**
+     * A UUID the {@code variants} or {@code versions} facet refuses: one of a variant other than {@code IETF} has no
+     * version at all.
+     */
+    private static AtomValidationException refused(CharSequence text, int from, int to, UuidFormat format,
+            Constraint constraint, UuidVariant variant, long version) {
         String quoted = Quote.of(text, from, to);
-        long expected = format.versions().orElseThrow().getFirst();
+        if (constraint == Constraint.VARIANTS) {
+            String expected = "variant " + either(format.variants().orElseThrow());
+            return new AtomValidationException(quoted + " is of variant " + variant + ", expected " + expected,
+                    expected);
+        }
+        String expected = "version " + either(format.versions().orElseThrow());
         return new AtomValidationException(variant != UuidVariant.IETF
-                ? quoted + " is not of RFC 9562's variant and has no version, expected version " + expected
-                : quoted + " is version " + version + ", expected version " + expected, "version " + expected);
+                ? quoted + " is not of RFC 9562's variant and has no version, expected " + expected
+                : quoted + " is version " + version + ", expected " + expected, expected);
+    }
+
+    /** {@code 4}, {@code 4 or 7}, {@code 1, 4 or 7}. */
+    private static String either(List<?> admitted) {
+        String last = String.valueOf(admitted.getLast());
+        return admitted.size() == 1 ? last : admitted.subList(0, admitted.size() - 1).stream().map(String::valueOf)
+                .collect(Collectors.joining(", ")) + " or " + last;
     }
 
     /**
@@ -99,11 +125,10 @@ public final class UuidTypeConstructor extends AtomTypeConstructor<UuidType, Uui
                     + " is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)", "a UUID");
         }
 
-        /** A constraint is refused only where {@code version} is set, the one option the format is built from. */
         @Override
         public RuntimeException constraint(CharSequence text, int from, int to, UuidFormat format,
                 Constraint constraint, UuidVariant variant, long version) {
-            return version(text, from, to, format, variant, version);
+            return refused(text, from, to, format, constraint, variant, version);
         }
 
         @Override
@@ -114,7 +139,7 @@ public final class UuidTypeConstructor extends AtomTypeConstructor<UuidType, Uui
         @Override
         public RuntimeException constraint(CharSequence text, UuidFormat format, Constraint constraint,
                 UuidVariant variant, long version) {
-            return version(text, 0, text.length(), format, variant, version);
+            return refused(text, 0, text.length(), format, constraint, variant, version);
         }
     }
 }

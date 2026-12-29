@@ -31,7 +31,7 @@ class ValueIdentityTest {
               tags    => set<text>
               by_hash => { bytes => text }
 
-              hex_digest => !binary.bytes_type { encoding: HEX  length: 2 }
+              hex_digest => !binary.bytes_type { encoding: BASE16  length: 2 }
               hexes   => set<hex_digest>
 
               stamped => { k?: bytes = "SGk=" }

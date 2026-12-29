@@ -10,8 +10,8 @@ and why the same table is what untagged reading dispatches on. Current form only
 - An `integer` and a `decimal` are one class (`number`); records and maps are one class (`brace`).
 - **An atom's class is its carriage's** (`RuntimeAtom.carriage`, read in `DiscriminationClass.ofAtom`, once per
   stack): `NUMBER` number-class, `STRING` string-class, `NUMBER_OR_STRING` (every float) and `ANY` (an enum,
-  classified by its members first) none. No carriage reads a facet: a float narrowing `allow_nan` and
-  `allow_infinity` to false still reads a hex-float from a JSON string, so it keeps the family's carriage and has no
+  classified by its members first) none. No carriage reads a facet: a float setting `refuse_nan` and
+  `refuse_infinity` still reads a hex-float from a JSON string, so it keeps the family's carriage and has no
   class. The one other kind with no class is a map whose key type, at the end of its alias chain, is not an atom other
   than `value` and `void` (enums included). A classed type's every value lands in its class in every encoding.
 - A variant classifies through its §8.3 alias chain, and an extern at the entry it lands on, in the namespace holding
@@ -57,7 +57,7 @@ Related: `design/linking-and-compilation.md`, `design/class2-compilation.md`, `d
 ... or less". The question is not "do the value sets intersect" but "can an encoding's single form-resolution pass tell
 the variants apart", a total function of the declarations. A value-set prover is deliberately not what this is: it
 answers questions no conforming reader may act on — separating same-class variants takes the type-directed second
-inspection [TSON-DATA] §2.4 forbids — at the price of verdicts an author cannot predict (two default-`allow_nan` floats
+inspection [TSON-DATA] §2.4 forbids — at the price of verdicts an author cannot predict (two floats not refusing NaN
 overlap via NaN however far apart their ranges sit).
 
 **The class table** (`DiscriminationClass`, in `reader/` because untagged recovery dispatches on it):

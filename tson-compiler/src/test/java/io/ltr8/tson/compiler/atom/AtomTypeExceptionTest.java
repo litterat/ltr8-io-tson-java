@@ -108,8 +108,8 @@ class AtomTypeExceptionTest {
     /** A binary atom's length is bytes, and says so -- the decoded length, not the encoded token's. */
     @Test
     void aBinaryLengthCountsBytes() {
-        RuntimeAtom<?, ?> type = new CompiledAtoms(BINARY).atom(new BytesType(BytesType.Encoding.HEX, Optional.empty(),
-                Optional.of(4L), Optional.empty()), Normalization.NONE).orElseThrow();
+        RuntimeAtom<?, ?> type = new CompiledAtoms(BINARY).atom(new BytesType(BytesType.Encoding.BASE16,
+                Optional.empty(), Optional.of(4L), Optional.empty()), Normalization.NONE).orElseThrow();
         assertEquals("at least 4 bytes", rejecting(type, "aabb").expected());
     }
 
@@ -146,18 +146,18 @@ class AtomTypeExceptionTest {
 
     // ── A prohibition ────────────────────────────────────────────────────
 
-    /** {@code allow_*}'s facet is a boolean, so the constraint it violates is a negation, not a bound. */
+    /** A {@code refuse_} facet is a boolean, so the constraint it violates is a negation, not a bound. */
     @Test
-    void aDisallowedSpecialValueIsANegation() {
-        RuntimeAtom<?, ?> noNan = float64(false, true);
-        RuntimeAtom<?, ?> noInfinity = float64(true, false);
+    void aRefusedSpecialValueIsANegation() {
+        RuntimeAtom<?, ?> noNan = float64(true, false);
+        RuntimeAtom<?, ?> noInfinity = float64(false, true);
 
         assertEquals("not NaN", rejecting(noNan, ".nan").expected());
         assertEquals("a finite value", rejecting(noInfinity, ".inf").expected());
     }
 
-    private static RuntimeAtom<?, ?> float64(boolean allowNan, boolean allowInfinity) {
+    private static RuntimeAtom<?, ?> float64(boolean refuseNan, boolean refuseInfinity) {
         return atom(new FloatType(FloatType.Format.BINARY64, Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), allowNan, allowInfinity, true, true));
+                Optional.empty(), refuseNan, refuseInfinity, false, false, false));
     }
 }

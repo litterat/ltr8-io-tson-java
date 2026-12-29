@@ -1,0 +1,103 @@
+package io.ltr8.tson;
+
+import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.bundled.BundledTson;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** uuid.tn's {@code variants}, {@code versions} and {@code form} facets, end to end. */
+class UuidFacetTest {
+
+    private static final String V1 = "9f1c8e2a-4b7d-1e6f-9a3b-2c5d8e7f1a09";
+    private static final String V4 = "9f1c8e2a-4b7d-4e6f-9a3b-2c5d8e7f1a09";
+    private static final String V7 = "9f1c8e2a-4b7d-7e6f-9a3b-2c5d8e7f1a09";
+    private static final String NCS = "9f1c8e2a-4b7d-4e6f-1a3b-2c5d8e7f1a09";
+
+    private static String schema(String name, String body) {
+        return """
+                !!id:"https://example.test/%s.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
+                !schema { %s }
+                """.formatted(name, body);
+    }
+
+    private static Tson loaded(String name, String body) {
+        Tson tson = BundledTson.of();
+        tson.resolve(schema(name, body));
+        return tson;
+    }
+
+    private static List<Diagnostic> read(Tson tson, String name, String document) {
+        return tson.validate("!!import:\"https://example.test/" + name + ".tn\"\n" + document);
+    }
+
+    @Test
+    void versionsAdmitEachMemberAndRefuseEveryOtherVersion() {
+        Tson tson = loaded("uuid-versions", "recent => !uuid ^ { versions: [4 7] }  holder => { id: recent }");
+        assertEquals(List.of(), read(tson, "uuid-versions", "!holder { id: \"" + V4 + "\" }"));
+        assertEquals(List.of(), read(tson, "uuid-versions", "!holder { id: \"" + V7 + "\" }"));
+        List<Diagnostic> v1 = read(tson, "uuid-versions", "!holder { id: \"" + V1 + "\" }");
+        assertEquals(List.of(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION), v1.stream().map(Diagnostic::code).toList());
+        assertTrue(v1.getFirst().message().contains("is version 1, expected version 4 or 7"), v1.toString());
+    }
+
+    @Test
+    void variantsAdmitEachMemberAndRefuseEveryOtherVariant() {
+        Tson tson = loaded("uuid-variants", "legacy => !uuid ^ { variants: [NCS_COMPATIBLE] }  holder => { id: legacy }");
+        assertEquals(List.of(), read(tson, "uuid-variants", "!holder { id: \"" + NCS + "\" }"));
+        List<Diagnostic> ietf = read(tson, "uuid-variants", "!holder { id: \"" + V4 + "\" }");
+        assertEquals(List.of(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION), ietf.stream().map(Diagnostic::code).toList());
+        assertTrue(ietf.getFirst().message().contains("is of variant IETF, expected variant NCS_COMPATIBLE"),
+                ietf.toString());
+    }
+
+    @Test
+    void versionsAndVariantsOnlyShrinkUnderRefinement() {
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("uuid-shrink", """
+                recent => !uuid ^ { versions: [4 7] }  v7 => !recent ^ { versions: [7] }
+                  either => !uuid ^ { variants: [IETF NCS_COMPATIBLE] }  ietf => !either ^ { variants: [IETF] }""")));
+        for (String body : List.of("recent => !uuid ^ { versions: [4] }  wider => !recent ^ { versions: [4 7] }",
+                "ietf => !uuid ^ { variants: [IETF] }  wider => !ietf ^ { variants: [IETF NCS_COMPATIBLE] }")) {
+            SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
+                    () -> BundledTson.of().resolve(schema("uuid-widen", body)), body);
+            assertTrue(thrown.getMessage().contains("which the source does not admit"), thrown.getMessage());
+        }
+    }
+
+    @Test
+    void aFormOtherThanHyphenatedIsNotImplemented() {
+        for (String form : List.of("COMPACT", "BRACED")) {
+            List<Diagnostic> reported = BundledTson.of().validateSchema(schema("uuid-form-" + form,
+                    "spelled => !uuid_type { form: " + form + " }"));
+            assertEquals(List.of(Diagnostic.Code.NOT_IMPLEMENTED), reported.stream().map(Diagnostic::code).toList(),
+                    reported::toString);
+            assertTrue(reported.getFirst().message().contains(form), reported.toString());
+        }
+        assertEquals(List.of(), BundledTson.of().validateSchema(schema("uuid-form-hyphenated",
+                "spelled => !uuid_type { form: HYPHENATED }")));
+    }
+
+    @Test
+    void aFormIsNotRefinable() {
+        SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
+                () -> BundledTson.of().resolve(schema("uuid-form-refined", "compact => !uuid ^ { form: COMPACT }")));
+        assertTrue(thrown.getMessage().contains("form COMPACT replaces the source's own HYPHENATED"),
+                thrown.getMessage());
+    }
+
+    @Test
+    void theSingleVersionFacetIsAnUnknownField() {
+        List<Diagnostic> reported = BundledTson.of().validateSchema(schema("uuid-old-version",
+                "v4 => !uuid ^ { version: 4 }"));
+        assertEquals(List.of(Diagnostic.Code.SCHEMA_ERROR), reported.stream().map(Diagnostic::code).toList(),
+                reported::toString);
+        assertTrue(reported.getFirst().message().contains("unknown field 'version'"), reported.toString());
+    }
+}

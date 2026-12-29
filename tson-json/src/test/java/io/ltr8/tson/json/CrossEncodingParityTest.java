@@ -128,7 +128,7 @@ class CrossEncodingParityTest {
               labelled    => { l: port_text }
               loose_slot  => ( float64 | text )
               loosened    => { f: loose_slot }
-              finite      => !float64 ^ { allow_nan: false  allow_infinity: false }
+              finite      => !float64 ^ { refuse_nan: true  refuse_infinity: true }
               finite_slot => ( finite | text )
               finitely    => { f?: finite_slot  g?: finite }
               ratio_slot  => ( rational | int32 )

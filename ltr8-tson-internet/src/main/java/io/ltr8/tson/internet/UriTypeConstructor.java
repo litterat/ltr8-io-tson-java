@@ -21,9 +21,10 @@ import java.net.URI;
  * net.tn's {@code uri_type} as the atom held in a definition's place: its natural type {@link Iri}, the text as
  * written, and {@code java.net.URI}, which holds a reference as {@link Iri#toJavaUri} converts it.
  *
- * <p>{@code schemes}, {@code allow_relative} and {@code allow_fragment} are the format's options under their own
- * names, and both defaults are true. The {@code text_type} facets are judged beside the format, after the reference's,
- * on the text in the type's form ({@link TextFacets}), and the format's own maximum stands, a text past it a refusal.
+ * <p>{@code schemes} is the format's option of that name, and {@code refuse_relative} and {@code refuse_fragment} its
+ * {@code allowRelative} and {@code allowFragment} negated. The {@code text_type} facets are judged beside the format,
+ * after the reference's, on the text in the type's form ({@link TextFacets}), and the format's own maximum stands, a
+ * text past it a refusal.
  *
  * <p>A {@code URI} that RFC 2396 holds and RFC 3986 does not write ({@code http://a:b/}) is refused on write as a read
  * of its text is; a reference {@code URI} cannot hold ({@code https://}) is refused at a {@code URI} read as a binding
@@ -51,7 +52,7 @@ public final class UriTypeConstructor extends AtomTypeConstructor<UriType, UriTy
     @Override
     public UriAtom construct(UriType definition) {
         IriFormat.Builder builder = IriFormat.builder().grammar(Iri.Grammar.URI)
-                .allowRelative(definition.allowRelative()).allowFragment(definition.allowFragment())
+                .allowRelative(!definition.refuseRelative()).allowFragment(!definition.refuseFragment())
                 .readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE);
         definition.schemes().ifPresent(builder::schemes);
         IriFormat format;

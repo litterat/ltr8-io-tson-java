@@ -137,8 +137,8 @@ class ChoiceReadTest {
     // ---------------------------------------------------------------- the classless float
 
     /**
-     * {@code loose} lists {@code float64} as declared and {@code tight} a float narrowing {@code allow_nan} and
-     * {@code allow_infinity} to false: a float is carried as a number or a string whatever its facets, so neither has
+     * {@code loose} lists {@code float64} as declared and {@code tight} a float setting {@code refuse_nan} and
+     * {@code refuse_infinity}: a float is carried as a number or a string whatever its facets, so neither has
      * a class and both choices need the tag.
      */
     private static final String STRADDLING = """
@@ -147,7 +147,7 @@ class ChoiceReadTest {
             !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
               loose => ( float64 | text )
-              strict => !numeric.float_type { format: BINARY64  allow_nan: false  allow_infinity: false }
+              strict => !numeric.float_type { format: BINARY64  refuse_nan: true  refuse_infinity: true }
               tight => ( strict | text )
               holder => { loose: loose  tight: tight }
             }""";
@@ -220,6 +220,6 @@ class ChoiceReadTest {
         ReadException e = assertThrows(ReadException.class, () -> readHolder("!float64 1.5", "!strict .nan"));
 
         assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, e.diagnostic().code());
-        assertTrue(e.getMessage().contains("allow_nan: false"), e.getMessage());
+        assertTrue(e.getMessage().contains("refuse_nan: true"), e.getMessage());
     }
 }

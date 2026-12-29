@@ -31,7 +31,7 @@ class HostnameTypeConstructorTest {
 
     private static final HostnameAtom UNCONSTRAINED = (HostnameAtom) ATOMS.instance("hostname");
 
-    private static final HostnameType ASCII = new HostnameType(HostnameType.SPEC, false);
+    private static final HostnameType ASCII = new HostnameType(HostnameType.SPEC, true);
 
     private static HostnameAtom atom(HostnameType definition) {
         return (HostnameAtom) ATOMS.construct(definition);
@@ -117,7 +117,7 @@ class HostnameTypeConstructorTest {
     }
 
     @Test
-    void allowIdnIsRefusedAlikeAndAWrittenNameIsQuotedByItsUnicodeText() throws Throwable {
+    void refuseIdnIsRefusedAlikeAndAWrittenNameIsQuotedByItsUnicodeText() throws Throwable {
         HostnameAtom ascii = atom(ASCII);
         for (String text : List.of("bücher.example", "xn--bcher-kva.example")) {
             AtomValidationException read = readRefusal(AtomValidationException.class, ASCII, text);

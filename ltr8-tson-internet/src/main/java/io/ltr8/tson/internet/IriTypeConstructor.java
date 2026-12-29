@@ -47,7 +47,7 @@ public final class IriTypeConstructor extends AtomTypeConstructor<IriType, IriTy
     @Override
     public IriAtom construct(IriType definition) {
         IriFormat.Builder builder = IriFormat.builder().grammar(Iri.Grammar.IRI)
-                .allowRelative(definition.allowRelative()).allowFragment(definition.allowFragment())
+                .allowRelative(!definition.refuseRelative()).allowFragment(!definition.refuseFragment())
                 .readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE);
         definition.schemes().ifPresent(builder::schemes);
         IriFormat format;

@@ -86,7 +86,7 @@ class BytesTypeConstructorTest {
     @Test
     void theNaturalReadIsTheOctetsInEachAlphabet() {
         assertArrayEquals(MAN, BASE64.read("TWFu"));
-        assertArrayEquals(MAN, atom(BytesType.in(Encoding.HEX)).read("4D616E"));
+        assertArrayEquals(MAN, atom(BytesType.in(Encoding.BASE16)).read("4D616E"));
         assertArrayEquals("foobar".getBytes(StandardCharsets.US_ASCII),
                 atom(BytesType.in(Encoding.BASE32)).read("MZXW6YTBOI======"));
         byte[] url = {(byte) 0xFB, (byte) 0xFF, (byte) 0xBE};
@@ -105,7 +105,7 @@ class BytesTypeConstructorTest {
             assertArrayEquals(value, bytes.read(sink.substring(2)), encoding.name());
         }
         StringBuilder hex = new StringBuilder();
-        atom(BytesType.in(Encoding.HEX)).write(hex, MAN);
+        atom(BytesType.in(Encoding.BASE16)).write(hex, MAN);
         assertEquals("4d616e", hex.toString());
     }
 
@@ -132,7 +132,7 @@ class BytesTypeConstructorTest {
 
     @Test
     void aTextIsReadAndWrittenAsItIsWrittenOnceJudged() throws Throwable {
-        RuntimeAtom<BytesType, byte[]> hex = atom(BytesType.in(Encoding.HEX));
+        RuntimeAtom<BytesType, byte[]> hex = atom(BytesType.in(Encoding.BASE16));
         MethodHandle read = TextReads.bind(hex, String.class);
         MethodHandle write = hex.bindWriterTo(String.class);
         assertEquals(MethodType.methodType(String.class, CharSequence.class), read.type());
@@ -174,9 +174,9 @@ class BytesTypeConstructorTest {
     void aSliceInTheMiddleOfALongerTextReadsAsThatTextAlone() {
         assertArrayEquals(MAN, BASE64.read("b=TWFu;", 2, 6));
         List<Object[]> cases = List.of(new Object[] {BytesType.UNCONSTRAINED, "TW$="},
-                new Object[] {BytesType.UNCONSTRAINED, "TQ==TWFu"}, new Object[] {BytesType.in(Encoding.HEX), "4d6z"},
+                new Object[] {BytesType.UNCONSTRAINED, "TQ==TWFu"}, new Object[] {BytesType.in(Encoding.BASE16), "4d6z"},
                 new Object[] {BytesType.in(Encoding.BASE32), "MZXW6Y=="},
-                new Object[] {of(Encoding.HEX, 2L, null, null), "4d616e"});
+                new Object[] {of(Encoding.BASE16, 2L, null, null), "4d616e"});
         for (Object[] c : cases) {
             RuntimeAtom<BytesType, byte[]> bytes = atom((BytesType) c[0]);
             String text = (String) c[1];
@@ -204,7 +204,7 @@ class BytesTypeConstructorTest {
                 () -> { text.invokeExact(sink, "MY======"); }));
         assertEquals("b=", sink.toString());
         assertEquals("the value written is 2 bytes, more than the maximum 1", assertThrows(
-                AtomValidationException.class, () -> atom(of(Encoding.HEX, null, null, 1L))
+                AtomValidationException.class, () -> atom(of(Encoding.BASE16, null, null, 1L))
                         .validate(new byte[] {(byte) 0xAA, (byte) 0xBB})).getMessage());
         assertEquals("the value written is 3 bytes, less than the minimum 4", assertThrows(
                 AtomValidationException.class, () -> atom(of(Encoding.BASE64, null, 4L, null)).validate(MAN))
@@ -234,7 +234,7 @@ class BytesTypeConstructorTest {
 
     @Test
     void hexReadsEitherCaseAndTheEmptyText() {
-        RuntimeAtom<BytesType, byte[]> hex = atom(BytesType.in(Encoding.HEX));
+        RuntimeAtom<BytesType, byte[]> hex = atom(BytesType.in(Encoding.BASE16));
         byte[] deadbeef = {(byte) 0xDE, (byte) 0xAD, (byte) 0xBE, (byte) 0xEF};
         assertArrayEquals(deadbeef, hex.read("deadbeef"));
         assertArrayEquals(deadbeef, hex.read("DEADBEEF"));
@@ -256,7 +256,7 @@ class BytesTypeConstructorTest {
 
     /** {@code java.util.Base64}'s decoder alone admits a text missing its padding, which the atom refuses. */
     @ParameterizedTest
-    @CsvSource({"BASE64, TWE", "BASE64, TWE_-==", "BASE64, !!!!", "BASE64URL, +/==", "BASE64URL, TWE", "HEX, abc",
+    @CsvSource({"BASE64, TWE", "BASE64, TWE_-==", "BASE64, !!!!", "BASE64URL, +/==", "BASE64URL, TWE", "BASE16, abc",
             "BASE32, my======", "BASE32, MY=====", "BASE32, MZXW6Y==", "BASE32, ========", "BASE32, MY1=====",
             "BASE32, MZ=W6YTB"})
     void aTextOutsideTheEncodingIsAParseRefusal(Encoding encoding, String text) {
@@ -265,10 +265,10 @@ class BytesTypeConstructorTest {
 
     @Test
     void aLengthFacetBoundsTheDecodedOctets() {
-        RuntimeAtom<BytesType, byte[]> min = atom(of(Encoding.HEX, null, 4L, null));
+        RuntimeAtom<BytesType, byte[]> min = atom(of(Encoding.BASE16, null, 4L, null));
         assertArrayEquals(new byte[] {(byte) 0xDE, (byte) 0xAD, (byte) 0xBE, (byte) 0xEF}, min.read("deadbeef"));
         assertThrows(AtomValidationException.class, () -> min.read("dead"));
-        RuntimeAtom<BytesType, byte[]> max = atom(of(Encoding.HEX, null, null, 2L));
+        RuntimeAtom<BytesType, byte[]> max = atom(of(Encoding.BASE16, null, null, 2L));
         assertArrayEquals(new byte[] {(byte) 0xDE, (byte) 0xAD}, max.read("dead"));
         assertThrows(AtomValidationException.class, () -> max.read("deadbeef"));
     }
@@ -286,7 +286,7 @@ class BytesTypeConstructorTest {
         base64url.write(urlText, url);
         assertArrayEquals(url, base64url.read(urlText));
         byte[] deadbeef = {(byte) 0xDE, (byte) 0xAD, (byte) 0xBE, (byte) 0xEF};
-        RuntimeAtom<BytesType, byte[]> hex = atom(BytesType.in(Encoding.HEX));
+        RuntimeAtom<BytesType, byte[]> hex = atom(BytesType.in(Encoding.BASE16));
         StringBuilder hexText = new StringBuilder();
         hex.write(hexText, deadbeef);
         assertArrayEquals(deadbeef, hex.read(hexText));
@@ -294,12 +294,34 @@ class BytesTypeConstructorTest {
 
     @Test
     void aFacetNoOctetsMeetIsAnInvariantBroken() {
-        assertThrows(IllegalStateException.class, () -> atom(of(Encoding.HEX, null, 4L, 2L)));
+        assertThrows(IllegalStateException.class, () -> atom(of(Encoding.BASE16, null, 4L, 2L)));
+    }
+
+    @Test
+    void missingPaddingIsReadWhereAllowedAndEveryWritePads() {
+        for (Encoding encoding : List.of(Encoding.BASE64, Encoding.BASE64URL)) {
+            BytesAtom lenient = atom(new BytesType(encoding, Optional.empty(), Optional.empty(), Optional.empty(),
+                    true));
+            assertArrayEquals("Ma".getBytes(StandardCharsets.US_ASCII), lenient.read("TWE"), encoding.name());
+            assertArrayEquals("Ma".getBytes(StandardCharsets.US_ASCII), lenient.read("TWE="), encoding.name());
+            StringBuilder sink = new StringBuilder();
+            lenient.write(sink, "Ma".getBytes(StandardCharsets.US_ASCII));
+            assertEquals("TWE=", sink.toString());
+            assertThrows(AtomParseException.class, () -> atom(BytesType.in(encoding)).read("TWE"), encoding.name());
+        }
+    }
+
+    @Test
+    void missingPaddingBesideAnotherAlphabetIsAnInvariantBroken() {
+        for (Encoding encoding : List.of(Encoding.BASE32, Encoding.BASE16)) {
+            assertThrows(IllegalStateException.class, () -> atom(new BytesType(encoding, Optional.empty(),
+                    Optional.empty(), Optional.empty(), true)), encoding.name());
+        }
     }
 
     @Test
     void membershipIsTheFacetsVerdict() {
-        RuntimeAtom<BytesType, byte[]> two = atom(of(Encoding.HEX, 2L, null, null));
+        RuntimeAtom<BytesType, byte[]> two = atom(of(Encoding.BASE16, 2L, null, null));
         assertTrue(two.contains(new byte[2]));
         assertFalse(two.contains(new byte[3]));
         assertTrue(BASE64.contains(new byte[0]));
@@ -307,7 +329,7 @@ class BytesTypeConstructorTest {
 
     @Test
     void twoSpellingsOfTheSameOctetsAreOneValue() {
-        RuntimeAtom<BytesType, byte[]> hex = atom(BytesType.in(Encoding.HEX));
+        RuntimeAtom<BytesType, byte[]> hex = atom(BytesType.in(Encoding.BASE16));
         assertEquals(hex.identity(hex.read("4d616e")), hex.identity(hex.read("4D616E")));
         assertNotEquals(hex.identity(hex.read("4d616e")), hex.identity(hex.read("4d616f")));
         assertNotEquals(hex.read("4d616e"), hex.read("4D616E"));

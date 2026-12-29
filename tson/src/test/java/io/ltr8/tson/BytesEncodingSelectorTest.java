@@ -50,7 +50,7 @@ class BytesEncodingSelectorTest {
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !schema {
-              hexdigest => !binary.bytes_type { encoding: HEX  length: 4 }
+              hexdigest => !binary.bytes_type { encoding: BASE16  length: 4 }
               b32       => !binary.bytes_type { encoding: BASE32 }
               aliased   => hexdigest
               box => <T> { value: T }
@@ -176,11 +176,69 @@ class BytesEncodingSelectorTest {
                         !!id:"https://example.test/refine-encoding.tn"
                         !!import:"https://tson.io/2027/41/m/meta.tn"
                         !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
-                        !schema { hexbytes => !bytes ^ { encoding: HEX } }
+                        !schema { hexbytes => !bytes ^ { encoding: BASE16 } }
                         """));
 
         assertTrue(thrown.getMessage().contains("not refinable"), thrown.getMessage());
-        assertTrue(thrown.getMessage().contains("!bytes_type { encoding: HEX }"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("!bytes_type { encoding: BASE16 }"), thrown.getMessage());
+    }
+
+    @Test
+    void hexIsNoLongerAMemberOfTheEncodings() {
+        assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve(schema("old-hex",
+                "h => !binary.bytes_type { encoding: HEX }")));
+    }
+
+    @Test
+    void missingPaddingIsReadOnlyWhereTheTypeAllowsIt() {
+        String id = "https://example.test/unpadded.tn";
+        Tson tson = BundledTson.of();
+        tson.resolve(schema("unpadded", """
+                unpadded => !binary.bytes_type { allow_missing_padding: true }
+                  urlsafe => !binary.bytes_type { encoding: BASE64URL  allow_missing_padding: true }
+                  holder => { u?: unpadded  w?: urlsafe  p?: bytes }"""));
+        String document = "!!import:\"" + id + "\"\n";
+
+        assertArrayEquals(new byte[] {'M', 'a'}, tson.treeReader().withSchema(id).readAs("!holder { u: \"TWE\" }", "holder")
+                .at("/u").as(byte[].class).orElseThrow());
+        assertTrue(tson.validate(document + "!holder { u: \"TWE=\"  w: \"TWE\" }").isEmpty());
+        assertTrue(hasProblem(tson, document + "!holder { p: \"TWE\" }"));
+    }
+
+    @Test
+    void missingPaddingBesideAnAlphabetThatDoesNotTakeItIsRefusedAtSchemaLoad() {
+        for (String encoding : List.of("BASE16", "BASE32")) {
+            SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
+                    () -> BundledTson.of().resolve(schema("padding-" + encoding,
+                            "h => !binary.bytes_type { encoding: " + encoding + "  allow_missing_padding: true }")));
+            assertTrue(thrown.getMessage().contains("allow_missing_padding is an option of BASE64 and BASE64URL"),
+                    thrown.getMessage());
+        }
+    }
+
+    @Test
+    void aRefinementMayWithdrawMissingPaddingButNeverGrantIt() {
+        assertTrue(BundledTson.of().validateSchema(schema("padding-withdrawn", """
+                unpadded => !binary.bytes_type { allow_missing_padding: true }
+                  padded => !unpadded ^ { allow_missing_padding: false }""")).isEmpty());
+        SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
+                () -> BundledTson.of().resolve(schema("padding-granted",
+                        "unpadded => !bytes ^ { allow_missing_padding: true }")));
+        assertTrue(thrown.getMessage().contains("allow_missing_padding re-enables what the source forbids"),
+                thrown.getMessage());
+    }
+
+    private static String schema(String name, String body) {
+        return """
+                !!id:"https://example.test/%s.tn"
+                !!import:"https://tson.io/2027/41/m/meta.tn"
+                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
+                !schema { %s }
+                """.formatted(name, body);
+    }
+
+    private static boolean hasProblem(Tson tson, String document) {
+        return !tson.validate(document).isEmpty();
     }
 
     /** Refining for length is a real narrowing and unaffected -- it inherits the source's alphabet. */

@@ -25,7 +25,7 @@ final class LegacyBytesRead {
             case BASE64 -> base64(text, Base64.getDecoder(), "base64");
             case BASE64URL -> base64(text, Base64.getUrlDecoder(), "base64url");
             case BASE32 -> base32(text);
-            case HEX -> hex(text);
+            case BASE16 -> hex(text);
         };
         constraints.minLength().ifPresent(min -> {
             if (value.length < min) {
@@ -56,7 +56,7 @@ final class LegacyBytesRead {
             case BASE64 -> Base64.getEncoder().encodeToString(value);
             case BASE64URL -> Base64.getUrlEncoder().encodeToString(value);
             case BASE32 -> base32(value);
-            case HEX -> HexFormat.of().formatHex(value);
+            case BASE16 -> HexFormat.of().formatHex(value);
         };
     }
 

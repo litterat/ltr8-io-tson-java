@@ -10,13 +10,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * [TSON-SCHEMA] §5.7 over {@code pattern}, whose narrowing rule was unwritten; net.tn's {@code version} and
+ * [TSON-SCHEMA] §5.7 over {@code pattern}, whose narrowing rule was unwritten; net.tn's
  * {@code within}/{@code excluding} are {@code NetFacetNarrowingTest}'s.
  *
  * <p><b>Four reasons a facet resists the ordinary rules, and these are the last two.</b> {@code
  * bytes_type.encoding} is refused outright because no change ever narrows; {@code complex_type.component}
  * follows a stated partial order. These are the other two: a facet where narrowing is decidable but not
- * cheaply ({@code pattern}, {@code version} — settable where the source left it unset, restatable, never
+ * cheaply ({@code pattern} — settable where the source left it unset, restatable, never
  * changed), and a pair of ordinary set facets that narrow in <em>opposite directions</em> ({@code within}
  * shrinks, {@code excluding} grows).
  */

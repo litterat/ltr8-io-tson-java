@@ -48,7 +48,7 @@ class JsonChoiceReadTest {
               unit_circle => circle & { fixed: boolean }
 
               loose  => ( float64 | text )
-              strict => !numeric.float_type { format: BINARY64  allow_nan: false  allow_infinity: false }
+              strict => !numeric.float_type { format: BINARY64  refuse_nan: true  refuse_infinity: true }
               tight  => ( strict | text )
 
               holder => { pick: scalar_or_list }

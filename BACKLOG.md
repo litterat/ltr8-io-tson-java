@@ -46,7 +46,7 @@ spec-required case:
   refined atom or the reasons it is not one, so the merge, the choice between a group's options, narrowing and the
   result's coherence are one family-owned step and `replacedOptions`, `checkNarrows` and the serialize-and-re-read go.
   Two things stand in the way of reading it as the family's record: a facet required with no default
-  (`float_type.format`), and a defaulted facet (`allow_nan ~ true`), whose absence a record read cannot tell from its
+  (`float_type.format`), and a defaulted facet (`refuse_nan ~ false`), whose absence a record read cannot tell from its
   default. Decide the carrier first: the family's record with every facet optional and defaults applied by accessors,
   or the stated fields as read values.
 - [ ] **A family's coherence and refinement sit beside its type constructor, not on its record.** The meaning of a
@@ -610,6 +610,16 @@ made.
     schema for it: which one does is undecided.
   - `ltr8-http-structuredfields`: RFC 9651's items, lists and dictionaries. The library has no format yet, and its
     values are structured, so what TSON type each becomes is to design.
+
+- [ ] **Facets ahead of their format's options.** Each waits on a hub change, and is a change to one constructor when
+  it lands.
+  - `uuid_type.form`'s `COMPACT` and `BRACED` are refused as not implemented by `UuidTypeConstructor`: map `form` onto
+    `UuidFormat`'s option, and word a brace's fault (ltr8-io/ltr8-uuid#62).
+  - `refuse_relative`, `refuse_fragment` and `refuse_idn` reach `allowRelative`, `allowFragment` and `allowIdn`
+    inverted, and `allow_parameters` reaches an option that defaults on: pass each straight through once the options
+    are renamed (ltr8-io/ltr8-internet#80, ltr8-io/ltr8-http#56).
+  - `decimal_type`'s `total_digits` and `fraction_digits` are judged by `DecimalTypeConstructor` beside the format:
+    hand them to `DecimalFormat` once it counts a value's digits (ltr8-io/ltr8-number#74).
 
 - [ ] **A language tag library (BCP 47), awaiting its name.** RFC 5646's tags and RFC 4647's matching, as
   `ltr8-language` or `ltr8-language-tag`. A valid tag, beyond a well-formed one, is judged against the IANA subtag

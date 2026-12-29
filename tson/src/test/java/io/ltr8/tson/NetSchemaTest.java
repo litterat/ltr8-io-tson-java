@@ -36,7 +36,7 @@ class NetSchemaTest {
             !schema {
               listener => { host: host  port: uint16 }
               site => { name: hostname }
-              ascii_name => !hostname ^ { allow_idn: false }
+              ascii_name => !hostname ^ { refuse_idn: true }
               ascii_site => { name: ascii_name }
             }
             """.formatted(ID);
@@ -101,9 +101,9 @@ class NetSchemaTest {
         assertTrue(problems.getFirst().message().contains("write \"" + BUCHER + "\""), problems.toString());
     }
 
-    /** {@code allow_idn: false} refuses the name in either spelling: it is a constraint, not a grammar. */
+    /** {@code refuse_idn: true} refuses the name in either spelling: it is a constraint, not a grammar. */
     @Test
-    void allowIdnFalseRefusesAnInternationalizedName() {
+    void refuseIdnRefusesAnInternationalizedName() {
         assertEquals(List.of(), validate("!ascii_site { name: example.com }"));
         for (String name : List.of("\"" + BUCHER + "\"", "xn--bcher-kva.example")) {
             List<Diagnostic> problems = validate("!ascii_site { name: " + name + " }");
@@ -113,17 +113,37 @@ class NetSchemaTest {
     }
 
     @Test
-    void allowIdnIsWithdrawnButNeverGrantedBack() {
-        assertThrows(SchemaValidationException.class, () -> BundledTson.of().resolve("""
-                !!id:"https://example.test/regrant.tn"
-                !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
-                !!import:"https://tson.io/2027/41/m/net.tn"
-                !schema {
-                  ascii => !hostname ^ { allow_idn: false }
-                  again => !ascii ^ { allow_idn: true }
-                }
-                """));
+    void refuseIdnIsSetButNeverCleared() {
+        SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
+                () -> BundledTson.of().resolve("""
+                        !!id:"https://example.test/regrant.tn"
+                        !!import:"https://tson.io/2027/41/m/meta.tn"
+                        !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
+                        !!import:"https://tson.io/2027/41/m/net.tn"
+                        !schema {
+                          ascii => !hostname ^ { refuse_idn: true }
+                          again => !ascii ^ { refuse_idn: false }
+                        }
+                        """));
+        assertTrue(thrown.getMessage().contains("refuse_idn re-enables what the source forbids"), thrown.getMessage());
+    }
+
+    @Test
+    void theWithdrawnPermissionNamesAreUnknownFields() {
+        for (String facet : List.of("allow_idn", "allow_relative", "allow_fragment")) {
+            String declaration = facet.equals("allow_idn") ? "h => !hostname ^ { allow_idn: false }"
+                    : "u => !uri_reference ^ { " + facet + ": false }";
+            List<Diagnostic> reported = BundledTson.of().validateSchema("""
+                    !!id:"https://example.test/old-net-names.tn"
+                    !!import:"https://tson.io/2027/41/m/meta.tn"
+                    !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
+                    !!import:"https://tson.io/2027/41/m/net.tn"
+                    !schema { %s }
+                    """.formatted(declaration));
+            assertEquals(List.of(Diagnostic.Code.SCHEMA_ERROR), reported.stream().map(Diagnostic::code).toList(),
+                    reported::toString);
+            assertTrue(reported.getFirst().message().contains("unknown field '" + facet + "'"), reported.toString());
+        }
     }
 
     /** Core claims none of the network names, so a schema importing it alone may declare them. */

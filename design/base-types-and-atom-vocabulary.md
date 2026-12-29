@@ -127,8 +127,8 @@ host name or an address to an `io.ltr8.internet.Host`, and `MediaTypeTypeConstru
 `io.ltr8.http.MediaType` ([TSON-DATA] §5.5). All three are string-class, and each states its `String` read, the text as
 written once the atom judged it: reading a string returns the text given, never a canonical spelling, so a
 `List<String>` of names compares by spelling, and a component that compares by name declares the value's class. A
-token outside the grammar is a parse failure; one outside a facet (`allow_idn`, `allow_parameters`, `types`, `suffixes`) is a
-constraint violation, the value being one.
+token outside the grammar is a parse failure; one outside a facet (`refuse_idn`, `allow_parameters`, `types`,
+`suffixes`) is a constraint violation, the value being one.
 
 **`boolean` is in that table** ([TSON-DATA] §5.5): the tokens `true` and `false`, case-sensitive, over the kernel's
 `!enum [true false]`. A typed position does not consult the form, so `!boolean "true"` and `!boolean true` are one
@@ -252,12 +252,12 @@ does narrow, such as a media type that must parse, is a type of its own.
   where the reference is read, so the header names no `net` type. An extern's `schema` is the kernel's
   `meta.schema_reference`, read by the same `SchemaReference`, so no kernel declaration names `net` either and the
   IRI family is net.tn's alone. `schemes` is a member set of `net.scheme_name`
-  values, so a scheme is held folded and two casings of one are a duplicate. `schemes`, `allow_relative` and
-  `allow_fragment` are the options of `ltr8-internet`'s `IriReferenceParser`, which compares a scheme without ASCII
-  case (RFC 3986 §3.1) and judges them before the `text_type` facets the family keeps here, lengths then pattern; so
-  a value breaking a facet of each reports the reference's. `UriTypeConstructor` words a character beyond US-ASCII from the
-  library's `NON_ASCII` reason, which the URI grammar says before any other, so the refusal names `!iri` wherever in
-  the text the character stands.
+  values, so a scheme is held folded and two casings of one are a duplicate. `schemes`, `refuse_relative` and
+  `refuse_fragment` are options of `ltr8-internet`'s `IriReferenceParser` (the two flags negated), which compares a
+  scheme without ASCII case (RFC 3986 §3.1) and judges them before the `text_type` facets the family keeps here,
+  lengths then pattern; so a value breaking a facet of each reports the reference's. `UriTypeConstructor` words a
+  character beyond US-ASCII from the library's `NON_ASCII` reason, which the URI grammar says before any other, so the
+  refusal names `!iri` wherever in the text the character stands.
 - **A CIDR value is a network, not its text, and a family each** — `cidr4` reads to `io.ltr8.internet.CidrInet4Network`
   and `cidr6` to `CidrInet6Network` (the prefix octets and the prefix length), so `2001:0db8:0000:…/32` binds equal to
   `2001:db8::/32`, and writing goes through RFC 5952's canonical form, as an `ipv6`'s does. **A type each because

@@ -36,7 +36,7 @@ public final class TsonNumeric {
      * numeric.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2),
      * which the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "45567ed6840af2ff8ac68b4c5346fceb498a40b28a0e0454667ba1591b3853ae";
+    public static final String SHA256 = "cdbb3b6dc40275dd91b617e3d3f0db1aba15fca41beefe864e140319def1a438";
 
     private static final int[] INTEGER_WIDTHS = {8, 16, 32, 64, 128, 256};
 

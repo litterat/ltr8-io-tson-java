@@ -1,4 +1,4 @@
-!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=45567ed6840af2ff8ac68b4c5346fceb498a40b28a0e0454667ba1591b3853ae"
+!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=cdbb3b6dc40275dd91b617e3d3f0db1aba15fca41beefe864e140319def1a438"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON numeric library: `integer` and the sized integers `int8` to
@@ -57,25 +57,27 @@
       The constructor of `float32` and `float64`. An approximate value: the
       receiver rounds it onto the IEEE 754-2019 grid `format` names, to nearest,
       ties to even. The value set is that grid with signed zeros, subnormals,
-      the two infinities and the canonical quiet NaN ([TSON-DATA] §5.6), and the
-      `allow_` facets exclude those.
+      the two infinities and the canonical quiet NaN ([TSON-DATA] §5.6), and each
+      `refuse_` facet excludes its part of it. A finite text that rounds to an
+      infinity is read as that infinity, and `refuse_overflow` refuses it.
 
       A bound is a `number`, rounded once onto the grid as a value is, and a
       value is judged against it there, so a text that rounds onto the bound
       meets it. A bound that rounds to an infinity, or bounds that leave no
       value of the grid between them once rounded, are a schema error. A bound
-      orders the infinities and admits no NaN, so `allow_nan` decides NaN only
+      orders the infinities and admits no NaN, so `refuse_nan` decides NaN only
       where no bound is written ([TSON-SCHEMA] §5.5).
       """
     float_type => meta.atom & atom.specification & {
-      spec?:                = "https://ieeexplore.ieee.org/document/8766229"
-      format:               numeric.ieee_format
+      spec?:                 = "https://ieeexplore.ieee.org/document/8766229"
+      format:                numeric.ieee_format
       ( min: number | exclusive_min: number )?
       ( max: number | exclusive_max: number )?
-      allow_nan?:           boolean ~ true
-      allow_infinity?:      boolean ~ true
-      allow_subnormal?:     boolean ~ true
-      allow_negative_zero?: boolean ~ true
+      refuse_nan?:           boolean ~ false
+      refuse_infinity?:      boolean ~ false
+      refuse_overflow?:      boolean ~ false
+      refuse_subnormal?:     boolean ~ false
+      refuse_negative_zero?: boolean ~ false
     }
 
     @doc:"The members of a decimal_type."

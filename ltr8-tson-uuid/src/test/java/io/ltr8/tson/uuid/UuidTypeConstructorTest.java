@@ -51,8 +51,16 @@ class UuidTypeConstructorTest {
         return uuid.build();
     }
 
-    private static UuidAtom version(long version) {
-        return (UuidAtom) TsonUuid.LIBRARY.atoms().constructors().construct(new UuidType(Optional.of(version)));
+    private static UuidAtom version(long... versions) {
+        return atom(UuidType.ofVersions(versions));
+    }
+
+    private static UuidAtom atom(UuidType definition) {
+        return (UuidAtom) TsonUuid.LIBRARY.atoms().constructors().construct(definition);
+    }
+
+    private static UuidType variants(UuidType.Variant... variants) {
+        return new UuidType(Optional.of(List.of(variants)), Optional.empty(), UuidType.Form.HYPHENATED);
     }
 
     private static void assertSameRefusal(AtomTypeException expected, AtomTypeException actual) {
@@ -209,8 +217,52 @@ class UuidTypeConstructorTest {
         for (long version : new long[] {-1, 16, 99, Long.MAX_VALUE}) {
             assertThrows(IllegalStateException.class, () -> version(version), "" + version);
         }
+        assertThrows(IllegalStateException.class, () -> atom(new UuidType(
+                Optional.of(List.of(UuidType.Variant.NCS_COMPATIBLE)), Optional.of(List.of(4L)),
+                UuidType.Form.HYPHENATED)));
         version(0);
         version(15);
+    }
+
+    @Test
+    void versionsAdmitsAnyMemberAndRefusesTheRestNamingThemAll() {
+        RuntimeAtom<UuidType, UUID> v4v7 = version(4, 7);
+        String v7 = "017f22e2-79b0-7cc3-98c4-dc0c0c07398f";
+        assertEquals(UUID.fromString(V4), v4v7.read(V4));
+        assertEquals(UUID.fromString(v7), v4v7.read(v7));
+        String v1 = "c232ab00-9414-11ec-b3c8-9f6bdeced846";
+        AtomValidationException refused = assertThrows(AtomValidationException.class, () -> v4v7.read(v1));
+        assertEquals("\"" + v1 + "\" is version 1, expected version 4 or 7", refused.getMessage());
+        assertEquals("version 4 or 7", refused.expected());
+        assertEquals("version 1, 4 or 7", assertThrows(AtomValidationException.class,
+                () -> version(1, 4, 7).read("00000000-0000-6000-8000-000000000000")).expected());
+    }
+
+    @Test
+    void variantsAdmitsAnyMemberAndRefusesTheRestInTheFamilysOwnWords() {
+        String ncs = "9f1c8e2a-4b7d-4e6f-1a3b-2c5d8e7f1a09";
+        RuntimeAtom<UuidType, UUID> ietf = atom(variants(UuidType.Variant.IETF));
+        assertEquals(UUID.fromString(V4), ietf.read(V4));
+        AtomValidationException refused = assertThrows(AtomValidationException.class, () -> ietf.read(ncs));
+        assertEquals("\"" + ncs + "\" is of variant NCS_COMPATIBLE, expected variant IETF", refused.getMessage());
+        assertEquals("variant IETF", refused.expected());
+        RuntimeAtom<UuidType, UUID> either = atom(variants(UuidType.Variant.NCS_COMPATIBLE, UuidType.Variant.IETF));
+        assertEquals(UUID.fromString(ncs), either.read(ncs));
+        assertEquals("variant MICROSOFT_COMPATIBLE or RESERVED_FUTURE", assertThrows(AtomValidationException.class,
+                () -> atom(variants(UuidType.Variant.MICROSOFT_COMPATIBLE, UuidType.Variant.RESERVED_FUTURE)).read(V4))
+                .expected());
+    }
+
+    /** {@code ltr8-uuid} reads and writes the 36-character form alone, so another form is a gap of this library. */
+    @Test
+    void aFormOtherThanHyphenatedIsNotImplemented() {
+        for (UuidType.Form form : List.of(UuidType.Form.COMPACT, UuidType.Form.BRACED)) {
+            UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
+                    () -> atom(new UuidType(Optional.empty(), Optional.empty(), form)));
+            assertTrue(refused.getMessage().contains(form.name()), refused.getMessage());
+        }
+        assertSame(UuidAtom.class, atom(new UuidType(Optional.empty(), Optional.empty(), UuidType.Form.HYPHENATED))
+                .getClass());
     }
 
     @Test

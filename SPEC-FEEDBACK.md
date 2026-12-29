@@ -40,10 +40,11 @@ number under the group it belongs to.
 | Parts 1 and 2: the notation, the type system and the kernel | #1, #2, #3, #16, #19, #21, #22, #25, #26, #27, #37, #38, #41 |
 | The series: what the kernel holds and which libraries there are | #23, #24, #29, #30, #31, #32, #33, #34, #39, #40 |
 | Every library: rules its atoms share | #13, #14, #17, #18, #20, #35 |
-| `numeric.tn` | #36 |
+| `numeric.tn` | #36, #43 |
+| `binary.tn` | #42 |
 | `temporal.tn` | #8, #10, #11 |
 | `net.tn` | #9, #12, #15 |
-| `uuid.tn` | #4, #5, #6 |
+| `uuid.tn` | #4, #5, #6, #44 |
 | `http.tn` | #7 |
 | `policy.tn` | #28 |
 
@@ -1423,17 +1424,22 @@ written, and the only useful spelling of the seven is the negative one, `allow_n
 
 The `ltr8-*` libraries these atoms are read by hold a rule that says it: a format's standard is what is admitted
 with no option set, an `allow…` option admits more than the standard, and a `refuse…` option admits less. Under it
-`ltr8-number`'s float format has `refuseSubnormal` and `refuseNegativeZero`, and each TSON facet reaches its option
-inverted (`refuseSubnormal(!allow_subnormal)`).
+`ltr8-number`'s float format has `refuseSubnormal` and `refuseNegativeZero`, and a facet named as §5.7 names it
+reaches its option inverted (`refuseSubnormal(!allow_subnormal)`).
 
-**What is running.** The names as the libraries' documents write them; this entry proposes and changes nothing.
+**What is running.** The suggested resolution below, in the libraries' documents and their constructors; Parts 1 and 2
+keep the old names. The seven are `refuse_…` facets defaulting to `false` and `allow_parameters` stands. Two facets
+have joined them, `numeric.float_type`'s `refuse_overflow` (#43) and `binary.bytes_type`'s `allow_missing_padding`
+(#42). A refinement moves a `refuse_x` from `false` to `true` and an `allow_x` from `true` to `false`, the direction
+read from the prefix, and the other way is refused. An old name is an unknown field.
 
 | Constructor | Facet | Default |
 |---|---|---|
-| `numeric.float_type` | `allow_nan`, `allow_infinity`, `allow_subnormal`, `allow_negative_zero` | `true` |
-| `net.uri_type`, `net.iri_type` | `allow_relative`, `allow_fragment` | `true` |
-| `net.hostname_type` | `allow_idn` | `true` |
+| `numeric.float_type` | `refuse_nan`, `refuse_infinity`, `refuse_overflow`, `refuse_subnormal`, `refuse_negative_zero` | `false` |
+| `net.uri_type`, `net.iri_type` | `refuse_relative`, `refuse_fragment` | `false` |
+| `net.hostname_type` | `refuse_idn` | `false` |
 | `http.media_type_type` | `allow_parameters` | `false` |
+| `binary.bytes_type` | `allow_missing_padding` | `false` |
 
 **Suggested resolution.** A permission facet is named for the direction it moves the type from what the constructor
 admits with no facet written, and its default is `false`: `allow_x` admits more, `refuse_x` admits less. The seven
@@ -1487,6 +1493,35 @@ rest of the bullet, from "A bound admits a value inside its interval", is unchan
 
 **Open with it.** Whether §5.7's tightening compares a float's bounds rounded too, so that two bounds rounding to one
 value are one bound; this implementation compares them as written.
+
+### 43. §5.5, [TSON-DATA] §5.6: a finite text that rounds to an infinity is not said to be one
+
+**The problem.** A float is "rounded onto the grid, to nearest, ties to even", and IEEE 754 rounds a magnitude past
+the greatest finite value to an infinity. Neither Part says whether `1e999` at a `float64` is the infinity, as that
+rounding gives, or no value of the type, and no facet lets a schema that admits `.inf` refuse a finite text that
+overflows.
+
+**What is running.** `1e999` is read as the infinity where the type admits infinities. `numeric.float_type` has
+`refuse_overflow ~ false`, which refuses it; under `refuse_infinity` it is refused whatever `refuse_overflow` says,
+since the type holds no infinity to answer. No write is changed: no finite value's text overflows.
+
+**Suggested resolution.** `numeric.tn`'s document states both, and [TSON-DATA] §5.6 that the rounding of an overflow
+is to an infinity.
+
+## `binary.tn`
+
+### 42. §5.5, [TSON-DATA] §5.3: base16 is named `HEX`, and a base64 text short of its padding has no facet
+
+**The problem.** `bytes_encoding`'s members are `BASE64`, `BASE64URL`, `BASE32` and `HEX`: three are RFC 4648's names
+and the fourth is not, the RFC's being base16. And a base64 or base64url text is read only with its padding, RFC 4648
+§3.2's reading, where RFC 7515's base64url and RFC 9651's Byte Sequence leave the `=` off; no facet admits those.
+
+**What is running.** The member is `BASE16`, and `HEX` is an unknown member. `binary.bytes_type` has
+`allow_missing_padding ~ false`: set, the last quantum of a base64 or base64url text may be short of its `=`, and a
+write pads always. Beside `BASE32` or `BASE16` it is a resolver error at schema load, and it narrows from `true` to
+`false` (#35).
+
+**Suggested resolution.** `binary.tn`'s document states both; §5.5's list of members follows.
 
 ## `temporal.tn`
 
@@ -1638,10 +1673,10 @@ test, so `!uuid ^ { version: 4 }` either admits `9f1c8e2a-4b7d-4e6f-1a3b-2c5d8e7
 RFC's and whose four bits are 4, or refuses it. Nothing but the facet enforces a version: the text form admits any
 128 bits, and the variant and the version are both what the maker wrote.
 
-**What is running.** The facet judges both. `version: N` admits a UUID whose variant is RFC 9562's and whose
-version field is N, and every other UUID is a validation error: one of another variant "is not of RFC 9562's
-variant and has no version", the Nil and Max UUIDs among them, under any `version`. A `uuid` with no `version`
-admits every variant. `uuid.tn`'s `@doc` still reads as §5.5 does.
+**What is running.** The facet judges both, under #6's name for it. A `uuid` stating `versions` admits a UUID whose
+variant is RFC 9562's and whose version is a member, and every other UUID is a validation error: one of another
+variant "is not of RFC 9562's variant and has no version", the Nil and Max UUIDs among them. A `uuid` stating neither
+`versions` nor `variants` admits every variant.
 
 **The interpretation chosen.** A UUID has a version only within RFC 9562's variant, so "whose RFC 9562 version
 field equals it" is read as naming a field that exists there alone. The literal reading compares four bits that
@@ -1659,8 +1694,8 @@ value. Either the list is the rule's extent and the schema stands, or the senten
 resolver error; and the second needs a bound that no text states, the field's width (0 to 15) and the versions RFC
 9562 defines (1 to 8) both being candidates.
 
-**What is running.** `version` outside 0 to 15 is a resolver error at schema load, in the voice of a prefix bound
-outside its family's range. 0 and 9 to 15, which RFC 9562 defines no layout for, are accepted.
+**What is running.** A member of `versions` (#6) outside 0 to 15 is a resolver error at schema load, judged by
+`ltr8-uuid`'s own check of the two sets. 0 and 9 to 15, which RFC 9562 defines no layout for, are accepted.
 
 **The interpretation chosen.** The sentence is the rule and the list its examples: a body that admits no value is
 refused whether or not the list names its family. The bound is the field's width, because that is what no UUID
@@ -1679,16 +1714,14 @@ can exceed; the versions defined today are what a later RFC adds to.
 
 `version` is a single `meta.count`, and no facet names a variant.
 
-**What is running.** The facet as §5.5 has it, with #4's reading. The library this implementation reads a UUID
-through (`ltr8-uuid`, `io.ltr8.uuid.UuidParser`) narrows by two sets, the variants admitted and the versions
-admitted, and refuses at construction a version outside 0 to 15 and a set of versions beside a set of variants
-that excludes RFC 9562's. `version: N` is mapped onto the one-member set; the rest is unreachable from a schema.
-What follows is a proposal and is not built.
+**What is running.** The suggested resolution below, in `uuid.tn` and its constructor; §5.5 keeps `version`, which is
+now an unknown field. Each set narrows to a subset, a member of `versions` lies in 0 to 15 (#5), and `versions` beside
+a `variants` without `IETF` is a resolver error at schema load.
 
 **Suggested resolution.** `uuid_type` (#29) takes two set facets in place of `version`, each declared as
 `net.scheme_set` is, beside it in `uuid.tn`:
 
-    uuid_variant     => !enum [ncs ietf microsoft reserved]
+    uuid_variant     => !enum [NCS_COMPATIBLE IETF MICROSOFT_COMPATIBLE RESERVED_FUTURE]
     uuid_variant_set => !meta.set_type { element_type: uuid_variant  min_items: 1 }
     uuid_version_set => !meta.set_type { element_type: meta.count  min_items: 1 }
 
@@ -1698,12 +1731,29 @@ What follows is a proposal and is not built.
       versions?: uuid_version_set
     }
 
-`variants` admits a UUID whose variant is a member. `versions` admits a UUID of RFC 9562's variant whose version is
-a member, so it implies that variant as `version` does in #4. Each narrows to a subset (§5.5's value tightening),
-where `version` may only be set once. Under §7.4 a member of `versions` lies in 0 to 15 (#5), and `versions` beside
-a `variants` without `ietf` admits nothing. `!uuid ^ { version: 4 }` is written `!uuid ^ { versions: [4] }`.
+`variants` admits a UUID whose variant is a member. `versions` admits a UUID of RFC 9562's variant whose version is a
+member, so it implies that variant as `version` does in #4. Each narrows to a subset (§5.5's value tightening), where
+`version` may only be set once. Under §7.4 a member of `versions` lies in 0 to 15 (#5), and `versions` beside a
+`variants` without `IETF` admits nothing. `!uuid ^ { version: 4 }` is written `!uuid ^ { versions: [4] }`.
 
-The variant is named for the body that defines it and not `rfc9562`, so that the name outlives the RFC's number.
+The four variants are RFC 9562 §4.1's, every UUID being of exactly one, and are named as `ltr8-uuid` names them:
+`IETF` for the body that defines the layouts and not `rfc9562`, so that the name outlives the RFC's number.
+
+### 44. §5.5, [TSON-DATA] §5.5: a UUID has one text, and other systems write it in two more
+
+**The problem.** A `uuid` is RFC 9562's 36 characters and nothing else. Two other texts are common: the 32 digits with
+no hyphen, and the 36 characters in braces. A value of a UUID type does not keep the spelling it was read from, so a
+document exchanged with a system that writes one of those can be neither read nor written back in it.
+
+**What is running.** `uuid_type` has `form?: uuid_form ~ HYPHENATED`, with `uuid_form => !enum [HYPHENATED COMPACT
+BRACED]`. It picks the one text a type reads and writes and changes no value, so equality is over the 128 bits
+whatever the form. Like `bytes_type`'s `encoding` it is no narrowing: another form is another instance, `!uuid_type {
+form: COMPACT }`, and a refinement may not state it. `COMPACT` and `BRACED` are declared and not built: a schema
+stating either is refused at load as not implemented, until `ltr8-uuid` reads them (ltr8-io/ltr8-uuid#62). A
+`urn:uuid:` is no form of this type: a URN is a type of its own.
+
+**Suggested resolution.** `uuid.tn`'s document states the facet and its three forms: each reads its own form alone, in
+either case, and writes lower case.
 
 ## `http.tn`
 

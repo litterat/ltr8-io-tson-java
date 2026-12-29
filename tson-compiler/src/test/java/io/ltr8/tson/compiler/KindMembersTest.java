@@ -72,7 +72,7 @@ class KindMembersTest {
             {
               stock_id    => !uuid_type {}
               customer_id => !uuid_type {}
-              v4_stock_id => !stock_id ^ { version: 4 }
+              v4_stock_id => !stock_id ^ { versions: [4] }
               sku         => text
               any_id      => !meta.ref { of: uuid_type }
             }

@@ -18,13 +18,13 @@ import java.util.Optional;
 /**
  * net.tn's {@code net.uri_type} constructor (§5.5's {@code uri} and {@code uri_reference} atoms):
  * {@code text_type}'s length and pattern facets, {@code atom.specification}'s {@code spec} pinned to RFC
- * 3986, and its own {@code schemes}, {@code allow_relative} and {@code allow_fragment} fields. Pure constraint values, no
- * parsing/validation behavior -- {@code UriTypeConstructor}'s atom does the
+ * 3986, and its own {@code schemes}, {@code refuse_relative} and {@code refuse_fragment} fields. Pure constraint
+ * values, no parsing/validation behavior -- {@code UriTypeConstructor}'s atom does the
  * actual reading/writing.
  *
- * <p>{@code allow_relative} is RFC 3986's own split: left at its default the value space is a
- * URI-reference (§4.1), a URI or a relative reference; withdrawn it is a URI (§3), which has a scheme.
- * {@code allow_fragment} withdrawn refuses a fragment (§3.5), so the two withdrawn together are an
+ * <p>{@code refuse_relative} is RFC 3986's own split: left at its default the value space is a
+ * URI-reference (§4.1), a URI or a relative reference; set it is a URI (§3), which has a scheme.
+ * {@code refuse_fragment} refuses a fragment (§3.5), so the two set together are an
  * absolute-URI (§4.3). {@code schemes} is a member set compared case-insensitively, as §3.1 compares a
  * scheme, and a value with no scheme is outside it.
  *
@@ -42,7 +42,7 @@ import java.util.Optional;
  * TextType#pattern()}.
  *
  * <p>{@code uri_reference => !net.uri_type {}} resolves to exactly {@link #REFERENCE}, and {@code uri =>
- * !uri_reference ^ { allow_relative: false }} to {@link #URI}.
+ * !uri_reference ^ { refuse_relative: true }} to {@link #URI}.
  */
 @Typename(name = "net.uri_type")
 public record UriType(TypeChain chain,
@@ -50,8 +50,8 @@ public record UriType(TypeChain chain,
                       @Field("max_length") Optional<Long> maxLength,
                       Optional<Long> length, Optional<String> pattern,
                       Optional<List<String>> members, Optional<List<String>> schemes,
-                      @Field("allow_relative") boolean allowRelative,
-                      @Field("allow_fragment") boolean allowFragment,
+                      @Field("refuse_relative") boolean refuseRelative,
+                      @Field("refuse_fragment") boolean refuseFragment,
                       Normalization normalization) implements Atom, TextFamily {
     /** The chain normalised: absent and empty are one list. */
     @Record
@@ -61,16 +61,16 @@ public record UriType(TypeChain chain,
 
     /** This body with an empty IS-A chain -- a value no resolver has placed in one. */
     public UriType(String spec, Optional<Long> minLength, Optional<Long> maxLength, Optional<Long> length,
-            Optional<String> pattern, Optional<List<String>> members, Optional<List<String>> schemes, boolean allowRelative,
-            boolean allowFragment, Normalization normalization) {
-        this(TypeChain.EMPTY, spec, minLength, maxLength, length, pattern, members, schemes, allowRelative,
-                allowFragment, normalization);
+            Optional<String> pattern, Optional<List<String>> members, Optional<List<String>> schemes,
+            boolean refuseRelative, boolean refuseFragment, Normalization normalization) {
+        this(TypeChain.EMPTY, spec, minLength, maxLength, length, pattern, members, schemes, refuseRelative,
+                refuseFragment, normalization);
     }
 
     @Override
     public UriType withChain(TypeChain chain) {
         return new UriType(chain, spec, minLength, maxLength, length, pattern, members, schemes,
-                allowRelative, allowFragment, normalization);
+                refuseRelative, refuseFragment, normalization);
     }
 
     /** RFC 3986, the one {@code spec} every {@code uri_type} carries. */
@@ -78,11 +78,11 @@ public record UriType(TypeChain chain,
 
     /** {@code uri_reference => !net.uri_type {}} -- §5.5's {@code !uri_reference}, a URI or a relative reference. */
     public static final UriType REFERENCE = new UriType(SPEC, Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), true, true, Normalization.NONE);
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false, false, Normalization.NONE);
 
-    /** {@code uri => !uri_reference ^ { allow_relative: false }} -- §5.5's {@code !uri}, which has a scheme. */
+    /** {@code uri => !uri_reference ^ { refuse_relative: true }} -- §5.5's {@code !uri}, which has a scheme. */
     public static final UriType URI = new UriType(SPEC, Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), false, true, Normalization.NONE);
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), true, false, Normalization.NONE);
 
     /** The {@code text_type} facets this composes, as the {@link TextType} that owns their comparison rules. */
     public TextType textConstraints() {
@@ -96,7 +96,7 @@ public record UriType(TypeChain chain,
      * {@link #pattern} is undecidable here for the reason {@link TextType#constraintsCheck} gives;
      * {@code spec} is fixed in the schema, so a refinement cannot move it in the first place.
      * {@link #schemes} is a member set and may only shrink, compared as §3.1 compares a scheme;
-     * {@link #allowRelative} and {@link #allowFragment} are permissions, withdrawn but never granted back.
+     * {@link #refuseRelative} and {@link #refuseFragment} are set but never cleared ({@link AtomNarrowing#checkFlag}).
      */
     @Override
     public List<String> constraintsCheck(Atom refined) {
@@ -106,8 +106,8 @@ public record UriType(TypeChain chain,
         List<String> violations = new ArrayList<>(textConstraints().constraintsCheck(other.textConstraints()));
         AtomNarrowing.checkSubset(violations, "schemes", schemes.orElse(List.of()),
                 other.schemes.orElse(List.of()), String::equalsIgnoreCase);
-        AtomNarrowing.checkOnlyWithdraws(violations, "allow_relative", allowRelative, other.allowRelative);
-        AtomNarrowing.checkOnlyWithdraws(violations, "allow_fragment", allowFragment, other.allowFragment);
+        AtomNarrowing.checkFlag(violations, "refuse_relative", refuseRelative, other.refuseRelative);
+        AtomNarrowing.checkFlag(violations, "refuse_fragment", refuseFragment, other.refuseFragment);
         return List.copyOf(violations);
     }
 

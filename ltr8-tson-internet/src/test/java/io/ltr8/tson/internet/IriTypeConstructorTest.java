@@ -41,16 +41,16 @@ class IriTypeConstructorTest {
     private static final IriAtom UNCONSTRAINED = (IriAtom) ATOMS.instance("iri");
     private static final IriAtom REFERENCE = (IriAtom) ATOMS.instance("iri_reference");
 
-    private static final IriType HTTPS = facets(null, null, null, List.of("HTTPS"), false, true);
-    private static final IriType NO_FRAGMENT = facets(null, null, null, null, true, false);
-    private static final IriType SHORT = facets(20L, null, null, null, true, true);
-    private static final IriType PATHS = facets(null, null, "/.*", null, true, true);
+    private static final IriType HTTPS = facets(null, null, null, List.of("HTTPS"), true, false);
+    private static final IriType NO_FRAGMENT = facets(null, null, null, null, false, true);
+    private static final IriType SHORT = facets(20L, null, null, null, false, false);
+    private static final IriType PATHS = facets(null, null, "/.*", null, false, false);
 
     private static IriType facets(Long maxLength, Long length, String pattern, List<String> schemes,
-            boolean allowRelative, boolean allowFragment) {
+            boolean refuseRelative, boolean refuseFragment) {
         return new IriType(IriType.SPEC, Optional.empty(), Optional.ofNullable(maxLength), Optional.ofNullable(length),
-                Optional.ofNullable(pattern), Optional.empty(), Optional.ofNullable(schemes), allowRelative,
-                allowFragment, Normalization.NONE);
+                Optional.ofNullable(pattern), Optional.empty(), Optional.ofNullable(schemes), refuseRelative,
+                refuseFragment, Normalization.NONE);
     }
 
     private static IriAtom atom(IriType definition) {
@@ -180,7 +180,7 @@ class IriTypeConstructorTest {
     void anIrisLengthCountsCodePoints() {
         String iri = "https://a.example/\uD83D\uDE00";
         IriType upTo19 = new IriType(IriType.SPEC, Optional.empty(), Optional.of(19L), Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.empty(), false, true, Normalization.NONE);
+                Optional.empty(), Optional.empty(), Optional.empty(), true, false, Normalization.NONE);
         assertEquals(19, iri.codePointCount(0, iri.length()));
         assertEquals(reference(iri), atom(upTo19).read(iri));
         readRefusal(AtomValidationException.class, upTo19, iri + "x");
@@ -298,7 +298,7 @@ class IriTypeConstructorTest {
 
     @Test
     void anEmptySchemeListIsAnInvariantBroken() {
-        assertThrows(IllegalStateException.class, () -> atom(facets(null, null, null, List.of(), true, true)));
+        assertThrows(IllegalStateException.class, () -> atom(facets(null, null, null, List.of(), false, false)));
     }
 
     @Test
