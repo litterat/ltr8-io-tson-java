@@ -609,11 +609,11 @@ its own entries and its imports, transitively. A bundled document's root holds o
 (`text`, `integer`, `boolean`, `enum`, `set`, `@doc`, `uuid`, `int32`, …); its machinery sits under a prefix and is
 written by its path (`meta.record`, `meta.identifier`, `meta.type_ref`, `meta.ref<meta.record>`, `@atom.ordering`,
 `net.ipv4_type`). The kernel, meta.tn, holds the structural vocabulary; the data-format libraries numeric.tn,
-binary.tn, temporal.tn, net.tn, uuid.tn and http.tn each import it alone, with their instances at their root (`int32`,
-`bytes`, `date`, `ipv4`, `uuid`, `media_type`) and their constructors under a map of their own (`numeric.decimal_type`,
-`binary.bytes_type`, `temporal.date_type`, `net.ipv4_type`, `http.media_type_type`), uuid.tn's `uuid_type` at its root
-beside `uuid`; docs.tn, importing it alone too, holds the documentation annotations at its root (`@title`,
-`@deprecated`, `@comment`, `@examples`).
+binary.tn, temporal.tn, net.tn, uuid.tn, http.tn and jsonpointer.tn each import it alone, with their instances at their
+root (`int32`, `bytes`, `date`, `ipv4`, `uuid`, `media_type`, `json_pointer`) and their constructors under a map of
+their own (`numeric.decimal_type`, `binary.bytes_type`, `temporal.date_type`, `net.ipv4_type`, `http.media_type_type`,
+`jsonpointer.json_pointer_type`), uuid.tn's `uuid_type` at its root beside `uuid`; docs.tn, importing it alone too,
+holds the documentation annotations at its root (`@title`, `@deprecated`, `@comment`, `@examples`).
 A schema imports the libraries whose names it writes: one importing temporal.tn alone sees `date` and no `int32`. A
 processor serves a library's document when it is built with that library (`Tson.builder().library(TsonTemporal.LIBRARY)`;
 the `tson` command composes every one); so does policy.tn, the processor policy's vocabulary (`TsonPolicy.LIBRARY`),

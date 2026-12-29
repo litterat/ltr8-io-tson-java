@@ -10,5 +10,6 @@ module io.ltr8.tson.cli {
     requires io.ltr8.tson.uuid;
     requires io.ltr8.tson.http;
     requires io.ltr8.tson.docs;
+    requires io.ltr8.tson.jsonpointer;
     requires io.ltr8.tson.policy;
 }

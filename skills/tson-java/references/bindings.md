@@ -52,7 +52,8 @@ component still resolves eagerly.
 
 What each atom's parser hands back (`tson-schema`'s `io.ltr8.tson.schema.atom.parser`, and `ltr8-tson-numeric`'s,
 `ltr8-tson-binary`'s,
-`ltr8-tson-temporal`'s, `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s and `ltr8-tson-http`'s, one parser per family) —
+`ltr8-tson-temporal`'s, `ltr8-tson-internet`'s, `ltr8-tson-uuid`'s, `ltr8-tson-http`'s and `ltr8-tson-jsonpointer`'s,
+one parser per family) —
 the host type a tree read holds (`as(Class)`) and a bound component declares.
 
 | TSON                                            | Java                                            |
@@ -82,6 +83,7 @@ the host type a tree read holds (`as(Class)`) and a bound component declares.
 | `uri_template`                                  | `io.ltr8.internet.UriTemplate`, or `String` (the text as written) |
 | `media_type`                                    | `io.ltr8.http.MediaType`, or `String` (the text as written) |
 | `media_range`                                   | `io.ltr8.http.MediaRange`, or `String` (the text as written) |
+| `json_pointer` (and any `!jsonpointer.json_pointer_type { form: … }` instance) | `io.ltr8.jsonpointer.JsonPointer`, or `String` (the text as written) |
 | `bytes` (and any `!binary.bytes_type { encoding: … }` instance) | `byte[]`                               |
 | an untyped token (§4 base resolution)           | `Boolean`, `BigInteger`, `BigDecimal`, `String` |
 | `_` (the only no-value spelling)                | a `TsonVoid` node / `null`                    |

@@ -52,8 +52,8 @@ and check the revision number rather than trusting a cached copy. On this branch
 text, edited in place**: Parts 1, 2 and 3, with `spec/tson-rev41-changelog.md` recording the change, so
 `git diff main -- spec/` is the proposal's text and `git diff -M main -- '*.tn'` its documents. Each bundled schema is
 a resource of the module holding its library: `tson-schema/src/main/resources/meta.tn`, and
-`<module>/src/main/resources/<name>.tn` for numeric, binary, temporal, net, uuid, http, docs and policy, each in its
-`ltr8-tson-*` module. **Editing a bundled schema means re-stamping** (`scripts/restamp-bundled-schemas.sh`), or
+`<module>/src/main/resources/<name>.tn` for numeric, binary, temporal, net, uuid, http, docs, jsonpointer and policy,
+each in its `ltr8-tson-*` module. **Editing a bundled schema means re-stamping** (`scripts/restamp-bundled-schemas.sh`), or
 every processor built over the library fails and most of the suite with it. `spec/CLAUDE.md` has the rules for the Parts,
 `design/process.md` those for the bundled schemas.
 
@@ -99,6 +99,7 @@ Schema documents: **parse → desugar → resolve → link → register → comp
 | `ltr8-tson-uuid` | uuid.tn's library: the document, its record and the `uuid` type constructor |
 | `ltr8-tson-http` | http.tn's library: the document, its record and the `media_type` type constructor |
 | `ltr8-tson-docs` | docs.tn's library: the document alone, the documentation annotations |
+| `ltr8-tson-jsonpointer` | jsonpointer.tn's library: the document, its record and the `json_pointer` type constructor |
 | `ltr8-tson-policy` | policy.tn's library: the document and the records a policy is stated in |
 | `tson-encoding` | `TsonTypeBinding`, and the one implementation of which host class each entry binds to, both stacks' |
 | `tson-tree` | `TsonValue` data tree model; depends only on `io.ltr8:ltr8-jsonpointer` |

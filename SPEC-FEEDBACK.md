@@ -46,6 +46,7 @@ number under the group it belongs to.
 | `net.tn` | #9, #12, #15, #45, #46 |
 | `uuid.tn` | #4, #5, #6, #44 |
 | `http.tn` | #7, #47 |
+| `jsonpointer.tn` | #48 |
 | `policy.tn` | #28 |
 
 **Cite the spec, not the argument that got it there:** `design/` and the Javadoc name the section that requires a
@@ -1832,6 +1833,24 @@ type for the field's whole comma-joined value.
 
 **Suggested resolution.** `http.tn`'s document states the type; Part 1's table of the libraries' forms, where it
 stays, gains its row.
+
+## `jsonpointer.tn`
+
+### 48. §9, §13.2: a JSON Pointer has no type, and no library that would hold one
+
+**The problem.** A schema of a patch, of an error's location or of a reference into a document writes an RFC 6901 JSON
+Pointer, and the series has no type for one: it is `text` with a `pattern` that cannot state `~0` and `~1`, and the
+URI fragment form (§6) has no statement at all. §9 lists no library that would hold it.
+
+**What is running.** A ninth document, `jsonpointer.tn` (`https://tson.io/2027/41/m/jsonpointer.tn`), importing the
+kernel alone, with the map `jsonpointer` and the instance `json_pointer => !jsonpointer.json_pointer_type {}`. The
+value is the pointer's reference tokens, never a spelling. `form` is `TEXT` by default, the pointer's own text, or
+`FRAGMENT`, its URI fragment identifier without the `#`, where `/%61` and `/a` are one pointer; it picks the type and
+is no narrowing, as a UUID's `form` is. `min_length` and `max_length` count the code points of the text as written. It
+is a JSON string. §13.2 has no row for it.
+
+**Suggested resolution.** The library's own document states the type; §9 lists `jsonpointer.tn` among the libraries
+and §13.2 gains its row.
 
 ## `policy.tn`
 

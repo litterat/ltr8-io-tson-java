@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Re-stamp the nine bundled schemas' content-hash pins, bottom-up, plus every copy of them this repo carries. Each
+# Re-stamp the ten bundled schemas' content-hash pins, bottom-up, plus every copy of them this repo carries. Each
 # document is a resource of the module holding its library, at the path DOCUMENTS below gives it. Run it after any
 # edit to one: a digest is over the document's own bytes, so an edit to meta.tn invalidates meta.tn's own !!id pin,
-# the !!import pins of numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn, docs.tn and policy.tn and their
-# own !!id pins (their bytes now differ), the held digest constants (TsonBundledSchemas' META_SHA256, and the SHA256
-# of each library that is a module of its own: TsonNumeric, TsonBinary, TsonTemporal, TsonInternet, TsonUuid,
-# TsonHttp, TsonDocs and TsonPolicy), the getting-started example's pins in README.md and InitCommand.java, and cli.tn's
-# pins and CliProcessor's digest of it.
+# the !!import pins of numeric.tn, binary.tn, temporal.tn, net.tn, uuid.tn, http.tn, docs.tn, jsonpointer.tn and
+# policy.tn and their own !!id pins (their bytes now differ), the held digest constants (TsonBundledSchemas'
+# META_SHA256, and the SHA256 of each library that is a module of its own: TsonNumeric, TsonBinary, TsonTemporal,
+# TsonInternet, TsonUuid, TsonHttp, TsonDocs, TsonJsonPointer and TsonPolicy), the getting-started example's pins in
+# README.md and InitCommand.java, and cli.tn's pins and CliProcessor's digest of it.
 #
 #   scripts/restamp-bundled-schemas.sh            re-stamp in place
 #   scripts/restamp-bundled-schemas.sh --check    report what is stale, write nothing (exit 1 if any)
@@ -115,7 +115,7 @@ example_digest() {
 
 # --- bottom-up: each layer's digest is stamped into the layers above before they are hashed ---
 
-# Each document and where it is, in dependency order: the kernel, then the eight libraries importing it alone. Every
+# Each document and where it is, in dependency order: the kernel, then the nine libraries importing it alone. Every
 # document's pins to an earlier one are re-stamped, whichever it imports, so the order is the only thing this table
 # states about the imports.
 DOCUMENTS=(
@@ -127,6 +127,7 @@ DOCUMENTS=(
     uuid=ltr8-tson-uuid/src/main/resources/uuid.tn
     http=ltr8-tson-http/src/main/resources/http.tn
     docs=ltr8-tson-docs/src/main/resources/docs.tn
+    jsonpointer=ltr8-tson-jsonpointer/src/main/resources/jsonpointer.tn
     policy=ltr8-tson-policy/src/main/resources/policy.tn
 )
 NAMES=()
@@ -165,6 +166,8 @@ for i in "${!NAMES[@]}"; do
         http) restamp_constant ltr8-tson-http/src/main/java/io/ltr8/tson/http/TsonHttp.java \
             SHA256 "${DIGESTS[$i]}" ;;
         docs) restamp_constant ltr8-tson-docs/src/main/java/io/ltr8/tson/docs/TsonDocs.java \
+            SHA256 "${DIGESTS[$i]}" ;;
+        jsonpointer) restamp_constant ltr8-tson-jsonpointer/src/main/java/io/ltr8/tson/jsonpointer/TsonJsonPointer.java \
             SHA256 "${DIGESTS[$i]}" ;;
         policy) restamp_constant ltr8-tson-policy/src/main/java/io/ltr8/tson/policy/TsonPolicy.java \
             SHA256 "${DIGESTS[$i]}" ;;

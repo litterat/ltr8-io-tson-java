@@ -1,0 +1,50 @@
+!!id:"https://tson.io/2027/41/m/jsonpointer.tn?sha256=6d87e81cdffcc85367b3b8602dd7c65c9684756844ac6fd697f3f20fa9b94f10"
+!!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
+@doc:"""
+  The TSON JSON Pointer library: `json_pointer` (RFC 6901). A schema imports
+  it to write it ([TSON-SCHEMA] §5.5).
+  """
+!schema {
+  @doc:"""
+    The JSON Pointer constructor, named by its path,
+    `jsonpointer.json_pointer_type`.
+    """
+  jsonpointer => !schema {
+    @doc:"""
+      The text a JSON Pointer is read from and written to. TEXT is the
+      pointer's own text (RFC 6901 §3), FRAGMENT its URI fragment identifier
+      (§6), written without the `#`.
+      """
+    json_pointer_form => !enum [TEXT FRAGMENT]
+
+    @doc:"""
+      The constructor of `json_pointer` (RFC 6901). A pointer is empty, or a
+      `/` before each reference token, a `~` in a token written `~0` and a `/`
+      written `~1`: `/a~1b/~0` is the tokens `a/b` and `~`. In the FRAGMENT
+      form the text is percent-decoded to UTF-8, the pointer's text; any octet
+      may be percent-encoded, in either case, and every character outside RFC
+      3986's `fragment` must be.
+
+      The value is the reference tokens, never a spelling: in the FRAGMENT
+      form `/%61` and `/a` are one pointer. The TEXT form has one text of a
+      pointer; a FRAGMENT write is the text with the fewest percent-encodings,
+      in upper case. `min_length` and `max_length` count the code points of
+      the text as written, `~0` two and `%C3%A9` six. Where `max_length` is
+      unset a text is read up to 1024 code points in the TEXT form and 8192
+      in the FRAGMENT form, and `max_length` is at most 8192 and 65536.
+
+      `form` picks the type and is no narrowing; another form is another
+      instance, `!jsonpointer.json_pointer_type { form: FRAGMENT }`.
+      """
+    json_pointer_type => meta.atom & atom.specification & {
+      spec?:       = "https://www.rfc-editor.org/rfc/rfc6901"
+      form?:       jsonpointer.json_pointer_form ~ TEXT
+      min_length?: meta.count
+      max_length?: meta.count
+    }
+  }
+
+  @doc:"A JSON Pointer (RFC 6901) in its own text, `/paths/~1users/get`."
+  @atom.ordering:NONE @atom.bounded:false
+  json_pointer => !jsonpointer.json_pointer_type {}
+}
